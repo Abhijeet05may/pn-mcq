@@ -1,0 +1,31 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../lib/Question.php';
+
+Auth::require(AREA_QBANK);
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    http_response_code(405);
+    exit('POST required');
+}
+
+csrf_check();
+
+$id = (int)($_POST['id'] ?? 0);
+if ($id <= 0) {
+    flash('Invalid question ID.', 'error');
+    redirect('qbank/questions.php');
+}
+
+try {
+    Question::delete($id);
+    flash('Question deleted.', 'success');
+} catch (RuntimeException $e) {
+    flash($e->getMessage(), 'error');
+} catch (Exception $e) {
+    flash('Could not delete question: ' . $e->getMessage(), 'error');
+}
+
+redirect('qbank/questions.php');

@@ -1,0 +1,353 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../lib/Chapter.php';
+require_once __DIR__ . '/../lib/Question.php';
+
+Auth::require(AREA_QBANK);
+
+$id = (int)($_GET['id'] ?? 0);
+$q = $id ? Question::find($id) : Question::blank();
+
+if ($id && !$q) {
+    flash('Question not found.', 'error');
+    redirect('qbank/questions.php');
+}
+
+$errors = [];
+$duplicateWarning = [];
+$showOptions = 4; // default to 4
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+
+    // Re-populate from POST so the form doesn't lose data on error
+    $q = array_merge($q, $_POST);
+    if (!isset($_POST['correct_options'])) {
+        $q['correct_options'] = ''; // It's a checkbox array or radio, might be missing
+    } elseif (is_array($_POST['correct_options'])) {
+        $q['correct_options'] = implode(',', $_POST['correct_options']);
+    } else {
+        $q['correct_options'] = (string)$_POST['correct_options'];
+    }
+    
+    $q['options_in_figure'] = !empty($_POST['options_in_figure']) ? 1 : 0;
+    $q['is_active'] = !empty($_POST['is_active']) ? 1 : 0;
+    
+    // Convert chapter_id, passage_id to int/null for validation
+    $q['chapter_id'] = !empty($_POST['chapter_id']) ? (int)$_POST['chapter_id'] : null;
+    $q['passage_id'] = !empty($_POST['passage_id']) ? (int)$_POST['passage_id'] : null;
+
+    $errors = Question::validate($q, $_FILES, $id ? Question::find($id) : null);
+
+    // Validate options_in_figure requires an image
+    $hasNewImg = !empty($_FILES['image']['name']) && $_FILES['image']['error'] === UPLOAD_ERR_OK;
+    $hasOldImg = !empty($q['image']) && empty($_POST['remove_image']);
+    if ($q['options_in_figure'] && !$hasNewImg && !$hasOldImg) {
+        $errors[] = 'A question needs a figure to have choices inside it.';
+    }
+
+    if (empty($errors)) {
+        // Check duplicates
+        $fingerprint = question_fingerprint(normalize_latex((string)$q['question']));
+        $dups = Question::findDuplicates($fingerprint, $q['chapter_id'], $id ?: null);
+        
+        if (!empty($dups) && empty($_POST['force_duplicate_save'])) {
+            $duplicateWarning = $dups;
+        } else {
+            try {
+                $savedId = Question::save($_POST, $_FILES, $id ?: null);
+                flash('Question saved successfully.', 'success');
+                redirect('qbank/questions.php' . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
+            } catch (Exception $e) {
+                $errors[] = $e->getMessage();
+            }
+        }
+    }
+}
+
+// Determine how many option rows to show (4, 5, or 6) based on existing data
+for ($i = 6; $i >= 5; $i--) {
+    if (trim((string)($q["option$i"] ?? '')) !== '' || !empty($q["option{$i}_image"])) {
+        $showOptions = $i;
+        break;
+    }
+}
+
+$chapters = Db::all("SELECT id, name FROM chapters ORDER BY sort_order, name");
+$passages = Db::all("SELECT id, title FROM passages ORDER BY created_at DESC");
+
+$pageTitle = $id ? 'Edit Question' : 'New Question';
+$area = AREA_QBANK;
+$navKey = 'questions';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<div class="panel" style="max-width: 900px; margin: 0 auto var(--space-6);">
+  <div class="panel-body">
+    
+    <?php if ($errors): ?>
+      <div class="notice notice-error" style="margin-bottom: var(--space-5);">
+        <strong>Could not save:</strong>
+        <ul style="margin: var(--space-2) 0 0 var(--space-4);">
+          <?php foreach ($errors as $e): ?>
+            <li><?= e($e) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    <?php endif; ?>
+
+    <form method="post" action="" enctype="multipart/form-data" id="question-form">
+      <?= csrf_field() ?>
+
+      <?php if ($duplicateWarning): ?>
+        <div class="notice notice-warn" style="margin-bottom: var(--space-5);">
+          <strong>Warning: This looks like a duplicate.</strong>
+          <p style="margin: var(--space-1) 0;">
+            A question with the exact same text already exists in this chapter:
+            <a href="question_edit.php?id=<?= $duplicateWarning[0]['id'] ?>" target="_blank" style="color: inherit; text-decoration: underline;">
+              View Question #<?= $duplicateWarning[0]['id'] ?>
+            </a>.
+          </p>
+          <label style="display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-weight: 600; cursor: pointer;">
+            <input type="checkbox" name="force_duplicate_save" value="1">
+            I know, save another copy anyway
+          </label>
+        </div>
+      <?php endif; ?>
+
+      <!-- 1. Type & Metadata -->
+      <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5);">
+        <div class="form-group" style="flex: 1; min-width: 200px;">
+          <label class="form-label">Type</label>
+          <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: 8px;">
+            <?php foreach (['single' => 'Single', 'multiple' => 'One or more', 'numerical' => 'Numerical', 'passage' => 'Passage'] as $val => $label): ?>
+              <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer;">
+                <input type="radio" name="question_type" value="<?= $val ?>" <?= $q['question_type'] === $val ? 'checked' : '' ?> onchange="window.qbank.switchType()">
+                <?= $label ?>
+              </label>
+            <?php endforeach; ?>
+          </div>
+        </div>
+
+        <div class="form-group" style="flex: 1; min-width: 200px;" id="passage-select-wrap">
+          <label for="f-passage" class="form-label">Passage</label>
+          <select name="passage_id" id="f-passage" class="form-control">
+            <option value="">-- Select Passage --</option>
+            <?php foreach ($passages as $p): ?>
+              <option value="<?= $p['id'] ?>" <?= $q['passage_id'] == $p['id'] ? 'selected' : '' ?>><?= e($p['title'] ?: 'Passage #'.$p['id']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      </div>
+
+      <!-- 2. Question Body -->
+      <div class="form-group">
+        <label for="f-question" class="form-label">Question</label>
+        <textarea name="question" id="f-question" class="form-control katex-editor" rows="5" required><?= e($q['question']) ?></textarea>
+        <div class="katex-preview" id="preview-question"></div>
+      </div>
+
+      <div class="form-group" style="background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 200px;">
+          <label class="form-label">Question Figure (Optional)</label>
+          <input type="file" name="image" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-q">
+          <?php if (!empty($q['image'])): ?>
+            <div style="margin-top: var(--space-2);">
+              <label style="cursor:pointer; color: var(--state-danger);">
+                <input type="checkbox" name="remove_image" value="1"> Remove current image
+              </label>
+            </div>
+          <?php endif; ?>
+        </div>
+        <div id="img-preview-q" style="width: 100px; height: 100px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+          <?php if (!empty($q['image'])): ?>
+            <img src="<?= e(image_url($q['image'])) ?>" style="max-width: 100%; max-height: 100%;">
+          <?php else: ?>
+            <span style="color: var(--text-faint); font-size: 12px;">No image</span>
+          <?php endif; ?>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin: var(--space-4) 0;" id="options-in-figure-wrap">
+        <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer; font-weight: 500;">
+          <input type="checkbox" name="options_in_figure" id="f-options-in-figure" value="1" <?= $q['options_in_figure'] ? 'checked' : '' ?> onchange="window.qbank.toggleFigureOptions()">
+          The choices are inside the figure above
+        </label>
+        <div class="hint">Check this if the image contains the four options labelled (a) to (d). The text fields below will be disabled.</div>
+      </div>
+
+      <!-- 3. Options (Single / Multiple / Passage) -->
+      <div id="options-area" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
+        <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Options & Correct Answer</h3>
+        
+        <?php 
+          $correctList = parse_options((string)$q['correct_options']); 
+        ?>
+
+        <div id="options-container">
+          <?php for ($i = 1; $i <= 6; $i++): ?>
+            <div class="option-row" id="option-row-<?= $i ?>" style="display: <?= $i <= $showOptions ? 'flex' : 'none' ?>; gap: var(--space-3); margin-bottom: var(--space-4); align-items: flex-start; padding: var(--space-3); background: var(--surface-sunken); border-radius: var(--radius); border: 1px solid var(--border);">
+              
+              <div style="padding-top: 10px;">
+                <label style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-page); cursor: pointer;" title="Mark correct" class="correct-tick-label">
+                  <input type="checkbox" name="correct_options[]" value="<?= $i ?>" <?= in_array($i, $correctList, true) ? 'checked' : '' ?> class="correct-tick" onchange="window.qbank.enforceSingleTick(this)">
+                  <span style="font-weight: bold;"><?= option_letter($i) ?></span>
+                </label>
+              </div>
+
+              <div style="flex: 1;" class="option-text-wrap">
+                <textarea name="option<?= $i ?>" id="f-opt<?= $i ?>" class="form-control katex-editor" rows="2" placeholder="Text for option <?= option_letter($i) ?>"><?= e($q["option$i"] ?? '') ?></textarea>
+                <div class="katex-preview" id="preview-opt<?= $i ?>" style="min-height: 24px;"></div>
+              </div>
+
+              <div style="width: 200px;" class="option-img-wrap">
+                <input type="file" name="option<?= $i ?>_image" class="form-control image-upload" style="padding: 4px;" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-opt<?= $i ?>">
+                <?php if (!empty($q["option{$i}_image"])): ?>
+                  <div style="margin-top: 4px; font-size: 12px;">
+                    <label style="cursor:pointer; color: var(--state-danger);">
+                      <input type="checkbox" name="remove_option<?= $i ?>_image" value="1"> Remove
+                    </label>
+                  </div>
+                <?php endif; ?>
+              </div>
+
+              <div id="img-preview-opt<?= $i ?>" class="option-img-wrap" style="width: 60px; height: 60px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
+                <?php if (!empty($q["option{$i}_image"])): ?>
+                  <img src="<?= e(image_url($q["option{$i}_image"])) ?>" style="max-width: 100%; max-height: 100%;">
+                <?php else: ?>
+                  <span style="color: var(--text-faint); font-size: 10px;">None</span>
+                <?php endif; ?>
+              </div>
+
+            </div>
+          <?php endfor; ?>
+        </div>
+
+        <div style="margin-bottom: var(--space-4);" id="add-option-wrap" <?= $showOptions >= 6 ? 'hidden' : '' ?>>
+          <button type="button" class="btn" onclick="window.qbank.addOption()">+ Add option <?= option_letter($showOptions + 1) ?></button>
+        </div>
+      </div>
+
+      <!-- 4. Answer (Numerical) -->
+      <div id="numerical-area" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: none;">
+        <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Numerical Answer</h3>
+        <div style="display: flex; gap: var(--space-4);">
+          <div class="form-group" style="width: 150px;">
+            <label for="f-num-ans" class="form-label">Answer Value</label>
+            <input type="number" step="any" name="numerical_answer" id="f-num-ans" class="form-control" value="<?= e((string)$q['numerical_answer']) ?>">
+          </div>
+          <div class="form-group" style="width: 150px;">
+            <label for="f-num-tol" class="form-label">Tolerance (±)</label>
+            <input type="number" step="any" name="numerical_tolerance" id="f-num-tol" class="form-control" value="<?= e((string)$q['numerical_tolerance']) ?>" min="0">
+          </div>
+        </div>
+      </div>
+
+      <!-- 5. Solution -->
+      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
+        <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Solution (Optional)</h3>
+        
+        <div class="form-group">
+          <textarea name="solution" id="f-solution" class="form-control katex-editor" rows="4"><?= e($q['solution']) ?></textarea>
+          <div class="katex-preview" id="preview-solution"></div>
+        </div>
+
+        <div class="form-group" style="background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 200px;">
+            <label class="form-label">Solution Figure</label>
+            <input type="file" name="solution_image" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-sol">
+            <?php if (!empty($q['solution_image'])): ?>
+              <div style="margin-top: var(--space-2);">
+                <label style="cursor:pointer; color: var(--state-danger);">
+                  <input type="checkbox" name="remove_solution_image" value="1"> Remove current image
+                </label>
+              </div>
+            <?php endif; ?>
+          </div>
+          <div id="img-preview-sol" style="width: 100px; height: 100px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden;">
+            <?php if (!empty($q['solution_image'])): ?>
+              <img src="<?= e(image_url($q['solution_image'])) ?>" style="max-width: 100%; max-height: 100%;">
+            <?php else: ?>
+              <span style="color: var(--text-faint); font-size: 12px;">No image</span>
+            <?php endif; ?>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6. Categorisation & Settings -->
+      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: flex; gap: var(--space-4); flex-wrap: wrap;">
+        <div class="form-group" style="flex: 1; min-width: 200px;">
+          <label for="f-chap" class="form-label">Chapter</label>
+          <select name="chapter_id" id="f-chap" class="form-control" required>
+            <option value="">-- Select --</option>
+            <?php foreach ($chapters as $ch): ?>
+              <option value="<?= $ch['id'] ?>" <?= $q['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group" style="flex: 1; min-width: 200px;">
+          <label for="f-cat-field" class="form-label">Category</label>
+          <select name="category" id="f-cat-field" class="form-control" required>
+            <option value="">-- Select --</option>
+            <?php foreach (CATEGORIES as $cat): ?>
+              <option value="<?= e($cat) ?>" <?= $q['category'] === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group" style="flex: 1; min-width: 150px;">
+          <label for="f-diff-field" class="form-label">Difficulty</label>
+          <select name="difficulty" id="f-diff-field" class="form-control" required>
+            <option value="easy" <?= $q['difficulty'] === 'easy' ? 'selected' : '' ?>>Easy</option>
+            <option value="medium" <?= $q['difficulty'] === 'medium' ? 'selected' : '' ?>>Medium</option>
+            <option value="hard" <?= $q['difficulty'] === 'hard' ? 'selected' : '' ?>>Hard</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="width: 100%; padding-top: var(--space-2);">
+          <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer;">
+            <input type="checkbox" name="is_active" value="1" <?= $q['is_active'] ? 'checked' : '' ?>>
+            <span class="form-label" style="margin: 0;">Visible to students</span>
+          </label>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
+        <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
+        <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id='.$q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
+      </div>
+    </form>
+
+  </div>
+</div>
+
+<link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
+<script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+<script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
+<script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
+
+<style>
+/* Local style adjustments for the form */
+.correct-tick:checked + span {
+    color: var(--state-success);
+}
+.katex-preview {
+    margin-top: 8px;
+    padding: 8px;
+    background: var(--surface-page);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    min-height: 38px;
+}
+.katex-error {
+    color: var(--state-danger);
+    font-size: 13px;
+    display: block;
+    margin-top: 4px;
+}
+</style>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>
