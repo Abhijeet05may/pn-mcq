@@ -1,0 +1,408 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../lib/Chapter.php';
+require_once __DIR__ . '/../lib/Question.php';
+
+Auth::require(AREA_QBANK);
+
+if (empty($_SESSION['bulk_import'])) {
+    flash('No bulk import in progress.', 'error');
+    redirect('qbank/bulk_upload.php');
+}
+
+$import = $_SESSION['bulk_import'];
+$chapterId = $import['chapter_id'];
+$questions = &$import['questions'];
+
+// Re-check duplicates and problems every time we load the preview
+$fingerprintsInBatch = [];
+foreach ($questions as $i => &$q) {
+    if (empty($q['issues'])) {
+        $q['issues'] = [];
+    }
+
+    // Check missing figures from disk
+    if (!empty($q['image']) && !is_file(APP_ROOT . '/' . $q['image'])) {
+        $q['issues'][] = 'Question figure missing from disk: ' . $q['image'];
+    }
+    if (!empty($q['solution_image']) && !is_file(APP_ROOT . '/' . $q['solution_image'])) {
+        $q['issues'][] = 'Solution figure missing from disk: ' . $q['solution_image'];
+    }
+
+    $fp = question_fingerprint($q['question']);
+    $q['fingerprint'] = $fp;
+
+    if ($fp !== '') {
+        if (isset($fingerprintsInBatch[$fp])) {
+            $q['issues'][] = 'Duplicate question within this same document (matches question #' . $fingerprintsInBatch[$fp] . ').';
+        } else {
+            $fingerprintsInBatch[$fp] = $i + 1; // 1-indexed for display
+        }
+    }
+}
+unset($q); // break reference
+
+// Check against database chapter duplicates
+$fpList = array_values(array_filter(array_column($questions, 'fingerprint')));
+$dbDups = [];
+if (!empty($fpList)) {
+    $inClause = implode(',', array_fill(0, count($fpList), '?'));
+    $params = $fpList;
+    array_unshift($params, $chapterId);
+    $rows = Db::all("SELECT id, fingerprint FROM questions WHERE chapter_id = ? AND fingerprint IN ($inClause)", $params);
+    foreach ($rows as $r) {
+        $dbDups[$r['fingerprint']][] = $r['id'];
+    }
+}
+
+// Stats
+$stats = [
+    'parsed' => count($questions),
+    'ready' => 0,
+    'needs_look' => 0,
+    'in_figure' => 0,
+    'duplicates' => 0,
+    'types' => ['single' => 0, 'multiple' => 0, 'numerical' => 0, 'passage' => 0]
+];
+
+foreach ($questions as $i => &$q) {
+    $hasProblem = false;
+    
+    // Assign DB duplicates
+    if (!empty($q['fingerprint']) && !empty($dbDups[$q['fingerprint']])) {
+        $q['issues'][] = 'Already exists in this chapter (ID ' . implode(', ', $dbDups[$q['fingerprint']]) . ').';
+    }
+
+    if (!empty($q['issues'])) {
+        $hasProblem = true;
+    }
+
+    if (!empty($q['options_in_figure'])) {
+        $stats['in_figure']++;
+    }
+
+    $type = $q['question_type'] ?? 'single';
+    if (isset($stats['types'][$type])) {
+        $stats['types'][$type]++;
+    }
+
+    $isDuplicate = false;
+    foreach ($q['issues'] as $issue) {
+        if (str_contains($issue, 'Duplicate') || str_contains($issue, 'Already exists')) {
+            $isDuplicate = true;
+        }
+    }
+    if ($isDuplicate) {
+        $stats['duplicates']++;
+    }
+
+    if ($hasProblem) {
+        $stats['needs_look']++;
+    } else {
+        $stats['ready']++;
+    }
+    $q['has_problem'] = $hasProblem;
+}
+unset($q);
+
+$filter = $_GET['filter'] ?? 'all';
+
+$pageTitle = 'Preview Import';
+$area = AREA_QBANK;
+require __DIR__ . '/../includes/header.php';
+?>
+
+<div class="panel" style="margin-bottom: var(--space-5);">
+  <div class="panel-body">
+    <div style="display: flex; gap: var(--space-6); flex-wrap: wrap;">
+      <div>
+        <div style="font-size: 24px; font-weight: 600;"><?= $stats['parsed'] ?></div>
+        <div class="hint">Parsed</div>
+      </div>
+      <div>
+        <div style="font-size: 24px; font-weight: 600; color: var(--state-success);"><?= $stats['ready'] ?></div>
+        <div class="hint">Ready to save</div>
+      </div>
+      <div>
+        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['needs_look'] > 0 ? 'var(--state-danger)' : 'inherit' ?>;"><?= $stats['needs_look'] ?></div>
+        <div class="hint">Needs a look</div>
+      </div>
+      <div>
+        <div style="font-size: 24px; font-weight: 600;"><?= $stats['in_figure'] ?></div>
+        <div class="hint">Choices in figure</div>
+      </div>
+      <div>
+        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['duplicates'] > 0 ? 'var(--state-warning)' : 'inherit' ?>;"><?= $stats['duplicates'] ?></div>
+        <div class="hint">Duplicates</div>
+      </div>
+    </div>
+    
+    <div style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border);">
+      <strong style="margin-right: var(--space-3);">Detected type mix:</strong>
+      Single: <?= $stats['types']['single'] ?> | Multiple: <?= $stats['types']['multiple'] ?> | Numerical: <?= $stats['types']['numerical'] ?> | Passage: <?= $stats['types']['passage'] ?>
+    </div>
+  </div>
+</div>
+
+<div style="margin-bottom: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
+  <div>
+    <a href="?filter=all" class="btn <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
+    <a href="?filter=needs_look" class="btn <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
+  </div>
+  <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
+    <?= csrf_field() ?>
+    <button type="submit" class="btn btn-danger">Cancel Import</button>
+  </form>
+</div>
+
+<form action="bulk_commit.php" method="post" id="bulk-form">
+  <?= csrf_field() ?>
+  
+  <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center;">
+    <div><strong>Ready to commit?</strong> Review the questions below.</div>
+    <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 10px 24px;">Commit to Database</button>
+  </div>
+
+  <?php foreach ($questions as $i => $q): 
+      if ($filter === 'needs_look' && !$q['has_problem']) continue;
+      $idx = $i; // 0-indexed form fields
+      $pos = $q['position']; // 1-indexed display
+  ?>
+    <div class="panel" style="margin-bottom: var(--space-5); border: 1px solid <?= $q['has_problem'] ? 'var(--state-danger)' : 'var(--border)' ?>;">
+      <div class="panel-body">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
+          <h3 style="margin: 0;">Question #<?= $pos ?></h3>
+          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--state-danger);">
+            <input type="checkbox" name="questions[<?= $idx ?>][skip]" value="1">
+            Skip this question
+          </label>
+        </div>
+
+        <?php if (!empty($q['issues'])): ?>
+          <div class="notice notice-error" style="margin-bottom: var(--space-4);">
+            <ul style="margin: 0; padding-left: var(--space-4);">
+              <?php foreach ($q['issues'] as $issue): ?>
+                <li><?= e($issue) ?></li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        <?php endif; ?>
+
+        <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4);">
+          <div class="form-group" style="flex: 1; min-width: 150px;">
+            <label class="form-label">Type</label>
+            <select name="questions[<?= $idx ?>][question_type]" class="form-control type-selector" data-idx="<?= $idx ?>">
+              <option value="single" <?= ($q['question_type'] ?? '') === 'single' ? 'selected' : '' ?>>Single Correct</option>
+              <option value="multiple" <?= ($q['question_type'] ?? '') === 'multiple' ? 'selected' : '' ?>>Multiple Correct</option>
+              <option value="numerical" <?= ($q['question_type'] ?? '') === 'numerical' ? 'selected' : '' ?>>Numerical</option>
+            </select>
+          </div>
+          <div class="form-group" style="flex: 1; min-width: 150px;">
+            <label class="form-label">Difficulty</label>
+            <select name="questions[<?= $idx ?>][difficulty]" class="form-control">
+              <?php $diff = $q['difficulty'] ?? $import['difficulty']; ?>
+              <option value="easy" <?= $diff === 'easy' ? 'selected' : '' ?>>Easy</option>
+              <option value="medium" <?= $diff === 'medium' ? 'selected' : '' ?>>Medium</option>
+              <option value="hard" <?= $diff === 'hard' ? 'selected' : '' ?>>Hard</option>
+            </select>
+          </div>
+          <div class="form-group" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; font-weight: 500;">
+              <input type="checkbox" name="questions[<?= $idx ?>][options_in_figure]" value="1" <?= !empty($q['options_in_figure']) ? 'checked' : '' ?> class="fig-opts-check" data-idx="<?= $idx ?>">
+              Choices inside figure
+            </label>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: var(--space-4);">
+          <!-- Left side: Question & Solution -->
+          <div style="flex: 1; min-width: 0;">
+            <div class="form-group">
+              <label class="form-label">Question Text</label>
+              <textarea name="questions[<?= $idx ?>][question]" class="form-control katex-editor" rows="3"><?= e($q['question']) ?></textarea>
+              <div class="katex-preview"></div>
+            </div>
+
+            <?php if (!empty($q['image'])): ?>
+              <div style="margin-bottom: var(--space-4);">
+                <div class="hint">Question Figure:</div>
+                <img src="<?= e(url($q['image'])) ?>" alt="Question Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 8px;">
+              </div>
+            <?php endif; ?>
+
+            <!-- Inline figure replacement -->
+            <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
+              <label class="form-label" style="font-size: 13px;">Replace Question Figure (PNG/JPG)</label>
+              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
+            </div>
+
+            <div class="form-group" style="margin-top: var(--space-4);">
+              <label class="form-label">Solution (Optional)</label>
+              <textarea name="questions[<?= $idx ?>][solution]" class="form-control katex-editor" rows="2"><?= e($q['solution'] ?? '') ?></textarea>
+              <div class="katex-preview"></div>
+            </div>
+
+            <?php if (!empty($q['solution_image'])): ?>
+              <div style="margin-bottom: var(--space-4);">
+                <div class="hint">Solution Figure:</div>
+                <img src="<?= e(url($q['solution_image'])) ?>" alt="Solution Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 8px;">
+              </div>
+            <?php endif; ?>
+
+            <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
+              <label class="form-label" style="font-size: 13px;">Replace Solution Figure (PNG/JPG)</label>
+              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="solution_image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
+            </div>
+          </div>
+
+          <!-- Right side: Options -->
+          <div style="flex: 1; min-width: 0;">
+            <?php 
+            $optsType = $q['question_type'] ?? 'single';
+            $correct = parse_options($q['correct_options'] ?? '');
+            ?>
+            <div class="numerical-section" style="display: <?= $optsType === 'numerical' ? 'block' : 'none' ?>;" id="num-sec-<?= $idx ?>">
+              <div class="form-group">
+                <label class="form-label">Numerical Answer</label>
+                <input type="text" name="questions[<?= $idx ?>][numerical_answer]" class="form-control" value="<?= e((string)($q['numerical_answer'] ?? '')) ?>">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Tolerance</label>
+                <input type="number" step="any" name="questions[<?= $idx ?>][numerical_tolerance]" class="form-control" value="<?= e((string)($q['numerical_tolerance'] ?? $import['difficulty'])) ?>">
+              </div>
+            </div>
+
+            <div class="options-section" style="display: <?= $optsType !== 'numerical' ? 'block' : 'none' ?>;" id="opt-sec-<?= $idx ?>">
+              <label class="form-label">Options & Correct Answer</label>
+              <?php for ($o = 1; $o <= 6; $o++): 
+                  $optText = $q["option$o"] ?? '';
+                  // Show 4 minimum, plus any extra filled ones
+                  if ($o > 4 && trim($optText) === '' && empty($q["option{$o}_image"])) {
+                      continue;
+                  }
+              ?>
+                <div style="display: flex; gap: var(--space-3); margin-bottom: var(--space-3); align-items: flex-start;">
+                  <div style="padding-top: 8px;">
+                    <input type="checkbox" name="questions[<?= $idx ?>][correct_options][]" value="<?= $o ?>" <?= in_array($o, $correct) ? 'checked' : '' ?> class="correct-tick" data-idx="<?= $idx ?>" style="transform: scale(1.2);">
+                  </div>
+                  <div style="flex: 1;">
+                    <textarea name="questions[<?= $idx ?>][option<?= $o ?>]" class="form-control katex-editor opt-text" rows="1"><?= e($optText) ?></textarea>
+                    <div class="katex-preview" style="min-height: 28px;"></div>
+                  </div>
+                </div>
+              <?php endfor; ?>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  <?php endforeach; ?>
+</form>
+
+<link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
+<script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+<script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
+<script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Type switching
+    document.querySelectorAll('.type-selector').forEach(sel => {
+        sel.addEventListener('change', e => {
+            const idx = e.target.dataset.idx;
+            const isNum = e.target.value === 'numerical';
+            const isSingle = e.target.value === 'single';
+            
+            document.getElementById('num-sec-' + idx).style.display = isNum ? 'block' : 'none';
+            document.getElementById('opt-sec-' + idx).style.display = isNum ? 'none' : 'block';
+
+            // Clean up ticks if single
+            if (isSingle) {
+                const checked = document.querySelectorAll(`.correct-tick[data-idx="${idx}"]:checked`);
+                if (checked.length > 1) {
+                    checked.forEach((cb, i) => { if (i > 0) cb.checked = false; });
+                }
+            }
+        });
+    });
+
+    // Enforce single tick
+    document.querySelectorAll('.correct-tick').forEach(cb => {
+        cb.addEventListener('change', e => {
+            const idx = e.target.dataset.idx;
+            const sel = document.querySelector(`.type-selector[data-idx="${idx}"]`);
+            if (sel && sel.value === 'single' && e.target.checked) {
+                document.querySelectorAll(`.correct-tick[data-idx="${idx}"]`).forEach(other => {
+                    if (other !== e.target) other.checked = false;
+                });
+            }
+        });
+    });
+
+    // Disable option text if choices in figure
+    document.querySelectorAll('.fig-opts-check').forEach(cb => {
+        const toggle = () => {
+            const idx = cb.dataset.idx;
+            document.querySelectorAll(`#opt-sec-${idx} .opt-text`).forEach(t => {
+                t.disabled = cb.checked;
+                t.style.opacity = cb.checked ? '0.5' : '1';
+            });
+        };
+        cb.addEventListener('change', toggle);
+        toggle(); // initial run
+    });
+
+    // Inline image replacement via AJAX
+    document.querySelectorAll('.file-replacer').forEach(input => {
+        input.addEventListener('change', e => {
+            if (!e.target.files[0]) return;
+            const idx = e.target.dataset.idx;
+            const type = e.target.dataset.type;
+            
+            const fd = new FormData();
+            fd.append('file', e.target.files[0]);
+            fd.append('index', idx);
+            fd.append('type', type);
+            fd.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+
+            e.target.disabled = true;
+            const originalVal = e.target.value;
+            
+            fetch('bulk_replace_image.php', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.error) {
+                        alert(res.error);
+                        e.target.disabled = false;
+                        e.target.value = '';
+                    } else {
+                        // Success: reload the page to show updated issues and images
+                        window.location.reload();
+                    }
+                })
+                .catch(err => {
+                    alert("Network error.");
+                    e.target.disabled = false;
+                    e.target.value = '';
+                });
+        });
+    });
+});
+</script>
+
+<style>
+.katex-preview {
+    margin-top: 4px;
+    padding: 4px;
+    background: var(--surface-page);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    min-height: 28px;
+    font-size: 14px;
+}
+</style>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>
