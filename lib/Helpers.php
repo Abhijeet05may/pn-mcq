@@ -167,7 +167,6 @@ const SYMBOL_FONT_MAP = [
     0xDA => '∨',
     0xE5 => '∑',
     0xF2 => '∫',
-    0xB9 => '≠',
 ];
 
 /**
@@ -370,4 +369,44 @@ function fmt_datetime(?string $sqlDate): string
     if (!$sqlDate) return '—';
     $ts = strtotime($sqlDate);
     return $ts ? date('d M Y, h:i A', $ts) : '—';
+}
+
+/**
+ * Normalisation is deliberately aggressive because a false collision is cheap
+ * — a human reviews it — while a miss means a duplicate question reaches a paper.
+ */
+function question_fingerprint(string $questionText): string
+{
+    $s = mb_strtolower($questionText, 'UTF-8');
+    $s = preg_replace('/\\\\[a-zA-Z]+/', '', $s);
+    $s = str_replace(['$', '\\(', '\\)', '\\[', '\\]', '{', '}'], '', $s);
+    $s = preg_replace('/[[:punct:]]/u', '', $s);
+    $s = preg_replace('/\s+/u', ' ', $s);
+    return sha1(trim($s));
+}
+
+/**
+ * Returns [optionNumber => storedPath] for whichever option1_image...option6_image are set.
+ * Mirrors question_options().
+ */
+function question_option_images(array $q): array
+{
+    $out = [];
+    for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+        $path = trim((string)($q['option' . $i . '_image'] ?? ''));
+        if ($path !== '') {
+            $out[$i] = $path;
+        }
+    }
+    return $out;
+}
+
+function question_has_option_images(array $q): bool
+{
+    return count(question_option_images($q)) > 0;
+}
+
+function avatar_url(): string
+{
+    return url('assets/img/avatar.svg');
 }
