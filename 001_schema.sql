@@ -434,5 +434,5 @@ VALUES
 --   password: changeme
 INSERT INTO admin_users (username, password_hash, display_name, role) VALUES
   ('admin',
-   '$2y$12$e0NRSDzC8Q9YKmYtT2DrsuJ3EBIVaqjGuMPmzXcCLQZjKPBrGkGCu',
+   '$2y$10$G0DGQ3Nr7JKmcCPU1STR5uMW2cjsLqBztd85p.5nFxkml.YZhu0wy',
    'Administrator', 'admin');
