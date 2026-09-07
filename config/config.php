@@ -1,0 +1,164 @@
+<?php
+/**
+ * Application config and bootstrap.
+ * Every entry point includes this file first.
+ *
+ * Nothing here is tied to one domain or one folder. The same copy of
+ * the app runs from http://localhost/pn-quiz and from
+ * https://physicsnavigator.in/quiz without editing a line — the base
+ * URL and the environment are both worked out at runtime.
+ */
+
+declare(strict_types=1);
+
+// ---- paths --------------------------------------------------------
+define('APP_ROOT', dirname(__DIR__));
+define('UPLOAD_DIR', APP_ROOT . '/uploads');
+
+// ---- environment --------------------------------------------------
+/**
+ * 'development' on localhost, 'production' everywhere else.
+ * In production PHP errors are logged, never printed — the old pages
+ * printed SQL and file paths straight to students.
+ */
+$__host = strtolower((string)($_SERVER['HTTP_HOST'] ?? 'cli'));
+$__isLocal = $__host === 'cli'
+    || str_starts_with($__host, 'localhost')
+    || str_starts_with($__host, '127.0.0.1')
+    || str_starts_with($__host, '[::1]')
+    || str_ends_with($__host, '.local')
+    || str_ends_with($__host, '.test');
+
+define('APP_ENV', $__isLocal ? 'development' : 'production');
+
+date_default_timezone_set('Asia/Kolkata');
+mb_internal_encoding('UTF-8');
+
+error_reporting(E_ALL);
+ini_set('log_errors', '1');
+ini_set('display_errors', APP_ENV === 'development' ? '1' : '0');
+
+// ---- base URL -----------------------------------------------------
+/**
+ * Worked out by comparing the app folder against the document root,
+ * so it follows the app wherever you put it.
+ *
+ * Set BASE_URL_OVERRIDE only if your host does something unusual with
+ * DOCUMENT_ROOT — symlinked web roots occasionally need it.
+ */
+const BASE_URL_OVERRIDE = null;   // e.g. '/quiz'
+
+if (BASE_URL_OVERRIDE !== null) {
+    define('BASE_URL', rtrim(BASE_URL_OVERRIDE, '/'));
+} else {
+    $__docRoot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
+    $__appRoot = realpath(APP_ROOT);
+    $__base = '';
+
+    if ($__docRoot && $__appRoot) {
+        $__docRoot = rtrim(str_replace('\\', '/', $__docRoot), '/');
+        $__appRoot = rtrim(str_replace('\\', '/', $__appRoot), '/');
+        if ($__appRoot !== $__docRoot && str_starts_with($__appRoot . '/', $__docRoot . '/')) {
+            $__base = substr($__appRoot, strlen($__docRoot));
+        }
+    }
+    define('BASE_URL', rtrim($__base, '/'));
+}
+
+/** Absolute origin. Only for the rare place a full URL is unavoidable. */
+define('APP_ORIGIN',
+    (empty($_SERVER['HTTPS']) ? 'http' : 'https')
+    . '://' . ($_SERVER['HTTP_HOST'] ?? 'localhost'));
+
+unset($__host, $__isLocal, $__docRoot, $__appRoot, $__base);
+
+// ---- secrets ------------------------------------------------------
+/**
+ * credentials.local.php wins when present, so a local database config
+ * can sit beside the live one and simply never get uploaded.
+ */
+$__credFile = is_readable(__DIR__ . '/credentials.local.php')
+    ? __DIR__ . '/credentials.local.php'
+    : __DIR__ . '/credentials.php';
+
+if (!is_readable($__credFile)) {
+    http_response_code(500);
+    exit('config/credentials.php is missing. Copy credentials.sample.php '
+       . 'to credentials.php and fill it in.');
+}
+$__cred = require $__credFile;
+
+define('DB_HOST',    $__cred['db']['host']);
+define('DB_NAME',    $__cred['db']['name']);
+define('DB_USER',    $__cred['db']['user']);
+define('DB_PASS',    $__cred['db']['pass']);
+define('DB_CHARSET', $__cred['db']['charset'] ?? 'utf8mb4');
+define('APP_KEY',    $__cred['app_key']);
+unset($__cred, $__credFile);
+
+// ---- areas --------------------------------------------------------
+/**
+ * The app has three doors.
+ *
+ *   qbank/    writing questions   — role: editor or admin
+ *   admin/    results & reports   — role: admin
+ *   student/  taking the quiz     — no login
+ *
+ * Keeping authoring apart from results means an assistant can load a
+ * chapter without ever seeing a student's phone number or marks.
+ */
+const AREA_QBANK  = 'qbank';
+const AREA_ADMIN  = 'admin';
+
+const ROLE_EDITOR = 'editor';
+const ROLE_ADMIN  = 'admin';
+
+// ---- exam defaults ------------------------------------------------
+const CATEGORIES = [
+    'NEET',
+    'IIT-JEE Mains',
+    'IIT-JEE Advanced',
+    'BITSAT',
+];
+
+/**
+ * Most questions have four options. Some multiple-correct ones carry
+ * five, and rarely six. Columns option1..option6 exist; only the ones
+ * actually filled in are ever shown.
+ */
+const MIN_OPTIONS = 4;
+const MAX_OPTIONS = 6;
+
+const QUESTION_TYPES = [
+    'single'    => 'Single correct',
+    'multiple'  => 'One or more correct',
+    'numerical' => 'Numerical value',
+    'passage'   => 'Passage based',
+];
+
+const ALLOWED_IMAGE_EXT = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+const MAX_IMAGE_BYTES   = 3 * 1024 * 1024;
+
+// ---- session ------------------------------------------------------
+if (session_status() === PHP_SESSION_NONE) {
+    // Scope the cookie to the app folder so two installs on one host
+    // (live plus a staging copy) don't overwrite each other's login.
+    session_set_cookie_params([
+        'path'     => BASE_URL === '' ? '/' : BASE_URL . '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure'   => !empty($_SERVER['HTTPS']),
+    ]);
+    session_name('pnq_' . substr(md5(BASE_URL . DB_NAME), 0, 8));
+    session_start();
+}
+
+// ---- autoload lib/ ------------------------------------------------
+spl_autoload_register(static function (string $class): void {
+    $file = APP_ROOT . '/lib/' . $class . '.php';
+    if (is_readable($file)) {
+        require_once $file;
+    }
+});
+
+require_once APP_ROOT . '/lib/Helpers.php';

@@ -1,0 +1,373 @@
+<?php
+
+/**
+ * Small functions used across every page.
+ */
+
+declare(strict_types=1);
+
+/** HTML-escape. Use on every value printed into markup. */
+function e(?string $s): string
+{
+    return htmlspecialchars($s ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
+
+/** Build a URL under the app root. */
+function url(string $path = ''): string
+{
+    return BASE_URL . '/' . ltrim($path, '/');
+}
+
+function redirect(string $path): never
+{
+    header('Location: ' . url($path));
+    exit;
+}
+
+/**
+ * Clean up the characters Word's equation converter leaves behind.
+ *
+ * The "Convert to Office Math" pass inserts U+2942 as an invisible
+ * alignment mark — it survives into the LaTeX and KaTeX chokes on it.
+ * The others are look-alike dashes and a stray zero-width space.
+ */
+function normalize_latex(string $s): string
+{
+    $map = [
+        "\u{2942}" => '',     // ⥂  alignment mark
+        "\u{2212}" => '-',    // −  true minus
+        "\u{2010}" => '-',    // ‐  non-breaking hyphen
+        "\u{200B}" => '',     //    zero-width space
+        "\u{00A0}" => ' ',    //    non-breaking space
+    ];
+    $s = strtr($s, $map);
+    $s = decode_symbol_font($s);
+
+    // Word writes "10^{- 9}"; the space breaks nothing but reads badly.
+    $s = preg_replace('/\{\s*-\s+/', '{-', $s);
+
+    // Degrees get typed several ways. A raised zero or letter o in
+    // front of a temperature unit is always a degree sign.
+    $s = preg_replace('/[⁰ᵒº]\s*(?=[CFK]\b)/u', '°', $s);
+    $s = preg_replace('/\^\{\s*[o0]\s*\}\s*(?=[CFK]\b)/u', '°', $s);
+    $s = preg_replace('/\^\{\\circ\}\s*(?=[CFK]\b)/u', '°', $s);
+
+    // "90 ° C" reads as three things; "90 °C" reads as one.
+    $s = preg_replace('/\s+°\s*(?=[CFK]\b)/u', ' °', $s);
+
+    return trim(preg_replace('/[ \t]{2,}/', ' ', $s));
+}
+
+/**
+ * Adobe Symbol font positions, as real Unicode.
+ *
+ * A Greek letter typed in Word with the Symbol font is not stored as
+ * θ. Word puts it in the Private Use Area — U+F071 — where it only
+ * means anything to that one font. Word draws it correctly; every
+ * other program shows an empty box.
+ *
+ * Keyed by the low byte, so U+F071 is looked up as 0x71.
+ */
+const SYMBOL_FONT_MAP = [
+    // upper case Greek
+    0x41 => 'Α',
+    0x42 => 'Β',
+    0x43 => 'Χ',
+    0x44 => 'Δ',
+    0x45 => 'Ε',
+    0x46 => 'Φ',
+    0x47 => 'Γ',
+    0x48 => 'Η',
+    0x49 => 'Ι',
+    0x4A => 'ϑ',
+    0x4B => 'Κ',
+    0x4C => 'Λ',
+    0x4D => 'Μ',
+    0x4E => 'Ν',
+    0x4F => 'Ο',
+    0x50 => 'Π',
+    0x51 => 'Θ',
+    0x52 => 'Ρ',
+    0x53 => 'Σ',
+    0x54 => 'Τ',
+    0x55 => 'Υ',
+    0x56 => 'ς',
+    0x57 => 'Ω',
+    0x58 => 'Ξ',
+    0x59 => 'Ψ',
+    0x5A => 'Ζ',
+
+    // lower case Greek
+    0x61 => 'α',
+    0x62 => 'β',
+    0x63 => 'χ',
+    0x64 => 'δ',
+    0x65 => 'ε',
+    0x66 => 'φ',
+    0x67 => 'γ',
+    0x68 => 'η',
+    0x69 => 'ι',
+    0x6A => 'ϕ',
+    0x6B => 'κ',
+    0x6C => 'λ',
+    0x6D => 'μ',
+    0x6E => 'ν',
+    0x6F => 'ο',
+    0x70 => 'π',
+    0x71 => 'θ',
+    0x72 => 'ρ',
+    0x73 => 'σ',
+    0x74 => 'τ',
+    0x75 => 'υ',
+    0x76 => 'ϖ',
+    0x77 => 'ω',
+    0x78 => 'ξ',
+    0x79 => 'ψ',
+    0x7A => 'ζ',
+
+    // operators and arrows physics questions actually use
+    0x22 => '∀',
+    0x24 => '∃',
+    0x27 => '∍',
+    0x2D => '−',
+    0x40 => '≅',
+    0x5C => '∴',
+    0x5E => '⊥',
+    0x60 => '‾',
+    0xA3 => '≤',
+    0xA5 => '∞',
+    0xA6 => 'ƒ',
+    0xAB => '↔',
+    0xAC => '←',
+    0xAD => '↑',
+    0xAE => '→',
+    0xAF => '↓',
+    0xB0 => '°',
+    0xB1 => '±',
+    0xB2 => '″',
+    0xB3 => '≥',
+    0xB4 => '×',
+    0xB5 => '∝',
+    0xB6 => '∂',
+    0xB7 => '•',
+    0xB8 => '÷',
+    0xB9 => '≠',
+    0xBA => '≡',
+    0xBB => '≈',
+    0xBC => '…',
+    0xBD => '|',
+    0xBE => '—',
+    0xC5 => '⊕',
+    0xC7 => '∩',
+    0xC8 => '∪',
+    0xD6 => '√',
+    0xD7 => '⋅',
+    0xD8 => '¬',
+    0xD9 => '∧',
+    0xDA => '∨',
+    0xE5 => '∑',
+    0xF2 => '∫',
+    0xB9 => '≠',
+];
+
+/**
+ * Turn Symbol-font placeholders into the letters they stand for.
+ *
+ * Anything in the Private Use Area that has no known meaning is
+ * dropped rather than left in — an empty box in a question is worse
+ * than a missing character, because the reader cannot tell it was ever
+ * meant to be something.
+ */
+function decode_symbol_font(string $s): string
+{
+    if (!preg_match('/[\x{F020}-\x{F0FF}]/u', $s)) {
+        return $s;
+    }
+
+    return preg_replace_callback(
+        '/[\x{F000}-\x{F0FF}]/u',
+        static function (array $m): string {
+            $code = mb_ord($m[0], 'UTF-8');
+            if ($code === false) {
+                return '';
+            }
+            return SYMBOL_FONT_MAP[$code & 0xFF] ?? '';
+        },
+        $s
+    ) ?? $s;
+}
+
+/** True when a string carries inline maths we need KaTeX for. */
+function has_latex(string $s): bool
+{
+    return (bool)preg_match('/\$[^$]+\$|\\\\[a-zA-Z]+/', $s);
+}
+
+/**
+ * Turn a stored image path into something the browser can fetch.
+ * Old rows hold "../uploads/x.jpg" which only resolved from /admin.
+ */
+function image_url(?string $stored): ?string
+{
+    if ($stored === null || $stored === '') {
+        return null;
+    }
+    $clean = preg_replace('#^(\.\./)+#', '', $stored);
+    $clean = ltrim($clean, '/');
+    return url($clean);
+}
+
+/** Parse "1,3" into [1,3]. Tolerates spaces and stray separators. */
+function parse_options(?string $csv): array
+{
+    if ($csv === null || trim($csv) === '') {
+        return [];
+    }
+    $parts = preg_split('/[,\s;]+/', trim($csv), -1, PREG_SPLIT_NO_EMPTY);
+    $out = [];
+    foreach ($parts as $p) {
+        $n = (int)$p;
+        if ($n >= 1 && $n <= MAX_OPTIONS) {
+            $out[] = $n;
+        }
+    }
+    sort($out);
+    return array_values(array_unique($out));
+}
+
+/** Letter answer from a docx ("c") to an option number (3). */
+function letter_to_option(string $letter): ?int
+{
+    $i = array_search(
+        strtolower(trim($letter)),
+        ['a', 'b', 'c', 'd', 'e', 'f'],
+        true
+    );
+    return $i === false ? null : $i + 1;
+}
+
+/** 1 -> 'a'. */
+function option_letter(int $n): string
+{
+    return chr(96 + $n);
+}
+
+/**
+ * The options a question actually has, as [number => text].
+ * A question with four filled columns and two empty ones returns four
+ * entries, so nothing downstream has to know six columns exist.
+ */
+function question_options(array $q): array
+{
+    $out = [];
+    for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+        $text = trim((string)($q['option' . $i] ?? ''));
+        if ($text !== '') {
+            $out[$i] = $text;
+        }
+    }
+    return $out;
+}
+
+// ---- theme --------------------------------------------------------
+
+/**
+ * Cookie holding the reader's choice: 'system', 'light' or 'dark'.
+ * Named here so nothing else has to guess it.
+ */
+const THEME_COOKIE = 'pnq_theme';
+
+/** The stored choice, defaulting to following the operating system. */
+function theme_choice(): string
+{
+    $v = $_COOKIE[THEME_COOKIE] ?? 'system';
+    return in_array($v, ['light', 'dark', 'system'], true) ? $v : 'system';
+}
+
+/**
+ * Attribute for the <html> tag:
+ *
+ *     <html lang="en"<?= theme_attr() ?>>
+ *
+ * Empty when the choice is 'system', which lets the
+ * prefers-color-scheme rule in the stylesheet decide.
+ *
+ * This runs server-side on purpose. Setting the theme from JavaScript
+ * alone means every page load starts light and then flips, and a white
+ * flash is exactly what somebody reading in the dark does not want.
+ */
+function theme_attr(): string
+{
+    $choice = theme_choice();
+    return $choice === 'system' ? '' : ' data-theme="' . $choice . '"';
+}
+
+/** True when the reader has explicitly picked this mode. */
+function theme_is(string $mode): bool
+{
+    return theme_choice() === $mode;
+}
+
+// ---- CSRF ---------------------------------------------------------
+
+function csrf_token(): string
+{
+    if (empty($_SESSION['_csrf'])) {
+        $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+    }
+    return $_SESSION['_csrf'];
+}
+
+function csrf_field(): string
+{
+    return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
+}
+
+/** Call at the top of every POST handler. */
+function csrf_check(): void
+{
+    $sent = $_POST['_csrf'] ?? $_GET['_csrf'] ?? '';
+    if (!hash_equals(csrf_token(), (string)$sent)) {
+        http_response_code(419);
+        exit('This form expired. Go back, reload the page and try again.');
+    }
+}
+
+// ---- flash messages ----------------------------------------------
+
+function flash(string $text, string $type = 'success'): void
+{
+    $_SESSION['_flash'][] = ['text' => $text, 'type' => $type];
+}
+
+function flash_take(): array
+{
+    $f = $_SESSION['_flash'] ?? [];
+    unset($_SESSION['_flash']);
+    return $f;
+}
+
+// ---- misc ---------------------------------------------------------
+
+function client_ip(): string
+{
+    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+}
+
+/** Guard an ORDER BY against injection by whitelisting. */
+function safe_sort(string $requested, array $allowed, string $fallback): string
+{
+    return in_array($requested, $allowed, true) ? $requested : $fallback;
+}
+
+function safe_dir(string $requested): string
+{
+    return strtolower($requested) === 'asc' ? 'ASC' : 'DESC';
+}
+
+function fmt_datetime(?string $sqlDate): string
+{
+    if (!$sqlDate) return '—';
+    $ts = strtotime($sqlDate);
+    return $ts ? date('d M Y, h:i A', $ts) : '—';
+}

@@ -1,0 +1,31 @@
+# Secrets — never committed. credentials.sample.php is the template.
+config/credentials.php
+config/credentials.local.php
+
+# Uploaded and generated files. The database points at these; they are
+# backed up separately, not through Git.
+uploads/questions/*
+uploads/solutions/*
+uploads/options/*
+uploads/passages/*
+uploads/temp/*
+!uploads/**/.htaccess
+!uploads/**/index.html
+
+# Self-hosted KaTeX — about 300 KB of vendor files that never change.
+# Remove this line if you would rather have it in the repo.
+assets/vendor/katex/
+
+# Editor and OS noise
+.vscode/
+.idea/
+*.swp
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local scratch
+*.log
+*.bak
+*.orig
+/tmp/

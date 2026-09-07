@@ -1,0 +1,15 @@
+<IfModule mod_php.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php7.c>
+    php_flag engine off
+</IfModule>
+<IfModule mod_php8.c>
+    php_flag engine off
+</IfModule>
+
+<FilesMatch "\.(ph(p[34578]?|t|tml)|cgi|pl|py|jsp|asp|sh)$">
+    Require all denied
+</FilesMatch>
+
+Options -ExecCGI -Indexes
