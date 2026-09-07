@@ -25,7 +25,7 @@ final class Auth
 
     public static function attempt(string $username, string $password): bool
     {
-        if (self::isLocked()) {
+        if (self::lockSecondsLeft($username) > 0) {
             return false;
         }
 
@@ -42,7 +42,7 @@ final class Auth
             ?? '$2y$12$0000000000000000000000000000000000000000000000000000u';
 
         if (!password_verify($password, $hash) || !$user) {
-            self::recordFailure();
+            self::recordFailure($username);
             return false;
         }
 
@@ -61,7 +61,7 @@ final class Auth
             'name' => $user['display_name'] ?: $user['username'],
             'role' => $user['role'] ?: ROLE_EDITOR,
         ];
-        unset($_SESSION['_login_fails'], $_SESSION['_login_locked_at']);
+        self::clearFailures($username);
 
         Db::update('admin_users', ['last_login_at' => date('Y-m-d H:i:s')],
                    'id = ?', [$user['id']]);
@@ -134,32 +134,36 @@ final class Auth
 
     // ---- throttling ------------------------------------------------
 
-    public static function isLocked(): bool
+    public static function lockSecondsLeft(string $username): int
     {
-        $fails  = (int)($_SESSION['_login_fails'] ?? 0);
-        $lockAt = (int)($_SESSION['_login_locked_at'] ?? 0);
+        $ip = client_ip();
+        $row = Db::one(
+            'SELECT COUNT(*) as fails, MAX(attempted_at) as last_attempt 
+               FROM login_attempts 
+              WHERE (username = ? OR ip_address = ?) 
+                AND attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)',
+            [$username, $ip]
+        );
 
-        if ($fails < self::MAX_FAILS) {
-            return false;
+        if ((int)$row['fails'] < 5) {
+            return 0;
         }
-        if (time() - $lockAt > self::LOCK_WINDOW) {
-            unset($_SESSION['_login_fails'], $_SESSION['_login_locked_at']);
-            return false;
-        }
-        return true;
+
+        $last = strtotime((string)$row['last_attempt']);
+        $liftAt = $last + (15 * 60);
+        return max(0, $liftAt - time());
     }
 
-    public static function lockSecondsLeft(): int
+    private static function recordFailure(string $username): void
     {
-        $lockAt = (int)($_SESSION['_login_locked_at'] ?? 0);
-        return max(0, self::LOCK_WINDOW - (time() - $lockAt));
+        Db::insert('login_attempts', [
+            'username'   => $username,
+            'ip_address' => client_ip()
+        ]);
     }
 
-    private static function recordFailure(): void
+    private static function clearFailures(string $username): void
     {
-        $_SESSION['_login_fails'] = (int)($_SESSION['_login_fails'] ?? 0) + 1;
-        if ($_SESSION['_login_fails'] >= self::MAX_FAILS) {
-            $_SESSION['_login_locked_at'] = time();
-        }
+        Db::run('DELETE FROM login_attempts WHERE username = ?', [$username]);
     }
 }
