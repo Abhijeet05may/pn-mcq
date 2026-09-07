@@ -1,94 +1,86 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 
-Attempt::expireStale();
-
 $stats = [
-    'questions' => (int)Db::value('SELECT COUNT(*) FROM questions WHERE is_active = 1'),
-    'chapters'  => (int)Db::value('SELECT COUNT(*) FROM chapters'),
-    'attempts'  => (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE status <> 'in_progress'"),
-    'today'     => (int)Db::value("SELECT COUNT(*) FROM quiz_attempts
-                                    WHERE DATE(started_at) = CURDATE()"),
-    'orphans'   => (int)Db::value('SELECT COUNT(*) FROM questions
-                                    WHERE chapter_id IS NULL OR chapter_id = 0'),
-    'live'      => (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE status = 'in_progress'"),
+    'questions'     => (int)Db::value('SELECT COUNT(*) FROM questions WHERE is_active = 1'),
+    'chapters'      => (int)Db::value('SELECT COUNT(*) FROM chapters'),
+    'attemptsToday' => (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE DATE(started_at) = CURDATE()"),
+    'attemptsWeek'  => (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE started_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"),
 ];
 
-$recent = Db::all(
-    "SELECT a.*, c.name AS chapter_name
-       FROM quiz_attempts a
-       LEFT JOIN chapters c ON c.id = a.chapter_id
-      WHERE a.status <> 'in_progress'
-      ORDER BY a.submitted_at DESC
-      LIMIT 10"
-);
+$adminHash = (string)Db::value("SELECT password_hash FROM admin_users WHERE username = 'admin'");
+$hasDefaultPassword = password_verify('changeme', $adminHash);
+
+$warnings = [];
+
+// Questions hidden because figure will not display
+$hiddenQuestions = (int)Db::value("SELECT COUNT(*) FROM questions WHERE is_active = 0 AND options_in_figure = 1 AND (image IS NULL OR image = '')");
+if ($hiddenQuestions > 0) {
+    $warnings[] = sprintf('%d question%s hidden because their figure will not display.', $hiddenQuestions, $hiddenQuestions === 1 ? ' is' : 's are');
+}
+
+// Chapters with no questions
+$emptyChapters = (int)Db::value("SELECT COUNT(c.id) FROM chapters c LEFT JOIN questions q ON c.id = q.chapter_id WHERE q.id IS NULL");
+if ($emptyChapters > 0) {
+    $warnings[] = sprintf('%d chapter%s no questions.', $emptyChapters, $emptyChapters === 1 ? ' has' : 's have');
+}
+
+// Possible duplicates
+$duplicates = (int)Db::value("SELECT COUNT(*) FROM (SELECT fingerprint FROM questions WHERE fingerprint IS NOT NULL AND fingerprint != '' GROUP BY chapter_id, fingerprint HAVING COUNT(*) > 1) d");
+if ($duplicates > 0) {
+    $warnings[] = sprintf('There %s %d possible duplicate question%s.', $duplicates === 1 ? 'is' : 'are', $duplicates, $duplicates === 1 ? '' : 's');
+}
 
 $pageTitle = 'Dashboard';
 $area   = AREA_ADMIN;
 $navKey = 'dashboard';
 require __DIR__ . '/../includes/header.php';
 ?>
-<h1>Dashboard</h1>
-<p class="sub">Physics Navigator at a glance.</p>
 
-<div class="stats" style="margin-bottom:20px">
-  <div class="stat"><div class="k">Live questions</div><div class="v"><?= number_format($stats['questions']) ?></div></div>
-  <div class="stat"><div class="k">Chapters</div><div class="v"><?= $stats['chapters'] ?></div></div>
-  <div class="stat"><div class="k">Tests completed</div><div class="v"><?= number_format($stats['attempts']) ?></div></div>
-  <div class="stat"><div class="k">Started today</div><div class="v"><?= $stats['today'] ?></div></div>
-  <div class="stat"><div class="k">In progress now</div><div class="v"><?= $stats['live'] ?></div></div>
-  <div class="stat"><div class="k">Unassigned</div>
-    <div class="v <?= $stats['orphans'] ? 'warn' : '' ?>"><?= number_format($stats['orphans']) ?></div></div>
+<div class="stat-grid">
+  <div class="stat-card">
+    <div class="stat-val"><?= number_format($stats['questions']) ?></div>
+    <div class="stat-label">Live Questions</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val"><?= number_format($stats['chapters']) ?></div>
+    <div class="stat-label">Chapters</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val"><?= number_format($stats['attemptsToday']) ?></div>
+    <div class="stat-label">Attempts Today</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-val"><?= number_format($stats['attemptsWeek']) ?></div>
+    <div class="stat-label">Attempts This Week</div>
+  </div>
 </div>
 
-<?php if ($stats['orphans'] > 0): ?>
-  <div class="notice notice-warn">
-    <?= number_format($stats['orphans']) ?> question<?= $stats['orphans'] === 1 ? '' : 's' ?>
-    have no chapter, so no student can be shown them.
-    <a href="<?= e(url('qbank/orphans.php')) ?>">Assign them</a>.
-  </div>
+<?php if ($hasDefaultPassword): ?>
+<div class="notice notice-error">
+    <strong>Security Warning:</strong> The default administrator password is still in use. 
+    Please change it immediately.
+</div>
 <?php endif; ?>
 
-<div class="panel panel-tight">
-  <div class="table-scroll">
-    <table class="data">
-      <thead><tr>
-        <th>Student</th><th>Test</th><th style="text-align:right">Score</th>
-        <th>Submitted</th><th style="text-align:right"></th>
-      </tr></thead>
-      <tbody>
-      <?php if (!$recent): ?>
-        <tr><td colspan="5"><div class="empty">
-          <strong>No tests taken yet</strong>
-          Results will appear here once students submit their tests.
-        </div></td></tr>
-      <?php else: foreach ($recent as $r): ?>
-        <tr>
-          <td><?= e($r['student_name']) ?></td>
-          <td><?= e($r['chapter_name'] ?? ucfirst($r['mode'])) ?>
-              <span class="pill"><?= e($r['category']) ?></span></td>
-          <td class="num" style="text-align:right">
-            <?= rtrim(rtrim(number_format((float)$r['score'], 2), '0'), '.') ?>
-            / <?= rtrim(rtrim(number_format((float)$r['max_score'], 2), '0'), '.') ?>
-          </td>
-          <td><?= e(fmt_datetime($r['submitted_at'])) ?></td>
-          <td class="actions">
-            <div class="actions-wrap">
-              <a class="btn btn-sm" href="<?= e(url('admin/attempt_view.php?id=' . (int)$r['id'])) ?>">Open</a>
-            </div>
-          </td>
-        </tr>
-      <?php endforeach; endif; ?>
-      </tbody>
-    </table>
+<div class="panel">
+  <div class="panel-head">Warnings</div>
+  <div class="panel-body">
+    <?php if (empty($warnings)): ?>
+      <div class="empty-state">
+        <div class="empty-state-icon">✓</div>
+        No warnings at this time.
+      </div>
+    <?php else: ?>
+      <ul style="margin: 0; padding-left: var(--space-4);">
+        <?php foreach ($warnings as $w): ?>
+          <li style="color: var(--state-warning); margin-bottom: var(--space-2);"><?= e($w) ?></li>
+        <?php endforeach; ?>
+      </ul>
+    <?php endif; ?>
   </div>
-</div>
-
-<div class="row" style="margin-top:18px">
-  <a class="btn" href="<?= e(url('admin/attempts.php')) ?>">All results</a>
-  <a class="btn" href="<?= e(url('qbank/questions.php')) ?>">Question bank</a>
 </div>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
