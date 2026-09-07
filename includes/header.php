@@ -87,7 +87,10 @@ $isCollapsed = ($_COOKIE['sidebar_collapsed'] ?? '0') === '1';
         </select>
         <?php if ($u = Auth::user()): ?>
           <span class="user-name"><?= e($u['name']) ?></span>
-          <a class="btn-signout" href="<?= e(url('logout.php')) ?>" title="Sign out">⏻</a>
+          <form method="post" action="<?= e(url('logout.php')) ?>" style="margin:0; padding:0; display:inline;">
+              <?= csrf_field() ?>
+              <button class="btn-signout" type="submit" title="Sign out" style="background:none; border:none; cursor:pointer; font-size:inherit;">⏻</button>
+          </form>
         <?php endif; ?>
       </div>
     </header>
