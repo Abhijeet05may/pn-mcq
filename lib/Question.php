@@ -1,0 +1,319 @@
+<?php
+declare(strict_types=1);
+
+final class Question
+{
+
+
+    /** Blank question with sensible defaults, for the create form. */
+    public static function blank(): array
+    {
+        return [
+            'id' => null, 'question_type' => 'single',
+            'question' => '', 'option1' => '', 'option2' => '',
+            'option3' => '', 'option4' => '', 'option5' => '', 'option6' => '',
+            'option1_image' => null, 'option2_image' => null, 'option3_image' => null,
+            'option4_image' => null, 'option5_image' => null, 'option6_image' => null,
+            'options_in_figure' => 0,
+            'correct_options' => '',
+            'numerical_answer' => null, 'numerical_tolerance' => '0',
+            'passage_id' => null, 'passage_order' => 0,
+            'category' => '', 'chapter_id' => null,
+            'difficulty' => 'medium', 'is_active' => 1,
+            'solution' => '', 'image' => null, 'solution_image' => null,
+            'fingerprint' => null,
+        ];
+    }
+
+    public static function find(int $id): ?array
+    {
+        return Db::one('SELECT * FROM questions WHERE id = ?', [$id]);
+    }
+
+    /**
+     * Find duplicates by fingerprint in the same chapter, optionally excluding an ID.
+     */
+    public static function findDuplicates(string $fingerprint, int $chapterId, ?int $exceptId = null): array
+    {
+        $sql = 'SELECT * FROM questions WHERE chapter_id = ? AND fingerprint = ?';
+        $params = [$chapterId, $fingerprint];
+        if ($exceptId !== null) {
+            $sql .= ' AND id != ?';
+            $params[] = $exceptId;
+        }
+        return Db::all($sql, $params);
+    }
+
+    /**
+     * Check a submitted question.
+     * Returns a list of problems; empty list means it is good to save.
+     */
+    public static function validate(array $in, array $files = [], ?array $existing = []): array
+    {
+        $err = [];
+        $type = $in['question_type'] ?? 'single';
+        $optionsInFigure = !empty($in['options_in_figure']);
+
+        if (trim((string)$in['question']) === '') {
+            $err[] = 'The question text is empty.';
+        }
+        if (trim((string)($in['category'] ?? '')) === '') {
+            $err[] = 'Pick a category.';
+        }
+        if (empty($in['chapter_id'])) {
+            $err[] = 'Pick a chapter. A question with no chapter never reaches a student.';
+        }
+
+        if ($type === 'numerical') {
+            if (!is_numeric($in['numerical_answer'] ?? null)) {
+                $err[] = 'Enter the numerical answer.';
+            }
+            if (!is_numeric($in['numerical_tolerance'] ?? 0) || (float)$in['numerical_tolerance'] < 0) {
+                $err[] = 'Tolerance must be zero or a positive number.';
+            }
+        } elseif ($type !== 'passage') { // Single or multiple
+            // Check filled options
+            $filledOptions = [];
+            
+            for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+                $hasText = trim((string)($in["option$i"] ?? '')) !== '';
+                
+                $hasNewImg = !empty($files["option{$i}_image"]['name']) && ($files["option{$i}_image"]['error'] ?? 1) === UPLOAD_ERR_OK;
+                $hasOldImg = !empty($existing["option{$i}_image"]) && empty($in["remove_option{$i}_image"]);
+                $hasImage = $hasNewImg || $hasOldImg;
+
+                if ($optionsInFigure && $i <= 4) {
+                    $filled = true; // Handled as (a) to (d) automatically
+                } else {
+                    $filled = $hasText || $hasImage;
+                }
+
+                $filledOptions[$i] = $filled;
+            }
+
+            if (!$optionsInFigure) {
+                for ($i = 1; $i <= MIN_OPTIONS; $i++) {
+                    if (!$filledOptions[$i]) {
+                        $err[] = 'Option ' . option_letter($i) . ' is empty.';
+                    }
+                }
+            }
+
+            // Options five and six are optional, but a gap in the middle
+            // would renumber everything below it, so refuse that.
+            $seenBlank = false;
+            $filledCount = 0;
+            for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+                if (!$filledOptions[$i]) {
+                    $seenBlank = true;
+                } elseif ($seenBlank) {
+                    $err[] = 'There is an empty option above option '
+                           . option_letter($i) . '. Options have to run in order with no gaps.';
+                    break;
+                } else {
+                    $filledCount++;
+                }
+            }
+
+            $correct = parse_options((string)($in['correct_options'] ?? ''));
+
+            if ($correct === []) {
+                $err[] = 'Mark at least one correct option.';
+            }
+            foreach ($correct as $n) {
+                if ($n > $filledCount) {
+                    $err[] = 'Option ' . option_letter($n) . ' is marked correct but has no text or image.';
+                    break;
+                }
+            }
+            if ($type === 'single' && count($correct) > 1) {
+                $err[] = 'A single-correct question can only have one correct option. Switch the type to "one or more correct" if more than one is right.';
+            }
+            if ($type === 'multiple' && $filledCount > 0 && count($correct) === $filledCount) {
+                $err[] = 'Every option is marked correct. Check that this is really intended.';
+            }
+        }
+
+        if ($type === 'passage' && empty($in['passage_id'])) {
+            $err[] = 'A passage question needs a passage.';
+        }
+
+        return $err;
+    }
+
+    /**
+     * Insert or update. Returns the question id.
+     * $files is $_FILES; images are optional on both paths.
+     */
+    public static function save(array $in, array $files = [], ?int $id = null): int
+    {
+        $type    = $in['question_type'];
+        $correct = parse_options((string)($in['correct_options'] ?? ''));
+        $optionsInFigure = !empty($in['options_in_figure']) ? 1 : 0;
+
+        $text     = normalize_latex((string)$in['question']);
+        $solution = normalize_latex((string)($in['solution'] ?? ''));
+        $fingerprint = question_fingerprint($text);
+
+        $row = [
+            'question_type' => $type,
+            'question'      => $text,
+            'correct_options' => implode(',', $correct),
+            'numerical_answer'    => $type === 'numerical'
+                ? (float)$in['numerical_answer'] : null,
+            'numerical_tolerance' => $type === 'numerical'
+                ? (float)($in['numerical_tolerance'] ?? 0) : 0,
+            'passage_id'    => $type === 'passage' ? (int)$in['passage_id'] : null,
+            'passage_order' => (int)($in['passage_order'] ?? 0),
+            'category'      => (string)$in['category'],
+            'chapter_id'    => (int)$in['chapter_id'],
+            'difficulty'    => in_array($in['difficulty'] ?? '', ['easy','medium','hard'], true)
+                ? $in['difficulty'] : 'medium',
+            'is_active'     => !empty($in['is_active']) ? 1 : 0,
+            'options_in_figure' => $optionsInFigure,
+            'solution'      => $solution,
+            'fingerprint'   => $fingerprint,
+            'has_latex'     => (has_latex($text) || has_latex($solution)) ? 1 : 0,
+        ];
+
+        // Fill option texts. If options_in_figure is true, 1-4 get (a)-(d), rest empty.
+        for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            if ($optionsInFigure && $i <= 4) {
+                $row["option$i"] = '(' . option_letter($i) . ')';
+            } else {
+                $row["option$i"] = normalize_latex((string)($in["option$i"] ?? ''));
+            }
+        }
+
+        $existing = $id ? self::find($id) : null;
+
+        $img = self::handleUpload($files, 'image', 'questions',
+                                  $existing['image'] ?? null,
+                                  !empty($in['remove_image']));
+        if ($img !== false) {
+            $row['image'] = $img;
+        }
+
+        $sol = self::handleUpload($files, 'solution_image', 'solutions',
+                                  $existing['solution_image'] ?? null,
+                                  !empty($in['remove_solution_image']));
+        if ($sol !== false) {
+            $row['solution_image'] = $sol;
+        }
+
+        // Handle option images
+        for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            $optImg = self::handleUpload($files, "option{$i}_image", 'options',
+                                         $existing["option{$i}_image"] ?? null,
+                                         !empty($in["remove_option{$i}_image"]) || $optionsInFigure);
+            if ($optImg !== false) {
+                $row["option{$i}_image"] = $optImg;
+            }
+        }
+
+        if ($id) {
+            Db::update('questions', $row, 'id = ?', [$id]);
+            return $id;
+        }
+        return Db::insert('questions', $row);
+    }
+
+    /**
+     * Move one uploaded image into place.
+     */
+    private static function handleUpload(
+        array $files, string $field, string $subdir,
+        ?string $current, bool $remove
+    ): string|false|null {
+
+        if ($remove) {
+            self::deleteFile($current);
+            return null;
+        }
+
+        if (empty($files[$field]['name']) || ($files[$field]['error'] ?? 1) !== UPLOAD_ERR_OK) {
+            return false;
+        }
+
+        $tmp = $files[$field]['tmp_name'];
+
+        if (filesize($tmp) > MAX_IMAGE_BYTES) {
+            throw new RuntimeException('That image is larger than 3 MB.');
+        }
+
+        // Trust the file's own content, not its extension.
+        $info = @getimagesize($tmp);
+        if ($info === false) {
+            throw new RuntimeException('That file is not a readable image.');
+        }
+        $ext = match ($info[2]) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_GIF  => 'gif',
+            IMAGETYPE_WEBP => 'webp',
+            default => throw new RuntimeException(
+                'Only JPG, PNG, GIF and WEBP images are accepted.'),
+        };
+
+        $dir = UPLOAD_DIR . '/' . $subdir;
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot write to the uploads folder.');
+        }
+
+        $name = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        if (!move_uploaded_file($tmp, "$dir/$name")) {
+            throw new RuntimeException('Saving the image failed.');
+        }
+
+        self::deleteFile($current);
+        return "uploads/$subdir/$name";
+    }
+
+    private static function deleteFile(?string $stored): void
+    {
+        if (!$stored) return;
+        $rel = ltrim(preg_replace('#^(\.\./)+#', '', $stored), '/');
+        // Refuse anything that tries to climb out of the app folder.
+        if (str_contains($rel, '..')) return;
+        $path = APP_ROOT . '/' . $rel;
+        if (is_file($path) && str_starts_with(realpath($path) ?: '', realpath(UPLOAD_DIR) ?: UPLOAD_DIR)) {
+            @unlink($path);
+        }
+    }
+
+    public static function delete(int $id): void
+    {
+        $q = self::find($id);
+        if (!$q) return;
+        
+        try {
+            Db::run('DELETE FROM questions WHERE id = ?', [$id]);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000' || strpos($e->getMessage(), 'fk_aq_question') !== false) {
+                throw new RuntimeException('This question has been served in a quiz attempt and cannot be deleted. You can hide it by marking it inactive instead.');
+            }
+            throw $e;
+        }
+
+        // Delete files only if row deletion succeeded
+        self::deleteFile($q['image'] ?? null);
+        self::deleteFile($q['solution_image'] ?? null);
+        for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            self::deleteFile($q["option{$i}_image"] ?? null);
+        }
+    }
+
+    /** Human label for a stored answer, used in list views. */
+    public static function answerLabel(array $q): string
+    {
+        if ($q['question_type'] === 'numerical') {
+            $tol = (float)($q['numerical_tolerance'] ?? 0);
+            $v = rtrim(rtrim((string)$q['numerical_answer'], '0'), '.');
+            if ($v === '') $v = '0'; // Handle 0.00
+            return $tol > 0 ? "$v ± $tol" : $v;
+        }
+        $opts = parse_options($q['correct_options'] ?? '');
+        if ($opts === []) return '—';
+        return implode(', ', array_map('option_letter', $opts));
+    }
+}
