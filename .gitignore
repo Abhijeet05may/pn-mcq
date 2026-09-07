@@ -28,4 +28,4 @@ desktop.ini
 *.log
 *.bak
 *.orig
-/tmp/
+/tmp/assets/vendor/katex/
