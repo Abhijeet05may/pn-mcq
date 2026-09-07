@@ -49,7 +49,7 @@ ini_set('display_errors', APP_ENV === 'development' ? '1' : '0');
 const BASE_URL_OVERRIDE = null;   // e.g. '/quiz'
 
 if (BASE_URL_OVERRIDE !== null) {
-    define('BASE_URL', rtrim(BASE_URL_OVERRIDE, '/'));
+    define('BASE_URL', rtrim((string)BASE_URL_OVERRIDE, '/'));
 } else {
     $__docRoot = realpath((string)($_SERVER['DOCUMENT_ROOT'] ?? ''));
     $__appRoot = realpath(APP_ROOT);
@@ -94,6 +94,7 @@ define('DB_USER',    $__cred['db']['user']);
 define('DB_PASS',    $__cred['db']['pass']);
 define('DB_CHARSET', $__cred['db']['charset'] ?? 'utf8mb4');
 define('APP_KEY',    $__cred['app_key']);
+define('SYNC_SECRET', $__cred['sync_secret'] ?? null);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------
