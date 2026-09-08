@@ -3,13 +3,14 @@
 /**
  * Pulls embedded pictures out of a .docx into uploads/temp/.
  *
- * Files land in staging first and only move into uploads/questions/
+ * Files land in staging first and only move into their real folder
  * when the import is confirmed, so an abandoned preview leaves nothing
- * behind in the real folders.
+ * behind.
  *
- * EMF and WMF are extracted but flagged: browsers cannot display them.
- * Imagick converts them when the extension is present; otherwise the
- * preview says so and you drop a PNG in by hand.
+ * EMF and WMF are extracted but flagged: no browser draws them.
+ * Imagick converts them when the extension is present; it is not
+ * installed here, so in practice they arrive flagged and a PNG is
+ * dropped in from the preview screen.
  */
 
 declare(strict_types=1);
@@ -18,12 +19,15 @@ final class ImageExtractor
 {
     private const REL_NS = 'http://schemas.openxmlformats.org/package/2006/relationships';
 
+    /** Where a promoted file is allowed to land. */
+    private const SUBDIRS = ['questions', 'solutions', 'options', 'passages'];
+
     private array $rels = [];
     private string $stageDir;
 
     public function __construct(private ZipArchive $zip, string $stageToken)
     {
-        $this->stageDir = UPLOAD_DIR . '/temp/' . $stageToken;
+        $this->stageDir = UPLOAD_DIR . '/temp/' . basename($stageToken);
         if (
             !is_dir($this->stageDir)
             && !@mkdir($this->stageDir, 0755, true)
@@ -53,8 +57,10 @@ final class ImageExtractor
 
     /**
      * Extract the picture referenced by an embed id.
-     * Returns [path, note] where path is relative to the app root, or
-     * null when the image could not be used.
+     *
+     * @return array{path:string,note:?string}|null
+     *         path is relative to the app root; null when the image
+     *         could not be used at all.
      */
     public function extract(string $embedId): ?array
     {
@@ -85,15 +91,18 @@ final class ImageExtractor
         $note = null;
 
         if (in_array($ext, ['emf', 'wmf'], true)) {
+            // Held before the conversion, because $ext is about to
+            // change and the message is about what this used to be.
+            $original  = strtoupper($ext);
             $converted = $this->toPng($data);
+
             if ($converted !== null) {
                 $data = $converted;
                 $ext  = 'png';
-                $note = 'converted from ' . strtoupper($ext);
+                $note = 'Converted from ' . $original . '.';
             } else {
-                $note = 'This is a ' . strtoupper($ext) . ' drawing, which '
-                    . 'browsers cannot display. Replace it with a PNG '
-                    . 'after importing.';
+                $note = 'This is a ' . $original . ' drawing, which browsers '
+                    . 'cannot display. Drop a PNG in below to replace it.';
             }
         } elseif (!in_array($ext, ALLOWED_IMAGE_EXT, true)) {
             return null;
@@ -139,10 +148,13 @@ final class ImageExtractor
         }
     }
 
-    /** Move a staged file into its final home. */
+    /**
+     * Move a staged file into its final home.
+     * Returns the stored path, or null when the move failed.
+     */
     public static function promote(string $stagedPath, string $subdir): ?string
     {
-        if (!in_array($subdir, ['questions', 'solutions', 'options'], true)) {
+        if (!in_array($subdir, self::SUBDIRS, true)) {
             return null;
         }
 
@@ -150,6 +162,7 @@ final class ImageExtractor
         if (!str_starts_with($rel, 'uploads/temp/') || str_contains($rel, '..')) {
             return null;
         }
+
         $src = APP_ROOT . '/' . $rel;
         if (!is_file($src)) {
             return null;
@@ -165,6 +178,58 @@ final class ImageExtractor
             return null;
         }
         return "uploads/$subdir/$name";
+    }
+
+    /**
+     * Take a file the teacher uploaded on the preview screen and put it
+     * into staging in place of one that cannot be displayed.
+     *
+     * The extension comes from the file's own content, never from the
+     * submitted name — the same rule as every other upload.
+     */
+    public static function replaceStaged(string $stageToken, array $file, ?string $oldStagedPath = null): ?string
+    {
+        if (empty($file['name']) || ($file['error'] ?? 1) !== UPLOAD_ERR_OK) {
+            return null;
+        }
+        if (filesize($file['tmp_name']) > MAX_IMAGE_BYTES) {
+            throw new RuntimeException('That image is larger than 3 MB.');
+        }
+
+        $info = @getimagesize($file['tmp_name']);
+        if ($info === false) {
+            throw new RuntimeException('That file is not a readable image.');
+        }
+        $ext = match ($info[2]) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_GIF  => 'gif',
+            IMAGETYPE_WEBP => 'webp',
+            default => throw new RuntimeException(
+                'Only JPG, PNG, GIF and WEBP images are accepted.'
+            ),
+        };
+
+        $stageDir = UPLOAD_DIR . '/temp/' . basename($stageToken);
+        if (!is_dir($stageDir)) {
+            @mkdir($stageDir, 0755, true);
+        }
+
+        $name = bin2hex(random_bytes(8)) . '.' . $ext;
+        if (!@move_uploaded_file($file['tmp_name'], $stageDir . '/' . $name)) {
+            return null;
+        }
+
+        // The drawing being replaced is of no further use, and leaving
+        // it would be promoted by nothing and cleaned up by nothing.
+        if ($oldStagedPath !== null) {
+            $old = ltrim($oldStagedPath, '/');
+            if (str_starts_with($old, 'uploads/temp/') && !str_contains($old, '..')) {
+                @unlink(APP_ROOT . '/' . $old);
+            }
+        }
+
+        return 'uploads/temp/' . basename($stageToken) . '/' . $name;
     }
 
     /** Throw away everything staged under one token. */

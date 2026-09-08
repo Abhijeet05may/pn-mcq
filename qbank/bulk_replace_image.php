@@ -35,8 +35,7 @@ $stageToken = $_SESSION['bulk_import']['stageToken'];
 $oldPath = $_SESSION['bulk_import']['questions'][$index][$type] ?? null;
 
 try {
-    $extractor = new ImageExtractor(new ZipArchive(), $stageToken);
-    $relPath = $extractor->replaceStaged($_FILES['file'], $oldPath);
+    $relPath = ImageExtractor::replaceStaged($stageToken, $_FILES['file'], $oldPath);
     if ($relPath === null) {
         echo json_encode(['error' => 'Failed to save file']);
         exit;
