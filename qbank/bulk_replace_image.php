@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-if (!csrf_verify($_POST['csrf_token'] ?? '')) {
+if (!hash_equals(csrf_token(), (string)($_POST['csrf_token'] ?? ''))) {
     echo json_encode(['error' => 'Invalid CSRF token']);
     exit;
 }
@@ -29,50 +29,43 @@ if (empty($_FILES['file']['name']) || $_FILES['file']['error'] !== UPLOAD_ERR_OK
     exit;
 }
 
+require_once __DIR__ . '/../lib/ImageExtractor.php';
+
 $stageToken = $_SESSION['bulk_import']['stageToken'];
-$stageDir = UPLOAD_DIR . '/temp/' . $stageToken;
+$oldPath = $_SESSION['bulk_import']['questions'][$index][$type] ?? null;
 
-if (!is_dir($stageDir)) {
-    @mkdir($stageDir, 0755, true);
-}
-
-$ext = strtolower(pathinfo($_FILES['file']['name'], PATHINFO_EXTENSION));
-if (!in_array($ext, ALLOWED_IMAGE_EXT, true)) {
-    echo json_encode(['error' => 'Only ' . implode(', ', ALLOWED_IMAGE_EXT) . ' allowed']);
+try {
+    $extractor = new ImageExtractor(new ZipArchive(), $stageToken);
+    $relPath = $extractor->replaceStaged($_FILES['file'], $oldPath);
+    if ($relPath === null) {
+        echo json_encode(['error' => 'Failed to save file']);
+        exit;
+    }
+} catch (Exception $e) {
+    echo json_encode(['error' => $e->getMessage()]);
     exit;
 }
-
-// Verify it's a real image
-$check = @getimagesize($_FILES['file']['tmp_name']);
-if ($check === false) {
-    echo json_encode(['error' => 'File is not a valid image']);
-    exit;
-}
-
-$name = bin2hex(random_bytes(8)) . '.' . $ext;
-$dest = $stageDir . '/' . $name;
-
-if (!move_uploaded_file($_FILES['file']['tmp_name'], $dest)) {
-    echo json_encode(['error' => 'Failed to save file']);
-    exit;
-}
-
-$relPath = 'uploads/temp/' . $stageToken . '/' . $name;
 
 // Update session
 if ($type === 'solution_image') {
     $_SESSION['bulk_import']['questions'][$index]['solution_image'] = $relPath;
-    // Clear issues related to solution figure
     $_SESSION['bulk_import']['questions'][$index]['issues'] = array_filter(
         $_SESSION['bulk_import']['questions'][$index]['issues'] ?? [],
-        fn($i) => !str_contains($i, 'Solution figure:')
+        fn($i) => !str_contains($i, 'Solution figure') && !str_contains($i, 'answer key has more than one picture')
+    );
+    $_SESSION['bulk_import']['questions'][$index]['notes'] = array_filter(
+        $_SESSION['bulk_import']['questions'][$index]['notes'] ?? [],
+        fn($i) => !str_contains($i, 'Solution figure') && !str_contains($i, 'answer key has more than one picture')
     );
 } else {
     $_SESSION['bulk_import']['questions'][$index]['image'] = $relPath;
-    // Clear issues related to question figure
     $_SESSION['bulk_import']['questions'][$index]['issues'] = array_filter(
         $_SESSION['bulk_import']['questions'][$index]['issues'] ?? [],
-        fn($i) => !str_contains($i, 'figure') && !str_contains($i, 'picture')
+        fn($i) => !str_contains($i, 'Question figure') && !str_contains($i, 'More than one picture on the question')
+    );
+    $_SESSION['bulk_import']['questions'][$index]['notes'] = array_filter(
+        $_SESSION['bulk_import']['questions'][$index]['notes'] ?? [],
+        fn($i) => !str_contains($i, 'Question figure') && !str_contains($i, 'More than one picture on the question')
     );
 }
 

@@ -155,10 +155,10 @@ final class DocxParser
                 $q['solution_image'] = $a['image'];
             }
             foreach ($a['notes'] ?? [] as $note) {
-                $q['issues'][] = 'Solution figure: ' . $note;
+                $q['notes'][] = 'Solution figure: ' . $note;
             }
             if (($a['extra_images'] ?? 0) > 0) {
-                $q['issues'][] = 'The answer key has more than one picture '
+                $q['notes'][] = 'The answer key has more than one picture '
                     . 'here; only the first was kept as the '
                     . 'solution figure.';
             }
@@ -563,6 +563,7 @@ final class DocxParser
             'solution_image'  => null,
             'options_in_figure' => false,
             'issues'          => [],
+            'notes'           => [],
         ];
 
         $stem = array_shift($lines) ?? '';

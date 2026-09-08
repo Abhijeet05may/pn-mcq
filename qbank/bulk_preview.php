@@ -28,7 +28,7 @@ foreach ($questions as $i => &$q) {
         $q['issues'][] = 'Question figure missing from disk: ' . $q['image'];
     }
     if (!empty($q['solution_image']) && !is_file(APP_ROOT . '/' . $q['solution_image'])) {
-        $q['issues'][] = 'Solution figure missing from disk: ' . $q['solution_image'];
+        $q['notes'][] = 'Solution figure missing from disk: ' . $q['solution_image'];
     }
 
     $fp = question_fingerprint($q['question']);
@@ -190,6 +190,16 @@ require __DIR__ . '/../includes/header.php';
           </div>
         <?php endif; ?>
 
+        <?php if (!empty($q['notes'])): ?>
+          <div class="notice notice-info" style="margin-bottom: var(--space-4);">
+            <ul style="margin: 0; padding-left: var(--space-4);">
+              <?php foreach ($q['notes'] as $note): ?>
+                <li><?= e($note) ?></li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        <?php endif; ?>
+
         <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4);">
           <div class="form-group" style="flex: 1; min-width: 150px;">
             <label class="form-label">Type</label>
@@ -216,6 +226,19 @@ require __DIR__ . '/../includes/header.php';
           </div>
         </div>
 
+        <?php 
+        $needsQuestionReplace = false;
+        $needsSolutionReplace = false;
+        foreach (array_merge($q['issues'] ?? [], $q['notes'] ?? []) as $str) {
+            if (str_contains($str, 'Question figure') || str_contains($str, 'More than one picture on the question')) {
+                $needsQuestionReplace = true;
+            }
+            if (str_contains($str, 'Solution figure') || str_contains($str, 'More than one picture on the solution') || str_contains($str, 'answer key has more than one picture')) {
+                $needsSolutionReplace = true;
+            }
+        }
+        ?>
+
         <div style="display: flex; gap: var(--space-4);">
           <!-- Left side: Question & Solution -->
           <div style="flex: 1; min-width: 0;">
@@ -232,11 +255,13 @@ require __DIR__ . '/../includes/header.php';
               </div>
             <?php endif; ?>
 
+            <?php if ($needsQuestionReplace): ?>
             <!-- Inline figure replacement -->
             <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
               <label class="form-label" style="font-size: 13px;">Replace Question Figure (PNG/JPG)</label>
               <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
             </div>
+            <?php endif; ?>
 
             <div class="form-group" style="margin-top: var(--space-4);">
               <label class="form-label">Solution (Optional)</label>
@@ -251,10 +276,12 @@ require __DIR__ . '/../includes/header.php';
               </div>
             <?php endif; ?>
 
+            <?php if ($needsSolutionReplace): ?>
             <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
               <label class="form-label" style="font-size: 13px;">Replace Solution Figure (PNG/JPG)</label>
               <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="solution_image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
             </div>
+            <?php endif; ?>
           </div>
 
           <!-- Right side: Options -->
