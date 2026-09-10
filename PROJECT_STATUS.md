@@ -5,7 +5,16 @@
 Before importing any `.docx` file into the question bank, the following manual conversions **must** be performed:
 
 - [ ] **Convert to Office Math**: All equations must be converted from the old Equation Editor (`Equation.3` OLE objects) to modern Office Math. *This is not optional; real chapter files have been found to contain dozens of `Equation.3` objects which will fail to import otherwise.*
-- [ ] **Grouped Shapes to Pictures**: Any figure drawn directly inside Word (e.g., text boxes over lines) must be grouped into a single object, copied, and pasted back as a **Picture (Enhanced Metafile)**. If a figure imports as a blank box, it is because it was left as a Word drawing object instead of being converted to a picture.
+- [ ] **Grouped shapes to pictures**: A figure drawn inside Word — lines,
+      arrows and text boxes grouped together — has no image file at all,
+      so no converter can extract it. Turn it into a real picture:
+      right-click → **Save as Picture** → PNG, then insert the PNG in its
+      place. Paste Special as **Bitmap** or **PNG** also works; **never**
+      Enhanced Metafile or Windows Metafile — those are EMF and WMF, the
+      formats no browser can draw, which is the problem being solved.
+
+      Alternatively, leave them and replace the figure from the import
+      preview screen after uploading.
 
 ### Verification Step
 Before uploading the document:
