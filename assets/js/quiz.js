@@ -55,6 +55,10 @@ function updateCounts() {
     document.getElementById('count-mark').textContent = counts['marked'];
     document.getElementById('count-mark-ans').textContent = counts['marked-answered'];
     document.getElementById('count-not-vis').textContent = counts['not-visited'];
+
+    if (typeof window.updatePaletteButton === 'function') {
+        window.updatePaletteButton(counts['answered'] + counts['marked-answered'], allQuestions.length);
+    }
 }
 
 function renderPaletteGrid() {
@@ -360,3 +364,43 @@ if (allQuestions.length > 0) {
     }
     loadQuestion(startIdx);
 }
+
+(function () {
+    var openBtn = document.getElementById('palette-open');
+    var scrim   = document.getElementById('palette-scrim');
+    if (!openBtn) return;
+  
+    function open()  { document.body.classList.add('palette-open'); }
+    function close() { document.body.classList.remove('palette-open'); }
+  
+    openBtn.addEventListener('click', open);
+    scrim.addEventListener('click', close);
+  
+    // Escape closes it, and so does picking a question — the point of
+    // opening the palette is almost always to jump somewhere, and being
+    // left staring at the sheet afterwards is a small daily annoyance.
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') close();
+    });
+  
+    var grid = document.getElementById('palette-grid');
+    if (grid) {
+      grid.addEventListener('click', function (ev) {
+        if (ev.target.closest('button')) close();
+      });
+    }
+  
+    // Dragging back to desktop width with the sheet open would otherwise
+    // leave the scrim covering the page.
+    window.addEventListener('resize', function () {
+      if (window.innerWidth >= 900) close();
+    });
+  
+    // Keep the count on the button current. A student checks how many
+    // are left far more often than they open the palette, so putting the
+    // number on the button saves most of those taps.
+    window.updatePaletteButton = function (answered, total) {
+      var label = document.getElementById('palette-open-label');
+      if (label) label.textContent = 'Questions — ' + answered + ' of ' + total + ' answered';
+    };
+})();

@@ -1,0 +1,221 @@
+<?php
+
+/**
+ * The test screen.
+ *
+ * What is deliberately not sent to the browser: correct_options,
+ * numerical_answer, solution, solution_image. The payload below is
+ * built field by field for that reason — handing the query rows
+ * straight to json_encode is how View Source became the answer key in
+ * the old app, and it stays that way silently the day someone adds a
+ * column.
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+if (!isset($_SESSION['student']) || empty($_SESSION['attempt_id'])) {
+    redirect('student/info.php');
+}
+
+$attemptId = (int)$_SESSION['attempt_id'];
+$attempt = Attempt::find($attemptId);
+
+if (!$attempt) {
+    redirect('student/info.php');
+}
+
+if (Attempt::isOver($attempt)) {
+    redirect('student/result.php');
+}
+
+$questions   = Attempt::questions($attemptId, false);
+$answers     = Attempt::answers($attemptId);
+$passages    = Attempt::passages($questions);
+$secondsLeft = Attempt::secondsLeft($attempt);
+
+// Group into sections, and whitelist every field on the way out.
+$sections = [];
+foreach ($questions as $q) {
+    $secId = (int)($q['section_id'] ?? 0);
+
+    if (!isset($sections[$secId])) {
+        $sections[$secId] = [
+            'id'        => $secId,
+            'name'      => $q['section_name'] ?? 'Questions',
+            'marks'     => Scorer::describe($q),
+            'questions' => [],
+        ];
+    }
+
+    $inFigure = !empty($q['options_in_figure']);
+
+    // Options five and six are usually empty; only what exists is
+    // sent, so a four-option question and a six-option one differ by
+    // the length of this array and nothing else.
+    $options = [];
+    for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+        $text = trim((string)($q["option$i"] ?? ''));
+        $img  = $q["option{$i}_image"] ?? null;
+
+        // With the choices inside the question's own figure, the text
+        // columns hold bare labels and any per-option picture is a
+        // leftover that Phase 2 deliberately does not delete. Checking
+        // the flag first is what keeps a stale picture off the screen.
+        if ($inFigure) {
+            $img = null;
+        }
+
+        if ($text === '' && $img === null) {
+            continue;
+        }
+        $options[] = [
+            'n'     => $i,
+            'text'  => $text,
+            'image' => $inFigure ? null : image_url($img),
+        ];
+    }
+
+    $passage = null;
+    if (!empty($q['passage_id']) && isset($passages[(int)$q['passage_id']])) {
+        $p = $passages[(int)$q['passage_id']];
+        $passage = [
+            'text'  => $p['content'],
+            'image' => image_url($p['image'] ?? null),
+        ];
+    }
+
+    $sections[$secId]['questions'][] = [
+        'id'              => (int)$q['id'],
+        'question_type'   => $q['question_type'],
+        'question'        => $q['question'],
+        'image'           => image_url($q['image'] ?? null),
+        'options_in_figure' => $inFigure ? 1 : 0,
+        'options'         => $options,
+        'passage'         => $passage,
+        'marks'           => Scorer::describe($q),
+    ];
+}
+$sections = array_values($sections); // index 0, 1, 2...
+?>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - <?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></title>
+    <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css?v=' . time())) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/student.css?v=' . time())) ?>">
+
+    <?php /*
+      Not deferred, and above quiz.js on purpose. A deferred script runs
+      after parsing, so quiz.js would render the first question before
+      KaTeX existed and that one question would show raw LaTeX for the
+      whole paper. This exact bug has been fixed once already.
+    */ ?>
+    <script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+    <script src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
+</head>
+
+<body>
+    <div id="toast-container"></div>
+
+    <div class="quiz-layout">
+        <!-- Header -->
+        <div class="quiz-header">
+            <div><?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></div>
+            <div class="time-left">
+                <span>Time Left</span>
+                <span id="timer-display" class="timer-digits">--:--:--</span>
+            </div>
+        </div>
+
+        <div class="quiz-body">
+            <!-- Left: Main Content -->
+            <div class="quiz-main">
+                <!-- Section Tabs -->
+                <?php if (count($sections) > 1): ?>
+                    <div class="section-tabs" id="section-tabs">
+                        <?php foreach ($sections as $i => $s): ?>
+                            <button class="section-tab <?= $i === 0 ? 'active' : '' ?>" data-sec="<?= $i ?>"><?= e($s['name']) ?></button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+
+                <!-- Question Area -->
+                <div class="question-area" id="question-area">
+                    <!-- JavaScript will inject questions here -->
+                </div>
+
+                <!-- Footer / Actions -->
+                <div class="quiz-footer">
+                    <div>
+                        <button type="button" class="btn-cbt" id="btn-mark-next">Mark for Review & Next</button>
+                        <button type="button" class="btn-cbt" id="btn-clear">Clear Response</button>
+                    </div>
+                    <div>
+                        <button type="button" class="btn-cbt btn-cbt-primary" id="btn-save-next">Save & Next</button>
+                        <button type="button" class="palette-open-btn" id="palette-open">
+                          <span id="palette-open-label">Questions</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Panel -->
+            <div class="palette-scrim" id="palette-scrim"></div>
+            <div class="quiz-panel">
+                <div class="candidate-box">
+                    <img src="<?= e(url('assets/img/silhouette.png')) ?>" alt="Candidate" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDEyYzIuMjEgMCA0LTEuNzkgNC00cy0xLjc5LTQtNC00LTQgMS43OS00IDRzMS43OSA0IDQgNHptMCAyYy0yLjY3IDAtOCAxLjM0LTggNHYySDB2LTJjMC0yLjY2IDUuMzMtNCA4LTR6Ii8+PC9zdmc+'">
+                    <div class="candidate-name"><?= e($_SESSION['student']['name']) ?></div>
+                </div>
+
+                <div class="palette-counts">
+                    <div class="count-item">
+                        <div class="pal-box pal-answered" id="count-ans">0</div> Answered
+                    </div>
+                    <div class="count-item">
+                        <div class="pal-box pal-not-answered" id="count-not-ans">0</div> Not answered
+                    </div>
+                    <div class="count-item">
+                        <div class="pal-box pal-marked" id="count-mark">0</div> Marked
+                    </div>
+                    <div class="count-item">
+                        <div class="pal-box pal-marked-answered" id="count-mark-ans">0</div> Marked+answered
+                    </div>
+                    <div class="count-item">
+                        <div class="pal-box pal-not-visited" id="count-not-vis">0</div> Not visited
+                    </div>
+                </div>
+
+                <div class="palette-grid" id="palette-grid">
+                    <!-- JS renders palette grid per section -->
+                </div>
+
+                <div class="panel-footer">
+                    <form method="post" action="submit.php" id="submit-form">
+                        <?= csrf_field() ?>
+                        <button type="button" class="btn-submit" id="btn-submit-test">Submit test</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const QUIZ_DATA = {
+            attemptId: <?= $attemptId ?>,
+            secondsLeft: <?= $secondsLeft ?>,
+            sections: <?= json_encode($sections) ?>,
+            answers: <?= json_encode($answers) ?>,
+            csrfToken: <?= json_encode(csrf_token()) ?>,
+            uploadUrl: <?= json_encode(url('')) ?>
+        };
+    </script>
+    <script src="<?= e(url('assets/js/quiz.js?v=' . time())) ?>"></script>
+</body>
+
+</html>
