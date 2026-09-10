@@ -73,50 +73,57 @@ $area = AREA_QBANK;
 $navKey = 'bulk';
 require __DIR__ . '/../includes/header.php';
 ?>
-<div class="panel" style="max-width: 600px; margin: 0 auto;">
+<div class="panel">
+  <div class="panel-head">Upload Documents</div>
   <div class="panel-body">
-    <p style="margin-bottom: var(--space-4);">Upload a Word document (.docx) containing the questions, and a second document containing the answer key.</p>
+    <p class="hint" style="margin-bottom: var(--space-6);">
+      Upload a Word document (.docx) containing the questions, and a second document containing the answer key.
+    </p>
 
     <form method="post" action="" enctype="multipart/form-data">
       <?= csrf_field() ?>
 
-      <div class="form-group">
-        <label for="f-chap" class="form-label">Target Chapter</label>
-        <select name="chapter_id" id="f-chap" class="form-control" required>
-          <option value="">-- Select --</option>
-          <?php foreach ($chapters as $ch): ?>
-            <option value="<?= $ch['id'] ?>"><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
-          <?php endforeach; ?>
-        </select>
+      <div class="field-row">
+        <div class="form-group grow-2">
+          <label for="f-chap" class="form-label">Target Chapter</label>
+          <select name="chapter_id" id="f-chap" class="form-control" required>
+            <option value="">-- Select --</option>
+            <?php foreach ($chapters as $ch): ?>
+              <option value="<?= $ch['id'] ?>"><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+
+        <div class="form-group col-auto">
+          <label for="f-diff" class="form-label">Default Difficulty</label>
+          <select name="difficulty" id="f-diff" class="form-control">
+            <option value="easy">Easy</option>
+            <option value="medium" selected>Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+
+        <div class="form-group col-narrow">
+          <label for="f-tol" class="form-label">Tolerance (±)</label>
+          <input type="number" step="0.01" min="0" name="numerical_tolerance" id="f-tol" value="0.01" class="form-control">
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="f-diff" class="form-label">Default Difficulty</label>
-        <select name="difficulty" id="f-diff" class="form-control">
-          <option value="easy">Easy</option>
-          <option value="medium" selected>Medium</option>
-          <option value="hard">Hard</option>
-        </select>
-        <div class="hint">Applied to all imported questions. You can change it per-question in the preview.</div>
+      <div class="field-row">
+        <div class="form-group grow-2">
+          <label for="f-paper" class="form-label">Question Paper (.docx)</label>
+          <input type="file" name="paper" id="f-paper" accept=".docx" class="form-control" required>
+        </div>
+
+        <div class="form-group grow-2">
+          <label for="f-key" class="form-label">Answer Key (.docx)</label>
+          <input type="file" name="key" id="f-key" accept=".docx" class="form-control" required>
+        </div>
       </div>
 
-      <div class="form-group">
-        <label for="f-tol" class="form-label">Default Numerical Tolerance (±)</label>
-        <input type="number" step="any" name="numerical_tolerance" id="f-tol" class="form-control" value="0.01">
-      </div>
-
-      <div class="form-group">
-        <label for="f-paper" class="form-label">Question Paper (.docx)</label>
-        <input type="file" name="paper" id="f-paper" class="form-control" accept=".docx" required>
-      </div>
-
-      <div class="form-group">
-        <label for="f-key" class="form-label">Answer Key (.docx)</label>
-        <input type="file" name="key" id="f-key" class="form-control" accept=".docx" required>
-      </div>
-
-      <div style="margin-top: var(--space-5);">
-        <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Parse Documents</button>
+      <div style="margin-top: var(--space-6);">
+        <button type="submit" class="btn btn-primary">Parse Documents</button>
+        <span class="hint" style="margin-left: var(--space-4);">You can review all questions and change difficulties before saving.</span>
       </div>
     </form>
   </div>

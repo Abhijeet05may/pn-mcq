@@ -160,7 +160,7 @@ require __DIR__ . '/../includes/header.php';
 <form action="bulk_commit.php" method="post" id="bulk-form">
   <?= csrf_field() ?>
   
-  <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px rgba(0,0,0,0.05); display: flex; justify-content: space-between; align-items: center;">
+  <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
     <div><strong>Ready to commit?</strong> Review the questions below.</div>
     <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 10px 24px;">Commit to Database</button>
   </div>

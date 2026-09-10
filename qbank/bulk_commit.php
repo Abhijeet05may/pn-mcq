@@ -1,4 +1,15 @@
 <?php
+
+/**
+ * Write a reviewed import batch into the question bank.
+ *
+ * Every question goes through Question::validate() and
+ * Question::save() — the same path the editor uses — so the rules
+ * about gaps in options, figure-choices and the duplicate fingerprint
+ * hold whether a question arrives one at a time or four hundred at
+ * once.
+ */
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
@@ -18,148 +29,192 @@ if (empty($_SESSION['bulk_import'])) {
     redirect('qbank/bulk_upload.php');
 }
 
-$import = $_SESSION['bulk_import'];
-$chapterId = $import['chapter_id'];
+$import     = $_SESSION['bulk_import'];
+$chapterId  = (int)$import['chapter_id'];
 $stageToken = $import['stageToken'];
-$batchId = $import['batchId'];
+$batchId    = (int)$import['batchId'];
 
-$submitted = $_POST['questions'] ?? [];
+/**
+ * What the preview form is allowed to change.
+ *
+ * The parsed batch lives in the session and the browser only ever
+ * sends edits to text. Merging raw POST over the session row would let
+ * a crafted request supply its own `image` paths, which then drive a
+ * rename() on the server — the exact round-trip that rule 9 exists to
+ * stop. Image paths come from the session and nowhere else.
+ */
+const EDITABLE_FIELDS = [
+    'question',
+    'option1',
+    'option2',
+    'option3',
+    'option4',
+    'option5',
+    'option6',
+    'correct_options',
+    'question_type',
+    'difficulty',
+    'solution',
+    'numerical_answer',
+    'numerical_tolerance',
+    'options_in_figure',
+];
+
+$submitted     = (array)($_POST['questions'] ?? []);
 $importedCount = 0;
-$hiddenCount = 0;
-$errors = [];
+$hiddenCount   = 0;
+$skippedCount  = 0;
+$lostFigures   = 0;
+$failures      = [];
 
 try {
-    Db::run('START TRANSACTION');
+    Db::begin();
 
-    foreach ($submitted as $idx => $qData) {
-        if (!empty($qData['skip'])) {
+    foreach ($import['questions'] as $idx => $sessionQ) {
+
+        $edit = (array)($submitted[$idx] ?? []);
+
+        if (!empty($edit['skip'])) {
+            $skippedCount++;
             continue;
         }
 
-        $sessionQ = $import['questions'][$idx] ?? [];
-        if (!$sessionQ) {
-            continue;
+        $q = $sessionQ;
+        foreach (EDITABLE_FIELDS as $f) {
+            if (array_key_exists($f, $edit)) {
+                $q[$f] = $edit[$f];
+            }
         }
 
-        // Merge submitted data with session data (session holds the image paths)
-        $q = array_merge($sessionQ, $qData);
         $q['chapter_id'] = $chapterId;
-        $q['is_active'] = 1;
-        
+        $q['category']   = $import['category'];
+        $q['is_active']  = 1;
         $q['options_in_figure'] = !empty($q['options_in_figure']) ? 1 : 0;
-        
-        if (isset($q['correct_options']) && is_array($q['correct_options'])) {
+
+        if (is_array($q['correct_options'] ?? null)) {
             $q['correct_options'] = implode(',', $q['correct_options']);
         }
 
-        // Check if figure is unusable/missing
-        $figureUnusable = false;
-        foreach (['image', 'solution_image'] as $imgField) {
-            if (!empty($q[$imgField])) {
-                $path = APP_ROOT . '/' . $q[$imgField];
-                if (!is_file($path) || @getimagesize($path) === false) {
-                    $figureUnusable = true;
-                    break;
-                }
-            }
-        }
-        
-        // Also check options images if they exist
-        for ($i = 1; $i <= 6; $i++) {
-            if (!empty($q["option{$i}_image"])) {
-                $path = APP_ROOT . '/' . $q["option{$i}_image"];
-                if (!is_file($path) || @getimagesize($path) === false) {
-                    $figureUnusable = true;
-                    break;
-                }
-            }
+        // ---- images -------------------------------------------------
+        //
+        // Moved out of staging *before* the row is written, so the
+        // path stored is the final one. Saving the staging path first
+        // and correcting it afterwards leaves a row pointing into
+        // uploads/temp/ whenever the move fails — and that folder is
+        // deleted moments later, which turns a failed move into a
+        // question whose figure has silently vanished.
+
+        $imageFields = ['image' => 'questions', 'solution_image' => 'solutions'];
+        for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            $imageFields["option{$i}_image"] = 'options';
         }
 
-        if ($figureUnusable) {
+        $figureLost = false;
+
+        foreach ($imageFields as $field => $subdir) {
+            $staged = $q[$field] ?? null;
+            if (empty($staged)) {
+                continue;
+            }
+
+            $abs = APP_ROOT . '/' . ltrim($staged, '/');
+
+            // An EMF or WMF drawing extracts fine and then cannot be
+            // drawn by any browser. getimagesize() is what tells the
+            // difference between a picture and a vector file wearing
+            // an image extension.
+            if (!is_file($abs) || @getimagesize($abs) === false) {
+                $q[$field] = null;
+                if ($field !== 'solution_image') {
+                    $figureLost = true;
+                }
+                continue;
+            }
+
+            $final = ImageExtractor::promote($staged, $subdir);
+            if ($final === null) {
+                $q[$field] = null;
+                if ($field !== 'solution_image') {
+                    $figureLost = true;
+                    $lostFigures++;
+                }
+                continue;
+            }
+
+            $q[$field] = $final;
+        }
+
+        // A question the student cannot read is worse than one they
+        // never see, so it arrives hidden and waits for a figure.
+        //
+        // A missing *solution* figure is not grounds for hiding: the
+        // solution is only shown after the paper is closed, and the
+        // question is perfectly answerable without it.
+        if ($figureLost) {
             $q['is_active'] = 0;
             $hiddenCount++;
         }
 
-        $existingMock = [
-            'image' => $q['image'] ?? null,
-            'solution_image' => $q['solution_image'] ?? null,
-        ];
-        for ($i = 1; $i <= 6; $i++) {
-            $existingMock["option{$i}_image"] = $q["option{$i}_image"] ?? null;
-        }
+        // ---- write --------------------------------------------------
 
-        $errs = Question::validate($q, [], $existingMock);
-        if (!empty($errs)) {
-            $errors[] = "Question #{$q['position']} failed validation: " . implode(', ', $errs);
+        $errs = Question::validate($q, [], $q);
+        if ($errs !== []) {
+            $failures[] = [
+                'position' => (int)($q['position'] ?? $idx + 1),
+                'errors'   => $errs,
+            ];
             continue;
         }
 
-        $id = Question::save($q, [], null);
-
-        // Promote images
-        $updates = [];
-        $params = [];
-        
-        if (!empty($q['image'])) {
-            $promoted = ImageExtractor::promote($q['image'], 'questions');
-            if ($promoted) {
-                $updates[] = 'image = ?';
-                $params[] = $promoted;
-            }
-        }
-        
-        if (!empty($q['solution_image'])) {
-            $promoted = ImageExtractor::promote($q['solution_image'], 'solutions');
-            if ($promoted) {
-                $updates[] = 'solution_image = ?';
-                $params[] = $promoted;
-            }
-        }
-
-        for ($i = 1; $i <= 6; $i++) {
-            if (!empty($q["option{$i}_image"])) {
-                $promoted = ImageExtractor::promote($q["option{$i}_image"], 'options');
-                if ($promoted) {
-                    $updates[] = "option{$i}_image = ?";
-                    $params[] = $promoted;
-                }
-            }
-        }
-
-        if (!empty($updates)) {
-            $params[] = $id;
-            Db::run("UPDATE questions SET " . implode(', ', $updates) . " WHERE id = ?", $params);
-        }
-
+        Question::save($q, [], null);
         $importedCount++;
     }
 
-    Db::run('UPDATE import_batches SET imported_count = ?, notes = ? WHERE id = ?', [
-        $importedCount,
-        'Import completed' . (!empty($errors) ? ' with ' . count($errors) . ' errors' : ''),
-        $batchId
-    ]);
+    Db::update('import_batches', [
+        'imported_count' => $importedCount,
+        'skipped_count'  => $skippedCount + count($failures),
+        'notes'          => $failures === []
+            ? 'Completed.'
+            : count($failures) . ' question(s) failed validation and were left out.',
+    ], 'id = ?', [$batchId]);
 
-    Db::run('COMMIT');
+    Db::commit();
+} catch (Throwable $e) {
+    Db::rollback();
 
-    // Clean up
-    ImageExtractor::discard($stageToken);
-    unset($_SESSION['bulk_import']);
-
-    if (!empty($errors)) {
-        flash("Imported $importedCount questions. Some questions failed: " . implode('; ', $errors), 'warning');
-    } else {
-        $msg = "Imported $importedCount questions successfully.";
-        if ($hiddenCount > 0) {
-            $msg .= " $hiddenCount were hidden because their figures could not be converted. Check the inactive filter to review them.";
-        }
-        flash($msg, 'success');
-    }
-
-    redirect('qbank/questions.php?chapter_id=' . $chapterId);
-
-} catch (Exception $e) {
-    Db::run('ROLLBACK');
-    flash('Commit failed: ' . $e->getMessage(), 'error');
+    // The rows are gone but any file already promoted has moved out of
+    // staging. Those are orphans in uploads/, which is recoverable;
+    // the alternative — rows pointing at files about to be deleted —
+    // is not.
+    error_log('Bulk import failed: ' . $e->getMessage());
+    flash('The import failed and nothing was saved: ' . $e->getMessage(), 'error');
     redirect('qbank/bulk_preview.php');
 }
+
+// Anything left in staging was skipped or failed, and is not coming
+// back — the preview is the only place it existed.
+ImageExtractor::discard($stageToken);
+unset($_SESSION['bulk_import']);
+
+// Failures are kept so the next screen can list them. A wall of error
+// text in a flash message is unreadable at forty failures, and by then
+// the batch it referred to has been thrown away.
+$_SESSION['import_result'] = [
+    'imported' => $importedCount,
+    'skipped'  => $skippedCount,
+    'hidden'   => $hiddenCount,
+    'lost'     => $lostFigures,
+    'failures' => $failures,
+];
+
+$msg = "Imported $importedCount question" . ($importedCount === 1 ? '' : 's') . '.';
+if ($hiddenCount > 0) {
+    $msg .= " $hiddenCount arrived hidden because the figure could not be "
+        . 'displayed. Filter the list to hidden to find them.';
+}
+if ($failures !== []) {
+    $msg .= ' ' . count($failures) . ' could not be saved — see the list below.';
+}
+
+flash($msg, $failures === [] ? 'success' : 'warn');
+redirect('qbank/questions.php?chapter_id=' . $chapterId);

@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
@@ -11,8 +12,8 @@ $id = (int)($_GET['id'] ?? 0);
 $q = $id ? Question::find($id) : Question::blank();
 
 if ($id && !$q) {
-    flash('Question not found.', 'error');
-    redirect('qbank/questions.php');
+  flash('Question not found.', 'error');
+  redirect('qbank/questions.php');
 }
 
 $errors = [];
@@ -20,62 +21,62 @@ $duplicateWarning = [];
 $showOptions = 4; // default to 4
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    csrf_check();
+  csrf_check();
 
-    // Re-populate from POST so the form doesn't lose data on error
-    $q = array_merge($q, $_POST);
-    if (!isset($_POST['correct_options'])) {
-        $q['correct_options'] = ''; // It's a checkbox array or radio, might be missing
-    } elseif (is_array($_POST['correct_options'])) {
-        $q['correct_options'] = implode(',', $_POST['correct_options']);
+  // Re-populate from POST so the form doesn't lose data on error
+  $q = array_merge($q, $_POST);
+  if (!isset($_POST['correct_options'])) {
+    $q['correct_options'] = ''; // It's a checkbox array or radio, might be missing
+  } elseif (is_array($_POST['correct_options'])) {
+    $q['correct_options'] = implode(',', $_POST['correct_options']);
+  } else {
+    $q['correct_options'] = (string)$_POST['correct_options'];
+  }
+
+  $q['options_in_figure'] = !empty($_POST['options_in_figure']) ? 1 : 0;
+  $q['is_active'] = !empty($_POST['is_active']) ? 1 : 0;
+
+  // Convert chapter_id, passage_id to int/null for validation
+  $q['chapter_id'] = !empty($_POST['chapter_id']) ? (int)$_POST['chapter_id'] : null;
+  $q['passage_id'] = !empty($_POST['passage_id']) ? (int)$_POST['passage_id'] : null;
+
+  $errors = Question::validate($q, $_FILES, $id ? (Question::find($id) ?? []) : []);
+
+  if (empty($errors)) {
+    // Check duplicates
+    $fingerprint = question_fingerprint(normalize_latex((string)$q['question']));
+    $dups = Question::findDuplicates($fingerprint, $q['chapter_id'], $id ?: null);
+
+    if (!empty($dups) && empty($_POST['force_duplicate_save'])) {
+      $duplicateWarning = $dups;
     } else {
-        $q['correct_options'] = (string)$_POST['correct_options'];
+      try {
+        // $q, not $_POST. The two differ: correct_options
+        // arrives as a checkbox array and is flattened into $q
+        // above. Validating one copy and saving the other is
+        // how an empty answer key gets past a passing form.
+        $savedId = Question::save($q, $_FILES, $id ?: null);
+        flash('Question saved successfully.', 'success');
+        redirect('qbank/questions.php' . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
+      } catch (Exception $e) {
+        $errors[] = $e->getMessage();
+      }
     }
-    
-    $q['options_in_figure'] = !empty($_POST['options_in_figure']) ? 1 : 0;
-    $q['is_active'] = !empty($_POST['is_active']) ? 1 : 0;
-    
-    // Convert chapter_id, passage_id to int/null for validation
-    $q['chapter_id'] = !empty($_POST['chapter_id']) ? (int)$_POST['chapter_id'] : null;
-    $q['passage_id'] = !empty($_POST['passage_id']) ? (int)$_POST['passage_id'] : null;
-
-    $errors = Question::validate($q, $_FILES, $id ? Question::find($id) : null);
-
-    // Validate options_in_figure requires an image
-    $hasNewImg = !empty($_FILES['image']['name']) && $_FILES['image']['error'] === UPLOAD_ERR_OK;
-    $hasOldImg = !empty($q['image']) && empty($_POST['remove_image']);
-    if ($q['options_in_figure'] && !$hasNewImg && !$hasOldImg) {
-        $errors[] = 'A question needs a figure to have choices inside it.';
-    }
-
-    if (empty($errors)) {
-        // Check duplicates
-        $fingerprint = question_fingerprint(normalize_latex((string)$q['question']));
-        $dups = Question::findDuplicates($fingerprint, $q['chapter_id'], $id ?: null);
-        
-        if (!empty($dups) && empty($_POST['force_duplicate_save'])) {
-            $duplicateWarning = $dups;
-        } else {
-            try {
-                $savedId = Question::save($_POST, $_FILES, $id ?: null);
-                flash('Question saved successfully.', 'success');
-                redirect('qbank/questions.php' . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
-            } catch (Exception $e) {
-                $errors[] = $e->getMessage();
-            }
-        }
-    }
+  }
 }
 
 // Determine how many option rows to show (4, 5, or 6) based on existing data
 for ($i = 6; $i >= 5; $i--) {
-    if (trim((string)($q["option$i"] ?? '')) !== '' || !empty($q["option{$i}_image"])) {
-        $showOptions = $i;
-        break;
-    }
+  if (trim((string)($q["option$i"] ?? '')) !== '' || !empty($q["option{$i}_image"])) {
+    $showOptions = $i;
+    break;
+  }
 }
 
-$chapters = Db::all("SELECT id, name FROM chapters ORDER BY sort_order, name");
+// Chapters are unique by (name, category), so two can share a name.
+// Without the category beside it the list shows the same word twice
+// and there is no way to tell which one is which.
+$chapters = Db::all("SELECT id, name, category FROM chapters ORDER BY category, sort_order, name");
 $passages = Db::all("SELECT id, title FROM passages ORDER BY created_at DESC");
 
 $pageTitle = $id ? 'Edit Question' : 'New Question';
@@ -86,7 +87,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="panel" style="max-width: 900px; margin: 0 auto var(--space-6);">
   <div class="panel-body">
-    
+
     <?php if ($errors): ?>
       <div class="notice notice-error" style="margin-bottom: var(--space-5);">
         <strong>Could not save:</strong>
@@ -136,7 +137,7 @@ require __DIR__ . '/../includes/header.php';
           <select name="passage_id" id="f-passage" class="form-control">
             <option value="">-- Select Passage --</option>
             <?php foreach ($passages as $p): ?>
-              <option value="<?= $p['id'] ?>" <?= $q['passage_id'] == $p['id'] ? 'selected' : '' ?>><?= e($p['title'] ?: 'Passage #'.$p['id']) ?></option>
+              <option value="<?= $p['id'] ?>" <?= $q['passage_id'] == $p['id'] ? 'selected' : '' ?>><?= e($p['title'] ?: 'Passage #' . $p['id']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -181,15 +182,15 @@ require __DIR__ . '/../includes/header.php';
       <!-- 3. Options (Single / Multiple / Passage) -->
       <div id="options-area" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Options & Correct Answer</h3>
-        
-        <?php 
-          $correctList = parse_options((string)$q['correct_options']); 
+
+        <?php
+        $correctList = parse_options((string)$q['correct_options']);
         ?>
 
         <div id="options-container">
           <?php for ($i = 1; $i <= 6; $i++): ?>
             <div class="option-row" id="option-row-<?= $i ?>" style="display: <?= $i <= $showOptions ? 'flex' : 'none' ?>; gap: var(--space-3); margin-bottom: var(--space-4); align-items: flex-start; padding: var(--space-3); background: var(--surface-sunken); border-radius: var(--radius); border: 1px solid var(--border);">
-              
+
               <div style="padding-top: 10px;">
                 <label style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-page); cursor: pointer;" title="Mark correct" class="correct-tick-label">
                   <input type="checkbox" name="correct_options[]" value="<?= $i ?>" <?= in_array($i, $correctList, true) ? 'checked' : '' ?> class="correct-tick" onchange="window.qbank.enforceSingleTick(this)">
@@ -248,7 +249,7 @@ require __DIR__ . '/../includes/header.php';
       <!-- 5. Solution -->
       <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Solution (Optional)</h3>
-        
+
         <div class="form-group">
           <textarea name="solution" id="f-solution" class="form-control katex-editor" rows="4"><?= e($q['solution']) ?></textarea>
           <div class="katex-preview" id="preview-solution"></div>
@@ -283,7 +284,7 @@ require __DIR__ . '/../includes/header.php';
           <select name="chapter_id" id="f-chap" class="form-control" required>
             <option value="">-- Select --</option>
             <?php foreach ($chapters as $ch): ?>
-              <option value="<?= $ch['id'] ?>" <?= $q['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
+              <option value="<?= $ch['id'] ?>" data-category="<?= e($ch['category']) ?>" <?= $q['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -317,7 +318,7 @@ require __DIR__ . '/../includes/header.php';
 
       <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
-        <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id='.$q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
+        <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
       </div>
     </form>
 
@@ -330,24 +331,26 @@ require __DIR__ . '/../includes/header.php';
 <script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
 
 <style>
-/* Local style adjustments for the form */
-.correct-tick:checked + span {
+  /* Local style adjustments for the form */
+  .correct-tick:checked+span {
     color: var(--state-success);
-}
-.katex-preview {
+  }
+
+  .katex-preview {
     margin-top: 8px;
     padding: 8px;
     background: var(--surface-page);
     border: 1px solid var(--border-strong);
     border-radius: var(--radius);
     min-height: 38px;
-}
-.katex-error {
+  }
+
+  .katex-error {
     color: var(--state-danger);
     font-size: 13px;
     display: block;
     margin-top: 4px;
-}
+  }
 </style>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

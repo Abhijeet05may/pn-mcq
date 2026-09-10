@@ -10,27 +10,91 @@ $stats = [
     'attemptsWeek'  => (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE started_at >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)"),
 ];
 
-$adminHash = (string)Db::value("SELECT password_hash FROM admin_users WHERE username = 'admin'");
-$hasDefaultPassword = password_verify('changeme', $adminHash);
-
 $warnings = [];
 
-// Questions hidden because figure will not display
-$hiddenQuestions = (int)Db::value("SELECT COUNT(*) FROM questions WHERE is_active = 0 AND options_in_figure = 1 AND (image IS NULL OR image = '')");
-if ($hiddenQuestions > 0) {
-    $warnings[] = sprintf('%d question%s hidden because their figure will not display.', $hiddenQuestions, $hiddenQuestions === 1 ? ' is' : 's are');
+// 1. Admin password still 'changeme'
+$adminHash = (string)Db::value("SELECT password_hash FROM admin_users WHERE username = 'admin'");
+if ($adminHash && password_verify('changeme', $adminHash)) {
+    $warnings[] = [
+        'msg' => "Security Warning: The default administrator password is still 'changeme'.",
+        'link' => url('admin/staff.php')
+    ];
 }
 
-// Chapters with no questions
+// 2. Hidden questions
+$hiddenQuestions = (int)Db::value("SELECT COUNT(*) FROM questions WHERE is_active = 0");
+if ($hiddenQuestions > 0) {
+    $warnings[] = [
+        'msg' => sprintf('%d hidden question%s in the bank.', $hiddenQuestions, $hiddenQuestions === 1 ? '' : 's'),
+        'link' => url('qbank/questions.php?visible=0')
+    ];
+}
+
+// 3. Empty chapters
 $emptyChapters = (int)Db::value("SELECT COUNT(c.id) FROM chapters c LEFT JOIN questions q ON c.id = q.chapter_id WHERE q.id IS NULL");
 if ($emptyChapters > 0) {
-    $warnings[] = sprintf('%d chapter%s no questions.', $emptyChapters, $emptyChapters === 1 ? ' has' : 's have');
+    $warnings[] = [
+        'msg' => sprintf('%d empty chapter%s.', $emptyChapters, $emptyChapters === 1 ? '' : 's'),
+        'link' => url('qbank/chapters.php')
+    ];
 }
 
-// Possible duplicates
-$duplicates = (int)Db::value("SELECT COUNT(*) FROM (SELECT fingerprint FROM questions WHERE fingerprint IS NOT NULL AND fingerprint != '' GROUP BY chapter_id, fingerprint HAVING COUNT(*) > 1) d");
+// 4. Hidden chapters
+$hiddenChapters = (int)Db::value("SELECT COUNT(*) FROM chapters WHERE is_visible = 0");
+if ($hiddenChapters > 0) {
+    $warnings[] = [
+        'msg' => sprintf('%d hidden chapter%s.', $hiddenChapters, $hiddenChapters === 1 ? '' : 's'),
+        'link' => url('qbank/chapters.php')
+    ];
+}
+
+// 5. Duplicate fingerprints
+$duplicates = (int)Db::value("
+    SELECT COUNT(*) FROM (
+        SELECT fingerprint 
+        FROM questions 
+        WHERE fingerprint IS NOT NULL AND fingerprint != '' 
+        GROUP BY chapter_id, fingerprint 
+        HAVING COUNT(*) > 1
+    ) d
+");
 if ($duplicates > 0) {
-    $warnings[] = sprintf('There %s %d possible duplicate question%s.', $duplicates === 1 ? 'is' : 'are', $duplicates, $duplicates === 1 ? '' : 's');
+    $warnings[] = [
+        'msg' => sprintf('%d possible duplicate question%s.', $duplicates, $duplicates === 1 ? '' : 's'),
+        'link' => url('qbank/questions.php?problem=1')
+    ];
+}
+
+// 6. Missing image files
+$missingFiles = 0;
+$allQ = Db::all("SELECT id, image, solution_image, option1_image, option2_image, option3_image, option4_image, option5_image, option6_image FROM questions");
+foreach ($allQ as $q) {
+    $files = [
+        $q['image'], $q['solution_image'],
+        $q['option1_image'], $q['option2_image'], $q['option3_image'],
+        $q['option4_image'], $q['option5_image'], $q['option6_image']
+    ];
+    foreach ($files as $f) {
+        if ($f && !file_exists(APP_ROOT . '/' . $f)) {
+            $missingFiles++;
+            break; // Count per question, not per missing file
+        }
+    }
+}
+if ($missingFiles > 0) {
+    $warnings[] = [
+        'msg' => sprintf('%d question%s missing image files.', $missingFiles, $missingFiles === 1 ? ' is' : 's are'),
+        'link' => url('qbank/questions.php?problem=1')
+    ];
+}
+
+// 7. Stale in_progress attempts
+$staleAttempts = (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE status = 'in_progress' AND deadline_at IS NOT NULL AND deadline_at < NOW()");
+if ($staleAttempts > 0) {
+    $warnings[] = [
+        'msg' => sprintf('%d stale in-progress attempt%s past deadline.', $staleAttempts, $staleAttempts === 1 ? '' : 's'),
+        'link' => url('admin/attempts.php?status=expired')
+    ];
 }
 
 $pageTitle = 'Dashboard';
@@ -58,27 +122,23 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </div>
 
-<?php if ($hasDefaultPassword): ?>
-<div class="notice notice-error">
-    <strong>Security Warning:</strong> The default administrator password is still in use. 
-    Please change it immediately.
-</div>
-<?php endif; ?>
-
 <div class="panel">
-  <div class="panel-head">Warnings</div>
+  <div class="panel-head" style="color: var(--state-danger);">Action Required</div>
   <div class="panel-body">
     <?php if (empty($warnings)): ?>
       <div class="empty-state">
-        <div class="empty-state-icon">✓</div>
-        No warnings at this time.
+        <div class="empty-state-icon" style="color: var(--state-success);">✓</div>
+        Everything looks good.
       </div>
     <?php else: ?>
-      <ul style="margin: 0; padding-left: var(--space-4);">
+      <div style="display: flex; flex-direction: column; gap: var(--space-3);">
         <?php foreach ($warnings as $w): ?>
-          <li style="color: var(--state-warning); margin-bottom: var(--space-2);"><?= e($w) ?></li>
+          <a href="<?= e($w['link']) ?>" style="display: block; padding: var(--space-3); border: 1px solid var(--state-warning); border-left: 4px solid var(--state-warning); border-radius: var(--radius); background: var(--state-warning-soft); color: var(--text-primary); text-decoration: none; font-weight: 500;">
+            <?= e($w['msg']) ?>
+            <span style="float: right; color: var(--text-muted);">&rarr;</span>
+          </a>
         <?php endforeach; ?>
-      </ul>
+      </div>
     <?php endif; ?>
   </div>
 </div>

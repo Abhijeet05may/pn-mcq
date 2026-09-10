@@ -26,28 +26,28 @@ $where = ['1=1'];
 $params = [];
 
 if ($q_search !== '') {
-    $where[] = '(question LIKE ? OR option1 LIKE ? OR option2 LIKE ? OR option3 LIKE ? OR option4 LIKE ?)';
+    $where[] = '(q.question LIKE ? OR q.option1 LIKE ? OR q.option2 LIKE ? OR q.option3 LIKE ? OR q.option4 LIKE ?)';
     $like = '%' . $q_search . '%';
     array_push($params, $like, $like, $like, $like, $like);
 }
 if ($q_chapter > 0) {
-    $where[] = 'chapter_id = ?';
+    $where[] = 'q.chapter_id = ?';
     $params[] = $q_chapter;
 }
 if ($q_category !== '') {
-    $where[] = 'category = ?';
+    $where[] = 'c.category = ?';
     $params[] = $q_category;
 }
 if ($q_type !== '') {
-    $where[] = 'question_type = ?';
+    $where[] = 'q.question_type = ?';
     $params[] = $q_type;
 }
 if ($q_diff !== '') {
-    $where[] = 'difficulty = ?';
+    $where[] = 'q.difficulty = ?';
     $params[] = $q_diff;
 }
 if ($q_visible !== '') {
-    $where[] = 'is_active = ?';
+    $where[] = 'q.is_active = ?';
     $params[] = $q_visible === '1' ? 1 : 0;
 }
 
@@ -109,14 +109,19 @@ if ($q_problem) {
         $where[] = '1=0';
     } else {
         $placeholders = implode(',', array_fill(0, count($badIds), '?'));
-        $where[] = "id IN ($placeholders)";
+        $where[] = "q.id IN ($placeholders)";
         $params = array_merge($params, $badIds);
     }
 }
 
 $whereClause = implode(' AND ', $where);
 
-$countRow = Db::one("SELECT COUNT(*) AS c FROM questions WHERE $whereClause", $params);
+$countRow = Db::one("
+    SELECT COUNT(*) AS c 
+      FROM questions q
+      LEFT JOIN chapters c ON q.chapter_id = c.id
+     WHERE $whereClause
+", $params);
 $total = (int)$countRow['c'];
 $totalPages = max(1, (int)ceil($total / $limit));
 
@@ -134,13 +139,39 @@ $sql = "
 ";
 $questions = Db::all($sql, $qParams);
 
-$chaptersList = Db::all("SELECT id, name FROM chapters ORDER BY sort_order, name");
+$chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_order, name");
 
 $pageTitle = 'Questions';
 $area = AREA_QBANK;
 $navKey = 'questions';
 require __DIR__ . '/../includes/header.php';
 ?>
+
+<?php if (isset($_SESSION['import_result'])): ?>
+  <?php $res = $_SESSION['import_result']; unset($_SESSION['import_result']); ?>
+  <div class="panel" style="margin-bottom: var(--space-6); background: var(--surface-sunken); border-color: var(--accent);">
+    <div class="panel-head" style="background: var(--accent-soft); color: var(--accent); display: flex; gap: var(--space-4);">
+      <strong>Import Complete</strong>
+      <span><?= (int)($res['imported'] ?? 0) ?> imported</span>
+      <span><?= (int)($res['skipped'] ?? 0) ?> skipped</span>
+      <span><?= (int)($res['hidden'] ?? 0) ?> hidden</span>
+      <?php if (!empty($res['lost'])): ?>
+        <span style="color: var(--state-danger);"><?= (int)$res['lost'] ?> figures lost</span>
+      <?php endif; ?>
+    </div>
+    <?php if (!empty($res['failures']) && is_array($res['failures'])): ?>
+      <div class="panel-body">
+        <ul style="margin: 0; padding-left: var(--space-5); color: var(--state-danger); font-family: monospace; font-size: 13px;">
+          <?php foreach ($res['failures'] as $fail): ?>
+            <li style="margin-bottom: 4px;">
+              <strong>Question <?= (int)($fail['index'] ?? 0) ?>:</strong> <?= e($fail['reason'] ?? 'Unknown error') ?>
+            </li>
+          <?php endforeach; ?>
+        </ul>
+      </div>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
 
 <div class="panel" style="margin-bottom: var(--space-6);">
   <div class="panel-body">
@@ -151,21 +182,21 @@ require __DIR__ . '/../includes/header.php';
       </div>
       
       <div class="form-group" style="margin-bottom: 0;">
-        <label for="f-chapter" class="form-label">Chapter</label>
-        <select name="chapter_id" id="f-chapter" class="form-control">
-          <option value="">Any Chapter</option>
-          <?php foreach ($chaptersList as $ch): ?>
-            <option value="<?= e((string)$ch['id']) ?>" <?= $q_chapter === (int)$ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
-          <?php endforeach; ?>
-        </select>
-      </div>
-
-      <div class="form-group" style="margin-bottom: 0;">
         <label for="f-cat" class="form-label">Category</label>
         <select name="category" id="f-cat" class="form-control">
           <option value="">Any Category</option>
           <?php foreach (CATEGORIES as $cat): ?>
             <option value="<?= e($cat) ?>" <?= $q_category === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="f-chapter" class="form-label">Chapter</label>
+        <select name="chapter_id" id="f-chapter" class="form-control">
+          <option value="">Any Chapter</option>
+          <?php foreach ($chaptersList as $ch): ?>
+            <option value="<?= e((string)$ch['id']) ?>" data-category="<?= e($ch['category']) ?>" <?= $q_chapter === (int)$ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
           <?php endforeach; ?>
         </select>
       </div>
@@ -280,5 +311,43 @@ require __DIR__ . '/../includes/header.php';
     </div>
   <?php endif; ?>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const catSelect = document.getElementById('f-cat');
+    const chSelect = document.getElementById('f-chapter');
+    if (!catSelect || !chSelect) return;
+    
+    const chOptions = Array.from(chSelect.options);
+    
+    function filterChapters() {
+        const selectedCat = catSelect.value;
+        const currentSelectedCh = chSelect.value;
+        
+        // Remove all options except the first "Any Chapter"
+        while (chSelect.options.length > 1) {
+            chSelect.remove(1);
+        }
+        
+        let stillHasCurrent = false;
+        
+        for (let i = 1; i < chOptions.length; i++) {
+            const opt = chOptions[i];
+            const optCat = opt.getAttribute('data-category');
+            
+            if (!selectedCat || optCat === selectedCat) {
+                chSelect.add(opt.cloneNode(true));
+                if (opt.value === currentSelectedCh) {
+                    stillHasCurrent = true;
+                }
+            }
+        }
+        
+        chSelect.value = stillHasCurrent ? currentSelectedCh : '';
+    }
+    
+    catSelect.addEventListener('change', filterChapters);
+    filterChapters();
+});
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
