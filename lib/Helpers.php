@@ -410,3 +410,17 @@ function avatar_url(): string
 {
     return url('assets/img/avatar.svg');
 }
+
+function get_setting(string $key): ?string
+{
+    static $settings = null;
+    if ($settings === null) {
+        $settings = [];
+        $rows = Db::all('SELECT setting_key, setting_value FROM app_settings');
+        foreach ($rows as $row) {
+            $settings[$row['setting_key']] = (string)$row['setting_value'];
+        }
+    }
+    return $settings[$key] ?? null;
+}
+
