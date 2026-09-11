@@ -1140,3 +1140,14 @@ a:hover {
 .grow-2 {
     flex: 2 1 200px;
 }
+.publish-status {
+    margin: 20px 0;
+}
+
+.publish-warnings {
+    margin-bottom: 20px;
+}
+
+.table-publish-preview {
+    max-width: 400px;
+}

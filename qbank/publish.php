@@ -24,15 +24,15 @@ require __DIR__ . '/../includes/header.php';
         <h2><?= e($chapter['name']) ?> &rarr; physicsnavigator.com</h2>
         <p class="hint">Category: <?= e($chapter['category']) ?></p>
 
-        <div id="publish-status" style="margin: 20px 0;">
+        <div id="publish-status" class="publish-status">
             <p>Ready to check before publishing.</p>
         </div>
 
-        <div id="publish-warnings" style="margin-bottom: 20px;"></div>
+        <div id="publish-warnings" class="publish-warnings"></div>
 
         <div class="form-group">
             <button type="button" class="btn btn-primary" id="btn-check">Run checks</button>
-            <button type="button" class="btn btn-success is-hidden" id="btn-publish" disabled>Publish</button>
+            <button type="button" class="btn btn-primary is-hidden" id="btn-publish" disabled>Publish</button>
             <a href="<?= e(url('qbank/chapters.php')) ?>" class="btn">Cancel</a>
         </div>
     </div>
@@ -59,11 +59,18 @@ document.addEventListener('DOMContentLoaded', function() {
         return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
     }
 
+    function line(text, kind) {
+        const el = document.createElement('div');
+        if (kind) el.className = 'notice notice-' + kind;
+        el.textContent = text;
+        return el;
+    }
+
     btnCheck.addEventListener('click', async () => {
         btnCheck.disabled = true;
         btnCheck.textContent = 'Checking...';
-        statusDiv.innerHTML = '<p>Running local and live checks...</p>';
-        warningsDiv.innerHTML = '';
+        statusDiv.replaceChildren(line('Running local and live checks...'));
+        warningsDiv.replaceChildren();
         btnPublish.classList.add('is-hidden');
         btnPublish.disabled = true;
 
@@ -81,8 +88,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const data = await res.json();
             if (data.error) throw new Error(data.error);
 
-            let html = `
-                <table class="table" style="max-width: 400px;">
+            statusDiv.innerHTML = `
+                <table class="table table-publish-preview">
                     <tr><td>Questions to send</td><td class="num">${data.total}</td></tr>
                     <tr><td>Already on live, skipped</td><td class="num">${data.skipped}</td></tr>
                     <tr><td>New chapter to create</td><td class="num">${data.create_chapter ? 'yes' : 'no'}</td></tr>
@@ -90,20 +97,28 @@ document.addEventListener('DOMContentLoaded', function() {
                 </table>
             `;
 
-            let warnHtml = '';
             if (data.warnings.hidden > 0) {
-                warnHtml += `<div class="notice notice-warn">⚠ ${data.warnings.hidden} question(s) are hidden — they will arrive hidden</div>`;
+                warningsDiv.appendChild(line(`⚠ ${data.warnings.hidden} question(s) are hidden — they will arrive hidden`, 'warn'));
             }
             if (data.warnings.missing_figure > 0) {
-                warnHtml += `<div class="notice notice-warn">⚠ ${data.warnings.missing_figure} question(s) have no figure but mention one</div>`;
+                warningsDiv.appendChild(line(`⚠ ${data.warnings.missing_figure} question(s) have no figure but mention one`, 'warn'));
             }
 
             if (data.errors && data.errors.length > 0) {
-                warnHtml += `<div class="notice notice-error"><strong>Cannot publish due to errors:</strong><ul>`;
+                const errBox = document.createElement('div');
+                errBox.className = 'notice notice-error';
+                const strong = document.createElement('strong');
+                strong.textContent = 'Cannot publish due to errors:';
+                errBox.appendChild(strong);
+                const ul = document.createElement('ul');
                 data.errors.forEach(e => {
-                    warnHtml += `<li>${e}</li>`;
+                    const li = document.createElement('li');
+                    li.textContent = e;
+                    ul.appendChild(li);
                 });
-                warnHtml += `</ul></div>`;
+                errBox.appendChild(ul);
+                warningsDiv.appendChild(errBox);
+
                 btnCheck.textContent = 'Run checks again';
                 btnCheck.disabled = false;
             } else {
@@ -113,11 +128,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 btnPublish.disabled = false;
             }
 
-            statusDiv.innerHTML = html;
-            warningsDiv.innerHTML = warnHtml;
-
         } catch (e) {
-            statusDiv.innerHTML = `<div class="notice notice-error">Check failed: ${e.message}</div>`;
+            statusDiv.replaceChildren(line(`Check failed: ${e.message}`, 'error'));
             btnCheck.textContent = 'Run checks';
             btnCheck.disabled = false;
         }
@@ -126,69 +138,92 @@ document.addEventListener('DOMContentLoaded', function() {
     btnPublish.addEventListener('click', async () => {
         btnPublish.disabled = true;
         btnCheck.disabled = true;
-        
-        try {
-            // Get all IDs
-            const formData = new FormData();
-            formData.append('action', 'question_ids');
-            formData.append('chapter_id', chapterId);
-            formData.append('_csrf', csrf);
-            const res = await fetch('publish_api.php', { method: 'POST', body: formData });
-            allQuestionIds = await res.json();
-            
-            if (allQuestionIds.error) throw new Error(allQuestionIds.error);
 
-            // Chunk size
-            const CHUNK_SIZE = 25; // Can be reduced dynamically based on postMaxSize if we calculate payload size, but 25 is safe for 8M usually.
-            let chunks = [];
-            for (let i = 0; i < allQuestionIds.length; i += CHUNK_SIZE) {
-                chunks.push(allQuestionIds.slice(i, i + CHUNK_SIZE));
+        function post(action, extra) {
+            const fd = new FormData();
+            fd.append('action', action);
+            fd.append('chapter_id', chapterId);
+            fd.append('_csrf', csrf);
+            for (const k in (extra || {})) fd.append(k, extra[k]);
+            return fetch('publish_api.php', { method: 'POST', body: fd }).then(r => r.json());
+        }
+
+        try {
+            const idsRes = await post('question_ids');
+            if (idsRes.error) throw new Error(idsRes.error);
+
+            const ids = idsRes.ids || [];
+            if (ids.length === 0) {
+                statusDiv.replaceChildren(
+                    line('Everything in this chapter is already on live. Nothing to send.', 'success')
+                );
+                return;
             }
 
-            let totalSuccess = 0;
-            let totalSkipped = 0;
+            const CHUNK = 25;
+            const chunks = [];
+            for (let i = 0; i < ids.length; i += CHUNK) chunks.push(ids.slice(i, i + CHUNK));
+
+            let saved = 0, skipped = 0;
+            const failed = [];
 
             for (let i = 0; i < chunks.length; i++) {
-                statusDiv.innerHTML = `<p>Publishing batch ${i+1} of ${chunks.length}...</p>`;
-                
-                const batchData = new FormData();
-                batchData.append('action', 'publish_batch');
-                batchData.append('chapter_id', chapterId);
-                batchData.append('_csrf', csrf);
-                batchData.append('ids', chunks[i].join(','));
-                
-                const batchRes = await fetch('publish_api.php', { method: 'POST', body: batchData });
-                const bData = await batchRes.json();
-                
-                if (bData.error) {
-                    throw new Error(`Batch ${i+1} failed: ` + bData.error);
-                }
-                
-                totalSuccess += bData.success_count || 0;
-                totalSkipped += bData.skipped_count || 0;
-                
-                if (bData.errors && Object.keys(bData.errors).length > 0) {
-                    let errs = [];
-                    for(let k in bData.errors) errs.push(bData.errors[k]);
-                    throw new Error(`Batch ${i+1} had errors: ` + errs.join('; '));
-                }
+                statusDiv.replaceChildren(
+                    line('Sending batch ' + (i + 1) + ' of ' + chunks.length + '…')
+                );
+
+                const b = await post('publish_batch', { ids: chunks[i].join(',') });
+
+                // A transport failure stops everything — the next batch would
+                // fail the same way. Questions that failed validation do not:
+                // the server kept the ones that worked, and a retry skips them
+                // by fingerprint, so carrying on is right.
+                if (b.error) throw new Error('Batch ' + (i + 1) + ': ' + b.error);
+
+                saved   += b.saved   || 0;
+                skipped += b.skipped || 0;
+                (b.failed || []).forEach(f => failed.push(f));
             }
 
-            statusDiv.innerHTML = `<p>Verifying with server...</p>`;
-            const vData = new FormData();
-            vData.append('action', 'verify');
-            vData.append('chapter_id', chapterId);
-            vData.append('_csrf', csrf);
-            const vRes = await fetch('publish_api.php', { method: 'POST', body: vData });
-            const verifyData = await vRes.json();
-            
-            if (verifyData.error) throw new Error(verifyData.error);
+            statusDiv.replaceChildren(line('Verifying against the live server…'));
+            const v = await post('verify');
+            if (v.error) throw new Error(v.error);
 
-            statusDiv.innerHTML = `<p><strong>Publish complete!</strong><br>${totalSuccess} published, ${totalSkipped} skipped, 0 failed.</p>`;
+            const out = document.createElement('div');
+            out.appendChild(line(
+                saved + ' published, ' + skipped + ' already there, ' + failed.length + ' failed.',
+                v.ok && failed.length === 0 ? 'success' : 'warn'
+            ));
+
+            if (!v.ok) {
+                out.appendChild(line(
+                    v.missing + ' question(s) did not arrive. Live has ' + v.live_count +
+                    ', this chapter has ' + v.local_count + '. Publish again — anything ' +
+                    'already there is skipped.', 'error'));
+            }
+
+            if (v.missing_figures > 0) {
+                out.appendChild(line(
+                    v.missing_figures + ' question(s) on live point at a figure that is not ' +
+                    'on the server. Check those before letting students see the chapter.', 'error'));
+            }
+
+            if (!v.is_visible) {
+                out.appendChild(line(
+                    'This chapter is hidden on live. A published chapter arrives hidden so ' +
+                    'somebody can look at it first — turn it on from Chapters when you are ready.',
+                    'warn'));
+            }
+
+            failed.forEach(f => out.appendChild(
+                line('Question #' + f.position + ': ' + f.reason, 'error')));
+
+            statusDiv.replaceChildren(out);
 
         } catch (e) {
-            statusDiv.innerHTML += `<div class="notice notice-error">${e.message}</div>`;
+            statusDiv.appendChild(line(e.message, 'error'));
             btnPublish.disabled = false;
+            btnCheck.disabled = false;
         }
     });
 

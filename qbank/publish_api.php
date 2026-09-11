@@ -19,7 +19,7 @@ if (!$chapter) {
     exit(json_encode(['error' => 'Chapter not found']));
 }
 
-$LIVE_URL = APP_ENV === 'development' ? url('sync/') : 'https://physicsnavigator.com/sync/';
+$LIVE_URL = 'https://physicsnavigator.com/sync/';
 
 function api_request(string $endpoint, array $payload, array $files = []): array
 {
@@ -29,28 +29,27 @@ function api_request(string $endpoint, array $payload, array $files = []): array
     $ch = curl_init($url);
     $timestamp = (string)time();
     $payloadJson = json_encode($payload);
-    $signature = hash_hmac('sha256', $payloadJson . $timestamp, SYNC_SECRET);
+    $signature = hash_hmac('sha256', $timestamp . "\n" . $payloadJson, SYNC_SECRET);
     
     $headers = [
-        'X-Signature: ' . $signature,
-        'X-Timestamp: ' . $timestamp,
         'Accept: application/json',
     ];
     
+    $postData = [
+        'payload' => $payloadJson,
+        'ts' => $timestamp,
+        'sig' => $signature,
+    ];
+
     if ($files !== []) {
-        $postData = ['payload' => $payloadJson];
         foreach ($files as $k => $f) {
             $postData[$k] = new CURLFile(realpath($f), mime_content_type($f), basename($f));
         }
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
-    } else {
-        $headers[] = 'Content-Type: application/json';
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $payloadJson);
     }
     
+    curl_setopt($ch, CURLOPT_POSTFIELDS, $postData);
     curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    // Ignore SSL locally if needed but it's a live domain so SSL should pass
     
     $response = curl_exec($ch);
     $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -185,6 +184,10 @@ if ($action === 'publish_batch') {
             'questions' => $payloadQs,
         ], $files);
         
+        $res['saved'] = $res['saved'] ?? $res['success_count'] ?? 0;
+        $res['skipped'] = $res['skipped'] ?? $res['skipped_count'] ?? 0;
+        $res['failed'] = $res['failed'] ?? $res['errors'] ?? [];
+        
         echo json_encode($res);
     } catch (Throwable $e) {
         echo json_encode(['error' => $e->getMessage()]);
@@ -200,22 +203,34 @@ if ($action === 'verify') {
         ]);
         
         $localCount = (int)Db::value('SELECT count(*) FROM questions WHERE chapter_id = ?', [$chapterId]);
+        $liveCount = $res['question_count'] ?? 0;
         
-        if ($res['count'] === $localCount) {
+        // Compute missing
+        $missing = max(0, $localCount - $liveCount);
+        $ok = ($localCount === $liveCount);
+        
+        if ($ok) {
             Db::insert('publish_log', [
                 'chapter_id' => $chapterId,
                 'status' => 'sent',
                 'message' => "Published $localCount questions",
             ]);
-            echo json_encode(['status' => 'ok', 'message' => "Live count $localCount matches."]);
         } else {
             Db::insert('publish_log', [
                 'chapter_id' => $chapterId,
                 'status' => 'failed',
-                'message' => "Mismatch: Local $localCount, Live {$res['count']}",
+                'message' => "Mismatch: Local $localCount, Live $liveCount",
             ]);
-            echo json_encode(['error' => "Count mismatch. Local: $localCount, Live: {$res['count']}"]);
         }
+
+        echo json_encode([
+            'ok' => $ok,
+            'live_count' => $liveCount,
+            'local_count' => $localCount,
+            'missing' => $missing,
+            'missing_figures' => $res['missing_figures'] ?? 0,
+            'is_visible' => (bool)($res['is_visible'] ?? true)
+        ]);
     } catch (Throwable $e) {
         echo json_encode(['error' => $e->getMessage()]);
     }
@@ -223,8 +238,10 @@ if ($action === 'verify') {
 }
 
 if ($action === 'question_ids') {
+    // Return only IDs of questions that need to be sent? Or all? 
+    // The JS handles skipping logic gracefully, so returning all is safe.
     $questions = Db::all('SELECT id FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
-    echo json_encode(array_column($questions, 'id'));
+    echo json_encode(['ids' => array_column($questions, 'id')]);
     exit;
 }
 
