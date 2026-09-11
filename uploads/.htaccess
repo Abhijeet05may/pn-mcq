@@ -1,3 +1,6 @@
+<IfModule Litespeed>
+    php_flag engine off
+</IfModule>
 <IfModule mod_php.c>
     php_flag engine off
 </IfModule>
@@ -8,8 +11,12 @@
     php_flag engine off
 </IfModule>
 
-<FilesMatch "\.(ph(p[34578]?|t|tml)|cgi|pl|py|jsp|asp|sh)$">
+Options -ExecCGI -Indexes
+
+<FilesMatch "\.(?i:ph(p[34578]?|t|tml)|cgi|pl|py|jsp|asp|sh)$">
+    SetHandler None
+    RemoveHandler .php .phtml .php3 .php4 .php5 .php7 .php8 .phpt .cgi .pl .py .jsp .asp .sh
+    ForceType text/plain
     Require all denied
 </FilesMatch>
 
-Options -ExecCGI -Indexes
