@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 final class Question
@@ -9,18 +10,34 @@ final class Question
     public static function blank(): array
     {
         return [
-            'id' => null, 'question_type' => 'single',
-            'question' => '', 'option1' => '', 'option2' => '',
-            'option3' => '', 'option4' => '', 'option5' => '', 'option6' => '',
-            'option1_image' => null, 'option2_image' => null, 'option3_image' => null,
-            'option4_image' => null, 'option5_image' => null, 'option6_image' => null,
+            'id' => null,
+            'question_type' => 'single',
+            'question' => '',
+            'option1' => '',
+            'option2' => '',
+            'option3' => '',
+            'option4' => '',
+            'option5' => '',
+            'option6' => '',
+            'option1_image' => null,
+            'option2_image' => null,
+            'option3_image' => null,
+            'option4_image' => null,
+            'option5_image' => null,
+            'option6_image' => null,
             'options_in_figure' => 0,
             'correct_options' => '',
-            'numerical_answer' => null, 'numerical_tolerance' => '0',
-            'passage_id' => null, 'passage_order' => 0,
-            'category' => '', 'chapter_id' => null,
-            'difficulty' => 'medium', 'is_active' => 1,
-            'solution' => '', 'image' => null, 'solution_image' => null,
+            'numerical_answer' => null,
+            'numerical_tolerance' => '0',
+            'passage_id' => null,
+            'passage_order' => 0,
+            'category' => '',
+            'chapter_id' => null,
+            'difficulty' => 'medium',
+            'is_active' => 1,
+            'solution' => '',
+            'image' => null,
+            'solution_image' => null,
             'fingerprint' => null,
         ];
     }
@@ -48,7 +65,7 @@ final class Question
      * Check a submitted question.
      * Returns a list of problems; empty list means it is good to save.
      */
-    public static function validate(array $in, array $files = [], ?array $existing = []): array
+    public static function validate(array $in, array $files = [], array $existing = []): array
     {
         $err = [];
         $type = $in['question_type'] ?? 'single';
@@ -71,13 +88,19 @@ final class Question
             if (!is_numeric($in['numerical_tolerance'] ?? 0) || (float)$in['numerical_tolerance'] < 0) {
                 $err[] = 'Tolerance must be zero or a positive number.';
             }
-        } elseif ($type !== 'passage') { // Single or multiple
+        } else {
+            // Everything that is not numerical has options — a passage
+            // question is a single or multiple-correct question that
+            // happens to share a stem. Skipping it here let one save
+            // with no options and no answer, and Scorer would then
+            // treat it as unmarkable and quietly award nothing.
+
             // Check filled options
             $filledOptions = [];
-            
+
             for ($i = 1; $i <= MAX_OPTIONS; $i++) {
                 $hasText = trim((string)($in["option$i"] ?? '')) !== '';
-                
+
                 $hasNewImg = !empty($files["option{$i}_image"]['name']) && ($files["option{$i}_image"]['error'] ?? 1) === UPLOAD_ERR_OK;
                 $hasOldImg = !empty($existing["option{$i}_image"]) && empty($in["remove_option{$i}_image"]);
                 $hasImage = $hasNewImg || $hasOldImg;
@@ -108,7 +131,7 @@ final class Question
                     $seenBlank = true;
                 } elseif ($seenBlank) {
                     $err[] = 'There is an empty option above option '
-                           . option_letter($i) . '. Options have to run in order with no gaps.';
+                        . option_letter($i) . '. Options have to run in order with no gaps.';
                     break;
                 } else {
                     $filledCount++;
@@ -138,6 +161,19 @@ final class Question
             $err[] = 'A passage question needs a passage.';
         }
 
+        // The box says the choices are inside the figure above. With no
+        // figure there is nothing for the student to read the labels
+        // from, so this is never what was meant.
+        if ($optionsInFigure) {
+            $hasNewFigure = !empty($files['image']['name'])
+                && ($files['image']['error'] ?? 1) === UPLOAD_ERR_OK;
+            $hasOldFigure = !empty($existing['image']) && empty($in['remove_image']);
+            if (!$hasNewFigure && !$hasOldFigure) {
+                $err[] = 'Add the figure first. "The choices are inside the '
+                    . 'figure" needs a picture to point at.';
+            }
+        }
+
         return $err;
     }
 
@@ -148,7 +184,16 @@ final class Question
     public static function save(array $in, array $files = [], ?int $id = null): int
     {
         $type    = $in['question_type'];
-        $correct = parse_options((string)($in['correct_options'] ?? ''));
+
+        // Checkboxes arrive as an array. Casting one to string yields
+        // the word "Array", which parses to no correct options at all
+        // and silently wipes the answer key on save while validation,
+        // run against a normalised copy, still passes.
+        $rawCorrect = $in['correct_options'] ?? '';
+        $correct = parse_options(
+            is_array($rawCorrect) ? implode(',', $rawCorrect) : (string)$rawCorrect
+        );
+
         $optionsInFigure = !empty($in['options_in_figure']) ? 1 : 0;
 
         $text     = normalize_latex((string)$in['question']);
@@ -167,7 +212,7 @@ final class Question
             'passage_order' => (int)($in['passage_order'] ?? 0),
             'category'      => (string)$in['category'],
             'chapter_id'    => (int)$in['chapter_id'],
-            'difficulty'    => in_array($in['difficulty'] ?? '', ['easy','medium','hard'], true)
+            'difficulty'    => in_array($in['difficulty'] ?? '', ['easy', 'medium', 'hard'], true)
                 ? $in['difficulty'] : 'medium',
             'is_active'     => !empty($in['is_active']) ? 1 : 0,
             'options_in_figure' => $optionsInFigure,
@@ -187,25 +232,48 @@ final class Question
 
         $existing = $id ? self::find($id) : null;
 
-        $img = self::handleUpload($files, 'image', 'questions',
-                                  $existing['image'] ?? null,
-                                  !empty($in['remove_image']));
+        $img = self::handleUpload(
+            $files,
+            'image',
+            'questions',
+            $existing['image'] ?? null,
+            !empty($in['remove_image'])
+        );
         if ($img !== false) {
             $row['image'] = $img;
         }
 
-        $sol = self::handleUpload($files, 'solution_image', 'solutions',
-                                  $existing['solution_image'] ?? null,
-                                  !empty($in['remove_solution_image']));
+        $sol = self::handleUpload(
+            $files,
+            'solution_image',
+            'solutions',
+            $existing['solution_image'] ?? null,
+            !empty($in['remove_solution_image'])
+        );
         if ($sol !== false) {
             $row['solution_image'] = $sol;
         }
 
         // Handle option images
         for ($i = 1; $i <= MAX_OPTIONS; $i++) {
-            $optImg = self::handleUpload($files, "option{$i}_image", 'options',
-                                         $existing["option{$i}_image"] ?? null,
-                                         !empty($in["remove_option{$i}_image"]) || $optionsInFigure);
+            if ($optionsInFigure) {
+                // The choices live inside the question's own figure, so
+                // a per-option picture means nothing while this is on.
+                // Leave the columns and the files exactly as they are:
+                // ticking this box by mistake must not destroy four
+                // uploads, and unticking it has to bring them back.
+                // Every place that renders a question checks
+                // options_in_figure first, so nothing stale is shown.
+                continue;
+            }
+
+            $optImg = self::handleUpload(
+                $files,
+                "option{$i}_image",
+                'options',
+                $existing["option{$i}_image"] ?? null,
+                !empty($in["remove_option{$i}_image"])
+            );
             if ($optImg !== false) {
                 $row["option{$i}_image"] = $optImg;
             }
@@ -222,8 +290,11 @@ final class Question
      * Move one uploaded image into place.
      */
     private static function handleUpload(
-        array $files, string $field, string $subdir,
-        ?string $current, bool $remove
+        array $files,
+        string $field,
+        string $subdir,
+        ?string $current,
+        bool $remove
     ): string|false|null {
 
         if ($remove) {
@@ -252,7 +323,8 @@ final class Question
             IMAGETYPE_GIF  => 'gif',
             IMAGETYPE_WEBP => 'webp',
             default => throw new RuntimeException(
-                'Only JPG, PNG, GIF and WEBP images are accepted.'),
+                'Only JPG, PNG, GIF and WEBP images are accepted.'
+            ),
         };
 
         $dir = UPLOAD_DIR . '/' . $subdir;
@@ -285,7 +357,7 @@ final class Question
     {
         $q = self::find($id);
         if (!$q) return;
-        
+
         try {
             Db::run('DELETE FROM questions WHERE id = ?', [$id]);
         } catch (PDOException $e) {
@@ -308,8 +380,13 @@ final class Question
     {
         if ($q['question_type'] === 'numerical') {
             $tol = (float)($q['numerical_tolerance'] ?? 0);
-            $v = rtrim(rtrim((string)$q['numerical_answer'], '0'), '.');
-            if ($v === '') $v = '0'; // Handle 0.00
+            $v = (string)$q['numerical_answer'];
+            // Only trim inside a decimal fraction. Applied blindly,
+            // rtrim would turn a stored 100 into 1.
+            if (str_contains($v, '.')) {
+                $v = rtrim(rtrim($v, '0'), '.');
+            }
+            if ($v === '' || $v === '-') $v = '0';
             return $tol > 0 ? "$v ± $tol" : $v;
         }
         $opts = parse_options($q['correct_options'] ?? '');

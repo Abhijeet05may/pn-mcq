@@ -431,8 +431,8 @@ VALUES
 -- First sign-in. Change the password immediately; this hash is public
 -- knowledge because it is in the repository.
 --   username: admin
---   password: changeme
+--   password: 123456
 INSERT INTO admin_users (username, password_hash, display_name, role) VALUES
   ('admin',
-   '$2y$10$G0DGQ3Nr7JKmcCPU1STR5uMW2cjsLqBztd85p.5nFxkml.YZhu0wy',
+   '$2y$10$KGHYgKYpWGQmCGaa4KRvgeuO9a8QWlWcGrCVqt/ebosaOQC1ns05q',
    'Administrator', 'admin');

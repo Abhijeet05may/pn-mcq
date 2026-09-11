@@ -1,4 +1,17 @@
 <?php
+
+/**
+ * Shared chrome for the qbank and admin areas.
+ *
+ * Set these before including:
+ *     $pageTitle  — browser title and the h1 in the header
+ *     $area       — AREA_QBANK or AREA_ADMIN
+ *     $navKey     — which sidebar item is current
+ *
+ * Nothing is echoed before this file, so redirects still work from the
+ * page logic above it.
+ */
+
 declare(strict_types=1);
 
 $pageTitle = $pageTitle ?? 'Staff';
@@ -6,98 +19,126 @@ $area      = $area      ?? AREA_QBANK;
 $navKey    = $navKey    ?? '';
 
 $navGroups = [
-    [
-        'label' => 'QUESTION BANK',
-        'items' => [
-            'questions' => ['Questions',   'qbank/questions.php'],
-            'chapters'  => ['Chapters',    'qbank/chapters.php'],
-            'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
-            'passages'  => ['Passages',    'qbank/passages.php'],
-        ]
-    ]
+  [
+    'label' => 'Question bank',
+    'items' => [
+      'questions' => ['Questions',   'qbank/questions.php'],
+      'chapters'  => ['Chapters',    'qbank/chapters.php'],
+      'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
+      'passages'  => ['Passages',    'qbank/passages.php'],
+    ],
+  ],
 ];
 
+// Absent, not disabled. An editor should not learn from the sidebar
+// that a results area exists at all.
 if (Auth::isAdmin()) {
-    $navGroups[] = [
-        'label' => 'RESULTS',
-        'items' => [
-            'dashboard' => ['Dashboard',   'admin/dashboard.php'],
-            'attempts'  => ['Attempts',    'admin/attempts.php'],
-            'reports'   => ['Reports',     'admin/reports.php'],
-            'patterns'  => ['Marking',     'admin/patterns.php'],
-            'staff'     => ['Staff',       'admin/staff.php'],
-        ]
-    ];
+  $navGroups[] = [
+    'label' => 'Results',
+    'items' => [
+      'dashboard' => ['Dashboard', 'admin/dashboard.php'],
+      'attempts'  => ['Attempts',  'admin/attempts.php'],
+      'reports'   => ['Reports',   'admin/reports.php'],
+      'patterns'  => ['Marking',   'admin/patterns.php'],
+      'staff'     => ['Staff',     'admin/staff.php'],
+    ],
+  ];
 }
 
-$themeVal  = $_COOKIE[THEME_COOKIE] ?? 'system';
-$isCollapsed = ($_COOKIE['sidebar_collapsed'] ?? '0') === '1';
-?><!doctype html>
-<html lang="en"<?= theme_attr() ?>>
+$themeVal    = $_COOKIE[THEME_COOKIE] ?? 'system';
+$isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
+?>
+<!doctype html>
+<html lang="en" <?= theme_attr() ?>>
+
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title><?= e($pageTitle) ?> · Physics Navigator</title>
-<link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
-<link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
-<script>window.BASE_URL = <?= json_encode(url()) ?>;</script>
-<script src="<?= e(url('assets/js/theme.js')) ?>"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><?= e($pageTitle) ?> · Physics Navigator</title>
+  <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
+  <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
+  <script>
+    window.BASE_URL = <?= json_encode(url()) ?>;
+  </script>
+  <script src="<?= e(url('assets/js/theme.js')) ?>"></script>
 </head>
+
 <body class="<?= $isCollapsed ? 'sidebar-collapsed' : '' ?>">
 
-<div class="shell">
-  <aside class="sidebar" id="sidebar">
-    <div class="sidebar-head">
-      <span class="brand-short">PN</span>
-      <span class="brand-full">Physics Navigator</span>
-      <button type="button" class="sidebar-toggle" aria-label="Toggle sidebar" onclick="toggleSidebar()">‹</button>
-    </div>
-    
-    <nav class="sidebar-nav">
-      <?php foreach ($navGroups as $group): ?>
-        <div class="nav-group">
-          <div class="nav-label"><?= e($group['label']) ?></div>
-          <ul>
-          <?php foreach ($group['items'] as $key => [$label, $href]): ?>
-            <li>
-              <a href="<?= e(url($href)) ?>"<?= $navKey === $key ? ' aria-current="page"' : '' ?> title="<?= e($label) ?>">
-                <span class="nav-icon"><?= e(substr($label, 0, 1)) ?></span>
-                <span class="nav-text"><?= e($label) ?></span>
-              </a>
-            </li>
-          <?php endforeach; ?>
-          </ul>
+  <div class="shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-head">
+        <span class="brand-short" aria-hidden="true">PN</span>
+        <span class="brand-full">Physics Navigator</span>
+
+        <button type="button" class="sidebar-toggle" id="sidebar-toggle"
+          aria-label="Collapse sidebar" aria-expanded="<?= $isCollapsed ? 'false' : 'true' ?>">
+          <span aria-hidden="true">&lsaquo;</span>
+        </button>
+
+        <!-- Only reachable while the drawer is open, which is the only
+           time the sidebar covers the page. -->
+        <button type="button" class="drawer-close" id="drawer-close"
+          aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main">
+        <?php foreach ($navGroups as $group): ?>
+          <div class="nav-group">
+            <div class="nav-label"><?= e($group['label']) ?></div>
+            <ul>
+              <?php foreach ($group['items'] as $key => [$label, $href]): ?>
+                <li>
+                  <a href="<?= e(url($href)) ?>" <?= $navKey === $key ? ' aria-current="page"' : '' ?>
+                    title="<?= e($label) ?>">
+                    <span class="nav-icon" aria-hidden="true"><?= e(mb_substr($label, 0, 1)) ?></span>
+                    <span class="nav-text"><?= e($label) ?></span>
+                  </a>
+                </li>
+              <?php endforeach; ?>
+            </ul>
+          </div>
+        <?php endforeach; ?>
+      </nav>
+    </aside>
+
+    <!-- Tapping outside is how most people expect to dismiss a drawer.
+       Without it the menu opens and there is no way back. -->
+    <div class="drawer-scrim" id="drawer-scrim" hidden></div>
+
+    <div class="main-col">
+      <header class="header">
+        <div class="header-left">
+          <button type="button" class="hamburger" id="drawer-open"
+            aria-label="Open menu" aria-controls="sidebar">
+            <span aria-hidden="true">&#9776;</span>
+          </button>
+          <h1 class="page-title"><?= e($pageTitle) ?></h1>
         </div>
-      <?php endforeach; ?>
-    </nav>
-  </aside>
 
-  <div class="main-col">
-    <header class="header">
-      <div class="header-left">
-        <button type="button" class="hamburger" aria-label="Open menu" onclick="document.body.classList.add('drawer-open')">☰</button>
-        <h1 class="page-title"><?= e($pageTitle) ?></h1>
-      </div>
-      <div class="header-right">
-        <select aria-label="Theme" onchange="setTheme(this.value)" class="theme-select">
-          <option value="system" <?= $themeVal === 'system' ? 'selected' : '' ?>>System</option>
-          <option value="light" <?= $themeVal === 'light' ? 'selected' : '' ?>>Light</option>
-          <option value="dark" <?= $themeVal === 'dark' ? 'selected' : '' ?>>Dark</option>
-        </select>
-        <?php if ($u = Auth::user()): ?>
-          <span class="user-name"><?= e($u['name']) ?></span>
-          <form method="post" action="<?= e(url('logout.php')) ?>" style="margin:0; padding:0; display:inline;">
+        <div class="header-right">
+          <label class="visually-hidden" for="theme-select">Theme</label>
+          <select id="theme-select" class="theme-select" onchange="setTheme(this.value)">
+            <option value="system" <?= $themeVal === 'system' ? 'selected' : '' ?>>System</option>
+            <option value="light" <?= $themeVal === 'light'  ? 'selected' : '' ?>>Light</option>
+            <option value="dark" <?= $themeVal === 'dark'   ? 'selected' : '' ?>>Dark</option>
+          </select>
+
+          <?php if ($u = Auth::user()): ?>
+            <span class="user-name"><?= e($u['name']) ?></span>
+            <form method="post" action="<?= e(url('logout.php')) ?>" class="signout-form">
               <?= csrf_field() ?>
-              <button class="btn-signout" type="submit" title="Sign out" style="background:none; border:none; cursor:pointer; font-size:inherit;">⏻</button>
-          </form>
-        <?php endif; ?>
-      </div>
-    </header>
+              <button type="submit" class="btn-signout" title="Sign out">
+                <span aria-hidden="true">&#9096;</span>
+                <span class="visually-hidden">Sign out</span>
+              </button>
+            </form>
+          <?php endif; ?>
+        </div>
+      </header>
 
-    <main class="content">
-      <div class="flash-messages">
+      <main class="content">
         <?php foreach (flash_take() as $f): ?>
           <div class="notice notice-<?= e($f['type']) ?>"><?= e($f['text']) ?></div>
         <?php endforeach; ?>
-      </div>

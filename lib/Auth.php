@@ -1,21 +1,26 @@
 <?php
+
 /**
  * Staff authentication for the qbank and admin areas.
  *
  * Two roles:
- *   editor — question bank only (write questions, never see students)
+ *   editor — question bank only (writes questions, never sees students)
  *   admin  — everything, including results and personal details
  *
  * Passwords are hashed with password_hash(); nothing is compared in
- * plain text. Failed attempts are throttled per session.
+ * plain text. Failed attempts are throttled in the database, not the
+ * session, so clearing cookies does not clear the lock.
  */
 
 declare(strict_types=1);
 
 final class Auth
 {
-    private const MAX_FAILS   = 6;
-    private const LOCK_WINDOW = 600; // seconds
+    /** Failures allowed inside the window before the lock bites. */
+    private const MAX_FAILS = 5;
+
+    /** Both how far back failures are counted and how long the lock lasts. */
+    private const LOCK_WINDOW = 900; // 15 minutes
 
     /** Which roles may open which area. */
     private const AREA_ROLES = [
@@ -23,8 +28,20 @@ final class Auth
         AREA_ADMIN => [ROLE_ADMIN],
     ];
 
+    /**
+     * A valid bcrypt hash of a string nobody will type, used when the
+     * username does not exist. Verifying against it costs the same as
+     * a real check, so response time does not reveal which usernames
+     * are real. The result is discarded either way — see the guard
+     * below, which fails on a missing user regardless of the verify.
+     */
+    private const DUMMY_HASH =
+    '$2y$12$C6UzMDM.H6dfI/f/IKcEe.3Ipl/6bXWpRPvzoiFAzEbFTM2CFMuBW';
+
     public static function attempt(string $username, string $password): bool
     {
+        $username = trim($username);
+
         if (self::lockSecondsLeft($username) > 0) {
             return false;
         }
@@ -33,20 +50,17 @@ final class Auth
             'SELECT id, username, password_hash, display_name, role
                FROM admin_users
               WHERE username = ? AND is_active = 1',
-            [trim($username)]
+            [$username]
         );
 
-        // Always run a hash comparison, even when the user does not
-        // exist, so response time does not reveal valid usernames.
-        $hash = $user['password_hash']
-            ?? '$2y$12$0000000000000000000000000000000000000000000000000000u';
+        $verified = password_verify($password, $user['password_hash'] ?? self::DUMMY_HASH);
 
-        if (!password_verify($password, $hash) || !$user) {
+        if (!$user || !$verified) {
             self::recordFailure($username);
             return false;
         }
 
-        if (password_needs_rehash($hash, PASSWORD_DEFAULT)) {
+        if (password_needs_rehash($user['password_hash'], PASSWORD_DEFAULT)) {
             Db::update(
                 'admin_users',
                 ['password_hash' => password_hash($password, PASSWORD_DEFAULT)],
@@ -63,8 +77,12 @@ final class Auth
         ];
         self::clearFailures($username);
 
-        Db::update('admin_users', ['last_login_at' => date('Y-m-d H:i:s')],
-                   'id = ?', [$user['id']]);
+        Db::update(
+            'admin_users',
+            ['last_login_at' => date('Y-m-d H:i:s')],
+            'id = ?',
+            [$user['id']]
+        );
 
         return true;
     }
@@ -107,7 +125,7 @@ final class Auth
      */
     public static function require(string $area): void
     {
-        if (!self::check()) {
+        if (!self::check() || !self::refresh()) {
             $_SESSION['_after_login'] = $_SERVER['REQUEST_URI'] ?? null;
             redirect('login.php');
         }
@@ -116,6 +134,41 @@ final class Auth
             flash('That area needs an administrator account.', 'error');
             redirect(self::homeFor(self::role()));
         }
+    }
+
+    /**
+     * Re-read the account on every request.
+     *
+     * The session carries the role from the moment of sign-in. Without
+     * this, disabling an account or demoting someone to editor has no
+     * effect until their session happens to expire — which is exactly
+     * the wrong behaviour on the day you need to remove someone's
+     * access. One indexed lookup per page is a fair price.
+     *
+     * @return bool false when the account has gone or been disabled
+     */
+    private static function refresh(): bool
+    {
+        $id = (int)($_SESSION['staff']['id'] ?? 0);
+        if ($id === 0) {
+            return false;
+        }
+
+        $row = Db::one(
+            'SELECT username, display_name, role
+               FROM admin_users
+              WHERE id = ? AND is_active = 1',
+            [$id]
+        );
+
+        if (!$row) {
+            self::logout();
+            return false;
+        }
+
+        $_SESSION['staff']['name'] = $row['display_name'] ?: $row['username'];
+        $_SESSION['staff']['role'] = $row['role'] ?: ROLE_EDITOR;
+        return true;
     }
 
     /** Where a given role lands after signing in. */
@@ -134,36 +187,61 @@ final class Auth
 
     // ---- throttling ------------------------------------------------
 
+    /**
+     * Seconds until sign-in is allowed again, or 0 when it is allowed
+     * now.
+     *
+     * Counted against the username and the IP together: one attacker
+     * working through passwords for one account is caught by the
+     * username, and one working through accounts from one machine is
+     * caught by the IP.
+     */
     public static function lockSecondsLeft(string $username): int
     {
-        $ip = client_ip();
         $row = Db::one(
-            'SELECT COUNT(*) as fails, MAX(attempted_at) as last_attempt 
-               FROM login_attempts 
-              WHERE (username = ? OR ip_address = ?) 
-                AND attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)',
-            [$username, $ip]
+            'SELECT COUNT(*) AS fails, MAX(attempted_at) AS last_attempt
+               FROM login_attempts
+              WHERE (username = ? OR ip_address = ?)
+                AND attempted_at >= DATE_SUB(NOW(), INTERVAL ? SECOND)',
+            [trim($username), client_ip(), self::LOCK_WINDOW]
         );
 
-        if ((int)$row['fails'] < 5) {
+        if ((int)($row['fails'] ?? 0) < self::MAX_FAILS) {
             return 0;
         }
 
         $last = strtotime((string)$row['last_attempt']);
-        $liftAt = $last + (15 * 60);
-        return max(0, $liftAt - time());
+        return $last ? max(0, ($last + self::LOCK_WINDOW) - time()) : 0;
     }
 
     private static function recordFailure(string $username): void
     {
         Db::insert('login_attempts', [
             'username'   => $username,
-            'ip_address' => client_ip()
+            'ip_address' => client_ip(),
         ]);
+
+        // Rows older than the window can never affect a decision, so
+        // clear them occasionally rather than running a scheduled job
+        // this app has no way to schedule.
+        if (random_int(1, 50) === 1) {
+            Db::run(
+                'DELETE FROM login_attempts
+                  WHERE attempted_at < DATE_SUB(NOW(), INTERVAL ? SECOND)',
+                [self::LOCK_WINDOW * 4]
+            );
+        }
     }
 
+    /**
+     * Clear this username's failures after a correct password.
+     *
+     * The IP's other failures stay: someone guessing their way through
+     * several accounts should not be able to reset the count by
+     * signing in successfully to one of them.
+     */
     private static function clearFailures(string $username): void
     {
-        Db::run('DELETE FROM login_attempts WHERE username = ?', [$username]);
+        Db::run('DELETE FROM login_attempts WHERE username = ?', [trim($username)]);
     }
 }

@@ -38,6 +38,19 @@ error_reporting(E_ALL);
 ini_set('log_errors', '1');
 ini_set('display_errors', APP_ENV === 'development' ? '1' : '0');
 
+set_exception_handler(static function (Throwable $e): void {
+    error_log('Uncaught exception: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    http_response_code(500);
+    
+    if (APP_ENV === 'development') {
+        echo '<b>Fatal error</b>: ' . htmlspecialchars($e->getMessage()) . '<br>';
+        echo nl2br(htmlspecialchars($e->getTraceAsString()));
+    } else {
+        echo 'Something went wrong. Please try again later.';
+    }
+    exit;
+});
+
 // ---- base URL -----------------------------------------------------
 /**
  * Worked out by comparing the app folder against the document root,

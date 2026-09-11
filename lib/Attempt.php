@@ -1,0 +1,355 @@
+<?php
+
+/**
+ * One sitting of a test: start, save answers, submit.
+ *
+ * The question set is written to attempt_questions the moment the test
+ * begins. That single decision is what lets a student resume after a
+ * dropped connection, stops a refresh dealing a fresh paper, and keeps
+ * the exact paper visible to you months later.
+ */
+
+declare(strict_types=1);
+
+final class Attempt
+{
+    /**
+     * Begin a test and pick its questions.
+     *
+     * @param array $student ['name','phone','email']
+     * @return int attempt id
+     */
+    public static function start(
+        array $student,
+        string $mode,
+        int $patternId,
+        ?int $chapterId,
+        string $category
+    ): int {
+        $pattern  = Pattern::find($patternId);
+        $sections = Pattern::sections($patternId);
+
+        if (!$pattern || !$sections) {
+            throw new RuntimeException('That test is not set up yet.');
+        }
+
+        $picked = [];
+        foreach ($sections as $section) {
+            foreach (self::pickFor($section, $category, $chapterId) as $qid) {
+                $picked[] = ['question_id' => $qid, 'section_id' => (int)$section['id']];
+            }
+        }
+
+        if (!$picked) {
+            throw new RuntimeException(
+                'There are no questions available for this selection yet.'
+            );
+        }
+
+        Db::begin();
+        try {
+            $deadline = date(
+                'Y-m-d H:i:s',
+                time() + ((int)$pattern['duration_min'] * 60)
+            );
+
+            $attemptId = Db::insert('quiz_attempts', [
+                'student_name'    => $student['name'],
+                'phone'           => $student['phone'] ?? null,
+                'email'           => $student['email'] ?? null,
+                'mode'            => $mode,
+                'pattern_id'      => $patternId,
+                'chapter_id'      => $chapterId,
+                'category'        => $category,
+                'total_questions' => count($picked),
+                'deadline_at'     => $deadline,
+                'status'          => 'in_progress',
+                'ip_address'      => client_ip(),
+            ]);
+
+            $order = 0;
+            foreach ($picked as $p) {
+                Db::insert('attempt_questions', [
+                    'attempt_id'  => $attemptId,
+                    'question_id' => $p['question_id'],
+                    'section_id'  => $p['section_id'],
+                    'q_order'     => $order++,
+                ]);
+            }
+
+            // Max score depends on which section each question sits in.
+            $max = (float)Db::value(
+                'SELECT COALESCE(SUM(s.marks_correct), 0)
+                   FROM attempt_questions aq
+                   JOIN exam_sections s ON s.id = aq.section_id
+                  WHERE aq.attempt_id = ?',
+                [$attemptId]
+            );
+            Db::update('quiz_attempts', ['max_score' => $max], 'id = ?', [$attemptId]);
+
+            Db::commit();
+            return $attemptId;
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+    }
+
+    /** @return int[] question ids for one section */
+    private static function pickFor(array $section, string $category, ?int $chapterId): array
+    {
+        // The join, not just the chapter filter, is what keeps a hidden
+        // chapter out of a mock paper — a mock has no chapter of its
+        // own, so without this it would draw from every chapter
+        // regardless of whether anyone meant it to be live.
+        $sql = 'SELECT q.id
+                  FROM questions q
+                  JOIN chapters c ON c.id = q.chapter_id
+                 WHERE q.is_active = 1
+                   AND c.is_visible = 1
+                   AND q.category = ?
+                   AND q.question_type = ?';
+        $params = [$category, $section['question_type']];
+
+        if ($chapterId !== null) {
+            $sql .= ' AND q.chapter_id = ?';
+            $params[] = $chapterId;
+        }
+
+        // The limit is an integer we control, never raw input.
+        $limit = max(1, (int)$section['question_count']);
+        $sql .= " ORDER BY RAND() LIMIT $limit";
+
+        return array_map('intval', array_column(Db::all($sql, $params), 'id'));
+    }
+
+    // -----------------------------------------------------------------
+
+    public static function find(int $id): ?array
+    {
+        return Db::one('SELECT * FROM quiz_attempts WHERE id = ?', [$id]);
+    }
+
+    /**
+     * The served questions, with their section rules.
+     * $withAnswers stays false for anything the student can see.
+     */
+    public static function questions(int $attemptId, bool $withAnswers = false): array
+    {
+        $answerCols = $withAnswers
+            ? ', q.correct_options, q.numerical_answer, q.numerical_tolerance,
+                 q.solution, q.solution_image'
+            : '';
+
+        return Db::all(
+            "SELECT aq.q_order, aq.section_id,
+                    q.id, q.question_type, q.question,
+                    q.option1, q.option2, q.option3, q.option4,
+                    q.option5, q.option6,
+                    q.option1_image, q.option2_image, q.option3_image,
+                    q.option4_image, q.option5_image, q.option6_image,
+                    q.options_in_figure,
+                    q.image, q.passage_id
+                    $answerCols,
+                    s.section_no, s.name AS section_name,
+                    s.marks_correct, s.marks_wrong, s.marks_unattempted,
+                    s.partial_scheme
+               FROM attempt_questions aq
+               JOIN questions q      ON q.id = aq.question_id
+               LEFT JOIN exam_sections s ON s.id = aq.section_id
+              WHERE aq.attempt_id = ?
+              ORDER BY s.sort_order, s.section_no, aq.q_order",
+            [$attemptId]
+        );
+    }
+
+    /**
+     * Passage stems for a served set, keyed by passage id.
+     *
+     * Fetched separately so a stem shared by four questions is carried
+     * once rather than four times.
+     */
+    public static function passages(array $questions): array
+    {
+        $ids = array_values(array_unique(array_filter(
+            array_map(static fn(array $q): int => (int)($q['passage_id'] ?? 0), $questions)
+        )));
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $in  = implode(',', array_fill(0, count($ids), '?'));
+        $out = [];
+        foreach (
+            Db::all(
+                "SELECT id, content, image FROM passages WHERE id IN ($in)",
+                $ids
+            ) as $row
+        ) {
+            $out[(int)$row['id']] = $row;
+        }
+        return $out;
+    }
+
+    /**
+     * Saved answers keyed by question id.
+     *
+     * Deliberately not SELECT *: marks_awarded and result live on the
+     * same row, and this array is handed to the browser while the paper
+     * is still open. They are zero and 'unattempted' until submit, so
+     * nothing leaks today — but a change to when marking runs should
+     * not quietly turn this into a live scoreboard.
+     */
+    public static function answers(int $attemptId, bool $withMarks = false): array
+    {
+        $cols = 'question_id, answer_value, is_marked, is_visited'
+            . ($withMarks ? ', marks_awarded, result' : '');
+
+        $out = [];
+        foreach (
+            Db::all(
+                "SELECT $cols FROM attempt_answers WHERE attempt_id = ?",
+                [$attemptId]
+            ) as $row
+        ) {
+            $out[(int)$row['question_id']] = $row;
+        }
+        return $out;
+    }
+
+    /**
+     * Store one answer. Marks are not computed here.
+     */
+    public static function saveAnswer(
+        int $id,
+        int $questionId,
+        ?string $answer,
+        bool $marked,
+        bool $visited
+    ): bool {
+        $attempt = self::find($id);
+        if (!$attempt || self::isOver($attempt)) {
+            return false;
+        }
+
+        $belongs = Db::value(
+            'SELECT 1 FROM attempt_questions
+              WHERE attempt_id = ? AND question_id = ?',
+            [$id, $questionId]
+        );
+        if (!$belongs) {
+            return false;
+        }
+
+        Db::run(
+            'INSERT INTO attempt_answers
+                 (attempt_id, question_id, answer_value, is_marked, is_visited, answered_at)
+             VALUES (?,?,?,?,?,NOW())
+             ON DUPLICATE KEY UPDATE
+                 answer_value = VALUES(answer_value),
+                 is_marked    = VALUES(is_marked),
+                 is_visited   = VALUES(is_visited),
+                 answered_at  = NOW()',
+            [$id, $questionId, $answer === '' ? null : $answer, $marked ? 1 : 0, $visited ? 1 : 0]
+        );
+
+        return true;
+    }
+
+    public static function isOver(array $attempt): bool
+    {
+        return $attempt['status'] !== 'in_progress'
+            || ($attempt['deadline_at'] && strtotime($attempt['deadline_at']) <= time());
+    }
+
+    public static function secondsLeft(array $attempt): int
+    {
+        if (!$attempt['deadline_at']) {
+            return 0;
+        }
+        return max(0, strtotime($attempt['deadline_at']) - time());
+    }
+
+    /**
+     * Mark the whole paper and close the attempt.
+     * Safe to call twice; the second call is a no-op.
+     */
+    public static function submit(int $id, bool $auto = false): void
+    {
+        $attempt = self::find($id);
+        if (!$attempt) {
+            throw new RuntimeException('That attempt no longer exists.');
+        }
+        if ($attempt['status'] !== 'in_progress') {
+            return;
+        }
+
+        $questions = self::questions($id, true);
+        $answers   = self::answers($id);
+
+        $score = 0.0;
+        $tally = ['correct' => 0, 'partial' => 0, 'wrong' => 0, 'attempted' => 0];
+
+        Db::begin();
+        try {
+            foreach ($questions as $q) {
+                $given = $answers[(int)$q['id']]['answer_value'] ?? null;
+                $mark  = Scorer::mark($q, $q, $given);
+
+                $score += $mark['marks'];
+                if ($mark['result'] !== Scorer::UNATTEMPTED) {
+                    $tally['attempted']++;
+                }
+                if (isset($tally[$mark['result']])) {
+                    $tally[$mark['result']]++;
+                }
+
+                Db::run(
+                    'INSERT INTO attempt_answers
+                         (attempt_id, question_id, answer_value, marks_awarded, result)
+                     VALUES (?,?,?,?,?)
+                     ON DUPLICATE KEY UPDATE
+                         marks_awarded = VALUES(marks_awarded),
+                         result        = VALUES(result)',
+                    [$id, (int)$q['id'], $given, $mark['marks'], $mark['result']]
+                );
+            }
+
+            Db::update('quiz_attempts', [
+                'status'          => $auto ? 'expired' : 'submitted',
+                'submitted_at'    => date('Y-m-d H:i:s'),
+                'score'           => $score,
+                'correct_count'   => $tally['correct'],
+                'partial_count'   => $tally['partial'],
+                'wrong_count'     => $tally['wrong'],
+                'attempted_count' => $tally['attempted'],
+            ], 'id = ?', [$id]);
+
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+    }
+
+    /** Close anything whose clock ran out while nobody was looking. */
+    public static function expireStale(): void
+    {
+        $stale = Db::all(
+            "SELECT id FROM quiz_attempts
+              WHERE status = 'in_progress'
+                AND deadline_at IS NOT NULL
+                AND deadline_at < NOW()
+              LIMIT 20"
+        );
+        foreach ($stale as $row) {
+            try {
+                self::submit((int)$row['id'], true);
+            } catch (Throwable $e) {
+                error_log('Auto-submit failed for attempt ' . $row['id']
+                    . ': ' . $e->getMessage());
+            }
+        }
+    }
+}

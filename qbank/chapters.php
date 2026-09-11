@@ -183,6 +183,7 @@ require __DIR__ . '/../includes/header.php';
 
                   <?php if ($totalQ > 0): ?>
                     <span class="hint"><?= $totalQ ?> question<?= $totalQ === 1 ? '' : 's' ?></span>
+                    <a href="<?= e(url('qbank/publish.php?id=' . (int)$ch['id'])) ?>" class="btn btn-sm">Publish</a>
                   <?php else: ?>
                     <form method="post" action="" class="inline-form"
                       onsubmit="return confirm('Delete this chapter?');">
