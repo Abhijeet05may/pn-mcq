@@ -221,6 +221,11 @@ require __DIR__ . '/../includes/header.php';
           </div>
           <div class="form-group" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
             <label style="display: flex; align-items: center; gap: 8px; font-weight: 500;">
+              <?php /* An unticked box sends nothing, and "nothing" reads
+                       as "unchanged" on commit — so the tick could never
+                       be taken off. This sends the 0; a ticked box below
+                       it overrides with 1. */ ?>
+              <input type="hidden" name="questions[<?= $idx ?>][options_in_figure]" value="0">
               <input type="checkbox" name="questions[<?= $idx ?>][options_in_figure]" value="1" <?= !empty($q['options_in_figure']) ? 'checked' : '' ?> class="fig-opts-check" data-idx="<?= $idx ?>">
               Choices inside figure
             </label>
