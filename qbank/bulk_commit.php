@@ -60,7 +60,32 @@ const EDITABLE_FIELDS = [
     'options_in_figure',
 ];
 
-$submitted     = (array)($_POST['questions'] ?? []);
+// The preview's last field. Without it the POST was cut short by
+// max_input_vars or max_multipart_body_parts, and every question past
+// the cut-off would be imported as parsed — skip ticks and corrections
+// lost, with nothing on screen to say so. Refusing is the only safe
+// reading of a form that did not finish arriving.
+if (empty($_POST['form_complete'])) {
+    flash('The preview form did not arrive in full, so nothing was imported. '
+        . 'Reload this page and commit again.', 'error');
+    redirect('qbank/bulk_preview.php');
+}
+
+// The preview packs every edit into one JSON field so the batch size
+// cannot run into those limits. The plain fields are the fallback for
+// a browser that did not run the script.
+$editsJson = (string)($_POST['edits'] ?? '');
+if ($editsJson !== '') {
+    $submitted = json_decode($editsJson, true);
+    if (!is_array($submitted)) {
+        flash('The preview form could not be read, so nothing was imported. '
+            . 'Reload this page and commit again.', 'error');
+        redirect('qbank/bulk_preview.php');
+    }
+} else {
+    $submitted = (array)($_POST['questions'] ?? []);
+}
+
 $importedCount = 0;
 $hiddenCount   = 0;
 $skippedCount  = 0;

@@ -159,7 +159,8 @@ require __DIR__ . '/../includes/header.php';
 
 <form action="bulk_commit.php" method="post" id="bulk-form">
   <?= csrf_field() ?>
-  
+  <input type="hidden" name="edits" id="edits-json" value="">
+
   <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
     <div><strong>Ready to commit?</strong> Review the questions below.</div>
     <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 10px 24px;">Commit to Database</button>
@@ -327,6 +328,14 @@ require __DIR__ . '/../includes/header.php';
       </div>
     </div>
   <?php endforeach; ?>
+
+  <?php /*
+    Last field in the form on purpose. PHP stops reading a POST once it
+    passes max_input_vars / max_multipart_body_parts, and says nothing:
+    everything after the cut-off simply is not there. If this arrives,
+    the whole form arrived.
+  */ ?>
+  <input type="hidden" name="form_complete" value="1">
 </form>
 
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
@@ -336,6 +345,33 @@ require __DIR__ . '/../includes/header.php';
 
 <script>
 document.addEventListener('DOMContentLoaded', () => {
+    // A batch of a few hundred questions is several thousand form
+    // fields, and PHP reads only the first thousand or so. The rest —
+    // "skip this question" ticks included — were dropped without a
+    // word and those questions were imported as parsed. So the edits
+    // travel as one JSON field, and only file inputs that actually hold
+    // a file are sent, since an empty one still counts against the limit.
+    const bulkForm = document.getElementById('bulk-form');
+    bulkForm.addEventListener('submit', () => {
+        const edits = {};
+        for (const [name, value] of new FormData(bulkForm).entries()) {
+            if (typeof value !== 'string') continue;
+            const m = name.match(/^questions\[(\d+)\]\[(\w+)\](\[\])?$/);
+            if (!m) continue;
+            const q = edits[m[1]] || (edits[m[1]] = {});
+            if (m[3]) {
+                (q[m[2]] || (q[m[2]] = [])).push(value);
+            } else {
+                q[m[2]] = value;
+            }
+        }
+        document.getElementById('edits-json').value = JSON.stringify(edits);
+
+        bulkForm.querySelectorAll('[name^="questions["]').forEach(el => {
+            if (el.type !== 'file' || !el.files.length) el.disabled = true;
+        });
+    });
+
     // Type switching
     document.querySelectorAll('.type-selector').forEach(sel => {
         sel.addEventListener('change', e => {
