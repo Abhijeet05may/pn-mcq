@@ -429,7 +429,9 @@ document.addEventListener('DOMContentLoaded', () => {
             fd.append('file', e.target.files[0]);
             fd.append('index', idx);
             fd.append('type', type);
-            fd.append('csrf_token', document.querySelector('input[name="csrf_token"]').value);
+            // csrf_field() names its input "_csrf"; the endpoint reads
+            // the value back as "csrf_token".
+            fd.append('csrf_token', bulkForm.querySelector('input[name="_csrf"]').value);
 
             e.target.disabled = true;
             const originalVal = e.target.value;
