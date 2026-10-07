@@ -86,6 +86,28 @@ if ($editsJson !== '') {
     $submitted = (array)($_POST['questions'] ?? []);
 }
 
+// The preview says how many option figures it sent. PHP drops any past
+// max_file_uploads without an error, and a picture-option question
+// saved with a picture missing looks complete until a student opens
+// it. Blank when the script did not run, in which case there is
+// nothing to compare against.
+$sentFiles = (string)($_POST['file_count'] ?? '');
+if ($sentFiles !== '') {
+    $gotFiles = 0;
+    foreach ((array)($_FILES['questions']['error'] ?? []) as $perQuestion) {
+        foreach ((array)$perQuestion as $err) {
+            if ($err !== UPLOAD_ERR_NO_FILE) {
+                $gotFiles++;
+            }
+        }
+    }
+    if ($gotFiles !== (int)$sentFiles) {
+        flash('Only ' . $gotFiles . ' of the ' . (int)$sentFiles . ' option figures '
+            . 'arrived, so nothing was imported. Attach fewer figures and commit again.', 'error');
+        redirect('qbank/bulk_preview.php');
+    }
+}
+
 $importedCount = 0;
 $hiddenCount   = 0;
 $skippedCount  = 0;

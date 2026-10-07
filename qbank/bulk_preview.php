@@ -160,6 +160,7 @@ require __DIR__ . '/../includes/header.php';
 <form action="bulk_commit.php" method="post" id="bulk-form">
   <?= csrf_field() ?>
   <input type="hidden" name="edits" id="edits-json" value="">
+  <input type="hidden" name="file_count" id="file-count" value="" data-max="<?= (int)ini_get('max_file_uploads') ?>">
 
   <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
     <div><strong>Ready to commit?</strong> Review the questions below.</div>
@@ -357,7 +358,27 @@ document.addEventListener('DOMContentLoaded', () => {
     // travel as one JSON field, and only file inputs that actually hold
     // a file are sent, since an empty one still counts against the limit.
     const bulkForm = document.getElementById('bulk-form');
-    bulkForm.addEventListener('submit', () => {
+    bulkForm.addEventListener('submit', ev => {
+        // PHP takes max_file_uploads files per request and drops the
+        // rest without an error, which would save a picture-option
+        // question with some of its pictures missing. Stop here, where
+        // it can still be put right.
+        const fileCount = document.getElementById('file-count');
+        const maxFiles  = parseInt(fileCount.dataset.max, 10) || 0;
+        const attached  = Array.from(
+            bulkForm.querySelectorAll('input[type="file"][name^="questions["]')
+        ).filter(el => el.files.length).length;
+
+        if (maxFiles > 0 && attached > maxFiles) {
+            ev.preventDefault();
+            alert('You have attached ' + attached + ' option figures, and the server '
+                + 'accepts ' + maxFiles + ' in one commit. Remove '
+                + (attached - maxFiles) + ' of them, commit, then add those from '
+                + 'the question editor.');
+            return;
+        }
+        fileCount.value = attached;
+
         const edits = {};
         for (const [name, value] of new FormData(bulkForm).entries()) {
             if (typeof value !== 'string') continue;
