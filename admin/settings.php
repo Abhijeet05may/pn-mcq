@@ -5,8 +5,9 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
 
+// The institute's name is not here: it belongs to the super admin,
+// with the logo and the rest of what every visitor sees.
 $allowedKeys = [
-    'institute_name',
     'show_result_to_student',
     'show_solutions_after',
 ];
@@ -54,12 +55,6 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel-body">
         <form method="post" action="settings.php">
             <?= csrf_field() ?>
-            
-            <div class="form-group">
-                <label class="form-label" for="institute_name">Institute Name</label>
-                <input type="text" id="institute_name" name="institute_name" value="<?= e($settings['institute_name'] ?? 'Physics Navigator') ?>" class="form-control" required>
-                <p class="hint">Shown on the printable score sheet.</p>
-            </div>
             
             <div class="form-group">
                 <label class="form-label" for="show_result_to_student">Show Result to Student</label>

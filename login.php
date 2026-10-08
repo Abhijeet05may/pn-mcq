@@ -40,7 +40,8 @@ $themeVal = $_COOKIE[THEME_COOKIE] ?? 'system';
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Sign In - Physics Navigator</title>
+    <title>Sign in · <?= e(brand_name()) ?></title>
+    <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
     <script>window.BASE_URL = <?= json_encode(url()) ?>;</script>
@@ -320,8 +321,12 @@ $themeVal = $_COOKIE[THEME_COOKIE] ?? 'system';
 
         <main class="login-card">
             <div class="login-header">
-                <div class="login-mark" aria-hidden="true">PN</div>
-                <h1>Physics Navigator</h1>
+                <?php if (brand_logo_url()): ?>
+                    <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 12px;">
+                <?php else: ?>
+                    <div class="login-mark" aria-hidden="true"><?= e(brand_short()) ?></div>
+                <?php endif; ?>
+                <h1><?= e(brand_name()) ?></h1>
                 <p>Use your staff account to continue</p>
             </div>
 
@@ -366,7 +371,7 @@ $themeVal = $_COOKIE[THEME_COOKIE] ?? 'system';
                 <button class="btn btn-primary login-submit" type="submit">Sign In</button>
             </form>
 
-            <div class="login-footer">&copy; <?= date('Y') ?> Physics Navigator</div>
+            <div class="login-footer">&copy; <?= date('Y') ?> <?= e(brand_name()) ?></div>
         </main>
     </div>
 

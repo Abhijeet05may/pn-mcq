@@ -53,7 +53,8 @@ $availableQ = $mode === 'practice'
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Instructions - <?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></title>
+    <title>Instructions - <?= e(brand_name()) ?></title>
+    <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
     <style>
         body {

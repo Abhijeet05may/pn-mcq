@@ -29,7 +29,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Student Info - <?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></title>
+    <title>Student Info - <?= e(brand_name()) ?></title>
+    <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
     <style>
         body {
@@ -145,7 +146,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
     <div class="card">
         <div class="header-logo">
+            <?php if (brand_logo_url()): ?>
+                <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
+            <?php endif; ?>
             <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e($instituteName) ?></h1>
+            <?php if (trim((string)get_setting('brand_tagline')) !== ''): ?>
+                <p style="margin: 0 0 12px;"><?= e(get_setting('brand_tagline')) ?></p>
+            <?php endif; ?>
             <h2 style="font-size: 18px; color: var(--s-text-primary); margin-bottom: 4px;">Welcome</h2>
             <p>Please enter your details to proceed</p>
         </div>
@@ -168,6 +175,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             <button type="submit" class="btn">Proceed</button>
         </form>
+        <?php
+        $contact = array_filter([
+            trim((string)get_setting('contact_phone')),
+            trim((string)get_setting('contact_email')),
+        ]);
+        if ($contact): ?>
+            <p style="margin: 20px 0 0; text-align: center; font-size: 13px; color: var(--s-ink-dim);">
+                Need help? <?= e(implode(' · ', $contact)) ?>
+            </p>
+        <?php endif; ?>
     </div>
 </body>
 </html>

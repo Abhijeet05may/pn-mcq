@@ -48,7 +48,8 @@ function answer_letters(?string $stored): string
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Result - <?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></title>
+    <title>Result - <?= e(brand_name()) ?></title>
+    <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
     <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>

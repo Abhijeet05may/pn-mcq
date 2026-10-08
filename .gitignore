@@ -8,6 +8,7 @@ uploads/questions/*
 uploads/solutions/*
 uploads/options/*
 uploads/passages/*
+uploads/branding/*
 uploads/temp/*
 !uploads/**/.htaccess
 !uploads/**/index.html
