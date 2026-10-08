@@ -35,7 +35,30 @@ foreach (
       GROUP BY c.category, q.question_type'
     ) as $row
 ) {
-    $available[$row['question_type']][$row['category']] = (int)$row['n'];
+}
+
+$ruleAvailable = [];
+foreach (
+    Db::all(
+        'SELECT q.chapter_id, q.question_type, q.difficulty, COUNT(*) AS n
+       FROM questions q
+      WHERE q.is_active = 1
+      GROUP BY q.chapter_id, q.question_type, q.difficulty'
+    ) as $row
+) {
+    $ch = $row['chapter_id'];
+    $t = $row['question_type'];
+    $d = $row['difficulty'];
+    $n = (int)$row['n'];
+    if (!isset($ruleAvailable[$ch])) $ruleAvailable[$ch] = [];
+    if (!isset($ruleAvailable[$ch][$t])) $ruleAvailable[$ch][$t] = ['any' => 0];
+    $ruleAvailable[$ch][$t][$d] = $n;
+    $ruleAvailable[$ch][$t]['any'] += $n;
+}
+
+$chaptersByCategory = [];
+foreach (Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 ORDER BY category, sort_order, name') as $ch) {
+    $chaptersByCategory[$ch['category']][] = $ch;
 }
 
 $pattern = [
@@ -64,6 +87,13 @@ if ($id > 0) {
         'SELECT * FROM exam_sections WHERE pattern_id = ? ORDER BY sort_order, section_no',
         [$id]
     );
+    foreach ($sections as &$sec) {
+        $sec['rules'] = Db::all(
+            'SELECT * FROM pattern_chapter_rules WHERE section_id = ? ORDER BY sort_order',
+            [$sec['id']]
+        );
+    }
+    unset($sec);
     $attemptCount = (int)Db::value(
         'SELECT COUNT(*) FROM quiz_attempts WHERE pattern_id = ?',
         [$id]
@@ -154,7 +184,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     Db::update('exam_sections', $sData, 'id = ? AND pattern_id = ?', [$sid, $id]);
                     $keepIds[] = $sid;
                 } else {
-                    $keepIds[] = Db::insert('exam_sections', $sData);
+                    $sid = Db::insert('exam_sections', $sData);
+                    $keepIds[] = $sid;
+                }
+
+                if ($pData['mode'] === 'mock') {
+                    Db::run('DELETE FROM pattern_chapter_rules WHERE section_id = ?', [$sid]);
+                    
+                    $rChaps = (array)($_POST["rule_chapter_$i"] ?? []);
+                    $rDiffs = (array)($_POST["rule_difficulty_$i"] ?? []);
+                    $rCounts = (array)($_POST["rule_count_$i"] ?? []);
+                    
+                    $ruleSum = 0;
+                    $rSort = 1;
+                    foreach ($rChaps as $rIdx => $rChap) {
+                        $rChap = (int)$rChap;
+                        if ($rChap <= 0) {
+                            continue;
+                        }
+                        
+                        $rDiff = in_array($rDiffs[$rIdx] ?? '', ['easy', 'medium', 'hard'], true) ? $rDiffs[$rIdx] : null;
+                        $rCount = max(1, (int)($rCounts[$rIdx] ?? 1));
+                        
+                        Db::insert('pattern_chapter_rules', [
+                            'section_id'     => $sid,
+                            'chapter_id'     => $rChap,
+                            'difficulty'     => $rDiff,
+                            'question_count' => $rCount,
+                            'sort_order'     => $rSort++
+                        ]);
+                        $ruleSum += $rCount;
+                    }
+                    
+                    if ($ruleSum > 0) {
+                        Db::update('exam_sections', ['question_count' => $ruleSum], 'id = ?', [$sid]);
+                    }
                 }
             }
 
@@ -212,6 +276,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'SELECT * FROM exam_sections WHERE pattern_id = ? ORDER BY sort_order, section_no',
             [$id]
         );
+        foreach ($sections as &$sec) {
+            $sec['rules'] = Db::all(
+                'SELECT * FROM pattern_chapter_rules WHERE section_id = ? ORDER BY sort_order',
+                [$sec['id']]
+            );
+        }
+        unset($sec);
     }
 }
 
@@ -327,12 +398,13 @@ require __DIR__ . '/../includes/header.php';
                         ]];
                     }
 
-                    foreach ($sections as $s):
+                    foreach ($sections as $i => $s):
                         $sid    = (int)$s['id'];
                         $locked = in_array($sid, $lockedIds, true);
                         $counts = $available[$s['question_type']] ?? [];
+                        $rules  = $s['rules'] ?? [];
                     ?>
-                        <tr>
+                        <tr class="section-row" data-sidx="<?= $i ?>">
                             <td>
                                 <input type="hidden" name="s_id[]" value="<?= $sid ?>">
                                 <input type="text" name="s_name[]" class="form-control"
@@ -342,7 +414,7 @@ require __DIR__ . '/../includes/header.php';
                                 <?php endif; ?>
                             </td>
                             <td>
-                                <select name="s_type[]" class="form-control">
+                                <select name="s_type[]" class="form-control js-sec-type">
                                     <?php foreach (QUESTION_TYPES as $k => $label): ?>
                                         <option value="<?= e($k) ?>" <?= $s['question_type'] === $k ? 'selected' : '' ?>>
                                             <?= e($label) ?>
@@ -351,9 +423,9 @@ require __DIR__ . '/../includes/header.php';
                                 </select>
                             </td>
                             <td>
-                                <input type="number" name="s_count[]" class="form-control"
-                                    value="<?= (int)$s['question_count'] ?>" min="1" required>
-                                <p class="hint">
+                                <input type="number" name="s_count[]" class="form-control js-sec-count"
+                                    value="<?= (int)$s['question_count'] ?>" min="1" required <?= $rules ? 'readonly' : '' ?>>
+                                <p class="hint js-sec-hint">
                                     <?php if ($counts === []): ?>
                                         None available
                                     <?php else:
@@ -383,6 +455,63 @@ require __DIR__ . '/../includes/header.php';
                                 <?php endif; ?>
                             </td>
                         </tr>
+                        <?php if ($pattern['mode'] === 'mock'): ?>
+                        <tr class="rules-row" data-sidx="<?= $i ?>">
+                            <td colspan="9" style="padding: 15px; background: var(--s-line-soft);">
+                                <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 8px;">
+                                    <strong>Rules</strong>
+                                    <span class="hint">Total from rules: <span class="js-rule-total">0</span></span>
+                                </div>
+                                <table class="table table-sm" style="margin-bottom: 10px; background: var(--s-card);">
+                                    <thead>
+                                        <tr>
+                                            <th>Chapter</th>
+                                            <th>Difficulty</th>
+                                            <th>Count</th>
+                                            <th style="width: 150px;"></th>
+                                            <th style="width: 80px;"></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="rules-body">
+                                        <?php foreach ($rules as $r): ?>
+                                            <tr class="rule-row">
+                                                <td>
+                                                    <select name="rule_chapter_<?= $i ?>[]" class="form-control js-rule-chap" required>
+                                                        <option value="">-- Select Chapter --</option>
+                                                        <?php foreach ($chaptersByCategory as $cat => $chaps): ?>
+                                                            <optgroup label="<?= e($cat) ?>">
+                                                                <?php foreach ($chaps as $ch): ?>
+                                                                    <option value="<?= $ch['id'] ?>" <?= $r['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
+                                                                <?php endforeach; ?>
+                                                            </optgroup>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <select name="rule_difficulty_<?= $i ?>[]" class="form-control js-rule-diff">
+                                                        <option value="" <?= $r['difficulty'] === null ? 'selected' : '' ?>>Any</option>
+                                                        <option value="easy" <?= $r['difficulty'] === 'easy' ? 'selected' : '' ?>>Easy</option>
+                                                        <option value="medium" <?= $r['difficulty'] === 'medium' ? 'selected' : '' ?>>Medium</option>
+                                                        <option value="hard" <?= $r['difficulty'] === 'hard' ? 'selected' : '' ?>>Hard</option>
+                                                    </select>
+                                                </td>
+                                                <td>
+                                                    <input type="number" name="rule_count_<?= $i ?>[]" class="form-control js-rule-cnt" value="<?= (int)$r['question_count'] ?>" min="1" required style="width: 80px;">
+                                                </td>
+                                                <td style="vertical-align: middle;">
+                                                    <span class="hint js-rule-warn" style="color: var(--s-error); font-size: 13px;"></span>
+                                                </td>
+                                                <td class="actions" style="vertical-align: middle;">
+                                                    <button type="button" class="btn btn-sm btn-danger js-remove-rule">Remove</button>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                                <button type="button" class="btn btn-sm js-add-rule" data-sidx="<?= $i ?>">+ Add chapter</button>
+                            </td>
+                        </tr>
+                        <?php endif; ?>
                     <?php endforeach; ?>
                 </tbody>
             </table>
@@ -396,19 +525,22 @@ require __DIR__ . '/../includes/header.php';
 </form>
 
 <template id="section-template">
-    <tr>
+    <tr class="section-row" data-sidx="0">
         <td>
             <input type="hidden" name="s_id[]" value="0">
             <input type="text" name="s_name[]" class="form-control" required>
         </td>
         <td>
-            <select name="s_type[]" class="form-control">
+            <select name="s_type[]" class="form-control js-sec-type">
                 <?php foreach (QUESTION_TYPES as $k => $label): ?>
                     <option value="<?= e($k) ?>"><?= e($label) ?></option>
                 <?php endforeach; ?>
             </select>
         </td>
-        <td><input type="number" name="s_count[]" class="form-control" value="10" min="1" required></td>
+        <td>
+            <input type="number" name="s_count[]" class="form-control js-sec-count" value="10" min="1" required>
+            <p class="hint js-sec-hint"></p>
+        </td>
         <td><input type="number" name="s_marks_c[]" class="form-control" step="0.01" value="4" required></td>
         <td><input type="number" name="s_marks_w[]" class="form-control" step="0.01" value="-1" required></td>
         <td><input type="number" name="s_marks_u[]" class="form-control" step="0.01" value="0" required></td>
@@ -423,22 +555,185 @@ require __DIR__ . '/../includes/header.php';
             <button type="button" class="btn btn-sm btn-danger js-remove-section">Remove</button>
         </td>
     </tr>
+    <?php if ($pattern['mode'] === 'mock'): ?>
+    <tr class="rules-row" data-sidx="0">
+        <td colspan="9" style="padding: 15px; background: var(--s-line-soft);">
+            <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 8px;">
+                <strong>Rules</strong>
+                <span class="hint">Total from rules: <span class="js-rule-total">0</span></span>
+            </div>
+            <table class="table table-sm" style="margin-bottom: 10px; background: var(--s-card);">
+                <thead>
+                    <tr>
+                        <th>Chapter</th>
+                        <th>Difficulty</th>
+                        <th>Count</th>
+                        <th style="width: 150px;"></th>
+                        <th style="width: 80px;"></th>
+                    </tr>
+                </thead>
+                <tbody class="rules-body">
+                </tbody>
+            </table>
+            <button type="button" class="btn btn-sm js-add-rule" data-sidx="0">+ Add chapter</button>
+        </td>
+    </tr>
+    <?php endif; ?>
+</template>
+
+<template id="rule-template">
+    <tr class="rule-row">
+        <td>
+            <select name="rule_chapter_0[]" class="form-control js-rule-chap" required>
+                <option value="">-- Select Chapter --</option>
+                <?php foreach ($chaptersByCategory as $cat => $chaps): ?>
+                    <optgroup label="<?= e($cat) ?>">
+                        <?php foreach ($chaps as $ch): ?>
+                            <option value="<?= $ch['id'] ?>"><?= e($ch['name']) ?></option>
+                        <?php endforeach; ?>
+                    </optgroup>
+                <?php endforeach; ?>
+            </select>
+        </td>
+        <td>
+            <select name="rule_difficulty_0[]" class="form-control js-rule-diff">
+                <option value="">Any</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+            </select>
+        </td>
+        <td>
+            <input type="number" name="rule_count_0[]" class="form-control js-rule-cnt" value="1" min="1" required style="width: 80px;">
+        </td>
+        <td style="vertical-align: middle;">
+            <span class="hint js-rule-warn" style="color: var(--s-error); font-size: 13px;"></span>
+        </td>
+        <td class="actions" style="vertical-align: middle;">
+            <button type="button" class="btn btn-sm btn-danger js-remove-rule">Remove</button>
+        </td>
+    </tr>
 </template>
 
 <script>
+    const ruleAvailable = <?= json_encode($ruleAvailable) ?>;
+    let nextSidx = <?= count($sections) + 1 ?>;
+
+    function updateSectionRuleTotal(rulesRow) {
+        let total = 0;
+        const counts = rulesRow.querySelectorAll('.js-rule-cnt');
+        counts.forEach(c => total += parseInt(c.value || 0, 10));
+        
+        rulesRow.querySelector('.js-rule-total').textContent = total;
+        
+        const sidx = rulesRow.getAttribute('data-sidx');
+        const secRow = document.querySelector(`.section-row[data-sidx="${sidx}"]`);
+        if (secRow) {
+            const countInput = secRow.querySelector('.js-sec-count');
+            if (counts.length > 0) {
+                countInput.value = total;
+                countInput.readOnly = true;
+            } else {
+                countInput.readOnly = false;
+            }
+        }
+    }
+
+    function checkRuleAvailability(ruleRow) {
+        const rulesRow = ruleRow.closest('.rules-row');
+        const sidx = rulesRow.getAttribute('data-sidx');
+        const secRow = document.querySelector(`.section-row[data-sidx="${sidx}"]`);
+        
+        if (!secRow) return;
+        
+        const secType = secRow.querySelector('.js-sec-type').value;
+        const chapId = ruleRow.querySelector('.js-rule-chap').value;
+        const diff = ruleRow.querySelector('.js-rule-diff').value || 'any';
+        const count = parseInt(ruleRow.querySelector('.js-rule-cnt').value || 0, 10);
+        
+        const warnEl = ruleRow.querySelector('.js-rule-warn');
+        warnEl.innerHTML = '';
+        
+        if (!chapId) return;
+        
+        const available = (((ruleAvailable[chapId] || {})[secType] || {})[diff]) || 0;
+        if (count > available) {
+            warnEl.innerHTML = `&#9888; only ${available} available`;
+        }
+    }
+
     document.getElementById('add-section').addEventListener('click', function() {
         var tpl = document.getElementById('section-template');
-        document.getElementById('sections-body').appendChild(tpl.content.cloneNode(true));
+        var clone = tpl.content.cloneNode(true);
+        var sidx = nextSidx++;
+        
+        clone.querySelectorAll('[data-sidx="0"]').forEach(el => el.setAttribute('data-sidx', sidx));
+        
+        document.getElementById('sections-body').appendChild(clone);
     });
 
     document.getElementById('sections-body').addEventListener('click', function(ev) {
-        var btn = ev.target.closest('.js-remove-section');
-        if (!btn) return;
-        if (document.querySelectorAll('#sections-body tr').length === 1) {
-            alert('A pattern needs at least one section.');
+        var btnRemoveSec = ev.target.closest('.js-remove-section');
+        if (btnRemoveSec) {
+            if (document.querySelectorAll('.section-row').length === 1) {
+                alert('A pattern needs at least one section.');
+                return;
+            }
+            const sidx = btnRemoveSec.closest('tr').getAttribute('data-sidx');
+            btnRemoveSec.closest('tr').remove();
+            const rulesRow = document.querySelector(`.rules-row[data-sidx="${sidx}"]`);
+            if (rulesRow) rulesRow.remove();
             return;
         }
-        btn.closest('tr').remove();
+
+        var btnAddRule = ev.target.closest('.js-add-rule');
+        if (btnAddRule) {
+            var sidx = btnAddRule.getAttribute('data-sidx');
+            var tpl = document.getElementById('rule-template');
+            var clone = tpl.content.cloneNode(true);
+            
+            // Fix names
+            clone.querySelectorAll('[name^="rule_"]').forEach(el => {
+                el.setAttribute('name', el.getAttribute('name').replace('_0[]', `_${sidx}[]`));
+            });
+            
+            var rulesBody = btnAddRule.closest('.rules-row').querySelector('.rules-body');
+            rulesBody.appendChild(clone);
+            updateSectionRuleTotal(btnAddRule.closest('.rules-row'));
+            return;
+        }
+
+        var btnRemoveRule = ev.target.closest('.js-remove-rule');
+        if (btnRemoveRule) {
+            var rulesRow = btnRemoveRule.closest('.rules-row');
+            btnRemoveRule.closest('tr').remove();
+            updateSectionRuleTotal(rulesRow);
+            return;
+        }
+    });
+
+    document.getElementById('sections-body').addEventListener('input', function(ev) {
+        if (ev.target.matches('.js-rule-cnt')) {
+            updateSectionRuleTotal(ev.target.closest('.rules-row'));
+            checkRuleAvailability(ev.target.closest('.rule-row'));
+        }
+        if (ev.target.matches('.js-rule-chap, .js-rule-diff')) {
+            checkRuleAvailability(ev.target.closest('.rule-row'));
+        }
+        if (ev.target.matches('.js-sec-type')) {
+            const secRow = ev.target.closest('.section-row');
+            const sidx = secRow.getAttribute('data-sidx');
+            const rulesRow = document.querySelector(`.rules-row[data-sidx="${sidx}"]`);
+            if (rulesRow) {
+                rulesRow.querySelectorAll('.rule-row').forEach(checkRuleAvailability);
+            }
+        }
+    });
+
+    // Initial calculation
+    document.querySelectorAll('.rules-row').forEach(row => {
+        updateSectionRuleTotal(row);
+        row.querySelectorAll('.rule-row').forEach(checkRuleAvailability);
     });
 </script>
 

@@ -41,6 +41,8 @@ if (Auth::isAdmin()) {
       'reports'   => ['Reports',   'admin/reports.php'],
       'patterns'  => ['Marking',   'admin/patterns.php'],
       'staff'     => ['Staff',     'admin/staff.php'],
+      'settings'  => ['Settings',  'admin/settings.php'],
+      'duplicates'=> ['Duplicates', 'admin/duplicate_question.php'],
     ],
   ];
 }
@@ -129,9 +131,9 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
             <span class="user-name"><?= e($u['name']) ?></span>
             <form method="post" action="<?= e(url('logout.php')) ?>" class="signout-form">
               <?= csrf_field() ?>
-              <button type="submit" class="btn-signout" title="Sign out">
+              <button type="submit" class="btn-signout" title="Sign out" onclick="return confirm('Sign out?');">
                 <span aria-hidden="true">&#9096;</span>
-                <span class="visually-hidden">Sign out</span>
+                <span>Sign out</span>
               </button>
             </form>
           <?php endif; ?>

@@ -1151,3 +1151,13 @@ a:hover {
 .table-publish-preview {
     max-width: 400px;
 }
+
+@media print {
+    .sidebar, .header { display: none !important; }
+    .main-col { margin-left: 0 !important; padding: 0 !important; }
+    body { background: transparent; }
+}
+
+@media print {
+    .btn, .no-print { display: none !important; }
+}

@@ -74,21 +74,73 @@ require __DIR__ . '/../includes/header.php';
                     · closed automatically when the clock ran out
                 <?php endif; ?>
             </p>
+            <div style="margin-top: var(--space-4);">
+                <a href="reports.php?id=<?= $attempt['id'] ?>" class="btn">View Printable Report</a>
+            </div>
         </div>
 
-        <div class="attempt-score">
-            <div class="score-big">
-                <?= (float)$attempt['score'] ?><span class="score-max"> / <?= (float)$attempt['max_score'] ?></span>
+        <div style="display: flex; gap: var(--space-6); flex-wrap: wrap; align-items: center; justify-content: flex-end;">
+            <div class="attempt-chart" style="display: flex; gap: var(--space-4); align-items: center;">
+                <?php
+                $total = max(1, (int)$attempt['total_questions']); // avoid divide by zero
+                $slices = [
+                    ['label' => 'Correct',     'value' => (int)$attempt['correct_count'], 'var' => '--state-success'],
+                    ['label' => 'Wrong',       'value' => (int)$attempt['wrong_count'],   'var' => '--state-danger'],
+                    ['label' => 'Partial',     'value' => (int)$attempt['partial_count'], 'var' => '--state-warning'],
+                    ['label' => 'Unattempted', 'value' => max(0, $total - (int)$attempt['attempted_count']), 'var' => '--text-faint'],
+                ];
+                // Drop zero-value slices so the chart doesn't draw an invisible sliver
+                $slices = array_values(array_filter($slices, fn($s) => $s['value'] > 0));
+                
+                // 140x140 was a bit big, reduced to 100x100
+                $r = 40; $cx = 50; $cy = 50;
+                $circumference = 2 * M_PI * $r;
+                $offset = 0;
+                ?>
+                <svg viewBox="0 0 100 100" width="80" height="80" role="img"
+                     aria-label="<?= e($attempt['correct_count'] . ' correct, ' . $attempt['wrong_count']
+                                    . ' wrong' . ((int)$attempt['partial_count'] > 0 ? ', ' . $attempt['partial_count'] . ' partial' : '')
+                                    . ', ' . max(0, $total - (int)$attempt['attempted_count']) . ' unattempted') ?>">
+                  <circle cx="<?= $cx ?>" cy="<?= $cy ?>" r="<?= $r ?>"
+                          fill="none" stroke="var(--border)" stroke-width="16"></circle>
+                  <?php foreach ($slices as $s):
+                      $frac = $s['value'] / $total;
+                      $len  = $frac * $circumference;
+                      $gap  = $circumference - $len;
+                  ?>
+                    <circle cx="<?= $cx ?>" cy="<?= $cy ?>" r="<?= $r ?>"
+                            fill="none" stroke="var(<?= $s['var'] ?>)" stroke-width="16"
+                            stroke-dasharray="<?= round($len, 1) ?> <?= round($gap, 1) ?>"
+                            stroke-dashoffset="<?= round(-$offset, 1) ?>"
+                            transform="rotate(-90 <?= $cx ?> <?= $cy ?>)"></circle>
+                    <?php $offset += $len; ?>
+                  <?php endforeach; ?>
+                </svg>
+                
+                <div class="chart-legend" style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; text-align: left;">
+                    <?php foreach ($slices as $s): ?>
+                        <div style="display: flex; align-items: center; gap: 6px;">
+                            <span style="width: 10px; height: 10px; border-radius: 2px; background: var(<?= $s['var'] ?>);"></span>
+                            <span style="color: var(--text-muted);"><?= e($s['label']) ?> <strong style="color: var(--text);"><?= $s['value'] ?></strong></span>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
-            <div class="cell-sub">
-                <span class="tally-correct"><?= (int)$attempt['correct_count'] ?></span> correct
-                <?php if ((int)$attempt['partial_count'] > 0): ?>
-                    · <span class="tally-partial"><?= (int)$attempt['partial_count'] ?></span> partial
-                <?php endif; ?>
-                · <span class="tally-wrong"><?= (int)$attempt['wrong_count'] ?></span> wrong
-            </div>
-            <div class="cell-sub">
-                <?= (int)$attempt['attempted_count'] ?> of <?= (int)$attempt['total_questions'] ?> attempted
+
+            <div class="attempt-score">
+                <div class="score-big">
+                    <?= (float)$attempt['score'] ?><span class="score-max"> / <?= (float)$attempt['max_score'] ?></span>
+                </div>
+                <div class="cell-sub">
+                    <span class="tally-correct"><?= (int)$attempt['correct_count'] ?></span> correct
+                    <?php if ((int)$attempt['partial_count'] > 0): ?>
+                        · <span class="tally-partial"><?= (int)$attempt['partial_count'] ?></span> partial
+                    <?php endif; ?>
+                    · <span class="tally-wrong"><?= (int)$attempt['wrong_count'] ?></span> wrong
+                </div>
+                <div class="cell-sub">
+                    <?= (int)$attempt['attempted_count'] ?> of <?= (int)$attempt['total_questions'] ?> attempted
+                </div>
             </div>
         </div>
     </div>

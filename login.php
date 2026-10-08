@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 require_once __DIR__ . '/config/config.php';
 
@@ -32,48 +33,298 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $themeVal = $_COOKIE[THEME_COOKIE] ?? 'system';
-?><!doctype html>
-<html lang="en"<?= theme_attr() ?>>
+?>
+<!doctype html>
+<html lang="en" <?= theme_attr() ?>>
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow">
-<title>Sign In · Physics Navigator</title>
-<link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
-<link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
-<script>window.BASE_URL = <?= json_encode(url()) ?>;</script>
-<script src="<?= e(url('assets/js/theme.js')) ?>"></script>
-<style>
-.login-wrap {
-    min-height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: var(--space-4);
-    background: var(--surface-page);
-}
-.login-card {
-    width: 100%;
-    max-width: 400px;
-}
-.login-logo {
-    text-align: center;
-    font-size: 24px;
-    font-weight: 700;
-    margin-bottom: var(--space-5);
-}
-.login-logo span {
-    color: var(--accent);
-}
-</style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Sign In - Physics Navigator</title>
+    <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
+    <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
+    <script>window.BASE_URL = <?= json_encode(url()) ?>;</script>
+    <script src="<?= e(url('assets/js/theme.js')) ?>"></script>
+    <style>
+        html, body { height: 100%; margin: 0; }
+        
+        :root {
+            --bg-base: #f8fafc;
+            --glass-bg: rgba(255, 255, 255, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.6);
+            --glass-shadow: 0 25px 50px -12px rgba(67, 56, 202, 0.15);
+            --atom-stroke: rgba(67, 56, 202, 0.1);
+            --atom-electron: #4338ca;
+            --atom-nucleus: rgba(67, 56, 202, 0.6);
+            --glow-1: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.15), transparent 50%);
+            --glow-2: radial-gradient(circle at 85% 30%, rgba(236, 72, 153, 0.12), transparent 50%);
+        }
+
+        :root[data-theme="dark"] {
+            --bg-base: #0b0f19;
+            --glass-bg: rgba(15, 23, 42, 0.65);
+            --glass-border: rgba(255, 255, 255, 0.12);
+            --glass-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+            --atom-stroke: rgba(255, 255, 255, 0.05);
+            --atom-electron: rgba(255, 255, 255, 0.8);
+            --atom-nucleus: rgba(255, 255, 255, 0.25);
+            --glow-1: radial-gradient(circle at 15% 50%, rgba(99, 102, 241, 0.12), transparent 50%);
+            --glow-2: radial-gradient(circle at 85% 30%, rgba(139, 92, 246, 0.12), transparent 50%);
+        }
+
+        .login-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: var(--bg-base);
+            background-image: var(--glow-1), var(--glow-2);
+            position: relative;
+            overflow: hidden;
+            padding: var(--space-4);
+        }
+
+        /* Ambient physics orbit animation in the background */
+        .login-orbit {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 1000px;
+            height: 1000px;
+            transform: translate(-50%, -50%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .login-orbit ellipse {
+            fill: none;
+            stroke: var(--atom-stroke);
+            stroke-width: 1.5;
+        }
+
+        .login-orbit circle.electron {
+            fill: var(--atom-electron);
+        }
+
+        .login-orbit circle.nucleus {
+            fill: var(--atom-nucleus);
+        }
+
+        @keyframes orbit-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .login-orbit .ring {
+            transform-origin: 500px 500px;
+            animation: orbit-spin linear infinite;
+        }
+        .login-orbit .ring1 { animation-duration: 40s; }
+        .login-orbit .ring2 { animation-duration: 55s; animation-direction: reverse; }
+        .login-orbit .ring3 { animation-duration: 70s; }
+
+        /* The Glass Card */
+        .login-card {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 440px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(24px);
+            -webkit-backdrop-filter: blur(24px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            box-shadow: var(--glass-shadow);
+            padding: var(--space-7);
+            animation: card-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+        }
+
+        @keyframes card-in {
+            from { opacity: 0; transform: translateY(24px) scale(0.96); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .login-header {
+            text-align: center;
+            margin-bottom: var(--space-6);
+        }
+
+        .login-mark {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: var(--accent);
+            color: var(--text-on-accent);
+            font-size: 22px;
+            font-weight: 700;
+            margin-bottom: var(--space-4);
+            box-shadow: 0 8px 16px -4px rgba(67, 56, 202, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        .login-header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 0 0 var(--space-2);
+            color: var(--text-primary);
+            letter-spacing: -0.01em;
+        }
+
+        .login-header p {
+            font-size: 15px;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* Refined inputs */
+        .form-group {
+            margin-bottom: var(--space-4);
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: var(--space-2);
+            display: block;
+        }
+
+        .field-icon-group {
+            position: relative;
+            width: 100%;
+        }
+
+        .field-icon-group .form-control {
+            width: 100%;
+            border-radius: 12px;
+            padding: 12px 14px 12px 42px;
+            font-size: 15px;
+            background: var(--surface-raised);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            transition: all 0.2s ease;
+        }
+
+        .field-icon-group.has-toggle .form-control {
+            padding-right: 44px;
+        }
+
+        .field-icon-group:focus-within .form-control {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
+        .field-icon-group svg.input-icon {
+            position: absolute;
+            left: 14px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 18px;
+            height: 18px;
+            color: var(--text-faint);
+            pointer-events: none;
+            transition: color 0.2s ease;
+            z-index: 2;
+        }
+
+        .field-icon-group:focus-within svg.input-icon {
+            color: var(--accent);
+        }
+
+        .pw-toggle {
+            position: absolute;
+            right: 6px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 8px;
+            color: var(--text-faint);
+            display: flex;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+            z-index: 2;
+        }
+
+        .pw-toggle:hover {
+            color: var(--text-secondary);
+            background: var(--surface-sunken);
+        }
+
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none;
+        }
+
+        .login-submit {
+            width: 100%;
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            margin-top: var(--space-4);
+            box-shadow: 0 4px 12px -2px rgba(67, 56, 202, 0.3);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) .login-submit {
+                box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+            }
+        }
+        :root[data-theme="dark"] .login-submit {
+            box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.4);
+        }
+
+        .login-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px -2px rgba(67, 56, 202, 0.4);
+        }
+
+        .login-footer {
+            margin-top: var(--space-6);
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-faint);
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .login-orbit .ring { animation: none; }
+            .login-card { animation: none; }
+        }
+    </style>
 </head>
 <body>
 
-<div class="login-wrap">
-    <div class="login-card panel">
-        <div class="panel-body">
-            <div class="login-logo">Physics <span>Navigator</span></div>
-            
+    <div class="login-page">
+        <!-- Giant animated physics background -->
+        <svg class="login-orbit" viewBox="0 0 1000 1000" aria-hidden="true">
+            <g class="ring ring1">
+                <ellipse cx="500" cy="500" rx="380" ry="140"></ellipse>
+            </g>
+            <g class="ring ring2">
+                <ellipse cx="500" cy="500" rx="380" ry="140" transform="rotate(60 500 500)"></ellipse>
+            </g>
+            <g class="ring ring3">
+                <ellipse cx="500" cy="500" rx="380" ry="140" transform="rotate(120 500 500)"></ellipse>
+            </g>
+            <circle class="nucleus" cx="500" cy="500" r="12"></circle>
+            <circle class="electron" cx="880" cy="500" r="7"></circle>
+            <circle class="electron" cx="310" cy="385" r="7"></circle>
+            <circle class="electron" cx="690" cy="615" r="7"></circle>
+        </svg>
+
+        <main class="login-card">
+            <div class="login-header">
+                <div class="login-mark" aria-hidden="true">PN</div>
+                <h1>Physics Navigator</h1>
+                <p>Use your staff account to continue</p>
+            </div>
+
             <?php if ($error): ?>
                 <div class="notice notice-error"><?= e($error) ?></div>
             <?php endif; ?>
@@ -81,21 +332,61 @@ $themeVal = $_COOKIE[THEME_COOKIE] ?? 'system';
                 <div class="notice notice-<?= e($f['type']) ?>"><?= e($f['text']) ?></div>
             <?php endforeach; ?>
 
-            <form method="post" action="<?= e(url('login.php')) ?>">
+            <form method="post" action="<?= e(url('login.php')) ?>" novalidate>
                 <?= csrf_field() ?>
+
                 <div class="form-group">
                     <label class="form-label" for="username">Username</label>
-                    <input class="form-control" type="text" id="username" name="username" value="<?= e($username) ?>" required autofocus>
+                    <div class="field-icon-group">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="12" cy="7" r="4"></circle>
+                        </svg>
+                        <input class="form-control" type="text" id="username" name="username" value="<?= e($username) ?>" autocomplete="username" required autofocus>
+                    </div>
                 </div>
+
                 <div class="form-group">
                     <label class="form-label" for="password">Password</label>
-                    <input class="form-control" type="password" id="password" name="password" required>
+                    <div class="field-icon-group has-toggle">
+                        <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2"></rect>
+                            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                        </svg>
+                        <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required>
+                        <button type="button" class="pw-toggle" id="pw-toggle" aria-label="Show password">
+                            <svg id="pw-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path>
+                                <circle cx="12" cy="12" r="3"></circle>
+                            </svg>
+                        </button>
+                    </div>
                 </div>
-                <button class="btn btn-primary" type="submit" style="width: 100%">Sign In</button>
-            </form>
-        </div>
-    </div>
-</div>
 
+                <button class="btn btn-primary login-submit" type="submit">Sign In</button>
+            </form>
+
+            <div class="login-footer">&copy; <?= date('Y') ?> Physics Navigator</div>
+        </main>
+    </div>
+
+    <script>
+        (function() {
+            var toggle = document.getElementById('pw-toggle');
+            var pwd = document.getElementById('password');
+            var icon = document.getElementById('pw-icon');
+            if (!toggle || !pwd) return;
+
+            var openEye = '<path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"></path><circle cx="12" cy="12" r="3"></circle>';
+            var closedEye = '<path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 5c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line>';
+
+            toggle.addEventListener('click', function() {
+                var show = pwd.type === 'password';
+                pwd.type = show ? 'text' : 'password';
+                icon.innerHTML = show ? closedEye : openEye;
+                toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            });
+        })();
+    </script>
 </body>
 </html>
