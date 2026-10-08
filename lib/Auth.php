@@ -126,7 +126,7 @@ final class Auth
     public static function require(string $area): void
     {
         if (!self::check() || !self::refresh()) {
-            $_SESSION['_after_login'] = $_SERVER['REQUEST_URI'] ?? null;
+            $_SESSION['_after_login'] = self::pathInsideApp((string)($_SERVER['REQUEST_URI'] ?? ''));
             redirect('login.php');
         }
 
@@ -134,6 +134,21 @@ final class Auth
             flash('That area needs an administrator account.', 'error');
             redirect(self::homeFor(self::role()));
         }
+    }
+
+    /**
+     * REQUEST_URI already carries the folder the app lives in, and
+     * redirect() adds it again. Stored as it arrives, the address after
+     * sign-in comes out as /pn-mcq/pn-mcq/... whenever the app is not
+     * at the top of the domain.
+     */
+    private static function pathInsideApp(string $uri): ?string
+    {
+        if (BASE_URL !== '' && str_starts_with($uri, BASE_URL . '/')) {
+            $uri = substr($uri, strlen(BASE_URL));
+        }
+        $uri = ltrim($uri, '/');
+        return $uri === '' ? null : $uri;
     }
 
     /**
