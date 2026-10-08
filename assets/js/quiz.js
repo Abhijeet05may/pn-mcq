@@ -196,8 +196,11 @@ function renderQuestionArea() {
         const inputType = isMultiple ? 'checkbox' : 'radio';
         const selectedArr = qObj.answer ? qObj.answer.split(',') : [];
 
-        if (q.options_in_figure == 1) {
-            // Figure carries the choices, render A, B, C, D
+        // A figure-choice question still has options: their text is the
+        // label, "(a)" to "(d)", exactly as printed inside the figure,
+        // and there can be five or six. The fixed A to D list is only
+        // for a row that somehow has none.
+        if (q.options_in_figure == 1 && !(q.options && q.options.length)) {
             ['A', 'B', 'C', 'D'].forEach((letter, i) => {
                 const optNum = (i + 1).toString();
                 const checked = selectedArr.includes(optNum) ? 'checked' : '';
