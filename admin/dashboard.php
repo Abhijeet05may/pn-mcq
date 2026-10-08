@@ -23,11 +23,13 @@ foreach (Db::all("
 
 $warnings = [];
 
-// 1. Admin password still 'changeme'
+// 1. Admin password still the one the schema file ships with. That
+// file is in the repository, so the password is public knowledge.
+// 'changeme' is the placeholder an earlier seed used.
 $adminHash = (string)Db::value("SELECT password_hash FROM admin_users WHERE username = 'admin' AND is_active = 1");
-if ($adminHash && password_verify('changeme', $adminHash)) {
+if ($adminHash && (password_verify('123456', $adminHash) || password_verify('changeme', $adminHash))) {
     $warnings[] = [
-        'msg' => "Security Warning: The default administrator password is still 'changeme'.",
+        'msg' => 'Security warning: the admin account still has the default password. Change it now.',
         'link' => url('admin/staff.php')
     ];
 }
