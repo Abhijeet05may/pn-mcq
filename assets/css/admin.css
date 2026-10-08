@@ -71,6 +71,15 @@ a:hover {
     flex-direction: column;
     transition: width 0.2s ease;
     z-index: 40;
+
+    /* Stays put while the page scrolls. Without this it is as tall as
+       the page and slides away with it, so on a long question list the
+       menu is a screen or more above where you are working. If the menu
+       itself is taller than the window, .sidebar-nav scrolls inside. */
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+    height: 100vh;
 }
 
 .sidebar-head {
@@ -132,6 +141,9 @@ a:hover {
 
 .sidebar-nav {
     flex: 1;
+    /* A flex child will not shrink below its content unless told it
+       may, and then overflow-y never has anything to scroll. */
+    min-height: 0;
     padding: var(--space-4) 0;
     overflow-y: auto;
 }
@@ -645,6 +657,9 @@ a:hover {
         position: fixed;
         top: 0;
         bottom: 0;
+        /* top and bottom size the drawer here; 100vh on a phone is
+           taller than the visible screen while the address bar shows. */
+        height: auto;
         left: calc(var(--sidebar-w) * -1);
         /* The collapsed-to-icons idea does not apply here: off-canvas is
        already the space saving, and icon-only in a drawer is worse

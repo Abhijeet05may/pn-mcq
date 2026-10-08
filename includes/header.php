@@ -72,8 +72,8 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
   <meta name="robots" content="noindex, nofollow">
   <title><?= e($pageTitle) ?> · <?= e(brand_name()) ?></title>
   <?= favicon_tag() ?>
-  <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
-  <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
+  <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin.css')) ?>">
   <script>
     window.BASE_URL = <?= json_encode(url()) ?>;
   </script>
