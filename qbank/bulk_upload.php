@@ -45,7 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'category' => $ch['category'],
             'parsed_count' => count($merged),
             'notes' => 'Import staged',
-            'created_by' => Auth::user()['username'] ?? 'Unknown'
+            // The session holds the display name, not the username.
+            'created_by' => mb_substr((string)(Auth::user()['name'] ?? 'Unknown'), 0, 60)
         ]);
 
         $_SESSION['bulk_import'] = [
@@ -70,7 +71,7 @@ ImageExtractor::sweepOld();
 
 $pageTitle = 'Bulk Import';
 $area = AREA_QBANK;
-$navKey = 'bulk';
+$navKey = 'upload';
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="panel">

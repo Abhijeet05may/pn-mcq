@@ -19,6 +19,16 @@ if (!hash_equals(csrf_token(), (string)($_POST['csrf_token'] ?? ''))) {
 $index = (int)($_POST['index'] ?? -1);
 $type = $_POST['type'] ?? 'image'; // 'image' or 'solution_image'
 
+// Checked before anything is read or written with it: $type picks the
+// session field whose old file gets deleted, and decides where the
+// upload is recorded. Checking afterwards left the file staged and
+// orphaned whenever the name was wrong.
+$validTypes = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
+if (!in_array($type, $validTypes, true)) {
+    echo json_encode(['error' => 'Invalid image type']);
+    exit;
+}
+
 if (!isset($_SESSION['bulk_import']['questions'][$index])) {
     echo json_encode(['error' => 'Question not found in session']);
     exit;
@@ -42,12 +52,6 @@ try {
     }
 } catch (Exception $e) {
     echo json_encode(['error' => $e->getMessage()]);
-    exit;
-}
-
-$validTypes = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
-if (!in_array($type, $validTypes, true)) {
-    echo json_encode(['error' => 'Invalid image type']);
     exit;
 }
 
