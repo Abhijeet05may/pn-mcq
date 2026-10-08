@@ -34,6 +34,13 @@ if ($showResult) {
     $passages = Attempt::passages($questions);
 }
 
+// Which questions this student has already reported, so the form is
+// offered once and then replaced by a thank-you.
+$reported = [];
+foreach (Db::all('SELECT question_id FROM question_reports WHERE attempt_id = ?', [$attemptId]) as $row) {
+    $reported[(int)$row['question_id']] = true;
+}
+
 /** "1,3" as the student knows it: "(a), (c)". */
 function answer_letters(?string $stored): string
 {
@@ -173,6 +180,41 @@ function answer_letters(?string $stored): string
             font-weight: 600;
             transition: all 0.2s ease;
         }
+        .report-box {
+            margin-top: var(--space-4);
+            font-size: 14px;
+        }
+        .report-box summary {
+            cursor: pointer;
+            color: var(--s-ink-dim);
+        }
+        .report-box form {
+            display: grid;
+            gap: var(--space-2);
+            margin-top: var(--space-3);
+            padding: var(--space-4);
+            background: var(--s-sunken);
+            border-radius: var(--s-radius);
+        }
+        .report-box select,
+        .report-box textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: var(--space-2) var(--space-3);
+            font: inherit;
+            color: var(--s-ink);
+            background: var(--s-card);
+            border: 1px solid var(--s-line-soft);
+            border-radius: var(--s-radius);
+        }
+        .report-box .btn {
+            justify-self: start;
+        }
+        .report-done {
+            margin: var(--space-4) 0 0;
+            font-size: 14px;
+            color: var(--s-ok);
+        }
         .btn:hover {
             background: var(--s-primary-hover);
             transform: translateY(-2px);
@@ -234,7 +276,7 @@ function answer_letters(?string $stored): string
                 $marks = $ans ? (float)$ans['marks_awarded'] : 0.0;
                 $given = $ans ? $ans['answer_value'] : '';
             ?>
-                <div class="q-review">
+                <div class="q-review" id="q-<?= (int)$q['id'] ?>">
                     <div class="q-header" style="align-items: flex-start;">
                         <div>
                             <div style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Question <?= $idx + 1 ?></div>
@@ -316,6 +358,31 @@ function answer_letters(?string $stored): string
                                     <div class="q-img"><img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure"></div>
                                 <?php endif; ?>
                             </div>
+                        <?php endif; ?>
+
+                        <?php /* The one place a student sees the answer key
+                                 is the one place they can tell it is wrong. */ ?>
+                        <?php if (isset($reported[(int)$q['id']])): ?>
+                            <p class="report-done">Reported. Thank you — a teacher will look at this question.</p>
+                        <?php else: ?>
+                            <details class="report-box">
+                                <summary>Report a mistake in this question</summary>
+                                <form method="post" action="report_question.php">
+                                    <?= csrf_field() ?>
+                                    <input type="hidden" name="question_id" value="<?= (int)$q['id'] ?>">
+                                    <label for="rr-<?= (int)$q['id'] ?>">What is wrong?</label>
+                                    <select id="rr-<?= (int)$q['id'] ?>" name="reason" required>
+                                        <option value="answer">The answer marked correct is wrong</option>
+                                        <option value="question">The question is unclear or incomplete</option>
+                                        <option value="figure">The figure is missing or wrong</option>
+                                        <option value="options">There is a mistake in the options</option>
+                                        <option value="other">Something else</option>
+                                    </select>
+                                    <label for="rn-<?= (int)$q['id'] ?>">Anything to add (optional)</label>
+                                    <textarea id="rn-<?= (int)$q['id'] ?>" name="note" rows="2" maxlength="300"></textarea>
+                                    <button type="submit" class="btn">Send report</button>
+                                </form>
+                            </details>
                         <?php endif; ?>
                     </div>
                 </div>
