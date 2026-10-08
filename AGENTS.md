@@ -52,10 +52,13 @@ config/     config.php, credentials*.php     never served over HTTP
 lib/        all logic, no HTML
 includes/   shared markup only
 qbank/      writing questions      role: editor or admin
-admin/      results and reports    role: admin only
+admin/      results and reports    role: admin or super admin
+super/      app details, logo, maintenance mode, error log, backup
+                                   role: super admin only
 student/    taking the quiz        no login
 assets/     css, js, vendor/katex
-uploads/    questions/ solutions/ options/ passages/ temp/
+uploads/    questions/ solutions/ options/ passages/ branding/ temp/
+logs/       app-error.log          never served over HTTP
 migrations/ run once
 tools/      diagnostics, deleted before deploy
 sync/       publish endpoints (Phase 7)
@@ -94,8 +97,10 @@ whitelist it with `safe_sort()`.
 `csrf_check()` at the top of the handler, `csrf_field()` in the form.
 No delete-by-GET links.
 
-**5. Every staff page starts with `Auth::require(AREA_QBANK)` or
-`Auth::require(AREA_ADMIN)`.**
+**5. Every staff page starts with `Auth::require(AREA_QBANK)`,
+`Auth::require(AREA_ADMIN)` or `Auth::require(AREA_SUPER)`.**
+`super/` holds what can lock everyone out or take the site down. Only
+the super admin may change an admin account, including its password.
 
 **6. Every value printed into HTML goes through `e()`.**
 

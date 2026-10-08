@@ -28,8 +28,9 @@ final class Auth
 
     /** Which roles may open which area. */
     private const AREA_ROLES = [
-        AREA_QBANK => [ROLE_EDITOR, ROLE_ADMIN],
-        AREA_ADMIN => [ROLE_ADMIN],
+        AREA_QBANK => [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER],
+        AREA_ADMIN => [ROLE_ADMIN, ROLE_SUPER],
+        AREA_SUPER => [ROLE_SUPER],
     ];
 
     /**
@@ -106,9 +107,15 @@ final class Auth
         return $_SESSION['staff']['role'] ?? null;
     }
 
+    /** True for anyone who may see results: an admin or the super admin. */
     public static function isAdmin(): bool
     {
-        return self::role() === ROLE_ADMIN;
+        return in_array(self::role(), [ROLE_ADMIN, ROLE_SUPER], true);
+    }
+
+    public static function isSuper(): bool
+    {
+        return self::role() === ROLE_SUPER;
     }
 
     /** True when the signed-in user may open this area. */
@@ -135,7 +142,9 @@ final class Auth
         }
 
         if (!self::canAccess($area)) {
-            flash('That area needs an administrator account.', 'error');
+            flash($area === AREA_SUPER
+                ? 'That area is for the super admin only.'
+                : 'That area needs an administrator account.', 'error');
             redirect(self::homeFor(self::role()));
         }
     }
@@ -193,7 +202,7 @@ final class Auth
     /** Where a given role lands after signing in. */
     public static function homeFor(?string $role): string
     {
-        return $role === ROLE_ADMIN
+        return in_array($role, [ROLE_ADMIN, ROLE_SUPER], true)
             ? 'admin/dashboard.php'
             : 'qbank/questions.php';
     }

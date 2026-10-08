@@ -47,6 +47,19 @@ if (Auth::isAdmin()) {
   ];
 }
 
+// The same rule one level up: an admin is not shown that these exist.
+if (Auth::isSuper()) {
+  $navGroups[] = [
+    'label' => 'Super admin',
+    'items' => [
+      'super-home'   => ['Overview',    'super/index.php'],
+      'super-app'    => ['App details', 'super/app.php'],
+      'super-logs'   => ['Error log',   'super/logs.php'],
+      'super-backup' => ['Backup',      'super/backup.php'],
+    ],
+  ];
+}
+
 $themeVal    = $_COOKIE[THEME_COOKIE] ?? 'system';
 $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
 ?>
@@ -57,7 +70,8 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title><?= e($pageTitle) ?> · Physics Navigator</title>
+  <title><?= e($pageTitle) ?> · <?= e(brand_name()) ?></title>
+  <?= favicon_tag() ?>
   <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
   <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
   <script>
@@ -71,8 +85,14 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
   <div class="shell">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-head">
-        <span class="brand-short" aria-hidden="true">PN</span>
-        <span class="brand-full">Physics Navigator</span>
+        <span class="brand-short" aria-hidden="true"><?= e(brand_short()) ?></span>
+        <span class="brand-full">
+          <?php if (brand_logo_url()): ?>
+            <img src="<?= e(brand_logo_url()) ?>" alt="<?= e(brand_name()) ?>" style="max-height: 32px; max-width: 100%; display: block;">
+          <?php else: ?>
+            <?= e(brand_name()) ?>
+          <?php endif; ?>
+        </span>
 
         <button type="button" class="sidebar-toggle" id="sidebar-toggle"
           aria-label="Collapse sidebar" aria-expanded="<?= $isCollapsed ? 'false' : 'true' ?>">

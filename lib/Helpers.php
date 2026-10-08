@@ -456,7 +456,21 @@ function avatar_url(): string
 
 function get_setting(string $key): ?string
 {
+    $settings = settings_cache();
+    return $settings[$key] ?? null;
+}
+
+/**
+ * Every setting, read once per request.
+ * Pass true after writing one so the next read sees it.
+ */
+function settings_cache(bool $forget = false): array
+{
     static $settings = null;
+    if ($forget) {
+        $settings = null;
+        return [];
+    }
     if ($settings === null) {
         $settings = [];
         $rows = Db::all('SELECT setting_key, setting_value FROM app_settings');
@@ -464,6 +478,126 @@ function get_setting(string $key): ?string
             $settings[$row['setting_key']] = (string)$row['setting_value'];
         }
     }
-    return $settings[$key] ?? null;
+    return $settings;
+}
+
+function set_setting(string $key, string $value): void
+{
+    Db::run(
+        'INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
+        [$key, $value]
+    );
+    settings_cache(true);
+}
+
+// ---- branding -----------------------------------------------------
+
+/** The institute's name, as the super admin set it. */
+function brand_name(): string
+{
+    $name = trim((string)get_setting('institute_name'));
+    return $name !== '' ? $name : 'Physics Navigator';
+}
+
+/** Two or three letters for the collapsed sidebar. */
+function brand_short(): string
+{
+    $short = trim((string)get_setting('brand_short'));
+    return $short !== '' ? $short : 'PN';
+}
+
+/** Uploaded logo, or null when there is none and the name stands in. */
+function brand_logo_url(): ?string
+{
+    return image_url(get_setting('brand_logo'));
+}
+
+/**
+ * The <link> for the browser tab icon: the uploaded one, or the
+ * default that ships with the app. Printed in every page's <head>.
+ */
+function favicon_tag(): string
+{
+    $custom = get_setting('brand_favicon');
+    if ($custom) {
+        $type = str_ends_with(strtolower($custom), '.ico') ? 'image/x-icon' : 'image/png';
+        return '<link rel="icon" type="' . $type . '" href="' . e(image_url($custom)) . '">';
+    }
+    return '<link rel="icon" type="image/svg+xml" href="' . e(url('assets/img/favicon.svg')) . '">';
+}
+
+// ---- maintenance mode ---------------------------------------------
+
+/**
+ * Close the app to everyone but the super admin.
+ *
+ * Runs at the end of config.php, so no page can forget it. Three
+ * things stay open on purpose: sign-in and sign-out, or the super
+ * admin could never get back in to switch it off; and sync/, because
+ * loading a chapter onto the live site is exactly the kind of work
+ * maintenance mode is switched on for.
+ */
+function maintenance_gate(): void
+{
+    if (PHP_SAPI === 'cli') {
+        return;
+    }
+
+    $root   = strtolower(str_replace('\\', '/', (string)realpath(APP_ROOT)));
+    $script = strtolower(str_replace('\\', '/', (string)realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? ''))));
+    $page   = ltrim(str_starts_with($script, $root) ? substr($script, strlen($root)) : '', '/');
+
+    if (in_array($page, ['login.php', 'logout.php'], true) || str_starts_with($page, 'sync/')) {
+        return;
+    }
+
+    try {
+        if (get_setting('maintenance_mode') !== '1') {
+            return;
+        }
+    } catch (Throwable) {
+        // No settings table yet: a fresh install, not a closed one.
+        return;
+    }
+
+    if (Auth::isSuper()) {
+        return;
+    }
+
+    $message = trim((string)get_setting('maintenance_message'));
+    if ($message === '') {
+        $message = 'We are making some changes. Please come back in a little while.';
+    }
+
+    http_response_code(503);
+    header('Retry-After: 600');
+
+    // The quiz saves answers in the background and expects JSON back.
+    if (in_array($page, ['student/save_answer.php', 'qbank/publish_api.php', 'qbank/bulk_replace_image.php'], true)) {
+        header('Content-Type: application/json');
+        exit(json_encode(['success' => false, 'error' => $message]));
+    }
+
+    $name = e(brand_name());
+    echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+        . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        . '<meta name="robots" content="noindex"><title>' . $name . '</title>' . favicon_tag()
+        . '<link rel="stylesheet" href="' . e(url('assets/css/tokens.css')) . '">'
+        . '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;'
+        . 'font-family:var(--font-ui);background:var(--s-page);color:var(--s-ink);}'
+        . '.box{max-width:420px;margin:var(--space-4);padding:var(--space-6);background:var(--s-card);'
+        . 'border:1px solid var(--s-line-soft);border-radius:var(--s-radius-lg);text-align:center;}'
+        . 'h1{font-size:20px;margin:0 0 var(--space-3);}p{margin:0;line-height:1.5;color:var(--s-ink-dim);}'
+        . 'a{color:var(--s-primary);}</style></head><body><div class="box">'
+        . '<h1>' . $name . '</h1><p>' . nl2br(e($message)) . '</p>';
+    if (Auth::check()) {
+        echo '<form method="post" action="' . e(url('logout.php')) . '" style="margin-top:var(--space-4);">'
+            . csrf_field() . '<button type="submit" style="font:inherit;cursor:pointer;">Sign out</button></form>';
+    } else {
+        echo '<p style="margin-top:var(--space-4);font-size:13px;"><a href="' . e(url('login.php')) . '">Staff sign in</a></p>';
+    }
+    echo '</div></body></html>';
+    exit;
 }
 

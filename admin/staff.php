@@ -20,9 +20,35 @@ $currentId = (int)($_SESSION['staff']['id'] ?? 0);
 $editId    = (int)($_GET['edit'] ?? 0);
 $errors    = [];
 
+const ROLE_LABELS = [
+    ROLE_EDITOR => 'Editor',
+    ROLE_ADMIN  => 'Admin',
+    ROLE_SUPER  => 'Super admin',
+];
+
+/**
+ * Who may change which account.
+ *
+ * An admin looks after editors and their own sign-in. Anything that
+ * touches an admin or super admin account — its password above all —
+ * is the super admin's: an admin able to reset another admin's
+ * password can sign in as them, and one able to hand out the admin
+ * role can undo the whole arrangement.
+ */
+$isSuper      = Auth::isSuper();
+$myRole       = (string)Auth::role();
+$grantable    = $isSuper ? [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER] : [ROLE_EDITOR];
+$mayEdit      = static fn(array $u): bool =>
+    $isSuper || (int)$u['id'] === $currentId || $u['role'] === ROLE_EDITOR;
+
 $editUser = $editId > 0
     ? Db::one('SELECT * FROM admin_users WHERE id = ?', [$editId])
     : null;
+
+if ($editUser && !$mayEdit($editUser)) {
+    flash('Only the super admin can change an admin account.', 'error');
+    redirect('admin/staff.php');
+}
 
 // What the form shows: the account being edited, or whatever was just
 // typed and rejected.
@@ -40,9 +66,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id       = (int)($_POST['id'] ?? 0);
     $username = trim($_POST['username'] ?? '');
     $display  = trim($_POST['display_name'] ?? '');
-    $role     = ($_POST['role'] ?? '') === ROLE_ADMIN ? ROLE_ADMIN : ROLE_EDITOR;
     $isActive = (int)($_POST['is_active'] ?? 1) === 1 ? 1 : 0;
     $password = (string)($_POST['password'] ?? '');
+
+    $target = $id > 0 ? Db::one('SELECT * FROM admin_users WHERE id = ?', [$id]) : null;
+
+    // The role is decided here, not by the form. Your own stays what it
+    // is; anyone else's must be one you are allowed to hand out.
+    $posted = (string)($_POST['role'] ?? '');
+    if ($id === $currentId) {
+        $role = $myRole;
+    } else {
+        $role = in_array($posted, $grantable, true) ? $posted : ROLE_EDITOR;
+    }
 
     $form = [
         'id' => $id,
@@ -56,15 +92,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'A username is required.';
     }
 
+    if ($id > 0 && !$target) {
+        $errors[] = 'That account no longer exists.';
+    }
+    if ($target && !$mayEdit($target)) {
+        $errors[] = 'Only the super admin can change an admin account.';
+    }
+
     // Locking yourself out of the only admin account is a support call
     // nobody can answer without database access.
-    if ($id === $currentId) {
-        if ($role !== ROLE_ADMIN) {
-            $errors[] = 'You cannot remove your own admin role. Ask another '
-                . 'admin to do it if that is really what you want.';
-        }
-        if ($isActive !== 1) {
-            $errors[] = 'You cannot disable your own account.';
+    if ($id === $currentId && $isActive !== 1) {
+        $errors[] = 'You cannot disable your own account.';
+    }
+
+    // The same, for the last super admin standing: demoted or disabled
+    // by a colleague, nobody could reach maintenance mode or backups.
+    if ($target && $target['role'] === ROLE_SUPER && ($role !== ROLE_SUPER || $isActive !== 1)) {
+        $others = (int)Db::value(
+            'SELECT COUNT(*) FROM admin_users WHERE role = ? AND is_active = 1 AND id <> ?',
+            [ROLE_SUPER, $id]
+        );
+        if ($others === 0) {
+            $errors[] = 'This is the only active super admin. Make another one first.';
         }
     }
 
@@ -147,17 +196,27 @@ $isSelf = $form['id'] > 0 && $form['id'] === $currentId;
             <div class="field-row">
                 <div class="form-group">
                     <label class="form-label" for="s-role">Role</label>
+                    <?php
+                    $roleHelp = [
+                        ROLE_EDITOR => 'Editor — question bank only',
+                        ROLE_ADMIN  => 'Admin — results, marking and student details',
+                        ROLE_SUPER  => 'Super admin — everything, including app details, backups and other admins',
+                    ];
+                    // Your own role is shown but fixed; otherwise only
+                    // the roles you may hand out are offered.
+                    $offered = $isSelf ? [$form['role']] : $grantable;
+                    ?>
                     <select id="s-role" name="role" class="form-control" <?= $isSelf ? 'disabled' : '' ?>>
-                        <option value="editor" <?= $form['role'] === ROLE_EDITOR ? 'selected' : '' ?>>
-                            Editor — question bank only
-                        </option>
-                        <option value="admin" <?= $form['role'] === ROLE_ADMIN ? 'selected' : '' ?>>
-                            Admin — everything, including student details
-                        </option>
+                        <?php foreach ($offered as $roleKey): ?>
+                            <option value="<?= e($roleKey) ?>" <?= $form['role'] === $roleKey ? 'selected' : '' ?>>
+                                <?= e($roleHelp[$roleKey] ?? $roleKey) ?>
+                            </option>
+                        <?php endforeach; ?>
                     </select>
                     <?php if ($isSelf): ?>
-                        <input type="hidden" name="role" value="admin">
                         <p class="hint">You cannot change your own role.</p>
+                    <?php elseif (!$isSuper): ?>
+                        <p class="hint">An editor never sees a student's name, phone number or marks. Only the super admin can create an admin.</p>
                     <?php else: ?>
                         <p class="hint">An editor never sees a student's name, phone number or marks.</p>
                     <?php endif; ?>
@@ -227,8 +286,8 @@ $isSelf = $form['id'] > 0 && $form['id'] === $currentId;
                         </td>
                         <td><?= e($u['display_name'] ?: '—') ?></td>
                         <td>
-                            <span class="pill <?= $u['role'] === ROLE_ADMIN ? 'pill-live' : '' ?>">
-                                <?= $u['role'] === ROLE_ADMIN ? 'Admin' : 'Editor' ?>
+                            <span class="pill <?= $u['role'] !== ROLE_EDITOR ? 'pill-live' : '' ?>">
+                                <?= e(ROLE_LABELS[$u['role']] ?? $u['role']) ?>
                             </span>
                         </td>
                         <td>
@@ -246,7 +305,11 @@ $isSelf = $form['id'] > 0 && $form['id'] === $currentId;
                             <?php endif; ?>
                         </td>
                         <td class="actions">
-                            <a class="btn btn-sm" href="?edit=<?= (int)$u['id'] ?>">Edit</a>
+                            <?php if ($mayEdit($u)): ?>
+                                <a class="btn btn-sm" href="?edit=<?= (int)$u['id'] ?>">Edit</a>
+                            <?php else: ?>
+                                <span class="cell-sub">Super admin only</span>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

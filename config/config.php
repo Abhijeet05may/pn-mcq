@@ -47,6 +47,20 @@ error_reporting(E_ALL);
 ini_set('log_errors', '1');
 ini_set('display_errors', APP_ENV === 'development' ? '1' : '0');
 
+/**
+ * The app keeps its own error log, in logs/, so the super admin can
+ * read it from a browser. Where PHP logs by default differs on every
+ * host and on shared hosting is often somewhere the account cannot
+ * open at all. If logs/ is missing or not writable, PHP's own setting
+ * stays as it is and nothing is lost.
+ */
+define('APP_LOG', is_dir(APP_ROOT . '/logs') && is_writable(APP_ROOT . '/logs')
+    ? APP_ROOT . '/logs/app-error.log'
+    : null);
+if (APP_LOG !== null) {
+    ini_set('error_log', APP_LOG);
+}
+
 set_exception_handler(static function (Throwable $e): void {
     error_log('Uncaught exception: ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
     http_response_code(500);
@@ -139,8 +153,14 @@ unset($__cred, $__credFile);
 const AREA_QBANK  = 'qbank';
 const AREA_ADMIN  = 'admin';
 
+// A fourth door, super/, for the few things that can lock everyone out
+// or take the site down: other admins' passwords, maintenance mode,
+// the app's name and logo, error logs and backups.
+const AREA_SUPER  = 'super';
+
 const ROLE_EDITOR = 'editor';
 const ROLE_ADMIN  = 'admin';
+const ROLE_SUPER  = 'superadmin';
 
 // ---- exam defaults ------------------------------------------------
 const CATEGORIES = [
@@ -191,3 +211,6 @@ spl_autoload_register(static function (string $class): void {
 });
 
 require_once APP_ROOT . '/lib/Helpers.php';
+
+// Last, because it needs the session, the database and Auth.
+maintenance_gate();
