@@ -7,21 +7,9 @@ Auth::require(AREA_ADMIN);
 
 $id = (int)($_GET['id'] ?? 0);
 if ($id === 0) {
-    $pageTitle = 'Reports';
-    $area = AREA_ADMIN;
-    $navKey = 'reports';
-    require __DIR__ . '/../includes/header.php';
-    ?>
-    <div class="panel">
-        <div class="panel-head">Reports Overview</div>
-        <div class="panel-body">
-            <p style="color: var(--text-muted);">
-                General performance reports are coming soon. To view a detailed, printable performance report for a specific student, please go to the <strong>Attempts</strong> tab, view an attempt, and click <strong>Printable Report</strong>.
-            </p>
-        </div>
-    </div>
-    <?php
-    require __DIR__ . '/../includes/footer.php';
+    // No single attempt asked for: the picture across every student.
+    // One attempt's printable sheet is the rest of this file.
+    require __DIR__ . '/reports_overview.php';
     exit;
 }
 
