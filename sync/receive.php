@@ -7,12 +7,13 @@ require_once __DIR__ . '/lib_sync.php';
 header('Content-Type: application/json');
 
 $payloadRaw = (string)($_POST['payload'] ?? '');
+
+sync_verify_signature($payloadRaw);
+
 if ($payloadRaw === '') {
     http_response_code(400);
     exit(json_encode(['error' => 'Missing payload.']));
 }
-
-sync_verify_signature($payloadRaw);
 
 $payload = json_decode($payloadRaw, true);
 if (!$payload) {

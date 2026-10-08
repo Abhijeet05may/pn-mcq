@@ -202,10 +202,26 @@ if ($action === 'verify') {
             'category' => $chapter['category'],
         ]);
         
-        $localCount = (int)Db::value('SELECT count(*) FROM questions WHERE chapter_id = ?', [$chapterId]);
-        $liveCount = $res['question_count'] ?? 0;
+        $localRows = Db::all('SELECT fingerprint, id FROM questions WHERE chapter_id = ?', [$chapterId]);
+        $localCount = count($localRows);
+        $liveCount = $res['count'] ?? 0;
         
-        // Compute missing
+        $fpCounts = [];
+        $extraIds = [];
+        foreach ($localRows as $r) {
+            $fp = $r['fingerprint'];
+            if (!isset($fpCounts[$fp])) {
+                $fpCounts[$fp] = 0;
+            }
+            $fpCounts[$fp]++;
+            
+            // If we have seen this fingerprint before in the local DB, this ID is a duplicate
+            if ($fpCounts[$fp] > 1) {
+                $extraIds[] = $r['id'];
+            }
+        }
+        
+        // Compute missing (pure count difference)
         $missing = max(0, $localCount - $liveCount);
         $ok = ($localCount === $liveCount);
         
@@ -228,6 +244,7 @@ if ($action === 'verify') {
             'live_count' => $liveCount,
             'local_count' => $localCount,
             'missing' => $missing,
+            'missing_ids' => $extraIds,
             'missing_figures' => $res['missing_figures'] ?? 0,
             'is_visible' => (bool)($res['is_visible'] ?? true)
         ]);

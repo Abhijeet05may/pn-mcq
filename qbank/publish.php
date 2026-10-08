@@ -196,10 +196,13 @@ document.addEventListener('DOMContentLoaded', function() {
             ));
 
             if (!v.ok) {
-                out.appendChild(line(
-                    v.missing + ' question(s) did not arrive. Live has ' + v.live_count +
+                let msg = v.missing + ' question(s) did not arrive. Live has ' + v.live_count +
                     ', this chapter has ' + v.local_count + '. Publish again — anything ' +
-                    'already there is skipped.', 'error'));
+                    'already there is skipped.';
+                if (v.missing_ids && v.missing_ids.length > 0) {
+                    msg += ' Missing IDs: ' + v.missing_ids.join(', ');
+                }
+                out.appendChild(line(msg, 'error'));
             }
 
             if (v.missing_figures > 0) {
