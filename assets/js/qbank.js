@@ -134,7 +134,8 @@
                         {left: '\\(', right: '\\)', display: false}
                     ],
                     throwOnError: false,
-                    errorColor: '#cc0000',
+                    errorColor: getComputedStyle(document.documentElement)
+                        .getPropertyValue('--state-danger').trim() || undefined,
                     errorCallback: function(msg, err) {
                         const errSpan = document.createElement('span');
                         errSpan.className = 'katex-error';
