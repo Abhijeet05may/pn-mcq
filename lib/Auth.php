@@ -19,6 +19,10 @@ final class Auth
     /** Failures allowed inside the window before the lock bites. */
     private const MAX_FAILS = 5;
 
+    /** The same, for one IP across every username, and one username across every IP. */
+    private const MAX_FAILS_IP   = 10;
+    private const MAX_FAILS_NAME = 25;
+
     /** Both how far back failures are counted and how long the lock lasts. */
     private const LOCK_WINDOW = 900; // 15 minutes
 
@@ -206,22 +210,35 @@ final class Auth
      * Seconds until sign-in is allowed again, or 0 when it is allowed
      * now.
      *
-     * Counted against the username and the IP together: one attacker
-     * working through passwords for one account is caught by the
-     * username, and one working through accounts from one machine is
-     * caught by the IP.
+     * Three counts, because one is not enough. The tight limit is on
+     * the username and IP together — somebody guessing at one account
+     * from one machine. A username on its own gets a much looser one:
+     * at five, anybody who knew the name "admin" could keep the real
+     * admin locked out from anywhere, for as long as they liked. The
+     * IP on its own sits in between, for one machine working through
+     * several accounts.
      */
     public static function lockSecondsLeft(string $username): int
     {
+        $name = trim($username);
+        $ip   = client_ip();
+
         $row = Db::one(
-            'SELECT COUNT(*) AS fails, MAX(attempted_at) AS last_attempt
+            'SELECT COALESCE(SUM(username = ? AND ip_address = ?), 0) AS pair_fails,
+                    COALESCE(SUM(username = ?), 0)   AS name_fails,
+                    COALESCE(SUM(ip_address = ?), 0) AS ip_fails,
+                    MAX(attempted_at) AS last_attempt
                FROM login_attempts
               WHERE (username = ? OR ip_address = ?)
                 AND attempted_at >= DATE_SUB(NOW(), INTERVAL ? SECOND)',
-            [trim($username), client_ip(), self::LOCK_WINDOW]
+            [$name, $ip, $name, $ip, $name, $ip, self::LOCK_WINDOW]
         );
 
-        if ((int)($row['fails'] ?? 0) < self::MAX_FAILS) {
+        $locked = (int)($row['pair_fails'] ?? 0) >= self::MAX_FAILS
+            || (int)($row['ip_fails'] ?? 0)   >= self::MAX_FAILS_IP
+            || (int)($row['name_fails'] ?? 0) >= self::MAX_FAILS_NAME;
+
+        if (!$locked) {
             return 0;
         }
 
