@@ -52,7 +52,7 @@ function answer_letters(?string $stored): string
     <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
     <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
-    <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>" onload="if(window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\[', right: '\\]', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}], macros: {'\\cosec': '\\operatorname{cosec}'}, throwOnError: false });"></script>
+    <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>" onload="if(window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\[', right: '\\]', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}], throwOnError: false });"></script>
     <style>
         body {
             font-family: var(--font-ui);
