@@ -71,6 +71,13 @@ try {
         }
     }
 
+    // The instructions page already withholds the button. This is for
+    // the request that did not come from that page.
+    $closed = Pattern::closedReason(Pattern::find($patternId) ?? [], $_SESSION['student']['phone'] ?? null);
+    if ($closed !== null) {
+        throw new RuntimeException($closed);
+    }
+
     $attemptId = Attempt::start(
         $_SESSION['student'],
         $mode,

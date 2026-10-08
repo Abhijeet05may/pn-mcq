@@ -77,4 +77,73 @@ final class Pattern
     {
         return Db::one('SELECT * FROM exam_sections WHERE id = ?', [$id]);
     }
+
+    // ---- schedule --------------------------------------------------
+
+    /** The last ten digits, which is what two spellings of one number share. */
+    public static function phoneKey(?string $phone): string
+    {
+        return substr(preg_replace('/\D+/', '', (string)$phone), -10);
+    }
+
+    /**
+     * Why this test cannot be started right now, in words for the
+     * student — or null when it can.
+     *
+     * Decided here and nowhere else, so the list, the instructions
+     * page and start.php can never disagree about whether a test is
+     * open.
+     *
+     * There is no student login. "One attempt each" is therefore
+     * counted by phone number, and a test with a limit needs one.
+     */
+    public static function closedReason(array $pattern, ?string $phone = null): ?string
+    {
+        $now = time();
+
+        if (!empty($pattern['opens_at']) && $now < strtotime((string)$pattern['opens_at'])) {
+            return 'This test opens on ' . fmt_datetime($pattern['opens_at']) . '.';
+        }
+        if (!empty($pattern['closes_at']) && $now >= strtotime((string)$pattern['closes_at'])) {
+            return 'This test closed on ' . fmt_datetime($pattern['closes_at']) . '.';
+        }
+
+        $max = (int)($pattern['max_attempts'] ?? 0);
+        if ($max > 0) {
+            $key = self::phoneKey($phone);
+            if (strlen($key) < 10) {
+                return 'This test can be taken ' . ($max === 1 ? 'once' : $max . ' times')
+                    . ' by each student, counted by phone number. Go back and enter your ten-digit phone number.';
+            }
+            $taken = (int)Db::value(
+                "SELECT COUNT(*) FROM quiz_attempts
+                  WHERE pattern_id = ?
+                    AND RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', ''), 10) = ?",
+                [(int)$pattern['id'], $key]
+            );
+            if ($taken >= $max) {
+                return 'You have already taken this test'
+                    . ($max === 1 ? '.' : ' ' . $max . ' times, which is the limit.');
+            }
+        }
+        return null;
+    }
+
+    /** One line about the schedule for the list of tests, or null when there is none. */
+    public static function scheduleLabel(array $pattern): ?string
+    {
+        $bits = [];
+        if (!empty($pattern['opens_at']) && time() < strtotime((string)$pattern['opens_at'])) {
+            $bits[] = 'Opens ' . fmt_datetime($pattern['opens_at']);
+        }
+        if (!empty($pattern['closes_at'])) {
+            $bits[] = (time() >= strtotime((string)$pattern['closes_at']) ? 'Closed ' : 'Closes ')
+                . fmt_datetime($pattern['closes_at']);
+        }
+        $max = (int)($pattern['max_attempts'] ?? 0);
+        if ($max > 0) {
+            $bits[] = $max === 1 ? 'One attempt' : $max . ' attempts';
+        }
+        return $bits ? implode(' · ', $bits) : null;
+    }
 }

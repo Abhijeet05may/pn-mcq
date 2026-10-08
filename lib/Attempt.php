@@ -44,10 +44,15 @@ final class Attempt
 
         Db::begin();
         try {
-            $deadline = date(
-                'Y-m-d H:i:s',
-                time() + ((int)$pattern['duration_min'] * 60)
-            );
+            $ends = time() + ((int)$pattern['duration_min'] * 60);
+
+            // A scheduled test ends for everyone when it closes, as a
+            // real sitting does. Starting ten minutes before the close
+            // buys ten minutes, not the full paper.
+            if (!empty($pattern['closes_at'])) {
+                $ends = min($ends, (int)strtotime((string)$pattern['closes_at']));
+            }
+            $deadline = date('Y-m-d H:i:s', $ends);
 
             $attemptId = Db::insert('quiz_attempts', [
                 'student_name'    => $student['name'],

@@ -73,8 +73,22 @@ $pattern = [
     'description'  => '',
     'instructions' => '',
     'is_active'    => 1,
+    'opens_at'     => null,
+    'closes_at'    => null,
+    'max_attempts' => 0,
 ];
 $sections     = [];
+
+/** "2026-10-12T17:00" from the form to a DATETIME, or null when left blank or unreadable. */
+function schedule_time(mixed $value): ?string
+{
+    $value = trim((string)$value);
+    if ($value === '') {
+        return null;
+    }
+    $ts = strtotime($value);
+    return $ts ? date('Y-m-d H:i:s', $ts) : null;
+}
 $attemptCount = 0;
 $lockedIds    = [];
 $errors       = [];
@@ -121,7 +135,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'description'  => trim($_POST['description'] ?? ''),
         'instructions' => trim($_POST['instructions'] ?? ''),
         'is_active'    => !empty($_POST['is_active']) ? 1 : 0,
+        'opens_at'     => schedule_time($_POST['opens_at'] ?? ''),
+        'closes_at'    => schedule_time($_POST['closes_at'] ?? ''),
+        'max_attempts' => max(0, (int)($_POST['max_attempts'] ?? 0)),
     ];
+
+    if ($pData['opens_at'] !== null && $pData['closes_at'] !== null
+        && strtotime($pData['closes_at']) <= strtotime($pData['opens_at'])) {
+        $errors[] = 'The closing time has to be after the opening time.';
+    }
 
     $sNames = (array)($_POST['s_name'] ?? []);
 
@@ -355,6 +377,32 @@ require __DIR__ . '/../includes/header.php';
                     value="<?= e($pattern['description']) ?>">
                 <p class="hint">For staff. Students never see this.</p>
             </div>
+
+            <?php
+            $asInput = static fn(?string $dt): string => $dt ? date('Y-m-d\TH:i', (int)strtotime($dt)) : '';
+            ?>
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="p-opens">Opens</label>
+                    <input type="datetime-local" id="p-opens" name="opens_at" class="form-control"
+                        value="<?= e($asInput($pattern['opens_at'] ?? null)) ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="p-closes">Closes</label>
+                    <input type="datetime-local" id="p-closes" name="closes_at" class="form-control"
+                        value="<?= e($asInput($pattern['closes_at'] ?? null)) ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="p-max">Attempts per student</label>
+                    <input type="number" id="p-max" name="max_attempts" class="form-control" min="0"
+                        value="<?= (int)($pattern['max_attempts'] ?? 0) ?>">
+                </div>
+            </div>
+            <p class="hint" style="margin-top: 0;">
+                All three are optional. Leave the times blank for a test that is always open. A paper ends for
+                everyone at the closing time. Attempts are counted by phone number, so a limit other than 0
+                makes the phone number compulsory for this test.
+            </p>
 
             <div class="form-group">
                 <label class="form-label" for="p-inst">Instructions</label>

@@ -40,6 +40,9 @@ foreach ($sections as $s) {
     $totalQ += $s['question_count'];
 }
 
+// Not open yet, already closed, or this student has had their turn.
+$closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null);
+
 // What the bank can actually supply for this choice. A pattern that
 // asks for more is dealt short, and the student should learn that
 // here rather than part-way through a paper with the clock running.
@@ -241,6 +244,20 @@ $availableQ = $mode === 'practice'
             </div>
         </div>
 
+        <?php if ($closedReason !== null): ?>
+            <div class="section-box" style="border-left: 3px solid var(--s-danger);">
+                <div class="section-title"><?= e($closedReason) ?></div>
+                <div class="section-desc">
+                    <a href="<?= e(url('student/info.php')) ?>">Change my details</a> ·
+                    <a href="<?= e(url('student/select.php')) ?>">Choose a different test</a>
+                </div>
+            </div>
+        <?php elseif (Pattern::scheduleLabel($pattern) !== null): ?>
+            <div class="section-box">
+                <div class="section-desc"><?= e(Pattern::scheduleLabel($pattern)) ?>. The test ends for everyone at the closing time, even if you started late.</div>
+            </div>
+        <?php endif; ?>
+
         <?php if ($availableQ === 0): ?>
             <div class="section-box" style="border-left: 3px solid var(--s-danger);">
                 <div class="section-title">There are no questions for this selection yet.</div>
@@ -299,7 +316,7 @@ $availableQ = $mode === 'practice'
                 <span>I have read and understood the instructions. I agree that my answers will be automatically saved, and the test will be automatically submitted when time expires.</span>
             </label>
 
-            <?php if ($availableQ > 0): ?>
+            <?php if ($availableQ > 0 && $closedReason === null): ?>
                 <button type="submit" class="btn" id="start-btn" disabled>Start Test</button>
             <?php endif; ?>
         </form>

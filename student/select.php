@@ -341,13 +341,18 @@ if ($mode === 'practice') {
                     <div class="card">
                         <div class="card-header"><?= e($cat) ?> Mock Papers</div>
                         <ul class="item-list">
-                            <?php foreach ($patterns as $p): ?>
+                            <?php foreach ($patterns as $p):
+                                $schedule = Pattern::scheduleLabel($p);
+                            ?>
                                 <li>
                                     <a href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . $p['id'] . '&category=' . urlencode($cat))) ?>">
                                         <div>
                                             <div style="font-weight: 500;"><?= e($p['name']) ?></div>
                                             <?php if ($p['description']): ?>
                                                 <div class="pattern-desc"><?= e($p['description']) ?></div>
+                                            <?php endif; ?>
+                                            <?php if ($schedule !== null): ?>
+                                                <div class="pattern-desc"><?= e($schedule) ?></div>
                                             <?php endif; ?>
                                         </div>
                                         <span class="badge"><?= $p['duration_min'] ?> min</span>
