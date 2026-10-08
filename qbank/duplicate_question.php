@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
-Auth::require(AREA_ADMIN);
+Auth::require(AREA_QBANK);
 
 $msg = '';
 
@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
 }
 
 $pageTitle = 'Duplicate Questions';
-$area      = AREA_ADMIN;
+$area      = AREA_QBANK;
 $navKey    = 'duplicates';
 require __DIR__ . '/../includes/header.php';
 
@@ -173,7 +173,7 @@ $allChapters = Db::all("SELECT id, name, category FROM chapters ORDER BY name AS
         <?php endif; ?>
 
         <?php if (empty($duplicates)): ?>
-            <p>No duplicate questions found!</p>
+            <p>No duplicate questions found.</p>
         <?php else: ?>
             <form method="post" action="duplicate_question.php" id="bulk-delete-form">
                 <?= csrf_field() ?>

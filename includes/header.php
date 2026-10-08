@@ -26,6 +26,7 @@ $navGroups = [
       'chapters'  => ['Chapters',    'qbank/chapters.php'],
       'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
       'passages'  => ['Passages',    'qbank/passages.php'],
+      'duplicates'=> ['Duplicates',  'qbank/duplicate_question.php'],
     ],
   ],
 ];
@@ -42,7 +43,6 @@ if (Auth::isAdmin()) {
       'patterns'  => ['Marking',   'admin/patterns.php'],
       'staff'     => ['Staff',     'admin/staff.php'],
       'settings'  => ['Settings',  'admin/settings.php'],
-      'duplicates'=> ['Duplicates', 'admin/duplicate_question.php'],
     ],
   ];
 }
