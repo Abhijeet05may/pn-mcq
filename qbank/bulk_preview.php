@@ -245,14 +245,19 @@ require __DIR__ . '/../includes/header.php';
             <!-- Inline figure replacement / addition -->
             <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
               <?php if (!empty($q['image'])): ?>
-                <div class="hint" style="margin-bottom: 8px;">Question Figure:</div>
+                <div class="hint figure-caption" style="margin-bottom: 8px;">Question Figure:</div>
                 <img src="<?= e(url($q['image'])) ?>" alt="Question Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
                 <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
               <?php else: ?>
                 <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a question figure (PNG/JPG)</label>
                 <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;">Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.</div>
               <?php endif; ?>
-              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
+              <?php /* Always in the page, hidden while there is nothing
+                       to remove, so a figure added a moment ago can be
+                       taken off again without a reload. */ ?>
+              <button type="button" class="btn btn-sm btn-danger figure-remover" data-idx="<?= $idx ?>" data-type="image" data-what="question"
+                style="margin-bottom: 12px;<?= empty($q['image']) ? ' display: none;' : '' ?>">Remove this figure</button>
+              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="image" data-what="question" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
             </div>
 
             <div class="form-group" style="margin-top: var(--space-4);">
@@ -263,14 +268,16 @@ require __DIR__ . '/../includes/header.php';
 
             <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
               <?php if (!empty($q['solution_image'])): ?>
-                <div class="hint" style="margin-bottom: 8px;">Solution Figure:</div>
+                <div class="hint figure-caption" style="margin-bottom: 8px;">Solution Figure:</div>
                 <img src="<?= e(url($q['solution_image'])) ?>" alt="Solution Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
                 <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
               <?php else: ?>
                 <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a solution figure (PNG/JPG)</label>
                 <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;">Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.</div>
               <?php endif; ?>
-              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="solution_image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
+              <button type="button" class="btn btn-sm btn-danger figure-remover" data-idx="<?= $idx ?>" data-type="solution_image" data-what="solution"
+                style="margin-bottom: 12px;<?= empty($q['solution_image']) ? ' display: none;' : '' ?>">Remove this figure</button>
+              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="solution_image" data-what="solution" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
             </div>
           </div>
 
@@ -476,15 +483,15 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                         img.src = res.url;
 
-                        let note = box.querySelector('.replace-note');
-                        if (!note) {
-                            note = document.createElement('div');
-                            note.className = 'hint replace-note';
-                            note.style.marginTop = '8px';
-                            box.appendChild(note);
-                        }
-                        note.textContent = 'Figure replaced. Any warning above about the old '
-                            + 'figure clears the next time this page loads.';
+                        // The box now holds a figure, whatever it held
+                        // before: offer to replace it or take it off.
+                        const label = box.querySelector('label.form-label');
+                        if (label) label.textContent = 'Replace this figure (PNG/JPG)';
+                        const remover = box.querySelector('.figure-remover');
+                        if (remover) remover.style.display = '';
+
+                        figureNote(box, 'Figure saved. It replaces any earlier one for this '
+                            + e.target.dataset.what + '.');
 
                         e.target.disabled = false;
                         e.target.value = '';
@@ -494,6 +501,65 @@ document.addEventListener('DOMContentLoaded', () => {
                     alert("Network error.");
                     e.target.disabled = false;
                     e.target.value = '';
+                });
+        });
+    });
+
+    // One line of feedback under a figure box, reused rather than stacked.
+    function figureNote(box, text) {
+        let note = box.querySelector('.replace-note');
+        if (!note) {
+            note = document.createElement('div');
+            note.className = 'hint replace-note';
+            note.style.marginTop = '8px';
+            box.appendChild(note);
+        }
+        note.textContent = text;
+    }
+
+    // Take an attached figure off. Word papers carry small pictures that
+    // are not figures at all — a stray symbol saved as an image — and
+    // the importer attaches whatever it finds.
+    document.querySelectorAll('.figure-remover').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const what = btn.dataset.what;
+            if (!confirm('Remove this figure? The ' + what + ' will be imported without it.')) return;
+
+            const fd = new FormData();
+            fd.append('action', 'remove');
+            fd.append('index', btn.dataset.idx);
+            fd.append('type', btn.dataset.type);
+            fd.append('csrf_token', bulkForm.querySelector('input[name="_csrf"]').value);
+
+            btn.disabled = true;
+            fetch('bulk_replace_image.php', { method: 'POST', body: fd })
+                .then(r => r.json())
+                .then(res => {
+                    btn.disabled = false;
+                    if (res.error) {
+                        alert(res.error);
+                        return;
+                    }
+                    const box = btn.parentElement;
+                    const img = box.querySelector('img');
+                    if (img) img.remove();
+                    const caption = box.querySelector('.figure-caption');
+                    if (caption) caption.remove();
+                    const label = box.querySelector('label.form-label');
+                    if (label) label.textContent = 'Add a ' + what + ' figure (PNG/JPG)';
+                    btn.style.display = 'none';
+
+                    // A question whose choices were read off the figure
+                    // has nothing to choose from once the figure is gone.
+                    const inFigure = document.querySelector('.fig-opts-check[data-idx="' + btn.dataset.idx + '"]');
+                    figureNote(box, btn.dataset.type === 'image' && inFigure && inFigure.checked
+                        ? 'Figure removed. This question takes its choices from the figure, so '
+                            + 'add a figure, or untick "Choices inside figure" and type the options.'
+                        : 'Figure removed.');
+                })
+                .catch(() => {
+                    btn.disabled = false;
+                    alert('Network error.');
                 });
         });
     });
