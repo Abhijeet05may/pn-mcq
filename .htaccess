@@ -7,3 +7,8 @@ Options -Indexes
 <FilesMatch "\.(md|sql)$">
     Require all denied
 </FilesMatch>
+
+# The FilesMatch above only sees file names. Anything inside a dot
+# folder — .git, an editor's worktree copy of the whole app — is
+# reachable by its full path unless the folder itself is refused.
+RedirectMatch 404 "/\.(?!well-known/)[^/]+/"

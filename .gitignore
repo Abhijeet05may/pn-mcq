@@ -29,3 +29,7 @@ desktop.ini
 *.bak
 *.orig
 /tmp/assets/vendor/katex/
+
+# Throwaway test scripts and sample documents. Web access is denied by
+# the .htaccess inside; never uploaded.
+tools/scratch/
