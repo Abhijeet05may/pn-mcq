@@ -109,6 +109,28 @@ body {
     overflow-wrap: break-word;
 }
 
+.q-passage {
+    margin-bottom: var(--space-4);
+    padding: var(--space-4);
+    border: 1px solid var(--s-line-soft);
+    border-left: 3px solid var(--s-primary);
+    border-radius: 0 var(--s-radius) var(--s-radius) 0;
+    background: var(--s-sunken);
+    line-height: 1.5;
+    overflow-wrap: break-word;
+}
+
+.q-passage-label {
+    margin-bottom: var(--space-2);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--s-ink-dim);
+}
+
+.q-passage .q-image img {
+    margin: var(--space-3) 0 0;
+}
+
 .question-area img {
     max-width: 100%;
     height: auto;

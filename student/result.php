@@ -27,9 +27,20 @@ $showSolutions = get_setting('show_solutions_after') === '1';
 
 $questions = [];
 $answers = [];
+$passages = [];
 if ($showResult) {
     $questions = Attempt::questions($attemptId, true);
     $answers = Attempt::answers($attemptId, true);
+    $passages = Attempt::passages($questions);
+}
+
+/** "1,3" as the student knows it: "(a), (c)". */
+function answer_letters(?string $stored): string
+{
+    return implode(', ', array_map(
+        static fn(int $n): string => '(' . option_letter($n) . ')',
+        parse_options($stored)
+    ));
 }
 ?>
 <!DOCTYPE html>
@@ -122,7 +133,7 @@ if ($showResult) {
         }
         .res-correct { color: var(--s-ok); font-weight: 700; }
         .res-wrong { color: var(--s-danger); font-weight: 700; }
-        .res-partial { color: #f59e0b; font-weight: 700; }
+        .res-partial { color: var(--s-warn); font-weight: 700; }
         .res-unattempted { color: var(--s-ink-dim); font-weight: 700; }
         
         .q-body {
@@ -236,13 +247,24 @@ if ($showResult) {
                         </div>
                     </div>
                     <div class="q-body">
+                        <?php if (!empty($q['passage_id']) && isset($passages[(int)$q['passage_id']])):
+                            $p = $passages[(int)$q['passage_id']]; ?>
+                            <div class="ans-block" style="margin: 0 0 var(--space-4);">
+                                <div style="font-weight: 600; margin-bottom: 8px;">Passage</div>
+                                <div><?= e($p['content']) ?></div>
+                                <?php if (!empty($p['image'])): ?>
+                                    <div class="q-img"><img src="<?= e(image_url($p['image'])) ?>" alt="Passage figure"></div>
+                                <?php endif; ?>
+                            </div>
+                        <?php endif; ?>
+
                         <div><?= e($q['question']) ?></div>
                         <?php if ($q['image']): ?>
-                            <div class="q-img"><img src="<?= e(url($q['image'])) ?>"></div>
+                            <div class="q-img"><img src="<?= e(image_url($q['image'])) ?>" alt="Figure"></div>
                         <?php endif; ?>
 
                         <?php if ($q['options_in_figure'] == 1): ?>
-                            <div style="margin-top: 12px; color: var(--text-muted);">Options were embedded in the figure (A, B, C, D)</div>
+                            <div style="margin-top: 12px; color: var(--s-ink-dim);">The choices are labelled inside the figure.</div>
                         <?php elseif ($q['question_type'] !== 'numerical'): ?>
                             <ul style="list-style: none; padding: 0; margin-top: 16px;">
                                 <?php for ($o=1; $o<=6; $o++):
@@ -251,9 +273,9 @@ if ($showResult) {
                                     if ((!$opt || trim($opt) === '') && !$img) continue;
                                 ?>
                                     <li style="margin-bottom: 8px;">
-                                        <strong><?= $o ?>)</strong> 
+                                        <strong>(<?= e(option_letter($o)) ?>)</strong> 
                                         <?php if ($img): ?>
-                                            <img src="<?= e(url($img)) ?>" style="max-height: 80px; vertical-align: top;">
+                                            <img src="<?= e(image_url($img)) ?>" alt="Option <?= e(option_letter($o)) ?>" style="max-height: 80px; vertical-align: top;">
                                         <?php else: ?>
                                             <?= e($opt) ?>
                                         <?php endif; ?>
@@ -265,7 +287,11 @@ if ($showResult) {
                         <div class="ans-block">
                             <div style="margin-bottom: 8px;">
                                 <strong>Your Answer:</strong> 
-                                <?= $given === '' || $given === null ? '<span class="res-unattempted">None</span>' : e($given) ?>
+                                <?php if ($given === '' || $given === null): ?>
+                                    <span class="res-unattempted">None</span>
+                                <?php else: ?>
+                                    <?= e($q['question_type'] === 'numerical' ? $given : answer_letters($given)) ?>
+                                <?php endif; ?>
                             </div>
                             <div>
                                 <strong>Correct Answer:</strong> 
@@ -273,7 +299,7 @@ if ($showResult) {
                                 if ($q['question_type'] === 'numerical') {
                                     echo e((float)$q['numerical_answer']) . ' &plusmn; ' . e((float)$q['numerical_tolerance']);
                                 } else {
-                                    echo e($q['correct_options'] ?? 'None specified');
+                                    echo e(answer_letters($q['correct_options']) ?: 'None specified');
                                 }
                                 ?>
                             </div>
@@ -286,7 +312,7 @@ if ($showResult) {
                                     <div><?= e($q['solution']) ?></div>
                                 <?php endif; ?>
                                 <?php if ($q['solution_image']): ?>
-                                    <div class="q-img"><img src="<?= e(url($q['solution_image'])) ?>"></div>
+                                    <div class="q-img"><img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure"></div>
                                 <?php endif; ?>
                             </div>
                         <?php endif; ?>

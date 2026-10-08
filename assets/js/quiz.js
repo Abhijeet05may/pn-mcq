@@ -168,6 +168,19 @@ function renderQuestionArea() {
         <span class="q-marks">${esc(qObj.q.marks)}</span>
     </div>`;
 
+    // A passage question makes no sense without its passage. It is
+    // repeated above each question that hangs off it, as the real CBT
+    // screen does, so jumping around the palette never loses it.
+    if (q.passage) {
+        html += `<div class="q-passage">
+            <div class="q-passage-label">Passage</div>
+            <div class="q-passage-text">${esc(q.passage.text)}</div>`;
+        if (q.passage.image) {
+            html += `<div class="q-image"><img src="${esc(q.passage.image)}" alt="Passage figure"></div>`;
+        }
+        html += `</div>`;
+    }
+
     html += `<div class="q-text">${esc(q.question)}</div>`;
 
     if (q.image) {
