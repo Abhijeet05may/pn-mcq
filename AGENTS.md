@@ -189,6 +189,30 @@ opened.
 
 ---
 
+## Later additions (migration 005)
+
+**Recycle bin.** `Question::delete()` moves the row to
+`questions_trash`; only `Question::purge()` destroys it and its
+figures. A second table, not a flag, so no query that reads `questions`
+has to remember to skip deleted rows. If `questions` gains a column,
+add it to `questions_trash` too.
+
+**Question reports.** A student reports a mistake from the result page
+into `question_reports`. Staff read them in `qbank/`, so nothing there
+may show who sent one — no name, phone or attempt.
+
+**Scheduled tests.** `exam_patterns.opens_at`, `closes_at` and
+`max_attempts`. Whether a test may be started is decided in
+`Pattern::closedReason()` and nowhere else. There is no student login,
+so the attempt limit is counted by phone number.
+
+**Subjects.** A chapter has a `subject_id`; a paper section may have
+one (NULL draws from any). Subjects are created under `super/` only.
+With a single subject every screen looks as it did before subjects
+existed — keep it that way.
+
+---
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:
