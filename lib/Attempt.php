@@ -34,12 +34,7 @@ final class Attempt
             throw new RuntimeException('That test is not set up yet.');
         }
 
-        $picked = [];
-        foreach ($sections as $section) {
-            foreach (self::pickFor($section, $category, $chapterId, $level) as $qid) {
-                $picked[] = ['question_id' => $qid, 'section_id' => (int)$section['id']];
-            }
-        }
+        $picked = self::pickAll($sections, $category, $chapterId, $level);
 
         if (!$picked) {
             throw new RuntimeException(
@@ -95,6 +90,30 @@ final class Attempt
             Db::rollback();
             throw $e;
         }
+    }
+
+    /**
+     * The whole paper, as [question_id, section_id] pairs in order.
+     *
+     * A question is dealt once. Two sections of the same type, or two
+     * chapter rules that overlap, can each draw the same row — and the
+     * unique key on attempt_questions then refuses the paper outright,
+     * which the student sees as a test that will not start.
+     */
+    private static function pickAll(array $sections, string $category, ?int $chapterId, ?string $level): array
+    {
+        $picked = [];
+        $seen   = [];
+        foreach ($sections as $section) {
+            foreach (self::pickFor($section, $category, $chapterId, $level) as $qid) {
+                if (isset($seen[$qid])) {
+                    continue;
+                }
+                $seen[$qid] = true;
+                $picked[] = ['question_id' => $qid, 'section_id' => (int)$section['id']];
+            }
+        }
+        return $picked;
     }
 
     /** @return int[] question ids for one section */
