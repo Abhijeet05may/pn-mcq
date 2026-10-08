@@ -33,7 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
         $parser = new DocxParser($stageToken);
-        $questions = $parser->parseQuestions($_FILES['paper']['tmp_name']);
+        $questions = $parser->parseQuestions($_FILES['paper']['tmp_name'], $difficulty);
         $answers = $parser->parseAnswers($_FILES['key']['tmp_name']);
 
         $merged = DocxParser::mergeAnswers($questions, $answers, $tolerance);

@@ -260,9 +260,10 @@ function question_options(array $q): array
 {
     $out = [];
     for ($i = 1; $i <= MAX_OPTIONS; $i++) {
-        $text = trim((string)($q['option' . $i] ?? ''));
-        if ($text !== '') {
-            $out[$i] = $text;
+        $hasText  = trim((string)($q["option{$i}"] ?? '')) !== '';
+        $hasImage = !empty($q["option{$i}_image"]);
+        if ($hasText || $hasImage) {
+            $out[$i] = $q["option{$i}"] ?? '';
         }
     }
     return $out;

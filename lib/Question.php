@@ -232,6 +232,14 @@ final class Question
 
         $existing = $id ? self::find($id) : null;
 
+        // On bulk import, the promoted paths arrive in $in.
+        if (array_key_exists('image', $in)) {
+            $row['image'] = $in['image'];
+        }
+        if (array_key_exists('solution_image', $in)) {
+            $row['solution_image'] = $in['solution_image'];
+        }
+
         $img = self::handleUpload(
             $files,
             'image',
@@ -256,6 +264,10 @@ final class Question
 
         // Handle option images
         for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            if (array_key_exists("option{$i}_image", $in)) {
+                $row["option{$i}_image"] = $in["option{$i}_image"];
+            }
+
             if ($optionsInFigure) {
                 // The choices live inside the question's own figure, so
                 // a per-option picture means nothing while this is on.

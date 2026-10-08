@@ -45,9 +45,16 @@ try {
     exit;
 }
 
+$validTypes = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
+if (!in_array($type, $validTypes, true)) {
+    echo json_encode(['error' => 'Invalid image type']);
+    exit;
+}
+
 // Update session
+$_SESSION['bulk_import']['questions'][$index][$type] = $relPath;
+
 if ($type === 'solution_image') {
-    $_SESSION['bulk_import']['questions'][$index]['solution_image'] = $relPath;
     $_SESSION['bulk_import']['questions'][$index]['issues'] = array_filter(
         $_SESSION['bulk_import']['questions'][$index]['issues'] ?? [],
         fn($i) => !str_contains($i, 'Solution figure') && !str_contains($i, 'answer key has more than one picture')
@@ -56,8 +63,7 @@ if ($type === 'solution_image') {
         $_SESSION['bulk_import']['questions'][$index]['notes'] ?? [],
         fn($i) => !str_contains($i, 'Solution figure') && !str_contains($i, 'answer key has more than one picture')
     );
-} else {
-    $_SESSION['bulk_import']['questions'][$index]['image'] = $relPath;
+} elseif ($type === 'image') {
     $_SESSION['bulk_import']['questions'][$index]['issues'] = array_filter(
         $_SESSION['bulk_import']['questions'][$index]['issues'] ?? [],
         fn($i) => !str_contains($i, 'Question figure') && !str_contains($i, 'More than one picture on the question')

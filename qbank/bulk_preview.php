@@ -157,7 +157,7 @@ require __DIR__ . '/../includes/header.php';
   </form>
 </div>
 
-<form action="bulk_commit.php" method="post" id="bulk-form">
+<form action="bulk_commit.php" method="post" id="bulk-form" enctype="multipart/form-data">
   <?= csrf_field() ?>
   <input type="hidden" name="edits" id="edits-json" value="">
   <input type="hidden" name="file_count" id="file-count" value="" data-max="<?= (int)ini_get('max_file_uploads') ?>">
@@ -233,19 +233,6 @@ require __DIR__ . '/../includes/header.php';
           </div>
         </div>
 
-        <?php 
-        $needsQuestionReplace = false;
-        $needsSolutionReplace = false;
-        foreach (array_merge($q['issues'] ?? [], $q['notes'] ?? []) as $str) {
-            if (str_contains($str, 'Question figure') || str_contains($str, 'More than one picture on the question')) {
-                $needsQuestionReplace = true;
-            }
-            if (str_contains($str, 'Solution figure') || str_contains($str, 'More than one picture on the solution') || str_contains($str, 'answer key has more than one picture')) {
-                $needsSolutionReplace = true;
-            }
-        }
-        ?>
-
         <div style="display: flex; gap: var(--space-4);">
           <!-- Left side: Question & Solution -->
           <div style="flex: 1; min-width: 0;">
@@ -255,20 +242,18 @@ require __DIR__ . '/../includes/header.php';
               <div class="katex-preview"></div>
             </div>
 
-            <?php if (!empty($q['image'])): ?>
-              <div style="margin-bottom: var(--space-4);">
-                <div class="hint">Question Figure:</div>
-                <img src="<?= e(url($q['image'])) ?>" alt="Question Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 8px;">
-              </div>
-            <?php endif; ?>
-
-            <?php if ($needsQuestionReplace): ?>
-            <!-- Inline figure replacement -->
+            <!-- Inline figure replacement / addition -->
             <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
-              <label class="form-label" style="font-size: 13px;">Replace Question Figure (PNG/JPG)</label>
+              <?php if (!empty($q['image'])): ?>
+                <div class="hint" style="margin-bottom: 8px;">Question Figure:</div>
+                <img src="<?= e(url($q['image'])) ?>" alt="Question Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
+                <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
+              <?php else: ?>
+                <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a question figure (PNG/JPG)</label>
+                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;">Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.</div>
+              <?php endif; ?>
               <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
             </div>
-            <?php endif; ?>
 
             <div class="form-group" style="margin-top: var(--space-4);">
               <label class="form-label">Solution (Optional)</label>
@@ -276,19 +261,17 @@ require __DIR__ . '/../includes/header.php';
               <div class="katex-preview"></div>
             </div>
 
-            <?php if (!empty($q['solution_image'])): ?>
-              <div style="margin-bottom: var(--space-4);">
-                <div class="hint">Solution Figure:</div>
-                <img src="<?= e(url($q['solution_image'])) ?>" alt="Solution Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); margin-top: 8px;">
-              </div>
-            <?php endif; ?>
-
-            <?php if ($needsSolutionReplace): ?>
             <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
-              <label class="form-label" style="font-size: 13px;">Replace Solution Figure (PNG/JPG)</label>
+              <?php if (!empty($q['solution_image'])): ?>
+                <div class="hint" style="margin-bottom: 8px;">Solution Figure:</div>
+                <img src="<?= e(url($q['solution_image'])) ?>" alt="Solution Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
+                <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
+              <?php else: ?>
+                <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a solution figure (PNG/JPG)</label>
+                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;">Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.</div>
+              <?php endif; ?>
               <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="solution_image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
             </div>
-            <?php endif; ?>
           </div>
 
           <!-- Right side: Options -->
@@ -324,6 +307,16 @@ require __DIR__ . '/../includes/header.php';
                   <div style="flex: 1;">
                     <textarea name="questions[<?= $idx ?>][option<?= $o ?>]" class="form-control katex-editor opt-text" rows="1"><?= e($optText) ?></textarea>
                     <div class="katex-preview" style="min-height: 28px;"></div>
+                    <div style="margin-top: var(--space-2); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
+                      <?php if (!empty($q["option{$o}_image"])): ?>
+                        <div class="hint" style="margin-bottom: 8px;">Option Figure:</div>
+                        <img src="<?= e(url($q["option{$o}_image"])) ?>" alt="Option <?= $o ?> Image" style="max-width: 100%; max-height: 100px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
+                        <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
+                      <?php else: ?>
+                        <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add an option figure (PNG/JPG)</label>
+                      <?php endif; ?>
+                      <input type="file" name="questions[<?= $idx ?>][option<?= $o ?>_image]" class="form-control opt-file" data-idx="<?= $idx ?>" data-type="option<?= $o ?>_image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
+                    </div>
                   </div>
                 </div>
               <?php endfor; ?>
@@ -479,6 +472,27 @@ document.addEventListener('DOMContentLoaded', () => {
                     e.target.disabled = false;
                     e.target.value = '';
                 });
+        });
+    });
+
+    // Inline image preview for plain file inputs (options)
+    document.querySelectorAll('.opt-file').forEach(input => {
+        input.addEventListener('change', e => {
+            if (!e.target.files.length) return;
+            const file = e.target.files[0];
+            const url = URL.createObjectURL(file);
+            let img = e.target.parentElement.querySelector('img');
+            if (!img) {
+                img = document.createElement('img');
+                img.style.cssText = 'max-width: 100%; max-height: 100px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;';
+                e.target.parentElement.insertBefore(img, e.target);
+            }
+            img.src = url;
+            
+            const hint = e.target.parentElement.querySelector('.form-label');
+            if (hint) {
+                hint.textContent = 'Replace this figure (PNG/JPG)';
+            }
         });
     });
 });

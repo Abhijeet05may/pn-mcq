@@ -204,16 +204,30 @@ try {
 
         // ---- write --------------------------------------------------
 
-        $errs = Question::validate($q, [], $q);
+        $qFiles = [];
+        for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            $f = "option{$i}_image";
+            if (!empty($_FILES['questions']['name'][$idx][$f])) {
+                $qFiles[$f] = [
+                    'name'     => $_FILES['questions']['name'][$idx][$f],
+                    'type'     => $_FILES['questions']['type'][$idx][$f],
+                    'tmp_name' => $_FILES['questions']['tmp_name'][$idx][$f],
+                    'error'    => $_FILES['questions']['error'][$idx][$f],
+                    'size'     => $_FILES['questions']['size'][$idx][$f],
+                ];
+            }
+        }
+
+        $errs = Question::validate($q, $qFiles, $q);
         if ($errs !== []) {
             $failures[] = [
-                'position' => (int)($q['position'] ?? $idx + 1),
-                'errors'   => $errs,
+                'index'  => (int)($q['position'] ?? $idx + 1),
+                'reason' => implode(' ', $errs),
             ];
             continue;
         }
 
-        Question::save($q, [], null);
+        Question::save($q, $qFiles, null);
         $importedCount++;
     }
 

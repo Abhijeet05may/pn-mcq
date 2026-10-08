@@ -201,25 +201,27 @@ require __DIR__ . '/../includes/header.php';
               <div style="flex: 1;" class="option-text-wrap">
                 <textarea name="option<?= $i ?>" id="f-opt<?= $i ?>" class="form-control katex-editor" rows="2" placeholder="Text for option <?= option_letter($i) ?>"><?= e($q["option$i"] ?? '') ?></textarea>
                 <div class="katex-preview" id="preview-opt<?= $i ?>" style="min-height: 24px;"></div>
-              </div>
-
-              <div style="width: 200px;" class="option-img-wrap">
-                <input type="file" name="option<?= $i ?>_image" class="form-control image-upload" style="padding: 4px;" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-opt<?= $i ?>">
-                <?php if (!empty($q["option{$i}_image"])): ?>
-                  <div style="margin-top: 4px; font-size: 12px;">
-                    <label style="cursor:pointer; color: var(--state-danger);">
-                      <input type="checkbox" name="remove_option<?= $i ?>_image" value="1"> Remove
-                    </label>
+                
+                <div class="form-group" style="margin-top: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
+                  <div style="flex: 1; min-width: 200px;">
+                    <label class="form-label">Option Figure (Optional)</label>
+                    <input type="file" name="option<?= $i ?>_image" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-opt<?= $i ?>">
+                    <?php if (!empty($q["option{$i}_image"])): ?>
+                      <div style="margin-top: var(--space-2);">
+                        <label style="cursor:pointer; color: var(--state-danger);">
+                          <input type="checkbox" name="remove_option<?= $i ?>_image" value="1"> Remove current image
+                        </label>
+                      </div>
+                    <?php endif; ?>
                   </div>
-                <?php endif; ?>
-              </div>
-
-              <div id="img-preview-opt<?= $i ?>" class="option-img-wrap" style="width: 60px; height: 60px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
-                <?php if (!empty($q["option{$i}_image"])): ?>
-                  <img src="<?= e(image_url($q["option{$i}_image"])) ?>" style="max-width: 100%; max-height: 100%;">
-                <?php else: ?>
-                  <span style="color: var(--text-faint); font-size: 10px;">None</span>
-                <?php endif; ?>
+                  <div id="img-preview-opt<?= $i ?>" style="width: 100px; height: 100px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
+                    <?php if (!empty($q["option{$i}_image"])): ?>
+                      <img src="<?= e(image_url($q["option{$i}_image"])) ?>" style="max-width: 100%; max-height: 100%;">
+                    <?php else: ?>
+                      <span style="color: var(--text-faint); font-size: 12px;">No image</span>
+                    <?php endif; ?>
+                  </div>
+                </div>
               </div>
 
             </div>

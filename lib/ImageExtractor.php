@@ -175,6 +175,12 @@ final class ImageExtractor
 
         $name = date('Ymd') . '_' . basename($src);
         if (!@rename($src, "$dir/$name")) {
+            error_log(sprintf(
+                'ImageExtractor::promote failed: %s -> %s (exists: %s, writable: %s)',
+                $src, "$dir/$name",
+                is_file($src) ? 'yes' : 'NO',
+                is_writable($dir) ? 'yes' : 'no'
+            ));
             return null;
         }
         return "uploads/$subdir/$name";

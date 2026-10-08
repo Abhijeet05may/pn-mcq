@@ -35,13 +35,13 @@ final class DocxParser
      * Parse the question paper.
      * @return array<int,array> one entry per question
      */
-    public function parseQuestions(string $file): array
+    public function parseQuestions(string $file, string $difficulty = 'medium'): array
     {
         $blocks = $this->readBlocks($file, true);
         $out = [];
 
         foreach ($blocks as $i => $block) {
-            $out[] = $this->buildQuestion($block, $i + 1);
+            $out[] = $this->buildQuestion($block, $i + 1, $difficulty);
         }
         return $out;
     }
@@ -351,8 +351,14 @@ final class DocxParser
                 // pulls every label in the picture into the text twice.
                 'AlternateContent' => $this->alternateContent($child),
 
-                // A VML picture. Its own text is part of the figure.
-                'pict'    => '',
+                // A VML picture — the fallback format some paste
+                // paths and older editors produce. It carries its own
+                // image the same way a modern drawing does, just via
+                // v:imagedata instead of a:blip. This used to be
+                // dropped here with no note at all: the figure would
+                // simply vanish and nothing would say one had ever
+                // been there.
+                'pict'    => $this->grabVmlImage($child),
 
                 // Labels inside a diagram belong to the picture, not to
                 // the question. Left in, they arrive glued onto the end
@@ -539,14 +545,64 @@ final class DocxParser
         return '';
     }
 
+    /**
+     * A picture reached through the older VML branch (<w:pict>) rather
+     * than a modern drawing.
+     *
+     * Deliberately narrow: only a plain VML picture is extracted. A
+     * <v:group> — several shapes making up a drawing, occasionally
+     * with one or two of them carrying a real image fragment inside a
+     * mostly hand-drawn figure — is left untouched. Pulling isolated
+     * fragments out of a group like that has produced confusing partial
+     * pictures before; a group has to be turned into one picture by
+     * hand (Save as Picture in Word) or attached from the import
+     * preview, the same as a figure with no image at all.
+     */
+    private function grabVmlImage(DOMElement $pict): string
+    {
+        if ($this->images === null) {
+            return '';
+        }
+
+        foreach ($pict->getElementsByTagName('*') as $el) {
+            if ($el->localName === 'group') {
+                return '';
+            }
+        }
+
+        foreach ($pict->getElementsByTagName('*') as $el) {
+            if ($el->localName !== 'imagedata') {
+                continue;
+            }
+            // VML uses r:id; a couple of older variants use r:embed or
+            // r:href for the same purpose.
+            foreach (['id', 'embed', 'href'] as $attr) {
+                $rid = $el->getAttributeNS(
+                    'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
+                    $attr
+                );
+                if ($rid === '') {
+                    continue;
+                }
+                $got = $this->images->extract($rid);
+                if ($got !== null) {
+                    $this->imageBag[] = $got;
+                    return self::IMG_MARK . (count($this->imageBag) - 1) . self::IMG_MARK;
+                }
+            }
+        }
+        return '';
+    }
+
     // =================================================================
     //  turning one block into a question
     // =================================================================
 
-    private function buildQuestion(array $lines, int $position): array
+    private function buildQuestion(array $lines, int $position, string $difficulty): array
     {
         $q = [
             'position'        => $position,
+            'difficulty'      => $difficulty,
             'question'        => '',
             'option1' => '',
             'option2' => '',
@@ -609,20 +665,28 @@ final class DocxParser
 
         $questionImages = array_merge($stemImages, $optImages);
 
+        // A display figure for the question — everywhere except the one
+        // case below where the pictures found ARE the options rather
+        // than a figure sitting alongside them.
         $q['image']          = $questionImages[0]['path'] ?? null;
         $q['solution_image'] = $solImages[0]['path'] ?? null;
 
-        foreach (array_merge($questionImages, $solImages) as $img) {
+        foreach ($questionImages as $img) {
             if ($img['note']) {
-                $q['issues'][] = $img['note'];
+                if ($img['blocking'] ?? false) {
+                    $q['issues'][] = $img['note'];
+                } else {
+                    $q['notes'][] = $img['note'];
+                }
             }
         }
-        if (count($questionImages) > 1) {
-            $q['issues'][] = 'More than one picture on the question; only '
-                . 'the first was kept.';
+        foreach ($solImages as $img) {
+            if ($img['note']) {
+                $q['notes'][] = 'Solution figure: ' . $img['note'];
+            }
         }
         if (count($solImages) > 1) {
-            $q['issues'][] = 'More than one picture on the solution; only '
+            $q['notes'][] = 'More than one picture on the solution; only '
                 . 'the first was kept.';
         }
 
@@ -632,17 +696,49 @@ final class DocxParser
         }
 
         $split = $this->splitOptions($opts);
+
         if ($split !== null) {
+            // Ordinary text options. Any picture found nearby is the
+            // question's own figure, not a stand-in for choices, so the
+            // default set above is correct and only the "more than
+            // one" warning needs raising here.
             foreach ($split as $index => $text) {
                 $q['option' . ($index + 1)] = normalize_latex($text);
             }
+            if (count($questionImages) > 1) {
+                $q['issues'][] = 'More than one picture on the question; '
+                    . 'only the first was kept.';
+            }
+        } elseif (count($stemImages) > 0 && count($optImages) > 0) {
+            // A figure before the options AND picture(s) among the
+            // options. The split between "stem" and "options" here is
+            // only a guess based on where the text "(a)" starts, so
+            // this is genuinely ambiguous: the first image could be the
+            // question's own diagram with the choices one short, or it
+            // could be the first choice with no separate figure at all.
+            // A person resolves this, not a guess baked into the import.
+            $q['issues'][] = 'This question has a figure of its own as '
+                . 'well as picture options. Check which image belongs '
+                . 'where before saving.';
+        } elseif (count($optImages) >= MIN_OPTIONS && count($optImages) <= MAX_OPTIONS) {
+            // Every choice is its own picture, and — because the branch
+            // above did not fire — there is no separate question figure
+            // to confuse it with. The only link between a picture and
+            // its option is the order it appears in the document.
+            $q['image'] = null;
+            foreach (array_slice($optImages, 0, MAX_OPTIONS) as $n => $img) {
+                $q['option' . ($n + 1) . '_image'] = $img['path'];
+            }
+        } elseif (count($optImages) > MAX_OPTIONS) {
+            $q['issues'][] = 'Found ' . count($optImages) . ' pictures where '
+                . 'the options should be — more than a question can have. '
+                . 'Check this one by hand.';
         } elseif (count($optImages) >= 2) {
-            // Every choice is its own picture. There is one image column,
-            // so three of the four would be dropped without a word. Say
-            // so rather than importing a question missing its answers.
-            $q['issues'][] = 'Each option here is a separate picture. That '
-                . 'cannot be imported yet — combine the choices into one '
-                . 'figure in Word, or add this question by hand.';
+            // Two or three pictures: some choices are images but there
+            // are not enough of them to be four full options.
+            $q['issues'][] = 'Found ' . count($optImages) . ' pictures where '
+                . 'the options should be — not enough for four choices. '
+                . 'Check this one by hand.';
         } elseif (count($questionImages) === 1) {
             // One figure carrying all the choices, labelled (a) to (d)
             // inside the picture itself. There is no option text in the
