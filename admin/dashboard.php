@@ -3,6 +3,12 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 
+// Nothing else closes a paper the student walked away from: it stays
+// "in progress" with no score until they happen to come back. There
+// is no scheduler on this host, so the people who read results are the
+// ones who trigger the tidy-up.
+Attempt::expireStale();
+
 $stats = [
     'questions'     => (int)Db::value('SELECT COUNT(*) FROM questions WHERE is_active = 1'),
     'chapters'      => (int)Db::value('SELECT COUNT(*) FROM chapters'),

@@ -14,6 +14,10 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
 
+// See admin/dashboard.php: abandoned papers are closed and marked here
+// so the list below shows a score for them rather than a blank.
+Attempt::expireStale();
+
 $qSearch    = trim($_GET['q'] ?? '');
 $qStatus    = trim($_GET['status'] ?? '');
 $qMode      = trim($_GET['mode'] ?? '');
