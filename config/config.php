@@ -29,6 +29,15 @@ $__isLocal = $__host === 'cli'
     || str_ends_with($__host, '.local')
     || str_ends_with($__host, '.test');
 
+// The Host header is whatever the visitor typed. A local name only
+// counts when the request also came from this machine; otherwise
+// sending "Host: localhost" to the live server would be enough to
+// switch error display on.
+if ($__isLocal && $__host !== 'cli'
+    && !in_array((string)($_SERVER['REMOTE_ADDR'] ?? ''), ['127.0.0.1', '::1'], true)) {
+    $__isLocal = false;
+}
+
 define('APP_ENV', $__isLocal ? 'development' : 'production');
 
 date_default_timezone_set('Asia/Kolkata');
