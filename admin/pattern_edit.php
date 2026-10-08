@@ -35,6 +35,9 @@ foreach (
       GROUP BY c.category, q.question_type'
     ) as $row
 ) {
+    // Keyed type first, then category: that is the order the section
+    // rows below read it in.
+    $available[$row['question_type']][$row['category']] = (int)$row['n'];
 }
 
 $ruleAvailable = [];
