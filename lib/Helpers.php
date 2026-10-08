@@ -342,7 +342,10 @@ function csrf_field(): string
 /** Call at the top of every POST handler. */
 function csrf_check(): void
 {
-    $sent = $_POST['_csrf'] ?? $_GET['_csrf'] ?? '';
+    // From the form body only. A token accepted from the address
+    // would end up in browser history, server logs and the Referer
+    // header of the next page.
+    $sent = $_POST['_csrf'] ?? '';
     if (!hash_equals(csrf_token(), (string)$sent)) {
         http_response_code(419);
         exit('This form expired. Go back, reload the page and try again.');
