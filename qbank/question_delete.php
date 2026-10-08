@@ -20,8 +20,8 @@ if ($id <= 0) {
 }
 
 try {
-    Question::delete($id);
-    flash('Question deleted.', 'success');
+    Question::delete($id, Auth::user()['name'] ?? null);
+    flash('Question moved to the recycle bin.', 'success');
 } catch (RuntimeException $e) {
     flash($e->getMessage(), 'error');
 } catch (Exception $e) {

@@ -10,8 +10,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
     if ($_POST['action'] === 'delete' && !empty($_POST['id'])) {
         $delId = (int)$_POST['id'];
         try {
-            Question::delete($delId);
-            $msg = "Question #$delId deleted successfully.";
+            Question::delete($delId, Auth::user()['name'] ?? null);
+            $msg = "Question #$delId moved to the recycle bin.";
         } catch (Exception $e) {
             $msg = "Failed to delete Question #$delId: " . $e->getMessage();
         }
@@ -22,14 +22,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
             $delId = (int)$idRaw;
             if ($delId > 0) {
                 try {
-                    Question::delete($delId);
+                    Question::delete($delId, Auth::user()['name'] ?? null);
                     $deletedCount++;
                 } catch (Exception $e) {
                     $failedCount++;
                 }
             }
         }
-        $msg = "Successfully deleted $deletedCount question(s).";
+        $msg = "Moved $deletedCount question(s) to the recycle bin.";
         if ($failedCount > 0) {
             $msg .= " Failed to delete $failedCount question(s).";
         }

@@ -27,6 +27,8 @@ $navGroups = [
       'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
       'passages'  => ['Passages',    'qbank/passages.php'],
       'duplicates'=> ['Duplicates',  'qbank/duplicate_question.php'],
+      'reported'  => ['Reported',    'qbank/question_reports.php'],
+      'trash'     => ['Recycle bin', 'qbank/trash.php'],
     ],
   ],
 ];

@@ -371,25 +371,122 @@ final class Question
         }
     }
 
-    public static function delete(int $id): void
-    {
-        $q = self::find($id);
-        if (!$q) return;
+    // ---- recycle bin ----------------------------------------------
+    //
+    // Deleting moves the row to questions_trash; it is destroyed only
+    // by purge(). The figures stay on disk for as long as the row is in
+    // the bin, so a restored question comes back whole.
 
+    /**
+     * Columns both tables have, in a form ready for a column list.
+     * Worked out from the tables themselves, so a column added to
+     * `questions` is carried as soon as the bin has it too.
+     */
+    private static function sharedColumns(): string
+    {
+        static $cols = null;
+        if ($cols === null) {
+            $live  = array_column(Db::all('SHOW COLUMNS FROM questions'), 'Field');
+            $trash = array_column(Db::all('SHOW COLUMNS FROM questions_trash'), 'Field');
+            $cols  = '`' . implode('`,`', array_values(array_intersect($live, $trash))) . '`';
+        }
+        return $cols;
+    }
+
+    /**
+     * Move a question to the recycle bin.
+     *
+     * A question that has been served in a paper cannot go: the paper
+     * would lose it, and attempt_questions refuses the delete for
+     * exactly that reason. Hiding it is the answer there.
+     */
+    public static function delete(int $id, ?string $by = null): void
+    {
+        if (!self::find($id)) return;
+        $cols = self::sharedColumns();
+
+        Db::begin();
         try {
+            Db::run(
+                "INSERT INTO questions_trash ($cols, deleted_at, deleted_by)
+                 SELECT $cols, NOW(), ? FROM questions WHERE id = ?",
+                [$by !== null ? mb_substr($by, 0, 120) : null, $id]
+            );
             Db::run('DELETE FROM questions WHERE id = ?', [$id]);
+            Db::commit();
         } catch (PDOException $e) {
+            Db::rollback();
             if ($e->getCode() === '23000' || strpos($e->getMessage(), 'fk_aq_question') !== false) {
                 throw new RuntimeException('This question has been served in a quiz attempt and cannot be deleted. You can hide it by marking it inactive instead.');
             }
             throw $e;
         }
+    }
 
-        // Delete files only if row deletion succeeded
-        self::deleteFile($q['image'] ?? null);
-        self::deleteFile($q['solution_image'] ?? null);
+    public static function findTrashed(int $id): ?array
+    {
+        return Db::one('SELECT * FROM questions_trash WHERE id = ?', [$id]);
+    }
+
+    /**
+     * Put a binned question back, with the id it had.
+     * It cannot come back if its chapter is gone: a question with no
+     * chapter never reaches anyone.
+     */
+    public static function restore(int $id): void
+    {
+        $q = self::findTrashed($id);
+        if (!$q) return;
+
+        if (!Db::value('SELECT 1 FROM chapters WHERE id = ?', [(int)$q['chapter_id']])) {
+            throw new RuntimeException('Its chapter has been deleted since. Create the chapter again, or delete this question for good.');
+        }
+        if ($q['passage_id'] !== null && !Db::value('SELECT 1 FROM passages WHERE id = ?', [(int)$q['passage_id']])) {
+            // The passage went while this sat in the bin. Restoring as it
+            // stands would break the foreign key; a passage question
+            // without its passage is not worth showing either.
+            throw new RuntimeException('Its passage has been deleted since, so it cannot be restored.');
+        }
+
+        $cols = self::sharedColumns();
+        Db::begin();
+        try {
+            Db::run("INSERT INTO questions ($cols) SELECT $cols FROM questions_trash WHERE id = ?", [$id]);
+            Db::run('DELETE FROM questions_trash WHERE id = ?', [$id]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * Destroy a binned question and its figures. There is no undo.
+     */
+    public static function purge(int $id): void
+    {
+        $q = self::findTrashed($id);
+        if (!$q) return;
+
+        Db::run('DELETE FROM questions_trash WHERE id = ?', [$id]);
+
+        $fields = ['image', 'solution_image'];
         for ($i = 1; $i <= MAX_OPTIONS; $i++) {
-            self::deleteFile($q["option{$i}_image"] ?? null);
+            $fields[] = "option{$i}_image";
+        }
+        $list = implode(', ', $fields);
+
+        foreach ($fields as $f) {
+            $path = (string)($q[$f] ?? '');
+            if ($path === '') continue;
+
+            // A file is only removed when no other row, live or binned,
+            // still points at it.
+            $used = (int)Db::value("SELECT COUNT(*) FROM questions WHERE ? IN ($list)", [$path])
+                  + (int)Db::value("SELECT COUNT(*) FROM questions_trash WHERE ? IN ($list)", [$path]);
+            if ($used === 0) {
+                self::deleteFile($path);
+            }
         }
     }
 

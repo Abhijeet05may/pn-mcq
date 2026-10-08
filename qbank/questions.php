@@ -206,10 +206,43 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="panel">
+  <?php /*
+    The tick boxes below belong to this form through their form=""
+    attribute. They cannot sit inside it: each row already has a form
+    of its own for its Delete button, and forms do not nest.
+  */ ?>
+  <form method="post" action="questions_bulk.php" id="bulk-form" class="panel-body"
+        style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border);">
+    <?= csrf_field() ?>
+    <input type="hidden" name="return" value="<?= e(http_build_query($_GET)) ?>">
+    <strong id="bulk-count">0 selected</strong>
+    <select name="action" id="bulk-action" class="form-control" style="width: auto;" required>
+      <option value="">With selected…</option>
+      <option value="hide">Hide from students</option>
+      <option value="show">Show to students</option>
+      <option value="easy">Set level: Easy</option>
+      <option value="medium">Set level: Medium</option>
+      <option value="hard">Set level: Hard</option>
+      <option value="move">Move to another chapter</option>
+      <option value="delete">Move to the recycle bin</option>
+    </select>
+    <select name="chapter_id" id="bulk-chapter" class="form-control" style="width: auto; display: none;">
+      <option value="">Choose the chapter…</option>
+      <?php foreach ($chaptersList as $ch): ?>
+        <option value="<?= (int)$ch['id'] ?>"><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
+      <?php endforeach; ?>
+    </select>
+    <button type="submit" class="btn btn-primary" id="bulk-apply" disabled>Apply</button>
+    <a href="trash.php" class="btn" style="margin-left: auto;">Recycle bin</a>
+  </form>
+
   <div class="table-wrap">
     <table class="table">
       <thead>
         <tr>
+          <th style="width: 36px; text-align: center;">
+            <input type="checkbox" id="bulk-all" aria-label="Select every question on this page">
+          </th>
           <th style="width: 60px;">ID</th>
           <th style="width: 100px;">Type</th>
           <th>Question</th>
@@ -220,10 +253,14 @@ require __DIR__ . '/../includes/header.php';
       </thead>
       <tbody>
         <?php if (empty($questions)): ?>
-          <tr><td colspan="6" class="empty-state">No questions found matching your filters.</td></tr>
+          <tr><td colspan="7" class="empty-state">No questions found matching your filters.</td></tr>
         <?php else: ?>
           <?php foreach ($questions as $q): ?>
             <tr>
+              <td style="text-align: center;">
+                <input type="checkbox" class="bulk-cb" name="ids[]" value="<?= (int)$q['id'] ?>" form="bulk-form"
+                       aria-label="Select question <?= (int)$q['id'] ?>">
+              </td>
               <td class="num">#<?= $q['id'] ?></td>
               <td><span class="pill pill-type-<?= e($q['question_type']) ?>"><?= e($q['question_type']) ?></span></td>
               <td>
@@ -245,7 +282,7 @@ require __DIR__ . '/../includes/header.php';
               </td>
               <td class="actions">
                 <a href="question_edit.php?id=<?= $q['id'] ?>" class="btn">Edit</a>
-                <form method="post" action="question_delete.php" style="display: inline-block; margin-left: 8px;" onsubmit="return confirm('Delete this question?');">
+                <form method="post" action="question_delete.php" style="display: inline-block; margin-left: 8px;" onsubmit="return confirm('Move this question to the recycle bin?');">
                   <?= csrf_field() ?>
                   <input type="hidden" name="id" value="<?= $q['id'] ?>">
                   <button type="submit" class="btn btn-danger">Del</button>
@@ -296,6 +333,43 @@ require __DIR__ . '/../includes/header.php';
   <?php endif; ?>
 </div>
 <script>
+// Bulk actions: count the ticks, show the chapter list only when it is
+// needed, and ask before anything that removes questions from view.
+document.addEventListener('DOMContentLoaded', function() {
+    const form    = document.getElementById('bulk-form');
+    const all     = document.getElementById('bulk-all');
+    const boxes   = Array.from(document.querySelectorAll('.bulk-cb'));
+    const count   = document.getElementById('bulk-count');
+    const action  = document.getElementById('bulk-action');
+    const chapter = document.getElementById('bulk-chapter');
+    const apply   = document.getElementById('bulk-apply');
+    if (!form) return;
+
+    function refresh() {
+        const n = boxes.filter(b => b.checked).length;
+        count.textContent = n + ' selected';
+        apply.disabled = n === 0;
+        all.checked = n > 0 && n === boxes.length;
+        all.indeterminate = n > 0 && n < boxes.length;
+        chapter.style.display = action.value === 'move' ? '' : 'none';
+        chapter.required = action.value === 'move';
+    }
+    all.addEventListener('change', () => { boxes.forEach(b => { b.checked = all.checked; }); refresh(); });
+    boxes.forEach(b => b.addEventListener('change', refresh));
+    action.addEventListener('change', refresh);
+
+    form.addEventListener('submit', function(ev) {
+        const n = boxes.filter(b => b.checked).length;
+        const ask = {
+            delete: 'Move ' + n + ' question(s) to the recycle bin?',
+            hide:   'Hide ' + n + ' question(s) from students?',
+            move:   'Move ' + n + ' question(s) to the chosen chapter?'
+        }[action.value];
+        if (ask && !confirm(ask)) ev.preventDefault();
+    });
+    refresh();
+});
+
 document.addEventListener('DOMContentLoaded', function() {
     const catSelect = document.getElementById('f-cat');
     const chSelect = document.getElementById('f-chapter');
