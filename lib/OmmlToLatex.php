@@ -56,9 +56,12 @@ final class OmmlToLatex
         "\u{22C3}" => '\bigcup', "\u{22C2}" => '\bigcap',
     ];
 
-    /** Function names KaTeX has a command for. Anything else is spelled out. */
+    /**
+     * Function names the KaTeX in assets/vendor has a command for,
+     * checked against that copy. Anything else is spelled out.
+     */
     private const FUNCTIONS = [
-        'sin', 'cos', 'tan', 'cot', 'sec', 'csc',
+        'sin', 'cos', 'tan', 'cot', 'sec', 'csc', 'cosec',
         'arcsin', 'arccos', 'arctan',
         'sinh', 'cosh', 'tanh', 'coth',
         'log', 'ln', 'lg', 'exp', 'lim', 'max', 'min',
@@ -189,8 +192,8 @@ final class OmmlToLatex
      *
      * The name may carry a power, as in sin with a raised 2, so only
      * the leading letters are the name. One KaTeX does not know —
-     * cosec, for one — would render as a red error if written as a
-     * command, so it is written as an upright operator instead.
+     * sech or arcsec, say — would render as a red error if written as
+     * a command, so it is written as an upright operator instead.
      */
     private static function func(DOMElement $node): string
     {
