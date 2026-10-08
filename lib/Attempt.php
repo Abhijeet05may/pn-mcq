@@ -93,6 +93,21 @@ final class Attempt
     }
 
     /**
+     * How many questions a paper would really get, for the page shown
+     * before the test starts.
+     *
+     * Runs the same picking as start() rather than a COUNT, so the
+     * number cannot drift from what is then dealt. A pattern asking
+     * for more than the bank holds is served short; this is what lets
+     * the student be told before the clock starts, not after.
+     */
+    public static function countAvailable(int $patternId, ?int $chapterId, string $category, ?string $level = null): int
+    {
+        $sections = Pattern::sections($patternId);
+        return $sections ? count(self::pickAll($sections, $category, $chapterId, $level)) : 0;
+    }
+
+    /**
      * The whole paper, as [question_id, section_id] pairs in order.
      *
      * A question is dealt once. Two sections of the same type, or two

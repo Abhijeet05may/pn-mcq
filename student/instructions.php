@@ -34,6 +34,14 @@ $totalQ = 0;
 foreach ($sections as $s) {
     $totalQ += $s['question_count'];
 }
+
+// What the bank can actually supply for this choice. A pattern that
+// asks for more is dealt short, and the student should learn that
+// here rather than part-way through a paper with the clock running.
+$practiceLevel = in_array($level, ['easy', 'medium', 'hard', 'mixed'], true) ? $level : null;
+$availableQ = $mode === 'practice'
+    ? Attempt::countAvailable((int)$pattern['id'], $chapterId, $category, $practiceLevel)
+    : Attempt::countAvailable((int)$pattern['id'], null, $category, null);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -223,9 +231,23 @@ foreach ($sections as $s) {
             </div>
             <div class="meta-item">
                 <span class="meta-label">Questions</span>
-                <span class="meta-value"><?= $totalQ ?></span>
+                <span class="meta-value"><?= (int)min($availableQ, $totalQ) ?></span>
             </div>
         </div>
+
+        <?php if ($availableQ === 0): ?>
+            <div class="section-box" style="border-left: 3px solid var(--s-danger);">
+                <div class="section-title">There are no questions for this selection yet.</div>
+                <div class="section-desc">
+                    <a href="<?= e(url('student/select.php')) ?>">Choose a different test</a>
+                </div>
+            </div>
+        <?php elseif ($availableQ < $totalQ): ?>
+            <div class="section-box" style="border-left: 3px solid var(--s-warn);">
+                <div class="section-title">This paper will have <?= (int)$availableQ ?> questions, not <?= (int)$totalQ ?>.</div>
+                <div class="section-desc">The question bank does not hold enough for the full paper yet. Marks are counted out of the questions you are given.</div>
+            </div>
+        <?php endif; ?>
 
         <?php if (!empty($pattern['instructions'])): ?>
             <div style="margin-bottom: var(--space-6);">
@@ -271,13 +293,16 @@ foreach ($sections as $s) {
                 <span>I have read and understood the instructions. I agree that my answers will be automatically saved, and the test will be automatically submitted when time expires.</span>
             </label>
 
-            <button type="submit" class="btn" id="start-btn" disabled>Start Test</button>
+            <?php if ($availableQ > 0): ?>
+                <button type="submit" class="btn" id="start-btn" disabled>Start Test</button>
+            <?php endif; ?>
         </form>
     </div>
 
     <script>
         document.getElementById('agree-check').addEventListener('change', function() {
-            document.getElementById('start-btn').disabled = !this.checked;
+            var btn = document.getElementById('start-btn');
+            if (btn) btn.disabled = !this.checked;
         });
     </script>
 </body>
