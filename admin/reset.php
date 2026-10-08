@@ -3,11 +3,12 @@
 /**
  * Clear the question bank. Temporary tool — delete this file when done.
  *
- * Empties: chapters, questions, passages, every attempt, and the
- * import/publish logs.
+ * Empties: chapters, questions, passages, every attempt, the
+ * import/publish logs, and the chapter rules on mock patterns — a rule
+ * names a chapter, so it cannot outlive the chapter it points at.
  *
  * Kept untouched: admin_users, exam_patterns, exam_sections,
- * pattern_chapter_rules, app_settings.
+ * app_settings.
  *
  * Attempts have to go too, and this page says so before it does
  * anything: attempt_questions references questions with
@@ -31,7 +32,10 @@ Auth::require(AREA_ADMIN);
 
 const CONFIRM_PHRASE = 'DELETE EVERYTHING';
 
+// Children before parents: the foreign keys stay on, and that order is
+// what lets every DELETE below go through.
 const TABLES_TO_CLEAR = [
+  'pattern_chapter_rules',
   'attempt_answers',
   'attempt_questions',
   'quiz_attempts',
@@ -46,7 +50,6 @@ const TABLES_KEPT = [
   'admin_users',
   'exam_patterns',
   'exam_sections',
-  'pattern_chapter_rules',
   'app_settings',
 ];
 
@@ -72,14 +75,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       . 'Type exactly: ' . CONFIRM_PHRASE;
   } else {
     try {
+      // DELETE, not TRUNCATE. TRUNCATE commits on the spot and cannot be
+      // rolled back, so a failure half way left some tables empty while
+      // this page reported that nothing had been deleted.
       Db::begin();
-      Db::run('SET FOREIGN_KEY_CHECKS = 0');
 
       foreach (TABLES_TO_CLEAR as $t) {
-        Db::run("TRUNCATE TABLE `$t`");
+        Db::run("DELETE FROM `$t`");
       }
 
-      Db::run('SET FOREIGN_KEY_CHECKS = 1');
       Db::commit();
       $done = true;
     } catch (Throwable $e) {
