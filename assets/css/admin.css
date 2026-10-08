@@ -347,6 +347,14 @@ a:hover {
     border-top: 1px solid var(--border);
     font-size: 13px;
     color: var(--text-muted);
+
+    /* Pinned to the bottom of the window, as the header is to the top.
+       It needs its own background or the page shows through as it
+       scrolls underneath, and it sits below the header and sidebar. */
+    position: sticky;
+    bottom: 0;
+    z-index: 20;
+    background: var(--surface-raised);
 }
 
 /* ==================================================================
