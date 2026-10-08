@@ -19,13 +19,21 @@ if (!$chapter) {
     exit(json_encode(['error' => 'Chapter not found']));
 }
 
-$LIVE_URL = 'https://physicsnavigator.com/sync/';
+if (empty(SYNC_URL) || empty(SYNC_SECRET)) {
+    http_response_code(500);
+    exit(json_encode(['error' => 'Publishing is not set up on this machine. Add sync_url and '
+        . 'sync_secret to config/credentials.local.php.']));
+}
 
 function api_request(string $endpoint, array $payload, array $files = []): array
 {
-    global $LIVE_URL;
-    $url = $LIVE_URL . $endpoint;
-    
+    $url = SYNC_URL . $endpoint;
+
+    // Makes every request different even when two carry the same data
+    // in the same second. The live side refuses a signature it has
+    // already seen, so without this an honest repeat looks like a replay.
+    $payload['nonce'] = bin2hex(random_bytes(8));
+
     $ch = curl_init($url);
     $timestamp = (string)time();
     $payloadJson = json_encode($payload);
@@ -186,7 +194,19 @@ if ($action === 'publish_batch') {
         
         $res['saved'] = $res['saved'] ?? $res['success_count'] ?? 0;
         $res['skipped'] = $res['skipped'] ?? $res['skipped_count'] ?? 0;
-        $res['failed'] = $res['failed'] ?? $res['errors'] ?? [];
+
+        // The screen prints "Question #position: reason". An older
+        // receiver sends a plain list of messages keyed by where the
+        // question sat in the batch; give those the same shape.
+        if (!isset($res['failed'])) {
+            $res['failed'] = [];
+            foreach ((array)($res['errors'] ?? []) as $at => $reason) {
+                $res['failed'][] = [
+                    'position' => (int)($payloadQs[$at]['id'] ?? 0),
+                    'reason'   => (string)$reason,
+                ];
+            }
+        }
         
         echo json_encode($res);
     } catch (Throwable $e) {
@@ -202,28 +222,38 @@ if ($action === 'verify') {
             'category' => $chapter['category'],
         ]);
         
-        $localRows = Db::all('SELECT fingerprint, id FROM questions WHERE chapter_id = ?', [$chapterId]);
-        $localCount = count($localRows);
-        $liveCount = $res['count'] ?? 0;
-        
-        $fpCounts = [];
-        $extraIds = [];
+        $localRows = Db::all('SELECT fingerprint, id FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
+        $liveCount = (int)($res['count'] ?? $res['question_count'] ?? 0);
+
+        // Live keeps one question per fingerprint in a chapter, so a
+        // question typed twice here arrives once. Comparing plain row
+        // counts therefore called every chapter with a duplicate in it
+        // a failed publish. What has to match is the set of distinct
+        // questions; the duplicates are reported as what they are.
+        $liveKnown = isset($res['fingerprints']) && is_array($res['fingerprints'])
+            ? array_flip(array_filter($res['fingerprints'], 'is_string'))
+            : null;
+
+        $seen         = [];
+        $duplicateIds = [];
+        $missingIds   = [];
         foreach ($localRows as $r) {
-            $fp = $r['fingerprint'];
-            if (!isset($fpCounts[$fp])) {
-                $fpCounts[$fp] = 0;
+            $fp = (string)$r['fingerprint'];
+            if (isset($seen[$fp])) {
+                $duplicateIds[] = (int)$r['id'];
+                continue;
             }
-            $fpCounts[$fp]++;
-            
-            // If we have seen this fingerprint before in the local DB, this ID is a duplicate
-            if ($fpCounts[$fp] > 1) {
-                $extraIds[] = $r['id'];
+            $seen[$fp] = true;
+            if ($liveKnown !== null && !isset($liveKnown[$fp])) {
+                $missingIds[] = (int)$r['id'];
             }
         }
-        
-        // Compute missing (pure count difference)
-        $missing = max(0, $localCount - $liveCount);
-        $ok = ($localCount === $liveCount);
+        $localCount = count($seen);
+
+        // An older receiver sends a count and no fingerprints; fall
+        // back to counting, against distinct questions.
+        $missing = $liveKnown !== null ? count($missingIds) : max(0, $localCount - $liveCount);
+        $ok = $missing === 0;
         
         if ($ok) {
             Db::insert('publish_log', [
@@ -244,7 +274,9 @@ if ($action === 'verify') {
             'live_count' => $liveCount,
             'local_count' => $localCount,
             'missing' => $missing,
-            'missing_ids' => $extraIds,
+            'missing_ids' => $missingIds,
+            'duplicates' => count($duplicateIds),
+            'duplicate_ids' => $duplicateIds,
             'missing_figures' => $res['missing_figures'] ?? 0,
             'is_visible' => (bool)($res['is_visible'] ?? true)
         ]);

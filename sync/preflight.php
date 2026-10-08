@@ -1,41 +1,32 @@
 <?php
 
+/**
+ * Before a publish: which of these questions does this server already
+ * have, and how much can one request carry?
+ */
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib_sync.php';
 
 header('Content-Type: application/json');
 
-$rawPayload = file_get_contents('php://input');
-sync_verify_signature($rawPayload);
+$payload = sync_read_request();
+$chapter = sync_chapter($payload);
 
-$payload = json_decode($rawPayload, true);
-if (!$payload) {
-    http_response_code(400);
-    exit(json_encode(['error' => 'Invalid JSON payload.']));
-}
-
-$chapterName = (string)($payload['chapter_name'] ?? '');
-$category    = (string)($payload['category'] ?? '');
-$fingerprints = $payload['fingerprints'] ?? [];
-
-if ($chapterName === '' || $category === '') {
-    http_response_code(400);
-    exit(json_encode(['error' => 'Chapter name and category required.']));
-}
-
-$chapterId = Db::value('SELECT id FROM chapters WHERE name = ? AND category = ?', [$chapterName, $category]);
+$fingerprints = array_values(array_filter(
+    (array)($payload['fingerprints'] ?? []),
+    static fn($fp): bool => is_string($fp) && $fp !== ''
+));
 
 $existing = [];
-if ($chapterId) {
-    if ($fingerprints !== []) {
-        $inClause = implode(',', array_fill(0, count($fingerprints), '?'));
-        $params = array_merge([$chapterId], $fingerprints);
-        $rows = Db::all("SELECT fingerprint FROM questions WHERE chapter_id = ? AND fingerprint IN ($inClause)", $params);
-        foreach ($rows as $r) {
-            $existing[] = $r['fingerprint'];
-        }
-    }
+if ($chapter && $fingerprints !== []) {
+    $inClause = implode(',', array_fill(0, count($fingerprints), '?'));
+    $rows = Db::all(
+        "SELECT DISTINCT fingerprint FROM questions WHERE chapter_id = ? AND fingerprint IN ($inClause)",
+        array_merge([(int)$chapter['id']], $fingerprints)
+    );
+    $existing = array_column($rows, 'fingerprint');
 }
 
 // Convert ini post_max_size (e.g. "8M") to bytes.
@@ -52,10 +43,8 @@ function return_bytes(string $val): int {
     return $val;
 }
 
-$postMaxSize = return_bytes(ini_get('post_max_size') ?: '8M');
-
 echo json_encode([
-    'existing' => $existing,
-    'chapter_exists' => (bool)$chapterId,
-    'post_max_size' => $postMaxSize,
+    'existing'       => $existing,
+    'chapter_exists' => (bool)$chapter,
+    'post_max_size'  => return_bytes(ini_get('post_max_size') ?: '8M'),
 ]);

@@ -24,4 +24,9 @@ return [
     // Shared secret for the publish bridge (Phase 7). The same value
     // has to be set on both machines. Leave as null until then.
     'sync_secret' => null,
+
+    // Address of the live server's sync/ folder, for the machine that
+    // publishes. Leave as null on the live server itself.
+    //   'sync_url' => 'https://example.com/quiz/sync/',
+    'sync_url' => null,
 ];

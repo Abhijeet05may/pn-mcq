@@ -108,6 +108,12 @@ define('DB_PASS',    $__cred['db']['pass']);
 define('DB_CHARSET', $__cred['db']['charset'] ?? 'utf8mb4');
 define('APP_KEY',    $__cred['app_key']);
 define('SYNC_SECRET', $__cred['sync_secret'] ?? null);
+
+// Where this machine publishes to. Lives with the secret because it is
+// the same kind of fact: true of one install, not of the code.
+define('SYNC_URL', !empty($__cred['sync_url'])
+    ? rtrim((string)$__cred['sync_url'], '/') . '/'
+    : null);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------

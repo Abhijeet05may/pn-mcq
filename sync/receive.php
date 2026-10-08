@@ -1,42 +1,34 @@
 <?php
 
+/**
+ * Take one batch of questions from the publishing machine.
+ *
+ * Every question goes through Question::validate() and
+ * Question::save(), the same door the editor uses. Figures arrive as
+ * uploaded files and are named here; a path the sender puts in the
+ * payload is never stored.
+ */
+
 declare(strict_types=1);
 
 require_once __DIR__ . '/lib_sync.php';
 
 header('Content-Type: application/json');
 
-$payloadRaw = (string)($_POST['payload'] ?? '');
-
-sync_verify_signature($payloadRaw);
-
-if ($payloadRaw === '') {
-    http_response_code(400);
-    exit(json_encode(['error' => 'Missing payload.']));
-}
-
-$payload = json_decode($payloadRaw, true);
-if (!$payload) {
-    http_response_code(400);
-    exit(json_encode(['error' => 'Invalid JSON payload.']));
-}
-
-$chapterName = (string)($payload['chapter_name'] ?? '');
-$category    = (string)($payload['category'] ?? '');
-$questions   = $payload['questions'] ?? [];
-
-if ($chapterName === '' || $category === '') {
-    http_response_code(400);
-    exit(json_encode(['error' => 'Chapter name and category required.']));
-}
+$payload   = sync_read_request();
+$chapter   = sync_chapter($payload);
+$questions = (array)($payload['questions'] ?? []);
 
 try {
     Db::pdo()->beginTransaction();
 
-    $chapterId = Db::value('SELECT id FROM chapters WHERE name = ? AND category = ?', [$chapterName, $category]);
-    if (!$chapterId) {
+    if ($chapter) {
+        $chapterId = (int)$chapter['id'];
+        $category  = $chapter['category'];
+    } else {
+        $category  = trim((string)$payload['category']);
         $chapterId = Db::insert('chapters', [
-            'name' => $chapterName,
+            'name' => trim((string)$payload['chapter_name']),
             'category' => $category,
             'is_visible' => 0, // Safe default for new chapter published remotely
         ]);
@@ -45,11 +37,26 @@ try {
     $successCount = 0;
     $skippedCount = 0;
     $errors = [];
+    $failed = [];
+
+    // One line per question that did not go in, in the shape the
+    // publish screen prints: "Question #<position>: <reason>". The
+    // position is the sender's own question id, which is the number
+    // the person publishing can look up.
+    $fail = static function (int|string $idx, array $q, string $reason) use (&$errors, &$failed): void {
+        $errors[$idx] = $reason;
+        $failed[] = ['position' => (int)($q['id'] ?? ((int)$idx + 1)), 'reason' => $reason];
+    };
 
     foreach ($questions as $idx => $q) {
+        if (!is_array($q)) {
+            $fail($idx, [], 'Not a question.');
+            continue;
+        }
+
         $fingerprint = (string)($q['fingerprint'] ?? '');
         if ($fingerprint === '') {
-            $errors[$idx] = "Missing fingerprint.";
+            $fail($idx, $q, 'Missing fingerprint.');
             continue;
         }
 
@@ -76,19 +83,34 @@ try {
 
         $valErrors = Question::validate($q, $mappedFiles);
         if ($valErrors !== []) {
-            $errors[$idx] = implode(" ", $valErrors);
+            $fail($idx, $q, implode(' ', $valErrors));
             continue;
         }
 
-        Question::save($q, $mappedFiles);
-        $successCount++;
+        try {
+            Question::save($q, $mappedFiles);
+            $successCount++;
+        } catch (PDOException $e) {
+            // PDOException is a RuntimeException too, and a database
+            // fault is not one question's problem. Out to the rollback.
+            throw $e;
+        } catch (RuntimeException $e) {
+            // A figure that is too large or not a picture. That question
+            // is left out and named; the rest of the batch still goes in.
+            $fail($idx, $q, $e->getMessage());
+        }
     }
 
     Db::pdo()->commit();
     echo json_encode([
+        'saved'   => $successCount,
+        'skipped' => $skippedCount,
+        'failed'  => $failed,
+
+        // The earlier names, kept so an older sender still reads this.
         'success_count' => $successCount,
         'skipped_count' => $skippedCount,
-        'errors' => $errors,
+        'errors'        => $errors,
     ]);
 
 } catch (Throwable $e) {
@@ -97,5 +119,5 @@ try {
     }
     error_log((string)$e);
     http_response_code(500);
-    echo json_encode(['error' => 'Server error: ' . $e->getMessage()]);
+    echo json_encode(['error' => 'The batch could not be saved. Nothing from it was kept.']);
 }

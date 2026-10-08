@@ -205,6 +205,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 out.appendChild(line(msg, 'error'));
             }
 
+            if (v.duplicates > 0) {
+                out.appendChild(line(
+                    v.duplicates + ' question(s) here repeat another in this chapter, so live ' +
+                    'holds one copy of each. IDs: ' + v.duplicate_ids.join(', '), 'warn'));
+            }
+
             if (v.missing_figures > 0) {
                 out.appendChild(line(
                     v.missing_figures + ' question(s) on live point at a figure that is not ' +
