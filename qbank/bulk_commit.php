@@ -227,7 +227,7 @@ try {
             continue;
         }
 
-        Question::save($q, $qFiles, null);
+        Question::save($q, $qFiles, null, true);
         $importedCount++;
     }
 

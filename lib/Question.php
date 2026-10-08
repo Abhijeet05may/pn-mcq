@@ -180,8 +180,14 @@ final class Question
     /**
      * Insert or update. Returns the question id.
      * $files is $_FILES; images are optional on both paths.
+     *
+     * $pathsFromImport is true only for the bulk importer, whose image
+     * paths come out of the session after ImageExtractor::promote().
+     * Everywhere else an `image` value in $in is whatever the browser
+     * or the publishing machine chose to send, and storing it would let
+     * a request point a question at any path it liked — rule 9.
      */
-    public static function save(array $in, array $files = [], ?int $id = null): int
+    public static function save(array $in, array $files = [], ?int $id = null, bool $pathsFromImport = false): int
     {
         $type    = $in['question_type'];
 
@@ -233,10 +239,10 @@ final class Question
         $existing = $id ? self::find($id) : null;
 
         // On bulk import, the promoted paths arrive in $in.
-        if (array_key_exists('image', $in)) {
+        if ($pathsFromImport && array_key_exists('image', $in)) {
             $row['image'] = $in['image'];
         }
-        if (array_key_exists('solution_image', $in)) {
+        if ($pathsFromImport && array_key_exists('solution_image', $in)) {
             $row['solution_image'] = $in['solution_image'];
         }
 
@@ -264,7 +270,7 @@ final class Question
 
         // Handle option images
         for ($i = 1; $i <= MAX_OPTIONS; $i++) {
-            if (array_key_exists("option{$i}_image", $in)) {
+            if ($pathsFromImport && array_key_exists("option{$i}_image", $in)) {
                 $row["option{$i}_image"] = $in["option{$i}_image"];
             }
 
