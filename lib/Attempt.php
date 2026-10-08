@@ -131,8 +131,19 @@ final class Attempt
             return self::pickByDifficulty($section, $category, $chapterId, ['hard'], $limit);
         }
 
+        // The level asked for comes first. The other one only makes up
+        // the numbers when a chapter is thin, so a short chapter still
+        // gives a full paper. Drawing from both at once made Easy and
+        // Medium the same test under two names.
         if ($level === 'easy' || $level === 'medium') {
-            return self::pickByDifficulty($section, $category, $chapterId, ['easy', 'medium'], $limit);
+            $other  = $level === 'easy' ? 'medium' : 'easy';
+            $picked = self::pickByDifficulty($section, $category, $chapterId, [$level], $limit);
+            if (count($picked) < $limit) {
+                $picked = array_merge($picked, self::pickByDifficulty(
+                    $section, $category, $chapterId, [$other], $limit - count($picked)
+                ));
+            }
+            return $picked;
         }
 
         if ($level === 'mixed') {
