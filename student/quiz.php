@@ -209,8 +209,11 @@ $sections = array_values($sections); // index 0, 1, 2...
         const QUIZ_DATA = {
             attemptId: <?= $attemptId ?>,
             secondsLeft: <?= $secondsLeft ?>,
-            sections: <?= json_encode($sections) ?>,
-            answers: <?= json_encode($answers) ?>,
+            <?php /* JSON_HEX_TAG: a question containing "</script>" would
+                     otherwise end this block and spill the rest of the
+                     paper onto the page as text. */ ?>
+            sections: <?= json_encode($sections, JSON_HEX_TAG | JSON_HEX_AMP) ?>,
+            answers: <?= json_encode($answers, JSON_HEX_TAG | JSON_HEX_AMP) ?>,
             csrfToken: <?= json_encode(csrf_token()) ?>,
             uploadUrl: <?= json_encode(url('')) ?>
         };

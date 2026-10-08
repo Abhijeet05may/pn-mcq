@@ -277,7 +277,7 @@ if ($mode === 'practice') {
                 </div>
                 
                 <script>
-                    const categoriesData = <?= json_encode($categories) ?>;
+                    const categoriesData = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
                     const examSelect = document.getElementById('exam-type');
                     const chapterSelect = document.getElementById('chapter-select');
                     const levelSelect = document.getElementById('level-select');
