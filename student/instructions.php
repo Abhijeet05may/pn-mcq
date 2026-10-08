@@ -23,10 +23,15 @@ if ($mode === 'practice') {
 } else {
     if (!$patternId || !$category) redirect('student/select.php');
     $pattern = Pattern::find($patternId);
+    // An address is easy to edit. Only a mock pattern that is switched
+    // on may be opened this way.
+    if ($pattern && (empty($pattern['is_active']) || $pattern['mode'] !== 'mock')) {
+        $pattern = null;
+    }
 }
 
 if (!$pattern) {
-    die("Pattern not found.");
+    redirect('student/select.php');
 }
 
 $sections = Pattern::sections((int)$pattern['id']);

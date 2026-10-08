@@ -17,10 +17,35 @@ $patternId = !empty($_POST['pattern_id']) ? (int)$_POST['pattern_id'] : null;
 $category = trim($_POST['category'] ?? '');
 $level = isset($_POST['level']) ? trim($_POST['level']) : null;
 
+// Everything below arrives from a form, and a form is only a
+// suggestion. What the student may start is decided here, from the
+// database, not from which hidden fields the page happened to carry.
+if (!in_array($mode, ['practice', 'mock'], true)) {
+    redirect('student/select.php');
+}
+
 if ($mode === 'practice') {
     if (!in_array($level, ['easy', 'medium', 'hard', 'mixed'], true)) {
-        die("Invalid difficulty level selected.");
+        redirect('student/select.php');
     }
+    $chapter = $chapterId ? Db::one('SELECT category FROM chapters WHERE id = ? AND is_visible = 1', [$chapterId]) : null;
+    if (!$chapter) {
+        redirect('student/select.php');
+    }
+    // The chapter decides the category; the posted one is ignored.
+    $category = $chapter['category'];
+} else {
+    $mockPattern = $patternId ? Pattern::find($patternId) : null;
+    if (!$mockPattern || empty($mockPattern['is_active']) || $mockPattern['mode'] !== 'mock') {
+        redirect('student/select.php');
+    }
+    if (!Db::value('SELECT 1 FROM chapters WHERE category = ? AND is_visible = 1 LIMIT 1', [$category])) {
+        redirect('student/select.php');
+    }
+    // A mock takes its mix from the pattern. A level smuggled into the
+    // request would switch off the pattern's chapter rules.
+    $level     = null;
+    $chapterId = null;
 }
 
 // If there's already an active attempt in the session, just resume it.
@@ -58,6 +83,14 @@ try {
     $_SESSION['attempt_id'] = $attemptId;
     redirect('student/quiz.php');
 
+} catch (RuntimeException $e) {
+    // Our own messages, written to be read: "no questions available
+    // for this selection yet".
+    exit(e($e->getMessage()) . ' <a href="' . e(url('student/select.php')) . '">Choose a different test</a>');
 } catch (Throwable $e) {
-    die("Could not start test: " . e($e->getMessage()));
+    // Anything else is a fault, and its text can hold SQL or a file
+    // path. The log gets the detail; the student gets a sentence.
+    error_log('Could not start attempt: ' . $e->getMessage());
+    exit('The test could not be started. Please try again in a moment. '
+        . '<a href="' . e(url('student/select.php')) . '">Go back</a>');
 }
