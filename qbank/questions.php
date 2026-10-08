@@ -52,59 +52,9 @@ if ($q_visible !== '') {
 }
 
 if ($q_problem) {
-    $badIds = [];
-    
-    // Missing files
-    $allQ = Db::all("SELECT id, image, solution_image, option1_image, option2_image, option3_image, option4_image, option5_image, option6_image FROM questions");
-    foreach ($allQ as $q) {
-        $files = [
-            $q['image'], $q['solution_image'],
-            $q['option1_image'], $q['option2_image'], $q['option3_image'],
-            $q['option4_image'], $q['option5_image'], $q['option6_image']
-        ];
-        foreach ($files as $f) {
-            if ($f && !file_exists(APP_ROOT . '/' . $f)) {
-                $badIds[] = $q['id'];
-                break;
-            }
-        }
-    }
-    
-    // Duplicates
-    $dups = Db::all("
-        SELECT id FROM questions 
-        WHERE (chapter_id, fingerprint) IN (
-            SELECT chapter_id, fingerprint 
-            FROM questions 
-            WHERE fingerprint IS NOT NULL AND fingerprint != ''
-            GROUP BY chapter_id, fingerprint 
-            HAVING COUNT(*) > 1
-        )
-    ");
-    foreach ($dups as $d) {
-        $badIds[] = $d['id'];
-    }
-
-    // Missing correct answer or option text
-    $sqlErrors = Db::all("
-        SELECT id FROM questions
-        WHERE question_type != 'passage' AND (
-            correct_options IS NULL OR correct_options = ''
-            OR (options_in_figure = 0 AND (
-                (FIND_IN_SET('1', correct_options) > 0 AND (option1 IS NULL OR option1 = '') AND (option1_image IS NULL OR option1_image = ''))
-             OR (FIND_IN_SET('2', correct_options) > 0 AND (option2 IS NULL OR option2 = '') AND (option2_image IS NULL OR option2_image = ''))
-             OR (FIND_IN_SET('3', correct_options) > 0 AND (option3 IS NULL OR option3 = '') AND (option3_image IS NULL OR option3_image = ''))
-             OR (FIND_IN_SET('4', correct_options) > 0 AND (option4 IS NULL OR option4 = '') AND (option4_image IS NULL OR option4_image = ''))
-             OR (FIND_IN_SET('5', correct_options) > 0 AND (option5 IS NULL OR option5 = '') AND (option5_image IS NULL OR option5_image = ''))
-             OR (FIND_IN_SET('6', correct_options) > 0 AND (option6 IS NULL OR option6 = '') AND (option6_image IS NULL OR option6_image = ''))
-            ))
-        )
-    ");
-    foreach ($sqlErrors as $s) {
-        $badIds[] = $s['id'];
-    }
-
-    $badIds = array_unique($badIds);
+    // Asked for by name, so worth the full check rather than the
+    // remembered one the dashboard counts from.
+    $badIds = Question::problemIds(true);
     if (empty($badIds)) {
         $where[] = '1=0';
     } else {
