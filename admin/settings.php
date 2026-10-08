@@ -9,8 +9,6 @@ $allowedKeys = [
     'institute_name',
     'show_result_to_student',
     'show_solutions_after',
-    'practice_default_count',
-    'practice_default_min'
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -81,18 +79,10 @@ require __DIR__ . '/../includes/header.php';
                 <p class="hint">Whether the detailed review shows the written solutions and figures.</p>
             </div>
             
-            <div class="form-group">
-                <label class="form-label" for="practice_default_count">Default Practice Questions</label>
-                <input type="number" id="practice_default_count" name="practice_default_count" value="<?= (int)($settings['practice_default_count'] ?? 25) ?>" class="form-control" min="1" required>
-                <p class="hint">Default number of questions in an auto-generated Chapter Practice paper.</p>
-            </div>
-            
-            <div class="form-group">
-                <label class="form-label" for="practice_default_min">Default Practice Duration (mins)</label>
-                <input type="number" id="practice_default_min" name="practice_default_min" value="<?= (int)($settings['practice_default_min'] ?? 60) ?>" class="form-control" min="1" required>
-                <p class="hint">Default time limit for Chapter Practice papers.</p>
-            </div>
-            
+            <?php /* Practice length and duration are not here on purpose:
+                     they belong to the practice pattern, under Marking.
+                     Two boxes on this page used to offer them and were
+                     read by nothing. */ ?>
             <div class="row">
                 <button type="submit" class="btn btn-primary">Save Settings</button>
             </div>

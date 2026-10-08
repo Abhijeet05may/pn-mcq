@@ -118,16 +118,6 @@ final class Scorer
         return ['marks' => $marks, 'result' => $result];
     }
 
-    /** Highest score obtainable from a set of served questions. */
-    public static function maxScore(array $servedRows): float
-    {
-        $max = 0.0;
-        foreach ($servedRows as $row) {
-            $max += (float)$row['marks_correct'];
-        }
-        return $max;
-    }
-
     /** Plain-language marking summary, shown to the student before they start. */
     public static function describe(array $section): string
     {
