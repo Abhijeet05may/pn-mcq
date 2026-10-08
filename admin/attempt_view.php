@@ -319,6 +319,7 @@ foreach ($questions as $idx => $q):
                     right: '$',
                     display: false
                 }],
+                macros: {"\\cosec": "\\operatorname{cosec}"},
                 throwOnError: false
             });
         } catch (e) {

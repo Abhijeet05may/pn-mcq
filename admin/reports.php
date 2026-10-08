@@ -432,6 +432,7 @@ require __DIR__ . '/../includes/header.php';
                     display: false
                 }],
                 ignoredTags: ["script", "noscript", "style", "textarea", "pre", "code", "option"],
+                macros: {"\\cosec": "\\operatorname{cosec}"},
                 throwOnError: false
             });
         } catch (e) {

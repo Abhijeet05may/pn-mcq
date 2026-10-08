@@ -236,6 +236,10 @@ function renderQuestionArea() {
                 {left: "$", right: "$", display: false},
                 {left: "\\(", right: "\\)", display: false}
             ],
+            // Older imports wrote cosec as a command KaTeX has never
+            // had. Defining it here shows those questions correctly
+            // without rewriting them in the database.
+            macros: {"\\cosec": "\\operatorname{cosec}"},
             throwOnError: false
         });
     }
