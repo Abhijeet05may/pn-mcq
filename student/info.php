@@ -168,6 +168,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="form-group">
                 <input type="text" name="phone" id="phone" class="form-control" placeholder=" " value="<?= e($_POST['phone'] ?? '') ?>">
                 <label for="phone" class="form-label">Phone Number (Optional)</label>
+                <div style="margin: 6px 4px 0; font-size: 12px; color: var(--s-ink-dim);">Some tests can be taken only a set number of times and need your ten-digit number to count them.</div>
             </div>
             <div class="form-group">
                 <input type="email" name="email" id="email" class="form-control" placeholder=" " value="<?= e($_POST['email'] ?? '') ?>">

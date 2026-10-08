@@ -290,6 +290,9 @@ if ($mode === 'practice') {
                                 <option value="hard">Hard</option>
                                 <option value="mixed">Mixed</option>
                             </select>
+                            <div style="margin-top: 6px; font-size: 13px; color: var(--s-ink-dim);">
+                                Easy, Medium and Hard give questions of that level. Mixed gives some of each, the way a real paper does.
+                            </div>
                         </div>
                         <button type="submit" id="btn-start" class="btn-large" disabled>Start Practice Test</button>
                     </form>
@@ -378,6 +381,10 @@ if ($mode === 'practice') {
                     No mock papers available yet.
                 </div>
             <?php else: ?>
+                <p style="margin: 0 0 var(--space-4); font-size: 14px; color: var(--s-ink-dim);">
+                    A mock paper is a full, timed test. The clock starts when you press Start and cannot be paused.
+                    A paper with opening and closing times can be taken only between them.
+                </p>
                 <?php foreach ($categories as $cat): ?>
                     <div class="card">
                         <div class="card-header"><?= e($cat) ?> Mock Papers</div>

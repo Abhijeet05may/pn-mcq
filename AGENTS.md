@@ -133,6 +133,8 @@ error. A commit per task is what makes the next collision visible.
   leaves behind, which KaTeX chokes on.
 - Answers are stored as strings: `"3"` single, `"1,3"` multiple,
   `"4.25"` numerical. Parse with `parse_options()`.
+- The "How this page works" box on each staff page is worded in
+  `lib/Help.php`, keyed by page. Change a feature, change its tip there.
 - Comments explain **why**, not what. Do not narrate the obvious.
 - British-neutral plain English in user-facing text. No exclamation
   marks, no "Oops".

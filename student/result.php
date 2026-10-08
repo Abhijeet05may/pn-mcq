@@ -264,7 +264,11 @@ function answer_letters(?string $stored): string
                 </div>
             </div>
 
-            <h2 style="margin-bottom: var(--space-4);">Review Answers</h2>
+            <h2 style="margin-bottom: var(--space-2);">Review Answers</h2>
+            <p style="margin: 0 0 var(--space-4); font-size: 14px; color: var(--s-ink-dim);">
+                Each question shows your answer, the correct answer and the marks you got for it.
+                If you think a question or its answer is wrong, use "Report a mistake in this question" under it and a teacher will check.
+            </p>
             
             <?php foreach ($questions as $idx => $q): 
                 $ans = $answers[(int)$q['id']] ?? null;

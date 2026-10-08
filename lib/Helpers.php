@@ -527,6 +527,20 @@ function favicon_tag(): string
     return '<link rel="icon" type="image/svg+xml" href="' . e(url('assets/img/favicon.svg')) . '">';
 }
 
+/**
+ * The page being served, as a path under the app root:
+ * "qbank/questions.php". Empty when it cannot be worked out.
+ */
+function app_page(): string
+{
+    $root   = strtolower(str_replace('\\', '/', (string)realpath(APP_ROOT)));
+    $script = str_replace('\\', '/', (string)realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? '')));
+    if ($root === '' || !str_starts_with(strtolower($script), $root)) {
+        return '';
+    }
+    return strtolower(ltrim(substr($script, strlen($root)), '/'));
+}
+
 // ---- maintenance mode ---------------------------------------------
 
 /**

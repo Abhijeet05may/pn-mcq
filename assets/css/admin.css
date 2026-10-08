@@ -1672,3 +1672,101 @@ a.dash-bars-name:hover {
         display: none !important;
     }
 }
+
+/* ==================================================================
+   "How this page works"
+
+   One box at the top of each staff page, worded in lib/Help.php. Quiet
+   on purpose: it is read once and then mostly ignored, so closed it is
+   a single line, and it never looks like a warning.
+   ================================================================== */
+
+.page-help {
+    margin-bottom: var(--space-5);
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    font-size: 14px;
+}
+
+.page-help summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+    cursor: pointer;
+    font-weight: 600;
+    color: var(--text-secondary);
+    list-style: none;
+    user-select: none;
+}
+
+.page-help summary::-webkit-details-marker {
+    display: none;
+}
+
+.page-help summary:hover {
+    color: var(--text-primary);
+}
+
+.page-help-mark {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.page-help-toggle {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--text-muted);
+}
+
+.page-help-toggle::after {
+    content: 'Show tips';
+}
+
+.page-help[open] .page-help-toggle::after {
+    content: 'Hide tips';
+}
+
+.page-help-body {
+    padding: 0 var(--space-4) var(--space-4) calc(var(--space-4) + 20px + var(--space-2));
+    color: var(--text-secondary);
+    line-height: 1.55;
+}
+
+.page-help-body p {
+    margin: 0 0 var(--space-2);
+    color: var(--text-primary);
+}
+
+.page-help-body ul {
+    margin: 0;
+    padding-left: var(--space-4);
+}
+
+.page-help-body li + li {
+    margin-top: var(--space-1);
+}
+
+@media (max-width: 700px) {
+    .page-help-body {
+        padding-left: var(--space-4);
+    }
+}
+
+@media print {
+    .page-help {
+        display: none !important;
+    }
+}

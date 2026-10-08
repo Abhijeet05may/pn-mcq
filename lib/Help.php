@@ -1,0 +1,310 @@
+<?php
+
+/**
+ * The "How this page works" box at the top of each staff page.
+ *
+ * All the wording lives here, in one file, keyed by the page it
+ * belongs to. That is deliberate: when a feature changes, its tip is
+ * found by looking in one place, and somebody who only wants to fix a
+ * sentence never has to open a page's code to do it.
+ *
+ * includes/header.php prints the box. A page with no entry here simply
+ * has none.
+ *
+ * Each entry is [what the page is for, [tips…]]. Tips are plain text:
+ * they are escaped on the way out, so write words, not markup.
+ */
+
+declare(strict_types=1);
+
+final class Help
+{
+    private const PAGES = [
+
+        // ---- question bank ------------------------------------------
+
+        'qbank/questions.php' => [
+            'Every question in the bank. Find, check, change or remove questions from here.',
+            [
+                'Use the filters to narrow the list by chapter, type, level or status, then press Filter. Clear puts everything back.',
+                'Tick "Has problem" to see only questions with a missing figure, a duplicate in the same chapter, or an answer pointing at an empty option.',
+                'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter or delete them all at once.',
+                'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
+                'Delete moves a question to the Recycle bin. It can be restored from there.',
+                'A question that has already been used in a test cannot be deleted, only hidden, so the student\'s paper stays complete.',
+            ],
+        ],
+
+        'qbank/question_edit.php' => [
+            'Write a new question or correct an existing one.',
+            [
+                'Write maths between dollar signs, for example $\frac{1}{2}mv^2$. The preview under each box shows how students will see it.',
+                'Pick the type first. Single correct allows one right option, one or more correct allows several, numerical asks for a number, and passage attaches the question to a passage.',
+                'Tick the box beside each correct option. For a numerical question, give the answer and how far off a student may be and still be marked right.',
+                'An option can be a picture instead of text. Upload it beside that option.',
+                'If all the choices are drawn inside one figure, tick "choices are inside the figure" and upload that figure. Students then pick (a) to (d).',
+                'If the same question already exists in the chapter you are warned before saving, and can still choose to save it.',
+            ],
+        ],
+
+        'qbank/chapters.php' => [
+            'Chapters hold the questions. Students practise one chapter at a time.',
+            [
+                'Use the tabs to switch between exam types. A chapter with the same name can exist under more than one.',
+                'Untick Visible to keep a chapter and its questions but take it out of the student\'s list. New chapters that arrive by publishing start hidden.',
+                'Order decides where the chapter appears in lists. Smaller numbers come first.',
+                'A chapter can only be deleted when it holds no questions. Move or delete its questions first.',
+                'Publish sends a chapter\'s questions to the live website. It appears once the chapter has questions.',
+                'When more than one subject exists, each chapter is filed under one. Subjects are added by the super admin.',
+            ],
+        ],
+
+        'qbank/bulk_upload.php' => [
+            'Bring in a whole chapter from two Word files: the question paper and its answer key.',
+            [
+                'Both files must be .docx, and the questions must use Word\'s own numbering (the numbered list button), not numbers typed by hand.',
+                'The answer key lists the answers in the same order as the paper, one per numbered line: a letter such as (c), several letters such as (a, c), or a number.',
+                'Options should be written as (a), (b), (c), (d). A fifth and sixth option are picked up when present.',
+                'Figures drawn inside Word with shapes are not picture files and cannot be read. Save them as pictures in Word first, or attach a PNG on the next screen.',
+                'The level and tolerance chosen here apply to every question in the file. Both can be changed per question on the next screen.',
+                'Nothing is saved yet. The next screen shows every question for checking before it goes into the bank.',
+            ],
+        ],
+
+        'qbank/bulk_preview.php' => [
+            'Check what was read from the Word files before it is saved. Nothing is in the bank until you press Commit.',
+            [
+                'Questions with a red border need a look: the reason is shown at the top of each. "Needs a look" lists only those.',
+                'Fix the text, options, correct answer, type or level right here. The changes are saved when you commit.',
+                'Tick "Skip this question" to leave a question out of the import.',
+                'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
+                'A question marked as already in the chapter is a duplicate. Skip it unless you mean to have it twice.',
+                'A question whose figure cannot be shown is saved hidden, so no student is asked to read a figure that is not there.',
+                'Cancel Import throws the whole batch away.',
+            ],
+        ],
+
+        'qbank/passages.php' => [
+            'Passages are shared pieces of text that several questions refer to.',
+            [
+                'Create the passage first, then add questions to it from the passage\'s own page.',
+                'Deleting a passage keeps its questions but detaches them. They will no longer be given as passage questions.',
+                'In a test, questions from one passage are given together and in order, with the passage shown above each.',
+            ],
+        ],
+
+        'qbank/passage_edit.php' => [
+            'Write a passage and see the questions attached to it.',
+            [
+                'Maths goes between dollar signs, the same as in a question.',
+                'A figure is optional and is shown under the passage text.',
+                'Save the passage once before adding questions. "Add Question" then opens the question editor with this passage already chosen.',
+            ],
+        ],
+
+        'qbank/duplicate_question.php' => [
+            'Questions that appear more than once in the same chapter.',
+            [
+                'Two questions count as the same when their wording matches after ignoring capitals, punctuation and maths formatting.',
+                'Each group lists every copy. Keep one and delete the rest, or open them to check they really are the same.',
+                'Deleted copies go to the Recycle bin, so a mistake can be undone.',
+                'The same question in two different chapters is not listed here. That is allowed.',
+            ],
+        ],
+
+        'qbank/question_reports.php' => [
+            'Questions that students have reported as wrong, from their result page.',
+            [
+                'Each question is listed once, with how many students reported it and what they said.',
+                'Open the question to check it against the answer on record, and correct it if the students are right.',
+                'Press "I have fixed it" once corrected, or "Nothing wrong" to close the reports without a change. Both move it to the Closed tab.',
+                'Who sent a report is not shown here, on purpose.',
+            ],
+        ],
+
+        'qbank/trash.php' => [
+            'Deleted questions wait here and can be put back.',
+            [
+                'Tick questions and press Restore to return them to the bank exactly as they were, figures included.',
+                'A question cannot be restored if its chapter has been deleted since. Create the chapter again first.',
+                'Only an admin can delete a question for good. That also removes its figures and cannot be undone.',
+                'Nothing here is ever given to a student.',
+            ],
+        ],
+
+        'qbank/publish.php' => [
+            'Send this chapter\'s questions and figures from this computer to the live website.',
+            [
+                'Press Run checks first. It confirms every figure is present and counts what is new on the live site.',
+                'Questions already on the live site are skipped, so publishing twice is safe.',
+                'Publishing only adds. Editing or deleting a question here does not change the copy already on the live site.',
+                'A chapter that is new to the live site arrives hidden. Make it visible there from Chapters when you have looked it over.',
+                'If something does not arrive, the result lists which questions and why. Publish again after fixing them.',
+            ],
+        ],
+
+        // ---- results ------------------------------------------------
+
+        'admin/dashboard.php' => [
+            'A summary of what is happening: who is taking tests, how they are doing, and what needs your attention.',
+            [
+                'The four numbers at the top open the page behind them when clicked.',
+                'Point at a bar or a coloured segment to see the exact figure. The chart can also be shown as a table.',
+                '"Needs attention" is sorted with the most serious first. Each line is a link to where it can be dealt with.',
+                '"Weakest chapters" counts only questions students chose to answer, over the last 30 days.',
+                'Opening this page also closes any test whose time ran out while the student was away.',
+            ],
+        ],
+
+        'admin/attempts.php' => [
+            'Every test a student has taken or is taking.',
+            [
+                'Search by name, phone number or email, or filter by status, kind of test, chapter and dates.',
+                'Click a column heading to sort by it. Click again to reverse the order.',
+                'View opens the paper question by question, with what the student chose and the marks for each.',
+                '"Expired" means the time ran out before the student pressed Submit. The answers saved up to then are still marked.',
+                'Deleting an attempt removes the student\'s paper and marks for good.',
+            ],
+        ],
+
+        'admin/attempt_view.php' => [
+            'One student\'s paper, question by question.',
+            [
+                'Each question shows what the student chose, the correct answer and the marks given. The running total on the right adds up to the final score.',
+                'The marking rule used is shown above each section.',
+                'For a one-or-more-correct question with partial marking, choosing some of the right options and no wrong one earns part marks.',
+                '"View Printable Report" gives a sheet suitable for printing or saving as a PDF.',
+            ],
+        ],
+
+        'admin/reports.php' => [
+            'How tests are going across all students, for the dates you choose.',
+            [
+                'Set the dates and press Show. "Last 30 days" resets them.',
+                'Chapters are listed weakest first, by the share of answered questions that were right.',
+                'A question most students get wrong is either hard or has the wrong answer on record. Open it to check which.',
+                'Students are grouped by the name and phone number they typed, because there is no student login. A name spelled two ways appears twice.',
+                'Download as CSV gives every test in the period, for opening in Excel.',
+            ],
+        ],
+
+        'admin/reports.php?id' => [
+            'A printable report of one test.',
+            [
+                'Use your browser\'s Print to print it or save it as a PDF. The menu and buttons are left out of the printout.',
+                'The table at the top breaks the result down by chapter.',
+            ],
+        ],
+
+        'admin/patterns.php' => [
+            'Patterns are the blueprints for tests: how many questions, of which type, and what each is worth.',
+            [
+                'A practice pattern is used when a student practises a chapter. A mock pattern is a full paper the student picks from the list.',
+                'Only active patterns are offered to students.',
+                'For chapter practice, the pattern whose name matches the exam type (NEET, Main, Advanced) is used.',
+            ],
+        ],
+
+        'admin/pattern_edit.php' => [
+            'Set up one test: its length, its sections and the marks for each.',
+            [
+                'Each section draws questions of one type. Set how many, and the marks for a correct, wrong and unanswered question.',
+                'JEE Advanced partial marking applies to one-or-more-correct sections: part marks for some right options and none wrong.',
+                'Opens, Closes and Attempts per student are optional. Leave them blank for a test that is always open.',
+                'A test with an attempt limit asks the student for a phone number, because attempts are counted by it.',
+                'For a mock paper, add chapter rules under a section to draw a fixed number of questions from chosen chapters.',
+                '"Available" under the count shows how many questions the bank holds. Asking for more gives a shorter paper.',
+                'Changing marks affects future tests only. Papers already submitted keep their marks.',
+            ],
+        ],
+
+        'admin/staff.php' => [
+            'The people who can sign in.',
+            [
+                'An editor works in the question bank only and never sees a student\'s name, phone number or marks.',
+                'An admin also sees results, reports, marking and settings.',
+                'Only the super admin can create or change an admin account, including its password.',
+                'Accounts are switched off, not deleted. A disabled account cannot sign in from its very next page.',
+                'Leave the password box empty when editing to keep the current password.',
+            ],
+        ],
+
+        'admin/settings.php' => [
+            'What a student sees after finishing a test.',
+            [
+                '"Show result" off means the student sees only a confirmation that the test was submitted.',
+                '"Show solutions" off hides the worked solutions on the result page but still shows right and wrong.',
+                'The institute\'s name and logo are set by the super admin under App details.',
+            ],
+        ],
+
+        // ---- super admin ----------------------------------------------
+
+        'super/index.php' => [
+            'The state of this installation at a glance.',
+            [
+                'The table shows what the server is running and whether Word import and the error log are available.',
+                'Five wrong passwords lock a sign-in for fifteen minutes. If a colleague is locked out, clear the failed sign-ins here.',
+            ],
+        ],
+
+        'super/app.php' => [
+            'The name, logo and icon everyone sees, and the switch that closes the app.',
+            [
+                'The institute name appears on every page, in the browser tab and on printed reports.',
+                'A logo replaces the name in the menu and appears on the sign-in and student welcome pages. Without one, the name is shown as text.',
+                'The icon is the small picture in the browser tab. Browsers keep the old one for a while after a change.',
+                'Contact details are shown to students on the welcome page.',
+                'Maintenance mode shows your message to everyone except super admins. Students in the middle of a test are stopped, so use it at a quiet time.',
+            ],
+        ],
+
+        'super/subjects.php' => [
+            'The subjects the institute teaches.',
+            [
+                'Add a subject here, then file chapters under it from Question bank, Chapters.',
+                'A section of a mock paper can be tied to a subject from Marking, so each section draws from the right chapters.',
+                'Students are asked to choose a subject only when more than one has chapters they can see.',
+                'Switching a subject off hides it from the lists without touching its chapters. A subject holding chapters cannot be deleted.',
+            ],
+        ],
+
+        'super/logs.php' => [
+            'Errors the app has recorded, newest first. Useful when something stops working.',
+            [
+                'Type a word in "Find text" to show only matching lines, for example a page name.',
+                'Download the whole log to send it to whoever looks after the app.',
+                'Emptying the log does no harm. Download it first if a problem is still being looked into.',
+            ],
+        ],
+
+        'super/backup.php' => [
+            'Download a copy of everything, to keep somewhere safe.',
+            [
+                'The database file holds the questions, tests, marks and accounts. Download it regularly, and always before a large change.',
+                'The figures are separate files. Download each images folder too, or a restored copy will have questions with missing figures.',
+                'The database file contains students\' names and phone numbers. Store it privately.',
+                'Restoring is done by hand through your hosting panel. The steps are at the bottom of the page.',
+            ],
+        ],
+    ];
+
+    /**
+     * The help for a page, or null when it has none.
+     *
+     * @param string $page path under the app root, such as "qbank/questions.php"
+     * @return array{0:string,1:string[]}|null
+     */
+    public static function forPage(string $page): ?array
+    {
+        // reports.php is two pages in one file: the overview, and one
+        // attempt's printable sheet when an id is given.
+        if ($page === 'admin/reports_overview.php') {
+            $page = 'admin/reports.php';
+        }
+        if ($page === 'admin/reports.php' && (int)($_GET['id'] ?? 0) > 0) {
+            $page .= '?id';
+        }
+        return self::PAGES[$page] ?? null;
+    }
+}

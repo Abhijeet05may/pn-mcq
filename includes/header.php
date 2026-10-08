@@ -167,3 +167,42 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
         <?php foreach (flash_take() as $f): ?>
           <div class="notice notice-<?= e($f['type']) ?>"><?= e($f['text']) ?></div>
         <?php endforeach; ?>
+
+        <?php
+        // "How this page works". The wording for every page is in
+        // lib/Help.php; a page with nothing there gets no box.
+        $pageHelp = Help::forPage(app_page());
+        if ($pageHelp !== null):
+            [$helpIntro, $helpTips] = $pageHelp; ?>
+          <details class="page-help" id="page-help">
+            <summary>
+              <span class="page-help-mark" aria-hidden="true">?</span>
+              <span>How this page works</span>
+              <span class="page-help-toggle" aria-hidden="true"></span>
+            </summary>
+            <div class="page-help-body">
+              <p><?= e($helpIntro) ?></p>
+              <ul>
+                <?php foreach ($helpTips as $helpTip): ?>
+                  <li><?= e($helpTip) ?></li>
+                <?php endforeach; ?>
+              </ul>
+            </div>
+          </details>
+          <script>
+            // Open until somebody closes it, then closed on every page
+            // until they open it again. New staff see the tips; people
+            // who know the app are not shown them forty times a day.
+            // Set here, straight after the box, so it does not open and
+            // then snap shut once the page has loaded.
+            (function () {
+              var box = document.getElementById('page-help');
+              var saved = null;
+              try { saved = localStorage.getItem('pnq_help'); } catch (e) {}
+              box.open = saved !== 'closed';
+              box.addEventListener('toggle', function () {
+                try { localStorage.setItem('pnq_help', box.open ? 'open' : 'closed'); } catch (e) {}
+              });
+            })();
+          </script>
+        <?php endif; ?>
