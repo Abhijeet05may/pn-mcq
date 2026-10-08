@@ -223,9 +223,14 @@ if ($showResult) {
                 $given = $ans ? $ans['answer_value'] : '';
             ?>
                 <div class="q-review">
-                    <div class="q-header">
-                        <div>Q<?= $idx + 1 ?>. <?= e($q['section_name'] ?? 'Question') ?></div>
-                        <div class="<?= $resClass ?>">
+                    <div class="q-header" style="align-items: flex-start;">
+                        <div>
+                            <div style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Question <?= $idx + 1 ?></div>
+                            <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: normal;">
+                                <?= e($q['section_name'] ?? 'Section') ?> &middot; <?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?>
+                            </div>
+                        </div>
+                        <div class="<?= $resClass ?>" style="margin-top: 2px;">
                             <?= strtoupper($ans['result'] ?? 'unattempted') ?> 
                             (<?= $marks > 0 ? '+'.$marks : $marks ?> marks)
                         </div>

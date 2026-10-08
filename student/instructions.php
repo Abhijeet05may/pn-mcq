@@ -9,6 +9,7 @@ $mode = $_GET['mode'] ?? 'practice';
 $chapterId = isset($_GET['chapter_id']) ? (int)$_GET['chapter_id'] : null;
 $patternId = isset($_GET['pattern_id']) ? (int)$_GET['pattern_id'] : null;
 $category  = $_GET['category'] ?? '';
+$level = isset($_GET['level']) ? trim($_GET['level']) : null;
 
 $pattern = null;
 $chapter = null;
@@ -18,7 +19,7 @@ if ($mode === 'practice') {
     $chapter = Db::one('SELECT * FROM chapters WHERE id = ?', [$chapterId]);
     if (!$chapter) redirect('student/select.php');
     $category = $chapter['category'];
-    $pattern = Pattern::byCode(Pattern::PRACTICE_CODE);
+    $pattern = Pattern::resolvePracticePattern($category) ?? Pattern::byCode(Pattern::PRACTICE_CODE);
 } else {
     if (!$patternId || !$category) redirect('student/select.php');
     $pattern = Pattern::find($patternId);
@@ -257,6 +258,9 @@ foreach ($sections as $s) {
             <input type="hidden" name="mode" value="<?= e($mode) ?>">
             <?php if ($mode === 'practice'): ?>
                 <input type="hidden" name="chapter_id" value="<?= $chapterId ?>">
+                <?php if ($level): ?>
+                    <input type="hidden" name="level" value="<?= e($level) ?>">
+                <?php endif; ?>
             <?php else: ?>
                 <input type="hidden" name="pattern_id" value="<?= $patternId ?>">
             <?php endif; ?>

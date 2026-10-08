@@ -23,6 +23,34 @@ final class Pattern
         return Db::one('SELECT * FROM exam_patterns WHERE code = ?', [$code]);
     }
 
+    /**
+     * Finds the most appropriate practice pattern for a given category.
+     */
+    public static function resolvePracticePattern(string $category): ?array
+    {
+        $patterns = self::active('practice');
+        if (!$patterns) {
+            return null;
+        }
+
+        $catLower = strtolower($category);
+        foreach ($patterns as $p) {
+            $nameLower = strtolower($p['name']);
+            if (str_contains($catLower, 'neet') && str_contains($nameLower, 'neet')) {
+                return $p;
+            }
+            if (str_contains($catLower, 'main') && str_contains($nameLower, 'main')) {
+                return $p;
+            }
+            if (str_contains($catLower, 'adv') && str_contains($nameLower, 'adv')) {
+                return $p;
+            }
+        }
+
+        // Fallback to the first active practice pattern
+        return $patterns[0];
+    }
+
     /** @return array<int,array> patterns a student may pick */
     public static function active(string $mode): array
     {

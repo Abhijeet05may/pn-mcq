@@ -106,10 +106,15 @@ body {
     font-size: 16px;
     margin-bottom: var(--space-4);
     line-height: 1.5;
+    overflow-wrap: break-word;
+}
+
+.question-area img {
+    max-width: 100%;
+    height: auto;
 }
 
 .q-image img {
-    max-width: 100%;
     margin-bottom: var(--space-4);
     border-radius: var(--s-radius);
     border: 1px solid var(--s-line-soft);
@@ -130,6 +135,7 @@ body {
     border: 1px solid var(--s-line-soft);
     border-radius: var(--s-radius);
     transition: all 0.2s ease;
+    overflow-wrap: break-word;
 }
 
 .option-item:hover {
@@ -415,249 +421,23 @@ body {
 
 @media (max-width: 899px) {
 
+    /* -- let the page scroll normally ----------------------------- */
+
+    .quiz-layout {
+        height: auto;
+        min-height: 100vh;
+    }
+
     /* -- let the question breathe --------------------------------- */
 
     .quiz-body {
         display: block;
-    }
-
-    .quiz-main {
-        display: block;
-        height: auto;
-        /* Room for the sticky action bar, plus the phone's own home
-       indicator on iOS. */
-        padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
-    }
-
-    /* Whatever height the desktop layout pinned on these, a phone wants
-     the page itself to scroll. A fixed box here is what cut Opt3 in
-     half. */
-    .question-area {
-        height: auto;
-        max-height: none;
         overflow: visible;
     }
 
-    .section-tabs {
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        white-space: nowrap;
-        scrollbar-width: none;
-    }
-
-    .section-tabs::-webkit-scrollbar {
-        display: none;
-    }
-
-    /* -- the action bar -------------------------------------------- */
-
-    .quiz-footer {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 60;
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: var(--space-2, 8px);
-        padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
-        background: var(--s-chrome-bg);
-        border-top: 1px solid var(--s-chrome-border);
-        box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
-    }
-
-    .quiz-footer>div {
-        display: contents;
-    }
-
-    .quiz-footer .btn-cbt {
-        width: 100%;
-        min-height: var(--s-tap-min);
-        padding: 10px 8px;
-        font-size: 14px;
-        white-space: nowrap;
-    }
-
-    /* Save & Next is the one pressed forty times a paper, so it gets the
-     full width of the row below the other two. */
-    #btn-save-next {
-        grid-column: 1 / -1;
-        order: 3;
-    }
-
-    /* -- the palette, opened from the bar --------------------------- */
-
-    .palette-open-btn {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        grid-column: 1 / -1;
-        order: 4;
-        min-height: 40px;
-        padding: 8px;
-        border: 1px solid var(--s-line);
-        border-radius: var(--s-radius);
-        background: var(--s-sunken);
-        color: var(--s-ink-dim);
-        font: inherit;
-        font-size: 14px;
-        cursor: pointer;
-    }
-
-    .quiz-panel {
-        position: fixed;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        z-index: 80;
-        max-height: 80vh;
-        overflow-y: auto;
-        padding: 12px 14px calc(20px + env(safe-area-inset-bottom, 0px));
-        background: var(--s-card);
-        border-top: 1px solid var(--s-line);
-        border-radius: var(--s-radius-lg) var(--s-radius-lg) 0 0;
-        box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.18);
-
-        /* Off screen until asked for. transform rather than display so it
-       slides, and so focus order stays sensible. */
-        transform: translateY(100%);
-        transition: transform 0.22s ease;
-    }
-
-    body.palette-open .quiz-panel {
-        transform: translateY(0);
-    }
-
-    /* A grab handle, so it reads as something that can be pulled away. */
-    .quiz-panel::before {
-        content: '';
-        display: block;
-        width: 40px;
-        height: 4px;
-        margin: 0 auto 12px;
-        border-radius: 999px;
-        background: var(--s-line);
-    }
-
-    .palette-scrim {
-        position: fixed;
-        inset: 0;
-        z-index: 70;
-        background: rgba(20, 22, 26, 0.45);
-        opacity: 0;
-        pointer-events: none;
-        transition: opacity 0.22s ease;
-    }
-
-    body.palette-open .palette-scrim {
-        opacity: 1;
-        pointer-events: auto;
-    }
-
-    /* Stop the page behind scrolling under the sheet. */
-    body.palette-open {
-        overflow: hidden;
-    }
-
-    /* -- inside the sheet ------------------------------------------- */
-
-    .candidate-box {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding-bottom: 12px;
-        border-bottom: 1px solid var(--s-line-soft);
-    }
-
-    .candidate-box img {
-        width: 40px;
-        height: 40px;
-    }
-
-    .palette-counts {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 8px 12px;
-        padding: 12px 0;
-        font-size: 13px;
-    }
-
-    .palette-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
-        gap: 8px;
-        padding-bottom: 12px;
-    }
-
-    .palette-grid button {
-        min-height: 44px;
-        /* a thumb, not a mouse pointer */
-    }
-
-    .panel-footer {
-        position: sticky;
-        bottom: 0;
-        padding-top: 12px;
-        background: var(--s-card);
-    }
-
-    .btn-submit {
-        width: 100%;
-        min-height: var(--s-tap-min);
-    }
-
-    /* -- header ------------------------------------------------------ */
-
-    .quiz-header {
-        position: sticky;
-        top: 0;
-        z-index: 50;
-        padding: 10px 14px;
-        font-size: 15px;
-    }
-}
-
-/* The open button and the scrim exist only on a phone. */
-@media (min-width: 900px) {
-
-    .palette-open-btn,
-    .palette-scrim {
-        display: none;
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-
-    .quiz-panel,
-    .palette-scrim {
-        transition: none;
-    }
-}
-
-/* ==================================================================
-   Quiz screen on a phone — append to assets/css/student.css
-
-   The two-column desktop layout stacks on a phone, which leaves the
-   question squeezed into a fixed box with its options cut off and the
-   palette eating the rest of the screen. A student answering on the
-   bus needs the opposite: the question fills the screen, the three
-   actions stay under the thumb, and the palette is one tap away.
-
-   So on a phone the right-hand panel becomes a bottom sheet. No markup
-   is moved — the same panel is repositioned.
-   ================================================================== */
-
-@media (max-width: 899px) {
-
-    /* -- let the question breathe --------------------------------- */
-
-    .quiz-body {
-        display: block;
-    }
-
     .quiz-main {
         display: block;
+        overflow: visible;
         height: auto;
         /* Room for the sticky action bar, plus the phone's own home
        indicator on iOS. */

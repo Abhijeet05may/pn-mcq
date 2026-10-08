@@ -262,6 +262,16 @@ if ($mode === 'practice') {
                                 <option value="">-- First Choose Exam Type --</option>
                             </select>
                         </div>
+                        <div class="form-group">
+                            <label class="form-label" for="level-select">3. Select Level</label>
+                            <select id="level-select" name="level" class="form-select" disabled>
+                                <option value="">-- First Choose Chapter --</option>
+                                <option value="easy">Easy</option>
+                                <option value="medium">Medium</option>
+                                <option value="hard">Hard</option>
+                                <option value="mixed">Mixed</option>
+                            </select>
+                        </div>
                         <button type="submit" id="btn-start" class="btn-large" disabled>Start Practice Test</button>
                     </form>
                 </div>
@@ -270,18 +280,25 @@ if ($mode === 'practice') {
                     const categoriesData = <?= json_encode($categories) ?>;
                     const examSelect = document.getElementById('exam-type');
                     const chapterSelect = document.getElementById('chapter-select');
+                    const levelSelect = document.getElementById('level-select');
                     const btnStart = document.getElementById('btn-start');
                     
+                    function updateBtnStart() {
+                        btnStart.disabled = !(examSelect.value && chapterSelect.value && levelSelect.value);
+                    }
+
                     examSelect.addEventListener('change', function() {
                         const selectedCat = this.value;
                         chapterSelect.innerHTML = '<option value="">-- Choose Chapter --</option>';
-                        btnStart.disabled = true;
+                        levelSelect.disabled = true;
+                        levelSelect.value = "";
+                        updateBtnStart();
                         
                         if (selectedCat && categoriesData[selectedCat]) {
                             categoriesData[selectedCat].forEach(function(chap) {
                                 const opt = document.createElement('option');
                                 opt.value = chap.id;
-                                opt.textContent = chap.name + ' (' + chap.q_count + ' questions)';
+                                opt.textContent = chap.name;
                                 if (parseInt(chap.q_count, 10) === 0) {
                                     opt.disabled = true;
                                 }
@@ -295,8 +312,22 @@ if ($mode === 'practice') {
                     });
                     
                     chapterSelect.addEventListener('change', function() {
-                        btnStart.disabled = !this.value;
+                        if (this.value) {
+                            levelSelect.disabled = false;
+                            if (levelSelect.options[0].value === "") {
+                                levelSelect.options[0].textContent = "-- Choose Level --";
+                            }
+                        } else {
+                            levelSelect.disabled = true;
+                            levelSelect.value = "";
+                            if (levelSelect.options[0].value === "") {
+                                levelSelect.options[0].textContent = "-- First Choose Chapter --";
+                            }
+                        }
+                        updateBtnStart();
                     });
+                    
+                    levelSelect.addEventListener('change', updateBtnStart);
                 </script>
             <?php endif; ?>
         <?php else: ?>

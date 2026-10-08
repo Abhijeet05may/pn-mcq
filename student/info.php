@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+$instituteName = get_setting('institute_name') ?? 'Physics Navigator';
 
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -144,7 +145,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
     <div class="card">
         <div class="header-logo">
-            <h2>Welcome</h2>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e($instituteName) ?></h1>
+            <h2 style="font-size: 18px; color: var(--s-text-primary); margin-bottom: 4px;">Welcome</h2>
             <p>Please enter your details to proceed</p>
         </div>
         <form method="post" action="">

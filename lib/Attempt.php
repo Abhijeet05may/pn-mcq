@@ -24,7 +24,8 @@ final class Attempt
         string $mode,
         int $patternId,
         ?int $chapterId,
-        string $category
+        string $category,
+        ?string $level = null
     ): int {
         $pattern  = Pattern::find($patternId);
         $sections = Pattern::sections($patternId);
@@ -35,7 +36,7 @@ final class Attempt
 
         $picked = [];
         foreach ($sections as $section) {
-            foreach (self::pickFor($section, $category, $chapterId) as $qid) {
+            foreach (self::pickFor($section, $category, $chapterId, $level) as $qid) {
                 $picked[] = ['question_id' => $qid, 'section_id' => (int)$section['id']];
             }
         }
@@ -61,6 +62,7 @@ final class Attempt
                 'pattern_id'      => $patternId,
                 'chapter_id'      => $chapterId,
                 'category'        => $category,
+                'difficulty_level'=> $level,
                 'total_questions' => count($picked),
                 'deadline_at'     => $deadline,
                 'status'          => 'in_progress',
@@ -96,31 +98,115 @@ final class Attempt
     }
 
     /** @return int[] question ids for one section */
-    private static function pickFor(array $section, string $category, ?int $chapterId): array
-    {
-        // The join, not just the chapter filter, is what keeps a hidden
-        // chapter out of a mock paper — a mock has no chapter of its
-        // own, so without this it would draw from every chapter
-        // regardless of whether anyone meant it to be live.
-        $sql = 'SELECT q.id
-                  FROM questions q
-                  JOIN chapters c ON c.id = q.chapter_id
-                 WHERE q.is_active = 1
-                   AND c.is_visible = 1
-                   AND q.category = ?
-                   AND q.question_type = ?';
-        $params = [$category, $section['question_type']];
+    private static function pickFor(
+        array $section, string $category, ?int $chapterId, ?string $level
+    ): array {
+        $limit = max(1, (int)$section['question_count']);
+
+        // Mock mode, or no level supplied: existing behaviour, untouched.
+        if ($level === null) {
+            return self::pickPlain($section, $category, $chapterId, $limit);
+        }
+
+        if ($level === 'hard') {
+            return self::pickByDifficulty($section, $category, $chapterId, ['hard'], $limit);
+        }
+
+        if ($level === 'easy' || $level === 'medium') {
+            return self::pickByDifficulty($section, $category, $chapterId, ['easy', 'medium'], $limit);
+        }
+
+        if ($level === 'mixed') {
+            $hardCount    = (int)round($limit * 0.4);
+            $easyMedCount = $limit - $hardCount;
+
+            $picked = self::pickByDifficulty($section, $category, $chapterId, ['easy', 'medium'], $easyMedCount);
+            $picked = array_merge(
+                $picked,
+                self::pickByDifficulty($section, $category, $chapterId, ['hard'], $hardCount)
+            );
+            shuffle($picked); // otherwise every hard question lands at the end of the paper
+            return $picked;
+        }
+
+        // Unrecognised string: fail safe to today's behaviour rather than
+        // returning nothing.
+        return self::pickPlain($section, $category, $chapterId, $limit);
+    }
+
+    private static function pickByDifficulty(
+        array $section, string $category, ?int $chapterId, array $difficulties, int $limit
+    ): array {
+        if ($limit <= 0) return [];
+
+        $sql = 'SELECT q.id FROM questions q JOIN chapters c ON c.id = q.chapter_id
+                 WHERE q.is_active = 1 AND c.is_visible = 1
+                   AND q.category = ? AND q.question_type = ?
+                   AND q.difficulty IN (' . implode(',', array_fill(0, count($difficulties), '?')) . ')';
+        $params = array_merge([$category, $section['question_type']], $difficulties);
 
         if ($chapterId !== null) {
             $sql .= ' AND q.chapter_id = ?';
             $params[] = $chapterId;
         }
 
-        // The limit is an integer we control, never raw input.
-        $limit = max(1, (int)$section['question_count']);
         $sql .= " ORDER BY RAND() LIMIT $limit";
-
         return array_map('intval', array_column(Db::all($sql, $params), 'id'));
+    }
+
+    private static function pickPlain(array $section, string $category, ?int $chapterId, int $limit): array
+    {
+        $rules = Db::all(
+            'SELECT * FROM pattern_chapter_rules WHERE section_id = ? ORDER BY sort_order',
+            [(int)$section['id']]
+        );
+
+        if ($rules === []) {
+            // The join, not just the chapter filter, is what keeps a hidden
+            // chapter out of a mock paper — a mock has no chapter of its
+            // own, so without this it would draw from every chapter
+            // regardless of whether anyone meant it to be live.
+            $sql = 'SELECT q.id
+                      FROM questions q
+                      JOIN chapters c ON c.id = q.chapter_id
+                     WHERE q.is_active = 1
+                       AND c.is_visible = 1
+                       AND q.category = ?
+                       AND q.question_type = ?';
+            $params = [$category, $section['question_type']];
+
+            if ($chapterId !== null) {
+                $sql .= ' AND q.chapter_id = ?';
+                $params[] = $chapterId;
+            }
+
+            // The limit is an integer we control, never raw input.
+            $sql .= " ORDER BY RAND() LIMIT $limit";
+
+            return array_map('intval', array_column(Db::all($sql, $params), 'id'));
+        }
+
+        $picked = [];
+        foreach ($rules as $rule) {
+            $sql = 'SELECT id FROM questions
+                      WHERE is_active = 1
+                        AND chapter_id = ?
+                        AND question_type = ?';
+            $params = [(int)$rule['chapter_id'], $section['question_type']];
+
+            if ($rule['difficulty'] !== null) {
+                $sql .= ' AND difficulty = ?';
+                $params[] = $rule['difficulty'];
+            }
+
+            $ruleLimit = max(1, (int)$rule['question_count']);
+            $sql .= " ORDER BY RAND() LIMIT $ruleLimit";
+
+            foreach (Db::all($sql, $params) as $row) {
+                $picked[] = (int)$row['id'];
+            }
+        }
+        return $picked;
     }
 
     // -----------------------------------------------------------------
@@ -143,19 +229,21 @@ final class Attempt
 
         return Db::all(
             "SELECT aq.q_order, aq.section_id,
-                    q.id, q.question_type, q.question,
+                    q.id, q.question_type, q.question, q.chapter_id,
                     q.option1, q.option2, q.option3, q.option4,
                     q.option5, q.option6,
                     q.option1_image, q.option2_image, q.option3_image,
                     q.option4_image, q.option5_image, q.option6_image,
                     q.options_in_figure,
-                    q.image, q.passage_id
+                    q.image, q.passage_id,
+                    c.name AS chapter_name
                     $answerCols,
                     s.section_no, s.name AS section_name,
                     s.marks_correct, s.marks_wrong, s.marks_unattempted,
                     s.partial_scheme
                FROM attempt_questions aq
                JOIN questions q      ON q.id = aq.question_id
+               LEFT JOIN chapters c  ON c.id = q.chapter_id
                LEFT JOIN exam_sections s ON s.id = aq.section_id
               WHERE aq.attempt_id = ?
               ORDER BY s.sort_order, s.section_no, aq.q_order",

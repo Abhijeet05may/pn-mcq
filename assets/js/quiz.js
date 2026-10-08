@@ -162,7 +162,7 @@ function renderQuestionArea() {
     }
 
     if (q.question_type === 'numerical') {
-        html += `<input type="text" id="ans-numerical" class="numerical-input" value="${qObj.answer}" autocomplete="off">`;
+        html += `<input type="text" id="ans-numerical" class="numerical-input" inputmode="decimal" value="${qObj.answer}" autocomplete="off">`;
     } else {
         html += `<div class="options-list">`;
         
@@ -242,6 +242,10 @@ function loadQuestion(globalIdx) {
     renderQuestionArea();
     updateCounts();
     renderPaletteGrid();
+    
+    if (typeof fitToActionBar === 'function') {
+        fitToActionBar();
+    }
 }
 
 // Handlers
@@ -402,5 +406,22 @@ if (allQuestions.length > 0) {
     window.updatePaletteButton = function (answered, total) {
       var label = document.getElementById('palette-open-label');
       if (label) label.textContent = 'Questions — ' + answered + ' of ' + total + ' answered';
+      if (typeof fitToActionBar === 'function') fitToActionBar();
     };
 })();
+
+function fitToActionBar() {
+    var bar  = document.querySelector('.quiz-footer');
+    var main = document.querySelector('.quiz-main');
+    if (!bar || !main || window.innerWidth >= 900) {
+        if (main) main.style.paddingBottom = '';
+        return;
+    }
+    // A few px of breathing room beyond the exact height, so the last
+    // option never sits flush against the bar's top edge.
+    main.style.paddingBottom = (bar.offsetHeight + 16) + 'px';
+}
+
+document.addEventListener('DOMContentLoaded', fitToActionBar);
+window.addEventListener('resize', fitToActionBar);
+window.addEventListener('orientationchange', fitToActionBar);
