@@ -29,6 +29,19 @@ sections.forEach((sec, sIdx) => {
     });
 });
 
+// Question text is physics, and physics is full of "<": written into
+// innerHTML as it stands, "v<v_0" opens a tag and takes the rest of
+// the sentence with it. Everything from the database goes through
+// this first. KaTeX reads the text afterwards, so maths is unaffected.
+function esc(s) {
+    return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 function getQuestionStatus(qObj) {
     if (!qObj.isVisited) return 'not-visited';
     const hasAnswer = qObj.answer !== '';
@@ -152,17 +165,17 @@ function renderQuestionArea() {
     
     let html = `<div class="q-meta">
         <span>Question ${qObj.localIdx + 1}</span>
-        <span class="q-marks">${qObj.q.marks}</span>
+        <span class="q-marks">${esc(qObj.q.marks)}</span>
     </div>`;
 
-    html += `<div class="q-text">${q.question}</div>`;
+    html += `<div class="q-text">${esc(q.question)}</div>`;
 
     if (q.image) {
-        html += `<div class="q-image"><img src="${q.image}" alt="Figure"></div>`;
+        html += `<div class="q-image"><img src="${esc(q.image)}" alt="Figure"></div>`;
     }
 
     if (q.question_type === 'numerical') {
-        html += `<input type="text" id="ans-numerical" class="numerical-input" inputmode="decimal" value="${qObj.answer}" autocomplete="off">`;
+        html += `<input type="text" id="ans-numerical" class="numerical-input" inputmode="decimal" value="${esc(qObj.answer)}" autocomplete="off">`;
     } else {
         html += `<div class="options-list">`;
         
@@ -185,11 +198,11 @@ function renderQuestionArea() {
             q.options.forEach(opt => {
                 const checked = selectedArr.includes(opt.n.toString()) ? 'checked' : '';
                 html += `<label class="option-item">
-                    <input type="${inputType}" name="opt" value="${opt.n}" ${checked}>`;
+                    <input type="${inputType}" name="opt" value="${esc(opt.n)}" ${checked}>`;
                 if (opt.image) {
-                    html += `<span><img src="${opt.image}" alt="Option ${opt.n}" style="max-height: 100px;"></span>`;
+                    html += `<span><img src="${esc(opt.image)}" alt="Option ${esc(opt.n)}" style="max-height: 100px;"></span>`;
                 } else {
-                    html += `<span>${opt.text}</span>`;
+                    html += `<span>${esc(opt.text)}</span>`;
                 }
                 html += `</label>`;
             });
