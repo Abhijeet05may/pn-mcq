@@ -463,8 +463,31 @@ document.addEventListener('DOMContentLoaded', () => {
                         e.target.disabled = false;
                         e.target.value = '';
                     } else {
-                        // Success: reload the page to show updated issues and images
-                        window.location.reload();
+                        // Shown in place. Reloading here threw away every
+                        // edit and skip tick made on the page so far —
+                        // on a four-hundred-question batch, an afternoon.
+                        const box = e.target.parentElement;
+                        let img = box.querySelector('img');
+                        if (!img) {
+                            img = document.createElement('img');
+                            img.alt = type === 'solution_image' ? 'Solution figure' : 'Question figure';
+                            img.style.cssText = 'max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;';
+                            box.insertBefore(img, box.firstChild);
+                        }
+                        img.src = res.url;
+
+                        let note = box.querySelector('.replace-note');
+                        if (!note) {
+                            note = document.createElement('div');
+                            note.className = 'hint replace-note';
+                            note.style.marginTop = '8px';
+                            box.appendChild(note);
+                        }
+                        note.textContent = 'Figure replaced. Any warning above about the old '
+                            + 'figure clears the next time this page loads.';
+
+                        e.target.disabled = false;
+                        e.target.value = '';
                     }
                 })
                 .catch(err => {
