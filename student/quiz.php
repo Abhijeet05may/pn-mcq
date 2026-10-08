@@ -106,9 +106,9 @@ $sections = array_values($sections); // index 0, 1, 2...
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quiz - <?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></title>
-    <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css?v=' . time())) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/student.css?v=' . time())) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/student.css')) ?>">
 
     <?php /*
       Not deferred, and above quiz.js on purpose. A deferred script runs
@@ -215,7 +215,7 @@ $sections = array_values($sections); // index 0, 1, 2...
             uploadUrl: <?= json_encode(url('')) ?>
         };
     </script>
-    <script src="<?= e(url('assets/js/quiz.js?v=' . time())) ?>"></script>
+    <script src="<?= e(asset_url('assets/js/quiz.js')) ?>"></script>
 </body>
 
 </html>

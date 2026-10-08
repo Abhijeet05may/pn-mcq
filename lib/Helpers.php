@@ -25,6 +25,22 @@ function redirect(string $path): never
 }
 
 /**
+ * URL for one of our own stylesheets or scripts, stamped with the
+ * file's change time.
+ *
+ * The stamp is what lets a phone keep the file until it really
+ * changes. Stamping with the current time instead makes every page
+ * load a fresh download, which on mobile data is the opposite of what
+ * a student sitting a paper needs.
+ */
+function asset_url(string $path): string
+{
+    $file = APP_ROOT . '/' . ltrim($path, '/');
+    $stamp = is_file($file) ? (int)filemtime($file) : 0;
+    return url($path) . ($stamp > 0 ? '?v=' . $stamp : '');
+}
+
+/**
  * Clean up the characters Word's equation converter leaves behind.
  *
  * The "Convert to Office Math" pass inserts U+2942 as an invisible
