@@ -384,6 +384,29 @@ function safe_dir(string $requested): string
     return strtolower($requested) === 'asc' ? 'ASC' : 'DESC';
 }
 
+/**
+ * Page numbers worth a link: first, last, and a short run either side
+ * of where you are.
+ *
+ * A link for every page is fine at twelve pages. The question list
+ * runs to hundreds, and a row of 257 buttons is not navigation.
+ *
+ * @return int[] ascending; a jump of more than one between two
+ *               neighbours is where the caller prints a gap
+ */
+function page_window(int $page, int $totalPages, int $span = 2): array
+{
+    $pages = [1, $totalPages];
+    for ($i = $page - $span; $i <= $page + $span; $i++) {
+        if ($i > 0 && $i <= $totalPages) {
+            $pages[] = $i;
+        }
+    }
+    $pages = array_values(array_unique($pages));
+    sort($pages);
+    return $pages;
+}
+
 function fmt_datetime(?string $sqlDate): string
 {
     if (!$sqlDate) return '—';

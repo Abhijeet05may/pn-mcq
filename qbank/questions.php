@@ -75,6 +75,14 @@ $countRow = Db::one("
 $total = (int)$countRow['c'];
 $totalPages = max(1, (int)ceil($total / $limit));
 
+// Narrowing a filter while on page 40 used to leave you on page 40 of
+// a list that now has three, looking at "no questions". Land on the
+// last page that exists instead.
+if ($page > $totalPages) {
+    $page   = $totalPages;
+    $offset = ($page - 1) * $limit;
+}
+
 $qParams = $params;
 $qParams[] = $limit;
 $qParams[] = $offset;
@@ -249,15 +257,41 @@ require __DIR__ . '/../includes/header.php';
       </tbody>
     </table>
   </div>
-  <?php if ($totalPages > 1): ?>
-    <div style="padding: var(--space-4); border-top: 1px solid var(--border); display: flex; justify-content: center; gap: var(--space-2);">
-      <?php for ($i = 1; $i <= $totalPages; $i++): ?>
-        <?php
-          $qs = $_GET;
-          $qs['page'] = $i;
-        ?>
-        <a href="?<?= http_build_query($qs) ?>" class="btn <?= $i === $page ? 'btn-primary' : '' ?>"><?= $i ?></a>
-      <?php endfor; ?>
+  <?php if ($totalPages > 1):
+    $pageLink = static function (int $p): string {
+        $qs = $_GET;
+        $qs['page'] = $p;
+        return '?' . http_build_query($qs);
+    };
+  ?>
+    <div class="pager">
+      <?php if ($page > 1): ?>
+        <a class="btn btn-sm" href="<?= e($pageLink($page - 1)) ?>">&lsaquo; Previous</a>
+      <?php endif; ?>
+
+      <?php
+      $prev = null;
+      foreach (page_window($page, $totalPages) as $p):
+        if ($prev !== null && $p > $prev + 1): ?>
+          <span class="pager-gap">…</span>
+        <?php endif; ?>
+        <a class="btn btn-sm <?= $p === $page ? 'btn-primary' : '' ?>"
+          href="<?= e($pageLink($p)) ?>"<?= $p === $page ? ' aria-current="page"' : '' ?>><?= $p ?></a>
+      <?php $prev = $p;
+      endforeach; ?>
+
+      <?php if ($page < $totalPages): ?>
+        <a class="btn btn-sm" href="<?= e($pageLink($page + 1)) ?>">Next &rsaquo;</a>
+      <?php endif; ?>
+
+      <?php
+      $firstShown = ($page - 1) * $limit + 1;
+      $lastShown  = min($page * $limit, $total);
+      ?>
+      <span class="pager-count">
+        <?= number_format($firstShown) ?><?= $lastShown > $firstShown ? '–' . number_format($lastShown) : '' ?>
+        of <?= number_format($total) ?> question<?= $total === 1 ? '' : 's' ?>
+      </span>
     </div>
   <?php endif; ?>
 </div>

@@ -122,19 +122,6 @@ function sort_link(string $col, string $label, string $current, string $dir): st
     . e($label) . $arrow . '</a>';
 }
 
-/** First, last, and a short run either side of where you are. */
-function page_window(int $page, int $totalPages, int $span = 2): array
-{
-  $pages = [1, $totalPages];
-  for ($i = $page - $span; $i <= $page + $span; $i++) {
-    if ($i > 0 && $i <= $totalPages) {
-      $pages[] = $i;
-    }
-  }
-  $pages = array_values(array_unique($pages));
-  sort($pages);
-  return $pages;
-}
 
 $pageTitle = 'Attempts';
 $area      = AREA_ADMIN;
