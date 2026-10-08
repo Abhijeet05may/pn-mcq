@@ -59,6 +59,11 @@ foreach (
     $ruleAvailable[$ch][$t]['any'] += $n;
 }
 
+// Offered per section once there is more than one subject. With only
+// one the field is not shown, and a section's subject is left alone.
+$subjectOptions = Subject::options();
+$showSubjects   = count($subjectOptions) > 1;
+
 $chaptersByCategory = [];
 foreach (Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 ORDER BY category, sort_order, name') as $ch) {
     $chaptersByCategory[$ch['category']][] = $ch;
@@ -172,6 +177,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sMarksU  = (array)($_POST['s_marks_u'] ?? []);
             $sPartial = (array)($_POST['s_partial'] ?? []);
             $sPassage = (array)($_POST['s_passage'] ?? []);
+            $sSubject = (array)($_POST['s_subject'] ?? []);
 
             $keepIds = [];
             $secNo   = 1;
@@ -202,6 +208,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'questions_per_passage' => max(0, (int)($sPassage[$i] ?? 0)),
                     'sort_order'            => $secNo,
                 ];
+                // Written only when the form carried the field. 0 is
+                // "any subject", stored as NULL.
+                if (array_key_exists($i, $sSubject)) {
+                    $sub = (int)$sSubject[$i];
+                    $sData['subject_id'] = isset($subjectOptions[$sub]) ? $sub : null;
+                }
                 $secNo++;
 
                 $sid = (int)($sIds[$i] ?? 0);
@@ -472,6 +484,14 @@ require __DIR__ . '/../includes/header.php';
                                         </option>
                                     <?php endforeach; ?>
                                 </select>
+                                <?php if ($showSubjects): ?>
+                                    <select name="s_subject[]" class="form-control" style="margin-top: var(--space-2);" aria-label="Subject for this section">
+                                        <option value="0">Any subject</option>
+                                        <?php foreach ($subjectOptions as $subId => $subName): ?>
+                                            <option value="<?= (int)$subId ?>" <?= (int)($s['subject_id'] ?? 0) === (int)$subId ? 'selected' : '' ?>><?= e($subName) ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <input type="number" name="s_count[]" class="form-control js-sec-count"
@@ -587,6 +607,14 @@ require __DIR__ . '/../includes/header.php';
                     <option value="<?= e($k) ?>"><?= e($label) ?></option>
                 <?php endforeach; ?>
             </select>
+            <?php if ($showSubjects): ?>
+                <select name="s_subject[]" class="form-control" style="margin-top: var(--space-2);" aria-label="Subject for this section">
+                    <option value="0">Any subject</option>
+                    <?php foreach ($subjectOptions as $subId => $subName): ?>
+                        <option value="<?= (int)$subId ?>"><?= e($subName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            <?php endif; ?>
         </td>
         <td>
             <input type="number" name="s_count[]" class="form-control js-sec-count" value="10" min="1" required>

@@ -27,6 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'category'   => $category,
         'is_visible' => !empty($_POST['is_visible']) ? 1 : 0,
         'sort_order' => (int)($_POST['sort_order'] ?? 0),
+        'subject_id' => (int)($_POST['subject_id'] ?? 0),
       ], !empty($_POST['id']) ? (int)$_POST['id'] : null);
 
       flash('Chapter saved.', 'success');
@@ -56,6 +57,13 @@ if (!in_array($activeCategory, CATEGORIES, true)) {
 }
 
 $chapters = Chapter::all($activeCategory);
+
+// With one subject there is nothing to choose, and the screen stays as
+// it always was. Every subject is listed once there is a choice, the
+// switched-off ones too: a chapter already filed under one has to be
+// able to keep it when it is edited.
+$subjects     = Subject::all();
+$showSubjects = count($subjects) > 1;
 
 $pageTitle = 'Chapters';
 $area      = AREA_QBANK;
@@ -93,6 +101,19 @@ require __DIR__ . '/../includes/header.php';
           <?php endforeach; ?>
         </select>
       </div>
+
+      <?php if ($showSubjects): ?>
+        <div class="form-group">
+          <label class="form-label" for="edit-subject">Subject</label>
+          <select id="edit-subject" name="subject_id" class="form-control" required>
+            <?php foreach ($subjects as $sub): ?>
+              <option value="<?= (int)$sub['id'] ?>">
+                <?= e($sub['name']) ?><?= $sub['is_active'] ? '' : ' (switched off)' ?>
+              </option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      <?php endif; ?>
 
       <div class="form-group col-narrow">
         <label class="form-label" for="edit-sort">Order</label>
@@ -157,7 +178,12 @@ require __DIR__ . '/../includes/header.php';
           ?>
             <tr>
               <td class="num"><?= (int)$ch['sort_order'] ?></td>
-              <td class="cell-main"><?= e($ch['name']) ?></td>
+              <td class="cell-main">
+                <?= e($ch['name']) ?>
+                <?php if ($showSubjects): ?>
+                  <span class="pill"><?= e($ch['subject_name'] ?? '—') ?></span>
+                <?php endif; ?>
+              </td>
               <?php foreach ($counts as $n): ?>
                 <td class="num cell-center"><?= $n ?: '—' ?></td>
               <?php endforeach; ?>
@@ -178,6 +204,7 @@ require __DIR__ . '/../includes/header.php';
                     data-id="<?= (int)$ch['id'] ?>"
                     data-name="<?= e($ch['name']) ?>"
                     data-category="<?= e($ch['category']) ?>"
+                    data-subject="<?= (int)($ch['subject_id'] ?? 1) ?>"
                     data-sort="<?= (int)$ch['sort_order'] ?>"
                     data-visible="<?= (int)$ch['is_visible'] ?>">Edit</button>
 
@@ -215,6 +242,8 @@ require __DIR__ . '/../includes/header.php';
         document.getElementById('edit-id').value = d.id;
         document.getElementById('edit-name').value = d.name;
         document.getElementById('edit-category').value = d.category;
+        var subject = document.getElementById('edit-subject');
+        if (subject) subject.value = d.subject;
         document.getElementById('edit-sort').value = d.sort;
         document.getElementById('edit-visible').checked = d.visible === '1';
 

@@ -30,6 +30,9 @@ try {
         $chapterId = Db::insert('chapters', [
             'name' => trim((string)$payload['chapter_name']),
             'category' => $category,
+            // By name, made here if it is new. An older sender names
+            // no subject, and the chapter then files under the first.
+            'subject_id' => Subject::idForName((string)($payload['subject'] ?? '')),
             'is_visible' => 0, // Safe default for new chapter published remotely
         ]);
     }

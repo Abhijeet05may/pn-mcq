@@ -15,16 +15,23 @@ $patterns = [];
 
 if ($mode === 'practice') {
     $chapters = Db::all(
-        'SELECT c.id, c.name, c.category, COUNT(q.id) as q_count
+        'SELECT c.id, c.name, c.category, c.subject_id, s.name AS subject_name, COUNT(q.id) as q_count
            FROM chapters c
+           JOIN subjects s ON s.id = c.subject_id AND s.is_active = 1
            LEFT JOIN questions q ON q.chapter_id = c.id AND q.is_active = 1
           WHERE c.is_visible = 1
-          GROUP BY c.id, c.name, c.category
+          GROUP BY c.id, c.name, c.category, c.subject_id, s.name
           ORDER BY c.category, c.sort_order, c.name'
     );
+    // The subjects a student can actually practise: active, with at
+    // least one visible chapter. Asked for only when there is more
+    // than one, so a Physics-only institute sees the page unchanged.
+    $practiceSubjects = [];
     foreach ($chapters as $c) {
         $categories[$c['category']][] = $c;
+        $practiceSubjects[(int)$c['subject_id']] = $c['subject_name'];
     }
+    asort($practiceSubjects);
 } else {
     $patterns = Pattern::active('mock');
     $distinctCats = Db::all('SELECT DISTINCT category FROM chapters WHERE is_visible = 1 ORDER BY category');
@@ -248,6 +255,17 @@ if ($mode === 'practice') {
                 <div class="card" style="padding: var(--space-6);">
                     <form action="instructions.php" method="GET">
                         <input type="hidden" name="mode" value="practice">
+                        <?php if (count($practiceSubjects) > 1): ?>
+                            <div class="form-group">
+                                <label class="form-label" for="subject-select">Subject</label>
+                                <select id="subject-select" class="form-select">
+                                    <option value="">-- Choose Subject --</option>
+                                    <?php foreach ($practiceSubjects as $subId => $subName): ?>
+                                        <option value="<?= (int)$subId ?>"><?= e($subName) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        <?php endif; ?>
                         <div class="form-group">
                             <label class="form-label" for="exam-type">1. Select Exam Type</label>
                             <select id="exam-type" class="form-select">
@@ -284,6 +302,26 @@ if ($mode === 'practice') {
                     const levelSelect = document.getElementById('level-select');
                     const btnStart = document.getElementById('btn-start');
                     
+                    // Present only when there is more than one subject.
+                    const subjectSelect = document.getElementById('subject-select');
+
+                    function chaptersFor(cat) {
+                        const list = categoriesData[cat] || [];
+                        if (!subjectSelect) return list;
+                        return list.filter(function(chap) {
+                            return String(chap.subject_id) === subjectSelect.value;
+                        });
+                    }
+
+                    if (subjectSelect) {
+                        examSelect.disabled = true;
+                        subjectSelect.addEventListener('change', function() {
+                            examSelect.disabled = !this.value;
+                            examSelect.value = '';
+                            examSelect.dispatchEvent(new Event('change'));
+                        });
+                    }
+
                     function updateBtnStart() {
                         btnStart.disabled = !(examSelect.value && chapterSelect.value && levelSelect.value);
                     }
@@ -295,8 +333,11 @@ if ($mode === 'practice') {
                         levelSelect.value = "";
                         updateBtnStart();
                         
-                        if (selectedCat && categoriesData[selectedCat]) {
-                            categoriesData[selectedCat].forEach(function(chap) {
+                        if (selectedCat && chaptersFor(selectedCat).length === 0) {
+                            chapterSelect.innerHTML = '<option value="">-- No chapters for this subject here --</option>';
+                            chapterSelect.disabled = true;
+                        } else if (selectedCat && categoriesData[selectedCat]) {
+                            chaptersFor(selectedCat).forEach(function(chap) {
                                 const opt = document.createElement('option');
                                 opt.value = chap.id;
                                 opt.textContent = chap.name;

@@ -56,6 +56,7 @@ if (Auth::isSuper()) {
     'items' => [
       'super-home'   => ['Overview',    'super/index.php'],
       'super-app'    => ['App details', 'super/app.php'],
+      'super-subjects' => ['Subjects',  'super/subjects.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],
       'super-backup' => ['Backup',      'super/backup.php'],
     ],

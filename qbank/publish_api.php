@@ -19,6 +19,9 @@ if (!$chapter) {
     exit(json_encode(['error' => 'Chapter not found']));
 }
 
+// Ids differ between this database and the live one; names do not.
+$subjectName = (string)Db::value('SELECT name FROM subjects WHERE id = ?', [(int)($chapter['subject_id'] ?? Subject::DEFAULT_ID)]);
+
 if (empty(SYNC_URL) || empty(SYNC_SECRET)) {
     http_response_code(500);
     exit(json_encode(['error' => 'Publishing is not set up on this machine. Add sync_url and '
@@ -131,6 +134,7 @@ if ($action === 'checks') {
         $liveData = api_request('preflight.php', [
             'chapter_name' => $chapter['name'],
             'category' => $chapter['category'],
+            'subject' => $subjectName,
             'fingerprints' => $fingerprints,
         ]);
     } catch (Throwable $e) {
@@ -189,6 +193,7 @@ if ($action === 'publish_batch') {
         $res = api_request('receive.php', [
             'chapter_name' => $chapter['name'],
             'category' => $chapter['category'],
+            'subject' => $subjectName,
             'questions' => $payloadQs,
         ], $files);
         
@@ -220,6 +225,7 @@ if ($action === 'verify') {
         $res = api_request('verify.php', [
             'chapter_name' => $chapter['name'],
             'category' => $chapter['category'],
+            'subject' => $subjectName,
         ]);
         
         $localRows = Db::all('SELECT fingerprint, id FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);

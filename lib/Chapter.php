@@ -9,12 +9,13 @@ final class Chapter
     public static function all(?string $category = null): array
     {
         $sql = "
-            SELECT c.*,
+            SELECT c.*, s.name AS subject_name,
                    SUM(q.question_type = 'single') AS count_single,
                    SUM(q.question_type = 'multiple') AS count_multiple,
                    SUM(q.question_type = 'numerical') AS count_numerical,
                    SUM(q.question_type = 'passage') AS count_passage
               FROM chapters c
+              LEFT JOIN subjects s ON s.id = c.subject_id
               LEFT JOIN questions q ON c.id = q.chapter_id
         ";
         
@@ -59,6 +60,13 @@ final class Chapter
             'is_visible' => (int)($in['is_visible'] ?? 1),
             'sort_order' => (int)($in['sort_order'] ?? 0),
         ];
+
+        // Only when a real subject is named. Left out, a new chapter
+        // takes the column's default and an existing one keeps what it
+        // has — so a form that does not show the field changes nothing.
+        if (!empty($in['subject_id']) && Subject::find((int)$in['subject_id'])) {
+            $data['subject_id'] = (int)$in['subject_id'];
+        }
 
         if ($data['name'] === '' || $data['category'] === '') {
             throw new InvalidArgumentException('Chapter name and category are required.');

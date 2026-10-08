@@ -193,6 +193,21 @@ final class Attempt
         return self::pickPlain($section, $category, $chapterId, $limit);
     }
 
+    /**
+     * Keep a section to its subject, when it has one.
+     *
+     * Expects the chapters table joined as `c`. A section with no
+     * subject draws from every subject, which is how all of them
+     * behaved before there were subjects.
+     */
+    private static function subjectFilter(array $section, string &$sql, array &$params): void
+    {
+        if (!empty($section['subject_id'])) {
+            $sql .= ' AND c.subject_id = ?';
+            $params[] = (int)$section['subject_id'];
+        }
+    }
+
     private static function hasChapterRules(array $section): bool
     {
         return (bool)Db::value(
@@ -229,6 +244,7 @@ final class Attempt
             $sql .= ' AND q.chapter_id = ?';
             $params[] = $chapterId;
         }
+        self::subjectFilter($section, $sql, $params);
         if ($difficulties) {
             $sql .= ' AND q.difficulty IN (' . implode(',', array_fill(0, count($difficulties), '?')) . ')';
             $params = array_merge($params, $difficulties);
@@ -272,6 +288,7 @@ final class Attempt
             $sql .= ' AND q.chapter_id = ?';
             $params[] = $chapterId;
         }
+        self::subjectFilter($section, $sql, $params);
 
         $sql .= " ORDER BY RAND() LIMIT $limit";
         return array_map('intval', array_column(Db::all($sql, $params), 'id'));
@@ -302,6 +319,7 @@ final class Attempt
                 $sql .= ' AND q.chapter_id = ?';
                 $params[] = $chapterId;
             }
+            self::subjectFilter($section, $sql, $params);
 
             // The limit is an integer we control, never raw input.
             $sql .= " ORDER BY RAND() LIMIT $limit";
