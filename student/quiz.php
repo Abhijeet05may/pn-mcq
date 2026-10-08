@@ -169,7 +169,7 @@ $sections = array_values($sections); // index 0, 1, 2...
             <div class="palette-scrim" id="palette-scrim"></div>
             <div class="quiz-panel">
                 <div class="candidate-box">
-                    <img src="<?= e(url('assets/img/silhouette.png')) ?>" alt="Candidate" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDEyYzIuMjEgMCA0LTEuNzkgNC00cy0xLjc5LTQtNC00LTQgMS43OS00IDRzMS43OSA0IDQgNHptMCAyYy0yLjY3IDAtOCAxLjM0LTggNHYySDB2LTJjMC0yLjY2IDUuMzMtNCA4LTR6Ii8+PC9zdmc+'">
+                    <img src="<?= e(avatar_url()) ?>" alt="Candidate" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2NjYyI+PHBhdGggZD0iTTEyIDEyYzIuMjEgMCA0LTEuNzkgNC00cy0xLjc5LTQtNC00LTQgMS43OS00IDRzMS43OSA0IDQgNHptMCAyYy0yLjY3IDAtOCAxLjM0LTggNHYySDB2LTJjMC0yLjY2IDUuMzMtNCA4LTR6Ii8+PC9zdmc+'">
                     <div class="candidate-name"><?= e($_SESSION['student']['name']) ?></div>
                 </div>
 
