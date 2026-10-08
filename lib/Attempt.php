@@ -122,6 +122,15 @@ final class Attempt
     ): array {
         $limit = max(1, (int)$section['question_count']);
 
+        if ($section['question_type'] === 'passage' && !self::hasChapterRules($section)) {
+            $difficulties = match ($level) {
+                'hard'           => ['hard'],
+                'easy', 'medium' => ['easy', 'medium'],
+                default          => null,
+            };
+            return self::pickPassages($section, $category, $chapterId, $difficulties, $limit);
+        }
+
         // Mock mode, or no level supplied: existing behaviour, untouched.
         if ($level === null) {
             return self::pickPlain($section, $category, $chapterId, $limit);
@@ -162,6 +171,70 @@ final class Attempt
         // Unrecognised string: fail safe to today's behaviour rather than
         // returning nothing.
         return self::pickPlain($section, $category, $chapterId, $limit);
+    }
+
+    private static function hasChapterRules(array $section): bool
+    {
+        return (bool)Db::value(
+            'SELECT 1 FROM pattern_chapter_rules WHERE section_id = ? LIMIT 1',
+            [(int)$section['id']]
+        );
+    }
+
+    /**
+     * Passage questions, dealt a passage at a time.
+     *
+     * Drawn one by one like any other type, a section of four would
+     * hold single questions from four different passages — four stems
+     * to read for four marks, which no real paper does. Whole passages
+     * are chosen at random and their questions kept together and in
+     * their own order, up to questions_per_passage from each.
+     *
+     * @return int[]
+     */
+    private static function pickPassages(
+        array $section, string $category, ?int $chapterId, ?array $difficulties, int $limit
+    ): array {
+        $sql = "SELECT q.id, q.passage_id
+                  FROM questions q
+                  JOIN chapters c ON c.id = q.chapter_id
+                 WHERE q.is_active = 1
+                   AND c.is_visible = 1
+                   AND q.category = ?
+                   AND q.question_type = 'passage'
+                   AND q.passage_id IS NOT NULL";
+        $params = [$category];
+
+        if ($chapterId !== null) {
+            $sql .= ' AND q.chapter_id = ?';
+            $params[] = $chapterId;
+        }
+        if ($difficulties) {
+            $sql .= ' AND q.difficulty IN (' . implode(',', array_fill(0, count($difficulties), '?')) . ')';
+            $params = array_merge($params, $difficulties);
+        }
+        $sql .= ' ORDER BY q.passage_id, q.passage_order, q.id';
+
+        $byPassage = [];
+        foreach (Db::all($sql, $params) as $row) {
+            $byPassage[(int)$row['passage_id']][] = (int)$row['id'];
+        }
+
+        $perPassage = (int)($section['questions_per_passage'] ?? 0);
+        $passageIds = array_keys($byPassage);
+        shuffle($passageIds);
+
+        $picked = [];
+        foreach ($passageIds as $pid) {
+            $take = $perPassage > 0 ? array_slice($byPassage[$pid], 0, $perPassage) : $byPassage[$pid];
+            foreach ($take as $qid) {
+                if (count($picked) >= $limit) {
+                    break 2;
+                }
+                $picked[] = $qid;
+            }
+        }
+        return $picked;
     }
 
     private static function pickByDifficulty(
