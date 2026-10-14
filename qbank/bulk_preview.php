@@ -121,7 +121,9 @@ foreach ($questions as $i => &$q) {
 }
 unset($q);
 
-$filter = $_GET['filter'] ?? 'all';
+// Only decides which tab is showing when the page first loads. Every
+// question is always in the page; see the tab script at the bottom.
+$filter = in_array($_GET['filter'] ?? '', ['needs_look', 'figures'], true) ? $_GET['filter'] : 'all';
 
 $pageTitle = 'Preview Import';
 $area = AREA_QBANK;
@@ -166,9 +168,9 @@ require __DIR__ . '/../includes/header.php';
 
 <div style="margin-bottom: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
   <div>
-    <a href="?filter=all" class="btn <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
-    <a href="?filter=needs_look" class="btn <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
-    <a href="?filter=figures" class="btn <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
+    <a href="?filter=all" data-filter="all" class="btn js-preview-tab <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
+    <a href="?filter=needs_look" data-filter="needs_look" class="btn js-preview-tab <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
+    <a href="?filter=figures" data-filter="figures" class="btn js-preview-tab <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
   </div>
   <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
     <?= csrf_field() ?>
@@ -187,12 +189,17 @@ require __DIR__ . '/../includes/header.php';
   </div>
 
   <?php foreach ($questions as $i => $q): 
-      if ($filter === 'needs_look' && !$q['has_problem']) continue;
-      if ($filter === 'figures' && !$q['has_figure']) continue;
+      // Never skipped, only hidden. A question left out of the page
+      // loses whatever was typed into it the moment the tab changes,
+      // and its edits never reach the commit.
+      $shown = $filter === 'all'
+          || ($filter === 'needs_look' && $q['has_problem'])
+          || ($filter === 'figures' && $q['has_figure']);
       $idx = $i; // 0-indexed form fields
       $pos = $q['position']; // 1-indexed display
   ?>
-    <div class="panel" style="margin-bottom: var(--space-5); border: 1px solid <?= $q['has_problem'] ? 'var(--state-danger)' : 'var(--border)' ?>;">
+    <div class="panel js-preview-q" data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>
+         style="margin-bottom: var(--space-5); border: 1px solid <?= $q['has_problem'] ? 'var(--state-danger)' : 'var(--border)' ?>;">
       <div class="panel-body">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
           <h3 style="margin: 0;">Question #<?= $pos ?></h3>
@@ -370,6 +377,36 @@ require __DIR__ . '/../includes/header.php';
 <script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
 
 <script>
+// Tabs switch in place. Following the link would load the page again
+// from the session and throw away every edit and skip tick made so far;
+// here the questions just show and hide, and all of them, seen or not,
+// go with the commit. The address is updated so a reload keeps the tab.
+// Without JavaScript the links still work as ordinary links.
+document.addEventListener('DOMContentLoaded', () => {
+    const tabs = document.querySelectorAll('.js-preview-tab');
+    const cards = document.querySelectorAll('.js-preview-q');
+
+    function showTab(filter) {
+        cards.forEach(card => {
+            card.hidden = !(filter === 'all'
+                || (filter === 'needs_look' && card.dataset.problem === '1')
+                || (filter === 'figures' && card.dataset.figure === '1'));
+        });
+        tabs.forEach(t => t.classList.toggle('btn-primary', t.dataset.filter === filter));
+        try {
+            const url = new URL(window.location.href);
+            if (filter === 'all') url.searchParams.delete('filter'); else url.searchParams.set('filter', filter);
+            history.replaceState(null, '', url);
+        } catch (e) { /* an old browser keeps the old address; nothing else changes */ }
+    }
+
+    tabs.forEach(tab => tab.addEventListener('click', ev => {
+        ev.preventDefault();
+        showTab(tab.dataset.filter);
+        window.scrollTo({ top: 0 });
+    }));
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     // A batch of a few hundred questions is several thousand form
     // fields, and PHP reads only the first thousand or so. The rest —

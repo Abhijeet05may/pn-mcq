@@ -76,7 +76,7 @@ final class Help
             [
                 'Questions with a red border need a look: the reason is shown at the top of each. "Needs a look" lists only those.',
                 '"With figures" lists only questions that carry a picture, on the question, the solution or an option. Worth a quick look: Word sometimes hands over the wrong picture or a symbol saved as one.',
-                'Fix the text, options, correct answer, type or level right here. The changes are saved when you commit.',
+                'Fix the text, options, correct answer, type or level right here. The changes are saved when you commit, and are kept while you switch between the tabs above.',
                 'Tick "Skip this question" to leave a question out of the import.',
                 'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
                 'A question marked as already in the chapter is a duplicate. Skip it unless you mean to have it twice.',
