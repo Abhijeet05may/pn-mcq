@@ -63,6 +63,7 @@ $stats = [
     'ready' => 0,
     'needs_look' => 0,
     'in_figure' => 0,
+    'with_figure' => 0,
     'duplicates' => 0,
     'types' => ['single' => 0, 'multiple' => 0, 'numerical' => 0, 'passage' => 0]
 ];
@@ -81,6 +82,19 @@ foreach ($questions as $i => &$q) {
 
     if (!empty($q['options_in_figure'])) {
         $stats['in_figure']++;
+    }
+
+    // Any picture at all: on the question, on the solution, or as an
+    // option. These are the questions most worth a look before saving —
+    // a figure read from Word can be the wrong one, cropped, or a symbol
+    // that was never meant to be a figure — so they get their own tab.
+    $hasFigure = !empty($q['image']) || !empty($q['solution_image']);
+    for ($o = 1; $o <= MAX_OPTIONS && !$hasFigure; $o++) {
+        $hasFigure = !empty($q["option{$o}_image"]);
+    }
+    $q['has_figure'] = $hasFigure;
+    if ($hasFigure) {
+        $stats['with_figure']++;
     }
 
     $type = $q['question_type'] ?? 'single';
@@ -133,6 +147,10 @@ require __DIR__ . '/../includes/header.php';
         <div style="font-size: 24px; font-weight: 600;"><?= $stats['in_figure'] ?></div>
         <div class="hint">Choices in figure</div>
       </div>
+      <div title="A picture on the question, on its solution, or as one of its options">
+        <div style="font-size: 24px; font-weight: 600;"><?= $stats['with_figure'] ?></div>
+        <div class="hint">With figures</div>
+      </div>
       <div>
         <div style="font-size: 24px; font-weight: 600; color: <?= $stats['duplicates'] > 0 ? 'var(--state-warning)' : 'inherit' ?>;"><?= $stats['duplicates'] ?></div>
         <div class="hint">Duplicates</div>
@@ -150,6 +168,7 @@ require __DIR__ . '/../includes/header.php';
   <div>
     <a href="?filter=all" class="btn <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
     <a href="?filter=needs_look" class="btn <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
+    <a href="?filter=figures" class="btn <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
   </div>
   <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
     <?= csrf_field() ?>
@@ -169,6 +188,7 @@ require __DIR__ . '/../includes/header.php';
 
   <?php foreach ($questions as $i => $q): 
       if ($filter === 'needs_look' && !$q['has_problem']) continue;
+      if ($filter === 'figures' && !$q['has_figure']) continue;
       $idx = $i; // 0-indexed form fields
       $pos = $q['position']; // 1-indexed display
   ?>

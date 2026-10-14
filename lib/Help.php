@@ -75,6 +75,7 @@ final class Help
             'Check what was read from the Word files before it is saved. Nothing is in the bank until you press Commit.',
             [
                 'Questions with a red border need a look: the reason is shown at the top of each. "Needs a look" lists only those.',
+                '"With figures" lists only questions that carry a picture, on the question, the solution or an option. Worth a quick look: Word sometimes hands over the wrong picture or a symbol saved as one.',
                 'Fix the text, options, correct answer, type or level right here. The changes are saved when you commit.',
                 'Tick "Skip this question" to leave a question out of the import.',
                 'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
