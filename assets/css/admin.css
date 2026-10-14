@@ -13,6 +13,26 @@
     box-sizing: border-box;
 }
 
+/* Tells the browser which way its own parts should be drawn: scrollbars,
+   "Choose File" buttons, date pickers, select menus. Without it they
+   stay light in dark mode — a white scrollbar beside the sidebar, white
+   file buttons on a dark form. Here and not in tokens.css because the
+   student side is light only and must keep light controls whatever the
+   student's phone is set to. */
+:root {
+    color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        color-scheme: dark;
+    }
+}
+
 body {
     margin: 0;
     padding: 0;
