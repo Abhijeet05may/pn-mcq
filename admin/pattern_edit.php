@@ -74,6 +74,7 @@ $pattern = [
     'name'         => '',
     'code'         => '',
     'mode'         => 'practice',
+    'category'     => null,
     'duration_min' => 60,
     'description'  => '',
     'instructions' => '',
@@ -136,6 +137,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'name'         => trim($_POST['name'] ?? ''),
         'code'         => trim($_POST['code'] ?? ''),
         'mode'         => ($_POST['mode'] ?? '') === 'mock' ? 'mock' : 'practice',
+        // Only an exam type that exists (or the one already saved, whose
+        // chapters may be hidden for now) is kept; anything else, or the
+        // blank choice, means "every exam type".
+        'category'     => (isset($chaptersByCategory[(string)($_POST['category'] ?? '')])
+                || (($_POST['category'] ?? '') !== '' && ($_POST['category'] ?? '') === ($pattern['category'] ?? null)))
+            ? (string)$_POST['category'] : null,
         'duration_min' => max(1, (int)($_POST['duration_min'] ?? 60)),
         'description'  => trim($_POST['description'] ?? ''),
         'instructions' => trim($_POST['instructions'] ?? ''),
@@ -369,6 +376,17 @@ require __DIR__ . '/../includes/header.php';
                         <option value="mock" <?= $pattern['mode'] === 'mock'     ? 'selected' : '' ?>>Mock</option>
                     </select>
                 </div>
+                <?php if (count($chaptersByCategory) > 1 || !empty($pattern['category'])): ?>
+                <div class="form-group">
+                    <label class="form-label" for="p-cat">Listed under (mock)</label>
+                    <select id="p-cat" name="category" class="form-control">
+                        <option value="">Every exam type</option>
+                        <?php foreach (array_keys($chaptersByCategory) as $cat): ?>
+                            <option value="<?= e($cat) ?>" <?= ($pattern['category'] ?? null) === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <?php endif; ?>
                 <div class="form-group">
                     <label class="form-label" for="p-dur">Duration (minutes)</label>
                     <input type="number" id="p-dur" name="duration_min" class="form-control"

@@ -385,11 +385,17 @@ if ($mode === 'practice') {
                     A mock paper is a full, timed test. The clock starts when you press Start and cannot be paused.
                     A paper with opening and closing times can be taken only between them.
                 </p>
-                <?php foreach ($categories as $cat): ?>
+                <?php foreach ($categories as $cat):
+                    // A paper tied to an exam type is listed under that one
+                    // only; an untied one under every type, as before.
+                    $catPatterns = array_filter($patterns, static fn(array $p): bool =>
+                        empty($p['category']) || $p['category'] === $cat);
+                    if (!$catPatterns) continue;
+                ?>
                     <div class="card">
                         <div class="card-header"><?= e($cat) ?> Mock Papers</div>
                         <ul class="item-list">
-                            <?php foreach ($patterns as $p):
+                            <?php foreach ($catPatterns as $p):
                                 $schedule = Pattern::scheduleLabel($p);
                             ?>
                                 <li>

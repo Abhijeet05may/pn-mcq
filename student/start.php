@@ -39,6 +39,10 @@ if ($mode === 'practice') {
     if (!$mockPattern || empty($mockPattern['is_active']) || $mockPattern['mode'] !== 'mock') {
         redirect('student/select.php');
     }
+    // A paper tied to one exam type draws from that type's bank only.
+    if (!empty($mockPattern['category']) && $mockPattern['category'] !== $category) {
+        redirect('student/select.php');
+    }
     if (!Db::value('SELECT 1 FROM chapters WHERE category = ? AND is_visible = 1 LIMIT 1', [$category])) {
         redirect('student/select.php');
     }

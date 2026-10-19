@@ -28,6 +28,9 @@ if ($mode === 'practice') {
     if ($pattern && (empty($pattern['is_active']) || $pattern['mode'] !== 'mock')) {
         $pattern = null;
     }
+    if ($pattern && !empty($pattern['category']) && $pattern['category'] !== $category) {
+        $pattern = null;
+    }
 }
 
 if (!$pattern) {
