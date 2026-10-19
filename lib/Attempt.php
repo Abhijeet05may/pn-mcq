@@ -42,9 +42,83 @@ final class Attempt
             );
         }
 
+        return self::create($student, $mode, $pattern, $chapterId, $category, $level, $picked, (int)$pattern['duration_min']);
+    }
+
+    /**
+     * A practice paper of the questions a closed attempt got wrong,
+     * part right, or left blank.
+     *
+     * Each question keeps the section it was served in, so it is marked
+     * exactly as it was the first time. The attempt itself sits under
+     * the practice pattern: a retry of a mock must not use up one of
+     * that mock's attempts or appear in its ranking.
+     *
+     * @return int attempt id
+     */
+    public static function startRetry(array $student, int $sourceId): int
+    {
+        $source = self::find($sourceId);
+        if (!$source || $source['status'] === 'in_progress') {
+            throw new RuntimeException('That test is not finished yet.');
+        }
+
+        $picked = array_map(
+            static fn(array $r): array => ['question_id' => (int)$r['question_id'], 'section_id' => (int)$r['section_id']],
+            Db::all(
+                "SELECT aq.question_id, aq.section_id
+                   FROM attempt_questions aq
+                   JOIN questions q ON q.id = aq.question_id AND q.is_active = 1
+                   JOIN exam_sections s ON s.id = aq.section_id
+                   LEFT JOIN attempt_answers aa
+                          ON aa.attempt_id = aq.attempt_id AND aa.question_id = aq.question_id
+                  WHERE aq.attempt_id = ?
+                    AND COALESCE(aa.result, 'unattempted') <> 'correct'
+                  ORDER BY s.sort_order, s.section_no, aq.q_order",
+                [$sourceId]
+            )
+        );
+        if (!$picked) {
+            throw new RuntimeException('Every question in that test was answered correctly, so there is nothing to retry.');
+        }
+
+        $category = (string)($source['category'] ?? '');
+        $pattern  = Pattern::resolvePracticePattern($category) ?? Pattern::byCode(Pattern::PRACTICE_CODE);
+        if (!$pattern) {
+            throw new RuntimeException('Practice is not set up yet.');
+        }
+
+        // The same pace as the original paper, never under five minutes.
+        $srcPattern = $source['pattern_id'] ? Pattern::find((int)$source['pattern_id']) : null;
+        $perQ = ($srcPattern && (int)$source['total_questions'] > 0)
+            ? (int)$srcPattern['duration_min'] / (int)$source['total_questions']
+            : 2;
+        $minutes = max(5, (int)ceil($perQ * count($picked)));
+
+        $chapterId = $source['chapter_id'] ? (int)$source['chapter_id'] : null;
+        return self::create($student, 'practice', $pattern, $chapterId, $category, null, $picked, $minutes);
+    }
+
+    /**
+     * Write a new attempt and its served questions in one go.
+     *
+     * @param array $picked [['question_id' => int, 'section_id' => int], ...] in paper order
+     */
+    private static function create(
+        array $student,
+        string $mode,
+        array $pattern,
+        ?int $chapterId,
+        string $category,
+        ?string $level,
+        array $picked,
+        int $durationMin
+    ): int {
+        $patternId = (int)$pattern['id'];
+
         Db::begin();
         try {
-            $ends = time() + ((int)$pattern['duration_min'] * 60);
+            $ends = time() + ($durationMin * 60);
 
             // A scheduled test ends for everyone when it closes, as a
             // real sitting does. Starting ten minutes before the close
@@ -613,6 +687,94 @@ final class Attempt
             Db::rollback();
             throw $e;
         }
+    }
+
+    /**
+     * The breakdown shown under a result: by section, by chapter, time,
+     * and for a mock its standing among everyone who sat it.
+     *
+     * Built from the marked rows, never re-marked, so it always agrees
+     * with the total at the top of the page.
+     */
+    public static function report(array $attempt, array $questions, array $answers): array
+    {
+        $blank = ['total' => 0, 'attempted' => 0, 'correct' => 0, 'partial' => 0,
+                  'wrong' => 0, 'skipped' => 0, 'marks' => 0.0, 'max' => 0.0, 'time' => 0];
+        $sections = [];
+        $chapters = [];
+        $spent    = 0;
+
+        foreach ($questions as $q) {
+            $a      = $answers[(int)$q['id']] ?? [];
+            $result = $a['result'] ?? Scorer::UNATTEMPTED;
+            $marks  = (float)($a['marks_awarded'] ?? 0);
+            $time   = (int)($a['time_spent_sec'] ?? 0);
+            $spent += $time;
+
+            $sk = (int)($q['section_id'] ?? 0);
+            $ck = (string)($q['chapter_name'] ?? 'Other');
+            $sections[$sk] ??= ['name' => $q['section_name'] ?? 'Questions'] + $blank;
+            $chapters[$ck] ??= ['name' => $ck] + $blank;
+
+            foreach ([&$sections[$sk], &$chapters[$ck]] as &$row) {
+                $row['total']++;
+                $row['marks'] += $marks;
+                $row['max']   += (float)($q['marks_correct'] ?? 0);
+                $row['time']  += $time;
+                if ($result === Scorer::UNATTEMPTED) {
+                    $row['skipped']++;
+                } else {
+                    $row['attempted']++;
+                    if (isset($row[$result])) {
+                        $row[$result]++;
+                    }
+                }
+            }
+            unset($row);
+        }
+
+        // Weakest first: the chapter to go back to is the useful line.
+        $chapters = array_values($chapters);
+        usort($chapters, static function (array $x, array $y): int {
+            $ax = $x['attempted'] ? $x['correct'] / $x['attempted'] : -1;
+            $ay = $y['attempted'] ? $y['correct'] / $y['attempted'] : -1;
+            return $ax <=> $ay ?: strcmp($x['name'], $y['name']);
+        });
+
+        $start = strtotime((string)$attempt['started_at']);
+        $end   = strtotime((string)($attempt['submitted_at'] ?? '')) ?: time();
+        if (!empty($attempt['deadline_at'])) {
+            $end = min($end, strtotime((string)$attempt['deadline_at']));
+        }
+
+        $rank = null;
+        if ($attempt['mode'] === 'mock' && !empty($attempt['pattern_id'])) {
+            $row = Db::one(
+                "SELECT COUNT(*) AS total,
+                        SUM(score > ?)  AS better,
+                        SUM(score <= ?) AS at_or_below
+                   FROM quiz_attempts
+                  WHERE pattern_id = ? AND mode = 'mock' AND status <> 'in_progress'",
+                [(float)$attempt['score'], (float)$attempt['score'], (int)$attempt['pattern_id']]
+            );
+            $total = (int)($row['total'] ?? 0);
+            // One sitter is not a ranking.
+            if ($total >= 2) {
+                $rank = [
+                    'rank'       => (int)$row['better'] + 1,
+                    'total'      => $total,
+                    'percentile' => round(100 * (int)$row['at_or_below'] / $total, 1),
+                ];
+            }
+        }
+
+        return [
+            'sections' => array_values($sections),
+            'chapters' => $chapters,
+            'taken'    => max(0, $end - $start),
+            'spent'    => $spent,
+            'rank'     => $rank,
+        ];
     }
 
     /** Close anything whose clock ran out while nobody was looking. */

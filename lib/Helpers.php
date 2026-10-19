@@ -414,6 +414,18 @@ function fmt_datetime(?string $sqlDate): string
     return $ts ? date('d M Y, h:i A', $ts) : '—';
 }
 
+/** 75 → "1m 15s", 3700 → "1h 1m", 0 → "—". */
+function fmt_duration(int $seconds): string
+{
+    if ($seconds <= 0) return '—';
+    $h = intdiv($seconds, 3600);
+    $m = intdiv($seconds % 3600, 60);
+    $s = $seconds % 60;
+    if ($h > 0) return $h . 'h ' . $m . 'm';
+    if ($m > 0) return $s ? $m . 'm ' . $s . 's' : $m . 'm';
+    return $s . 's';
+}
+
 /**
  * Normalisation is deliberately aggressive because a false collision is cheap
  * — a human reviews it — while a miss means a duplicate question reaches a paper.

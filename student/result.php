@@ -34,7 +34,10 @@ if ($showResult) {
     $questions = Attempt::questions($attemptId, true);
     $answers = Attempt::answers($attemptId, true);
     $passages = Attempt::passages($questions);
+    $report = Attempt::report($attempt, $questions, $answers);
 }
+$retryable = $showResult
+    && (int)$attempt['total_questions'] > (int)$attempt['correct_count'];
 
 // Which questions this student has already reported, so the form is
 // offered once and then replaced by a thank-you.
@@ -222,13 +225,119 @@ function answer_letters(?string $stored): string
             transform: translateY(-2px);
             box-shadow: var(--shadow-sm);
         }
+        .btn-quiet {
+            background: var(--s-card);
+            color: var(--s-primary);
+            border: 1px solid var(--s-line);
+        }
+        .btn-quiet:hover {
+            background: var(--s-primary-soft);
+        }
+        .score-sub {
+            margin-top: calc(-1 * var(--space-4));
+            padding: var(--space-4);
+        }
+        .stat-of {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--s-ink-dim);
+        }
+        .fine-print {
+            font-size: 13px;
+            color: var(--s-ink-faint);
+            margin: 0 0 var(--space-4);
+            line-height: 1.5;
+        }
+        .result-actions {
+            display: flex;
+            gap: var(--space-3);
+            flex-wrap: wrap;
+            margin-bottom: var(--space-6);
+        }
+        .result-actions form { margin: 0; }
+        .result-actions .btn { min-height: var(--s-tap-min); font: inherit; font-weight: 600; }
+        .card-title {
+            font-size: 18px;
+            margin: 0 0 var(--space-3);
+        }
+        .table-wrap { overflow-x: auto; }
+        .breakdown {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .breakdown th,
+        .breakdown td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--s-line-soft);
+            text-align: right;
+            white-space: nowrap;
+        }
+        .breakdown th:first-child,
+        .breakdown td:first-child {
+            text-align: left;
+            white-space: normal;
+        }
+        .breakdown th {
+            font-size: 12px;
+            color: var(--s-ink-dim);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .acc-bar {
+            display: inline-block;
+            width: 56px;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--s-line-soft);
+            vertical-align: middle;
+            margin-right: 6px;
+            overflow: hidden;
+        }
+        .acc-bar span {
+            display: block;
+            height: 100%;
+            background: var(--s-ok);
+        }
+        .review-filter {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-2);
+            margin-bottom: var(--space-4);
+        }
+        .review-filter button {
+            border: 1px solid var(--s-line);
+            background: var(--s-card);
+            color: var(--s-ink-dim);
+            border-radius: 999px;
+            padding: 6px 14px;
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .review-filter button.is-active {
+            border-color: var(--s-primary);
+            background: var(--s-primary-soft);
+            color: var(--s-primary);
+            font-weight: 600;
+        }
+        .q-review[hidden], .filter-empty[hidden] { display: none; }
+        .filter-empty { color: var(--s-ink-dim); }
+
+        @media print {
+            body { background: none; padding: 0; }
+            .no-print, .report-box, .report-done { display: none !important; }
+            .card, .score-card, .q-review { box-shadow: none; break-inside: avoid; }
+            .score-huge { -webkit-text-fill-color: currentColor; background: none; }
+        }
     </style>
 </head>
 <body>
     <div class="container">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
             <h1 style="margin: 0;">Test Result</h1>
-            <a href="select.php" class="btn">Take Another Test</a>
+            <a href="select.php" class="btn no-print">Take Another Test</a>
         </div>
 
         <?php if (!$showResult): ?>
@@ -266,13 +375,122 @@ function answer_letters(?string $stored): string
                 </div>
             </div>
 
+            <div class="score-card score-sub">
+                <div class="stat-box">
+                    <div class="stat-val"><?= e(fmt_duration((int)$report['taken'])) ?></div>
+                    <div class="stat-lbl">Time taken</div>
+                </div>
+                <?php if ((int)$attempt['attempted_count'] > 0 && $report['spent'] > 0): ?>
+                <div class="stat-box">
+                    <div class="stat-val"><?= e(fmt_duration((int)round($report['spent'] / max(1, (int)$attempt['total_questions'])))) ?></div>
+                    <div class="stat-lbl">Average per question</div>
+                </div>
+                <?php endif; ?>
+                <?php if ($report['rank']): ?>
+                <div class="stat-box">
+                    <div class="stat-val"><?= (int)$report['rank']['rank'] ?> <span class="stat-of">of <?= (int)$report['rank']['total'] ?></span></div>
+                    <div class="stat-lbl">Rank</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-val"><?= e(number_format($report['rank']['percentile'], 1)) ?></div>
+                    <div class="stat-lbl">Percentile</div>
+                </div>
+                <?php endif; ?>
+            </div>
+            <?php if ($report['rank']): ?>
+                <p class="fine-print">Rank and percentile count every finished sitting of this test so far, and change as more students take it. Percentile is the share of sittings that scored the same as you or lower.</p>
+            <?php endif; ?>
+
+            <div class="result-actions no-print">
+                <?php if ($retryable): ?>
+                    <form method="post" action="retry.php">
+                        <?= csrf_field() ?>
+                        <button type="submit" class="btn">Retry the <?= (int)$attempt['total_questions'] - (int)$attempt['correct_count'] ?> I did not get right</button>
+                    </form>
+                <?php endif; ?>
+                <button type="button" class="btn btn-quiet" onclick="window.print()">Print or save as PDF</button>
+            </div>
+
+            <?php if (count($report['sections']) > 1): ?>
+                <div class="card">
+                    <h2 class="card-title">By section</h2>
+                    <div class="table-wrap">
+                        <table class="breakdown">
+                            <thead><tr><th>Section</th><th>Questions</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Marks</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($report['sections'] as $s): ?>
+                                <tr>
+                                    <td><?= e($s['name']) ?></td>
+                                    <td><?= (int)$s['total'] ?></td>
+                                    <td class="<?= $s['correct'] ? 'res-correct' : '' ?>"><?= (int)$s['correct'] ?><?= $s['partial'] ? ' <span class="res-partial">+' . (int)$s['partial'] . ' part</span>' : '' ?></td>
+                                    <td class="<?= $s['wrong'] ? 'res-wrong' : '' ?>"><?= (int)$s['wrong'] ?></td>
+                                    <td><?= (int)$s['skipped'] ?></td>
+                                    <td><?= e((string)(float)$s['marks']) ?> / <?= e((string)(float)$s['max']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endif; ?>
+
+            <?php if (count($report['chapters']) > 1): ?>
+                <div class="card">
+                    <h2 class="card-title">By chapter</h2>
+                    <p class="fine-print">Weakest first. Accuracy is fully correct answers out of the questions you attempted.</p>
+                    <div class="table-wrap">
+                        <table class="breakdown">
+                            <thead><tr><th>Chapter</th><th>Questions</th><th>Correct</th><th>Wrong</th><th>Skipped</th><th>Accuracy</th><th>Time</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($report['chapters'] as $c):
+                                $acc = $c['attempted'] ? (int)round(100 * $c['correct'] / $c['attempted']) : null; ?>
+                                <tr>
+                                    <td><?= e($c['name']) ?></td>
+                                    <td><?= (int)$c['total'] ?></td>
+                                    <td class="<?= $c['correct'] ? 'res-correct' : '' ?>"><?= (int)$c['correct'] ?><?= $c['partial'] ? ' <span class="res-partial">+' . (int)$c['partial'] . ' part</span>' : '' ?></td>
+                                    <td class="<?= $c['wrong'] ? 'res-wrong' : '' ?>"><?= (int)$c['wrong'] ?></td>
+                                    <td><?= (int)$c['skipped'] ?></td>
+                                    <td>
+                                        <?php if ($acc === null): ?>
+                                            <span class="res-unattempted">—</span>
+                                        <?php else: ?>
+                                            <span class="acc-bar" aria-hidden="true"><span style="width: <?= $acc ?>%"></span></span>
+                                            <?= $acc ?>%
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?= e(fmt_duration((int)$c['time'])) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            <?php endif; ?>
+
             <h2 style="margin-bottom: var(--space-2);">Review Answers</h2>
             <p style="margin: 0 0 var(--space-4); font-size: 14px; color: var(--s-ink-dim);">
                 Each question shows your answer, the correct answer and the marks you got for it.
                 If you think a question or its answer is wrong, use "Report a mistake in this question" under it and a teacher will check.
             </p>
-            
-            <?php foreach ($questions as $idx => $q): 
+
+            <?php
+            $byResult = ['wrong' => 0, 'partial' => 0, 'unattempted' => 0, 'correct' => 0];
+            foreach ($questions as $q) {
+                $r = $answers[(int)$q['id']]['result'] ?? 'unattempted';
+                if (isset($byResult[$r])) $byResult[$r]++;
+            }
+            ?>
+            <div class="review-filter no-print" role="group" aria-label="Show questions">
+                <button type="button" class="is-active" data-filter="all">All <?= count($questions) ?></button>
+                <button type="button" data-filter="wrong">Wrong <?= $byResult['wrong'] ?></button>
+                <?php if ($byResult['partial']): ?>
+                    <button type="button" data-filter="partial">Partly right <?= $byResult['partial'] ?></button>
+                <?php endif; ?>
+                <button type="button" data-filter="unattempted">Skipped <?= $byResult['unattempted'] ?></button>
+                <button type="button" data-filter="correct">Correct <?= $byResult['correct'] ?></button>
+            </div>
+
+            <?php foreach ($questions as $idx => $q):
                 $ans = $answers[(int)$q['id']] ?? null;
                 $resClass = 'res-unattempted';
                 if ($ans && $ans['result'] === 'correct') $resClass = 'res-correct';
@@ -282,12 +500,15 @@ function answer_letters(?string $stored): string
                 $marks = $ans ? (float)$ans['marks_awarded'] : 0.0;
                 $given = $ans ? $ans['answer_value'] : '';
             ?>
-                <div class="q-review" id="q-<?= (int)$q['id'] ?>">
+                <div class="q-review" id="q-<?= (int)$q['id'] ?>" data-result="<?= e($ans['result'] ?? 'unattempted') ?>">
                     <div class="q-header" style="align-items: flex-start;">
                         <div>
                             <div style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Question <?= $idx + 1 ?></div>
                             <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: normal;">
                                 <?= e($q['section_name'] ?? 'Section') ?> &middot; <?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?>
+                                <?php if (!empty($ans['time_spent_sec'])): ?>
+                                    &middot; <?= e(fmt_duration((int)$ans['time_spent_sec'])) ?> spent
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div class="<?= $resClass ?>" style="margin-top: 2px;">
@@ -393,7 +614,31 @@ function answer_letters(?string $stored): string
                     </div>
                 </div>
             <?php endforeach; ?>
+            <p class="filter-empty" id="filter-empty" hidden>No questions of this kind.</p>
         <?php endif; ?>
     </div>
+    <script>
+        (function () {
+            var bar = document.querySelector('.review-filter');
+            if (!bar) return;
+            bar.addEventListener('click', function (ev) {
+                var b = ev.target.closest('button');
+                if (!b) return;
+                var f = b.getAttribute('data-filter');
+                bar.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
+                var shown = 0;
+                document.querySelectorAll('.q-review').forEach(function (q) {
+                    var on = f === 'all' || q.getAttribute('data-result') === f;
+                    q.hidden = !on;
+                    if (on) shown++;
+                });
+                document.getElementById('filter-empty').hidden = shown > 0;
+            });
+            // Printing a filtered list would lose the rest of the paper.
+            window.addEventListener('beforeprint', function () {
+                bar.querySelector('[data-filter="all"]').click();
+            });
+        })();
+    </script>
 </body>
 </html>
