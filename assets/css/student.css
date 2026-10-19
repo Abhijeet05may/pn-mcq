@@ -415,6 +415,54 @@ body {
     border-left-color: var(--s-danger);
 }
 
+/* Unsent answers. Stays up until they are sent, unlike a toast, so a
+   student on bad data always knows where their answers are. */
+.sync-banner {
+    background: var(--s-warn-soft);
+    color: var(--s-ink);
+    border-left: 4px solid var(--s-warn);
+    padding: var(--space-2) var(--space-4);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.sync-banner[hidden],
+.timeup-overlay[hidden] {
+    display: none;
+}
+
+.timeup-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: var(--s-overlay);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--space-4);
+}
+
+.timeup-box {
+    background: var(--s-card);
+    border-radius: var(--s-radius-lg);
+    box-shadow: var(--shadow-md);
+    padding: var(--space-6);
+    max-width: 380px;
+    width: 100%;
+    text-align: center;
+}
+
+.timeup-title {
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: var(--space-2);
+}
+
+.timeup-text {
+    color: var(--s-ink-dim);
+    line-height: 1.5;
+}
+
 @media (max-width: 768px) {
     .quiz-body {
         flex-direction: column;

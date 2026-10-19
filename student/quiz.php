@@ -26,7 +26,10 @@ if (!$attempt) {
     redirect('student/info.php');
 }
 
-if (Attempt::isOver($attempt)) {
+// Not isOver(): a reload in the seconds after time runs out must still
+// reach this page, because answers saved on the phone but not yet sent
+// are sent from here.
+if (!Attempt::acceptsAnswers($attempt)) {
     redirect('student/result.php');
 }
 
@@ -146,6 +149,8 @@ $sections = array_values($sections); // index 0, 1, 2...
                     </div>
                 <?php endif; ?>
 
+                <div class="sync-banner" id="sync-banner" role="status" hidden></div>
+
                 <!-- Question Area -->
                 <div class="question-area" id="question-area">
                     <!-- JavaScript will inject questions here -->
@@ -199,6 +204,8 @@ $sections = array_values($sections); // index 0, 1, 2...
                 <div class="panel-footer">
                     <form method="post" action="submit.php" id="submit-form">
                         <?= csrf_field() ?>
+                        <input type="hidden" name="items" id="submit-items" value="">
+                        <input type="hidden" name="tab_switches" id="submit-tabs" value="0">
                         <button type="button" class="btn-submit" id="btn-submit-test">Submit test</button>
                     </form>
                 </div>
@@ -206,10 +213,18 @@ $sections = array_values($sections); // index 0, 1, 2...
         </div>
     </div>
 
+    <div class="timeup-overlay" id="timeup-overlay" role="alertdialog" aria-live="assertive" hidden>
+        <div class="timeup-box">
+            <div class="timeup-title"></div>
+            <div class="timeup-text"></div>
+        </div>
+    </div>
+
     <script>
         const QUIZ_DATA = {
             attemptId: <?= $attemptId ?>,
             secondsLeft: <?= $secondsLeft ?>,
+            tabSwitches: <?= (int)($attempt['tab_switches'] ?? 0) ?>,
             <?php /* JSON_HEX_TAG: a question containing "</script>" would
                      otherwise end this block and spill the rest of the
                      paper onto the page as text. */ ?>

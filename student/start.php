@@ -48,12 +48,42 @@ if ($mode === 'practice') {
     $chapterId = null;
 }
 
-// If there's already an active attempt in the session, just resume it.
-// "A refresh must resume the existing attempt, never create a second one."
+// A test already running in this session. Silently resuming it, as this
+// used to, sent a student who had chosen a new chapter straight back
+// into the old paper with no way out. They now choose; a refresh of
+// the test screen never comes through here, so it still resumes.
 if (!empty($_SESSION['attempt_id'])) {
-    $existing = Attempt::find($_SESSION['attempt_id']);
+    $existing = Attempt::find((int)$_SESSION['attempt_id']);
     if ($existing && $existing['status'] === 'in_progress') {
-        redirect('student/quiz.php');
+        $choice = $_POST['existing'] ?? '';
+        if (!Attempt::acceptsAnswers($existing)) {
+            // Its time and the grace window are both over: close it as
+            // the clock would have, and carry on with the new one.
+            Attempt::submit((int)$existing['id'], true);
+        } elseif ($choice === 'resume') {
+            redirect('student/quiz.php');
+        } elseif ($choice === 'end') {
+            Attempt::submit((int)$existing['id'], Attempt::timeIsUp($existing));
+        } else {
+            $existingTitle = $existing['chapter_id']
+                ? (Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$existing['chapter_id']]) ?: 'Practice') . ' practice'
+                : (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$existing['pattern_id']]) ?: 'Mock test');
+            $existingAnswered = (int)Db::value(
+                'SELECT COUNT(*) FROM attempt_answers
+                  WHERE attempt_id = ? AND answer_value IS NOT NULL AND answer_value <> \'\'',
+                [(int)$existing['id']]
+            );
+            $existingMinutes = (int)ceil(Attempt::secondsLeft($existing) / 60);
+            $carry = [
+                'mode'       => $mode,
+                'chapter_id' => $chapterId,
+                'pattern_id' => $patternId,
+                'category'   => $category,
+                'level'      => $level,
+            ];
+            require __DIR__ . '/../includes/student_existing_attempt.php';
+            exit;
+        }
     }
 }
 

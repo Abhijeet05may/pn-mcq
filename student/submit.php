@@ -14,7 +14,33 @@ if (empty($_SESSION['student']) || empty($_SESSION['attempt_id'])) {
 $attemptId = (int)$_SESSION['attempt_id'];
 
 try {
-    Attempt::submit($attemptId, false);
+    // The test screen puts every answer it holds into the form, so the
+    // paper is complete even if the last few saves never got through.
+    // saveAnswer() still applies the deadline and the change counter;
+    // this is the same save, only carried by the form.
+    $items = json_decode((string)($_POST['items'] ?? ''), true);
+    if (is_array($items) && count($items) <= 500) {
+        foreach ($items as $it) {
+            if (!is_array($it)) {
+                continue;
+            }
+            Attempt::saveAnswer(
+                $attemptId,
+                (int)($it['q'] ?? 0),
+                isset($it['a']) ? trim((string)$it['a']) : null,
+                !empty($it['m']),
+                !empty($it['v']),
+                (int)($it['s'] ?? 0),
+                (int)($it['t'] ?? 0)
+            );
+        }
+    }
+    if (isset($_POST['tab_switches'])) {
+        Attempt::recordTabSwitches($attemptId, (int)$_POST['tab_switches']);
+    }
+
+    $attempt = Attempt::find($attemptId);
+    Attempt::submit($attemptId, $attempt ? Attempt::timeIsUp($attempt) : false);
     redirect('student/result.php');
 } catch (Throwable $e) {
     // The answers are already saved one by one, so nothing is lost by

@@ -12,7 +12,9 @@ if (!$attempt) {
     redirect('student/info.php');
 }
 
-if (!Attempt::isOver($attempt)) {
+// Inside the grace window the test screen is the one that closes the
+// paper, after sending whatever answers it is still holding.
+if (Attempt::acceptsAnswers($attempt)) {
     redirect('student/quiz.php');
 }
 

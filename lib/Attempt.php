@@ -432,7 +432,7 @@ final class Attempt
      */
     public static function answers(int $attemptId, bool $withMarks = false): array
     {
-        $cols = 'question_id, answer_value, is_marked, is_visited'
+        $cols = 'question_id, answer_value, is_marked, is_visited, client_seq, time_spent_sec'
             . ($withMarks ? ', marks_awarded, result' : '');
 
         $out = [];
@@ -448,17 +448,34 @@ final class Attempt
     }
 
     /**
+     * Seconds after the deadline during which saves are still taken.
+     *
+     * The clock reaching zero and the last answer reaching the server
+     * are never the same instant: the request is in flight, or the
+     * phone is between towers. Without this the answer picked in the
+     * final second is the one most likely to be lost. The test screen
+     * locks at zero, so the window adds no time to answer in.
+     */
+    public const GRACE_SECONDS = 30;
+
+    /**
      * Store one answer. Marks are not computed here.
+     *
+     * $seq is the browser's change counter. A save carrying a lower
+     * number than the one already stored arrived late and is ignored,
+     * so an answer queued offline cannot overwrite a newer one.
      */
     public static function saveAnswer(
         int $id,
         int $questionId,
         ?string $answer,
         bool $marked,
-        bool $visited
+        bool $visited,
+        int $seq = 0,
+        int $timeSpent = 0
     ): bool {
         $attempt = self::find($id);
-        if (!$attempt || self::isOver($attempt)) {
+        if (!$attempt || !self::acceptsAnswers($attempt)) {
             return false;
         }
 
@@ -471,16 +488,26 @@ final class Attempt
             return false;
         }
 
+        // MariaDB applies these assignments left to right, so client_seq
+        // must be the last one: every test before it compares against
+        // the stored number, not the one just written.
         Db::run(
             'INSERT INTO attempt_answers
-                 (attempt_id, question_id, answer_value, is_marked, is_visited, answered_at)
-             VALUES (?,?,?,?,?,NOW())
+                 (attempt_id, question_id, answer_value, is_marked, is_visited,
+                  answered_at, client_seq, time_spent_sec)
+             VALUES (?,?,?,?,?,NOW(),?,?)
              ON DUPLICATE KEY UPDATE
-                 answer_value = VALUES(answer_value),
-                 is_marked    = VALUES(is_marked),
-                 is_visited   = VALUES(is_visited),
-                 answered_at  = NOW()',
-            [$id, $questionId, $answer === '' ? null : $answer, $marked ? 1 : 0, $visited ? 1 : 0]
+                 answer_value   = IF(VALUES(client_seq) >= client_seq, VALUES(answer_value), answer_value),
+                 is_marked      = IF(VALUES(client_seq) >= client_seq, VALUES(is_marked), is_marked),
+                 is_visited     = GREATEST(is_visited, VALUES(is_visited)),
+                 answered_at    = IF(VALUES(client_seq) >= client_seq, NOW(), answered_at),
+                 time_spent_sec = GREATEST(time_spent_sec, VALUES(time_spent_sec)),
+                 client_seq     = GREATEST(client_seq, VALUES(client_seq))',
+            [
+                $id, $questionId, $answer === '' ? null : $answer,
+                $marked ? 1 : 0, $visited ? 1 : 0,
+                max(0, $seq), max(0, min($timeSpent, 86400)),
+            ]
         );
 
         return true;
@@ -490,6 +517,32 @@ final class Attempt
     {
         return $attempt['status'] !== 'in_progress'
             || ($attempt['deadline_at'] && strtotime($attempt['deadline_at']) <= time());
+    }
+
+    /** Open, or closed by the clock no more than GRACE_SECONDS ago. */
+    public static function acceptsAnswers(array $attempt): bool
+    {
+        if ($attempt['status'] !== 'in_progress') {
+            return false;
+        }
+        return !$attempt['deadline_at']
+            || strtotime($attempt['deadline_at']) + self::GRACE_SECONDS > time();
+    }
+
+    /** Ran out of time, as opposed to being handed in. */
+    public static function timeIsUp(array $attempt): bool
+    {
+        return $attempt['deadline_at'] && strtotime($attempt['deadline_at']) <= time();
+    }
+
+    /** The browser's count of how often the test screen was left. */
+    public static function recordTabSwitches(int $id, int $count): void
+    {
+        Db::run(
+            "UPDATE quiz_attempts SET tab_switches = GREATEST(tab_switches, ?)
+              WHERE id = ? AND status = 'in_progress'",
+            [max(0, min($count, 10000)), $id]
+        );
     }
 
     public static function secondsLeft(array $attempt): int
@@ -565,12 +618,15 @@ final class Attempt
     /** Close anything whose clock ran out while nobody was looking. */
     public static function expireStale(): void
     {
+        // Left alone through the grace window, which may still be
+        // bringing in the last answers from a phone on bad data.
         $stale = Db::all(
             "SELECT id FROM quiz_attempts
               WHERE status = 'in_progress'
                 AND deadline_at IS NOT NULL
-                AND deadline_at < NOW()
-              LIMIT 20"
+                AND deadline_at < NOW() - INTERVAL ? SECOND
+              LIMIT 20",
+            [self::GRACE_SECONDS]
         );
         foreach ($stale as $row) {
             try {

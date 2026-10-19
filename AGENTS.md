@@ -189,6 +189,28 @@ closes an expired paper regardless of what the client says.
 states, two of which differ only by whether the question was ever
 opened.
 
+## Test engine (migration 006)
+
+- The browser numbers every change (`client_seq`) and keeps unsent
+  answers in localStorage until the server confirms them. The server
+  ignores a save older than the one it holds. Do not drop the counter
+  from `Attempt::saveAnswer()`.
+- Saves are still accepted for `Attempt::GRACE_SECONDS` after the
+  deadline, so the answer picked in the final second lands. The screen
+  locks at zero; the window adds no answering time. `quiz.php` and
+  `result.php` decide which page to show with `acceptsAnswers()`, not
+  `isOver()`, for the same reason.
+- `submit.php` takes every answer the screen holds in the form and
+  saves it (through `saveAnswer()`, deadline and counter included)
+  before marking. A paper that ran out of time is stored as `expired`.
+- The timer counts down to a deadline on the device clock and is reset
+  from the server's `seconds_left` on every save, so a sleeping phone
+  or a wrong phone clock cannot drift it.
+- `start.php` never silently resumes an old paper when a new test is
+  chosen; it asks (go back, or submit it and start the new one).
+- `time_spent_sec` and `tab_switches` are study aids for the result
+  page and staff. Marking never reads them.
+
 ---
 
 ## Later additions (migration 005)

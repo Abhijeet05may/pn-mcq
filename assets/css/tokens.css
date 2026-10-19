@@ -239,7 +239,9 @@
 
     --s-ok: #1f7a3f;
     --s-warn: #9a5f0b;
+    --s-warn-soft: #fdf3e2;
     --s-danger: #b3382f;
+    --s-overlay: rgba(16, 20, 30, 0.55);
 
     /* -- CBT question palette ---------------------------------------
      The five states of the real exam interface. A student who has
