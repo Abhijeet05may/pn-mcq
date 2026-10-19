@@ -503,8 +503,8 @@ function answer_letters(?string $stored): string
                 <div class="q-review" id="q-<?= (int)$q['id'] ?>" data-result="<?= e($ans['result'] ?? 'unattempted') ?>">
                     <div class="q-header" style="align-items: flex-start;">
                         <div>
-                            <div style="font-size: 16px; font-weight: 700; color: var(--text-primary);">Question <?= $idx + 1 ?></div>
-                            <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px; font-weight: normal;">
+                            <div style="font-size: 16px; font-weight: 700; color: var(--s-ink);">Question <?= $idx + 1 ?></div>
+                            <div style="font-size: 13px; color: var(--s-ink-dim); margin-top: 4px; font-weight: normal;">
                                 <?= e($q['section_name'] ?? 'Section') ?> &middot; <?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?>
                                 <?php if (!empty($ans['time_spent_sec'])): ?>
                                     &middot; <?= e(fmt_duration((int)$ans['time_spent_sec'])) ?> spent

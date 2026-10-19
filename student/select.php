@@ -236,7 +236,7 @@ if ($mode === 'practice') {
     <div class="container">
         <div class="header">
             <h1 style="margin: 0;">Select Test</h1>
-            <div style="font-size: 14px; color: var(--text-muted);">
+            <div style="font-size: 14px; color: var(--s-ink-dim);">
                 Welcome, <?= e($_SESSION['student']['name']) ?>
             </div>
         </div>
@@ -248,7 +248,7 @@ if ($mode === 'practice') {
 
         <?php if ($mode === 'practice'): ?>
             <?php if (!$categories): ?>
-                <div class="card" style="padding: var(--space-6); text-align: center; color: var(--text-muted);">
+                <div class="card" style="padding: var(--space-6); text-align: center; color: var(--s-ink-dim);">
                     No chapters available for practice yet.
                 </div>
             <?php else: ?>
@@ -377,7 +377,7 @@ if ($mode === 'practice') {
             <?php endif; ?>
         <?php else: ?>
             <?php if (!$patterns): ?>
-                <div class="card" style="padding: var(--space-6); text-align: center; color: var(--text-muted);">
+                <div class="card" style="padding: var(--space-6); text-align: center; color: var(--s-ink-dim);">
                     No mock papers available yet.
                 </div>
             <?php else: ?>

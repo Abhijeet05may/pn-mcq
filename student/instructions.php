@@ -287,7 +287,7 @@ $availableQ = $mode === 'practice'
         <?php endforeach; ?>
 
         <h3 style="margin-top: var(--space-6); margin-bottom: var(--space-3);">Question Palette Legend</h3>
-        <p style="font-size: 14px; margin-top: 0; color: var(--text-muted);">
+        <p style="font-size: 14px; margin-top: 0; color: var(--s-ink-dim);">
             The palette on the right side of screen will show the status of each question using one of the following symbols:
         </p>
         <div class="palette-legend">
