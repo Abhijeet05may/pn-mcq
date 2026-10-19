@@ -268,6 +268,14 @@ section tabs, an instructions page before the test, and a candidate
 panel with a generic silhouette avatar. Practice mode uses the same
 layout as a mock paper.
 
+Every other student page (dashboard, choosing a test, instructions,
+result) is wrapped by `includes/student_shell.php` and styled by
+`assets/css/student-ui.css`: phone first, a tab bar at the bottom on a
+phone, the same menu in the top bar from 900px, where pages may use two
+columns. The test screen keeps `student.css`; the guest form and
+sign-in page use `student-entry.css`. Student CSS uses `--s-` tokens
+only — the staff tokens change with the staff dark theme.
+
 **Staff side supports light and dark**, switchable by the user, and
 uses a collapsible sidebar. The header stays empty of navigation.
 Neutral base, one accent colour, and colour used only to carry meaning

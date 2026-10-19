@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/student_shell.php';
 
 Student::requireStudent();
 
@@ -37,400 +38,198 @@ if ($mode === 'practice') {
         $categories[] = $cat['category'];
     }
 }
+
+student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $mode);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Select Test - <?= e(brand_name()) ?></title>
-    <?= favicon_tag() ?>
-    <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
-    <style>
-        body {
-            font-family: var(--font-ui);
-            background-color: var(--s-page);
-            background-image: radial-gradient(circle at 100% 0%, var(--s-primary-soft), transparent 40%),
-                              radial-gradient(circle at 0% 100%, var(--s-primary-soft), transparent 40%);
-            color: var(--s-ink);
-            margin: 0;
-            padding: var(--space-4) 0;
-            min-height: 100vh;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 0 var(--space-4);
-        }
-        .header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: var(--space-6);
-            background: var(--s-card);
-            padding: var(--space-4) var(--space-5);
-            border-radius: var(--s-radius-lg);
-            box-shadow: var(--shadow-sm);
-            border: 1px solid var(--s-line-soft);
-        }
-        .header h1 {
-            margin: 0;
-            font-size: 24px;
-            font-weight: 700;
-            background: linear-gradient(135deg, var(--s-primary), var(--accent));
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .tabs {
-            display: flex;
-            background: var(--s-line-soft);
-            border-radius: var(--s-radius);
-            padding: 4px;
-            margin-bottom: var(--space-6);
-        }
-        .tab {
-            flex: 1;
-            text-align: center;
-            padding: 12px;
-            color: var(--s-ink-dim);
-            text-decoration: none;
-            font-weight: 600;
-            border-radius: calc(var(--s-radius) - 2px);
-            transition: all 0.2s ease;
-        }
-        .tab:hover {
-            color: var(--s-ink);
-        }
-        .tab.active {
-            background: var(--s-card);
-            color: var(--s-primary);
-            box-shadow: var(--shadow-sm);
-        }
-        .card {
-            background: var(--s-card);
-            border-radius: var(--s-radius-lg);
-            box-shadow: var(--shadow-sm);
-            margin-bottom: var(--space-4);
-            overflow: hidden;
-            border: 1px solid var(--s-line-soft);
-            transition: box-shadow 0.3s ease;
-        }
-        .card:hover {
-            box-shadow: var(--shadow-md);
-        }
-        .card-header {
-            padding: var(--space-4) var(--space-5);
-            background: var(--s-sunken);
-            border-bottom: 1px solid var(--s-line-soft);
-            font-weight: 700;
-            font-size: 16px;
-            color: var(--s-ink);
-        }
-        .item-list {
-            list-style: none;
-            padding: 0;
-            margin: 0;
-        }
-        .item-list li {
-            border-bottom: 1px solid var(--s-line-soft);
-        }
-        .item-list li:last-child {
-            border-bottom: none;
-        }
-        .item-list a {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: var(--space-4) var(--space-5);
-            color: var(--s-ink);
-            text-decoration: none;
-            transition: background 0.2s ease, padding-left 0.2s ease;
-        }
-        .item-list a:hover {
-            background: var(--s-primary-soft);
-            padding-left: calc(var(--space-5) + 4px);
-        }
-        .badge {
-            background: var(--s-sunken);
-            border: 1px solid var(--s-line);
-            padding: 4px 10px;
-            border-radius: var(--radius-pill);
-            font-size: 12px;
-            font-weight: 600;
-            color: var(--s-ink-dim);
-            transition: all 0.2s ease;
-        }
-        .item-list a:hover .badge {
-            background: var(--s-card);
-            border-color: var(--s-primary);
-            color: var(--s-primary);
-        }
-        .pattern-desc {
-            font-size: 13px;
-            color: var(--s-ink-dim);
-            margin-top: 4px;
-        }
-        .form-group {
-            margin-bottom: var(--space-5);
-        }
-        .form-label {
-            display: block;
-            font-weight: 600;
-            margin-bottom: var(--space-3);
-            color: var(--s-ink);
-        }
-        .form-select {
-            width: 100%;
-            padding: var(--space-3);
-            border-radius: var(--s-radius);
-            border: 1px solid var(--s-line);
-            background: var(--s-sunken);
-            color: var(--s-ink);
-            font-size: 16px;
-            font-family: inherit;
-            outline: none;
-            transition: all 0.2s ease;
-            appearance: none;
-            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234b5563' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
-            background-repeat: no-repeat;
-            background-position: right 12px center;
-            background-size: 16px;
-            box-sizing: border-box;
-        }
-        .form-select:focus {
-            border-color: var(--s-primary);
-            box-shadow: 0 0 0 3px var(--s-primary-soft);
-        }
-        .btn-large {
-            display: block;
-            width: 100%;
-            text-align: center;
-            background: linear-gradient(135deg, var(--s-primary), var(--accent));
-            color: var(--s-on-primary);
-            border: none;
-            padding: var(--space-4);
-            border-radius: var(--s-radius);
-            font-size: 16px;
-            font-weight: 700;
-            cursor: pointer;
-            text-decoration: none;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-        .btn-large:hover:not(:disabled) {
-            transform: translateY(-2px);
-            box-shadow: var(--shadow-md);
-        }
-        .btn-large:disabled {
-            background: var(--s-line);
-            color: var(--s-ink-dim);
-            cursor: not-allowed;
-            background-image: none;
-            transform: none;
-            box-shadow: none;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h1 style="margin: 0;">Select Test</h1>
-            <div style="font-size: 14px; color: var(--s-ink-dim);">
-                Welcome, <?= e($_SESSION['student']['name']) ?>
-                <?php if (Student::id() !== null): ?>
-                    · <a href="<?= e(url('student/home.php')) ?>" style="color: var(--s-primary); font-weight: 600;">My tests</a>
-                <?php endif; ?>
-            </div>
-        </div>
-
-        <div class="tabs">
-            <a href="?mode=practice" class="tab <?= $mode === 'practice' ? 'active' : '' ?>">Chapter Practice</a>
-            <a href="?mode=mock" class="tab <?= $mode === 'mock' ? 'active' : '' ?>">Mock Papers</a>
-        </div>
-
-        <?php if ($mode === 'practice'): ?>
-            <?php if (!$categories): ?>
-                <div class="card" style="padding: var(--space-6); text-align: center; color: var(--s-ink-dim);">
-                    No chapters available for practice yet.
-                </div>
-            <?php else: ?>
-                <div class="card" style="padding: var(--space-6);">
-                    <form action="instructions.php" method="GET">
-                        <input type="hidden" name="mode" value="practice">
-                        <?php if (count($practiceSubjects) > 1): ?>
-                            <div class="form-group">
-                                <label class="form-label" for="subject-select">Subject</label>
-                                <select id="subject-select" class="form-select">
-                                    <option value="">-- Choose Subject --</option>
-                                    <?php foreach ($practiceSubjects as $subId => $subName): ?>
-                                        <option value="<?= (int)$subId ?>"><?= e($subName) ?></option>
-                                    <?php endforeach; ?>
-                                </select>
-                            </div>
-                        <?php endif; ?>
-                        <div class="form-group">
-                            <label class="form-label" for="exam-type">1. Select Exam Type</label>
-                            <select id="exam-type" class="form-select">
-                                <option value="">-- Choose Exam Type --</option>
-                                <?php foreach (array_keys($categories) as $cat): ?>
-                                    <option value="<?= e($cat) ?>"><?= e($cat) ?></option>
-                                <?php endforeach; ?>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="chapter-select">2. Choose Chapter</label>
-                            <select id="chapter-select" name="chapter_id" class="form-select" disabled>
-                                <option value="">-- First Choose Exam Type --</option>
-                            </select>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="level-select">3. Select Level</label>
-                            <select id="level-select" name="level" class="form-select" disabled>
-                                <option value="">-- First Choose Chapter --</option>
-                                <option value="easy">Easy</option>
-                                <option value="medium">Medium</option>
-                                <option value="hard">Hard</option>
-                                <option value="mixed">Mixed</option>
-                            </select>
-                            <div style="margin-top: 6px; font-size: 13px; color: var(--s-ink-dim);">
-                                Easy, Medium and Hard give questions of that level. Mixed gives some of each, the way a real paper does.
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="form-label" for="count-select">4. Number of questions</label>
-                            <select id="count-select" name="count" class="form-select">
-                                <option value="">Standard length</option>
-                                <?php foreach (Attempt::PRACTICE_COUNTS as $n): ?>
-                                    <option value="<?= (int)$n ?>"><?= (int)$n ?> questions</option>
-                                <?php endforeach; ?>
-                            </select>
-                            <div style="margin-top: 6px; font-size: 13px; color: var(--s-ink-dim);">
-                                The time allowed grows or shrinks with the number of questions. The next page shows both before you start.
-                            </div>
-                        </div>
-                        <button type="submit" id="btn-start" class="btn-large" disabled>Start Practice Test</button>
-                    </form>
-                </div>
-                
-                <script>
-                    const categoriesData = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-                    const examSelect = document.getElementById('exam-type');
-                    const chapterSelect = document.getElementById('chapter-select');
-                    const levelSelect = document.getElementById('level-select');
-                    const btnStart = document.getElementById('btn-start');
-                    
-                    // Present only when there is more than one subject.
-                    const subjectSelect = document.getElementById('subject-select');
-
-                    function chaptersFor(cat) {
-                        const list = categoriesData[cat] || [];
-                        if (!subjectSelect) return list;
-                        return list.filter(function(chap) {
-                            return String(chap.subject_id) === subjectSelect.value;
-                        });
-                    }
-
-                    if (subjectSelect) {
-                        examSelect.disabled = true;
-                        subjectSelect.addEventListener('change', function() {
-                            examSelect.disabled = !this.value;
-                            examSelect.value = '';
-                            examSelect.dispatchEvent(new Event('change'));
-                        });
-                    }
-
-                    function updateBtnStart() {
-                        btnStart.disabled = !(examSelect.value && chapterSelect.value && levelSelect.value);
-                    }
-
-                    examSelect.addEventListener('change', function() {
-                        const selectedCat = this.value;
-                        chapterSelect.innerHTML = '<option value="">-- Choose Chapter --</option>';
-                        levelSelect.disabled = true;
-                        levelSelect.value = "";
-                        updateBtnStart();
-                        
-                        if (selectedCat && chaptersFor(selectedCat).length === 0) {
-                            chapterSelect.innerHTML = '<option value="">-- No chapters for this subject here --</option>';
-                            chapterSelect.disabled = true;
-                        } else if (selectedCat && categoriesData[selectedCat]) {
-                            chaptersFor(selectedCat).forEach(function(chap) {
-                                const opt = document.createElement('option');
-                                opt.value = chap.id;
-                                opt.textContent = chap.name;
-                                if (parseInt(chap.q_count, 10) === 0) {
-                                    opt.disabled = true;
-                                }
-                                chapterSelect.appendChild(opt);
-                            });
-                            chapterSelect.disabled = false;
-                        } else {
-                            chapterSelect.innerHTML = '<option value="">-- First Choose Exam Type --</option>';
-                            chapterSelect.disabled = true;
-                        }
-                    });
-                    
-                    chapterSelect.addEventListener('change', function() {
-                        if (this.value) {
-                            levelSelect.disabled = false;
-                            if (levelSelect.options[0].value === "") {
-                                levelSelect.options[0].textContent = "-- Choose Level --";
-                            }
-                        } else {
-                            levelSelect.disabled = true;
-                            levelSelect.value = "";
-                            if (levelSelect.options[0].value === "") {
-                                levelSelect.options[0].textContent = "-- First Choose Chapter --";
-                            }
-                        }
-                        updateBtnStart();
-                    });
-                    
-                    levelSelect.addEventListener('change', updateBtnStart);
-                </script>
-            <?php endif; ?>
-        <?php else: ?>
-            <?php if (!$patterns): ?>
-                <div class="card" style="padding: var(--space-6); text-align: center; color: var(--s-ink-dim);">
-                    No mock papers available yet.
-                </div>
-            <?php else: ?>
-                <p style="margin: 0 0 var(--space-4); font-size: 14px; color: var(--s-ink-dim);">
-                    A mock paper is a full, timed test. The clock starts when you press Start and cannot be paused.
-                    A paper with opening and closing times can be taken only between them.
-                </p>
-                <?php foreach ($categories as $cat):
-                    // A paper tied to an exam type is listed under that one
-                    // only; an untied one under every type, as before.
-                    $catPatterns = array_filter($patterns, static fn(array $p): bool =>
-                        empty($p['category']) || $p['category'] === $cat);
-                    if (!$catPatterns) continue;
-                ?>
-                    <div class="card">
-                        <div class="card-header"><?= e($cat) ?> Mock Papers</div>
-                        <ul class="item-list">
-                            <?php foreach ($catPatterns as $p):
-                                $schedule = Pattern::scheduleLabel($p);
-                            ?>
-                                <li>
-                                    <a href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . $p['id'] . '&category=' . urlencode($cat))) ?>">
-                                        <div>
-                                            <div style="font-weight: 500;"><?= e($p['name']) ?></div>
-                                            <?php if ($p['description']): ?>
-                                                <div class="pattern-desc"><?= e($p['description']) ?></div>
-                                            <?php endif; ?>
-                                            <?php if ($schedule !== null): ?>
-                                                <div class="pattern-desc"><?= e($schedule) ?></div>
-                                            <?php endif; ?>
-                                        </div>
-                                        <span class="badge"><?= $p['duration_min'] ?> min</span>
-                                    </a>
-                                </li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                <?php endforeach; ?>
-            <?php endif; ?>
-        <?php endif; ?>
+<main class="s-main">
+<?php if ($mode === 'practice'): ?>
+    <div class="s-head">
+        <h1>Chapter practice</h1>
+        <p>Pick a chapter and a level. The next page shows the length and time before the clock starts.</p>
     </div>
-</body>
-</html>
+
+    <?php if (!$categories): ?>
+        <div class="s-card"><p class="s-muted">No chapters are available for practice yet.</p></div>
+    <?php else: ?>
+        <div class="s-cols">
+            <form class="s-card" action="instructions.php" method="GET" id="practice-form" style="display: flex; flex-direction: column; gap: 18px;">
+                <input type="hidden" name="mode" value="practice">
+
+                <?php if (count($practiceSubjects) > 1): ?>
+                    <div class="s-field">
+                        <label for="subject-select">Subject</label>
+                        <select id="subject-select" class="s-select">
+                            <option value="">Choose a subject</option>
+                            <?php foreach ($practiceSubjects as $subId => $subName): ?>
+                                <option value="<?= (int)$subId ?>"><?= e($subName) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endif; ?>
+
+                <div class="s-field">
+                    <label for="exam-type">Exam</label>
+                    <select id="exam-type" class="s-select">
+                        <?php if (count($categories) > 1): ?>
+                            <option value="">Choose an exam</option>
+                        <?php endif; ?>
+                        <?php foreach (array_keys($categories) as $cat): ?>
+                            <option value="<?= e($cat) ?>"><?= e($cat) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="s-field">
+                    <label for="chapter-select">Chapter</label>
+                    <select id="chapter-select" name="chapter_id" class="s-select" required disabled>
+                        <option value="">Choose the exam first</option>
+                    </select>
+                </div>
+
+                <fieldset class="s-chips">
+                    <legend>Level</legend>
+                    <?php foreach (['mixed' => 'Mixed', 'easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $v => $l): ?>
+                        <label class="s-chip"><input type="radio" name="level" value="<?= $v ?>" <?= $v === 'mixed' ? 'checked' : '' ?>><span><?= $l ?></span></label>
+                    <?php endforeach; ?>
+                </fieldset>
+
+                <fieldset class="s-chips">
+                    <legend>Questions</legend>
+                    <label class="s-chip"><input type="radio" name="count" value="" checked><span>Standard</span></label>
+                    <?php foreach (Attempt::PRACTICE_COUNTS as $n): ?>
+                        <label class="s-chip"><input type="radio" name="count" value="<?= (int)$n ?>"><span><?= (int)$n ?></span></label>
+                    <?php endforeach; ?>
+                </fieldset>
+
+                <div class="s-actionbar">
+                    <button type="submit" id="btn-start" class="s-btn block" disabled>Continue</button>
+                </div>
+            </form>
+
+            <aside class="s-side">
+                <div class="s-card">
+                    <h2>How practice works</h2>
+                    <ul class="s-small" style="margin: 0; padding-left: 18px; display: grid; gap: 6px;">
+                        <li>Mixed gives some of each level, the way a real paper does.</li>
+                        <li>The time grows or shrinks with the number of questions.</li>
+                        <li>Answers save as you pick them, so a dropped connection loses nothing.</li>
+                        <li>After submitting you see every answer, and can retry the ones you missed.</li>
+                    </ul>
+                </div>
+                <a class="s-row" href="<?= e(url('student/select.php?mode=mock')) ?>">
+                    <div>
+                        <div class="s-row-title">Want a full paper?</div>
+                        <div class="s-row-sub">Mock papers follow the real exam pattern.</div>
+                    </div>
+                    <span aria-hidden="true">&rsaquo;</span>
+                </a>
+            </aside>
+        </div>
+
+        <script>
+            (function () {
+                const categoriesData = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+                const examSelect = document.getElementById('exam-type');
+                const chapterSelect = document.getElementById('chapter-select');
+                const btnStart = document.getElementById('btn-start');
+                // Present only when there is more than one subject.
+                const subjectSelect = document.getElementById('subject-select');
+
+                function chaptersFor(cat) {
+                    const list = categoriesData[cat] || [];
+                    if (!subjectSelect) return list;
+                    return list.filter(chap => String(chap.subject_id) === subjectSelect.value);
+                }
+
+                function fillChapters() {
+                    const cat = examSelect.value;
+                    chapterSelect.innerHTML = '';
+                    const list = cat ? chaptersFor(cat) : [];
+                    const first = document.createElement('option');
+                    first.value = '';
+                    first.textContent = !cat ? 'Choose the exam first'
+                        : (list.length ? 'Choose a chapter' : 'No chapters for this subject here');
+                    chapterSelect.appendChild(first);
+                    list.forEach(chap => {
+                        const opt = document.createElement('option');
+                        const n = parseInt(chap.q_count, 10);
+                        opt.value = chap.id;
+                        opt.textContent = chap.name + (n === 0 ? ' (no questions yet)' : '');
+                        opt.disabled = n === 0;
+                        chapterSelect.appendChild(opt);
+                    });
+                    chapterSelect.disabled = !list.length;
+                    update();
+                }
+
+                function update() {
+                    btnStart.disabled = !(examSelect.value && chapterSelect.value);
+                }
+
+                if (subjectSelect) {
+                    examSelect.disabled = true;
+                    subjectSelect.addEventListener('change', function () {
+                        examSelect.disabled = !this.value;
+                        fillChapters();
+                    });
+                }
+                examSelect.addEventListener('change', fillChapters);
+                chapterSelect.addEventListener('change', update);
+                fillChapters();
+            })();
+        </script>
+    <?php endif; ?>
+
+<?php else: ?>
+    <div class="s-head">
+        <h1>Mock papers</h1>
+        <p>A full, timed paper. The clock starts when you press Start and cannot be paused. A paper with opening and closing times can be taken only between them.</p>
+    </div>
+
+    <?php if (!$patterns): ?>
+        <div class="s-card"><p class="s-muted">No mock papers are available yet.</p></div>
+    <?php endif; ?>
+
+    <?php foreach ($categories as $cat):
+        // A paper tied to an exam type is listed under that one only;
+        // an untied one under every type, as before.
+        $catPatterns = array_filter($patterns, static fn(array $p): bool =>
+            empty($p['category']) || $p['category'] === $cat);
+        if (!$catPatterns) continue;
+    ?>
+        <section style="display: flex; flex-direction: column; gap: 10px;">
+            <?php if (count($categories) > 1): ?>
+                <div class="s-label" style="margin: 6px 0 0;"><?= e($cat) ?></div>
+            <?php endif; ?>
+            <div class="s-cards" style="display: grid; gap: 12px;">
+                <?php foreach ($catPatterns as $p):
+                    $schedule = Pattern::scheduleLabel($p);
+                    $why = Pattern::closedReason($p, $_SESSION['student']['phone'] ?? null, Student::id());
+                    $qCount = array_sum(array_map(static fn($s) => (int)$s['question_count'], Pattern::sections((int)$p['id'])));
+                    $href = url('student/instructions.php?mode=mock&pattern_id=' . $p['id'] . '&category=' . urlencode($cat)); ?>
+                    <article class="s-card" style="display: flex; flex-direction: column; gap: 10px;">
+                        <div>
+                            <div class="s-row-title" style="font-size: 16px;"><?= e($p['name']) ?></div>
+                            <?php if ($p['description']): ?>
+                                <div class="s-row-sub"><?= e($p['description']) ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                            <span class="s-pill"><?= (int)$p['duration_min'] ?> min</span>
+                            <?php if ($qCount > 0): ?><span class="s-pill"><?= $qCount ?> questions</span><?php endif; ?>
+                            <?php if ($schedule !== null): ?><span class="s-pill <?= $why === null ? 'live' : '' ?>"><?= e($schedule) ?></span><?php endif; ?>
+                        </div>
+                        <?php if ($why !== null): ?>
+                            <p class="s-small" style="margin: 0;"><?= e($why) ?></p>
+                        <?php endif; ?>
+                        <a class="s-btn <?= $why === null ? '' : 'quiet' ?>" style="margin-top: auto;" href="<?= e($href) ?>">
+                            <?= $why === null ? 'View instructions' : 'Details' ?>
+                        </a>
+                    </article>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endforeach; ?>
+<?php endif; ?>
+</main>
+<?php student_shell_end(); ?>

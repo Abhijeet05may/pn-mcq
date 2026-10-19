@@ -241,7 +241,14 @@
     --s-warn: #9a5f0b;
     --s-warn-soft: #fdf3e2;
     --s-danger: #b3382f;
+    --s-ok-soft: #e7f4ec;
+    --s-danger-soft: #fbeceb;
     --s-overlay: rgba(16, 20, 30, 0.55);
+
+    /* The staff shadows darken in dark mode; the student side does not
+     have one, so it keeps its own. */
+    --s-shadow-sm: 0 1px 2px rgba(16, 20, 30, 0.06);
+    --s-shadow-md: 0 8px 24px rgba(16, 20, 30, 0.10);
 
     /* -- CBT question palette ---------------------------------------
      The five states of the real exam interface. A student who has

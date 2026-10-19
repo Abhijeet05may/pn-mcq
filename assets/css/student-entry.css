@@ -3,42 +3,40 @@
 
 body {
     font-family: var(--font-ui);
-    background-color: var(--s-page);
-    background-image: radial-gradient(circle at 100% 0%, var(--s-primary-soft), transparent 40%),
-                      radial-gradient(circle at 0% 100%, var(--s-primary-soft), transparent 40%);
+    background: var(--s-page);
     color: var(--s-ink);
     margin: 0;
     display: flex;
     align-items: center;
     justify-content: center;
     min-height: 100vh;
+    padding: 24px 16px;
+    box-sizing: border-box;
 }
 .card {
     background: var(--s-card);
-    padding: 40px;
+    padding: 36px;
     border-radius: var(--s-radius-lg);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--s-shadow-md);
     width: 100%;
     max-width: 420px;
     box-sizing: border-box;
-    transform: translateY(0);
-    transition: transform 0.3s ease, box-shadow 0.3s ease;
-    border: 1px solid var(--s-line-soft);
-}
-.card:hover {
-    transform: translateY(-4px);
+    border: 1px solid var(--s-line);
 }
 .header-logo {
     text-align: center;
-    margin-bottom: 32px;
+    margin-bottom: 28px;
 }
+/* The pages set the size inline; this keeps the heading plain ink,
+   as on every other student page. */
 .header-logo h2 {
     margin: 0;
     font-weight: 700;
-    font-size: 28px;
-    background: linear-gradient(135deg, var(--s-primary), var(--accent));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
+    color: var(--s-ink) !important;
+}
+@media (max-width: 520px) {
+    body { align-items: flex-start; padding: 16px; }
+    .card { padding: 24px 20px; box-shadow: none; }
 }
 .header-logo p {
     margin: 8px 0 0 0;
@@ -91,16 +89,11 @@ body {
     width: 100%;
     font-weight: 600;
     font-size: 16px;
-    letter-spacing: 0.5px;
-    transition: background 0.2s ease, transform 0.1s ease;
+    font-family: inherit;
+    min-height: var(--s-tap-min);
 }
 .btn:hover {
     background: var(--s-primary-hover);
-    transform: translateY(-2px);
-    box-shadow: var(--shadow-sm);
-}
-.btn:active {
-    transform: translateY(0);
 }
 .error {
     color: var(--s-danger);

@@ -209,7 +209,7 @@ body {
 
 .btn-cbt:hover {
     background: var(--s-sunken);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--s-shadow-sm);
 }
 
 .btn-cbt-primary {
@@ -281,7 +281,7 @@ body {
     font-size: 11px;
     font-weight: 700;
     color: white;
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--s-shadow-sm);
 }
 
 .pal-answered {
@@ -349,7 +349,7 @@ body {
     align-items: center;
     justify-content: center;
     transition: transform 0.1s ease;
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--s-shadow-sm);
 }
 
 .grid-btn:hover {
@@ -384,7 +384,7 @@ body {
 
 .btn-submit:hover {
     background: var(--s-primary-hover);
-    box-shadow: var(--shadow-sm);
+    box-shadow: var(--s-shadow-sm);
     transform: translateY(-1px);
 }
 
@@ -402,7 +402,7 @@ body {
     color: var(--s-ink);
     padding: var(--space-3) var(--space-5);
     border-radius: var(--s-radius);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--s-shadow-md);
     border-left: 4px solid var(--s-ok);
     margin-bottom: 8px;
     opacity: 0;
@@ -445,7 +445,7 @@ body {
 .timeup-box {
     background: var(--s-card);
     border-radius: var(--s-radius-lg);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--s-shadow-md);
     padding: var(--space-6);
     max-width: 380px;
     width: 100%;
