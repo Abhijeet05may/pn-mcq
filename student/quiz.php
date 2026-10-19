@@ -131,6 +131,11 @@ $sections = array_values($sections); // index 0, 1, 2...
         <!-- Header -->
         <div class="quiz-header">
             <div><?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></div>
+            <div class="text-size" role="group" aria-label="Text size">
+                <button type="button" data-size="-1" aria-label="Smaller text">A&minus;</button>
+                <button type="button" data-size="0" aria-label="Normal text">A</button>
+                <button type="button" data-size="1" aria-label="Larger text">A+</button>
+            </div>
             <div class="time-left">
                 <span>Time Left</span>
                 <span id="timer-display" class="timer-digits">--:--:--</span>
@@ -209,6 +214,33 @@ $sections = array_values($sections); // index 0, 1, 2...
                         <button type="button" class="btn-submit" id="btn-submit-test">Submit test</button>
                     </form>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="timeup-overlay" id="submit-summary" role="dialog" aria-modal="true" aria-labelledby="summary-title" hidden>
+        <div class="timeup-box summary-box">
+            <div class="timeup-title" id="summary-title">Submit the test?</div>
+            <div class="summary-scroll">
+                <table class="summary-table">
+                    <thead>
+                        <tr>
+                            <th>Section</th>
+                            <th>Questions</th>
+                            <th><span class="pal-box pal-answered"></span>Answered</th>
+                            <th><span class="pal-box pal-not-answered"></span>Not answered</th>
+                            <th><span class="pal-box pal-marked"></span>Marked</th>
+                            <th><span class="pal-box pal-marked-answered"></span>Marked + answered</th>
+                            <th><span class="pal-box pal-not-visited"></span>Not visited</th>
+                        </tr>
+                    </thead>
+                    <tbody id="summary-body"></tbody>
+                </table>
+            </div>
+            <p class="summary-note" id="summary-note"></p>
+            <div class="summary-actions">
+                <button type="button" class="btn-cbt" id="summary-cancel">Go back to the test</button>
+                <button type="button" class="btn-cbt btn-cbt-primary" id="summary-confirm">Submit test</button>
             </div>
         </div>
     </div>

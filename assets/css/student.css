@@ -449,6 +449,10 @@ body {
     padding: var(--space-6);
     max-width: 380px;
     width: 100%;
+    /* A flex item otherwise grows to its widest content, and the
+       summary table would push the box off a phone screen. */
+    min-width: 0;
+    box-sizing: border-box;
     text-align: center;
 }
 
@@ -461,6 +465,150 @@ body {
 .timeup-text {
     color: var(--s-ink-dim);
     line-height: 1.5;
+}
+
+/* Set from the A− / A / A+ buttons. */
+.question-area .q-text,
+.question-area .q-passage-text,
+.question-area .option-item,
+.question-area .numerical-input {
+    font-size: calc(16px * var(--q-scale, 1));
+}
+
+.text-size {
+    display: flex;
+    gap: 4px;
+    margin-left: auto;
+    margin-right: var(--space-4);
+}
+
+.text-size button {
+    min-width: 34px;
+    height: 30px;
+    border: 1px solid var(--s-line);
+    border-radius: var(--s-radius);
+    background: var(--s-card);
+    color: var(--s-ink-dim);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.text-size button.is-active {
+    border-color: var(--s-primary);
+    color: var(--s-primary);
+    background: var(--s-primary-soft);
+}
+
+.num-hint {
+    font-size: 13px;
+    color: var(--s-ink-faint);
+    margin-top: var(--space-2);
+}
+
+.num-hint.is-warning {
+    color: var(--s-warn);
+}
+
+.summary-box {
+    max-width: 760px;
+    text-align: left;
+    max-height: calc(100vh - 2 * var(--space-4));
+    display: flex;
+    flex-direction: column;
+}
+
+.summary-scroll {
+    overflow: auto;
+    margin: var(--space-3) 0;
+}
+
+.summary-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.summary-table th,
+.summary-table td {
+    border: 1px solid var(--s-line-soft);
+    padding: 8px 10px;
+    text-align: center;
+}
+
+.summary-table th {
+    background: var(--s-sunken);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--s-ink-dim);
+    vertical-align: bottom;
+}
+
+.summary-table th:first-child,
+.summary-table td:first-child {
+    text-align: left;
+}
+
+.summary-table th .pal-box {
+    width: 14px;
+    height: 14px;
+    margin: 0 auto 4px;
+}
+
+.summary-note {
+    color: var(--s-ink-dim);
+    font-size: 14px;
+    line-height: 1.5;
+    margin: 0 0 var(--space-4);
+}
+
+.summary-actions {
+    display: flex;
+    gap: var(--space-3);
+    justify-content: flex-end;
+    flex-wrap: wrap;
+}
+
+.summary-actions .btn-cbt {
+    min-height: var(--s-tap-min);
+}
+
+@media (max-width: 600px) {
+    .summary-box {
+        padding: var(--space-4);
+    }
+
+    .summary-table {
+        font-size: 13px;
+    }
+
+    .summary-table th,
+    .summary-table td {
+        padding: 6px 4px;
+    }
+
+    .summary-table th {
+        font-size: 11px;
+    }
+
+    .summary-actions .btn-cbt {
+        flex: 1 1 100%;
+    }
+
+    .text-size {
+        margin-right: var(--space-2);
+    }
+
+    .text-size button {
+        min-width: 30px;
+        height: 28px;
+    }
+
+    /* The clock matters more than the words in front of it. */
+    .time-left > span:first-child {
+        display: none;
+    }
 }
 
 @media (max-width: 768px) {

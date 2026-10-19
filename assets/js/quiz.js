@@ -337,6 +337,18 @@ window.addEventListener('pagehide', () => {
     navigator.sendBeacon('save_answer.php', saveForm(Object.values(pending)));
 });
 
+// Digits, one decimal point, a minus sign only at the front. A phone's
+// decimal keypad still offers a comma and a space, and "3,5" or "1 2"
+// would be stored, marked wrong, and look right to the student.
+function cleanNumber(raw) {
+    let s = String(raw).trim().replace(/,/g, '.').replace(/[^0-9.\-]/g, '');
+    const neg = s.charAt(0) === '-';
+    s = s.replace(/-/g, '');
+    const dot = s.indexOf('.');
+    if (dot !== -1) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+    return (neg ? '-' : '') + s;
+}
+
 function readCurrentAnswer() {
     // Before the first question is drawn there are no inputs to read,
     // and reading none would clear the saved answer.
@@ -346,7 +358,11 @@ function readCurrentAnswer() {
     
     if (qType === 'numerical') {
         const inp = document.getElementById('ans-numerical');
-        if (inp) qObj.answer = inp.value.trim();
+        if (inp) {
+            const v = cleanNumber(inp.value);
+            // "-" or "." on its own is a number still being typed, not an answer.
+            qObj.answer = /\d/.test(v) ? v : '';
+        }
     } else {
         const checks = document.querySelectorAll('input[name="opt"]');
         let selected = [];
@@ -387,7 +403,8 @@ function renderQuestionArea() {
     }
 
     if (q.question_type === 'numerical') {
-        html += `<input type="text" id="ans-numerical" class="numerical-input" inputmode="decimal" value="${esc(qObj.answer)}" autocomplete="off">`;
+        html += `<input type="text" id="ans-numerical" class="numerical-input" inputmode="decimal" value="${esc(qObj.answer)}" autocomplete="off" aria-describedby="num-hint">
+            <div class="num-hint" id="num-hint">Enter a number, for example 12, 0.5 or -3.25</div>`;
     } else {
         html += `<div class="options-list">`;
         
@@ -541,6 +558,19 @@ document.getElementById('question-area').addEventListener('change', ev => {
 });
 document.getElementById('question-area').addEventListener('input', ev => {
     if (timeUp || ev.target.id !== 'ans-numerical') return;
+    const inp = ev.target;
+    const clean = cleanNumber(inp.value);
+    const hint = document.getElementById('num-hint');
+    if (clean !== inp.value.trim()) {
+        inp.value = clean;
+        if (hint) {
+            hint.textContent = 'Only digits, one decimal point and a leading minus sign are allowed.';
+            hint.classList.add('is-warning');
+        }
+    } else if (hint) {
+        hint.textContent = 'Enter a number, for example 12, 0.5 or -3.25';
+        hint.classList.remove('is-warning');
+    }
     clearTimeout(pickTimer);
     pickTimer = setTimeout(() => {
         readCurrentAnswer();
@@ -580,18 +610,70 @@ function showOverlay(title, text) {
     el.hidden = false;
 }
 
+// The exam's own summary before handing in: counts per section in the
+// palette's five states, so a student sees the eight they never opened
+// before it is too late, which a bare "Are you sure?" never showed.
+function showSubmitSummary() {
+    readCurrentAnswer();
+    queueSave(allQuestions[currentQuestionIdx]);
+    flush();
+
+    const states = ['answered', 'not-answered', 'marked', 'marked-answered', 'not-visited'];
+    const rows = sections.map((sec, sIdx) => {
+        const c = { total: 0 };
+        states.forEach(s => { c[s] = 0; });
+        allQuestions.forEach(x => {
+            if (x.sectionIdx !== sIdx) return;
+            c.total++;
+            c[getQuestionStatus(x)]++;
+        });
+        return { name: sec.name, c: c };
+    });
+
+    document.getElementById('summary-body').innerHTML = rows.map(r =>
+        `<tr><td>${esc(r.name)}</td><td>${r.c.total}</td>` +
+        states.map(s => `<td>${r.c[s]}</td>`).join('') + `</tr>`
+    ).join('');
+
+    const left = allQuestions.filter(x => x.answer === '').length;
+    const n = pendingCount();
+    let note = left === 0
+        ? 'Every question has an answer.'
+        : left + (left === 1 ? ' question has' : ' questions have') + ' no answer and will score nothing for it.';
+    if (n > 0) {
+        note += ' ' + (n === 1 ? '1 answer is' : n + ' answers are') + ' not yet confirmed by the server; they are sent with the submission.';
+    }
+    note += ' After submitting you cannot change any answer.';
+    document.getElementById('summary-note').textContent = note;
+
+    document.getElementById('submit-summary').hidden = false;
+    document.getElementById('summary-confirm').focus();
+}
+
+function hideSubmitSummary() {
+    document.getElementById('submit-summary').hidden = true;
+}
+
 document.getElementById('btn-submit-test').onclick = () => {
     if (timeUp) return;
-    if (confirm("Are you sure you want to submit the test?")) {
-        // Disable the button to prevent duplicate submissions
-        const btn = document.getElementById('btn-submit-test');
-        btn.disabled = true;
-        btn.textContent = 'Submitting...';
+    showSubmitSummary();
+};
+document.getElementById('summary-cancel').onclick = hideSubmitSummary;
+document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && !document.getElementById('submit-summary').hidden) hideSubmitSummary();
+});
+document.getElementById('summary-confirm').onclick = () => {
+    if (timeUp) return;
+    // Disable the buttons to prevent duplicate submissions
+    const btn = document.getElementById('summary-confirm');
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+    document.getElementById('summary-cancel').disabled = true;
+    document.getElementById('btn-submit-test').disabled = true;
 
-        readCurrentAnswer();
-        queueSave(allQuestions[currentQuestionIdx]);
-        finalSubmit();
-    }
+    readCurrentAnswer();
+    queueSave(allQuestions[currentQuestionIdx]);
+    finalSubmit();
 };
 
 // Tabs
@@ -639,6 +721,7 @@ function onTimeUp() {
     }
     timeUp = true;
     clearInterval(clockTimer);
+    hideSubmitSummary();
     showOverlay('Time is up', 'Submitting your answers. Please do not close this page.');
     finalSubmit();
 }
@@ -728,6 +811,34 @@ if (allQuestions.length > 0) {
       if (label) label.textContent = 'Questions — ' + answered + ' of ' + total + ' answered';
       if (typeof fitToActionBar === 'function') fitToActionBar();
     };
+})();
+
+// Text size, remembered on this device. Only the question and its
+// options grow; the palette and buttons keep their size so the layout
+// does not shift under the student's thumb.
+(function () {
+    const sizes = { '-1': 0.9, '0': 1, '1': 1.15, '2': 1.3 };
+    let level = parseInt(storeGet('pnq_text_size') || '0');
+    if (!(String(level) in sizes)) level = 0;
+
+    function apply() {
+        document.documentElement.style.setProperty('--q-scale', sizes[String(level)]);
+        document.querySelectorAll('.text-size button').forEach(b => {
+            const d = parseInt(b.getAttribute('data-size'));
+            b.classList.toggle('is-active', d === 0 ? level === 0 : (d < 0 ? level < 0 : level > 0));
+        });
+        storeSet('pnq_text_size', String(level));
+        if (typeof fitToActionBar === 'function') fitToActionBar();
+    }
+
+    document.querySelectorAll('.text-size button').forEach(b => {
+        b.addEventListener('click', () => {
+            const d = parseInt(b.getAttribute('data-size'));
+            level = d === 0 ? 0 : Math.max(-1, Math.min(2, level + d));
+            apply();
+        });
+    });
+    apply();
 })();
 
 function fitToActionBar() {
