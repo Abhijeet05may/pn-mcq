@@ -163,7 +163,7 @@ final class Help
                 'Search by name, phone number or email, or filter by status, kind of test, chapter and dates.',
                 'Click a column heading to sort by it. Click again to reverse the order.',
                 'View opens the paper question by question, with what the student chose and the marks for each.',
-                '"Expired" means the time ran out before the student pressed Submit. The answers saved up to then are still marked.',
+                '"Expired" means the time ran out before the student pressed Submit. The answers saved up to then are still marked, including any the phone sent in the 30 seconds after the deadline.',
                 'Deleting an attempt removes the student\'s paper and marks for good.',
             ],
         ],
@@ -175,6 +175,7 @@ final class Help
                 'The marking rule used is shown above each section.',
                 'For a one-or-more-correct question with partial marking, choosing some of the right options and no wrong one earns part marks.',
                 '"View Printable Report" gives a sheet suitable for printing or saving as a PDF.',
+                'The time next to a question is how long the student had it open. "Left the test screen" counts every time the page went out of view, which includes a phone call or the screen locking, so treat it as something to ask about rather than proof.',
             ],
         ],
 

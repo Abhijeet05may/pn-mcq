@@ -74,6 +74,15 @@ require __DIR__ . '/../includes/header.php';
                     · closed automatically when the clock ran out
                 <?php endif; ?>
             </p>
+            <?php
+            // Counted by the browser, so a matter to ask about, not proof:
+            // a phone call or the screen locking counts the same as a
+            // switch to another app.
+            $tabs = (int)($attempt['tab_switches'] ?? 0); ?>
+            <p class="hint">
+                Left the test screen <?= $tabs === 0 ? 'never' : ($tabs === 1 ? 'once' : $tabs . ' times') ?>
+                <?php if ($tabs > 0): ?>(a call or a locked screen counts too)<?php endif; ?>
+            </p>
             <div style="margin-top: var(--space-4);">
                 <a href="reports.php?id=<?= $attempt['id'] ?>" class="btn">View Printable Report</a>
             </div>
@@ -187,6 +196,9 @@ foreach ($questions as $idx => $q):
                 </span>
                 <?php if ($ans && $ans['is_marked']): ?>
                     <span class="pill pill-warn">Flagged for review</span>
+                <?php endif; ?>
+                <?php if (!empty($ans['time_spent_sec'])): ?>
+                    <span class="cell-sub"><?= e(fmt_duration((int)$ans['time_spent_sec'])) ?></span>
                 <?php endif; ?>
             </div>
             <div class="review-marks">
