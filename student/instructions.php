@@ -10,6 +10,9 @@ $chapterId = isset($_GET['chapter_id']) ? (int)$_GET['chapter_id'] : null;
 $patternId = isset($_GET['pattern_id']) ? (int)$_GET['pattern_id'] : null;
 $category  = $_GET['category'] ?? '';
 $level = isset($_GET['level']) ? trim($_GET['level']) : null;
+// Practice only; a mock is always the full paper.
+$count = $mode === 'practice' && in_array((int)($_GET['count'] ?? 0), Attempt::PRACTICE_COUNTS, true)
+    ? (int)$_GET['count'] : null;
 
 $pattern = null;
 $chapter = null;
@@ -37,10 +40,14 @@ if (!$pattern) {
     redirect('student/select.php');
 }
 
-$sections = Pattern::sections((int)$pattern['id']);
+$patternSections = Pattern::sections((int)$pattern['id']);
+$sections = Attempt::scaleSections($patternSections, $count);
 $totalQ = 0;
 foreach ($sections as $s) {
     $totalQ += $s['question_count'];
+}
+if ($count !== null) {
+    $totalQ = min($totalQ, $count);
 }
 
 // Not open yet, already closed, or this student has had their turn.
@@ -51,8 +58,13 @@ $closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ??
 // here rather than part-way through a paper with the clock running.
 $practiceLevel = in_array($level, ['easy', 'medium', 'hard', 'mixed'], true) ? $level : null;
 $availableQ = $mode === 'practice'
-    ? Attempt::countAvailable((int)$pattern['id'], $chapterId, $category, $practiceLevel)
+    ? Attempt::countAvailable((int)$pattern['id'], $chapterId, $category, $practiceLevel, $count)
     : Attempt::countAvailable((int)$pattern['id'], null, $category, null);
+// The clock is set from the questions actually dealt, so a short
+// chapter gives a short paper and the time to match.
+$durationMin = $count === null
+    ? (int)$pattern['duration_min']
+    : Attempt::minutesFor($pattern, $patternSections, min($availableQ, $count));
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -239,7 +251,7 @@ $availableQ = $mode === 'practice'
             </div>
             <div class="meta-item">
                 <span class="meta-label">Duration</span>
-                <span class="meta-value"><?= (int)$pattern['duration_min'] ?> Minutes</span>
+                <span class="meta-value"><?= (int)$durationMin ?> Minutes</span>
             </div>
             <div class="meta-item">
                 <span class="meta-label">Questions</span>
@@ -308,6 +320,9 @@ $availableQ = $mode === 'practice'
                 <input type="hidden" name="chapter_id" value="<?= $chapterId ?>">
                 <?php if ($level): ?>
                     <input type="hidden" name="level" value="<?= e($level) ?>">
+                <?php endif; ?>
+                <?php if ($count !== null): ?>
+                    <input type="hidden" name="count" value="<?= (int)$count ?>">
                 <?php endif; ?>
             <?php else: ?>
                 <input type="hidden" name="pattern_id" value="<?= $patternId ?>">

@@ -16,6 +16,7 @@ $chapterId = !empty($_POST['chapter_id']) ? (int)$_POST['chapter_id'] : null;
 $patternId = !empty($_POST['pattern_id']) ? (int)$_POST['pattern_id'] : null;
 $category = trim($_POST['category'] ?? '');
 $level = isset($_POST['level']) ? trim($_POST['level']) : null;
+$count = in_array((int)($_POST['count'] ?? 0), Attempt::PRACTICE_COUNTS, true) ? (int)$_POST['count'] : null;
 
 // Everything below arrives from a form, and a form is only a
 // suggestion. What the student may start is decided here, from the
@@ -50,6 +51,7 @@ if ($mode === 'practice') {
     // request would switch off the pattern's chapter rules.
     $level     = null;
     $chapterId = null;
+    $count     = null;
 }
 
 // A test already running in this session. Silently resuming it, as this
@@ -84,6 +86,7 @@ if (!empty($_SESSION['attempt_id'])) {
                 'pattern_id' => $patternId,
                 'category'   => $category,
                 'level'      => $level,
+                'count'      => $count,
             ];
             require __DIR__ . '/../includes/student_existing_attempt.php';
             exit;
@@ -118,7 +121,8 @@ try {
         $patternId,
         $chapterId,
         $category,
-        $level
+        $level,
+        $count
     );
 
     $_SESSION['attempt_id'] = $attemptId;

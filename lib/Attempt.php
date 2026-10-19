@@ -25,7 +25,8 @@ final class Attempt
         int $patternId,
         ?int $chapterId,
         string $category,
-        ?string $level = null
+        ?string $level = null,
+        ?int $count = null
     ): int {
         $pattern  = Pattern::find($patternId);
         $sections = Pattern::sections($patternId);
@@ -34,7 +35,10 @@ final class Attempt
             throw new RuntimeException('That test is not set up yet.');
         }
 
-        $picked = self::pickAll($sections, $category, $chapterId, $level);
+        $picked = self::pickAll(self::scaleSections($sections, $count), $category, $chapterId, $level);
+        if ($count !== null) {
+            $picked = array_slice($picked, 0, $count);
+        }
 
         if (!$picked) {
             throw new RuntimeException(
@@ -42,7 +46,42 @@ final class Attempt
             );
         }
 
-        return self::create($student, $mode, $pattern, $chapterId, $category, $level, $picked, (int)$pattern['duration_min']);
+        $minutes = $count === null
+            ? (int)$pattern['duration_min']
+            : self::minutesFor($pattern, $sections, count($picked));
+
+        return self::create($student, $mode, $pattern, $chapterId, $category, $level, $picked, $minutes);
+    }
+
+    /** The lengths a student may choose for a practice paper. */
+    public const PRACTICE_COUNTS = [10, 20, 30, 45];
+
+    /**
+     * Sections resized so the paper totals $count, each keeping its
+     * share. Null leaves the pattern as it is.
+     */
+    public static function scaleSections(array $sections, ?int $count): array
+    {
+        $total = array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], $sections));
+        if ($count === null || $total <= 0) {
+            return $sections;
+        }
+        foreach ($sections as &$s) {
+            $s['question_count'] = max(1, (int)ceil((int)$s['question_count'] * $count / $total));
+        }
+        unset($s);
+        return $sections;
+    }
+
+    /**
+     * Time for a shortened or lengthened practice paper: the pattern's
+     * own pace per question, never under five minutes.
+     */
+    public static function minutesFor(array $pattern, array $sections, int $questions): int
+    {
+        $total = array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], $sections));
+        $perQ  = $total > 0 ? (int)$pattern['duration_min'] / $total : 2;
+        return max(5, (int)ceil($perQ * $questions));
     }
 
     /**
@@ -180,10 +219,14 @@ final class Attempt
      * for more than the bank holds is served short; this is what lets
      * the student be told before the clock starts, not after.
      */
-    public static function countAvailable(int $patternId, ?int $chapterId, string $category, ?string $level = null): int
+    public static function countAvailable(int $patternId, ?int $chapterId, string $category, ?string $level = null, ?int $count = null): int
     {
         $sections = Pattern::sections($patternId);
-        return $sections ? count(self::pickAll($sections, $category, $chapterId, $level)) : 0;
+        if (!$sections) {
+            return 0;
+        }
+        $n = count(self::pickAll(self::scaleSections($sections, $count), $category, $chapterId, $level));
+        return $count === null ? $n : min($n, $count);
     }
 
     /**

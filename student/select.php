@@ -294,6 +294,18 @@ if ($mode === 'practice') {
                                 Easy, Medium and Hard give questions of that level. Mixed gives some of each, the way a real paper does.
                             </div>
                         </div>
+                        <div class="form-group">
+                            <label class="form-label" for="count-select">4. Number of questions</label>
+                            <select id="count-select" name="count" class="form-select">
+                                <option value="">Standard length</option>
+                                <?php foreach (Attempt::PRACTICE_COUNTS as $n): ?>
+                                    <option value="<?= (int)$n ?>"><?= (int)$n ?> questions</option>
+                                <?php endforeach; ?>
+                            </select>
+                            <div style="margin-top: 6px; font-size: 13px; color: var(--s-ink-dim);">
+                                The time allowed grows or shrinks with the number of questions. The next page shows both before you start.
+                            </div>
+                        </div>
                         <button type="submit" id="btn-start" class="btn-large" disabled>Start Practice Test</button>
                     </form>
                 </div>
