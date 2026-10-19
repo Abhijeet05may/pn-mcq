@@ -15,7 +15,8 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
 
-if (!isset($_SESSION['student']) || empty($_SESSION['attempt_id'])) {
+Student::requireStudent();
+if (empty($_SESSION['attempt_id'])) {
     redirect('student/info.php');
 }
 

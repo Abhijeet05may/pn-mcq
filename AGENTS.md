@@ -55,7 +55,7 @@ qbank/      writing questions      role: editor or admin
 admin/      results and reports    role: admin or super admin
 super/      app details, logo, maintenance mode, error log, backup
                                    role: super admin only
-student/    taking the quiz        no login
+student/    taking the quiz        guest, or roll-number sign-in (see below)
 assets/     css, js, vendor/katex
 uploads/    questions/ solutions/ options/ passages/ branding/ temp/
 logs/       app-error.log          never served over HTTP
@@ -227,13 +227,34 @@ may show who sent one — no name, phone or attempt.
 
 **Scheduled tests.** `exam_patterns.opens_at`, `closes_at` and
 `max_attempts`. Whether a test may be started is decided in
-`Pattern::closedReason()` and nowhere else. There is no student login,
-so the attempt limit is counted by phone number.
+`Pattern::closedReason()` and nowhere else. The attempt limit is
+counted by account for a signed-in student and by phone number for a
+guest.
 
 **Subjects.** A chapter has a `subject_id`; a paper section may have
 one (NULL draws from any). Subjects are created under `super/` only.
 With a single subject every screen looks as it did before subjects
 existed — keep it that way.
+
+## Later additions (migrations 007, 008)
+
+**Mock paper exam type.** `exam_patterns.category`, NULL meaning every
+exam type. A tied paper is listed, opened and started under its own
+type only; the check is in `select.php`, `instructions.php` and
+`start.php`.
+
+**Student accounts.** `students` (roll number + password, made by staff
+under `admin/students.php` or a CSV import) and `batches`.
+`quiz_attempts.student_id` is NULL for a guest sitting. The setting
+`student_login` is `off`, `optional` (default) or `required`; it is read
+only through `Student::loginMode()`. Every student page starts with
+`Student::requireStudent()`, which re-reads the account so switching it
+off takes effect at once. Signing in fills the same
+`$_SESSION['student']` a guest's form fills, plus `id` and `roll_no`, so
+nothing downstream needs to know which it was. Accounts are personal
+data: they live in `admin/`, never `qbank/`. A signed-in student's
+`home.php` must respect `show_result_to_student` like the result page
+does. Phone OTP is planned for later and does not exist yet.
 
 ---
 

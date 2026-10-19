@@ -1,7 +1,8 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 
-if (empty($_SESSION['student']) || empty($_SESSION['attempt_id'])) {
+Student::requireStudent();
+if (empty($_SESSION['attempt_id'])) {
     redirect('student/info.php');
 }
 
@@ -337,7 +338,12 @@ function answer_letters(?string $stored): string
     <div class="container">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-6);">
             <h1 style="margin: 0;">Test Result</h1>
-            <a href="select.php" class="btn no-print">Take Another Test</a>
+            <div class="no-print" style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+                <?php if (Student::id() !== null): ?>
+                    <a href="home.php" class="btn btn-quiet">My tests</a>
+                <?php endif; ?>
+                <a href="select.php" class="btn">Take Another Test</a>
+            </div>
         </div>
 
         <?php if (!$showResult): ?>

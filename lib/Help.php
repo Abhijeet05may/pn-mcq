@@ -233,11 +233,51 @@ final class Help
         ],
 
         'admin/settings.php' => [
-            'What a student sees after finishing a test.',
+            'What a student sees after finishing a test, and how students get in.',
             [
-                '"Show result" off means the student sees only a confirmation that the test was submitted.',
+                '"Show result" off means the student sees only a confirmation that the test was submitted. It also hides scores on a signed-in student\'s own page, and the "Retry" button.',
                 '"Show solutions" off hides the worked solutions on the result page but still shows right and wrong.',
+                'Student sign-in: Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away.',
                 'The institute\'s name and logo are set by the super admin under App details.',
+            ],
+        ],
+
+        'admin/students.php' => [
+            'Student accounts, for signing in with a roll number.',
+            [
+                'Add students one at a time, or a whole class from a CSV file with Import.',
+                'Search by roll number, name, phone or email, and filter by batch.',
+                'The Tests number opens that student\'s attempts.',
+                'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results, under the name on each one.',
+                'Accounts do nothing until Student sign-in is set to Optional or Required under Settings.',
+            ],
+        ],
+
+        'admin/student_edit.php' => [
+            'One student account.',
+            [
+                'The roll number is what the student types to sign in. Letters and digits are kept in capitals, so jee27-1 and JEE27-1 are the same.',
+                'A new password is shown once, at the top of the page after saving. Give it to the student then; it cannot be looked up later.',
+                'A forgotten password is replaced, not recovered: choose "Make a new password for me" and save.',
+                'Recent tests at the bottom open the full paper, as from Attempts.',
+            ],
+        ],
+
+        'admin/student_import.php' => [
+            'Add a class list from a CSV file.',
+            [
+                'The first row must be headings. roll_no and name are needed; phone, email, batch and password are optional.',
+                'A roll number that already has an account is skipped, never changed, so importing the same file twice does no harm.',
+                'A batch named in the file is created if it does not exist yet.',
+                'Where the password is left empty, one is made. They are listed once, after the import; use "Download passwords" before leaving the page.',
+            ],
+        ],
+
+        'admin/batches.php' => [
+            'Class groups that students are filed under.',
+            [
+                'A batch is for finding and filtering students. It does not change which tests they can take or how they are marked.',
+                'Deleting a batch keeps its students; they are left with no batch.',
             ],
         ],
 

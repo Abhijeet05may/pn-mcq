@@ -1,0 +1,243 @@
+<?php
+
+/**
+ * Student accounts: search, filter by batch, and the way in to adding,
+ * editing and importing them.
+ *
+ * Admin only, like everything else that carries a phone number. The
+ * password is never shown here; staff set a new one on the edit page.
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_ADMIN);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $id = (int)($_POST['id'] ?? 0);
+    $action = (string)($_POST['action'] ?? '');
+
+    if ($action === 'toggle' && $id > 0) {
+        Db::run('UPDATE students SET is_active = 1 - is_active WHERE id = ?', [$id]);
+        flash('Account updated.');
+    }
+    if ($action === 'delete' && $id > 0) {
+        // Results stay, under the name copied onto each attempt; they
+        // simply stop belonging to an account.
+        Db::run('DELETE FROM students WHERE id = ?', [$id]);
+        flash('Account deleted. Its test results are kept.');
+    }
+    $back = $_POST['back'] ?? '';
+    redirect('admin/students.php' . (is_string($back) && str_starts_with($back, '?') ? $back : ''));
+}
+
+$qSearch = trim($_GET['q'] ?? '');
+$qBatch  = (string)($_GET['batch'] ?? '');
+$qState  = (string)($_GET['state'] ?? '');
+
+$sortColumn = safe_sort($_GET['sort'] ?? 'roll_no', ['roll_no', 'name', 'last_login_at', 'created_at', 'tests'], 'roll_no');
+$sortDir    = safe_dir($_GET['dir'] ?? 'asc');
+
+$page   = max(1, (int)($_GET['page'] ?? 1));
+$limit  = 50;
+$offset = ($page - 1) * $limit;
+
+$where  = ['1=1'];
+$params = [];
+if ($qSearch !== '') {
+    $where[] = '(s.roll_no LIKE ? OR s.name LIKE ? OR s.phone LIKE ? OR s.email LIKE ?)';
+    $like = '%' . $qSearch . '%';
+    array_push($params, $like, $like, $like, $like);
+}
+if ($qBatch === 'none') {
+    $where[] = 's.batch_id IS NULL';
+} elseif ((int)$qBatch > 0) {
+    $where[]  = 's.batch_id = ?';
+    $params[] = (int)$qBatch;
+}
+if ($qState === 'active') {
+    $where[] = 's.is_active = 1';
+} elseif ($qState === 'off') {
+    $where[] = 's.is_active = 0';
+}
+$whereClause = implode(' AND ', $where);
+
+$total      = (int)Db::value("SELECT COUNT(*) FROM students s WHERE $whereClause", $params);
+$totalPages = max(1, (int)ceil($total / $limit));
+
+$orderBy = $sortColumn === 'tests' ? 'tests' : 's.' . $sortColumn;
+$students = Db::all(
+    "SELECT s.id, s.roll_no, s.name, s.phone, s.email, s.is_active, s.last_login_at, s.created_at,
+            b.name AS batch_name,
+            (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id) AS tests
+       FROM students s
+       LEFT JOIN batches b ON b.id = s.batch_id
+      WHERE $whereClause
+   ORDER BY $orderBy $sortDir, s.id
+      LIMIT ? OFFSET ?",
+    array_merge($params, [$limit, $offset])
+);
+
+$batches   = Student::batchOptions();
+$loginMode = Student::loginMode();
+
+function student_sort_link(string $col, string $label, string $current, string $dir): string
+{
+    $qs = $_GET;
+    $qs['sort'] = $col;
+    $qs['dir']  = ($current === $col && $dir === 'ASC') ? 'desc' : 'asc';
+    unset($qs['page']);
+    $arrow = $current === $col ? ($dir === 'ASC' ? ' ↑' : ' ↓') : '';
+    return '<a class="sort-link" href="?' . e(http_build_query($qs)) . '">' . e($label) . $arrow . '</a>';
+}
+
+// Where a toggle or delete returns to, so the filters survive it.
+$back = ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '';
+
+$pageTitle = 'Students';
+$area      = AREA_ADMIN;
+$navKey    = 'students';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<?php if ($loginMode === Student::LOGIN_OFF): ?>
+    <div class="notice notice-warn">
+        Student sign-in is switched off, so these accounts cannot be used yet.
+        Turn it on under <a href="<?= e(url('admin/settings.php')) ?>">Settings</a>.
+    </div>
+<?php endif; ?>
+
+<div class="panel">
+    <div class="panel-body">
+        <div class="row" style="margin-bottom: var(--space-4); gap: var(--space-2); display: flex; flex-wrap: wrap;">
+            <a class="btn btn-primary" href="<?= e(url('admin/student_edit.php')) ?>">Add a student</a>
+            <a class="btn" href="<?= e(url('admin/student_import.php')) ?>">Import from CSV</a>
+            <a class="btn" href="<?= e(url('admin/batches.php')) ?>">Batches</a>
+        </div>
+        <form method="get" action="students.php" class="filter-bar">
+            <div class="form-group">
+                <label class="form-label" for="f-q">Search</label>
+                <input type="text" name="q" id="f-q" class="form-control" value="<?= e($qSearch) ?>" placeholder="Roll no., name, phone or email">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="f-batch">Batch</label>
+                <select name="batch" id="f-batch" class="form-control">
+                    <option value="">Any</option>
+                    <option value="none" <?= $qBatch === 'none' ? 'selected' : '' ?>>No batch</option>
+                    <?php foreach ($batches as $bid => $bname): ?>
+                        <option value="<?= (int)$bid ?>" <?= (int)$qBatch === $bid ? 'selected' : '' ?>><?= e($bname) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="f-state">Account</label>
+                <select name="state" id="f-state" class="form-control">
+                    <option value="">Any</option>
+                    <option value="active" <?= $qState === 'active' ? 'selected' : '' ?>>Active</option>
+                    <option value="off" <?= $qState === 'off' ? 'selected' : '' ?>>Switched off</option>
+                </select>
+            </div>
+            <div class="filter-actions">
+                <button type="submit" class="btn btn-primary">Filter</button>
+                <a href="students.php" class="btn">Clear</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th><?= student_sort_link('roll_no', 'Roll no.', $sortColumn, $sortDir) ?></th>
+                    <th><?= student_sort_link('name', 'Student', $sortColumn, $sortDir) ?></th>
+                    <th>Batch</th>
+                    <th class="num"><?= student_sort_link('tests', 'Tests', $sortColumn, $sortDir) ?></th>
+                    <th><?= student_sort_link('last_login_at', 'Last sign-in', $sortColumn, $sortDir) ?></th>
+                    <th>Status</th>
+                    <th class="actions">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php if ($students === []): ?>
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">
+                                <strong>No students found</strong>
+                                <?= $total === 0 && $qSearch === '' && $qBatch === '' && $qState === ''
+                                    ? 'Add one, or import a class list from a CSV file.'
+                                    : 'Nothing matches these filters.' ?>
+                            </div>
+                        </td>
+                    </tr>
+                <?php else: ?>
+                    <?php foreach ($students as $s): ?>
+                        <tr>
+                            <td class="num-strong"><?= e($s['roll_no']) ?></td>
+                            <td>
+                                <div class="cell-main"><?= e($s['name']) ?></div>
+                                <div class="cell-sub"><?= e($s['phone'] ?: '—') ?> · <?= e($s['email'] ?: '—') ?></div>
+                            </td>
+                            <td><?= e($s['batch_name'] ?: '—') ?></td>
+                            <td class="num">
+                                <?php if ((int)$s['tests'] > 0): ?>
+                                    <a href="<?= e(url('admin/attempts.php?student_id=' . (int)$s['id'])) ?>"><?= (int)$s['tests'] ?></a>
+                                <?php else: ?>0<?php endif; ?>
+                            </td>
+                            <td><?= e($s['last_login_at'] ? fmt_datetime($s['last_login_at']) : 'Never') ?></td>
+                            <td>
+                                <?php if ($s['is_active']): ?>
+                                    <span class="pill pill-ok">Active</span>
+                                <?php else: ?>
+                                    <span class="pill pill-warn">Switched off</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="actions">
+                                <div class="actions-wrap">
+                                    <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$s['id'])) ?>">Edit</a>
+                                    <form method="post" action="students.php" class="inline-form">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="toggle">
+                                        <input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
+                                        <input type="hidden" name="back" value="<?= e($back) ?>">
+                                        <button type="submit" class="btn btn-sm"><?= $s['is_active'] ? 'Switch off' : 'Switch on' ?></button>
+                                    </form>
+                                    <form method="post" action="students.php" class="inline-form"
+                                          onsubmit="return confirm('Delete this account? Its test results are kept, but the student can no longer sign in.');">
+                                        <?= csrf_field() ?>
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
+                                        <input type="hidden" name="back" value="<?= e($back) ?>">
+                                        <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </tbody>
+        </table>
+    </div>
+
+    <?php if ($totalPages > 1): ?>
+        <div class="pager">
+            <?php
+            $prev = null;
+            foreach (page_window($page, $totalPages) as $p):
+                if ($prev !== null && $p > $prev + 1): ?>
+                    <span class="pager-gap">…</span>
+                <?php endif;
+                $qs = $_GET;
+                $qs['page'] = $p; ?>
+                <a class="btn btn-sm <?= $p === $page ? 'btn-primary' : '' ?>" href="?<?= e(http_build_query($qs)) ?>"><?= $p ?></a>
+            <?php $prev = $p;
+            endforeach; ?>
+            <span class="pager-count"><?= $total ?> student<?= $total === 1 ? '' : 's' ?></span>
+        </div>
+    <?php endif; ?>
+</div>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

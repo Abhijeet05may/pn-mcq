@@ -41,6 +41,7 @@ if (Auth::isAdmin()) {
     'items' => [
       'dashboard' => ['Dashboard', 'admin/dashboard.php'],
       'attempts'  => ['Attempts',  'admin/attempts.php'],
+      'students'  => ['Students',  'admin/students.php'],
       'reports'   => ['Reports',   'admin/reports.php'],
       'patterns'  => ['Marking',   'admin/patterns.php'],
       'staff'     => ['Staff',     'admin/staff.php'],

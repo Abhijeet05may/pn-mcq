@@ -7,7 +7,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 csrf_check();
 
-if (empty($_SESSION['student']) || empty($_SESSION['attempt_id'])) {
+Student::requireStudent();
+if (empty($_SESSION['attempt_id'])) {
     redirect('student/info.php');
 }
 

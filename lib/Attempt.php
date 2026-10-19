@@ -168,6 +168,7 @@ final class Attempt
             $deadline = date('Y-m-d H:i:s', $ends);
 
             $attemptId = Db::insert('quiz_attempts', [
+                'student_id'      => !empty($student['id']) ? (int)$student['id'] : null,
                 'student_name'    => $student['name'],
                 'phone'           => $student['phone'] ?? null,
                 'email'           => $student['email'] ?? null,

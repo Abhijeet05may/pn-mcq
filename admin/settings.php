@@ -10,6 +10,7 @@ Auth::require(AREA_ADMIN);
 $allowedKeys = [
     'show_result_to_student',
     'show_solutions_after',
+    'student_login',
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -74,6 +75,17 @@ require __DIR__ . '/../includes/header.php';
                 <p class="hint">Whether the detailed review shows the written solutions and figures.</p>
             </div>
             
+            <div class="form-group">
+                <label class="form-label" for="student_login">Student sign-in</label>
+                <?php $sl = $settings['student_login'] ?? 'optional'; ?>
+                <select id="student_login" name="student_login" class="form-control">
+                    <option value="off" <?= $sl === 'off' ? 'selected' : '' ?>>Off — students type their name and phone, as before</option>
+                    <option value="optional" <?= $sl === 'optional' ? 'selected' : '' ?>>Optional — sign in with a roll number, or continue as a guest</option>
+                    <option value="required" <?= $sl === 'required' ? 'selected' : '' ?>>Required — only students with an account can take tests</option>
+                </select>
+                <p class="hint">Accounts are added under Students. Before choosing Required, make sure every student has one: anyone without an account is turned away, and a guest part-way through a test loses it.</p>
+            </div>
+
             <?php /* Practice length and duration are not here on purpose:
                      they belong to the practice pattern, under Marking.
                      Two boxes on this page used to offer them and were

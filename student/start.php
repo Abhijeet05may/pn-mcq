@@ -7,9 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 csrf_check();
 
-if (!isset($_SESSION['student'])) {
-    redirect('student/info.php');
-}
+Student::requireStudent();
 
 $mode = $_POST['mode'] ?? 'practice';
 $chapterId = !empty($_POST['chapter_id']) ? (int)$_POST['chapter_id'] : null;
@@ -110,7 +108,7 @@ try {
 
     // The instructions page already withholds the button. This is for
     // the request that did not come from that page.
-    $closed = Pattern::closedReason(Pattern::find($patternId) ?? [], $_SESSION['student']['phone'] ?? null);
+    $closed = Pattern::closedReason(Pattern::find($patternId) ?? [], $_SESSION['student']['phone'] ?? null, Student::id());
     if ($closed !== null) {
         throw new RuntimeException($closed);
     }

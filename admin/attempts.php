@@ -24,6 +24,8 @@ $qMode      = trim($_GET['mode'] ?? '');
 $qChapter   = (int)($_GET['chapter_id'] ?? 0);
 $qDateStart = trim($_GET['date_start'] ?? '');
 $qDateEnd   = trim($_GET['date_end'] ?? '');
+// From the Tests count on the Students page.
+$qStudent   = (int)($_GET['student_id'] ?? 0);
 
 $sortColumn = safe_sort(
   $_GET['sort'] ?? 'started_at',
@@ -79,6 +81,10 @@ if ($qDateEnd !== '') {
   $where[]  = 'DATE(a.started_at) <= ?';
   $params[] = $qDateEnd;
 }
+if ($qStudent > 0) {
+  $where[]  = 'a.student_id = ?';
+  $params[] = $qStudent;
+}
 
 $whereClause = implode(' AND ', $where);
 
@@ -92,10 +98,11 @@ $rowParams[] = $offset;
 // $sortColumn and $sortDir are whitelisted above; nothing else here is
 // interpolated.
 $attempts = Db::all(
-  "SELECT a.*, c.name AS chapter_name, p.name AS pattern_name
+  "SELECT a.*, c.name AS chapter_name, p.name AS pattern_name, st.roll_no
        FROM quiz_attempts a
        LEFT JOIN chapters c       ON c.id = a.chapter_id
        LEFT JOIN exam_patterns p  ON p.id = a.pattern_id
+       LEFT JOIN students st      ON st.id = a.student_id
       WHERE $whereClause
    ORDER BY a.$sortColumn $sortDir, a.id DESC
       LIMIT ? OFFSET ?",
@@ -180,6 +187,9 @@ require __DIR__ . '/../includes/header.php';
       </div>
 
       <div class="filter-actions">
+        <?php if ($qStudent > 0): ?>
+          <input type="hidden" name="student_id" value="<?= $qStudent ?>">
+        <?php endif; ?>
         <button type="submit" class="btn btn-primary">Filter</button>
         <a href="attempts.php" class="btn">Clear</a>
       </div>
@@ -235,6 +245,7 @@ require __DIR__ . '/../includes/header.php';
               <td>
                 <div class="cell-main"><?= e($a['student_name']) ?></div>
                 <div class="cell-sub">
+                  <?php if (!empty($a['roll_no'])): ?>Roll <?= e($a['roll_no']) ?> · <?php endif; ?>
                   <?= e($a['phone'] ?: '—') ?> · <?= e($a['email'] ?: '—') ?>
                 </div>
               </td>

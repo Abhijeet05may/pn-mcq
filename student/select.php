@@ -1,9 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 
-if (!isset($_SESSION['student'])) {
-    redirect('student/info.php');
-}
+Student::requireStudent();
 
 $mode = $_GET['mode'] ?? 'practice';
 if (!in_array($mode, ['practice', 'mock'])) {
@@ -238,6 +236,9 @@ if ($mode === 'practice') {
             <h1 style="margin: 0;">Select Test</h1>
             <div style="font-size: 14px; color: var(--s-ink-dim);">
                 Welcome, <?= e($_SESSION['student']['name']) ?>
+                <?php if (Student::id() !== null): ?>
+                    · <a href="<?= e(url('student/home.php')) ?>" style="color: var(--s-primary); font-weight: 600;">My tests</a>
+                <?php endif; ?>
             </div>
         </div>
 

@@ -94,10 +94,11 @@ final class Pattern
      * page and start.php can never disagree about whether a test is
      * open.
      *
-     * There is no student login. "One attempt each" is therefore
-     * counted by phone number, and a test with a limit needs one.
+     * "One attempt each" is counted by account for a signed-in student.
+     * A guest has only a phone number to be counted by, so a test with
+     * a limit asks a guest for one.
      */
-    public static function closedReason(array $pattern, ?string $phone = null): ?string
+    public static function closedReason(array $pattern, ?string $phone = null, ?int $studentId = null): ?string
     {
         $now = time();
 
@@ -109,7 +110,16 @@ final class Pattern
         }
 
         $max = (int)($pattern['max_attempts'] ?? 0);
-        if ($max > 0) {
+        if ($max > 0 && $studentId !== null) {
+            $taken = (int)Db::value(
+                'SELECT COUNT(*) FROM quiz_attempts WHERE pattern_id = ? AND student_id = ?',
+                [(int)$pattern['id'], $studentId]
+            );
+            if ($taken >= $max) {
+                return 'You have already taken this test'
+                    . ($max === 1 ? '.' : ' ' . $max . ' times, which is the limit.');
+            }
+        } elseif ($max > 0) {
             $key = self::phoneKey($phone);
             if (strlen($key) < 10) {
                 return 'This test can be taken ' . ($max === 1 ? 'once' : $max . ' times')

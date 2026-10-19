@@ -18,7 +18,7 @@ if (!hash_equals(csrf_token(), $_POST['csrf_token'] ?? '')) {
     save_reply(['success' => false, 'error' => 'Invalid CSRF token', 'code' => 'session']);
 }
 
-if (empty($_SESSION['student']) || empty($_SESSION['attempt_id'])) {
+if (empty($_SESSION['student']) || empty($_SESSION['attempt_id']) || !Student::refresh()) {
     save_reply(['success' => false, 'error' => 'Session expired', 'code' => 'session']);
 }
 

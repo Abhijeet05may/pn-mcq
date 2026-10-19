@@ -1,9 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
 
-if (!isset($_SESSION['student'])) {
-    redirect('student/info.php');
-}
+Student::requireStudent();
 
 $mode = $_GET['mode'] ?? 'practice';
 $chapterId = isset($_GET['chapter_id']) ? (int)$_GET['chapter_id'] : null;
@@ -51,7 +49,7 @@ if ($count !== null) {
 }
 
 // Not open yet, already closed, or this student has had their turn.
-$closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null);
+$closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null, Student::id());
 
 // What the bank can actually supply for this choice. A pattern that
 // asks for more is dealt short, and the student should learn that
