@@ -43,9 +43,22 @@ final class Auth
     private const DUMMY_HASH =
     '$2y$12$C6UzMDM.H6dfI/f/IKcEe.3Ipl/6bXWpRPvzoiFAzEbFTM2CFMuBW';
 
-    public static function attempt(string $username, string $password): bool
+    /** Staff sign-in (login.php) and the super admin's own (super/login.php). */
+    public const STAFF_ROLES = [ROLE_EDITOR, ROLE_ADMIN];
+    public const SUPER_ROLES = [ROLE_SUPER];
+
+    /** Set when the password was right but the account belongs at the other sign-in page. */
+    private static ?string $wrongDoor = null;
+
+    /**
+     * @param string[] $allowedRoles who may sign in through the calling page.
+     *        A right password for another role signs nobody in and is not
+     *        counted as a failure; wrongDoor() then says which role it was.
+     */
+    public static function attempt(string $username, string $password, array $allowedRoles = [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER]): bool
     {
         $username = trim($username);
+        self::$wrongDoor = null;
 
         if (self::lockSecondsLeft($username) > 0) {
             return false;
@@ -62,6 +75,14 @@ final class Auth
 
         if (!$user || !$verified) {
             self::recordFailure($username);
+            return false;
+        }
+
+        // Super admin and staff sign in at different pages, so the page
+        // that can take the site down is not one guess away from the
+        // page every editor uses.
+        if (!in_array($user['role'] ?: ROLE_EDITOR, $allowedRoles, true)) {
+            self::$wrongDoor = $user['role'] ?: ROLE_EDITOR;
             return false;
         }
 
@@ -90,6 +111,17 @@ final class Auth
         );
 
         return true;
+    }
+
+    public static function wrongDoor(): ?string
+    {
+        return self::$wrongDoor;
+    }
+
+    /** The sign-in page for a role: the super admin has their own. */
+    public static function loginPathFor(?string $role): string
+    {
+        return $role === ROLE_SUPER ? 'super/login.php' : 'login.php';
     }
 
     public static function check(): bool
@@ -138,7 +170,7 @@ final class Auth
     {
         if (!self::check() || !self::refresh()) {
             $_SESSION['_after_login'] = self::pathInsideApp((string)($_SERVER['REQUEST_URI'] ?? ''));
-            redirect('login.php');
+            redirect($area === AREA_SUPER ? 'super/login.php' : 'login.php');
         }
 
         if (!self::canAccess($area)) {
@@ -202,9 +234,11 @@ final class Auth
     /** Where a given role lands after signing in. */
     public static function homeFor(?string $role): string
     {
-        return in_array($role, [ROLE_ADMIN, ROLE_SUPER], true)
-            ? 'admin/dashboard.php'
-            : 'qbank/questions.php';
+        return match ($role) {
+            ROLE_SUPER => 'super/index.php',
+            ROLE_ADMIN => 'admin/dashboard.php',
+            default    => 'qbank/questions.php',
+        };
     }
 
     public static function logout(): void

@@ -230,6 +230,7 @@ final class Help
                 'An editor works in the question bank only and never sees a student\'s name, phone number or marks.',
                 'An admin also sees results, reports, marking and settings.',
                 'Only the super admin can create or change an admin account, including its password.',
+                'Editors and admins sign in at the staff sign-in page. The super admin has a separate page, super/login.php, and cannot sign in at the staff one.',
                 'Accounts are switched off, not deleted. A disabled account cannot sign in from its very next page.',
                 'Leave the password box empty when editing to keep the current password.',
             ],
@@ -240,7 +241,7 @@ final class Help
             [
                 '"Show result" off means the student sees only a confirmation that the test was submitted. It also hides scores on a signed-in student\'s own page, and the "Retry" button.',
                 '"Show solutions" off hides the worked solutions on the result page but still shows right and wrong.',
-                'Student sign-in: Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away.',
+                'Student sign-in (shown to the super admin only): Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away.',
                 'The institute\'s name and logo are set by the super admin under App details.',
             ],
         ],

@@ -105,7 +105,11 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($loginMode === Student::LOGIN_OFF): ?>
     <div class="notice notice-warn">
         Student sign-in is switched off, so these accounts cannot be used yet.
-        Turn it on under <a href="<?= e(url('admin/settings.php')) ?>">Settings</a>.
+        <?php if (Auth::isSuper()): ?>
+            Turn it on under <a href="<?= e(url('admin/settings.php')) ?>">Settings</a>.
+        <?php else: ?>
+            The super admin can turn it on.
+        <?php endif; ?>
     </div>
 <?php endif; ?>
 

@@ -28,7 +28,9 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
 
-Auth::require(AREA_ADMIN);
+// Empties the whole bank and every paper: the kind of thing super/ is
+// for, so the super admin only, though the file lives here.
+Auth::require(AREA_SUPER);
 
 const CONFIRM_PHRASE = 'DELETE EVERYTHING';
 

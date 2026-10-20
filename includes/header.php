@@ -156,6 +156,8 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
 
           <?php if ($u = Auth::user()): ?>
             <span class="user-name"><?= e($u['name']) ?></span>
+            <?php // Which panel this is, at a glance: the super admin sees more, and should know it. ?>
+            <span class="pill <?= Auth::isSuper() ? 'pill-warn' : '' ?>"><?= e(match (Auth::role()) { ROLE_SUPER => 'Super admin', ROLE_ADMIN => 'Admin', default => 'Editor' }) ?></span>
             <form method="post" action="<?= e(url('logout.php')) ?>" class="signout-form">
               <?= csrf_field() ?>
               <button type="submit" class="btn-signout" title="Sign out" onclick="return confirm('Sign out?');">

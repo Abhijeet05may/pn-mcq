@@ -10,9 +10,14 @@ Auth::require(AREA_ADMIN);
 $allowedKeys = [
     'show_result_to_student',
     'show_solutions_after',
-    'student_login',
     'leaderboard_enabled',
 ];
+// "Required" turns every guest away at once, so how students get in is
+// the super admin's to change. An admin's form does not show it, and a
+// posted value from one is ignored here.
+if (Auth::isSuper()) {
+    $allowedKeys[] = 'student_login';
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -76,8 +81,9 @@ require __DIR__ . '/../includes/header.php';
                 <p class="hint">Whether the detailed review shows the written solutions and figures.</p>
             </div>
             
+            <?php if (Auth::isSuper()): ?>
             <div class="form-group">
-                <label class="form-label" for="student_login">Student sign-in</label>
+                <label class="form-label" for="student_login">Student sign-in <span class="pill pill-warn">Super admin</span></label>
                 <?php $sl = $settings['student_login'] ?? 'optional'; ?>
                 <select id="student_login" name="student_login" class="form-control">
                     <option value="off" <?= $sl === 'off' ? 'selected' : '' ?>>Off — students type their name and phone, as before</option>
@@ -86,6 +92,7 @@ require __DIR__ . '/../includes/header.php';
                 </select>
                 <p class="hint">Accounts are added under Students. Before choosing Required, make sure every student has one: anyone without an account is turned away, and a guest part-way through a test loses it.</p>
             </div>
+            <?php endif; ?>
 
             <div class="form-group">
                 <label class="form-label" for="leaderboard_enabled">Leaderboard on mock results</label>

@@ -101,6 +101,11 @@ No delete-by-GET links.
 `Auth::require(AREA_ADMIN)` or `Auth::require(AREA_SUPER)`.**
 `super/` holds what can lock everyone out or take the site down. Only
 the super admin may change an admin account, including its password.
+Editors and admins sign in at `login.php`; the super admin signs in only
+at `super/login.php` (`Auth::attempt()` takes the roles each page
+admits). `super/login.php` stays open in maintenance mode. Settings
+that can shut students out (student sign-in mode) and `admin/reset.php`
+are the super admin's even though they live under `admin/`.
 
 **6. Every value printed into HTML goes through `e()`.**
 

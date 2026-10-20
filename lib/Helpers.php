@@ -574,7 +574,9 @@ function maintenance_gate(): void
     $script = strtolower(str_replace('\\', '/', (string)realpath((string)($_SERVER['SCRIPT_FILENAME'] ?? ''))));
     $page   = ltrim(str_starts_with($script, $root) ? substr($script, strlen($root)) : '', '/');
 
-    if (in_array($page, ['login.php', 'logout.php'], true) || str_starts_with($page, 'sync/')) {
+    // super/login.php stays open: the super admin is the one who can
+    // switch maintenance off, and signs in only there.
+    if (in_array($page, ['login.php', 'logout.php', 'super/login.php'], true) || str_starts_with($page, 'sync/')) {
         return;
     }
 
@@ -621,7 +623,9 @@ function maintenance_gate(): void
         echo '<form method="post" action="' . e(url('logout.php')) . '" style="margin-top:var(--space-4);">'
             . csrf_field() . '<button type="submit" style="font:inherit;cursor:pointer;">Sign out</button></form>';
     } else {
-        echo '<p style="margin-top:var(--space-4);font-size:13px;"><a href="' . e(url('login.php')) . '">Staff sign in</a></p>';
+        // Only the super admin gets past maintenance, so that is the
+        // sign-in worth offering here.
+        echo '<p style="margin-top:var(--space-4);font-size:13px;"><a href="' . e(url('super/login.php')) . '">Super admin sign in</a></p>';
     }
     echo '</div></body></html>';
     exit;

@@ -8,6 +8,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 csrf_check();
+// Back to the sign-in page this account uses.
+$page = Auth::loginPathFor(Auth::role());
 Auth::logout();
 flash('You have been signed out.');
-redirect('login.php');
+redirect($page);
