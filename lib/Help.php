@@ -340,7 +340,8 @@ final class Help
             'The AI helpers: choose the provider, add its key, set limits, and see what they cost.',
             [
                 'Pick the provider (Claude, ChatGPT or Gemini), paste that provider\'s API key and press Save. The key is stored encrypted and only its last four characters are ever shown again.',
-                'Each provider has its own model list. Pick from the suggestions or type any model name the provider offers; "Test connection" checks the key and the quick model before you save.',
+                'After pasting a key, press "Test key and show models". It checks the key with the provider (free) and lists every text model that key can use; "Use as quick" and "Use as careful" put a model in its box. Then press Save.',
+                '"Test the quick model" sends one tiny question with the chosen quick model, to confirm it answers. It is a very small real charge.',
                 'Each provider\'s key is kept separately, so switching provider and back does not lose a key. A key in the credentials file wins over a saved one and can only be changed there.',
                 'Students get: why an answer was wrong, a review of a test, a weekly plan, a similar practice question and a first reply to a doubt. Only after a test is finished, never during one.',
                 'Staff get: solution drafts, question checks, difficulty and chapter suggestions, an opinion on reported questions and batch summaries.',

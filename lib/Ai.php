@@ -193,6 +193,81 @@ final class Ai
     }
 
     /**
+     * The models this key may use, from the provider's own list. Asking
+     * for the list is free, and a refused key fails here just as it
+     * would on a real question, so this doubles as the key test.
+     *
+     * Only models that write text are kept: OpenAI's and Google's lists
+     * also hold image, speech and embedding models that the helpers
+     * cannot use.
+     *
+     * @return string[] model names, newest-looking first
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function listModels(string $provider, string $key): array
+    {
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The AI helper cannot run on this server (curl is missing).');
+        }
+        if ($key === '') {
+            throw new RuntimeException('Paste the API key first.');
+        }
+        [$url, $headers] = match ($provider) {
+            'openai' => ['https://api.openai.com/v1/models', ['authorization: Bearer ' . $key]],
+            'gemini' => ['https://generativelanguage.googleapis.com/v1beta/models?pageSize=1000', ['x-goog-api-key: ' . $key]],
+            default  => ['https://api.anthropic.com/v1/models?limit=1000', ['x-api-key: ' . $key, 'anthropic-version: ' . self::ANTHROPIC_VERSION]],
+        };
+        $c = curl_init(AI_API_URL !== null ? AI_API_URL . '?list=models' : $url);
+        curl_setopt_array($c, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 30,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_HTTPHEADER     => $headers,
+        ]);
+        $raw  = curl_exec($c);
+        $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE);
+        $err  = curl_error($c);
+        curl_close($c);
+
+        if ($raw === false || $code !== 200) {
+            error_log("AI model list from $provider failed ($code): " . ($err ?: substr((string)$raw, 0, 500)));
+            throw new RuntimeException(match (true) {
+                $code === 401 || $code === 403 || $code === 400 => 'The provider refused this API key. Check that it is complete and belongs to ' . self::PROVIDERS[$provider]['label'] . '.',
+                $code === 429 => 'The provider is limiting requests, or the account is out of credit. Try again in a minute.',
+                $raw === false => 'Could not reach the provider from this server: ' . ($err ?: 'no answer') . '.',
+                default => 'The provider did not send its model list (error ' . $code . '). Try again later.',
+            });
+        }
+
+        $data = json_decode((string)$raw, true) ?: [];
+        $out = [];
+        if ($provider === 'gemini') {
+            foreach ((array)($data['models'] ?? []) as $m) {
+                $name = preg_replace('#^models/#', '', (string)($m['name'] ?? ''));
+                if ($name !== '' && in_array('generateContent', (array)($m['supportedGenerationMethods'] ?? []), true)
+                    && str_starts_with($name, 'gemini') && !preg_match('/embedding|image|tts|audio|live/i', $name)) {
+                    $out[] = $name;
+                }
+            }
+        } else {
+            foreach ((array)($data['data'] ?? []) as $m) {
+                $id = (string)($m['id'] ?? '');
+                if ($id === '') {
+                    continue;
+                }
+                if ($provider === 'openai' && (!preg_match('/^(gpt-|o\d|chatgpt-)/', $id)
+                    || preg_match('/audio|realtime|tts|transcribe|image|search|embedding|instruct/i', $id))) {
+                    continue;
+                }
+                $out[] = $id;
+            }
+        }
+        $out = array_values(array_unique($out));
+        rsort($out, SORT_NATURAL);
+        return $out;
+    }
+
+    /**
      * One request to one provider, in that provider's own format.
      *
      * Public so super/ai.php can test a key before saving it.

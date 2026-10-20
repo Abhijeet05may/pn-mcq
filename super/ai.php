@@ -23,6 +23,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action   = (string)($_POST['action'] ?? '');
     $provider = isset(Ai::PROVIDERS[$_POST['ai_provider'] ?? '']) ? (string)$_POST['ai_provider'] : Ai::provider();
 
+    // "Test key and show models": answered as JSON so the form keeps what
+    // was typed. The list is kept (it is not secret) so the model boxes
+    // suggest real names next time; the key is not saved by this.
+    if ($action === 'models') {
+        header('Content-Type: application/json');
+        try {
+            $typed = trim((string)($_POST['api_key'] ?? ''));
+            $key   = $typed !== '' ? $typed : (string)Ai::apiKey($provider);
+            $list  = Ai::listModels($provider, $key);
+            if ($list) {
+                set_setting("ai_models_$provider", json_encode($list));
+            }
+            echo json_encode(['ok' => true, 'models' => $list, 'used' => $typed !== '' ? 'the key in the box' : 'the saved key']);
+        } catch (RuntimeException $e) {
+            echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+        }
+        exit;
+    }
+
     try {
         if ($action === 'save' || $action === 'test') {
             // Model names: letters, digits, dots, dashes, colons and slashes,
@@ -75,10 +94,13 @@ $current = isset(Ai::PROVIDERS[$_POST['ai_provider'] ?? '']) ? (string)$_POST['a
 // fills the right models and key state without a reload.
 $state = [];
 foreach (Ai::PROVIDERS as $p => $info) {
+    // The provider's own list from the last key test, else our suggestions.
+    $fetched = json_decode((string)(get_setting("ai_models_$p") ?? ''), true);
     $state[$p] = [
         'fast'   => Ai::model($p, false),
         'smart'  => Ai::model($p, true),
-        'models' => $info['models'],
+        'models' => is_array($fetched) && $fetched ? array_values(array_map('strval', $fetched)) : $info['models'],
+        'live'   => is_array($fetched) && $fetched,
         'source' => Ai::keySource($p),
         'hint'   => Ai::keyHint($p),
         'where'  => $info['keys'],
@@ -132,6 +154,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="password" id="ai-key" name="api_key" class="form-control" spellcheck="false"
                            autocomplete="new-password" placeholder="Paste the key here">
                     <p class="hint" id="ai-key-state"></p>
+                    <button type="button" class="btn btn-sm" id="ai-list-btn">Test key and show models</button>
                     <?php // The label sets its own display, which would beat [hidden]; the wrapper does not. ?>
                     <div id="ai-remove-wrap" hidden>
                         <label class="check-inline">
@@ -141,6 +164,8 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
             </div>
+
+            <div id="ai-list-out" class="notice" hidden style="margin-bottom: var(--space-4);"></div>
 
             <div class="field-row">
                 <div class="form-group">
@@ -188,11 +213,12 @@ require __DIR__ . '/../includes/header.php';
 
             <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
                 <button type="submit" name="action" value="save" class="btn btn-primary">Save</button>
-                <button type="submit" name="action" value="test" class="btn">Test connection</button>
+                <button type="submit" name="action" value="test" class="btn">Test the quick model</button>
             </div>
             <p class="hint" style="margin-top: var(--space-3);">
-                "Test connection" sends one tiny question with the quick model, using the key in the box (or the saved
-                key if the box is empty). It saves nothing. Each test is a real, very small charge from the provider.
+                "Test key and show models" checks the key (the one in the box, or the saved one if the box is empty)
+                and lists every text model it can use; it costs nothing. "Test the quick model" sends one tiny question
+                with that model, a very small real charge. Neither saves the key; press Save for that.
             </p>
         </form>
     </div>
@@ -258,8 +284,78 @@ require __DIR__ . '/../includes/header.php';
         removeWrap.hidden = s.source !== 'settings';
         document.getElementById('ai-remove').checked = false;
     }
-    sel.addEventListener('change', function () { keyBox.value = ''; show(sel.value); });
+    sel.addEventListener('change', function () { keyBox.value = ''; document.getElementById('ai-list-out').hidden = true; show(sel.value); });
     show(sel.value);
+
+    // Test the key and list its models, without leaving the page.
+    var listBtn = document.getElementById('ai-list-btn');
+    var out = document.getElementById('ai-list-out');
+    function fillList(models) {
+        list.innerHTML = '';
+        models.forEach(function (m) { var o = document.createElement('option'); o.value = m; list.appendChild(o); });
+    }
+    listBtn.addEventListener('click', function () {
+        var fd = new FormData();
+        fd.append('_csrf', document.querySelector('#ai-form input[name="_csrf"]').value);
+        fd.append('action', 'models');
+        fd.append('ai_provider', sel.value);
+        fd.append('api_key', keyBox.disabled ? '' : keyBox.value);
+        listBtn.disabled = true;
+        listBtn.textContent = 'Checking…';
+        out.hidden = false;
+        out.className = 'notice notice-info';
+        out.textContent = 'Asking the provider which models this key can use…';
+        fetch('ai.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .catch(function () { return { ok: false, error: 'Could not reach this server.' }; })
+            .then(function (res) {
+                listBtn.disabled = false;
+                listBtn.textContent = 'Test key and show models';
+                out.innerHTML = '';
+                if (!res.ok) {
+                    out.className = 'notice notice-error';
+                    out.textContent = res.error;
+                    return;
+                }
+                out.className = 'notice notice-success';
+                var head = document.createElement('div');
+                head.style.marginBottom = 'var(--space-3)';
+                head.innerHTML = '<strong></strong> ';
+                head.querySelector('strong').textContent = 'The key works.';
+                head.appendChild(document.createTextNode(
+                    res.models.length
+                        ? res.models.length + ' text models are available with ' + res.used + '. Pick one for each job, then press Save.'
+                        : 'The provider listed no text models for it. Type a model name below.'));
+                out.appendChild(head);
+                state[sel.value].models = res.models.length ? res.models : state[sel.value].models;
+                fillList(state[sel.value].models);
+
+                var wrap = document.createElement('div');
+                wrap.style.cssText = 'display:grid;gap:6px;max-height:320px;overflow:auto;';
+                res.models.forEach(function (m) {
+                    var row = document.createElement('div');
+                    row.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+                    var name = document.createElement('code');
+                    name.textContent = m;
+                    name.style.flex = '1 1 220px';
+                    row.appendChild(name);
+                    [['m-fast', 'Use as quick'], ['m-smart', 'Use as careful']].forEach(function (pair) {
+                        var b = document.createElement('button');
+                        b.type = 'button';
+                        b.className = 'btn btn-sm';
+                        b.textContent = pair[1];
+                        b.addEventListener('click', function () {
+                            document.getElementById(pair[0]).value = m;
+                            b.textContent = 'Chosen';
+                            setTimeout(function () { b.textContent = pair[1]; }, 1200);
+                        });
+                        row.appendChild(b);
+                    });
+                    wrap.appendChild(row);
+                });
+                out.appendChild(wrap);
+            });
+    });
 })();
 </script>
 
