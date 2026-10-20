@@ -1,11 +1,13 @@
 <?php
 
 /**
- * Super admin: the AI helpers. Switch them on, choose the models, the
- * students' daily limit and the language, and see what they cost.
+ * Super admin: the AI helpers. Choose the provider (Claude, ChatGPT or
+ * Gemini), paste its API key, pick the models, set the students' daily
+ * limit and language, test the connection, and see what it costs.
  *
- * The key itself is never entered here. It lives in the credentials
- * file with the database password, where a web form cannot leak it.
+ * A key pasted here is stored encrypted with APP_KEY and never shown
+ * again, only its last four characters. A key in the credentials file
+ * wins over it and cannot be changed from this page.
  */
 
 declare(strict_types=1);
@@ -14,25 +16,73 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_SUPER);
 
+$testResult = null;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $action = (string)($_POST['action'] ?? '');
-    if ($action === 'save') {
-        set_setting('ai_enabled', !empty($_POST['ai_enabled']) && Ai::configured() ? '1' : '0');
-        foreach (['ai_model_fast', 'ai_model_smart'] as $k) {
-            $v = trim((string)($_POST[$k] ?? ''));
-            if (preg_match('/^[a-z0-9.\-]{3,60}$/', $v)) {
-                set_setting($k, $v);
+    $action   = (string)($_POST['action'] ?? '');
+    $provider = isset(Ai::PROVIDERS[$_POST['ai_provider'] ?? '']) ? (string)$_POST['ai_provider'] : Ai::provider();
+
+    try {
+        if ($action === 'save' || $action === 'test') {
+            // Model names: letters, digits, dots, dashes, colons and slashes,
+            // which covers every provider's naming. Anything else is ignored.
+            $models = [];
+            foreach (['fast', 'smart'] as $which) {
+                $v = trim((string)($_POST["model_$which"] ?? ''));
+                $models[$which] = preg_match('#^[A-Za-z0-9.\-:_/]{2,80}$#', $v) ? $v : Ai::model($provider, $which === 'smart');
             }
+            $newKey = trim((string)($_POST['api_key'] ?? ''));
+            if ($newKey !== '' && !preg_match('/^[\x21-\x7e]{10,300}$/', $newKey)) {
+                throw new RuntimeException('That does not look like an API key. Paste the whole key, without spaces.');
+            }
+
+            if ($action === 'test') {
+                // The key in the box if one was typed, otherwise the saved one.
+                $key = $newKey !== '' ? $newKey : (string)Ai::apiKey($provider);
+                $r = Ai::send($provider, $key, $models['fast'], 'Reply with the single word OK.', 'Say OK.', 20);
+                $testResult = ['ok', Ai::PROVIDERS[$provider]['label'] . ' answered with model ' . $models['fast'] . ': "' . mb_substr($r['text'], 0, 40) . '". Nothing was saved; press Save to keep these settings.'];
+            } else {
+                set_setting('ai_provider', $provider);
+                set_setting("ai_model_fast_$provider", $models['fast']);
+                set_setting("ai_model_smart_$provider", $models['smart']);
+                if (!empty($_POST['remove_key']) && Ai::keySource($provider) === 'settings') {
+                    set_setting("ai_key_$provider", '');
+                } elseif ($newKey !== '' && Ai::keySource($provider) !== 'file') {
+                    set_setting("ai_key_$provider", Ai::encrypt($newKey));
+                }
+                set_setting('ai_enabled', !empty($_POST['ai_enabled']) && Ai::apiKey($provider) !== null ? '1' : '0');
+                set_setting('ai_daily_limit', (string)max(0, min(500, (int)($_POST['ai_daily_limit'] ?? 20))));
+                set_setting('ai_language', in_array($_POST['ai_language'] ?? '', ['hinglish', 'english', 'hindi'], true) ? $_POST['ai_language'] : 'hinglish');
+                flash(!empty($_POST['ai_enabled']) && Ai::apiKey($provider) === null
+                    ? 'Settings saved, but the AI helpers stay off until there is an API key for ' . Ai::PROVIDERS[$provider]['label'] . '.'
+                    : 'AI settings saved.');
+                redirect('super/ai.php');
+            }
+        } elseif ($action === 'clear_cache') {
+            Db::run('DELETE FROM ai_cache');
+            flash('Saved AI answers cleared. Each will be written again the next time someone asks.');
+            redirect('super/ai.php');
         }
-        set_setting('ai_daily_limit', (string)max(0, min(500, (int)($_POST['ai_daily_limit'] ?? 20))));
-        set_setting('ai_language', in_array($_POST['ai_language'] ?? '', ['hinglish', 'english', 'hindi'], true) ? $_POST['ai_language'] : 'hinglish');
-        flash('AI settings saved.');
-    } elseif ($action === 'clear_cache') {
-        Db::run('DELETE FROM ai_cache');
-        flash('Saved AI answers cleared. Each will be written again the next time someone asks.');
+    } catch (RuntimeException $e) {
+        $testResult = ['bad', $e->getMessage()];
     }
-    redirect('super/ai.php');
+}
+
+$current = isset(Ai::PROVIDERS[$_POST['ai_provider'] ?? '']) ? (string)$_POST['ai_provider'] : Ai::provider();
+
+// What the form shows for every provider, so switching the dropdown
+// fills the right models and key state without a reload.
+$state = [];
+foreach (Ai::PROVIDERS as $p => $info) {
+    $state[$p] = [
+        'fast'   => Ai::model($p, false),
+        'smart'  => Ai::model($p, true),
+        'models' => $info['models'],
+        'source' => Ai::keySource($p),
+        'hint'   => Ai::keyHint($p),
+        'where'  => $info['keys'],
+    ];
 }
 
 $usage = Db::all(
@@ -52,38 +102,66 @@ $navKey    = 'super-ai';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<?php if (!Ai::configured()): ?>
-    <div class="notice notice-warn">
-        <strong>No API key yet.</strong> Add a Claude API key to <code>config/credentials.php</code> (on this machine,
-        <code>credentials.local.php</code>) as <code>'ai' => ['api_key' => '...']</code>, the same way as in
-        <code>credentials.sample.php</code>. Until then every AI feature stays off, whatever is set below.
-    </div>
+<?php if ($testResult): ?>
+    <div class="notice notice-<?= $testResult[0] === 'ok' ? 'success' : 'error' ?>"><?= e($testResult[1]) ?></div>
 <?php endif; ?>
 
 <div class="panel">
-    <div class="panel-head">Settings</div>
+    <div class="panel-head panel-head-split">
+        <span>Settings</span>
+        <span class="pill <?= Ai::enabled() ? 'pill-ok' : '' ?>">
+            <?= Ai::enabled() ? 'On · ' . e(Ai::PROVIDERS[Ai::provider()]['label']) : 'Off' ?>
+        </span>
+    </div>
     <div class="panel-body">
-        <form method="post" action="ai.php">
+        <form method="post" action="ai.php" id="ai-form" autocomplete="off">
             <?= csrf_field() ?>
-            <input type="hidden" name="action" value="save">
-            <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="ai_enabled" value="1" <?= get_setting('ai_enabled') === '1' ? 'checked' : '' ?> <?= Ai::configured() ? '' : 'disabled' ?>>
-                    <span>AI helpers switched on</span>
-                </label>
+
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="ai-provider">AI provider</label>
+                    <select id="ai-provider" name="ai_provider" class="form-control">
+                        <?php foreach (Ai::PROVIDERS as $p => $info): ?>
+                            <option value="<?= e($p) ?>" <?= $p === $current ? 'selected' : '' ?>><?= e($info['label']) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="hint">The key below must come from this provider. Each provider's key is kept separately, so switching back does not lose it.</p>
+                </div>
+                <div class="form-group grow-2">
+                    <label class="form-label" for="ai-key">API key</label>
+                    <input type="password" id="ai-key" name="api_key" class="form-control" spellcheck="false"
+                           autocomplete="new-password" placeholder="Paste the key here">
+                    <p class="hint" id="ai-key-state"></p>
+                    <?php // The label sets its own display, which would beat [hidden]; the wrapper does not. ?>
+                    <div id="ai-remove-wrap" hidden>
+                        <label class="check-inline">
+                            <input type="checkbox" name="remove_key" value="1" id="ai-remove">
+                            <span>Remove the saved key for this provider</span>
+                        </label>
+                    </div>
+                </div>
             </div>
+
             <div class="field-row">
                 <div class="form-group">
                     <label class="form-label" for="m-fast">Quick model</label>
-                    <input type="text" id="m-fast" name="ai_model_fast" class="form-control" value="<?= e((string)get_setting('ai_model_fast')) ?>">
-                    <p class="hint">Test reviews, study plans, tags, batch summaries.</p>
+                    <input type="text" id="m-fast" name="model_fast" class="form-control" list="ai-models" spellcheck="false"
+                           value="<?= e($state[$current]['fast']) ?>">
+                    <p class="hint">Test reviews, study plans, tags, batch summaries. Choose from the list or type any model name.</p>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="m-smart">Careful model</label>
-                    <input type="text" id="m-smart" name="ai_model_smart" class="form-control" value="<?= e((string)get_setting('ai_model_smart')) ?>">
+                    <input type="text" id="m-smart" name="model_smart" class="form-control" list="ai-models" spellcheck="false"
+                           value="<?= e($state[$current]['smart']) ?>">
                     <p class="hint">Explanations, doubts, solutions, question checks.</p>
                 </div>
+                <datalist id="ai-models">
+                    <?php foreach ($state[$current]['models'] as $m): ?>
+                        <option value="<?= e($m) ?>"></option>
+                    <?php endforeach; ?>
+                </datalist>
             </div>
+
             <div class="field-row">
                 <div class="form-group">
                     <label class="form-label" for="limit">AI answers per student per day</label>
@@ -100,7 +178,22 @@ require __DIR__ . '/../includes/header.php';
                     </select>
                 </div>
             </div>
-            <button type="submit" class="btn btn-primary">Save</button>
+
+            <div class="form-group">
+                <label class="check-inline">
+                    <input type="checkbox" name="ai_enabled" value="1" <?= get_setting('ai_enabled') === '1' ? 'checked' : '' ?>>
+                    <span>AI helpers switched on</span>
+                </label>
+            </div>
+
+            <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+                <button type="submit" name="action" value="save" class="btn btn-primary">Save</button>
+                <button type="submit" name="action" value="test" class="btn">Test connection</button>
+            </div>
+            <p class="hint" style="margin-top: var(--space-3);">
+                "Test connection" sends one tiny question with the quick model, using the key in the box (or the saved
+                key if the box is empty). It saves nothing. Each test is a real, very small charge from the provider.
+            </p>
         </form>
     </div>
 </div>
@@ -134,5 +227,40 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 </div>
+
+<script>
+(function () {
+    // Per provider: saved models, suggested models, and where the key comes
+    // from. The key itself is never in the page, only its last four characters.
+    var state = <?= json_encode($state, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+    var sel = document.getElementById('ai-provider');
+    var keyBox = document.getElementById('ai-key');
+    var keyState = document.getElementById('ai-key-state');
+    var removeWrap = document.getElementById('ai-remove-wrap');
+    var list = document.getElementById('ai-models');
+
+    function show(p) {
+        var s = state[p];
+        document.getElementById('m-fast').value = s.fast;
+        document.getElementById('m-smart').value = s.smart;
+        list.innerHTML = '';
+        s.models.forEach(function (m) { var o = document.createElement('option'); o.value = m; list.appendChild(o); });
+        if (s.source === 'file') {
+            keyState.textContent = 'Using the key in the credentials file (' + s.hint + '). It can only be changed there.';
+            keyBox.disabled = true;
+            keyBox.placeholder = 'Set in the credentials file';
+        } else {
+            keyBox.disabled = false;
+            keyBox.placeholder = s.source ? 'Saved (' + s.hint + '). Paste a new key to replace it.' : 'Paste the key here';
+            keyState.textContent = (s.source ? 'A key is saved (' + s.hint + '). Leave the box empty to keep it. ' : 'No key saved yet. ')
+                + 'Get one at ' + s.where + '.';
+        }
+        removeWrap.hidden = s.source !== 'settings';
+        document.getElementById('ai-remove').checked = false;
+    }
+    sel.addEventListener('change', function () { keyBox.value = ''; show(sel.value); });
+    show(sel.value);
+})();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

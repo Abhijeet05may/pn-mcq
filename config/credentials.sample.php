@@ -30,10 +30,11 @@ return [
     //   'sync_url' => 'https://example.com/quiz/sync/',
     'sync_url' => null,
 
-    // Claude API key for the AI helpers (explanations, solution drafts
-    // and the rest). Leave null and they stay off. The super admin
-    // switches them on under super/ once a key is here.
+    // Optional. The super admin can instead paste a key on super/ai.php,
+    // where it is stored encrypted. A key here wins over that one, for
+    // the provider named: 'claude', 'openai' or 'gemini'.
     'ai' => [
-        'api_key' => null,
+        'provider' => 'claude',
+        'api_key'  => null,
     ],
 ];

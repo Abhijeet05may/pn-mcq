@@ -22,11 +22,112 @@ declare(strict_types=1);
 
 final class Ai
 {
-    private const API_VERSION = '2023-06-01';
+    private const ANTHROPIC_VERSION = '2023-06-01';
+
+    /**
+     * The providers the helpers can talk to, with suggested models.
+     * Model names change often; any name can be typed in super/ai.php,
+     * these only fill the list and the defaults.
+     */
+    public const PROVIDERS = [
+        'claude' => [
+            'label'  => 'Claude (Anthropic)',
+            'fast'   => 'claude-haiku-5-5',
+            'smart'  => 'claude-sonnet-5-5',
+            'models' => ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'],
+            'keys'   => 'console.anthropic.com → API keys',
+        ],
+        'openai' => [
+            'label'  => 'ChatGPT (OpenAI)',
+            'fast'   => 'gpt-5-mini',
+            'smart'  => 'gpt-5',
+            'models' => ['gpt-5-mini', 'gpt-5', 'gpt-4.1-mini', 'gpt-4.1', 'gpt-4o-mini', 'gpt-4o'],
+            'keys'   => 'platform.openai.com → API keys',
+        ],
+        'gemini' => [
+            'label'  => 'Gemini (Google)',
+            'fast'   => 'gemini-2.5-flash',
+            'smart'  => 'gemini-2.5-pro',
+            'models' => ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+            'keys'   => 'aistudio.google.com → Get API key',
+        ],
+    ];
+
+    public static function provider(): string
+    {
+        $p = (string)(get_setting('ai_provider') ?? 'claude');
+        return isset(self::PROVIDERS[$p]) ? $p : 'claude';
+    }
+
+    /** The model for a provider and job, saved or suggested. */
+    public static function model(string $provider, bool $smart): string
+    {
+        $which = $smart ? 'smart' : 'fast';
+        $saved = get_setting("ai_model_{$which}_{$provider}");
+        // Settings from before there was a choice of provider were Claude's.
+        if (($saved === null || $saved === '') && $provider === 'claude') {
+            $saved = get_setting("ai_model_{$which}");
+        }
+        return ($saved !== null && $saved !== '') ? (string)$saved : self::PROVIDERS[$provider][$which];
+    }
+
+    /** Where the key for a provider comes from: 'file', 'settings' or null. */
+    public static function keySource(string $provider): ?string
+    {
+        if (AI_API_KEY !== null && AI_API_PROVIDER === $provider) {
+            return 'file';
+        }
+        return get_setting('ai_key_' . $provider) ? 'settings' : null;
+    }
+
+    public static function apiKey(string $provider): ?string
+    {
+        if (AI_API_KEY !== null && AI_API_PROVIDER === $provider) {
+            return AI_API_KEY;
+        }
+        $stored = get_setting('ai_key_' . $provider);
+        return $stored ? self::decrypt($stored) : null;
+    }
+
+    /** "…a1b2", so the super admin can tell which key is saved without seeing it. */
+    public static function keyHint(string $provider): ?string
+    {
+        $k = self::apiKey($provider);
+        return $k === null ? null : '…' . substr($k, -4);
+    }
+
+    // A key saved from the page is kept encrypted with APP_KEY, which
+    // lives in the credentials file. A copy of the database alone, such
+    // as a backup download, does not give the key away.
+    public static function encrypt(string $plain): string
+    {
+        if (!function_exists('openssl_encrypt')) {
+            throw new RuntimeException('This server cannot encrypt the key (OpenSSL is missing). Put the key in the credentials file instead.');
+        }
+        $iv  = random_bytes(12);
+        $tag = '';
+        $ct  = openssl_encrypt($plain, 'aes-256-gcm', hash('sha256', APP_KEY, true), OPENSSL_RAW_DATA, $iv, $tag);
+        return 'v1:' . base64_encode($iv . $tag . $ct);
+    }
+
+    private static function decrypt(string $stored): ?string
+    {
+        if (!str_starts_with($stored, 'v1:') || !function_exists('openssl_decrypt')) {
+            return null;
+        }
+        $raw = base64_decode(substr($stored, 3), true);
+        if ($raw === false || strlen($raw) < 29) {
+            return null;
+        }
+        $plain = openssl_decrypt(substr($raw, 28), 'aes-256-gcm', hash('sha256', APP_KEY, true), OPENSSL_RAW_DATA, substr($raw, 0, 12), substr($raw, 12, 16));
+        // A changed APP_KEY makes an old saved key unreadable; it is then
+        // treated as missing rather than sent as rubbish.
+        return $plain === false ? null : $plain;
+    }
 
     public static function configured(): bool
     {
-        return AI_API_KEY !== null;
+        return self::apiKey(self::provider()) !== null;
     }
 
     public static function enabled(): bool
@@ -78,63 +179,121 @@ final class Ai
         if (str_starts_with($who, 'student:') && self::remaining((int)substr($who, 8)) <= 0) {
             throw new RuntimeException('You have used today\'s AI help. It resets tomorrow.');
         }
-        if (!function_exists('curl_init')) {
-            throw new RuntimeException('The AI helper cannot run on this server (curl is missing).');
-        }
-
-        $model = (string)(get_setting($smart ? 'ai_model_smart' : 'ai_model_fast')
-            ?? ($smart ? 'claude-sonnet-5-5' : 'claude-haiku-5-5'));
-
-        $c = curl_init(AI_API_URL);
-        curl_setopt_array($c, [
-            CURLOPT_POST           => true,
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT        => 60,
-            CURLOPT_CONNECTTIMEOUT => 10,
-            CURLOPT_HTTPHEADER     => [
-                'content-type: application/json',
-                'x-api-key: ' . AI_API_KEY,
-                'anthropic-version: ' . self::API_VERSION,
-            ],
-            CURLOPT_POSTFIELDS     => json_encode([
-                'model'      => $model,
-                'max_tokens' => $maxTokens,
-                'system'     => $system,
-                'messages'   => [['role' => 'user', 'content' => $prompt]],
-            ], JSON_UNESCAPED_UNICODE),
-        ]);
-        $raw  = curl_exec($c);
-        $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE);
-        $err  = curl_error($c);
-        curl_close($c);
-
-        if ($raw === false || $code !== 200) {
-            error_log('AI call failed (' . $code . '): ' . ($err ?: substr((string)$raw, 0, 500)));
-            throw new RuntimeException($code === 429 || $code === 529
-                ? 'The AI helper is busy. Please try again in a minute.'
-                : 'The AI helper could not answer just now. Please try again later.');
-        }
-
-        $data = json_decode((string)$raw, true);
-        $text = '';
-        foreach ((array)($data['content'] ?? []) as $block) {
-            if (($block['type'] ?? '') === 'text') {
-                $text .= $block['text'];
-            }
-        }
-        $text = trim($text);
-        if ($text === '') {
-            throw new RuntimeException('The AI helper gave an empty answer. Please try again.');
-        }
+        $provider = self::provider();
+        $r = self::send($provider, (string)self::apiKey($provider), self::model($provider, $smart), $system, $prompt, $maxTokens);
 
         Db::run(
             'INSERT INTO ai_usage (who, day, calls, input_tokens, output_tokens) VALUES (?, CURDATE(), 1, ?, ?)
              ON DUPLICATE KEY UPDATE calls = calls + 1,
                  input_tokens = input_tokens + VALUES(input_tokens),
                  output_tokens = output_tokens + VALUES(output_tokens)',
-            [$who, (int)($data['usage']['input_tokens'] ?? 0), (int)($data['usage']['output_tokens'] ?? 0)]
+            [$who, $r['in'], $r['out']]
         );
-        return $text;
+        return $r['text'];
+    }
+
+    /**
+     * One request to one provider, in that provider's own format.
+     *
+     * Public so super/ai.php can test a key before saving it.
+     *
+     * @return array{text:string,in:int,out:int}
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function send(string $provider, string $key, string $model, string $system, string $prompt, int $maxTokens): array
+    {
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The AI helper cannot run on this server (curl is missing).');
+        }
+        if ($key === '') {
+            throw new RuntimeException('There is no API key for this provider.');
+        }
+
+        // OpenAI's and Google's newer models spend part of the allowance
+        // thinking before they write, so they are given more room or the
+        // answer comes back cut off or empty.
+        switch ($provider) {
+            case 'openai':
+                $url = 'https://api.openai.com/v1/chat/completions';
+                $headers = ['authorization: Bearer ' . $key];
+                $body = [
+                    'model' => $model,
+                    'max_completion_tokens' => $maxTokens * 4,
+                    'messages' => [['role' => 'system', 'content' => $system], ['role' => 'user', 'content' => $prompt]],
+                ];
+                break;
+            case 'gemini':
+                $url = 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent';
+                $headers = ['x-goog-api-key: ' . $key];
+                $body = [
+                    'systemInstruction' => ['parts' => [['text' => $system]]],
+                    'contents' => [['role' => 'user', 'parts' => [['text' => $prompt]]]],
+                    'generationConfig' => ['maxOutputTokens' => $maxTokens * 4],
+                ];
+                break;
+            default:
+                $url = 'https://api.anthropic.com/v1/messages';
+                $headers = ['x-api-key: ' . $key, 'anthropic-version: ' . self::ANTHROPIC_VERSION];
+                $body = [
+                    'model' => $model,
+                    'max_tokens' => $maxTokens,
+                    'system' => $system,
+                    'messages' => [['role' => 'user', 'content' => $prompt]],
+                ];
+        }
+
+        $c = curl_init(AI_API_URL ?? $url);
+        curl_setopt_array($c, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 90,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_HTTPHEADER     => array_merge(['content-type: application/json'], $headers),
+            CURLOPT_POSTFIELDS     => json_encode($body, JSON_UNESCAPED_UNICODE),
+        ]);
+        $raw  = curl_exec($c);
+        $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE);
+        $err  = curl_error($c);
+        curl_close($c);
+
+        $data = json_decode((string)$raw, true);
+        if ($raw === false || $code !== 200) {
+            // The provider's own message goes to the log, never to a student.
+            error_log("AI call to $provider failed ($code): " . ($err ?: substr((string)$raw, 0, 500)));
+            throw new RuntimeException(match (true) {
+                $code === 401 || $code === 403 => 'The AI provider refused the API key. Check it under Super admin → AI helpers.',
+                $code === 404                  => 'The AI provider does not know the model "' . $model . '". Check the model name.',
+                $code === 429 || $code === 529 => 'The AI helper is busy or out of credit. Please try again later.',
+                default                        => 'The AI helper could not answer just now. Please try again later.',
+            });
+        }
+
+        $text = '';
+        $in = $out = 0;
+        if ($provider === 'openai') {
+            $text = (string)($data['choices'][0]['message']['content'] ?? '');
+            $in   = (int)($data['usage']['prompt_tokens'] ?? 0);
+            $out  = (int)($data['usage']['completion_tokens'] ?? 0);
+        } elseif ($provider === 'gemini') {
+            foreach ((array)($data['candidates'][0]['content']['parts'] ?? []) as $part) {
+                $text .= (string)($part['text'] ?? '');
+            }
+            $in  = (int)($data['usageMetadata']['promptTokenCount'] ?? 0);
+            $out = (int)($data['usageMetadata']['candidatesTokenCount'] ?? 0);
+        } else {
+            foreach ((array)($data['content'] ?? []) as $block) {
+                if (($block['type'] ?? '') === 'text') {
+                    $text .= $block['text'];
+                }
+            }
+            $in  = (int)($data['usage']['input_tokens'] ?? 0);
+            $out = (int)($data['usage']['output_tokens'] ?? 0);
+        }
+        $text = trim($text);
+        if ($text === '') {
+            throw new RuntimeException('The AI helper gave an empty answer. Please try again.');
+        }
+        return ['text' => $text, 'in' => $in, 'out' => $out];
     }
 
     /** Return the cached answer, or make it with $make and keep it. */

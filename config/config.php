@@ -138,13 +138,14 @@ define('SYNC_URL', !empty($__cred['sync_url'])
     ? rtrim((string)$__cred['sync_url'], '/') . '/'
     : null);
 
-// The AI helpers stay switched off without a key, whatever the setting
-// in super/ says. The address is overridable only so a test can point
-// it at a stand-in; leave it unset in real use.
+// An AI key here wins over one saved from super/ai.php, for the provider
+// named beside it (Claude when none is named). The address is
+// overridable only so a test can point it at a stand-in; leave it unset
+// in real use.
 define('AI_API_KEY', !empty($__cred['ai']['api_key']) ? (string)$__cred['ai']['api_key'] : null);
-define('AI_API_URL', !empty($__cred['ai']['api_url'])
-    ? (string)$__cred['ai']['api_url']
-    : 'https://api.anthropic.com/v1/messages');
+define('AI_API_PROVIDER', in_array($__cred['ai']['provider'] ?? 'claude', ['claude', 'openai', 'gemini'], true)
+    ? (string)($__cred['ai']['provider'] ?? 'claude') : 'claude');
+define('AI_API_URL', !empty($__cred['ai']['api_url']) ? (string)$__cred['ai']['api_url'] : null);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------

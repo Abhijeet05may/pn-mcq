@@ -274,9 +274,16 @@ check is in `Pattern::closedReason()`); `announcements`; `doubts`
 A student may bookmark, practise, or ask about only a question from one
 of their own finished papers (`Notebook::hasMet()`).
 
-**AI helpers** (`lib/Ai.php`). The key lives in the credentials file
-(`'ai' => ['api_key' => ...]`), never in a page or a setting; the super
-admin switches them on in `super/ai.php`. Rules:
+**AI helpers** (`lib/Ai.php`). Three providers: Claude, OpenAI
+(ChatGPT) and Gemini, each with its own request format in `Ai::send()`.
+The super admin picks the provider, pastes its key and picks models in
+`super/ai.php`. This is a deliberate exception to rule 7, asked for by
+the owner: a pasted key is stored in `app_settings` only encrypted
+(AES-256-GCM, keyed from `APP_KEY` in the credentials file), never
+shown again beyond its last four characters, and never written to a
+log. A key in the credentials file (`'ai' => ['provider' => ...,
+'api_key' => ...]`) still wins and cannot be changed from the page.
+Rules:
 - Never during a test. Student helpers need a finished paper the
   question was in; `quiz.php` must never load `student-ai.js`.
 - Only question text and numbers are sent — no names, phones, emails.
