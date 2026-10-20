@@ -259,7 +259,10 @@ off takes effect at once. Signing in fills the same
 nothing downstream needs to know which it was. Accounts are personal
 data: they live in `admin/`, never `qbank/`. A signed-in student's
 `home.php` must respect `show_result_to_student` like the result page
-does. Phone OTP is planned for later and does not exist yet.
+does. At each sign-in, `Student::claimGuestAttempts()` joins finished
+guest papers to the account when their phone (last ten digits) or email
+matches the account's, so tests sat before the account existed show in
+its history. Phone OTP is planned for later and does not exist yet.
 
 ---
 

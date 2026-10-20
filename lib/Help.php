@@ -254,6 +254,7 @@ final class Help
                 'The Tests number opens that student\'s attempts.',
                 'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results, under the name on each one.',
                 'Accounts do nothing until Student sign-in is set to Optional or Required under Settings.',
+                'Give each account the phone number or email the student used before as a guest: at sign-in, tests they sat as a guest with that number or email join their account and appear in its history.',
             ],
         ],
 

@@ -76,7 +76,45 @@ final class Student
         // the account now signing in.
         unset($_SESSION['attempt_id']);
         $_SESSION['student'] = self::sessionData($row);
+        self::claimGuestAttempts($row);
         return true;
+    }
+
+    /**
+     * Tests this student sat as a guest, before they had an account,
+     * joined to the account so they show in its history and results.
+     *
+     * Matched on the phone number (its last ten digits) or the email the
+     * account was made with, which are what the guest form asked for.
+     * Only finished guest papers move; one already on an account never
+     * does. Runs at each sign-in, so papers sat as a guest later are
+     * picked up too.
+     *
+     * @return int how many were joined
+     */
+    public static function claimGuestAttempts(array $account): int
+    {
+        $phone = Pattern::phoneKey($account['phone'] ?? null);
+        $email = mb_strtolower(trim((string)($account['email'] ?? '')));
+        if (strlen($phone) < 10 && $email === '') {
+            return 0;
+        }
+        $where  = [];
+        $params = [(int)$account['id']];
+        if (strlen($phone) === 10) {
+            $where[]  = "RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', ''), 10) = ?";
+            $params[] = $phone;
+        }
+        if ($email !== '') {
+            $where[]  = 'LOWER(TRIM(email)) = ?';
+            $params[] = $email;
+        }
+        return Db::run(
+            "UPDATE quiz_attempts SET student_id = ?
+              WHERE student_id IS NULL AND status <> 'in_progress'
+                AND (" . implode(' OR ', $where) . ')',
+            $params
+        )->rowCount();
     }
 
     public static function lockSecondsLeft(string $roll): int
