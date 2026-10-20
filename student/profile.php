@@ -1,0 +1,112 @@
+<?php
+/**
+ * The signed-in student's own details, their daily goal, and a new
+ * password. Name, roll number and batch are set by staff and only
+ * shown here.
+ */
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/student_shell.php';
+
+Student::requireStudent();
+$studentId = Student::id();
+if ($studentId === null) {
+    redirect('student/select.php');
+}
+
+$errors = [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = (string)($_POST['action'] ?? '');
+
+    if ($action === 'goal') {
+        $goal = max(5, min(200, (int)($_POST['daily_goal'] ?? 20)));
+        Db::update('students', ['daily_goal' => $goal], 'id = ?', [$studentId]);
+        flash('Daily goal saved.');
+        redirect('student/profile.php');
+    }
+
+    if ($action === 'password') {
+        $current = (string)($_POST['current'] ?? '');
+        $new     = (string)($_POST['new'] ?? '');
+        $again   = (string)($_POST['again'] ?? '');
+        $hash    = (string)Db::value('SELECT password_hash FROM students WHERE id = ?', [$studentId]);
+        if (!password_verify($current, $hash)) {
+            $errors[] = 'Your current password is not right.';
+        } elseif (mb_strlen($new) < 6) {
+            $errors[] = 'The new password needs at least six characters.';
+        } elseif ($new !== $again) {
+            $errors[] = 'The two new passwords do not match.';
+        } else {
+            Db::update('students', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [$studentId]);
+            session_regenerate_id(true);
+            flash('Password changed. Use the new one next time you sign in.');
+            redirect('student/profile.php');
+        }
+    }
+}
+
+$me   = Db::one('SELECT s.*, b.name AS batch_name FROM students s LEFT JOIN batches b ON b.id = s.batch_id WHERE s.id = ?', [$studentId]);
+$open = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE student_id = ? AND status = 'answered' AND replied_at >= NOW() - INTERVAL 14 DAY", [$studentId]);
+
+student_shell_start('Profile', '');
+?>
+<main class="s-main">
+    <div class="s-head">
+        <h1>Profile</h1>
+        <p>Your details are kept by your institute. Ask them to correct anything that is wrong.</p>
+    </div>
+
+    <?php foreach ($errors as $err): ?>
+        <div class="s-note bad"><?= e($err) ?></div>
+    <?php endforeach; ?>
+
+    <div class="s-cols even" style="display: grid; gap: 14px;">
+        <section class="s-card">
+            <h2>My details</h2>
+            <ul class="s-list">
+                <li><span class="s-small">Name</span><b><?= e($me['name']) ?></b></li>
+                <li><span class="s-small">Roll number</span><b><?= e($me['roll_no']) ?></b></li>
+                <li><span class="s-small">Batch</span><b><?= e($me['batch_name'] ?? '—') ?></b></li>
+                <li><span class="s-small">Phone</span><b><?= e($me['phone'] ?: '—') ?></b></li>
+                <li><span class="s-small">Email</span><b style="overflow-wrap: anywhere;"><?= e($me['email'] ?: '—') ?></b></li>
+            </ul>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+                <a class="s-btn quiet sm" href="<?= e(url('student/progress.php')) ?>">My progress</a>
+                <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php')) ?>">My doubts<?= $open ? ' (' . $open . ' answered)' : '' ?></a>
+            </div>
+        </section>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="goal">
+                <h2 style="margin: 0;">Daily goal</h2>
+                <div class="s-field">
+                    <label for="goal">Questions a day</label>
+                    <input type="number" id="goal" name="daily_goal" class="s-input" min="5" max="200" value="<?= (int)$me['daily_goal'] ?>">
+                </div>
+                <button type="submit" class="s-btn">Save goal</button>
+            </form>
+
+            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;" autocomplete="off">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="password">
+                <h2 style="margin: 0;">Change password</h2>
+                <div class="s-field">
+                    <label for="pw-cur">Current password</label>
+                    <input type="password" id="pw-cur" name="current" class="s-input" required autocomplete="current-password">
+                </div>
+                <div class="s-field">
+                    <label for="pw-new">New password (at least six characters)</label>
+                    <input type="password" id="pw-new" name="new" class="s-input" required minlength="6" autocomplete="new-password">
+                </div>
+                <div class="s-field">
+                    <label for="pw-again">New password again</label>
+                    <input type="password" id="pw-again" name="again" class="s-input" required minlength="6" autocomplete="new-password">
+                </div>
+                <button type="submit" class="s-btn">Change password</button>
+            </form>
+        </div>
+    </div>
+</main>
+<?php student_shell_end(); ?>

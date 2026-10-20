@@ -29,6 +29,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'practice' => '<path d="M4 5h16M4 12h16M4 19h10"/>',
         'mock'     => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+        'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
         'signin'   => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
     ];
     $items = [];
@@ -38,6 +39,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     $items[] = ['practice', 'Practice', url('student/select.php?mode=practice')];
     $items[] = ['mock', 'Mocks', url('student/select.php?mode=mock')];
     if ($signedIn) {
+        $items[] = ['notebook', 'Notebook', url('student/notebook.php')];
         $items[] = ['results', 'Results', url('student/home.php') . '#results'];
     } elseif (Student::loginMode() === Student::LOGIN_OPTIONAL) {
         $items[] = ['signin', 'Sign in', url('student/login.php')];
@@ -63,6 +65,11 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-ui.css')) ?>">
     <?= $opts['head'] ?? '' ?>
+    <?php if ($signedIn && Ai::enabled()): ?>
+        <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
+        <meta name="ai-endpoint" content="<?= e(url('student/ai.php')) ?>">
+        <script defer src="<?= e(asset_url('assets/js/student-ai.js')) ?>"></script>
+    <?php endif; ?>
 </head>
 <body class="s-page<?= $tabbar ? '' : ' no-tabbar' ?>">
 <header class="s-topbar">
@@ -78,10 +85,14 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         </nav>
         <div class="s-top-right">
             <?php if (!empty($me['name'])): ?>
-                <div class="s-user">
-                    <b><?= e($me['name']) ?></b>
-                    <?= $signedIn ? 'Roll ' . e($me['roll_no']) : 'Guest' ?>
-                </div>
+                <?php if ($signedIn): ?>
+                    <a class="s-user" href="<?= e(url('student/profile.php')) ?>" style="text-decoration: none;" title="Profile">
+                        <b><?= e($me['name']) ?></b>
+                        Roll <?= e($me['roll_no']) ?>
+                    </a>
+                <?php else: ?>
+                    <div class="s-user"><b><?= e($me['name']) ?></b>Guest</div>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($signedIn): ?>
                 <form method="post" action="<?= e(url('student/logout.php')) ?>">

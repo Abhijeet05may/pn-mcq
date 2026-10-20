@@ -1,0 +1,386 @@
+<?php
+
+/**
+ * The AI helpers: explanations, doubt replies, study plans, practice
+ * questions for students; solution drafts, question checks and
+ * summaries for staff. All of it goes through the Claude Messages API
+ * from the server with PHP's curl; the browser never sees the key.
+ *
+ * Off unless there is a key in the credentials file AND the super
+ * admin has switched it on. Rules kept everywhere here:
+ *   - never during a test: every student helper needs a closed paper
+ *     the question was in (callers check), and nothing here is reachable
+ *     from quiz.php;
+ *   - no names, phone numbers or emails are sent, only questions and
+ *     numbers;
+ *   - answers worth keeping are cached in ai_cache, so the second
+ *     student asking the same thing costs nothing;
+ *   - each student has a daily limit of calls (cached answers are free).
+ */
+
+declare(strict_types=1);
+
+final class Ai
+{
+    private const API_VERSION = '2023-06-01';
+
+    public static function configured(): bool
+    {
+        return AI_API_KEY !== null;
+    }
+
+    public static function enabled(): bool
+    {
+        return self::configured() && get_setting('ai_enabled') === '1';
+    }
+
+    public static function dailyLimit(): int
+    {
+        return max(0, (int)(get_setting('ai_daily_limit') ?? 20));
+    }
+
+    /** Calls a student has left today. Cached answers do not count. */
+    public static function remaining(int $studentId): int
+    {
+        $used = (int)Db::value('SELECT calls FROM ai_usage WHERE who = ? AND day = CURDATE()', ['student:' . $studentId]);
+        return max(0, self::dailyLimit() - $used);
+    }
+
+    private static function language(): string
+    {
+        return match (get_setting('ai_language') ?? 'hinglish') {
+            'english' => 'Reply in simple English.',
+            'hindi'   => 'Reply in simple Hindi written in Devanagari, keeping physics terms and symbols in English.',
+            default   => 'Reply in simple Hinglish (Hindi in Roman script mixed with English), the way a friendly Indian physics teacher talks to a JEE/NEET student. Keep physics terms in English.',
+        };
+    }
+
+    private static function system(string $role): string
+    {
+        return $role . ' ' . self::language()
+            . ' Write maths with LaTeX between single dollar signs, like $v = u + at$. Keep it short and clear. Use plain text and simple numbered steps; no markdown headings, no tables.';
+    }
+
+    // ---- the call ----------------------------------------------------
+
+    /**
+     * One request to the API.
+     *
+     * @param string $who 'student:<id>' or 'staff:<id>', for usage and limits
+     * @return string the reply text
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function call(string $who, string $system, string $prompt, bool $smart = false, int $maxTokens = 900): string
+    {
+        if (!self::enabled()) {
+            throw new RuntimeException('The AI helper is switched off.');
+        }
+        if (str_starts_with($who, 'student:') && self::remaining((int)substr($who, 8)) <= 0) {
+            throw new RuntimeException('You have used today\'s AI help. It resets tomorrow.');
+        }
+        if (!function_exists('curl_init')) {
+            throw new RuntimeException('The AI helper cannot run on this server (curl is missing).');
+        }
+
+        $model = (string)(get_setting($smart ? 'ai_model_smart' : 'ai_model_fast')
+            ?? ($smart ? 'claude-sonnet-5-5' : 'claude-haiku-5-5'));
+
+        $c = curl_init(AI_API_URL);
+        curl_setopt_array($c, [
+            CURLOPT_POST           => true,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT        => 60,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_HTTPHEADER     => [
+                'content-type: application/json',
+                'x-api-key: ' . AI_API_KEY,
+                'anthropic-version: ' . self::API_VERSION,
+            ],
+            CURLOPT_POSTFIELDS     => json_encode([
+                'model'      => $model,
+                'max_tokens' => $maxTokens,
+                'system'     => $system,
+                'messages'   => [['role' => 'user', 'content' => $prompt]],
+            ], JSON_UNESCAPED_UNICODE),
+        ]);
+        $raw  = curl_exec($c);
+        $code = (int)curl_getinfo($c, CURLINFO_HTTP_CODE);
+        $err  = curl_error($c);
+        curl_close($c);
+
+        if ($raw === false || $code !== 200) {
+            error_log('AI call failed (' . $code . '): ' . ($err ?: substr((string)$raw, 0, 500)));
+            throw new RuntimeException($code === 429 || $code === 529
+                ? 'The AI helper is busy. Please try again in a minute.'
+                : 'The AI helper could not answer just now. Please try again later.');
+        }
+
+        $data = json_decode((string)$raw, true);
+        $text = '';
+        foreach ((array)($data['content'] ?? []) as $block) {
+            if (($block['type'] ?? '') === 'text') {
+                $text .= $block['text'];
+            }
+        }
+        $text = trim($text);
+        if ($text === '') {
+            throw new RuntimeException('The AI helper gave an empty answer. Please try again.');
+        }
+
+        Db::run(
+            'INSERT INTO ai_usage (who, day, calls, input_tokens, output_tokens) VALUES (?, CURDATE(), 1, ?, ?)
+             ON DUPLICATE KEY UPDATE calls = calls + 1,
+                 input_tokens = input_tokens + VALUES(input_tokens),
+                 output_tokens = output_tokens + VALUES(output_tokens)',
+            [$who, (int)($data['usage']['input_tokens'] ?? 0), (int)($data['usage']['output_tokens'] ?? 0)]
+        );
+        return $text;
+    }
+
+    /** Return the cached answer, or make it with $make and keep it. */
+    private static function cached(string $kind, string $key, ?int $questionId, callable $make): string
+    {
+        $hash = hash('sha256', $key);
+        $hit = Db::value('SELECT content FROM ai_cache WHERE kind = ? AND cache_key = ?', [$kind, $hash]);
+        if ($hit !== null && $hit !== false) {
+            return (string)$hit;
+        }
+        $text = $make();
+        Db::run(
+            'INSERT INTO ai_cache (kind, cache_key, question_id, content, model) VALUES (?,?,?,?,?)
+             ON DUPLICATE KEY UPDATE content = VALUES(content)',
+            [$kind, $hash, $questionId, $text, null]
+        );
+        return $text;
+    }
+
+    /** Drop cached answers for a question that staff have just edited. */
+    public static function forgetQuestion(int $questionId): void
+    {
+        Db::run('DELETE FROM ai_cache WHERE question_id = ?', [$questionId]);
+    }
+
+    // ---- describing a question ---------------------------------------
+
+    /** The question as text for a prompt. Figures cannot be sent, so they are flagged. */
+    public static function describe(array $q, bool $withAnswer = true): string
+    {
+        $types = ['single' => 'single correct', 'multiple' => 'one or more correct', 'numerical' => 'numerical answer', 'passage' => 'passage based'];
+        $out = 'Type: ' . ($types[$q['question_type']] ?? $q['question_type']) . "\n";
+        if (!empty($q['passage_id'])) {
+            $p = Db::value('SELECT content FROM passages WHERE id = ?', [(int)$q['passage_id']]);
+            if ($p) {
+                $out .= "Passage: $p\n";
+            }
+        }
+        $out .= 'Question: ' . $q['question'] . "\n";
+        if (!empty($q['image'])) {
+            $out .= "(The question has a figure that you cannot see. Say so if the answer depends on it.)\n";
+        }
+        if ($q['question_type'] !== 'numerical') {
+            for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+                $t = trim((string)($q["option$i"] ?? ''));
+                if ($t !== '' || !empty($q["option{$i}_image"])) {
+                    $out .= '(' . option_letter($i) . ') ' . ($t !== '' ? $t : '[figure]') . "\n";
+                }
+            }
+        }
+        if ($withAnswer) {
+            $out .= 'Correct answer: ' . ($q['question_type'] === 'numerical'
+                ? (float)$q['numerical_answer'] . ' (tolerance ' . (float)$q['numerical_tolerance'] . ')'
+                : implode(', ', array_map(static fn($n) => '(' . option_letter($n) . ')', parse_options((string)$q['correct_options'])))) . "\n";
+            if (!empty($q['solution'])) {
+                $out .= 'Teacher\'s solution: ' . $q['solution'] . "\n";
+            }
+        }
+        return $out;
+    }
+
+    private static function given(array $q, ?string $given): string
+    {
+        if ($given === null || $given === '') {
+            return 'The student left it blank.';
+        }
+        return 'The student answered: ' . ($q['question_type'] === 'numerical'
+            ? $given
+            : implode(', ', array_map(static fn($n) => '(' . option_letter($n) . ')', parse_options($given))));
+    }
+
+    private static function question(int $id): array
+    {
+        $q = Db::one('SELECT * FROM questions WHERE id = ?', [$id]);
+        if (!$q) {
+            throw new RuntimeException('That question no longer exists.');
+        }
+        return $q;
+    }
+
+    // ---- student helpers ------------------------------------------------
+
+    /** Why the student's answer was wrong and how to reach the right one. */
+    public static function explain(int $studentId, int $questionId, ?string $given): string
+    {
+        $q = self::question($questionId);
+        $given = trim((string)$given);
+        return self::cached('explain', $questionId . '|' . $given . '|' . self::language(), $questionId, function () use ($studentId, $q, $given) {
+            return self::call('student:' . $studentId, self::system(
+                'You are a patient physics tutor for JEE and NEET students. Explain why the student\'s answer is wrong (or why a blank cost them), the idea they missed, and the steps to the correct answer. Trust the given correct answer and the teacher\'s solution.'
+            ), self::describe($q) . self::given($q, $given), true);
+        });
+    }
+
+    /** A first answer to a doubt, before the teacher gets to it. */
+    public static function doubtReply(int $studentId, int $questionId, string $doubt): ?string
+    {
+        $q = self::question($questionId);
+        return self::call('student:' . $studentId, self::system(
+            'You are a physics tutor answering a student\'s doubt about a question they have already attempted. Answer the doubt directly. If the doubt cannot be answered without the figure, say so and suggest asking the teacher.'
+        ), self::describe($q) . "\nThe student's doubt: " . mb_substr($doubt, 0, 2000), true);
+    }
+
+    /** A short note on one finished paper. Cached per attempt. */
+    public static function testSummary(int $studentId, array $attempt, array $report): string
+    {
+        return self::cached('summary', 'attempt:' . (int)$attempt['id'] . '|' . self::language(), null, function () use ($studentId, $attempt, $report) {
+            $lines = [
+                'Score: ' . (float)$attempt['score'] . ' out of ' . (float)$attempt['max_score'],
+                'Correct ' . (int)$attempt['correct_count'] . ', part right ' . (int)$attempt['partial_count']
+                    . ', wrong ' . (int)$attempt['wrong_count'] . ', of ' . (int)$attempt['total_questions'] . ' questions.',
+                'Time taken: ' . (int)round($report['taken'] / 60) . ' minutes.',
+                'Rushed then wrong: ' . $report['lost']['rushed'][0] . ' questions; took time and still wrong: '
+                    . $report['lost']['concept'][0] . '; guessed wrong: ' . $report['lost']['guess'][0] . '.',
+            ];
+            foreach ($report['chapters'] as $c) {
+                $lines[] = 'Chapter ' . $c['name'] . ': ' . (int)$c['correct'] . ' right, ' . (int)$c['wrong'] . ' wrong, '
+                    . (int)$c['skipped'] . ' skipped, ' . (int)round($c['time'] / 60) . ' min.';
+            }
+            return self::call('student:' . $studentId, self::system(
+                'You are a coach reviewing one test for a JEE/NEET physics student. In at most 6 short lines: what went well, the biggest leak of marks, and two concrete things to do before the next test. Use only the numbers given.'
+            ), implode("\n", $lines), false, 500);
+        });
+    }
+
+    /** A week's plan from the student's own numbers. Cached per student per day. */
+    public static function studyPlan(int $studentId): string
+    {
+        return self::cached('plan', 'student:' . $studentId . '|' . date('Y-m-d') . '|' . self::language(), null, function () use ($studentId) {
+            $chapters = Db::all(
+                "SELECT c.name, COUNT(*) AS attempted, SUM(aa.result = 'correct') AS correct,
+                        ROUND(AVG(NULLIF(aa.time_spent_sec, 0))) AS avg_sec
+                   FROM attempt_answers aa
+                   JOIN quiz_attempts a ON a.id = aa.attempt_id
+                   JOIN questions q ON q.id = aa.question_id
+                   JOIN chapters c ON c.id = q.chapter_id
+                  WHERE a.student_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted'
+                  GROUP BY c.id, c.name ORDER BY attempted DESC LIMIT 25",
+                [$studentId]
+            );
+            if (!$chapters) {
+                throw new RuntimeException('Take a few tests first, so the plan has something to go on.');
+            }
+            $goal = (int)Db::value('SELECT daily_goal FROM students WHERE id = ?', [$studentId]);
+            $lines = ["Daily goal: $goal questions."];
+            foreach ($chapters as $c) {
+                $lines[] = $c['name'] . ': ' . (int)$c['correct'] . ' of ' . (int)$c['attempted'] . ' right, about '
+                    . (int)$c['avg_sec'] . ' s a question.';
+            }
+            return self::call('student:' . $studentId, self::system(
+                'You are a coach making a 7-day physics practice plan for a JEE/NEET student from their accuracy by chapter. Day by day, one line each: which chapters, how many questions, and one tip. Weak chapters first, but keep strong ones warm.'
+            ), implode("\n", $lines), false, 700);
+        });
+    }
+
+    /**
+     * A new practice question like one the student got wrong. Kept out of
+     * the bank: no teacher has checked it.
+     *
+     * @return int ai_questions id
+     */
+    public static function similarQuestion(int $studentId, int $questionId): int
+    {
+        $q = self::question($questionId);
+        $raw = self::call('student:' . $studentId,
+            'You write physics multiple-choice questions for JEE/NEET practice. Reply with JSON only, no other text: '
+            . '{"question": "...", "options": ["...","...","...","..."], "correct": 1, "explanation": "..."} '
+            . 'where correct is the 1-based index of the single right option. Use LaTeX between single dollar signs for maths. '
+            . 'Check your arithmetic carefully; the answer must be exactly right. ' . self::language() . ' for the explanation only.',
+            "Write one new question that tests the same idea as this one, with different numbers or situation:\n" . self::describe($q),
+            true, 900
+        );
+        $json = json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true);
+        if (!is_array($json) || empty($json['question']) || !is_array($json['options'] ?? null)
+            || count($json['options']) < 2 || !isset($json['correct'])
+            || (int)$json['correct'] < 1 || (int)$json['correct'] > count($json['options'])) {
+            throw new RuntimeException('The AI helper could not make a usable question this time. Please try again.');
+        }
+        $payload = [
+            'question'    => (string)$json['question'],
+            'options'     => array_values(array_map('strval', array_slice($json['options'], 0, 6))),
+            'correct'     => (int)$json['correct'],
+            'explanation' => (string)($json['explanation'] ?? ''),
+        ];
+        return Db::insert('ai_questions', [
+            'source_question_id' => $questionId,
+            'student_id'         => $studentId,
+            'payload'            => json_encode($payload, JSON_UNESCAPED_UNICODE),
+        ]);
+    }
+
+    // ---- staff helpers --------------------------------------------------
+
+    /** A worked solution for a teacher to check and edit. */
+    public static function solutionDraft(int $staffId, array $q): string
+    {
+        return self::call('staff:' . $staffId, self::system(
+            'You are an experienced physics teacher writing the worked solution printed under a JEE/NEET question. Numbered steps, final answer on the last line. Use the given correct answer; if you think it is wrong, say so on the first line.'
+        ), self::describe($q), true, 1200);
+    }
+
+    /** Problems a careful editor would flag before the question goes live. */
+    public static function checkQuestion(int $staffId, array $q): string
+    {
+        return self::call('staff:' . $staffId, 'You review physics MCQs for a JEE/NEET question bank. List only real problems, one per line, starting with "- ": wrong or doubtful answer key, missing data, ambiguous wording, broken LaTeX, options that repeat, the wrong question type, a figure that seems needed but is missing. If there is nothing wrong, reply exactly "No problems found." Reply in English.',
+            self::describe($q), true, 700);
+    }
+
+    /**
+     * Suggested difficulty and chapter.
+     *
+     * @param array<int,string> $chapters id => name
+     * @return array{difficulty:?string,chapter_id:?int,reason:string}
+     */
+    public static function suggestTags(int $staffId, array $q, array $chapters): array
+    {
+        $list = '';
+        foreach ($chapters as $id => $name) {
+            $list .= "$id: $name\n";
+        }
+        $raw = self::call('staff:' . $staffId,
+            'You classify physics questions for a JEE/NEET bank. Reply with JSON only: {"difficulty":"easy|medium|hard","chapter_id":<id from the list>,"reason":"one short sentence"}.',
+            self::describe($q) . "\nChapters:\n" . $list, false, 300
+        );
+        $json = json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true) ?: [];
+        $diff = in_array($json['difficulty'] ?? '', ['easy', 'medium', 'hard'], true) ? $json['difficulty'] : null;
+        $cid  = isset($json['chapter_id'], $chapters[(int)$json['chapter_id']]) ? (int)$json['chapter_id'] : null;
+        return ['difficulty' => $diff, 'chapter_id' => $cid, 'reason' => (string)($json['reason'] ?? '')];
+    }
+
+    /** Whether a student's report that a question is wrong looks right. */
+    public static function reportOpinion(int $staffId, array $q, string $reason, ?string $note): string
+    {
+        return self::call('staff:' . $staffId, 'You help a physics teacher triage a student\'s report that a question in the bank is wrong. Say in 3 lines or fewer whether the report looks right, and what exactly should be fixed. Reply in English.',
+            self::describe($q) . "\nReport reason: $reason\nStudent's note: " . ($note ?: '(none)'), true, 500);
+    }
+
+    /** A plain summary of a batch's numbers for staff. */
+    public static function batchSummary(int $staffId, string $batchName, array $chapterRows, array $totals): string
+    {
+        $lines = ["Batch: $batchName", 'Students who took tests: ' . (int)$totals['students'] . ', tests: ' . (int)$totals['tests']
+            . ', average score: ' . round((float)$totals['avg_pct']) . '%.'];
+        foreach ($chapterRows as $c) {
+            $lines[] = $c['name'] . ': ' . (int)$c['correct'] . ' of ' . (int)$c['attempted'] . ' answers right.';
+        }
+        return self::call('staff:' . $staffId, 'You summarise a coaching batch\'s physics test results for the teacher. In at most 8 short lines: the overall picture, the weakest chapters with numbers, and what to teach or test next. Use only the numbers given. Reply in English.',
+            implode("\n", $lines), false, 600);
+    }
+}

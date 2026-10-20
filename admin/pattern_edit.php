@@ -302,6 +302,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     . 'deleting one would erase the marking rule from every '
                     . 'attempt that used it. Nothing was saved.';
             } else {
+                // Batches this test is set for. None ticked: open to all,
+                // as every test was before batches existed.
+                $due = schedule_time($_POST['batch_due'] ?? '');
+                Db::run('DELETE FROM pattern_batches WHERE pattern_id = ?', [$id]);
+                foreach (array_unique(array_map('intval', (array)($_POST['batches'] ?? []))) as $bid) {
+                    if ($bid > 0 && Db::value('SELECT 1 FROM batches WHERE id = ?', [$bid])) {
+                        Db::insert('pattern_batches', ['pattern_id' => $id, 'batch_id' => $bid, 'due_at' => $due]);
+                    }
+                }
                 Db::commit();
                 flash('Pattern saved.', 'success');
                 redirect('admin/patterns.php');
@@ -439,6 +448,35 @@ require __DIR__ . '/../includes/header.php';
                 <textarea id="p-inst" name="instructions" class="form-control" rows="4"><?= e($pattern['instructions']) ?></textarea>
                 <p class="hint">Shown on the page before the clock starts.</p>
             </div>
+
+            <?php
+            $allBatches = Student::batchOptions();
+            $assigned = [];
+            foreach ($id > 0 ? Db::all('SELECT batch_id, due_at FROM pattern_batches WHERE pattern_id = ?', [$id]) : [] as $r) {
+                $assigned[(int)$r['batch_id']] = $r['due_at'];
+            }
+            if ($allBatches): ?>
+                <div class="form-group">
+                    <span class="form-label">Set for batches (optional)</span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px 18px;">
+                        <?php foreach ($allBatches as $bid => $bname): ?>
+                            <label class="check-inline">
+                                <input type="checkbox" name="batches[]" value="<?= (int)$bid ?>" <?= array_key_exists($bid, $assigned) ? 'checked' : '' ?>>
+                                <span><?= e($bname) ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+                <div class="form-group" style="max-width: 280px;">
+                    <label class="form-label" for="p-due">Due by (optional)</label>
+                    <input type="datetime-local" id="p-due" name="batch_due" class="form-control"
+                        value="<?= e($asInput($assigned ? reset($assigned) : null)) ?>">
+                </div>
+                <p class="hint" style="margin-top: 0;">
+                    Tick batches and only their students can take this test; it appears on their dashboard under
+                    "Set for you" with the due date. Leave all unticked and the test is open to everyone, guests included.
+                </p>
+            <?php endif; ?>
         </div>
     </div>
 

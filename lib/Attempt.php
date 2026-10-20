@@ -139,6 +139,26 @@ final class Attempt
     }
 
     /**
+     * A practice paper of questions chosen elsewhere (the notebook),
+     * each already paired with the section it is marked under. Filed
+     * under the practice pattern, as a retry is. Two minutes a question,
+     * never under five.
+     *
+     * @param array $picked [['question_id' => int, 'section_id' => int], ...]
+     */
+    public static function startPractice(array $student, array $picked, string $category, ?int $chapterId = null): int
+    {
+        if (!$picked) {
+            throw new RuntimeException('There are no questions to practise here yet.');
+        }
+        $pattern = Pattern::resolvePracticePattern($category) ?? Pattern::byCode(Pattern::PRACTICE_CODE);
+        if (!$pattern) {
+            throw new RuntimeException('Practice is not set up yet.');
+        }
+        return self::create($student, 'practice', $pattern, $chapterId, $category, null, $picked, max(5, 2 * count($picked)));
+    }
+
+    /**
      * Write a new attempt and its served questions in one go.
      *
      * @param array $picked [['question_id' => int, 'section_id' => int], ...] in paper order

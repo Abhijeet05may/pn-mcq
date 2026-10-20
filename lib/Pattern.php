@@ -109,6 +109,23 @@ final class Pattern
             return 'This test closed on ' . fmt_datetime($pattern['closes_at']) . '.';
         }
 
+        // Set for particular batches: only their students may sit it.
+        if (!empty($pattern['id'])) {
+            $batches = array_map('intval', array_column(
+                Db::all('SELECT batch_id FROM pattern_batches WHERE pattern_id = ?', [(int)$pattern['id']]),
+                'batch_id'
+            ));
+            if ($batches) {
+                if ($studentId === null) {
+                    return 'This test is set for particular batches. Sign in with your roll number to take it.';
+                }
+                $mine = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [$studentId]);
+                if (!in_array($mine, $batches, true)) {
+                    return 'This test is set for other batches.';
+                }
+            }
+        }
+
         $max = (int)($pattern['max_attempts'] ?? 0);
         if ($max > 0 && $studentId !== null) {
             $taken = (int)Db::value(
@@ -137,6 +154,25 @@ final class Pattern
             }
         }
         return null;
+    }
+
+    /**
+     * Tests set for one batch and not yet sat by the student, soonest
+     * due first, for the dashboard.
+     */
+    public static function assignedTo(int $studentId): array
+    {
+        return Db::all(
+            "SELECT p.*, pb.due_at
+               FROM pattern_batches pb
+               JOIN students s ON s.batch_id = pb.batch_id AND s.id = ?
+               JOIN exam_patterns p ON p.id = pb.pattern_id AND p.is_active = 1
+              WHERE (p.closes_at IS NULL OR p.closes_at > NOW())
+                AND NOT EXISTS (SELECT 1 FROM quiz_attempts a
+                                 WHERE a.pattern_id = p.id AND a.student_id = s.id AND a.status <> 'in_progress')
+              ORDER BY pb.due_at IS NULL, pb.due_at, p.name",
+            [$studentId]
+        );
     }
 
     /** One line about the schedule for the list of tests, or null when there is none. */

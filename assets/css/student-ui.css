@@ -214,6 +214,18 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
 .s-legend .ma { background: var(--cbt-marked-bg); color: var(--cbt-marked-text); border-radius: 50%; }
 .s-legend .ma::after { content: ""; position: absolute; right: -1px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--cbt-marked-dot); }
 
+/* ---- AI helper replies ---------------------------------------------- */
+.ai-box { border-radius: var(--s-radius); padding: 12px 14px; background: var(--s-primary-soft); font-size: 15px; overflow-wrap: anywhere; }
+.ai-tag { font-size: 12px; font-weight: 600; color: var(--s-primary); text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 6px; }
+.ai-wait { color: var(--s-ink-dim); font-size: 14px; }
+.ai-error { color: var(--s-danger); font-size: 14px; }
+.ai-opts { display: grid; gap: 6px; margin: 10px 0; }
+.ai-opt { text-align: left; font: inherit; padding: 10px 12px; border-radius: var(--s-radius); border: 1px solid var(--s-line);
+          background: var(--s-card); color: var(--s-ink); cursor: pointer; min-height: var(--s-tap-min); }
+.ai-opt.is-correct { border-color: var(--s-ok); background: var(--s-ok-soft); }
+.ai-opt.is-wrong { border-color: var(--s-danger); background: var(--s-danger-soft); }
+.ai-check { font-size: 14px; }
+
 .notice-flash { padding: 10px 14px; border-radius: var(--s-radius); background: var(--s-warn-soft); border-left: 4px solid var(--s-danger); }
 .inline { display: inline; margin: 0; }
 [hidden] { display: none !important; }

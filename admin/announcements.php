@@ -1,0 +1,147 @@
+<?php
+
+/**
+ * Notices shown at the top of signed-in students' dashboards, to
+ * everyone or to one batch.
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_ADMIN);
+
+$errors = [];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = (string)($_POST['action'] ?? '');
+    $id     = (int)($_POST['id'] ?? 0);
+
+    if ($action === 'save') {
+        $title = mb_substr(trim((string)($_POST['title'] ?? '')), 0, 150);
+        $exp   = trim((string)($_POST['expires_at'] ?? ''));
+        $bid   = (int)($_POST['batch_id'] ?? 0);
+        if ($title === '') {
+            $errors[] = 'A notice needs a title.';
+        } else {
+            Db::insert('announcements', [
+                'title'      => $title,
+                'body'       => mb_substr(trim((string)($_POST['body'] ?? '')), 0, 4000) ?: null,
+                'batch_id'   => $bid > 0 && Db::value('SELECT 1 FROM batches WHERE id = ?', [$bid]) ? $bid : null,
+                'expires_at' => $exp !== '' && strtotime($exp) ? date('Y-m-d H:i:s', strtotime($exp)) : null,
+                'created_by' => Auth::user()['name'] ?? null,
+            ]);
+            flash('Notice posted.');
+            redirect('admin/announcements.php');
+        }
+    } elseif ($action === 'toggle' && $id > 0) {
+        Db::run('UPDATE announcements SET is_active = 1 - is_active WHERE id = ?', [$id]);
+        redirect('admin/announcements.php');
+    } elseif ($action === 'delete' && $id > 0) {
+        Db::run('DELETE FROM announcements WHERE id = ?', [$id]);
+        flash('Notice deleted.');
+        redirect('admin/announcements.php');
+    }
+}
+
+$batches = Student::batchOptions();
+$rows = Db::all(
+    'SELECT a.*, b.name AS batch_name FROM announcements a LEFT JOIN batches b ON b.id = a.batch_id
+      ORDER BY a.created_at DESC LIMIT 100'
+);
+
+$pageTitle = 'Notices';
+$area      = AREA_ADMIN;
+$navKey    = 'announcements';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<?php foreach ($errors as $err): ?>
+    <div class="notice notice-error"><?= e($err) ?></div>
+<?php endforeach; ?>
+
+<div class="panel">
+    <div class="panel-head">Post a notice</div>
+    <div class="panel-body">
+        <form method="post" action="announcements.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="save">
+            <div class="field-row">
+                <div class="form-group grow-2">
+                    <label class="form-label" for="a-title">Title</label>
+                    <input type="text" id="a-title" name="title" class="form-control" maxlength="150" required
+                           placeholder="Sunday mock moved to 11:00">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="a-batch">Who sees it</label>
+                    <select id="a-batch" name="batch_id" class="form-control">
+                        <option value="">Every signed-in student</option>
+                        <?php foreach ($batches as $bid => $bname): ?>
+                            <option value="<?= (int)$bid ?>"><?= e($bname) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="a-exp">Hide after (optional)</label>
+                    <input type="datetime-local" id="a-exp" name="expires_at" class="form-control">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="a-body">Details (optional)</label>
+                <textarea id="a-body" name="body" class="form-control" rows="3" maxlength="4000"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Post notice</button>
+        </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Notice</th><th>For</th><th>Posted</th><th>Status</th><th class="actions">Actions</th></tr></thead>
+            <tbody>
+            <?php if (!$rows): ?>
+                <tr><td colspan="5"><div class="empty-state"><strong>No notices yet</strong>Post one above.</div></td></tr>
+            <?php endif; ?>
+            <?php foreach ($rows as $a):
+                $expired = $a['expires_at'] && strtotime($a['expires_at']) < time(); ?>
+                <tr>
+                    <td>
+                        <div class="cell-main"><?= e($a['title']) ?></div>
+                        <?php if ($a['body']): ?><div class="cell-sub"><?= e(mb_strimwidth($a['body'], 0, 120, '…')) ?></div><?php endif; ?>
+                    </td>
+                    <td><?= e($a['batch_name'] ?? 'Everyone') ?></td>
+                    <td>
+                        <div><?= e(fmt_datetime($a['created_at'])) ?></div>
+                        <?php if ($a['expires_at']): ?><div class="cell-sub">until <?= e(fmt_datetime($a['expires_at'])) ?></div><?php endif; ?>
+                    </td>
+                    <td>
+                        <?php if (!$a['is_active']): ?><span class="pill pill-warn">Hidden</span>
+                        <?php elseif ($expired): ?><span class="pill">Expired</span>
+                        <?php else: ?><span class="pill pill-ok">Showing</span><?php endif; ?>
+                    </td>
+                    <td class="actions">
+                        <div class="actions-wrap">
+                            <form method="post" action="announcements.php" class="inline-form">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
+                                <button type="submit" class="btn btn-sm"><?= $a['is_active'] ? 'Hide' : 'Show' ?></button>
+                            </form>
+                            <form method="post" action="announcements.php" class="inline-form" onsubmit="return confirm('Delete this notice?');">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

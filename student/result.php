@@ -47,6 +47,14 @@ foreach (Db::all('SELECT question_id FROM question_reports WHERE attempt_id = ?'
     $reported[(int)$row['question_id']] = true;
 }
 
+$aiOn = Student::id() !== null && $showResult && Ai::enabled();
+$bookmarked = [];
+if (Student::id() !== null) {
+    foreach (Db::all('SELECT question_id FROM student_questions WHERE student_id = ? AND bookmarked = 1', [Student::id()]) as $row) {
+        $bookmarked[(int)$row['question_id']] = true;
+    }
+}
+
 /** "1,3" as the student knows it: "(a), (c)". */
 function answer_letters(?string $stored): string
 {
@@ -168,6 +176,42 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
     <?php if ($report['rank']): ?>
         <p class="s-small" style="margin: -4px 0 0;">Rank and percentile count every finished sitting of this test so far, and change as more students take it.</p>
     <?php endif; ?>
+
+    <?php if ($aiOn): ?>
+        <section class="s-card no-print">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;">
+                <div>
+                    <h2 style="margin: 0;">AI coach</h2>
+                    <p class="s-small" style="margin: 2px 0 0;">A short review of this test and what to do next. <?= Ai::remaining((int)Student::id()) ?> AI answers left today.</p>
+                </div>
+                <button type="button" class="s-btn outline sm" data-ai="summary" data-attempt="<?= $attemptId ?>" data-target="ai-summary">Review my test</button>
+            </div>
+            <div id="ai-summary" hidden style="margin-top: 12px;"></div>
+        </section>
+    <?php endif; ?>
+
+    <?php
+    // Best score per student in the batch, for a mock. Names only.
+    if ($attempt['mode'] === 'mock' && Student::id() !== null && StudentStats::leaderboardOn()):
+        $myBatch = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [Student::id()]) ?: null;
+        $board = StudentStats::leaderboard((int)$attempt['pattern_id'], $myBatch, (int)Student::id());
+        if ($board['total'] >= 2): ?>
+            <section class="s-card">
+                <h2>Leaderboard<?= $myBatch ? ' · your batch' : '' ?></h2>
+                <ul class="s-list">
+                    <?php foreach ($board['rows'] as $r): ?>
+                        <li<?= (int)$r['id'] === (int)Student::id() ? ' style="font-weight:700;"' : '' ?>>
+                            <span><?= (int)$r['rank'] ?>. <?= e($r['name']) ?></span>
+                            <span><?= e((string)(float)$r['best']) ?> / <?= e((string)(float)$r['max_score']) ?></span>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if ($board['me'] && (int)$board['me']['rank'] > count($board['rows'])): ?>
+                    <p class="s-small" style="margin: 8px 0 0;">You are <?= (int)$board['me']['rank'] ?> of <?= (int)$board['total'] ?> with your best score.</p>
+                <?php endif; ?>
+            </section>
+        <?php endif;
+    endif; ?>
 
     <?php
     $lost = $report['lost'];
@@ -348,6 +392,27 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                             <img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure">
                         <?php endif; ?>
                     </div>
+                <?php endif; ?>
+
+                <?php if (Student::id() !== null): ?>
+                    <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <form method="post" action="notebook_action.php" class="inline">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="question_id" value="<?= (int)$q['id'] ?>">
+                            <input type="hidden" name="flag" value="bookmarked">
+                            <input type="hidden" name="on" value="<?= isset($bookmarked[(int)$q['id']]) ? 0 : 1 ?>">
+                            <input type="hidden" name="back" value="student/result.php">
+                            <button type="submit" class="s-btn quiet sm"><?= isset($bookmarked[(int)$q['id']]) ? 'Bookmarked ✓' : 'Bookmark' ?></button>
+                        </form>
+                        <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php?question_id=' . (int)$q['id'] . '&attempt_id=' . $attemptId)) ?>">Ask a doubt</a>
+                        <?php if ($aiOn && $result !== 'correct'): ?>
+                            <button type="button" class="s-btn outline sm" data-ai="explain" data-question="<?= (int)$q['id'] ?>"
+                                    data-attempt="<?= $attemptId ?>" data-target="ai-<?= (int)$q['id'] ?>">Why? Explain with AI</button>
+                            <button type="button" class="s-btn quiet sm" data-ai="similar" data-question="<?= (int)$q['id'] ?>"
+                                    data-target="ai-<?= (int)$q['id'] ?>">Practise a similar one</button>
+                        <?php endif; ?>
+                    </div>
+                    <div id="ai-<?= (int)$q['id'] ?>" hidden></div>
                 <?php endif; ?>
 
                 <?php /* The one place a student sees the answer key

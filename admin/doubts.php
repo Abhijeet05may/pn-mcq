@@ -1,0 +1,146 @@
+<?php
+
+/**
+ * Students' doubts about questions, and the teacher's replies.
+ *
+ * In admin/ because each doubt names the student who asked it.
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_ADMIN);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $id     = (int)($_POST['id'] ?? 0);
+    $action = (string)($_POST['action'] ?? '');
+    $who    = Auth::user()['name'] ?? 'Staff';
+
+    if ($action === 'reply') {
+        $reply = trim((string)($_POST['reply'] ?? ''));
+        if ($reply === '') {
+            flash('Write a reply first.', 'error');
+        } else {
+            Db::update('doubts', [
+                'reply'      => mb_substr($reply, 0, 4000),
+                'status'     => 'answered',
+                'replied_by' => $who,
+                'replied_at' => date('Y-m-d H:i:s'),
+            ], 'id = ?', [$id]);
+            flash('Reply sent. The student sees it on their Doubts page.');
+        }
+    } elseif ($action === 'close') {
+        Db::update('doubts', ['status' => 'closed'], 'id = ?', [$id]);
+        flash('Doubt closed.');
+    } elseif ($action === 'reopen') {
+        Db::update('doubts', ['status' => 'open'], 'id = ?', [$id]);
+    }
+    redirect('admin/doubts.php?status=' . urlencode((string)($_POST['status_filter'] ?? 'open')));
+}
+
+$status = in_array($_GET['status'] ?? 'open', ['open', 'answered', 'closed', 'all'], true) ? ($_GET['status'] ?? 'open') : 'open';
+$where  = $status === 'all' ? '1=1' : 'd.status = ?';
+$params = $status === 'all' ? [] : [$status];
+
+$doubts = Db::all(
+    "SELECT d.*, s.name AS student_name, s.roll_no, b.name AS batch_name,
+            q.id AS qid, q.question, c.name AS chapter_name
+       FROM doubts d
+       JOIN students s ON s.id = d.student_id
+       LEFT JOIN batches b ON b.id = s.batch_id
+       JOIN questions q ON q.id = d.question_id
+       LEFT JOIN chapters c ON c.id = q.chapter_id
+      WHERE $where
+      ORDER BY d.created_at DESC
+      LIMIT 100",
+    $params
+);
+$counts = [];
+foreach (Db::all('SELECT status, COUNT(*) AS n FROM doubts GROUP BY status') as $r) {
+    $counts[$r['status']] = (int)$r['n'];
+}
+
+$pageTitle = 'Doubts';
+$area      = AREA_ADMIN;
+$navKey    = 'doubts';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<div class="panel">
+    <div class="panel-body" style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <?php foreach (['open' => 'Waiting', 'answered' => 'Answered', 'closed' => 'Closed', 'all' => 'All'] as $k => $l): ?>
+            <a class="btn btn-sm <?= $status === $k ? 'btn-primary' : '' ?>" href="?status=<?= $k ?>">
+                <?= e($l) ?><?= $k !== 'all' ? ' (' . (int)($counts[$k] ?? 0) . ')' : '' ?>
+            </a>
+        <?php endforeach; ?>
+    </div>
+</div>
+
+<?php if (!$doubts): ?>
+    <div class="panel"><div class="panel-body"><div class="empty-state"><strong>No doubts here</strong>Students ask from a result page or their notebook.</div></div></div>
+<?php endif; ?>
+
+<?php foreach ($doubts as $d): ?>
+    <div class="panel">
+        <div class="panel-head panel-head-split">
+            <span>
+                <?= e($d['student_name']) ?> <span class="cell-sub">Roll <?= e($d['roll_no']) ?><?= $d['batch_name'] ? ' · ' . e($d['batch_name']) : '' ?></span>
+            </span>
+            <span class="cell-sub"><?= e(fmt_datetime($d['created_at'])) ?></span>
+        </div>
+        <div class="panel-body">
+            <p class="hint" style="margin-top: 0;">
+                <?= e($d['chapter_name'] ?? '') ?> ·
+                <a href="<?= e(url('qbank/question_edit.php?id=' . (int)$d['qid'])) ?>">Question #<?= (int)$d['qid'] ?></a>
+            </p>
+            <div class="tex" style="margin-bottom: var(--space-3);"><?= e($d['question']) ?></div>
+            <div class="notice notice-info" style="white-space: pre-wrap;"><strong>Doubt:</strong> <?= e($d['body']) ?></div>
+            <?php if ($d['ai_reply']): ?>
+                <details style="margin: var(--space-3) 0;">
+                    <summary class="hint" style="cursor: pointer;">The AI's first reply, which the student has seen</summary>
+                    <div class="tex" style="white-space: pre-wrap; margin-top: var(--space-2);"><?= e($d['ai_reply']) ?></div>
+                </details>
+            <?php endif; ?>
+
+            <?php if ($d['reply']): ?>
+                <div class="notice notice-success" style="white-space: pre-wrap;"><strong><?= e($d['replied_by'] ?: 'Reply') ?>:</strong> <?= e($d['reply']) ?></div>
+            <?php endif; ?>
+
+            <?php if ($d['status'] !== 'closed'): ?>
+                <form method="post" action="doubts.php" style="margin-top: var(--space-3);">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                    <input type="hidden" name="status_filter" value="<?= e($status) ?>">
+                    <div class="form-group">
+                        <label class="form-label" for="r-<?= (int)$d['id'] ?>"><?= $d['reply'] ? 'Change the reply' : 'Reply' ?></label>
+                        <textarea id="r-<?= (int)$d['id'] ?>" name="reply" class="form-control" rows="3" maxlength="4000"><?= e((string)$d['reply']) ?></textarea>
+                    </div>
+                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button type="submit" name="action" value="reply" class="btn btn-primary btn-sm">Send reply</button>
+                        <button type="submit" name="action" value="close" class="btn btn-sm">Close without reply</button>
+                    </div>
+                </form>
+            <?php else: ?>
+                <form method="post" action="doubts.php" style="margin-top: var(--space-3);">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                    <input type="hidden" name="status_filter" value="<?= e($status) ?>">
+                    <button type="submit" name="action" value="reopen" class="btn btn-sm">Reopen</button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
+<script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+<script src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
+<script>
+    document.querySelectorAll('.tex').forEach(function (el) {
+        try { renderMathInElement(el, { delimiters: [{ left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) {}
+    });
+</script>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

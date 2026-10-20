@@ -100,6 +100,24 @@ $scheduled = array_values(array_filter(Pattern::active('mock'), static fn(array 
     (!empty($p['opens_at']) || !empty($p['closes_at']))
     && (empty($p['closes_at']) || strtotime((string)$p['closes_at']) > time())));
 
+$myBatchId = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [$studentId]) ?: null;
+$notices = Db::all(
+    "SELECT title, body, created_at FROM announcements
+      WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())
+        AND (batch_id IS NULL OR batch_id = ?)
+      ORDER BY created_at DESC LIMIT 5",
+    [$myBatchId ?? 0]
+);
+$assigned  = Pattern::assignedTo($studentId);
+$goal      = (int)Db::value('SELECT daily_goal FROM students WHERE id = ?', [$studentId]) ?: 20;
+$today     = StudentStats::answeredToday($studentId);
+$streak    = StudentStats::streak($studentId);
+$toRevise  = $showResult ? count(Notebook::items($studentId, 'mistakes', null, 2000)) : 0;
+$answeredDoubts = (int)Db::value(
+    "SELECT COUNT(*) FROM doubts WHERE student_id = ? AND status = 'answered' AND replied_at >= NOW() - INTERVAL 14 DAY",
+    [$studentId]
+);
+
 function home_title(array $a): string
 {
     if ($a['mode'] === 'mock') {
@@ -139,8 +157,9 @@ ob_start(); ?>
     /* Phone: one column in this order. The two column wrappers dissolve
        (display: contents) so their cards can interleave. */
     .home .col { display: contents; }
-    .o-hello { order: 1; } .o-running { order: 2; } .o-stats { order: 3; } .o-trend { order: 4; }
-    .o-upcoming { order: 5; } .o-actions { order: 6; } .o-weak { order: 7; } .o-past { order: 8; }
+    .o-hello { order: 1; } .o-notices { order: 2; } .o-running { order: 3; } .o-assigned { order: 4; }
+    .o-goal { order: 5; } .o-stats { order: 6; } .o-trend { order: 7; } .o-links { order: 8; }
+    .o-upcoming { order: 9; } .o-actions { order: 10; } .o-weak { order: 11; } .o-past { order: 12; }
     .s-card.o-profile { display: none; }
     .hello-actions { display: none; }
     .running {
@@ -190,6 +209,21 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
     </div>
 
     <div class="col">
+        <?php if ($notices): ?>
+            <section class="s-card o-notices" aria-label="Notices" style="border-left: 4px solid var(--s-primary);">
+                <div class="s-label">Notices</div>
+                <ul class="s-list">
+                    <?php foreach ($notices as $n): ?>
+                        <li style="display: block;">
+                            <div class="s-row-title"><?= e($n['title']) ?></div>
+                            <?php if ($n['body']): ?><div class="s-small" style="white-space: pre-wrap; color: var(--s-ink);"><?= e($n['body']) ?></div><?php endif; ?>
+                            <div class="s-small"><?= e(fmt_datetime($n['created_at'])) ?></div>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            </section>
+        <?php endif; ?>
+
         <?php if ($running): ?>
             <section class="running o-running" aria-label="Test in progress">
                 <div>
@@ -215,6 +249,34 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
                 </div>
             </section>
         <?php endif; ?>
+
+        <?php if ($assigned): ?>
+            <section class="s-card o-assigned" aria-label="Tests set for you" style="display: flex; flex-direction: column; gap: 8px;">
+                <div class="s-label" style="margin: 0;">Set for you</div>
+                <?php foreach ($assigned as $p):
+                    $late = $p['due_at'] && strtotime($p['due_at']) < time(); ?>
+                    <a class="s-row" href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode((string)($p['category'] ?: Db::value('SELECT category FROM chapters WHERE is_visible = 1 LIMIT 1'))))) ?>">
+                        <div>
+                            <div class="s-row-title"><?= e($p['name']) ?></div>
+                            <div class="s-row-sub"><?= (int)$p['duration_min'] ?> min<?= $p['due_at'] ? ' · due ' . e(fmt_datetime($p['due_at'])) : '' ?></div>
+                        </div>
+                        <span class="s-pill <?= $late ? 'bad' : 'live' ?>"><?= $late ? 'Overdue' : 'Start' ?></span>
+                    </a>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+
+        <section class="s-card o-goal" aria-label="Daily goal">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">
+                <div class="s-label" style="margin: 0;">Today</div>
+                <span class="s-small"><?= $streak > 0 ? 'Streak: ' . $streak . ' day' . ($streak === 1 ? '' : 's') . ' in a row' : 'Answer a question today to start a streak' ?></span>
+            </div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px;">
+                <span class="s-bar" style="flex: 1; height: 10px; border-radius: 5px;" aria-hidden="true"><span style="width: <?= min(100, (int)round(100 * $today / max(1, $goal))) ?>%;<?= $today >= $goal ? ' background: var(--s-ok);' : '' ?>"></span></span>
+                <b style="white-space: nowrap;"><?= $today ?> / <?= $goal ?></b>
+            </div>
+            <p class="s-small" style="margin: 6px 0 0;"><?= $today >= $goal ? 'Goal reached for today. Well done.' : ($goal - $today) . ' more questions to reach today\'s goal. ' ?><a href="<?= e(url('student/profile.php')) ?>">Change goal</a></p>
+        </section>
 
         <?php if ($showResult): ?>
             <div class="s-stats o-stats">
@@ -290,6 +352,15 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
                 <?php if (!empty($me['email'])): ?><dt>Email</dt><dd><?= e($me['email']) ?></dd><?php endif; ?>
             </dl>
         </section>
+
+        <nav class="o-links" aria-label="My study tools" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <?php if ($showResult): ?>
+                <a class="s-row" href="<?= e(url('student/notebook.php')) ?>"><div><div class="s-row-title">Notebook</div><div class="s-row-sub"><?= $toRevise ?> to revise</div></div></a>
+                <a class="s-row" href="<?= e(url('student/progress.php')) ?>"><div><div class="s-row-title">Progress</div><div class="s-row-sub">Chapter map</div></div></a>
+            <?php endif; ?>
+            <a class="s-row" href="<?= e(url('student/doubts.php')) ?>"><div><div class="s-row-title">Doubts</div><div class="s-row-sub"><?= $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher' ?></div></div></a>
+            <a class="s-row" href="<?= e(url('student/profile.php')) ?>"><div><div class="s-row-title">Profile</div><div class="s-row-sub">Goal, password</div></div></a>
+        </nav>
 
         <section class="s-card o-upcoming" aria-label="Upcoming tests" style="display: flex; flex-direction: column; gap: 8px;">
             <div class="s-label" style="margin: 0;">Upcoming</div>

@@ -215,6 +215,7 @@ final class Help
                 'Opens, Closes and Attempts per student are optional. Leave them blank for a test that is always open.',
                 'A test with an attempt limit asks the student for a phone number, because attempts are counted by it.',
                 'For a mock paper, add chapter rules under a section to draw a fixed number of questions from chosen chapters.',
+                '"Set for batches" limits a test to the ticked batches and lists it on their students\' dashboards with the due date. Guests and other batches cannot start it. Leave every box empty for a test open to all.',
                 '"Listed under" ties a mock paper to one exam type, so a JEE paper is not offered under NEET. "Every exam type" lists it under each one. The field appears once there is more than one exam type.',
                 '"Available" under the count shows how many questions the bank holds. Asking for more gives a shorter paper.',
                 'Changing marks affects future tests only. Papers already submitted keep their marks.',
