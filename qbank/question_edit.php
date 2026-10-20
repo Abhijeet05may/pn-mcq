@@ -56,6 +56,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // above. Validating one copy and saving the other is
         // how an empty answer key gets past a passing form.
         $savedId = Question::save($q, $_FILES, $id ?: null);
+        // Explanations written for the old wording or answer key would
+        // now be wrong; the next student to ask gets a fresh one.
+        Ai::forgetQuestion((int)$savedId);
         flash('Question saved successfully.', 'success');
         redirect('qbank/questions.php' . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
       } catch (Exception $e) {
@@ -318,6 +321,19 @@ require __DIR__ . '/../includes/header.php';
         </div>
       </div>
 
+      <?php if (Ai::enabled()): ?>
+        <div class="ai-panel" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
+          <h3 style="font-size: 15px; margin-bottom: var(--space-2);">AI assistant</h3>
+          <p class="hint" style="margin-top: 0;">Works on what is in the form now, saved or not. Nothing is changed until you save; figures are not sent, so the AI cannot see them.</p>
+          <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+            <button type="button" class="btn btn-sm" data-qai="solution">Draft a solution</button>
+            <button type="button" class="btn btn-sm" data-qai="check">Check this question</button>
+            <button type="button" class="btn btn-sm" data-qai="tags">Suggest difficulty and chapter</button>
+          </div>
+          <div id="qai-out" class="notice notice-info" style="margin-top: var(--space-3); white-space: pre-wrap;" hidden></div>
+        </div>
+      <?php endif; ?>
+
       <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
         <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
@@ -331,6 +347,49 @@ require __DIR__ . '/../includes/header.php';
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
 <script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
+<?php if (Ai::enabled()): ?>
+<script>
+  (function () {
+    var form = document.getElementById('question-form');
+    var out = document.getElementById('qai-out');
+    document.querySelectorAll('[data-qai]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var kind = btn.getAttribute('data-qai');
+        if (kind === 'solution' && document.getElementById('f-solution').value.trim() !== '' &&
+            !confirm('Replace the solution in the box with an AI draft? Nothing is saved until you press Save.')) return;
+        // The text fields only: the figures stay on this machine.
+        var fd = new FormData();
+        Array.prototype.forEach.call(form.elements, function (el) {
+          if (!el.name || el.type === 'file' || ((el.type === 'checkbox' || el.type === 'radio') && !el.checked)) return;
+          fd.append(el.name, el.value);
+        });
+        fd.append('action', kind);
+        var label = btn.textContent;
+        btn.disabled = true; btn.textContent = 'Working…';
+        out.hidden = false; out.textContent = 'The AI is reading the question. This can take up to half a minute.';
+        fetch(<?= json_encode(url('qbank/ai_tools.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
+          .then(function (res) {
+            btn.disabled = false; btn.textContent = label;
+            if (!res.ok) { out.textContent = res.error; return; }
+            if (kind === 'solution') {
+              document.getElementById('f-solution').value = res.text;
+              document.getElementById('f-solution').dispatchEvent(new Event('input'));
+              out.textContent = 'A draft is in the Solution box. Read it and correct it before saving.';
+            } else if (kind === 'tags') {
+              if (res.difficulty) document.getElementById('f-diff-field').value = res.difficulty;
+              if (res.chapter_id) document.getElementById('f-chap').value = String(res.chapter_id);
+              out.textContent = 'Suggested: ' + (res.difficulty || '—') + ', ' + (res.chapter_name || '—') + '. ' + res.reason + ' The fields are filled in; change them if you disagree.';
+            } else {
+              out.textContent = res.text;
+            }
+          });
+      });
+    });
+  })();
+</script>
+<?php endif; ?>
 
 <style>
   /* Local style adjustments for the form */

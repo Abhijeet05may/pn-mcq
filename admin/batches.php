@@ -128,6 +128,9 @@ require __DIR__ . '/../includes/header.php';
                                 <button type="button" class="btn btn-sm js-b-edit"
                                         data-id="<?= (int)$b['id'] ?>" data-name="<?= e($b['name']) ?>"
                                         data-active="<?= (int)$b['is_active'] ?>">Edit</button>
+                                <?php if (Ai::enabled()): ?>
+                                    <button type="button" class="btn btn-sm js-ai-batch" data-id="<?= (int)$b['id'] ?>">AI summary</button>
+                                <?php endif; ?>
                                 <form method="post" action="batches.php" class="inline-form"
                                       onsubmit="return confirm('Delete this batch? Its students are kept, with no batch.');">
                                     <?= csrf_field() ?>
@@ -144,7 +147,30 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
+<div class="panel" id="ai-batch-panel" hidden>
+    <div class="panel-head">AI summary <span class="cell-sub">last 60 days · check the numbers before acting</span></div>
+    <div class="panel-body" id="ai-batch-out" style="white-space: pre-wrap;"></div>
+</div>
+
 <script>
+document.querySelectorAll('.js-ai-batch').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var panel = document.getElementById('ai-batch-panel');
+        var out = document.getElementById('ai-batch-out');
+        var fd = new FormData();
+        fd.append('_csrf', <?= json_encode(csrf_token()) ?>);
+        fd.append('action', 'batch_summary');
+        fd.append('batch_id', btn.getAttribute('data-id'));
+        btn.disabled = true;
+        panel.hidden = false;
+        out.textContent = 'The AI is reading the batch\'s results…';
+        panel.scrollIntoView({ behavior: 'smooth' });
+        fetch(<?= json_encode(url('admin/ai_tools.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
+            .then(function (res) { btn.disabled = false; out.textContent = res.ok ? res.text : res.error; });
+    });
+});
 (function () {
     var save = document.getElementById('b-save');
     var cancel = document.getElementById('b-cancel');

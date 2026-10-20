@@ -11,6 +11,7 @@ $allowedKeys = [
     'show_result_to_student',
     'show_solutions_after',
     'student_login',
+    'leaderboard_enabled',
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -84,6 +85,15 @@ require __DIR__ . '/../includes/header.php';
                     <option value="required" <?= $sl === 'required' ? 'selected' : '' ?>>Required — only students with an account can take tests</option>
                 </select>
                 <p class="hint">Accounts are added under Students. Before choosing Required, make sure every student has one: anyone without an account is turned away, and a guest part-way through a test loses it.</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="leaderboard_enabled">Leaderboard on mock results</label>
+                <select id="leaderboard_enabled" name="leaderboard_enabled" class="form-control">
+                    <option value="1" <?= ($settings['leaderboard_enabled'] ?? '1') === '1' ? 'selected' : '' ?>>Show the top 10 of the student's batch</option>
+                    <option value="0" <?= ($settings['leaderboard_enabled'] ?? '1') === '0' ? 'selected' : '' ?>>Hide it</option>
+                </select>
+                <p class="hint">Signed-in students only, names only, best score per student. Rank and percentile on the result page stay either way.</p>
             </div>
 
             <?php /* Practice length and duration are not here on purpose:

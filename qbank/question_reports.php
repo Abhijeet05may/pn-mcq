@@ -160,6 +160,9 @@ require __DIR__ . '/../includes/header.php';
 
             <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
                 <a href="question_edit.php?id=<?= $qid ?>" class="btn" target="_blank" rel="noopener">Open the question</a>
+                <?php if (Ai::enabled()): ?>
+                    <button type="button" class="btn js-ai-report" data-q="<?= $qid ?>">Ask the AI</button>
+                <?php endif; ?>
                 <?php if ($show === 'open'): ?>
                     <form method="post" action="question_reports.php">
                         <?= csrf_field() ?>
@@ -170,8 +173,34 @@ require __DIR__ . '/../includes/header.php';
                     </form>
                 <?php endif; ?>
             </div>
+            <div class="notice notice-info" id="ai-report-<?= $qid ?>" style="margin-top: var(--space-3); white-space: pre-wrap;" hidden></div>
         </div>
     </div>
 <?php endforeach; ?>
+
+<?php if (Ai::enabled()): ?>
+<script>
+    document.querySelectorAll('.js-ai-report').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            var q = btn.getAttribute('data-q');
+            var out = document.getElementById('ai-report-' + q);
+            var fd = new FormData();
+            fd.append('_csrf', <?= json_encode(csrf_token()) ?>);
+            fd.append('action', 'report');
+            fd.append('question_id', q);
+            btn.disabled = true;
+            out.hidden = false;
+            out.textContent = 'The AI is reading the question and the reports…';
+            fetch(<?= json_encode(url('qbank/ai_tools.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
+                .then(function (res) {
+                    btn.disabled = false;
+                    out.textContent = res.ok ? 'AI opinion (check before acting): ' + res.text : res.error;
+                });
+        });
+    });
+</script>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

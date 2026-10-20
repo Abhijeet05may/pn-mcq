@@ -44,6 +44,7 @@ final class Help
                 'An option can be a picture instead of text. Upload it beside that option.',
                 'If all the choices are drawn inside one figure, tick "choices are inside the figure" and upload that figure. Students then pick (a) to (d).',
                 'If the same question already exists in the chapter you are warned before saving, and can still choose to save it.',
+                'With the AI helpers on, the AI assistant can draft a solution, check the question for mistakes, or suggest its difficulty and chapter. It works on the text in the form (figures are not sent) and changes nothing until you save. Always read a draft before saving it.',
             ],
         ],
 
@@ -120,6 +121,7 @@ final class Help
                 'Open the question to check it against the answer on record, and correct it if the students are right.',
                 'Press "I have fixed it" once corrected, or "Nothing wrong" to close the reports without a change. Both move it to the Closed tab.',
                 'Who sent a report is not shown here, on purpose.',
+                'With the AI helpers on, "Ask the AI" reads the question and the reports and says whether they look right. Treat it as a second opinion, not a verdict.',
             ],
         ],
 
@@ -277,8 +279,28 @@ final class Help
         'admin/batches.php' => [
             'Class groups that students are filed under.',
             [
-                'A batch is for finding and filtering students. It does not change which tests they can take or how they are marked.',
+                'A batch files students, receives notices, and can be the only group allowed to take a test ("Set for batches" on the pattern screen). Marking never depends on it.',
                 'Deleting a batch keeps its students; they are left with no batch.',
+                'With the AI helpers on, "AI summary" reads the batch\'s last 60 days of results and writes a short note on weak chapters. Only numbers are sent, never names.',
+            ],
+        ],
+
+        'admin/doubts.php' => [
+            'Questions students have asked about questions in their tests.',
+            [
+                'Students ask from a result page or their notebook, about a question from a test they have finished.',
+                'Your reply appears on the student\'s Doubts page. Close a doubt that needs no reply.',
+                'With the AI helpers on, the student also got a first answer from the AI; it is shown here folded up, so you can correct it if it was wrong.',
+                'Open the question to fix it if the doubt shows a mistake in it.',
+            ],
+        ],
+
+        'admin/announcements.php' => [
+            'Notices shown at the top of signed-in students\' dashboards.',
+            [
+                'Send one to every student, or to one batch.',
+                'Set "Hide after" and a notice disappears by itself; Hide takes it down at once.',
+                'Guests do not see notices, as they have no dashboard.',
             ],
         ],
 
@@ -310,6 +332,17 @@ final class Help
                 'A section of a mock paper can be tied to a subject from Marking, so each section draws from the right chapters.',
                 'Students are asked to choose a subject only when more than one has chapters they can see.',
                 'Switching a subject off hides it from the lists without touching its chapters. A subject holding chapters cannot be deleted.',
+            ],
+        ],
+
+        'super/ai.php' => [
+            'The AI helpers: switch them on, set limits, and see what they cost.',
+            [
+                'They need a Claude API key in the credentials file. The key is never typed into a page.',
+                'Students get: why an answer was wrong, a review of a test, a weekly plan, a similar practice question and a first reply to a doubt. Only after a test is finished, never during one.',
+                'Staff get: solution drafts, question checks, difficulty and chapter suggestions, an opinion on reported questions and batch summaries.',
+                'Answers to the same question are saved and reused, so the institute pays once. Saved answers for a question are cleared when it is edited.',
+                'The daily limit counts each student\'s new AI answers; saved ones are free. No names or phone numbers are ever sent.',
             ],
         ],
 

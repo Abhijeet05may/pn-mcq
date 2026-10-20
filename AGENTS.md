@@ -258,6 +258,32 @@ does. Phone OTP is planned for later and does not exist yet.
 
 ---
 
+## Later additions (migration 009)
+
+**Study tools.** `attempt_answers.confidence` (Sure / 50-50 / Guess,
+never read by marking); `student_questions` (bookmarks and
+"understood"; mistakes themselves are read from marked attempts, see
+`lib/Notebook.php`); `pattern_batches` (a test set for batches — the
+check is in `Pattern::closedReason()`); `announcements`; `doubts`
+(name the student, so staff answer them in `admin/`, never `qbank/`).
+A student may bookmark, practise, or ask about only a question from one
+of their own finished papers (`Notebook::hasMet()`).
+
+**AI helpers** (`lib/Ai.php`). The key lives in the credentials file
+(`'ai' => ['api_key' => ...]`), never in a page or a setting; the super
+admin switches them on in `super/ai.php`. Rules:
+- Never during a test. Student helpers need a finished paper the
+  question was in; `quiz.php` must never load `student-ai.js`.
+- Only question text and numbers are sent — no names, phones, emails.
+- Answers worth keeping go through the cache (`ai_cache`); editing a
+  question clears its cached answers (`Ai::forgetQuestion()`).
+- Students have a daily limit; staff tools are unlimited.
+- An AI-written practice question lives in `ai_questions`, never in
+  `questions`: no teacher has checked it. Its answer stays on the
+  server until the student picks.
+- Staff tools fill a form or show advice; nothing is saved until a
+  person presses Save.
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:
