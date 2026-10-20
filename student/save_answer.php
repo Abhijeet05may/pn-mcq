@@ -56,7 +56,8 @@ try {
             !empty($it['m']),
             !empty($it['v']),
             (int)($it['s'] ?? 0),
-            (int)($it['t'] ?? 0)
+            (int)($it['t'] ?? 0),
+            isset($it['c']) ? (string)$it['c'] : null
         );
         // A question that is not in this paper is reported as saved:
         // retrying it would never succeed, and holding it would keep

@@ -29,4 +29,11 @@ return [
     // publishes. Leave as null on the live server itself.
     //   'sync_url' => 'https://example.com/quiz/sync/',
     'sync_url' => null,
+
+    // Claude API key for the AI helpers (explanations, solution drafts
+    // and the rest). Leave null and they stay off. The super admin
+    // switches them on under super/ once a key is here.
+    'ai' => [
+        'api_key' => null,
+    ],
 ];

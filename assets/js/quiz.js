@@ -32,6 +32,7 @@ sections.forEach((sec, sIdx) => {
             isVisited: isVisited,
             seq: parseInt(ans.client_seq || 0),
             timeSpent: parseInt(ans.time_spent_sec || 0),
+            confidence: ans.confidence || null,
             secMarks: sec
         });
     });
@@ -89,6 +90,7 @@ let tabSwitches = Math.max(parseInt(QUIZ_DATA.tabSwitches || 0), parseInt(storeG
         qObj.isVisited = qObj.isVisited || !!it.v;
         qObj.seq = parseInt(it.s);
         qObj.timeSpent = Math.max(qObj.timeSpent, parseInt(it.t || 0));
+        qObj.confidence = it.c || null;
         pending[qObj.qId] = it;
     });
 })();
@@ -121,7 +123,8 @@ function itemFor(qObj) {
         m: qObj.isMarked ? 1 : 0,
         v: qObj.isVisited ? 1 : 0,
         s: qObj.seq,
-        t: qObj.timeSpent
+        t: qObj.timeSpent,
+        c: qObj.confidence || ''
     };
 }
 
@@ -443,6 +446,15 @@ function renderQuestionArea() {
         html += `</div>`;
     }
 
+    // How sure the student is. Optional, never marked; the result page
+    // uses it to tell a lucky guess from a real gap.
+    html += `<div class="confidence" role="group" aria-label="How sure are you?">
+        <span class="confidence-label">How sure?</span>`;
+    [['sure', 'Sure'], ['unsure', '50-50'], ['guess', 'Guess']].forEach(([v, l]) => {
+        html += `<button type="button" class="conf-chip${qObj.confidence === v ? ' is-on' : ''}" data-conf="${v}" aria-pressed="${qObj.confidence === v}">${l}</button>`;
+    });
+    html += `</div>`;
+
     area.innerHTML = html;
     if (window.renderMathInElement) {
         renderMathInElement(area, {
@@ -536,6 +548,7 @@ document.getElementById('btn-clear').onclick = () => {
     const qObj = allQuestions[currentQuestionIdx];
     qObj.answer = '';
     qObj.isMarked = false;
+    qObj.confidence = null;
     queueSave(qObj);
     flush();
 
@@ -553,6 +566,23 @@ document.getElementById('question-area').addEventListener('change', ev => {
     if (timeUp || !ev.target.matches('input[name="opt"]')) return;
     readCurrentAnswer();
     queueSave(allQuestions[currentQuestionIdx]);
+    clearTimeout(pickTimer);
+    pickTimer = setTimeout(flush, 400);
+});
+document.getElementById('question-area').addEventListener('click', ev => {
+    const chip = ev.target.closest('.conf-chip');
+    if (timeUp || !chip) return;
+    const qObj = allQuestions[currentQuestionIdx];
+    const v = chip.getAttribute('data-conf');
+    // A second tap on the same chip takes the tag off again.
+    qObj.confidence = qObj.confidence === v ? null : v;
+    document.querySelectorAll('.conf-chip').forEach(b => {
+        const on = b.getAttribute('data-conf') === qObj.confidence;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    readCurrentAnswer();
+    queueSave(qObj);
     clearTimeout(pickTimer);
     pickTimer = setTimeout(flush, 400);
 });

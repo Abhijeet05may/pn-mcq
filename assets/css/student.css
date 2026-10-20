@@ -501,6 +501,38 @@ body {
     background: var(--s-primary-soft);
 }
 
+.confidence {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: var(--space-4);
+}
+
+.confidence-label {
+    font-size: 13px;
+    color: var(--s-ink-dim);
+}
+
+.conf-chip {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    border: 1px solid var(--s-line);
+    background: var(--s-card);
+    color: var(--s-ink);
+    font: inherit;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.conf-chip.is-on {
+    border: 2px solid var(--s-primary);
+    background: var(--s-primary-soft);
+    color: var(--s-primary);
+    font-weight: 700;
+}
+
 .num-hint {
     font-size: 13px;
     color: var(--s-ink-faint);

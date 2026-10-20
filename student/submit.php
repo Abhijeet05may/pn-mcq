@@ -32,7 +32,8 @@ try {
                 !empty($it['m']),
                 !empty($it['v']),
                 (int)($it['s'] ?? 0),
-                (int)($it['t'] ?? 0)
+                (int)($it['t'] ?? 0),
+                isset($it['c']) ? (string)$it['c'] : null
             );
         }
     }

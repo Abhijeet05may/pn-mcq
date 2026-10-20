@@ -170,6 +170,34 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
     <?php endif; ?>
 
     <?php
+    $lost = $report['lost'];
+    $anyLost = $lost['guess'][0] + $lost['rushed'][0] + $lost['concept'][0] > 0;
+    if ($anyLost || $report['guesses']['count'] > 0): ?>
+        <section class="s-card">
+            <h2>Where the marks went</h2>
+            <ul class="s-list">
+                <?php if ($lost['rushed'][0]): ?>
+                    <li><span>Rushed, then wrong <span class="s-small">— answered much faster than your average</span></span>
+                        <b><?= $lost['rushed'][0] ?> Q · −<?= e((string)round($lost['rushed'][1], 2)) ?></b></li>
+                <?php endif; ?>
+                <?php if ($lost['concept'][0]): ?>
+                    <li><span>Took time, still wrong <span class="s-small">— a topic to revise</span></span>
+                        <b><?= $lost['concept'][0] ?> Q · −<?= e((string)round($lost['concept'][1], 2)) ?></b></li>
+                <?php endif; ?>
+                <?php if ($lost['guess'][0]): ?>
+                    <li><span>Guessed wrong</span>
+                        <b><?= $lost['guess'][0] ?> Q · −<?= e((string)round($lost['guess'][1], 2)) ?></b></li>
+                <?php endif; ?>
+                <?php if ($report['guesses']['count'] > 0):
+                    $net = round($report['guesses']['net'], 2); ?>
+                    <li><span>Your guesses: <?= (int)$report['guesses']['right'] ?> of <?= (int)$report['guesses']['count'] ?> right</span>
+                        <b>net <?= $net > 0 ? '+' : '' ?><?= e((string)$net) ?></b></li>
+                <?php endif; ?>
+            </ul>
+            <p class="s-small" style="margin: 8px 0 0;">Marks lost are counted against full marks. Tag questions Sure, 50-50 or Guess during the test to see more here.</p>
+        </section>
+    <?php endif;
+
     $showSections = count($report['sections']) > 1;
     $showChapters = count($report['chapters']) > 1;
     if ($showSections || $showChapters): ?>

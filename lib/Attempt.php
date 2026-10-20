@@ -550,7 +550,7 @@ final class Attempt
      */
     public static function answers(int $attemptId, bool $withMarks = false): array
     {
-        $cols = 'question_id, answer_value, is_marked, is_visited, client_seq, time_spent_sec'
+        $cols = 'question_id, answer_value, is_marked, is_visited, client_seq, time_spent_sec, confidence'
             . ($withMarks ? ', marks_awarded, result' : '');
 
         $out = [];
@@ -590,8 +590,12 @@ final class Attempt
         bool $marked,
         bool $visited,
         int $seq = 0,
-        int $timeSpent = 0
+        int $timeSpent = 0,
+        ?string $confidence = null
     ): bool {
+        if (!in_array($confidence, ['sure', 'unsure', 'guess'], true)) {
+            $confidence = null;
+        }
         $attempt = self::find($id);
         if (!$attempt || !self::acceptsAnswers($attempt)) {
             return false;
@@ -612,11 +616,12 @@ final class Attempt
         Db::run(
             'INSERT INTO attempt_answers
                  (attempt_id, question_id, answer_value, is_marked, is_visited,
-                  answered_at, client_seq, time_spent_sec)
-             VALUES (?,?,?,?,?,NOW(),?,?)
+                  answered_at, client_seq, time_spent_sec, confidence)
+             VALUES (?,?,?,?,?,NOW(),?,?,?)
              ON DUPLICATE KEY UPDATE
                  answer_value   = IF(VALUES(client_seq) >= client_seq, VALUES(answer_value), answer_value),
                  is_marked      = IF(VALUES(client_seq) >= client_seq, VALUES(is_marked), is_marked),
+                 confidence     = IF(VALUES(client_seq) >= client_seq, VALUES(confidence), confidence),
                  is_visited     = GREATEST(is_visited, VALUES(is_visited)),
                  answered_at    = IF(VALUES(client_seq) >= client_seq, NOW(), answered_at),
                  time_spent_sec = GREATEST(time_spent_sec, VALUES(time_spent_sec)),
@@ -624,7 +629,7 @@ final class Attempt
             [
                 $id, $questionId, $answer === '' ? null : $answer,
                 $marked ? 1 : 0, $visited ? 1 : 0,
-                max(0, $seq), max(0, min($timeSpent, 86400)),
+                max(0, $seq), max(0, min($timeSpent, 86400)), $confidence,
             ]
         );
 
@@ -777,6 +782,43 @@ final class Attempt
             unset($row);
         }
 
+        // Where the marks went. Each wrong or part-right answer is put in
+        // one bucket: a guess the student said was a guess; a rush, much
+        // quicker than their own average; otherwise a real gap. "Lost" is
+        // what full marks would have given, so a −1 counts as 5 lost.
+        $attemptedTimes = [];
+        foreach ($questions as $q) {
+            $a = $answers[(int)$q['id']] ?? [];
+            if (($a['result'] ?? Scorer::UNATTEMPTED) !== Scorer::UNATTEMPTED && (int)($a['time_spent_sec'] ?? 0) > 0) {
+                $attemptedTimes[] = (int)$a['time_spent_sec'];
+            }
+        }
+        $avgTime  = $attemptedTimes ? array_sum($attemptedTimes) / count($attemptedTimes) : 0;
+        $buckets  = ['guess' => [0, 0.0], 'rushed' => [0, 0.0], 'concept' => [0, 0.0]];
+        $guesses  = ['count' => 0, 'right' => 0, 'net' => 0.0];
+        foreach ($questions as $q) {
+            $a      = $answers[(int)$q['id']] ?? [];
+            $result = $a['result'] ?? Scorer::UNATTEMPTED;
+            $marks  = (float)($a['marks_awarded'] ?? 0);
+            $conf   = $a['confidence'] ?? null;
+            if ($conf === 'guess' && $result !== Scorer::UNATTEMPTED) {
+                $guesses['count']++;
+                $guesses['net'] += $marks;
+                if ($result === 'correct') {
+                    $guesses['right']++;
+                }
+            }
+            if ($result !== 'wrong' && $result !== 'partial') {
+                continue;
+            }
+            $lost = (float)($q['marks_correct'] ?? 0) - $marks;
+            $time = (int)($a['time_spent_sec'] ?? 0);
+            $key  = $conf === 'guess' ? 'guess'
+                : (($avgTime > 0 && $time > 0 && $time < max(10, 0.4 * $avgTime)) ? 'rushed' : 'concept');
+            $buckets[$key][0]++;
+            $buckets[$key][1] += $lost;
+        }
+
         // Weakest first: the chapter to go back to is the useful line.
         $chapters = array_values($chapters);
         usort($chapters, static function (array $x, array $y): int {
@@ -818,6 +860,8 @@ final class Attempt
             'taken'    => max(0, $end - $start),
             'spent'    => $spent,
             'rank'     => $rank,
+            'lost'     => $buckets,
+            'guesses'  => $guesses,
         ];
     }
 
