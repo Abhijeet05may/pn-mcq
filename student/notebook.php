@@ -53,7 +53,7 @@ ob_start(); ?>
               color: var(--s-ink-dim); text-decoration: none; font-size: 14px; white-space: nowrap; }
     .tabs a[aria-current="page"] { border-color: var(--s-primary); background: var(--s-primary-soft); color: var(--s-primary); font-weight: 600; }
     .nb-q { display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
-    .nb-q img { max-width: 100%; height: auto; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); }
+    .nb-q img { display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); }
     .nb-top { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
     .opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .opts li { display: flex; gap: 10px; padding: 9px 12px; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); font-size: 15px; }

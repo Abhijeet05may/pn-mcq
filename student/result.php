@@ -87,7 +87,8 @@ ob_start(); ?>
     .q-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
              padding: 12px 16px; background: var(--s-sunken); border-bottom: 1px solid var(--s-line-soft); }
     .q-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
-    .q-body img { max-width: 100%; height: auto; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); }
+    /* Word figures arrive at print size; a fixed cap keeps one graph from filling the screen. */
+    .q-body img { display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); }
     .opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .opts li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--s-radius);
                border: 1px solid var(--s-line-soft); }
