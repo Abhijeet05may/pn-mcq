@@ -322,6 +322,14 @@ final class Attempt
                 $picked,
                 self::pickByDifficulty($section, $category, $chapterId, ['hard'], $hardCount)
             );
+            // The 60/40 split is a preference, the length is not: a chapter
+            // short of hard (or easy) questions is topped up from whatever
+            // else it holds, so the paper still comes out full length.
+            if (count($picked) < $limit) {
+                $picked = array_merge($picked, self::pickByDifficulty(
+                    $section, $category, $chapterId, ['easy', 'medium', 'hard'], $limit - count($picked), $picked
+                ));
+            }
             shuffle($picked); // otherwise every hard question lands at the end of the paper
             return $picked;
         }
@@ -412,7 +420,7 @@ final class Attempt
     }
 
     private static function pickByDifficulty(
-        array $section, string $category, ?int $chapterId, array $difficulties, int $limit
+        array $section, string $category, ?int $chapterId, array $difficulties, int $limit, array $exclude = []
     ): array {
         if ($limit <= 0) return [];
 
@@ -421,6 +429,11 @@ final class Attempt
                    AND q.category = ? AND q.question_type = ?
                    AND q.difficulty IN (' . implode(',', array_fill(0, count($difficulties), '?')) . ')';
         $params = array_merge([$category, $section['question_type']], $difficulties);
+
+        if ($exclude) {
+            $sql .= ' AND q.id NOT IN (' . implode(',', array_fill(0, count($exclude), '?')) . ')';
+            $params = array_merge($params, array_map('intval', $exclude));
+        }
 
         if ($chapterId !== null) {
             $sql .= ' AND q.chapter_id = ?';

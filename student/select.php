@@ -110,7 +110,7 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                 <div class="s-card">
                     <h2>How practice works</h2>
                     <ul class="s-small" style="margin: 0; padding-left: 18px; display: grid; gap: 6px;">
-                        <li>Mixed gives some of each level, the way a real paper does.</li>
+                        <li>Mixed gives some of each level, the way a real paper does. If a chapter is short of one level, the rest of the paper is filled from the others.</li>
                         <li>The time grows or shrinks with the number of questions.</li>
                         <li>Answers save as you pick them, so a dropped connection loses nothing.</li>
                         <li>After submitting you see every answer, and can retry the ones you missed.</li>
