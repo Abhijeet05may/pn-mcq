@@ -299,6 +299,39 @@ Rules:
 - Staff tools fill a form or show advice; nothing is saved until a
   person presses Save.
 
+## Later additions (migration 010)
+
+**AI question generator** (`lib/AiGenerator.php`, `qbank/ai_generate.php`,
+`qbank/ai_review.php`). One model writes questions, a second (another
+provider by default) solves each one without the key. Settings live in
+`super/ai.php`; keys are the per-provider keys `Ai::apiKey()` already
+keeps. Calls go through `lib/AiClient.php` (JSON, images, one retry,
+Claude prompt cache); `Ai::send()` stays for the older helpers.
+- Drafts live in `ai_gen_questions` — not `ai_questions`, which is the
+  students' practice table from 009. Nothing reaches `questions` except
+  through `AiGenerator::approve()`.
+- A run is stepped by the browser (`ai_generate_step.php`): one model
+  call per request, at most three questions. Never make one request do
+  a whole run.
+- Items are validated and dropped, never repaired. Duplicates: exact
+  `fingerprint`, `skeleton_fingerprint` (numbers and units replaced,
+  `QuestionMatch`), and word 3-gram similarity.
+- The reviewer can never change an answer key or a number:
+  `AiGenerator::sameContent()` throws away any "cosmetic" fix that moves
+  a number or rewords. Keep that guard.
+- Auto-approve never takes a question with a figure or a similarity
+  warning. A figure is SVG, cleaned by `SvgSanitizer` (allowlist) on
+  save, on approve and before it is printed inline; stored as an `.svg`
+  file in `uploads/`. `Question::handleUpload()` accepts SVG the same
+  way, so published AI questions survive the sync.
+- `questions.skeleton_fingerprint` and `questions.source` are set in
+  `Question::save()`; `questions_trash` has both columns too.
+- The bank review (`super/ai_bank_review.php`) writes only to
+  `ai_bank_reviews`; unresolved flags feed `Question::problemIds()`.
+- Tests: `tools/test_aigen_units.php`, `tools/test_aigen_flow.php` and
+  `tools/test_aigen_http.php`, the last two against `tools/ai_mock.php`
+  with `'ai' => ['api_url' => ...]` in `credentials.local.php`.
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:
