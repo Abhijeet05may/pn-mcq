@@ -20,3 +20,12 @@ Options -ExecCGI -Indexes
     Require all denied
 </FilesMatch>
 
+# SVG figures are cleaned before they are stored. Belt and braces: an
+# SVG opened on its own as a page may still not run script.
+<FilesMatch "\.(?i:svg)$">
+    ForceType image/svg+xml
+    <IfModule mod_headers.c>
+        Header set Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+        Header set X-Content-Type-Options "nosniff"
+    </IfModule>
+</FilesMatch>

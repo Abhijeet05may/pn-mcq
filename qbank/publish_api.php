@@ -117,7 +117,11 @@ if ($action === 'checks') {
                     if (in_array($ext, ['emf', 'wmf'], true)) {
                         $errors[] = "Question {$q['id']}: unsupported format $ext";
                     } else {
-                        $info = @getimagesize($path);
+                        // An SVG has no size getimagesize() can read; it is
+                        // checked by cleaning it, as the receiver will.
+                        $info = $ext === 'svg'
+                            ? SvgSanitizer::clean((string)file_get_contents($path)) !== null
+                            : @getimagesize($path);
                         if (!$info) {
                             $errors[] = "Question {$q['id']}: unreadable image $path";
                         } else {

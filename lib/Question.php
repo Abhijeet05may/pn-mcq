@@ -224,8 +224,15 @@ final class Question
             'options_in_figure' => $optionsInFigure,
             'solution'      => $solution,
             'fingerprint'   => $fingerprint,
+            'skeleton_fingerprint' => QuestionMatch::skeletonFingerprint($text),
             'has_latex'     => (has_latex($text) || has_latex($solution)) ? 1 : 0,
         ];
+        // Where a row came from is set once, when it is made, and an edit
+        // never changes it. A published row keeps the sender's answer.
+        if (!$id) {
+            $row['source'] = in_array($in['source'] ?? '', ['manual', 'docx', 'ai'], true)
+                ? $in['source'] : ($pathsFromImport ? 'docx' : 'manual');
+        }
 
         // Fill option texts. If options_in_figure is true, 1-4 get (a)-(d), rest empty.
         for ($i = 1; $i <= MAX_OPTIONS; $i++) {
@@ -330,10 +337,27 @@ final class Question
             throw new RuntimeException('That image is larger than 3 MB.');
         }
 
+        $dir = UPLOAD_DIR . '/' . $subdir;
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot write to the uploads folder.');
+        }
+
         // Trust the file's own content, not its extension.
         $info = @getimagesize($tmp);
         if ($info === false) {
-            throw new RuntimeException('That file is not a readable image.');
+            // A line drawing as SVG (the AI generator's figures, published
+            // from another machine). Only the cleaned copy is stored, never
+            // the file as it arrived.
+            $svg = filesize($tmp) <= SvgSanitizer::MAX_BYTES ? SvgSanitizer::clean((string)file_get_contents($tmp)) : null;
+            if ($svg === null) {
+                throw new RuntimeException('That file is not a readable image.');
+            }
+            $name = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.svg';
+            if (file_put_contents("$dir/$name", $svg) === false) {
+                throw new RuntimeException('Saving the image failed.');
+            }
+            self::deleteFile($current);
+            return "uploads/$subdir/$name";
         }
         $ext = match ($info[2]) {
             IMAGETYPE_JPEG => 'jpg',
@@ -344,11 +368,6 @@ final class Question
                 'Only JPG, PNG, GIF and WEBP images are accepted.'
             ),
         };
-
-        $dir = UPLOAD_DIR . '/' . $subdir;
-        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
-            throw new RuntimeException('Cannot write to the uploads folder.');
-        }
 
         $name = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
         if (!move_uploaded_file($tmp, "$dir/$name")) {
