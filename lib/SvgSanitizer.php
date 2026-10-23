@@ -69,6 +69,15 @@ final class SvgSanitizer
             }
             $root->setAttribute('viewBox', '0 0 ' . $w . ' ' . $h);
         }
+        // Without a size, an <img> stretches a small drawing to the full
+        // width of the page. The viewBox gives the size it was drawn at.
+        if (!$root->hasAttribute('width') || !$root->hasAttribute('height')) {
+            $vb = preg_split('/[\s,]+/', trim($root->getAttribute('viewBox')));
+            if (count($vb) === 4 && (float)$vb[2] > 0 && (float)$vb[3] > 0) {
+                $root->setAttribute('width', (string)(float)$vb[2]);
+                $root->setAttribute('height', (string)(float)$vb[3]);
+            }
+        }
 
         // Rebuilt in a fresh document so no namespace or prefix from the
         // original survives.
