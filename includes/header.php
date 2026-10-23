@@ -33,6 +33,12 @@ $navGroups = [
   ],
 ];
 
+// Shown only while the super admin has the generator switched on.
+if (AiGenerator::enabled()) {
+  $navGroups[0]['items']['ai-generate'] = ['AI generator', 'qbank/ai_generate.php'];
+  $navGroups[0]['items']['ai-review']   = ['AI review',    'qbank/ai_review.php'];
+}
+
 // Absent, not disabled. An editor should not learn from the sidebar
 // that a results area exists at all.
 if (Auth::isAdmin()) {
@@ -61,6 +67,7 @@ if (Auth::isSuper()) {
       'super-app'    => ['App details', 'super/app.php'],
       'super-subjects' => ['Subjects',  'super/subjects.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
+      'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],
       'super-backup' => ['Backup',      'super/backup.php'],
     ],

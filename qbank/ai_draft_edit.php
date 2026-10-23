@@ -1,0 +1,146 @@
+<?php
+/**
+ * Correct an AI draft before approving it. Saving sends it to the
+ * reviewer again, since the teacher's version is now the one to check.
+ * The draft stays in ai_gen_questions; approving is still a separate step.
+ */
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_QBANK);
+
+$id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
+$g = Db::one('SELECT g.*, c.name AS chapter_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id WHERE g.id = ?', [$id]);
+if (!$g) {
+    flash('That draft no longer exists.', 'error');
+    redirect('qbank/ai_review.php');
+}
+parse_str((string)($_GET['return'] ?? $_POST['return'] ?? ''), $back);
+$back = array_intersect_key($back, array_flip(['tab', 'chapter_id', 'difficulty', 'question_type', 'run', 'review_status', 'page']));
+$returnQs = http_build_query($back);
+
+$error = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    @set_time_limit(120);
+    try {
+        AiGenerator::saveEdit($id, $_POST);
+        flash('Saved and checked again by the reviewer.');
+        redirect('qbank/ai_review.php?id=' . $id);
+    } catch (RuntimeException $e) {
+        $error = $e->getMessage();
+        // Show what was typed, not what is stored.
+        foreach (['question', 'option1', 'option2', 'option3', 'option4', 'solution', 'question_svg', 'solution_svg', 'question_type', 'difficulty'] as $k) {
+            if (isset($_POST[$k])) $g[$k] = (string)$_POST[$k];
+        }
+        $g['correct_options'] = implode(',', array_map('intval', (array)($_POST['correct'] ?? [])));
+    }
+}
+$open = in_array($g['status'], ['draft', 'needs_attention'], true);
+// Not $key: header.php's sidebar loop uses that name and would overwrite it.
+$answerKey = parse_options((string)$g['correct_options']);
+
+$pageTitle = 'Edit AI draft #' . $id;
+$area      = AREA_QBANK;
+$navKey    = 'ai-review';
+require __DIR__ . '/../includes/header.php';
+?>
+
+<p><a href="ai_review.php<?= $returnQs !== '' ? '?' . e($returnQs) : '' ?>">&lsaquo; Back to the review</a></p>
+
+<?php if ($error): ?><div class="notice notice-error"><?= e($error) ?></div><?php endif; ?>
+<?php if (!$open): ?>
+    <div class="notice notice-info">This draft has been <?= e($g['status']) ?> and can no longer be edited.<?= $g['approved_question_id'] ? ' Edit question #' . (int)$g['approved_question_id'] . ' in the bank instead.' : '' ?></div>
+<?php endif; ?>
+
+<form method="post" action="ai_draft_edit.php" class="panel">
+    <div class="panel-head"><?= e($g['chapter_name']) ?></div>
+    <div class="panel-body">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id" value="<?= $id ?>">
+        <input type="hidden" name="return" value="<?= e($returnQs) ?>">
+        <div class="field-row">
+            <div class="form-group">
+                <label class="form-label" for="e-type">Type</label>
+                <select id="e-type" name="question_type" class="form-control">
+                    <?php foreach (AiGenerator::TYPES as $t => $l): ?>
+                        <option value="<?= e($t) ?>" <?= $g['question_type'] === $t ? 'selected' : '' ?>><?= e($l) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="e-level">Level</label>
+                <select id="e-level" name="difficulty" class="form-control">
+                    <?php foreach (AiGenerator::LEVELS as $l): ?>
+                        <option value="<?= e($l) ?>" <?= $g['difficulty'] === $l ? 'selected' : '' ?>><?= e(ucfirst($l)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="e-q">Question</label>
+            <textarea id="e-q" name="question" class="form-control katex-editor" rows="5" required><?= e($g['question']) ?></textarea>
+            <div class="katex-preview"></div>
+        </div>
+
+        <?php for ($o = 1; $o <= 4; $o++): ?>
+            <div class="form-group">
+                <label class="check-inline">
+                    <input type="checkbox" name="correct[]" value="<?= $o ?>" <?= in_array($o, $answerKey, true) ? 'checked' : '' ?>>
+                    <span>Option <?= e(option_letter($o)) ?> is correct</span>
+                </label>
+                <textarea name="option<?= $o ?>" class="form-control katex-editor" rows="2" required><?= e((string)$g["option$o"]) ?></textarea>
+                <div class="katex-preview"></div>
+            </div>
+        <?php endfor; ?>
+
+        <div class="form-group">
+            <label class="form-label" for="e-sol">Solution</label>
+            <textarea id="e-sol" name="solution" class="form-control katex-editor" rows="5" required><?= e((string)$g['solution']) ?></textarea>
+            <div class="katex-preview"></div>
+        </div>
+
+        <?php foreach (['question_svg' => 'Question figure (SVG)', 'solution_svg' => 'Solution figure (SVG)'] as $field => $label): ?>
+            <div class="form-group">
+                <label class="form-label" for="e-<?= e($field) ?>"><?= e($label) ?></label>
+                <?php if ($g[$field]): ?>
+                    <div class="ai-figure"><?= AiGenerator::inlineSvg($g[$field]) ?></div>
+                <?php endif; ?>
+                <textarea id="e-<?= e($field) ?>" name="<?= e($field) ?>" class="form-control" rows="4" spellcheck="false"
+                          style="font-family: monospace; font-size: 12px;" placeholder="Empty means no figure"><?= e((string)$g[$field]) ?></textarea>
+                <?php if ($g[$field]): ?>
+                    <label class="check-inline"><input type="checkbox" name="remove_<?= e($field) ?>" value="1"> <span>Remove this figure</span></label>
+                <?php endif; ?>
+                <p class="hint">Change a label or a number here if it does not match the question. Anything unsafe is removed when it is saved.</p>
+            </div>
+        <?php endforeach; ?>
+
+        <button type="submit" class="btn btn-primary" <?= $open ? '' : 'disabled' ?>>Save and check again</button>
+    </div>
+</form>
+
+<style>
+.katex-preview { min-height: 20px; padding: var(--space-2) 0; color: var(--text-secondary); }
+</style>
+<link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
+<script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+<script src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
+<script>
+// The same live preview as the question editor.
+document.querySelectorAll('.katex-editor').forEach(function (box) {
+    var out = box.nextElementSibling;
+    function draw() {
+        out.textContent = box.value;
+        if (window.renderMathInElement) {
+            renderMathInElement(out, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}], throwOnError: false });
+        }
+    }
+    box.addEventListener('input', draw);
+    draw();
+});
+</script>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

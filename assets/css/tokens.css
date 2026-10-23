@@ -29,6 +29,9 @@
     --surface-raised: #ffffff;
     --surface-sunken: #f0f2f5;
     --surface-overlay: #ffffff;
+    /* Figures are drawn in black on white, so they sit on white in the
+       dark theme too. Deliberately not redefined below. */
+    --figure-paper: #ffffff;
 
     /* -- text: four weights, used consistently ---------------------- */
     --text-primary: #16181d;

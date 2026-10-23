@@ -600,6 +600,9 @@ final class Question
             $badIds[] = $s['id'];
         }
 
+        // Flagged by the AI review of the bank and not yet resolved.
+        $badIds = array_merge($badIds, AiGenerator::flaggedQuestionIds());
+
         $badIds = array_values(array_unique(array_map('intval', $badIds)));
         $_SESSION['_problem_ids'] = ['at' => time(), 'ids' => $badIds];
         return $badIds;

@@ -1790,3 +1790,43 @@ a.dash-bars-name:hover {
         display: none !important;
     }
 }
+
+/* ==================================================================
+   AI question generator and review
+   ================================================================== */
+
+.ai-progress {
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+
+.ai-progress-bar {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.3s ease;
+}
+
+/* An AI figure is black on white; it keeps a white sheet in the dark theme. */
+.ai-figure {
+    max-width: 480px;
+    margin: var(--space-3) 0;
+    padding: var(--space-2);
+    background: var(--figure-paper);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.ai-figure svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 320px;
+}
+
+.pill-danger {
+    color: var(--state-danger);
+    border-color: var(--state-danger);
+}
