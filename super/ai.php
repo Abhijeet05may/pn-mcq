@@ -42,7 +42,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         exit;
     }
 
+    // Skeleton fingerprints for questions saved before they existed, 500
+    // at a time, so no request comes near the host's time limit.
+    if ($action === 'backfill') {
+        header('Content-Type: application/json');
+        $rows = Db::all('SELECT id, question FROM questions WHERE skeleton_fingerprint IS NULL LIMIT 500');
+        foreach ($rows as $r) {
+            Db::run('UPDATE questions SET skeleton_fingerprint = ? WHERE id = ?', [QuestionMatch::skeletonFingerprint((string)$r['question']), (int)$r['id']]);
+        }
+        echo json_encode(['ok' => true, 'done' => count($rows), 'left' => (int)Db::value('SELECT COUNT(*) FROM questions WHERE skeleton_fingerprint IS NULL')]);
+        exit;
+    }
+
     try {
+        if ($action === 'save_gen') {
+            $prov = static fn(string $k, string $def): string => isset(Ai::PROVIDERS[$_POST[$k] ?? '']) ? (string)$_POST[$k] : $def;
+            $model = static function (string $k, string $current): string {
+                $v = trim((string)($_POST[$k] ?? ''));
+                return preg_match('#^[A-Za-z0-9.\-:_/]{2,60}$#', $v) ? $v : $current;
+            };
+            $num = static fn(string $k, float $min, float $max, float $def): string
+                => (string)max($min, min($max, is_numeric($_POST[$k] ?? null) ? (float)$_POST[$k] : $def));
+            [$gp, $gm] = AiGenerator::generatorModel();
+            [$rp, $rm] = AiGenerator::reviewerModel();
+            set_setting('aigen_enabled', !empty($_POST['aigen_enabled']) ? '1' : '0');
+            set_setting('aigen_provider', $prov('aigen_provider', $gp));
+            set_setting('aigen_model', $model('aigen_model', $gm));
+            set_setting('aireview_provider', $prov('aireview_provider', $rp));
+            set_setting('aireview_model', $model('aireview_model', $rm));
+            set_setting('aigen_daily_limit', (string)(int)$num('aigen_daily_limit', 0, 100000, 200));
+            set_setting('aigen_max_per_run', (string)(int)$num('aigen_max_per_run', 1, 500, 50));
+            set_setting('aigen_auto_approve', !empty($_POST['aigen_auto_approve']) ? '1' : '0');
+            set_setting('aigen_approved_active', !empty($_POST['aigen_approved_active']) ? '1' : '0');
+            set_setting('aigen_audit_daily', (string)(int)$num('aigen_audit_daily', 0, 500, 15));
+            $reject = (int)$num('aigen_similarity_reject', 1, 100, 80);
+            set_setting('aigen_similarity_reject', (string)$reject);
+            set_setting('aigen_similarity_warn', (string)min($reject, (int)$num('aigen_similarity_warn', 1, 100, 60)));
+            set_setting('aibank_daily_limit', (string)(int)$num('aibank_daily_limit', 0, 1000000, 2000));
+            set_setting('aibank_cost_per_question', $num('aibank_cost_per_question', 0, 10, 0.002));
+            foreach (array_keys(Ai::PROVIDERS) as $p) {
+                set_setting("aiprice_{$p}_in", $num("aiprice_{$p}_in", 0, 1000, 0));
+                set_setting("aiprice_{$p}_out", $num("aiprice_{$p}_out", 0, 1000, 0));
+            }
+            flash('Question generator settings saved.');
+            redirect('super/ai.php#generator');
+        }
+        if ($action === 'purge_gen') {
+            $n = AiGenerator::purgeOld();
+            flash($n . ' old approved or rejected drafts had their raw AI output cleared. The drafts themselves stay, so they still stop repeats.');
+            redirect('super/ai.php#generator');
+        }
+
         if ($action === 'save' || $action === 'test') {
             // Model names: letters, digits, dots, dashes, colons and slashes,
             // which covers every provider's naming. Anything else is ignored.
@@ -117,6 +167,36 @@ $usage = Db::all(
       GROUP BY day ORDER BY day DESC"
 );
 $cached = (int)Db::value('SELECT COUNT(*) FROM ai_cache');
+
+// The generator's own numbers: questions written and checked, tokens and
+// cost by provider, today and this month.
+[$genP, $genM] = AiGenerator::generatorModel();
+[$revP, $revM] = AiGenerator::reviewerModel();
+$genStats = [];
+foreach (['today' => 'day = CURDATE()', 'month' => "day >= DATE_FORMAT(CURDATE(), '%Y-%m-01')"] as $span => $cond) {
+    $genStats[$span] = [
+        'generated' => (int)Db::value("SELECT COALESCE(SUM(calls), 0) FROM ai_usage WHERE who = 'aigen-items' AND $cond"),
+        'reviewed'  => (int)Db::value("SELECT COALESCE(SUM(calls), 0) FROM ai_usage WHERE who LIKE 'aireview:%' AND $cond"),
+        'bank'      => (int)Db::value("SELECT COALESCE(SUM(calls), 0) FROM ai_usage WHERE who = 'aibank-items' AND $cond"),
+        'providers' => [],
+    ];
+    foreach (Db::all("SELECT SUBSTRING_INDEX(who, ':', -1) AS p, SUM(input_tokens) tin, SUM(output_tokens) tout
+                        FROM ai_usage WHERE (who LIKE 'aigen:%' OR who LIKE 'aireview:%' OR who LIKE 'aibank:%') AND $cond
+                       GROUP BY p") as $r) {
+        $genStats[$span]['providers'][$r['p']] = [(int)$r['tin'], (int)$r['tout'], AiGenerator::cost((string)$r['p'], (int)$r['tin'], (int)$r['tout'])];
+    }
+}
+$auditRate = AiGenerator::auditRate();
+$noSkeleton = (int)Db::value('SELECT COUNT(*) FROM questions WHERE skeleton_fingerprint IS NULL');
+$genSuggest = [];
+foreach (Ai::PROVIDERS as $p => $info) {
+    $fetched = json_decode((string)(get_setting("ai_models_$p") ?? ''), true);
+    $genSuggest[$p] = array_values(array_unique(array_merge(
+        $p === 'claude' ? ['claude-haiku-4-5'] : ($p === 'gemini' ? ['gemini-3.8-flash'] : []),
+        is_array($fetched) ? array_map('strval', $fetched) : [],
+        $info['models']
+    )));
+}
 
 $pageTitle = 'AI helpers';
 $area      = AREA_SUPER;
@@ -221,6 +301,154 @@ require __DIR__ . '/../includes/header.php';
                 with that model, a very small real charge. Neither saves the key; press Save for that.
             </p>
         </form>
+    </div>
+</div>
+
+<div class="panel" id="generator">
+    <div class="panel-head panel-head-split">
+        <span>Question generator</span>
+        <span class="pill <?= AiGenerator::enabled() ? 'pill-ok' : '' ?>"><?= AiGenerator::enabled() ? 'On' : 'Off' ?></span>
+    </div>
+    <div class="panel-body">
+        <?php if ($auditRate['rate'] !== null && $auditRate['rate'] > 5): ?>
+            <div class="notice notice-error">
+                Audit: <?= (int)$auditRate['wrong'] ?> of <?= (int)$auditRate['audited'] ?> auto-approved questions checked by a teacher were wrong (<?= e($auditRate['rate']) ?>%).
+                That is above 5%: switch auto-approve off below.
+            </div>
+        <?php endif; ?>
+        <?php if ($genP === $revP): ?>
+            <div class="notice notice-warn">The generator and the reviewer use the same provider. A second company's model catches more of the first one's mistakes; this is allowed, but not recommended.</div>
+        <?php endif; ?>
+
+        <form method="post" action="ai.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="save_gen">
+            <div class="form-group">
+                <label class="check-inline">
+                    <input type="checkbox" name="aigen_enabled" value="1" <?= AiGenerator::enabled() ? 'checked' : '' ?>>
+                    <span>Question generator switched on (teachers see "AI generator" and "AI review" in the question bank)</span>
+                </label>
+            </div>
+
+            <?php foreach (['aigen' => ['Writes the questions', $genP, $genM], 'aireview' => ['Checks them (solves each one without the answer)', $revP, $revM]] as $pre => [$label, $p, $m]): ?>
+                <div class="field-row">
+                    <div class="form-group">
+                        <label class="form-label" for="<?= $pre ?>-p"><?= e($label) ?></label>
+                        <select id="<?= $pre ?>-p" name="<?= $pre ?>_provider" class="form-control gen-provider" data-list="<?= $pre ?>-models">
+                            <?php foreach (Ai::PROVIDERS as $pp => $info): ?>
+                                <option value="<?= e($pp) ?>" <?= $pp === $p ? 'selected' : '' ?>><?= e($info['label']) ?> — key <?= Ai::keySource($pp) ? 'present (' . e((string)Ai::keyHint($pp)) . ')' : 'missing' ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="<?= $pre ?>-m">Model</label>
+                        <input type="text" id="<?= $pre ?>-m" name="<?= $pre ?>_model" class="form-control" list="<?= $pre ?>-models" spellcheck="false" value="<?= e($m) ?>">
+                        <datalist id="<?= $pre ?>-models">
+                            <?php foreach ($genSuggest[$p] as $s): ?><option value="<?= e($s) ?>"></option><?php endforeach; ?>
+                        </datalist>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+            <p class="hint">Keys are the ones saved for each provider in the settings above; add the reviewer's key there too.</p>
+
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="g-limit">Questions generated per day (all staff)</label>
+                    <input type="number" id="g-limit" name="aigen_daily_limit" class="form-control" min="0" value="<?= AiGenerator::dailyLimit() ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="g-run">Most in one run</label>
+                    <input type="number" id="g-run" name="aigen_max_per_run" class="form-control" min="1" max="500" value="<?= AiGenerator::maxPerRun() ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="g-rej">Skip when this similar (%)</label>
+                    <input type="number" id="g-rej" name="aigen_similarity_reject" class="form-control" min="1" max="100" value="<?= AiGenerator::simReject() ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="g-warn">Warn when this similar (%)</label>
+                    <input type="number" id="g-warn" name="aigen_similarity_warn" class="form-control" min="1" max="100" value="<?= AiGenerator::simWarn() ?>">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="check-inline">
+                    <input type="checkbox" name="aigen_approved_active" value="1" <?= AiGenerator::approvedActive() ? 'checked' : '' ?>>
+                    <span>Approved questions go live straight away (otherwise they arrive hidden and a teacher shows them)</span>
+                </label>
+                <label class="check-inline">
+                    <input type="checkbox" name="aigen_auto_approve" value="1" <?= AiGenerator::autoApprove() ? 'checked' : '' ?>>
+                    <span>Auto-approve questions both AIs agree on</span>
+                </label>
+                <p class="hint">
+                    Careful: two models can agree and both be wrong. Only questions with no figure and no similarity warning are auto-approved,
+                    and a sample of them is shown to teachers each day on the Audit tab. If more than 5% of those turn out wrong, switch this off.
+                </p>
+            </div>
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="g-audit">Audit sample per day</label>
+                    <input type="number" id="g-audit" name="aigen_audit_daily" class="form-control" min="0" max="500" value="<?= AiGenerator::auditDaily() ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="b-limit">Bank review: questions per day</label>
+                    <input type="number" id="b-limit" name="aibank_daily_limit" class="form-control" min="0" value="<?= AiGenerator::bankDailyLimit() ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="b-cost">Bank review: estimated $ per question</label>
+                    <input type="number" id="b-cost" name="aibank_cost_per_question" class="form-control" min="0" step="0.0001" value="<?= e((string)(get_setting('aibank_cost_per_question') ?? '0.002')) ?>">
+                </div>
+            </div>
+
+            <div class="field-row">
+                <?php foreach (Ai::PROVIDERS as $p => $info): ?>
+                    <div class="form-group">
+                        <label class="form-label"><?= e($info['label']) ?>: $ per million tokens in / out</label>
+                        <div style="display: flex; gap: var(--space-2);">
+                            <input type="number" name="aiprice_<?= e($p) ?>_in" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'in')) ?>" aria-label="<?= e($info['label']) ?> input price">
+                            <input type="number" name="aiprice_<?= e($p) ?>_out" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'out')) ?>" aria-label="<?= e($info['label']) ?> output price">
+                        </div>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+            <p class="hint">Prices change; check each provider's price page. They are used only for the cost estimates on these pages.</p>
+            <button type="submit" class="btn btn-primary">Save generator settings</button>
+        </form>
+
+        <div class="table-wrap" style="margin-top: var(--space-5);">
+            <table class="table">
+                <thead><tr><th></th><th class="num">Generated</th><th class="num">Reviewed</th><th class="num">Bank questions reviewed</th><th>Tokens in / out and cost, by provider</th></tr></thead>
+                <tbody>
+                <?php foreach (['today' => 'Today', 'month' => 'This month'] as $span => $label): $s = $genStats[$span]; ?>
+                    <tr>
+                        <td><?= e($label) ?></td>
+                        <td class="num"><?= (int)$s['generated'] ?></td>
+                        <td class="num"><?= (int)$s['reviewed'] ?></td>
+                        <td class="num"><?= (int)$s['bank'] ?></td>
+                        <td>
+                            <?php if (!$s['providers']): ?>—<?php endif; ?>
+                            <?php foreach ($s['providers'] as $p => [$tin, $tout, $cost]): ?>
+                                <div><?= e(Ai::PROVIDERS[$p]['label'] ?? $p) ?>: <?= number_format($tin) ?> / <?= number_format($tout) ?> · about $<?= number_format($cost, 3) ?></div>
+                            <?php endforeach; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <p class="hint">
+            Audit so far: <?= (int)$auditRate['audited'] ?> checked, <?= (int)$auditRate['wrong'] ?> wrong<?= $auditRate['rate'] !== null ? ' (' . e($auditRate['rate']) . '%)' : '' ?>.
+        </p>
+
+        <div style="display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: var(--space-4);">
+            <button type="button" class="btn" id="backfill-btn" <?= $noSkeleton ? '' : 'disabled' ?>>Fill duplicate-check data for old questions</button>
+            <span class="hint" id="backfill-out"><?= $noSkeleton ? number_format($noSkeleton) . ' questions still need it.' : 'Every question has it.' ?></span>
+            <form method="post" action="ai.php" class="inline-form" style="margin-left: auto;"
+                  onsubmit="return confirm('Clear the raw AI output of approved and rejected drafts older than 90 days? The drafts stay.');">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="purge_gen">
+                <button type="submit" class="btn btn-sm">Clear old raw AI output</button>
+            </form>
+        </div>
     </div>
 </div>
 
@@ -355,6 +583,38 @@ require __DIR__ . '/../includes/header.php';
                 });
                 out.appendChild(wrap);
             });
+    });
+})();
+
+(function () {
+    // Model suggestions follow the provider chosen for each job.
+    var suggest = <?= json_encode($genSuggest, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+    document.querySelectorAll('.gen-provider').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+            var list = document.getElementById(sel.getAttribute('data-list'));
+            list.innerHTML = '';
+            (suggest[sel.value] || []).forEach(function (m) { var o = document.createElement('option'); o.value = m; list.appendChild(o); });
+        });
+    });
+
+    // Duplicate-check data for old questions, 500 per request until done.
+    var btn = document.getElementById('backfill-btn');
+    var out = document.getElementById('backfill-out');
+    var csrf = document.querySelector('#ai-form input[name="_csrf"]').value;
+    btn.addEventListener('click', function () {
+        btn.disabled = true;
+        (function next() {
+            var fd = new FormData();
+            fd.append('_csrf', csrf);
+            fd.append('action', 'backfill');
+            fetch('ai.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (res) {
+                    out.textContent = res.left ? res.left + ' questions still to do…' : 'Done. Every question has it.';
+                    if (res.left && res.done) next();
+                })
+                .catch(function () { out.textContent = 'Stopped: the server did not answer. Press the button again to carry on.'; btn.disabled = false; });
+        })();
     });
 })();
 </script>

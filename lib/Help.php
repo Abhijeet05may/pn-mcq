@@ -27,7 +27,7 @@ final class Help
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
                 'Use the filters to narrow the list by chapter, type, level or status, then press Filter. Clear puts everything back.',
-                'Tick "Has problem" to see only questions with a missing figure, a duplicate in the same chapter, or an answer pointing at an empty option.',
+                'Tick "Has problem" to see only questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, or a flag from the AI review of the bank.',
                 'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter or delete them all at once.',
                 'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
                 'Delete moves a question to the Recycle bin. It can be restored from there.',
@@ -122,6 +122,40 @@ final class Help
                 'Press "I have fixed it" once corrected, or "Nothing wrong" to close the reports without a change. Both move it to the Closed tab.',
                 'Who sent a report is not shown here, on purpose.',
                 'With the AI helpers on, "Ask the AI" reads the question and the reports and says whether they look right. Treat it as a second opinion, not a verdict.',
+            ],
+        ],
+
+        'qbank/ai_generate.php' => [
+            'Ask the AI to write new questions for a chapter. They wait on the AI review page until a teacher approves them.',
+            [
+                'Pick the exam, the chapter, single or multiple correct, the level and how many. The line under the chapter shows how many questions the bank already has at each level, so the gaps show first.',
+                'An extra instruction narrows it down, for example "only rolling motion" or "JEE Main style numericals".',
+                'Questions are written a few at a time and saved as they arrive. You can close the page: open the run from the list at the bottom and press Resume to carry on.',
+                'A second AI, from a different company, solves each question without being told the answer and checks it. Its verdict shows on the review page.',
+                'Questions that repeat one already in the chapter, or only change its numbers, are skipped and counted as duplicates. A question that breaks a rule (not four options, a key that does not fit, broken LaTeX) is dropped and counted as failed.',
+                'There is a daily limit on generated questions for the whole institute. The cost of each run is shown in the list, roughly, in US dollars.',
+            ],
+        ],
+
+        'qbank/ai_review.php' => [
+            'Every question the AI wrote, waiting for a decision.',
+            [
+                '"Needs attention" holds the ones to look at first: the two AIs disagree on the answer, the reviewer found a problem, the question looks like one already in the bank, or a figure was removed.',
+                '"Drafts" are the ones both AIs agree on. Read them anyway: two models can be wrong together.',
+                'Approve copies the question into the bank. Whether it is shown to students straight away is a setting of the super admin; otherwise it arrives hidden and is shown from the Questions page.',
+                'Edit lets you correct the text, options, answer or figure; saving sends it to the reviewer again. Reject keeps it on record so the AI does not write it again.',
+                'Tick several questions and press "Approve ticked" to approve them together. Only questions both AIs agree on, with no figure and no warning, can be ticked. A question with a figure always needs a person.',
+                '"Formatting the reviewer fixed" shows what it changed. It may only fix LaTeX, spelling and spacing; a change to any number or to the meaning is thrown away.',
+                'Audit: when auto-approve is on, a few auto-approved questions are shown here each day. Mark each Correct or Wrong; Wrong hides it from students at once.',
+            ],
+        ],
+
+        'qbank/ai_draft_edit.php' => [
+            'Correct an AI question before approving it.',
+            [
+                'Tick the box above each correct option. Single correct takes one; multiple correct takes two or three.',
+                'The figure is a drawing in SVG. Change a label or a number in it if it does not match the question, or tick "Remove this figure". Anything unsafe in it is removed on saving.',
+                'Saving sends the question to the reviewer again. It is still a draft: approve it on the review page.',
             ],
         ],
 
@@ -348,6 +382,20 @@ final class Help
                 'Staff get: solution drafts, question checks, difficulty and chapter suggestions, an opinion on reported questions and batch summaries.',
                 'Answers to the same question are saved and reused, so the institute pays once. Saved answers for a question are cleared when it is edited.',
                 'The daily limit counts each student\'s new AI answers; saved ones are free. No names or phone numbers are ever sent.',
+                'Question generator: choose which provider and model writes questions and which one checks them. Two different companies catch more mistakes. Both need their key saved above.',
+                'Auto-approve puts questions both AIs agree on straight into the bank, never ones with a figure. Leave it off until teachers have reviewed a good number by hand; watch the audit error rate and switch it off above 5%.',
+                '"Fill duplicate-check data for old questions" is needed once after the update, so the generator can tell when it repeats an old question with new numbers.',
+            ],
+        ],
+
+        'super/ai_bank_review.php' => [
+            'Have the reviewer AI read questions already in the bank and flag the ones that look wrong.',
+            [
+                'Choose all chapters or a few. The estimate is the number of questions times the cost per question set on the AI helpers page; check it before pressing Start.',
+                'The reviewer solves each question without being told the answer, and looks at its figures when they are pictures it can read.',
+                'Nothing is changed here. Flagged questions are listed below and also show under "Has problem" on the Questions page.',
+                'Open a flagged question, fix it if the reviewer is right, then press Mark resolved. A question edited since its review is reviewed again next time; unchanged ones are skipped.',
+                'It works a few questions at a time and stops at the daily limit. Stop and Continue pick up where it left off.',
             ],
         ],
 
