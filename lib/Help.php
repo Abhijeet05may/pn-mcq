@@ -437,6 +437,16 @@ final class Help
             ],
         ],
 
+        'super/admins.php' => [
+            'Add admins, and see every admin and super admin account.',
+            [
+                'An admin sees results, marking, students and the question bank, and signs in at the normal sign-in page. A super admin sees everything and signs in at super/login.php.',
+                'Choose a password of at least 8 characters and give it to the person privately.',
+                'The list shows when each account was added and last used. Edit opens the Staff page, where a password can be reset or an account disabled; accounts are never deleted.',
+                'Editors (question bank only) are added from Staff, under Results.',
+            ],
+        ],
+
         'super/ai_fix_run.php' => [
             'Run the AI fixer over the question bank, and check its LaTeX with KaTeX.',
             [
