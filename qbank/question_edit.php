@@ -339,6 +339,9 @@ require __DIR__ . '/../includes/header.php';
       <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
         <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
+        <?php if ($id): ?>
+          <a href="question_history.php?id=<?= $id ?>" class="btn" style="margin-left: var(--space-3);">History</a>
+        <?php endif; ?>
       </div>
     </form>
 

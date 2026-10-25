@@ -50,6 +50,11 @@ if (count($ids) > BULK_MAX) {
 $in = implode(',', array_fill(0, count($ids), '?'));
 $s  = static fn(int $n): string => $n === 1 ? '' : 's';
 
+// Each question as it was, so the change can be undone from its History.
+if (in_array($action, ['hide', 'show', 'easy', 'medium', 'hard', 'move'], true)) {
+    Question::snapshotMany($ids, 'list: ' . $action);
+}
+
 switch ($action) {
     case 'hide':
     case 'show':

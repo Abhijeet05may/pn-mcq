@@ -314,10 +314,73 @@ final class Question
         }
 
         if ($id) {
+            // The question as it was, so this edit can be undone.
+            self::snapshot($id, 'edited');
             Db::update('questions', $row, 'id = ?', [$id]);
             return $id;
         }
         return Db::insert('questions', $row);
+    }
+
+    // ---- revisions --------------------------------------------------------
+    //
+    // A full copy of the row is kept before every change, by a person or
+    // by the AI, so any change can be undone from the question's History.
+
+    /** Save the question as it is now. Returns the revision id. */
+    public static function snapshot(int $id, string $reason, ?int $aiFixId = null): ?int
+    {
+        $row = self::find($id);
+        if (!$row) {
+            return null;
+        }
+        $by = Auth::user()['id'] ?? null;
+        return Db::insert('question_revisions', [
+            'question_id' => $id,
+            'snapshot'    => json_encode($row, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+            'reason'      => mb_substr($reason, 0, 60),
+            'ai_fix_id'   => $aiFixId,
+            'changed_by'  => $by !== null ? (int)$by : null,
+        ]);
+    }
+
+    /** @param int[] $ids */
+    public static function snapshotMany(array $ids, string $reason): void
+    {
+        foreach ($ids as $id) {
+            self::snapshot((int)$id, $reason);
+        }
+    }
+
+    /**
+     * Put a question back as a revision had it. The current version is
+     * saved first, so a restore can itself be undone.
+     *
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function restoreRevision(int $revisionId): int
+    {
+        $rev = Db::one('SELECT * FROM question_revisions WHERE id = ?', [$revisionId]);
+        $snap = $rev ? json_decode((string)$rev['snapshot'], true) : null;
+        if (!is_array($snap)) {
+            throw new RuntimeException('That revision cannot be read.');
+        }
+        $id = (int)$rev['question_id'];
+        if (!self::find($id)) {
+            throw new RuntimeException('The question no longer exists.');
+        }
+        if (!empty($snap['chapter_id']) && !Db::value('SELECT 1 FROM chapters WHERE id = ?', [(int)$snap['chapter_id']])) {
+            throw new RuntimeException('That version\'s chapter has been deleted since.');
+        }
+        $cols = array_column(Db::all('SHOW COLUMNS FROM questions'), 'Field');
+        $row = array_intersect_key($snap, array_flip(array_diff($cols, ['id', 'created_at', 'updated_at'])));
+        if (!empty($row['passage_id']) && !Db::value('SELECT 1 FROM passages WHERE id = ?', [(int)$row['passage_id']])) {
+            $row['passage_id'] = null;
+        }
+        self::snapshot($id, 'before restore');
+        Db::update('questions', $row, 'id = ?', [$id]);
+        Ai::forgetQuestion($id);
+        return $id;
     }
 
     /**
@@ -360,6 +423,11 @@ final class Question
 
     /**
      * Move one uploaded image into place.
+     *
+     * The picture being replaced or removed ($current) is left on disk:
+     * the revision taken before the change still points at it, and
+     * restoring that revision must bring the picture back too. Files go
+     * only when the question is purged from the recycle bin.
      */
     private static function handleUpload(
         array $files,
@@ -370,7 +438,6 @@ final class Question
     ): string|false|null {
 
         if ($remove) {
-            self::deleteFile($current);
             return null;
         }
 
@@ -403,7 +470,6 @@ final class Question
             if (file_put_contents("$dir/$name", $svg) === false) {
                 throw new RuntimeException('Saving the image failed.');
             }
-            self::deleteFile($current);
             return "uploads/$subdir/$name";
         }
         $ext = match ($info[2]) {
@@ -421,7 +487,6 @@ final class Question
             throw new RuntimeException('Saving the image failed.');
         }
 
-        self::deleteFile($current);
         return "uploads/$subdir/$name";
     }
 

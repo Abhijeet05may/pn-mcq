@@ -1028,6 +1028,7 @@ TXT;
         try {
             Db::update('ai_gen_questions', ['audited_at' => date('Y-m-d H:i:s'), 'audit_result' => $correct ? 'ok' : 'wrong', 'reviewed_by' => $staffId], 'id = ?', [$id]);
             if (!$correct && $g['approved_question_id']) {
+                Question::snapshot((int)$g['approved_question_id'], 'audit: wrong');
                 Db::run('UPDATE questions SET is_active = 0 WHERE id = ?', [(int)$g['approved_question_id']]);
             }
             Db::commit();
