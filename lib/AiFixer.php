@@ -1,0 +1,766 @@
+<?php
+
+/**
+ * The AI fixer: finds grammar, LaTeX and formatting mistakes and
+ * incomplete questions, and proposes corrections a person can check.
+ *
+ * Free checks in PHP (and a KaTeX scan run in the browser, see
+ * super/ai_fix_run.php) decide which questions are worth sending. The
+ * model's answer is then held to guards before anything is offered:
+ *
+ *   - a "safe" fix (LaTeX, grammar, format) must keep every number in
+ *     order, every picture marker, every table's shape and numbers, and
+ *     stay within 40% of the original length; an option fix must also
+ *     keep the option's words, so options cannot be swapped;
+ *   - content changes for an incomplete question are only ever a
+ *     proposal for a person;
+ *   - the answer key, type, chapter and level are never touched: only
+ *     question, option and solution text is ever written here.
+ *
+ * Nothing changes a question without a revision saved first (Question::
+ * snapshot), so every applied fix can be reverted.
+ */
+
+declare(strict_types=1);
+
+final class AiFixer
+{
+    public const FIELDS = ['question', 'option1', 'option2', 'option3', 'option4', 'option5', 'option6', 'solution'];
+    public const SAFE = ['latex', 'grammar', 'format'];
+    public const TYPES = ['latex', 'grammar', 'format', 'incomplete', 'ambiguous', 'answer_suspect'];
+    public const TYPE_LABELS = ['latex' => 'LaTeX', 'grammar' => 'Grammar', 'format' => 'Format', 'incomplete' => 'Incomplete',
+                                'ambiguous' => 'Ambiguous', 'answer_suspect' => 'Answer?'];
+
+    /** Seconds of AI calls per request, so each stays well under the host's limit. */
+    private const STEP_SECONDS = 15;
+    private const STEP_MAX = 8;
+
+    // ---- settings ---------------------------------------------------------
+
+    public static function enabled(): bool
+    {
+        return get_setting('aifix_enabled') === '1';
+    }
+
+    /** @return array{0:string,1:string} */
+    public static function model(): array
+    {
+        $p = (string)(get_setting('aifix_provider') ?? 'gemini');
+        $p = isset(Ai::PROVIDERS[$p]) ? $p : 'gemini';
+        return [$p, (string)(get_setting('aifix_model') ?: 'gemini-3.8-flash')];
+    }
+
+    public static function dailyLimit(): int
+    {
+        return max(0, (int)(get_setting('aifix_daily_limit') ?? 1000));
+    }
+
+    public static function autoApplySafe(): bool
+    {
+        return get_setting('aifix_auto_apply_safe') === '1';
+    }
+
+    public static function usedToday(): int
+    {
+        return AiClient::itemsToday('aifix-items');
+    }
+
+    // ---- free checks -------------------------------------------------------
+
+    /**
+     * Problems found without any AI. Each is [field, type, detail].
+     *
+     * @return array<int,array{field:string,type:string,detail:string}>
+     */
+    public static function localIssues(array $q): array
+    {
+        $out = [];
+        $add = static function (string $field, string $type, string $detail) use (&$out): void {
+            $out[] = ['field' => $field, 'type' => $type, 'detail' => $detail];
+        };
+        $isOptions = ($q['question_type'] ?? '') !== 'numerical';
+        $inFigure = !empty($q['options_in_figure']);
+
+        foreach (self::FIELDS as $f) {
+            $text = (string)($q[$f] ?? '');
+            if ($text === '') continue;
+            foreach (self::latexProblems($text) as $p) {
+                $add($f, 'latex', $p);
+            }
+            foreach (RichText::problems($text) as $p) {
+                $add($f, str_contains($p, 'Picture') ? 'incomplete' : 'format', $p);
+            }
+            if (preg_match('/ {2,}/', RichText::plain($text))) {
+                $add($f, 'grammar', 'Double spaces.');
+            }
+        }
+
+        if ($isOptions && !$inFigure) {
+            for ($i = 1; $i <= MIN_OPTIONS; $i++) {
+                if (trim((string)($q["option$i"] ?? '')) === '' && empty($q["option{$i}_image"])) {
+                    $add("option$i", 'incomplete', 'Option ' . option_letter($i) . ' is empty.');
+                }
+            }
+        }
+        if (trim((string)($q['solution'] ?? '')) === '' && empty($q['solution_image'])) {
+            $add('solution', 'incomplete', 'There is no solution.');
+        }
+
+        $stem = RichText::plain((string)($q['question'] ?? ''));
+        $hasPicture = !empty($q['image']) || RichText::images($q['question'] ?? '') !== [] || !empty($q['passage_id']);
+        if (!$hasPicture && preg_match('/\b(figure|fig\.|shown|diagram|graph|circuit shown)\b/i', $stem)) {
+            $add('question', 'incomplete', 'Mentions a figure, but the question has no picture.');
+        }
+        $end = rtrim(preg_replace('/\$[^$]*\$\s*$/', 'x.', $stem));
+        if ($end !== '' && !str_contains((string)($q['question'] ?? ''), '[[table]]')
+            && (preg_match('/\b(is|of|the|a|an|and|to|with|by|are|be)$/i', $end) || !preg_match('/[.?!:)\]}"\'|_…]$/u', $end))) {
+            $add('question', 'incomplete', 'The question seems to stop mid-sentence.');
+        }
+        return $out;
+    }
+
+    /** Unbalanced $, unbalanced braces inside maths, empty \mathrm{} and the like. */
+    public static function latexProblems(string $text): array
+    {
+        $out = [];
+        $plain = preg_replace(RichText::IMG_RE, '', $text);
+        $dollars = preg_match_all('/(?<!\\\\)\$/', $plain);
+        if ($dollars % 2 !== 0) {
+            $out[] = 'An odd number of $ signs: some maths is not closed.';
+        }
+        if (preg_match_all('/(?<!\\\\)\$\$?(.+?)(?<!\\\\)\$\$?/s', $plain, $m)) {
+            foreach ($m[1] as $math) {
+                $depth = 0;
+                foreach (preg_split('//u', preg_replace('/\\\\[{}]/', '', $math), -1, PREG_SPLIT_NO_EMPTY) as $ch) {
+                    if ($ch === '{') $depth++;
+                    if ($ch === '}') $depth--;
+                    if ($depth < 0) break;
+                }
+                if ($depth !== 0) {
+                    $out[] = 'Unbalanced { } in $' . mb_substr($math, 0, 40) . '$.';
+                }
+                if (preg_match('/\\\\(mathrm|text|mathbf|vec|overrightarrow)\{\s*\}/', $math)) {
+                    $out[] = 'An empty \\' . preg_replace('/.*\\\\(\w+)\{\s*\}.*/s', '$1', $math) . '{} in the maths.';
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** Failures from the browser's KaTeX scan: question id => [field => message]. */
+    public static function katexFailures(): array
+    {
+        $j = json_decode((string)(get_setting('katex_scan_failures') ?? ''), true);
+        return is_array($j) ? $j : [];
+    }
+
+    // ---- asking the AI --------------------------------------------------------
+
+    private const SYSTEM = <<<'TXT'
+You proofread physics multiple-choice questions for JEE and NEET. For one question you get the stem, the options, the solution and the answer key.
+
+Find, in every field (question, option1 to option6, solution):
+- latex: broken KaTeX/LaTeX (unbalanced $ or braces, unknown commands, empty \mathrm{}, words that should not be inside maths, inconsistent \vec vs \overrightarrow);
+- grammar: spelling, grammar, articles, broken sentences, stray characters, double spaces, wrong unit capitals (Kg -> kg);
+- format: unit formatting, "x 10^5" -> "\times 10^{5}", degree signs, a consistent option style;
+- incomplete: the stem is cut off, a value the solution uses is missing from the question, "shown in the figure" with no figure, an empty option or solution;
+- ambiguous: more than one option is right for a single-correct question, or unclear wording;
+- answer_suspect: your own solution disagrees with the answer key.
+
+Text format you must keep exactly:
+- maths is between single dollar signs: $v = u + at$;
+- a picture is a marker on its own line, like [[img:uploads/questions/x.png]] (it may end with |w=60). It is shown to you as "[Figure n]" and attached as image n. Never add, remove, move or change a marker; in your corrected text write the marker back exactly where "[Figure n]" was, using the path given in the list of figures;
+- a table is a block: [[table]] then <table>…</table> then [[/table]], using only table, tr, th, td, br, b, i, sub, sup with colspan/rowspan. Keep every table, row and cell; you may correct text inside cells.
+
+Rules:
+- "fixed" holds only latex, grammar and format corrections, one full corrected text per field you changed, and null for every field you did not change. Never change a number, the meaning, the order of the options, or the answer.
+- "proposal" is only for incomplete questions: a suggested full question and/or solution text with the missing part added, and a reason. Otherwise both null.
+- "my_answer" is the list of option numbers (1-based) you find correct after solving it yourself.
+- "confidence" is how sure you are of your fixes.
+
+Reply with JSON only, in exactly this shape:
+{"issues":[{"field":"question","type":"latex","detail":"..."}],"fixed":{"question":null,"option1":null,"option2":null,"option3":null,"option4":null,"option5":null,"option6":null,"solution":null},"proposal":{"question":null,"solution":null,"reason":""},"my_answer":[2],"confidence":"high"}
+TXT;
+
+    /**
+     * Ask the model about one question (as stored, or as typed in an
+     * import preview) and judge its answer. Writes nothing.
+     *
+     * @param array $local issues from localIssues(), passed to the model
+     * @return array{ok:bool,error:?string,issues:array,fixed:array,proposal:?array,ai_answer:?string,agrees:?bool,confidence:?string,guard_notes:array,in:int,out:int}
+     */
+    public static function analyse(array $q, array $local, string $who): array
+    {
+        [$provider, $model] = self::model();
+        $chapter = !empty($q['chapter_id']) ? (string)Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$q['chapter_id']]) : '';
+
+        $n = 0;
+        $images = [];
+        $figList = [];
+        $figMarker = [];
+        $fields = [];
+        foreach (self::FIELDS as $f) {
+            $text = (string)($q[$f] ?? '');
+            if ($text === '' && str_starts_with($f, 'option') && (int)substr($f, 6) > 4) continue;
+            $before = $n;
+            $fields[$f] = RichText::forAi($text, $n);
+            foreach (RichText::images($text) as $k => $m) {
+                $marker = '[[img:' . $m['path'] . ($m['w'] ? '|w=' . $m['w'] : '') . ']]';
+                $figMarker[$before + $k + 1] = $marker;
+                $figList[] = '[Figure ' . ($before + $k + 1) . '] = ' . $marker;
+                if (RichText::pathOk($m['path']) && ($img = self::imagePart($m['path'])) !== null) {
+                    $images[] = $img;
+                }
+            }
+        }
+        foreach (['image' => 'the question\'s separate figure', 'solution_image' => 'the solution\'s separate figure'] as $col => $what) {
+            if (!empty($q[$col]) && ($img = self::imagePart((string)$q[$col])) !== null) {
+                $images[] = $img;
+                $figList[] = '[Image ' . count($images) . ']: ' . $what;
+            }
+        }
+
+        $types = ['single' => 'single correct', 'multiple' => 'one or more correct', 'numerical' => 'numerical answer', 'passage' => 'passage based'];
+        $user = 'Chapter: ' . ($chapter ?: 'unknown') . "\nType: " . ($types[$q['question_type'] ?? ''] ?? ($q['question_type'] ?? '')) . "\nLevel: " . ($q['difficulty'] ?? '') . "\n\n";
+        foreach ($fields as $f => $text) {
+            $user .= strtoupper($f) . ":\n" . ($text === '' ? '(empty)' : $text) . "\n\n";
+        }
+        $user .= 'ANSWER KEY: ' . (($q['question_type'] ?? '') === 'numerical'
+            ? (string)(float)($q['numerical_answer'] ?? 0)
+            : implode(', ', parse_options((string)($q['correct_options'] ?? '')))) . "\n";
+        if (!empty($q['options_in_figure'])) {
+            $user .= "The four choices are drawn inside the question's figure; options 1 to 4 mean (a) to (d) there.\n";
+        }
+        if ($figList) {
+            $user .= "\nFigures:\n" . implode("\n", $figList) . "\n";
+        }
+        if ($local) {
+            $user .= "\nAlready found by simple checks (confirm and fix what you can):\n";
+            foreach ($local as $l) {
+                $user .= '- ' . $l['field'] . ' (' . $l['type'] . '): ' . $l['detail'] . "\n";
+            }
+        }
+
+        $res = AiClient::call($provider, $model, self::SYSTEM, $user, [
+            'json' => true, 'images' => $images, 'max_tokens' => 4000, 'timeout' => 60, 'who' => $who . ':' . $provider,
+        ]);
+        AiClient::countItems('aifix-items', 1);
+        if (!$res['ok'] || !is_array($res['json'])) {
+            return ['ok' => false, 'error' => $res['error'] ?? 'No answer.', 'issues' => $local, 'fixed' => [], 'proposal' => null,
+                    'ai_answer' => null, 'agrees' => null, 'confidence' => null, 'guard_notes' => [], 'in' => $res['input_tokens'], 'out' => $res['output_tokens']];
+        }
+        // A model that writes "[Figure n]" back instead of the marker means
+        // the marker; put it back before the guards compare.
+        $j = $res['json'];
+        $back = static fn($t) => is_string($t)
+            ? preg_replace_callback('/\[Figure (\d+)\]/', static fn($m) => $figMarker[(int)$m[1]] ?? $m[0], $t) : $t;
+        foreach (['fixed', 'proposal'] as $part) {
+            if (is_array($j[$part] ?? null)) {
+                foreach ($j[$part] as $k => $v) {
+                    if ($k !== 'reason') $j[$part][$k] = $back($v);
+                }
+            }
+        }
+        return ['ok' => true, 'error' => null, 'in' => $res['input_tokens'], 'out' => $res['output_tokens']] + self::judge($q, $j, $local);
+    }
+
+    private static function imagePart(string $stored): ?array
+    {
+        $rel = ltrim(preg_replace('#^(\.\./)+#', '', $stored), '/');
+        if (str_contains($rel, '..')) return null;
+        $path = APP_ROOT . '/' . $rel;
+        if (!is_file($path) || filesize($path) > 3 * 1024 * 1024) return null;
+        $info = @getimagesize($path);
+        $mime = $info['mime'] ?? '';
+        return in_array($mime, ['image/png', 'image/jpeg', 'image/gif', 'image/webp'], true)
+            ? ['mime' => $mime, 'data' => (string)file_get_contents($path)] : null;
+    }
+
+    /**
+     * The model's JSON, held to the guards.
+     *
+     * @return array{issues:array,fixed:array,proposal:?array,ai_answer:?string,agrees:?bool,confidence:?string,guard_notes:array}
+     */
+    public static function judge(array $q, array $j, array $local = []): array
+    {
+        $issues = $local;
+        $seen = [];
+        foreach ($local as $l) {
+            $seen[$l['field'] . '|' . $l['type'] . '|' . $l['detail']] = true;
+        }
+        foreach ((array)($j['issues'] ?? []) as $is) {
+            if (!is_array($is)) continue;
+            $field = in_array($is['field'] ?? '', self::FIELDS, true) ? $is['field'] : 'question';
+            $type = in_array($is['type'] ?? '', self::TYPES, true) ? $is['type'] : 'grammar';
+            $detail = mb_substr(trim((string)($is['detail'] ?? '')), 0, 500);
+            if (!isset($seen["$field|$type|$detail"])) {
+                $issues[] = ['field' => $field, 'type' => $type, 'detail' => $detail];
+                $seen["$field|$type|$detail"] = true;
+            }
+        }
+
+        $notes = [];
+        $fixed = [];
+        $proposal = ['question' => null, 'solution' => null, 'reason' => ''];
+        foreach ((array)($j['fixed'] ?? []) as $field => $after) {
+            if (!in_array($field, self::FIELDS, true) || !is_string($after)) continue;
+            $before = (string)($q[$field] ?? '');
+            $after = normalize_latex(trim($after));
+            if ($after === '' || $after === trim($before)) continue;
+            if ($before === '') {
+                $notes[] = "$field: the AI tried to fill an empty field; that is content, not a fix.";
+                continue;
+            }
+            $why = self::guard($field, $before, $after);
+            if ($why === 'length' && in_array($field, ['question', 'solution'], true)) {
+                // Too big a change to call formatting: offered as a proposal.
+                $proposal[$field] = $after;
+                $proposal['reason'] = trim($proposal['reason'] . ' The change to the ' . $field . ' is too large to be only formatting.');
+                $notes[] = "$field: changed by more than 40%; moved to the proposal.";
+            } elseif ($why !== null) {
+                $notes[] = "$field: $why";
+                $issues[] = ['field' => $field, 'type' => 'format', 'detail' => 'AI tried to change content (' . $why . '); the fix was discarded.'];
+            } else {
+                $fixed[$field] = $after;
+            }
+        }
+
+        $p = is_array($j['proposal'] ?? null) ? $j['proposal'] : [];
+        foreach (['question', 'solution'] as $field) {
+            $after = isset($p[$field]) && is_string($p[$field]) ? normalize_latex(trim($p[$field])) : '';
+            if ($after === '' || $after === trim((string)($q[$field] ?? ''))) continue;
+            // A proposal may add words and numbers, but never lose a picture or a table.
+            $mk = self::markerProblem((string)($q[$field] ?? ''), $after) ?? self::tableShapeProblem((string)($q[$field] ?? ''), $after, false);
+            if ($mk !== null) {
+                $notes[] = "$field proposal: $mk; discarded.";
+                continue;
+            }
+            $proposal[$field] = $after;
+        }
+        $proposal['reason'] = trim($proposal['reason'] . ' ' . mb_substr(trim((string)($p['reason'] ?? '')), 0, 600));
+        if ($proposal['question'] === null && $proposal['solution'] === null) {
+            $proposal = null;
+        }
+
+        // Its own solve, against the key. The key itself is never changed here.
+        $aiAnswer = null;
+        $agrees = null;
+        if (($q['question_type'] ?? '') !== 'numerical') {
+            $mine = [];
+            foreach ((array)($j['my_answer'] ?? []) as $a) {
+                if (is_numeric($a) && (int)$a >= 1 && (int)$a <= MAX_OPTIONS) $mine[(int)$a] = true;
+            }
+            $mine = array_keys($mine);
+            sort($mine);
+            $key = parse_options((string)($q['correct_options'] ?? ''));
+            sort($key);
+            if ($mine) {
+                $aiAnswer = implode(',', $mine);
+                $agrees = $mine === $key;
+                if (!$agrees && !array_filter($issues, static fn($i) => $i['type'] === 'answer_suspect')) {
+                    $issues[] = ['field' => 'question', 'type' => 'answer_suspect',
+                        'detail' => 'The AI got ' . implode(', ', array_map('option_letter', $mine)) . '; the key says ' . (implode(', ', array_map('option_letter', $key)) ?: 'nothing') . '.'];
+                }
+            }
+        } else {
+            $v = ((array)($j['my_answer'] ?? []))[0] ?? null;
+            if (is_numeric($v)) {
+                $aiAnswer = (string)(float)$v;
+                $tol = max((float)($q['numerical_tolerance'] ?? 0), abs((float)($q['numerical_answer'] ?? 0)) * 0.01);
+                $agrees = abs((float)$v - (float)($q['numerical_answer'] ?? 0)) <= $tol;
+            }
+        }
+
+        $conf = in_array($j['confidence'] ?? '', ['high', 'medium', 'low'], true) ? $j['confidence'] : null;
+        return ['issues' => $issues, 'fixed' => $fixed, 'proposal' => $proposal, 'ai_answer' => $aiAnswer,
+                'agrees' => $agrees, 'confidence' => $conf, 'guard_notes' => $notes];
+    }
+
+    /**
+     * Why a safe fix of one field is not safe, or null when it is. 'length'
+     * alone means it may still be offered as a proposal.
+     */
+    public static function guard(string $field, string $before, string $after): ?string
+    {
+        if (QuestionMatch::numbers($before) !== QuestionMatch::numbers($after)) {
+            return 'a number changed';
+        }
+        if (($m = self::markerProblem($before, $after)) !== null) {
+            return $m;
+        }
+        if (($t = self::tableShapeProblem($before, $after, true)) !== null) {
+            return $t;
+        }
+        // Options: the same words too, so two options cannot trade places.
+        if (str_starts_with($field, 'option') && !AiGenerator::sameContent($before, $after)) {
+            return 'the option\'s words changed';
+        }
+        $a = mb_strlen(RichText::plain($before));
+        $b = mb_strlen(RichText::plain($after));
+        if ($a > 0 && abs($b - $a) / $a > 0.4) {
+            return 'length';
+        }
+        return null;
+    }
+
+    private static function markerProblem(string $before, string $after): ?string
+    {
+        $key = static fn(array $m) => $m['path'] . '|' . ($m['w'] ?? '');
+        return array_map($key, RichText::images($before)) === array_map($key, RichText::images($after))
+            ? null : 'a picture was added, removed or moved';
+    }
+
+    private static function tableShapeProblem(string $before, string $after, bool $numbersToo): ?string
+    {
+        $a = RichText::tables($before);
+        $b = RichText::tables($after);
+        if (count($a) !== count($b)) {
+            return 'a table was added or removed';
+        }
+        foreach ($a as $i => $ta) {
+            $tb = $b[$i];
+            if ($ta === null || $tb === null) {
+                return $ta === $tb ? null : 'a table cannot be read';
+            }
+            if (count($ta) !== count($tb)) {
+                return 'a table row was added or removed';
+            }
+            foreach ($ta as $r => $cells) {
+                if (count($cells) !== count($tb[$r])) {
+                    return 'a table cell was added or removed';
+                }
+                if ($numbersToo) {
+                    foreach ($cells as $c => $text) {
+                        if (QuestionMatch::numbers($text) !== QuestionMatch::numbers($tb[$r][$c])) {
+                            return 'a number in a table changed';
+                        }
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    // ---- storing and applying ------------------------------------------------------
+
+    /** The fields a fix may touch, as they are now. */
+    public static function originalOf(array $q): array
+    {
+        $o = [];
+        foreach (self::FIELDS as $f) {
+            $o[$f] = (string)($q[$f] ?? '');
+        }
+        $o['correct_options'] = (string)($q['correct_options'] ?? '');
+        return $o;
+    }
+
+    /** Record what the AI found for one stored question. Returns the ai_fixes id. */
+    public static function record(array $q, array $r, ?int $runId): int
+    {
+        $types = array_values(array_unique(array_map(static fn($i) => $i['type'], $r['issues'])));
+        return Db::insert('ai_fixes', [
+            'run_id'              => $runId,
+            'question_id'         => (int)$q['id'],
+            'question_updated_at' => $q['updated_at'],
+            'issues'              => json_encode($r['issues'], JSON_UNESCAPED_UNICODE),
+            'original'            => json_encode(self::originalOf($q), JSON_UNESCAPED_UNICODE),
+            'fixed'               => $r['fixed'] ? json_encode($r['fixed'], JSON_UNESCAPED_UNICODE) : null,
+            'proposal'            => $r['proposal'] ? json_encode($r['proposal'], JSON_UNESCAPED_UNICODE) : null,
+            'fix_types'           => $types ? implode(',', $types) : null,
+            'ai_answer'           => $r['ai_answer'],
+            'answer_agrees'       => $r['agrees'] === null ? null : ($r['agrees'] ? 1 : 0),
+            'confidence'          => $r['confidence'],
+            'guard_notes'         => $r['guard_notes'] ? implode("\n", $r['guard_notes']) : null,
+            // Nothing found at all: kept as checked, so the same version
+            // is not sent again, but shown nowhere.
+            'status'              => (!$r['fixed'] && !$r['proposal'] && !$r['issues']) ? 'accepted' : 'pending',
+            'verified'            => (!$r['fixed'] && !$r['proposal'] && !$r['issues']) ? 1 : 0,
+        ]);
+    }
+
+    /** May this fix be applied without a person: safe types only, high confidence, nothing else outstanding. */
+    public static function autoApplicable(array $fix): bool
+    {
+        if ($fix['status'] !== 'pending' || empty($fix['fixed']) || !empty($fix['proposal']) || $fix['confidence'] !== 'high') {
+            return false;
+        }
+        foreach (array_filter(explode(',', (string)$fix['fix_types'])) as $t) {
+            if (!in_array($t, self::SAFE, true)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Write a fix into its question.
+     *
+     * @param array|null $fields field => text to write; null means the
+     *        stored safe fixes ("edited" values come from a person)
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function apply(int $fixId, ?int $staffId, string $status, ?array $fields = null): void
+    {
+        $fix = Db::one('SELECT * FROM ai_fixes WHERE id = ?', [$fixId]);
+        if (!$fix || !in_array($fix['status'], ['pending'], true)) {
+            throw new RuntimeException('That fix is not waiting to be applied.');
+        }
+        $q = Question::find((int)$fix['question_id']);
+        if (!$q) {
+            throw new RuntimeException('The question no longer exists.');
+        }
+        if ($q['updated_at'] !== $fix['question_updated_at']) {
+            Db::update('ai_fixes', ['status' => 'stale'], 'id = ?', [$fixId]);
+            throw new RuntimeException('The question was changed after the AI read it, so this fix is out of date. Run the check again.');
+        }
+        $fields ??= json_decode((string)$fix['fixed'], true) ?: [];
+        $row = [];
+        foreach ($fields as $f => $text) {
+            if (in_array($f, self::FIELDS, true) && is_string($text)) {
+                $row[$f] = RichText::cleanForSave(normalize_latex($text));
+            }
+        }
+        if (!$row) {
+            throw new RuntimeException('There is nothing to apply.');
+        }
+        foreach (['question', 'solution'] as $f) {
+            if (isset($row[$f]) && ($p = RichText::problems($row[$f]))) {
+                throw new RuntimeException(ucfirst($f) . ': ' . $p[0]);
+            }
+        }
+        if (isset($row['question'])) {
+            $row['fingerprint'] = question_fingerprint($row['question']);
+            $row['skeleton_fingerprint'] = QuestionMatch::skeletonFingerprint($row['question']);
+        }
+        $text = ($row['question'] ?? $q['question']) . ($row['solution'] ?? $q['solution']);
+        $row['has_latex'] = has_latex((string)$text) ? 1 : 0;
+
+        Db::begin();
+        try {
+            $rev = Question::snapshot((int)$q['id'], 'ai fix', $fixId);
+            Db::update('questions', $row, 'id = ?', [(int)$q['id']]);
+            Db::update('ai_fixes', [
+                'status' => $status, 'revision_id' => $rev, 'reviewed_by' => $staffId,
+                'reviewed_at' => $staffId ? date('Y-m-d H:i:s') : null,
+                'verified' => $status === 'auto_applied' ? 0 : 1,
+            ] + ($status === 'edited' ? ['fixed' => json_encode($fields, JSON_UNESCAPED_UNICODE)] : []), 'id = ?', [$fixId]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        Ai::forgetQuestion((int)$q['id']);
+    }
+
+    public static function reject(int $fixId, int $staffId): void
+    {
+        Db::run("UPDATE ai_fixes SET status = 'rejected', reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND status = 'pending'", [$staffId, $fixId]);
+    }
+
+    public static function verify(int $fixId, int $staffId): void
+    {
+        Db::run("UPDATE ai_fixes SET verified = 1, reviewed_by = ?, reviewed_at = NOW() WHERE id = ? AND status = 'auto_applied'", [$staffId, $fixId]);
+    }
+
+    /** Undo an applied fix by restoring the revision taken just before it. */
+    public static function revert(int $fixId, int $staffId): void
+    {
+        $fix = Db::one('SELECT * FROM ai_fixes WHERE id = ?', [$fixId]);
+        if (!$fix || !in_array($fix['status'], ['accepted', 'edited', 'auto_applied'], true) || !$fix['revision_id']) {
+            throw new RuntimeException('Only an applied fix can be reverted.');
+        }
+        Question::restoreRevision((int)$fix['revision_id']);
+        Db::update('ai_fixes', ['status' => 'reverted', 'reviewed_by' => $staffId, 'reviewed_at' => date('Y-m-d H:i:s')], 'id = ?', [$fixId]);
+    }
+
+    /** Pending fixes whose question has been edited since are out of date. */
+    public static function markStale(): void
+    {
+        Db::run("UPDATE ai_fixes f JOIN questions q ON q.id = f.question_id
+                    SET f.status = 'stale'
+                  WHERE f.status = 'pending' AND f.question_updated_at <> q.updated_at");
+    }
+
+    // ---- runs ---------------------------------------------------------------------
+
+    /**
+     * Questions a run should look at: in these chapters (or all), not
+     * already checked in their current form, and in "errors only" mode
+     * only those the free checks or the KaTeX scan found something in.
+     *
+     * @return int[]
+     */
+    public static function candidates(array $chapterIds, string $mode): array
+    {
+        $sql = 'SELECT q.* FROM questions q
+                  LEFT JOIN ai_fixes f ON f.question_id = q.id AND f.question_updated_at = q.updated_at
+                 WHERE f.id IS NULL';
+        $params = [];
+        if ($chapterIds) {
+            $sql .= ' AND q.chapter_id IN (' . implode(',', array_fill(0, count($chapterIds), '?')) . ')';
+            $params = array_map('intval', $chapterIds);
+        }
+        $sql .= ' ORDER BY q.chapter_id, q.id';
+        $katex = self::katexFailures();
+        $out = [];
+        foreach (Db::all($sql, $params) as $q) {
+            if ($mode === 'full' || isset($katex[(int)$q['id']]) || self::localIssues($q)) {
+                $out[] = (int)$q['id'];
+            }
+        }
+        return $out;
+    }
+
+    public static function startRun(array $chapterIds, string $mode, int $staffId): int
+    {
+        [$p, $m] = self::model();
+        if (Ai::apiKey($p) === null) {
+            throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$p]['label'] . '. Add it under AI helpers.');
+        }
+        $ids = self::candidates($chapterIds, $mode === 'full' ? 'full' : 'errors_only');
+        $runId = Db::insert('ai_fix_runs', [
+            'mode' => $mode === 'full' ? 'full' : 'errors_only',
+            'chapter_ids' => $chapterIds ? mb_substr(implode(',', array_map('intval', $chapterIds)), 0, 500) : null,
+            'total' => count($ids), 'provider' => $p, 'model' => mb_substr($m, 0, 60), 'created_by' => $staffId,
+        ]);
+        $_SESSION['aifix_queue'][$runId] = $ids;
+        return $runId;
+    }
+
+    /**
+     * One step: a few questions, one AI call each, within the time budget.
+     *
+     * @return array progress, with 'verify' => fixes the browser should
+     *         render with KaTeX before they are auto-applied
+     */
+    public static function step(int $runId): array
+    {
+        $run = Db::one('SELECT * FROM ai_fix_runs WHERE id = ?', [$runId]);
+        if (!$run) {
+            return ['ok' => false, 'error' => 'That run no longer exists.'];
+        }
+        if ($run['status'] !== 'running') {
+            return self::progress($run);
+        }
+        if ((int)Db::value('SELECT GET_LOCK(?, 0)', ['aifix_run_' . $runId]) !== 1) {
+            return self::progress($run) + ['busy' => true];
+        }
+        try {
+            // A run resumed from another session finds its queue again.
+            if (!isset($_SESSION['aifix_queue'][$runId])) {
+                $_SESSION['aifix_queue'][$runId] = self::candidates(
+                    array_filter(array_map('intval', explode(',', (string)$run['chapter_ids']))), (string)$run['mode']);
+            }
+            $queue = &$_SESSION['aifix_queue'][$runId];
+            $started = time();
+            $verify = [];
+            $message = null;
+            $done = 0;
+            while ($queue && $done < self::STEP_MAX && time() - $started < self::STEP_SECONDS) {
+                if (self::usedToday() >= self::dailyLimit()) {
+                    $message = 'Today\'s limit of ' . self::dailyLimit() . ' AI checks is reached. Resume the run tomorrow.';
+                    break;
+                }
+                $qid = array_shift($queue);
+                $q = Question::find($qid);
+                if (!$q || Db::value('SELECT 1 FROM ai_fixes WHERE question_id = ? AND question_updated_at = ?', [$qid, $q['updated_at']])) {
+                    Db::run('UPDATE ai_fix_runs SET processed = processed + 1 WHERE id = ?', [$runId]);
+                    continue;
+                }
+                $local = self::localIssues($q);
+                foreach ((self::katexFailures()[$qid] ?? []) as $field => $msg) {
+                    $local[] = ['field' => (string)$field, 'type' => 'latex', 'detail' => 'KaTeX cannot draw this: ' . mb_substr((string)$msg, 0, 200)];
+                }
+                $r = self::analyse($q, $local, 'aifix');
+                Db::run('UPDATE ai_fix_runs SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?', [$r['in'], $r['out'], $runId]);
+                if (!$r['ok']) {
+                    // The provider is failing; put it back and stop for now.
+                    array_unshift($queue, $qid);
+                    $message = 'The AI did not answer (' . $r['error'] . '). Press Continue to try again.';
+                    break;
+                }
+                $fixId = self::record($q, $r, $runId);
+                Db::run('UPDATE ai_fix_runs SET processed = processed + 1, with_fixes = with_fixes + ? WHERE id = ?',
+                    [($r['fixed'] || $r['proposal']) ? 1 : 0, $runId]);
+                $done++;
+                if (self::autoApplySafe()) {
+                    $fix = Db::one('SELECT * FROM ai_fixes WHERE id = ?', [$fixId]);
+                    if (self::autoApplicable($fix)) {
+                        $verify[] = ['id' => $fixId, 'fields' => json_decode((string)$fix['fixed'], true)];
+                    }
+                }
+            }
+            if (!$queue) {
+                Db::run("UPDATE ai_fix_runs SET status = 'done', finished_at = NOW() WHERE id = ?", [$runId]);
+            }
+            $run = Db::one('SELECT * FROM ai_fix_runs WHERE id = ?', [$runId]);
+            return self::progress($run) + ['verify' => $verify] + ($message ? ['message' => $message] : []);
+        } finally {
+            Db::value('SELECT RELEASE_LOCK(?)', ['aifix_run_' . $runId]);
+        }
+    }
+
+    public static function progress(array $run): array
+    {
+        return ['ok' => true, 'status' => $run['status'], 'total' => (int)$run['total'], 'processed' => (int)$run['processed'],
+                'with_fixes' => (int)$run['with_fixes'], 'done' => $run['status'] !== 'running'];
+    }
+
+    /**
+     * Auto-apply the fixes the browser drew without a KaTeX error. The
+     * ones it could not draw stay pending, with the reason.
+     *
+     * @param int[] $ok
+     * @param array<int,string> $failed fix id => KaTeX message
+     */
+    public static function autoApply(array $ok, array $failed): int
+    {
+        if (!self::autoApplySafe()) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($ok as $id) {
+            $fix = Db::one('SELECT * FROM ai_fixes WHERE id = ?', [(int)$id]);
+            if ($fix && self::autoApplicable($fix)) {
+                try {
+                    self::apply((int)$id, null, 'auto_applied');
+                    $n++;
+                } catch (RuntimeException $e) {
+                    // Stale or unreadable: it stays where a person sees it.
+                }
+            }
+        }
+        foreach ($failed as $id => $msg) {
+            Db::run("UPDATE ai_fixes SET guard_notes = CONCAT(COALESCE(guard_notes, ''), ?) WHERE id = ? AND status = 'pending'",
+                ["\nKaTeX could not draw the fixed text: " . mb_substr((string)$msg, 0, 200), (int)$id]);
+        }
+        return $n;
+    }
+
+    public static function cancel(int $runId): void
+    {
+        Db::run("UPDATE ai_fix_runs SET status = 'cancelled', finished_at = NOW() WHERE id = ? AND status = 'running'", [$runId]);
+    }
+
+    public static function resume(int $runId): void
+    {
+        Db::run("UPDATE ai_fix_runs SET status = 'running', finished_at = NULL WHERE id = ? AND status IN ('cancelled','failed')", [$runId]);
+    }
+
+    // ---- for "Has problem" --------------------------------------------------------
+
+    public static function pendingQuestionIds(): array
+    {
+        return array_map('intval', array_column(Db::all(
+            "SELECT DISTINCT question_id FROM ai_fixes WHERE status = 'pending' AND (fixed IS NOT NULL OR proposal IS NOT NULL)"
+        ), 'question_id'));
+    }
+
+    public static function flaggedQuestionIds(): array
+    {
+        return array_map('intval', array_column(Db::all(
+            "SELECT DISTINCT question_id FROM ai_fixes WHERE status = 'pending'
+                AND (FIND_IN_SET('answer_suspect', fix_types) OR FIND_IN_SET('ambiguous', fix_types))"
+        ), 'question_id'));
+    }
+}
