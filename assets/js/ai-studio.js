@@ -72,6 +72,9 @@
             card.querySelectorAll('[data-act]').forEach(function (b) {
                 b.addEventListener('click', function () { cardAction(card, b.getAttribute('data-act')); });
             });
+            card.querySelectorAll('[data-figure]').forEach(function (b) {
+                b.addEventListener('click', function () { drawFigure(card, b); });
+            });
             seen[card.dataset.id] = card.dataset.status + '|' + card.dataset.review;
         }
         function replace(old, html) {
@@ -103,6 +106,37 @@
                 var fresh = el.querySelector('.studio-msg');
                 if (r.message && fresh) fresh.textContent = r.message;
                 return true;
+            });
+        }
+
+        // The AI draws the figure again from the text in the card, edits included.
+        // It lands in the card only; Add to bank or Save is what stores it.
+        function drawFigure(card, btn) {
+            var which = btn.getAttribute('data-figure');
+            var box = card.querySelector('.studio-figure[data-which="' + which + '"]');
+            var note = box.querySelector('.studio-figure-msg');
+            var fd = new FormData(card.querySelector('.studio-form'));
+            fd.set('which', which);
+            btn.disabled = true;
+            note.classList.remove('studio-msg-error');
+            note.textContent = 'Drawing…';
+            return post('ai_figure.php', fd).then(function (r) {
+                btn.disabled = false;
+                if (!r.ok) {
+                    note.classList.add('studio-msg-error');
+                    note.textContent = r.error;
+                    return;
+                }
+                // Cleaned by the server's allowlist before it was sent.
+                var fig = box.querySelector('.ai-figure');
+                fig.innerHTML = r.svg;
+                fig.hidden = false;
+                box.querySelector('textarea[name="' + which + '_svg"]').value = r.svg;
+                var remove = box.querySelector('input[name="remove_' + which + '_svg"]');
+                if (remove) remove.checked = false;
+                card.dataset.dirty = '1';
+                btn.textContent = 'Draw this figure again with AI';
+                note.textContent = 'New figure: check its labels and numbers, then Add to bank or Save. Nothing is stored until then.';
             });
         }
 

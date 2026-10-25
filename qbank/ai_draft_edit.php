@@ -137,8 +137,13 @@ require __DIR__ . '/../includes/header.php';
         <?php foreach (['question_svg' => 'Question figure (SVG)', 'solution_svg' => 'Solution figure (SVG)'] as $field => $label): ?>
             <div class="form-group">
                 <label class="form-label" for="e-<?= e($field) ?>"><?= e($label) ?></label>
-                <?php if ($g[$field]): ?>
-                    <div class="ai-figure"><?= AiGenerator::inlineSvg($g[$field]) ?></div>
+                <div class="ai-figure" id="fig-<?= e($field) ?>"<?= $g[$field] ? '' : ' hidden' ?>><?= AiGenerator::inlineSvg($g[$field]) ?></div>
+                <?php if ($open): ?>
+                    <p style="margin: 0 0 var(--space-2);">
+                        <button type="button" class="btn btn-sm js-draw" data-which="<?= $field === 'solution_svg' ? 'solution' : 'question' ?>">
+                            <?= $g[$field] ? 'Draw this figure again with AI' : 'Draw a figure with AI' ?></button>
+                        <span class="hint js-draw-msg" aria-live="polite"></span>
+                    </p>
                 <?php endif; ?>
                 <textarea id="e-<?= e($field) ?>" name="<?= e($field) ?>" class="form-control" rows="4" spellcheck="false"
                           style="font-family: monospace; font-size: 12px;" placeholder="Empty means no figure"><?= e((string)$g[$field]) ?></textarea>
@@ -171,6 +176,35 @@ document.querySelectorAll('.katex-editor').forEach(function (box) {
     }
     box.addEventListener('input', draw);
     draw();
+});
+
+// The AI draws the figure again from the text as typed here. It fills the
+// SVG box only; "Save and check again" is what stores it.
+document.querySelectorAll('.js-draw').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        var which = btn.getAttribute('data-which');
+        var form = btn.closest('form');
+        var note = btn.parentNode.querySelector('.js-draw-msg');
+        var fd = new FormData(form);
+        fd.set('which', which);
+        btn.disabled = true;
+        note.textContent = 'Drawing…';
+        fetch('ai_figure.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
+            .then(function (r) {
+                btn.disabled = false;
+                if (!r.ok) { note.textContent = r.error; return; }
+                var field = which + '_svg';
+                document.getElementById('e-' + field).value = r.svg;
+                var fig = document.getElementById('fig-' + field);
+                fig.innerHTML = r.svg; // cleaned by the server's allowlist
+                fig.hidden = false;
+                var remove = form.querySelector('input[name="remove_' + field + '"]');
+                if (remove) remove.checked = false;
+                note.textContent = 'New figure in the box below: check it, then press Save and check again.';
+            });
+    });
 });
 </script>
 

@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'level'       => (string)($_POST['difficulty'] ?? ''),
                 'count'       => (int)($_POST['count'] ?? 0),
                 'extra'       => (string)($_POST['extra'] ?? ''),
-                'figures'     => !empty($_POST['allow_figures']),
+                'figures'     => (string)($_POST['figures'] ?? (!empty($_POST['allow_figures']) ? 'auto' : 'none')),
             ], $staffId);
             redirect('qbank/ai_generate.php?run=' . $runId);
         }

@@ -192,6 +192,7 @@ final class Help
                 'Level and type may each be one choice or Mix, which takes turns through all of them. Types: one correct option, more than one correct, numerical, passage (a passage with three questions on it), and a question with a table.',
                 'Under each chapter the counts show how many questions the bank already has at each level, so the gaps show first.',
                 'An extra instruction narrows it down, for example "JEE Main style" or "take g = 9.8".',
+                'Figures: "Only when a question needs one", "Every question has a figure" (a question whose figure does not come out usable is dropped and counted as failed), or "No figures". A wrong figure can be drawn again from the review card.',
                 'Questions are written one at a time and each is saved as soon as it arrives, so a model hitting its limit loses nothing. A passage is written with its three questions in one go. You can close the page: open the run from the list at the bottom and press Resume to carry on.',
                 'A second AI call, the reviewer, solves each question without being told the answer and checks it, including that it is on the topic asked for. Its verdict shows on the review page.',
                 'Questions that repeat one already in the chapter, or only change its numbers, are skipped and counted as duplicates. A question that breaks a rule (not four options, a key that does not fit, no table when a table was asked for, broken LaTeX) is dropped and counted as failed.',
@@ -206,6 +207,7 @@ final class Help
                 'Every box can be changed: the passage, the question, the options and which are correct (or the numerical answer), the solution, the level. The preview under each box shows it as students will see it.',
                 '"Add to bank" stores the card as it stands and puts it in the bank. If you changed it, the reviewer is not asked again, since you have just read it; the card says so.',
                 '"Save and check again" stores your changes and has the reviewer solve it again; its verdict replaces the old one.',
+                'Figures are line drawings (SVG) made by the AI. If one is wrong or missing, press "Draw a figure with AI" under the question (or under the solution, for a figure of the working). The AI reads the text as it is in the card, your edits included, and draws it again. The new figure shows in the card only; Add to bank or Save is what keeps it.',
                 '"Add every question both models agree on" adds, one by one, the cards with no figure, no warning and no changes of yours. Read the others yourself.',
                 'Reject keeps the question on record, so the AI does not write it again.',
                 'You can leave the page: open the run again from the AI generator page\'s list, or come back to this page\'s address, which carries the run.',
@@ -230,6 +232,7 @@ final class Help
             [
                 'Tick the box above each correct option. Single correct takes one; multiple correct takes two or three.',
                 'The figure is a drawing in SVG. Change a label or a number in it if it does not match the question, or tick "Remove this figure". Anything unsafe in it is removed on saving.',
+                '"Draw a figure with AI" has the AI read the question (or the solution) as typed here and draw its figure again into the box. Check it, then save; nothing is kept before that.',
                 'Saving sends the question to the reviewer again. It is still a draft: approve it on the review page.',
             ],
         ],

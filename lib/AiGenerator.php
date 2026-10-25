@@ -39,6 +39,22 @@ final class AiGenerator
     /** Questions written on one passage, in the same call as the passage. */
     public const PASSAGE_SIZE = 3;
 
+    /** allow_figures on a run: none, only when a question needs one, or every question. */
+    public const FIGURES_NONE = 0;
+    public const FIGURES_AUTO = 1;
+    public const FIGURES_ALWAYS = 2;
+    public const FIGURE_CHOICES = ['auto' => 'Only when a question needs one', 'always' => 'Every question has a figure', 'none' => 'No figures'];
+
+    /** A form's choice ('auto', 'always', 'none') or an older true/false, as allow_figures. */
+    public static function figureMode(mixed $v): int
+    {
+        return match (true) {
+            $v === 'always' || $v === self::FIGURES_ALWAYS => self::FIGURES_ALWAYS,
+            $v === 'none' || $v === false || $v === 0 || $v === '0' || $v === '' || $v === null => self::FIGURES_NONE,
+            default => self::FIGURES_AUTO,
+        };
+    }
+
     /** How long a writer that ran out of time is passed over for a backup. */
     private const SLOW_REST = 600;
 
@@ -173,7 +189,7 @@ final class AiGenerator
             'question_type'     => $type,
             'difficulty'        => $level,
             'requested_count'   => $count,
-            'allow_figures'     => !empty($in['figures']) ? 1 : 0,
+            'allow_figures'     => self::figureMode($in['figures'] ?? false),
             'extra_instruction' => $extra === '' ? null : mb_substr($extra, 0, 500),
             'gen_provider'      => $gp,
             'gen_model'         => mb_substr($gm, 0, 60),
@@ -461,7 +477,15 @@ Levels:
 - medium: two steps or two concepts.
 - hard: several concepts, not obvious, still solvable in about 3 minutes.
 
-Figures: include one only when the question genuinely needs it. A figure is a self-contained SVG: a viewBox, black strokes (#000), white or no fill, font-family="sans-serif", text labels that match the numbers in the question exactly, no CSS, no style attribute, no scripts, no links, no images, under 4 KB. Otherwise question_svg is null. solution_svg is almost always null.
+Figures: draw one when the request says so, or when the question genuinely needs it; the question then refers to it ("in the figure shown"). Otherwise question_svg is null. solution_svg holds a figure only when the solution's working needs its own diagram; otherwise it is null.
+A figure is one self-contained SVG, written as a JSON string (escape its double quotes):
+- <svg viewBox="0 0 W H" width="W" height="H"> with W and H between 200 and 480.
+- Only these elements: g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, defs, marker. No style, class, script, image, link, foreignObject or CSS.
+- Black strokes (stroke="#000", stroke-width 1.5 to 2), fill="none" or white; a solid black fill only for small arrowheads and dots.
+- Arrows: one <marker id="arrow"> inside <defs>, used as marker-end="url(#arrow)".
+- Text: font-family="sans-serif", font-size 12 to 14, every label and number exactly as in the question, kept inside the viewBox.
+- Write symbols as the characters themselves (θ, °, μ, Ω, →), never as HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
+- Under 6 KB.
 
 Reply with JSON only, in exactly this shape:
 {"passage":null,"questions":[{"question":"...","options":["...","...","...","..."],"correct":[1],"answer":null,"solution":"...","question_svg":null,"solution_svg":null,"subtopic":"..."}]}
@@ -589,9 +613,11 @@ TXT;
         if (!empty($run['extra_instruction'])) {
             $user .= 'Teacher\'s instruction: ' . $run['extra_instruction'] . "\n";
         }
-        $user .= $run['allow_figures']
-            ? "Figures are allowed when a question genuinely needs one.\n"
-            : "Do not use figures: question_svg and solution_svg must be null.\n";
+        $user .= match ((int)$run['allow_figures']) {
+            self::FIGURES_ALWAYS => "Every question must have a figure: draw it in question_svg and refer to it in the question.\n",
+            self::FIGURES_NONE   => "Do not use figures: question_svg and solution_svg must be null.\n",
+            default              => "Figures are allowed when a question genuinely needs one.\n",
+        };
         if ($recent) {
             $user .= "\nAlso already written for this chapter (do not repeat these either):\n";
             foreach ($recent as $r) {
@@ -700,8 +726,9 @@ TXT;
      * @param string $type a run type: single, multiple, numerical, passage or table
      * @return array{0:?array,1:string[],2:string[]} cleaned item or null, errors, notes for a person
      */
-    public static function validateItem(array $item, string $type, bool $figuresAllowed = true): array
+    public static function validateItem(array $item, string $type, bool|int $figures = self::FIGURES_AUTO): array
     {
+        $figures = $figures === true ? self::FIGURES_AUTO : ($figures === false ? self::FIGURES_NONE : $figures);
         $err = [];
         $notes = [];
         // Tables are rebuilt from the allowlist here, before anything reads them.
@@ -777,12 +804,19 @@ TXT;
             if ($raw === '' || strtolower($raw) === 'null') {
                 continue;
             }
-            $c = $figuresAllowed ? SvgSanitizer::clean($raw) : null;
+            $c = $figures !== self::FIGURES_NONE ? SvgSanitizer::clean($raw) : null;
             if ($c === null) {
-                $notes[] = $figuresAllowed ? 'Figure removed: it could not be made safe.' : 'Figure removed: figures were not allowed in this run.';
+                $notes[] = $figures !== self::FIGURES_NONE ? 'Figure removed: it could not be read or made safe. Use "Draw figure with AI" to draw it again.' : 'Figure removed: figures were not allowed in this run.';
+                if ($figures !== self::FIGURES_NONE) {
+                    // The drawing itself is question content, not personal data: kept short for finding out why.
+                    error_log('AI generator figure dropped (' . $f . '): ' . mb_substr(preg_replace('/\s+/u', ' ', $raw), 0, 300));
+                }
             } else {
                 $svg[$f] = $c;
             }
+        }
+        if ($figures === self::FIGURES_ALWAYS && $svg['question_svg'] === null) {
+            $err[] = 'a figure was asked for and none came that could be used';
         }
 
         if ($err) {
@@ -807,7 +841,7 @@ TXT;
      */
     private static function saveItem(array $run, array $slot, array $item, array &$pool, ?string $passage, ?int &$group): string
     {
-        [$clean, $errors, $notes] = self::validateItem($item, $slot['type'], (bool)$run['allow_figures']);
+        [$clean, $errors, $notes] = self::validateItem($item, $slot['type'], (int)$run['allow_figures']);
         if ($clean === null) {
             error_log('AI generator item dropped (run ' . $run['id'] . '): ' . implode('; ', $errors));
             return 'failed';
@@ -1116,6 +1150,84 @@ TXT;
                 Db::update('ai_gen_questions', ['status' => 'needs_attention', 'notes' => trim(($q['notes'] ?? '') . "\nNot auto-approved: " . $e->getMessage())], 'id = ?', [$id]);
             }
         }
+    }
+
+    // ---- drawing a figure again -------------------------------------------------
+
+    private const FIGURE_SYSTEM = <<<'TXT'
+You draw figures for physics multiple-choice questions written for JEE Main and NEET, as SVG.
+Read what you are given and draw the one figure asked for: the diagram the question describes or refers to, or, for a solution, the diagram its working uses (forces on a body, a ray diagram, a circuit, a graph). Every label, number, unit and angle must match the text exactly; leave out anything the text does not give, and never show the answer in a question's figure.
+Rules for the SVG:
+- <svg viewBox="0 0 W H" width="W" height="H"> with W and H between 200 and 480.
+- Only these elements: g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, defs, marker. No style, class, script, image, link, foreignObject or CSS.
+- Black strokes (stroke="#000", stroke-width 1.5 to 2), fill="none" or white; a solid black fill only for small arrowheads and dots.
+- Arrows: one <marker id="arrow"> inside <defs>, used as marker-end="url(#arrow)".
+- Text: font-family="sans-serif", font-size 12 to 14, kept inside the viewBox and clear of lines.
+- Write symbols as the characters themselves (θ, °, μ, Ω, →), never as HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
+- Under 6 KB.
+Reply with JSON only: {"svg":"<svg ...>...</svg>"}
+TXT;
+
+    /**
+     * Ask the writer model for the figure of a draft's question or its
+     * solution, from the text as it now stands ($text may carry the
+     * person's unsaved edits). Nothing is stored: the cleaned SVG goes
+     * back to the page, and is saved only when the person saves the draft.
+     *
+     * @param string $which 'question' or 'solution'
+     * @param array<string,string> $text question, solution, passage, option1..4 to use instead of the stored ones
+     * @return string the cleaned SVG
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function drawFigure(int $id, string $which, array $text = []): string
+    {
+        $g = Db::one('SELECT g.*, c.name AS chapter_name, t.name AS topic_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id
+                        LEFT JOIN topics t ON t.id = g.topic_id WHERE g.id = ?', [$id]);
+        if (!$g || !in_array($g['status'], ['draft', 'needs_attention'], true)) {
+            throw new RuntimeException('Only a draft that is not yet approved or rejected can have its figure drawn here.');
+        }
+        $which = $which === 'solution' ? 'solution' : 'question';
+        $field = static fn(string $k): string => trim(is_string($text[$k] ?? null) ? $text[$k] : (string)($g[$k] ?? ''));
+        [$provider, $model] = self::generatorModel();
+        if (Ai::apiKey($provider) === null) {
+            throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$provider]['label'] . '. The super admin adds it under AI helpers.');
+        }
+
+        $n = 0;
+        $user = 'Chapter: ' . $g['chapter_name'] . ($g['topic_name'] ? "\nTopic: " . $g['topic_name'] : '') . "\n";
+        if ($field('passage') !== '') {
+            $user .= "Passage:\n" . RichText::forAi($field('passage'), $n) . "\n";
+        }
+        $user .= "Question:\n" . RichText::forAi($field('question'), $n) . "\n";
+        if ($g['question_type'] === 'numerical') {
+            $user .= 'Answer: ' . (string)(float)$g['numerical_answer'] . "\n";
+        } else {
+            for ($o = 1; $o <= 4; $o++) {
+                $user .= '(' . option_letter($o) . ') ' . $field("option$o") . "\n";
+            }
+        }
+        if ($which === 'solution') {
+            $user .= "Solution:\n" . RichText::forAi($field('solution'), $n) . "\n\nDraw the figure for the solution.\n";
+        } else {
+            $user .= "\nDraw the figure for the question.\n";
+        }
+        $old = (string)($g[$which . '_svg'] ?? '');
+        if ($old !== '') {
+            $user .= "The current figure is wrong; draw it again from the text, not from this:\n" . $old . "\n";
+        }
+
+        $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM, $user, [
+            'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
+        ]);
+        if (!$res['ok'] || !is_array($res['json'])) {
+            throw new RuntimeException('The AI did not draw a figure (' . ($res['error'] ?? 'no drawing in its answer') . '). Try again.');
+        }
+        $svg = SvgSanitizer::clean((string)($res['json']['svg'] ?? ''));
+        if ($svg === null) {
+            error_log('AI figure could not be cleaned: ' . mb_substr(preg_replace('/\s+/u', ' ', (string)($res['json']['svg'] ?? '')), 0, 300));
+            throw new RuntimeException('The AI\'s drawing could not be read or made safe. Try again.');
+        }
+        return $svg;
     }
 
     // ---- approving -------------------------------------------------------------

@@ -240,6 +240,10 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($g['question_svg']): ?>
                 <div class="ai-figure"><?= AiGenerator::inlineSvg($g['question_svg']) ?></div>
             <?php endif; ?>
+            <?php if ($open && $tab !== 'audit'): ?>
+                <p class="hint" style="margin: 0;"><a href="ai_draft_edit.php?id=<?= (int)$g['id'] ?>&amp;return=<?= e(rawurlencode($return)) ?>#e-question_svg">
+                    <?= $g['question_svg'] ? 'Figure wrong? Draw it again with AI' : 'Needs a figure? Draw one with AI' ?></a></p>
+            <?php endif; ?>
 
             <?php if ($g['question_type'] === 'numerical'): ?>
                 <p style="margin: var(--space-3) 0 0;">

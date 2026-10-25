@@ -16,6 +16,26 @@ $sdNumerical = $sd['question_type'] === 'numerical';
 $sdNum = static fn($v): string => $v === null || $v === '' ? '' : rtrim(rtrim(number_format((float)$v, 6, '.', ''), '0'), '.');
 $sdOff = $sdOpen ? '' : ' disabled';
 $sdBulk = $sdOpen && AiGenerator::bulkApprovable($sd) ? '1' : '0';
+// A figure, the hidden field that carries it, and the button that has the
+// AI draw it again; the same for the question and for the solution.
+$sdFigure = static function (string $which) use ($sd, $sdOpen, $sdOff): void {
+    $svg = (string)($sd[$which . '_svg'] ?? '');
+    ?>
+    <div class="studio-figure" data-which="<?= e($which) ?>">
+        <div class="ai-figure"<?= $svg === '' ? ' hidden' : '' ?>><?= AiGenerator::inlineSvg($svg) ?></div>
+        <textarea name="<?= e($which) ?>_svg" hidden><?= e($svg) ?></textarea>
+        <?php if ($svg !== ''): ?>
+            <label class="check-inline"><input type="checkbox" name="remove_<?= e($which) ?>_svg" value="1"<?= $sdOff ?>> <span>Remove this figure</span></label>
+        <?php endif; ?>
+        <?php if ($sdOpen): ?>
+            <div class="studio-actions">
+                <button type="button" class="btn btn-sm" data-figure="<?= e($which) ?>"><?= $svg === '' ? 'Draw a figure with AI' : 'Draw this figure again with AI' ?></button>
+                <span class="hint studio-figure-msg" aria-live="polite"><?= $svg !== '' ? 'Check that its labels and numbers match the ' . e($which) . '.' : '' ?></span>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php
+};
 ?>
 <article class="panel studio-card" id="draft-<?= $sdId ?>" data-id="<?= $sdId ?>" data-review="<?= e($sd['review_status']) ?>"
          data-status="<?= e($sd['status']) ?>" data-bulk="<?= $sdBulk ?>">
@@ -65,14 +85,7 @@ $sdBulk = $sdOpen && AiGenerator::bulkApprovable($sd) ? '1' : '0';
                 <textarea id="s<?= $sdId ?>-q" name="question" class="form-control studio-edit" rows="4"<?= $sdOff ?>><?= e((string)$sd['question']) ?></textarea>
                 <div class="studio-preview math"></div>
             </div>
-            <?php if ($sd['question_svg']): ?>
-                <div class="form-group">
-                    <div class="ai-figure"><?= AiGenerator::inlineSvg($sd['question_svg']) ?></div>
-                    <textarea name="question_svg" hidden><?= e((string)$sd['question_svg']) ?></textarea>
-                    <label class="check-inline"><input type="checkbox" name="remove_question_svg" value="1"<?= $sdOff ?>> <span>Remove this figure</span></label>
-                    <p class="hint">Check that its labels and numbers match the question. To change the drawing, use Edit on the AI review page.</p>
-                </div>
-            <?php endif; ?>
+            <div class="form-group"><?php $sdFigure('question'); ?></div>
 
             <?php if ($sdNumerical): ?>
                 <div class="field-row">
@@ -103,11 +116,7 @@ $sdBulk = $sdOpen && AiGenerator::bulkApprovable($sd) ? '1' : '0';
                 <summary>Solution</summary>
                 <textarea name="solution" class="form-control studio-edit" rows="4" aria-label="Solution" style="margin-top: var(--space-2);"<?= $sdOff ?>><?= e((string)$sd['solution']) ?></textarea>
                 <div class="studio-preview math"></div>
-                <?php if ($sd['solution_svg']): ?>
-                    <div class="ai-figure"><?= AiGenerator::inlineSvg($sd['solution_svg']) ?></div>
-                    <textarea name="solution_svg" hidden><?= e((string)$sd['solution_svg']) ?></textarea>
-                    <label class="check-inline"><input type="checkbox" name="remove_solution_svg" value="1"<?= $sdOff ?>> <span>Remove this figure</span></label>
-                <?php endif; ?>
+                <?php $sdFigure('solution'); ?>
             </details>
 
             <div class="field-row" style="margin-top: var(--space-3);">

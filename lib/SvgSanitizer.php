@@ -47,6 +47,7 @@ final class SvgSanitizer
             return null;
         }
         $svg = preg_replace('/^<\?xml[^>]*\?>\s*/', '', $svg);
+        $svg = self::xmlEntities($svg);
 
         $doc = new DOMDocument();
         $prev = libxml_use_internal_errors(true);
@@ -93,6 +94,24 @@ final class SvgSanitizer
             return null;
         }
         return $xml;
+    }
+
+    /**
+     * Models write HTML entities (&theta;, &deg;, &nbsp;) that XML does
+     * not know, and a bare & in a label; either makes the whole drawing
+     * unreadable. Named entities become their characters, a stray & is
+     * escaped. The five XML entities and numeric ones are left alone.
+     */
+    public static function xmlEntities(string $svg): string
+    {
+        $svg = preg_replace_callback('/&([A-Za-z][A-Za-z0-9]{1,31});/', static function (array $m): string {
+            if (in_array($m[1], ['amp', 'lt', 'gt', 'quot', 'apos'], true)) {
+                return $m[0];
+            }
+            $c = html_entity_decode($m[0], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            return $c === $m[0] ? '' : htmlspecialchars($c, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        }, $svg) ?? $svg;
+        return preg_replace('/&(?!(?:[A-Za-z][A-Za-z0-9]{1,31}|#[0-9]{1,7}|#x[0-9A-Fa-f]{1,6});)/', '&amp;', $svg) ?? $svg;
     }
 
     private static function cleanNode(DOMElement $el): void

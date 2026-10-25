@@ -111,10 +111,13 @@ $gfLimit = AiGenerator::dailyLimit();
                        placeholder="For example: JEE Main style, or take g = 9.8">
             </div>
             <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="allow_figures" value="1" checked>
-                    <span>Allow figures when a question needs one</span>
-                </label>
+                <label class="form-label" for="g-figures">Figures</label>
+                <select id="g-figures" name="figures" class="form-control" style="max-width: 360px;">
+                    <?php foreach (AiGenerator::FIGURE_CHOICES as $gfF => $gfLabel): ?>
+                        <option value="<?= e($gfF) ?>" <?= $gfRun && AiGenerator::figureMode($gfF) === (int)$gfRun['allow_figures'] ? 'selected' : '' ?>><?= e($gfLabel) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <p class="hint">Figures are drawn by the AI as line drawings (SVG). "Every question has a figure" drops a question whose figure does not come out usable. A wrong figure can be drawn again on the review card.</p>
             </div>
             <button type="submit" class="btn btn-primary" id="gen-submit" <?= !AiGenerator::enabled() || $gfUsed >= $gfLimit ? 'disabled' : '' ?>>Generate</button>
             <p class="hint" style="margin-top: var(--space-3);">
