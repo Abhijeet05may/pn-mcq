@@ -43,7 +43,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (!AiFixer::enabled()) {
                     $reply(['ok' => false, 'error' => 'The AI fixer is switched off. Switch it on under AI helpers.']);
                 }
-                $reply(['ok' => true, 'run' => AiFixer::startRun($chapters, $mode, $staffId)]);
+                $run = AiFixer::startRun($chapters, $mode, $staffId);
+                $first = $_SESSION['aifix_queue'][$run][0] ?? null;
+                $reply(['ok' => true, 'run' => $run, 'next' => $first ? AiFixer::describeQuestion((int)$first) : null]);
             case 'step':
                 $reply(AiFixer::step((int)($_POST['run'] ?? 0)));
             case 'autoapply':
@@ -136,6 +138,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <div class="ai-progress" style="margin-top: var(--space-4);" hidden id="fx-prog"><div class="ai-progress-bar" id="fx-bar" style="width: 0%"></div></div>
             <p id="fx-text" class="hint"></p>
+            <div id="fx-activity" hidden></div>
             <p class="hint">Written by <?= e(Ai::PROVIDERS[$fp]['label']) ?> (<?= e($fm) ?>). What it finds is listed under Question bank → AI fixes<?= AiFixer::autoApplySafe() ? '; safe fixes it is sure of are applied straight away and listed there to verify' : '' ?>.</p>
         </form>
     </div>
@@ -183,8 +186,11 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/ai-activity.js')) ?>"></script>
 <script>
 (function () {
+    var act = null;
+    var fixedUrl = <?= json_encode(url('qbank/ai_fixed.php')) ?>, editUrl = <?= json_encode(url('qbank/question_edit.php')) ?>;
     var csrf = document.querySelector('#fix-form input[name="_csrf"]').value;
     var sel = document.getElementById('fx-ch');
     var est = document.getElementById('fx-est');
@@ -240,19 +246,30 @@ require __DIR__ . '/../includes/header.php';
     function step() {
         if (stopped) return;
         form('step', { run: runId }).then(function (p) {
-            if (!p.ok) { text.textContent = p.error; return; }
+            if (!p.ok) { text.textContent = p.error; act.idle(p.error); return; }
             show(p);
+            (p.log || []).forEach(function (item) { act.done(item); });
             verify(p.verify).then(function () {
-                if (p.message) { text.textContent += ' — ' + p.message; contBtn.hidden = false; return; }
-                if (!p.done) setTimeout(step, p.busy ? 1500 : 100);
-                else { cancelBtn.hidden = true; text.textContent += '. Done: review them under AI fixes.'; }
+                if (p.message) { text.textContent += ' — ' + p.message; act.idle(p.message); contBtn.hidden = false; return; }
+                if (!p.done) {
+                    if (!p.busy) act.now(p.next, 'Checking');
+                    setTimeout(step, p.busy ? 1500 : 100);
+                } else {
+                    cancelBtn.hidden = true;
+                    text.textContent += '. Done: review them under AI fixes.';
+                    act.idle('Finished: ' + p.processed + ' checked, ' + p.with_fixes + ' with something to fix.');
+                }
             });
         });
     }
-    function go(id) {
+    function go(id, next) {
         runId = id; stopped = false;
         document.getElementById('fx-prog').hidden = false;
         cancelBtn.hidden = false; contBtn.hidden = true;
+        act = act || AiActivity(document.getElementById('fx-activity'), {
+            link: function (item) { return item.fix ? fixedUrl + '?fix=' + item.fix : (item.id ? editUrl + '?id=' + item.id : null); }
+        });
+        act.now(next || null, next ? 'Checking' : 'Picking up where it stopped');
         step();
     }
     startBtn.addEventListener('click', function () {
@@ -260,14 +277,18 @@ require __DIR__ . '/../includes/header.php';
             if (!r.ok) { est.textContent = r.error; return; }
             if (!r.count) { est.textContent = 'Nothing to check in that choice.'; return; }
             if (!confirm('Check ' + r.count + ' questions, at about $' + r.cost.toFixed(2) + '?')) return;
-            form('start').then(function (s) { if (s.ok) go(s.run); else text.textContent = s.error; });
+            form('start').then(function (s) { if (s.ok) go(s.run, s.next); else text.textContent = s.error; });
         });
     });
     cancelBtn.addEventListener('click', function () {
         stopped = true;
-        form('cancel', { run: runId }).then(function () { text.textContent += ' — cancelled. Resume it from the list below.'; cancelBtn.hidden = true; });
+        form('cancel', { run: runId }).then(function () {
+            text.textContent += ' — cancelled. Resume it from the list below.';
+            cancelBtn.hidden = true;
+            if (act) act.idle('Cancelled. Everything checked so far is kept.');
+        });
     });
-    contBtn.addEventListener('click', function () { contBtn.hidden = true; stopped = false; step(); });
+    contBtn.addEventListener('click', function () { contBtn.hidden = true; stopped = false; act.now(null, 'Trying again'); step(); });
     document.querySelectorAll('.fx-resume').forEach(function (b) {
         b.addEventListener('click', function () { form('resume', { run: b.dataset.run }).then(function () { go(+b.dataset.run); }); });
     });

@@ -33,7 +33,10 @@ final class AiFixer
 
     /** Seconds of AI calls per request, so each stays well under the host's limit. */
     private const STEP_SECONDS = 15;
-    private const STEP_MAX = 8;
+    // One question per request, so the page can say which question is
+    // being checked: a second request asking "where are you" would wait
+    // for this one behind the session lock.
+    private const STEP_MAX = 1;
 
     // ---- settings ---------------------------------------------------------
 
@@ -261,7 +264,8 @@ TXT;
                 }
             }
         }
-        return ['ok' => true, 'error' => null, 'in' => $res['input_tokens'], 'out' => $res['output_tokens']] + self::judge($q, $j, $local);
+        return ['ok' => true, 'error' => null, 'in' => $res['input_tokens'], 'out' => $res['output_tokens'], 'model' => $res['model'] ?? $model]
+            + self::judge($q, $j, $local);
     }
 
     private static function imagePart(string $stored): ?array
@@ -656,6 +660,7 @@ TXT;
             $verify = [];
             $message = null;
             $done = 0;
+            $log = [];
             while ($queue && $done < self::STEP_MAX && time() - $started < self::STEP_SECONDS) {
                 if (self::usedToday() >= self::dailyLimit()) {
                     $message = 'Today\'s limit of ' . self::dailyLimit() . ' AI checks is reached. Resume the run tomorrow.';
@@ -665,6 +670,7 @@ TXT;
                 $q = Question::find($qid);
                 if (!$q || Db::value('SELECT 1 FROM ai_fixes WHERE question_id = ? AND question_updated_at = ?', [$qid, $q['updated_at']])) {
                     Db::run('UPDATE ai_fix_runs SET processed = processed + 1 WHERE id = ?', [$runId]);
+                    $log[] = (self::describeQuestion($qid) ?? ['id' => $qid, 'chapter' => '', 'text' => '']) + ['result' => 'skipped: already checked as it stands', 'kind' => 'skip'];
                     continue;
                 }
                 $local = self::localIssues($q);
@@ -677,12 +683,14 @@ TXT;
                     // The provider is failing; put it back and stop for now.
                     array_unshift($queue, $qid);
                     $message = 'The AI did not answer (' . $r['error'] . '). Press Continue to try again.';
+                    $log[] = self::describeQuestion($qid) + ['result' => 'the AI did not answer', 'kind' => 'error'];
                     break;
                 }
                 $fixId = self::record($q, $r, $runId);
                 Db::run('UPDATE ai_fix_runs SET processed = processed + 1, with_fixes = with_fixes + ? WHERE id = ?',
                     [($r['fixed'] || $r['proposal']) ? 1 : 0, $runId]);
                 $done++;
+                $log[] = self::describeQuestion($qid) + self::summary($r) + ['fix' => $fixId, 'model' => $r['model'] ?? null];
                 if (self::autoApplySafe()) {
                     $fix = Db::one('SELECT * FROM ai_fixes WHERE id = ?', [$fixId]);
                     if (self::autoApplicable($fix)) {
@@ -694,10 +702,34 @@ TXT;
                 Db::run("UPDATE ai_fix_runs SET status = 'done', finished_at = NOW() WHERE id = ?", [$runId]);
             }
             $run = Db::one('SELECT * FROM ai_fix_runs WHERE id = ?', [$runId]);
-            return self::progress($run) + ['verify' => $verify] + ($message ? ['message' => $message] : []);
+            return self::progress($run) + ['verify' => $verify, 'log' => $log, 'next' => $queue ? self::describeQuestion((int)$queue[0]) : null]
+                + ($message ? ['message' => $message] : []);
         } finally {
             Db::value('SELECT RELEASE_LOCK(?)', ['aifix_run_' . $runId]);
         }
+    }
+
+    /** The question a run is on, for the page's "now checking" line. */
+    public static function describeQuestion(int $id): ?array
+    {
+        $q = Db::one('SELECT q.id, q.question, c.name AS chapter FROM questions q JOIN chapters c ON c.id = q.chapter_id WHERE q.id = ?', [$id]);
+        if (!$q) {
+            return null;
+        }
+        $t = trim(preg_replace('/\s+/u', ' ', RichText::plain((string)$q['question'])));
+        return ['id' => (int)$q['id'], 'chapter' => (string)$q['chapter'], 'text' => mb_strlen($t) > 110 ? mb_substr($t, 0, 107) . '…' : $t];
+    }
+
+    /** One line on what the AI found, for the page's live list. */
+    private static function summary(array $r): array
+    {
+        $parts = [];
+        if ($r['fixed']) $parts[] = count($r['fixed']) . ' fix' . (count($r['fixed']) === 1 ? '' : 'es');
+        if ($r['proposal']) $parts[] = 'a proposal';
+        if ($r['agrees'] === false) $parts[] = 'answer doubted';
+        $flags = array_filter($r['issues'], static fn($i) => !in_array($i['type'], self::SAFE, true) && $i['type'] !== 'answer_suspect');
+        if ($flags) $parts[] = count($flags) . ' to look at';
+        return ['result' => $parts ? implode(' · ', $parts) : 'nothing to fix', 'kind' => $parts ? ($r['agrees'] === false ? 'flag' : 'fix') : 'clean'];
     }
 
     public static function progress(array $run): array

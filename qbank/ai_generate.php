@@ -86,6 +86,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="ai-progress" aria-hidden="true"><div class="ai-progress-bar" id="run-bar" style="width: 0%"></div></div>
             <p id="run-text" style="margin: var(--space-3) 0;">Starting…</p>
             <div id="run-msg" class="notice notice-error" hidden></div>
+            <div id="run-activity" hidden style="margin-bottom: var(--space-3);"></div>
             <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
                 <button type="button" class="btn" id="run-cancel">Cancel</button>
                 <button type="button" class="btn btn-primary" id="run-continue" hidden>Continue</button>
@@ -173,6 +174,7 @@ require __DIR__ . '/../includes/header.php';
     <?php require __DIR__ . '/../includes/ai_runs_table.php'; ?>
 </div>
 
+<script src="<?= e(asset_url('assets/js/ai-activity.js')) ?>"></script>
 <script>
 (function () {
     // The chapter list follows the exam, and shows what the bank holds.
@@ -202,6 +204,13 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($run): ?>
 (function () {
     var runId = <?= (int)$run['id'] ?>;
+    // What the AI is doing now, and what it has done (assets/js/ai-activity.js).
+    var act = AiActivity(document.getElementById('run-activity'), {
+        link: function (item) { return item.draft ? 'ai_review.php?id=' + item.draft : null; }
+    });
+    function showNext(next) {
+        if (next) act.now(next, next.verb === 'Reviewing' ? 'Reviewing' : 'Writing'); else act.idle('Nothing left to do in this run.');
+    }
     var csrf = document.querySelector('#gen-form input[name="_csrf"]').value;
     var bar = document.getElementById('run-bar');
     var text = document.getElementById('run-text');
@@ -235,31 +244,41 @@ require __DIR__ . '/../includes/header.php';
         msg.hidden = false;
         msg.textContent = error;
         contBtn.hidden = false;
+        act.idle('Paused: ' + error);
     }
     function loop() {
         if (stopped) return;
         post('step').then(function (p) {
             if (!p.ok) { pause(p.error || 'The step failed.'); return; }
             render(p);
+            (p.log || []).forEach(function (item) { act.done(item); });
             if (p.message) { pause(p.message + ' Press Continue to try again.'); return; }
-            if (!p.done) setTimeout(loop, p.busy ? 1500 : 200);
-            else if (p.error && p.status !== 'done') { msg.hidden = false; msg.textContent = p.error; }
+            if (!p.done) {
+                if (!p.busy) showNext(p.next);
+                setTimeout(loop, p.busy ? 1500 : 200);
+            } else {
+                act.idle(p.status === 'done' ? 'Finished: ' + p.saved + ' of ' + p.requested + ' saved.' : 'Stopped: ' + (p.error || p.status));
+                if (p.error && p.status !== 'done') { msg.hidden = false; msg.textContent = p.error; }
+            }
         });
     }
     cancelBtn.addEventListener('click', function () {
         if (!confirm('Stop this run? Everything saved so far is kept.')) return;
         stopped = true;
-        post('cancel').then(render);
+        post('cancel').then(function (p) { render(p); act.idle('Cancelled. Everything saved so far is kept.'); });
     });
     contBtn.addEventListener('click', function () {
         stopped = false;
         msg.hidden = true;
         contBtn.hidden = true;
+        act.now(null, 'Trying again');
         loop();
     });
     <?php if ($run['status'] === 'running'): ?>
+    showNext(<?= json_encode(AiGenerator::nextAction((int)$run['id']), JSON_HEX_TAG | JSON_HEX_AMP) ?>);
     loop();
     <?php else: ?>
+    act.idle('This run is <?= e($run['status']) ?>.');
     post('progress').then(render);
     <?php endif; ?>
 })();

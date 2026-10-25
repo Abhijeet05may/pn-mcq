@@ -16,9 +16,6 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_SUPER);
 $staffId = (int)(Auth::user()['id'] ?? 0);
 
-/** Seconds of reviewing per request. */
-const BANK_STEP_SECONDS = 12;
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
@@ -39,7 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'start') {
         $chapters = array_values(array_filter(array_map('intval', (array)($_POST['chapters'] ?? []))));
         $_SESSION['aibank'] = ['chapters' => $chapters];
-        echo json_encode(['ok' => true, 'left' => AiGenerator::bankQueueCount($chapters)]);
+        $first = AiGenerator::bankQueue($chapters, 1);
+        echo json_encode(['ok' => true, 'left' => AiGenerator::bankQueueCount($chapters),
+            'next' => $first ? AiFixer::describeQuestion($first[0]) : null]);
         exit;
     }
 
@@ -54,38 +53,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo json_encode(['ok' => true, 'busy' => true, 'left' => AiGenerator::bankQueueCount($chapters)]);
             exit;
         }
+        // One question per request, so the page can say which one is being
+        // read; a second request asking would wait behind the session lock.
         $reviewed = 0;
         $problems = 0;
         $message = null;
-        $started = time();
+        $log = [];
         try {
-            while (time() - $started < BANK_STEP_SECONDS) {
-                $room = AiGenerator::bankDailyLimit() - AiClient::itemsToday('aibank-items');
-                if ($room <= 0) {
-                    $message = 'Today\'s limit of ' . AiGenerator::bankDailyLimit() . ' reviewed questions is reached. Carry on tomorrow.';
-                    break;
-                }
-                $next = AiGenerator::bankQueue($chapters, 1);
-                if (!$next) {
-                    break;
-                }
+            $room = AiGenerator::bankDailyLimit() - AiClient::itemsToday('aibank-items');
+            $next = AiGenerator::bankQueue($chapters, 1);
+            if ($room <= 0) {
+                $message = 'Today\'s limit of ' . AiGenerator::bankDailyLimit() . ' reviewed questions is reached. Carry on tomorrow.';
+            } elseif ($next) {
                 $st = AiGenerator::reviewBankQuestion($next[0]);
                 $reviewed++;
+                $rev = Db::one('SELECT * FROM ai_bank_reviews WHERE question_id = ? ORDER BY id DESC LIMIT 1', [$next[0]]);
+                $labels = array_values(array_unique(array_map(static fn($i) => AiGenerator::ISSUE_LABELS[$i['type']] ?? 'Other', AiGenerator::issues($rev['review_issues'] ?? null))));
                 if ($st === 'problem') {
                     $problems++;
                 }
+                $log[] = (AiFixer::describeQuestion($next[0]) ?? ['id' => $next[0]]) + [
+                    'result' => match ($st) {
+                        'pass'  => 'looks right',
+                        'error' => 'the reviewer did not answer',
+                        default => 'flagged: ' . ($labels ? implode(', ', $labels) : 'answer may be wrong'),
+                    },
+                    'kind'  => $st === 'pass' ? 'clean' : ($st === 'error' ? 'error' : 'flag'),
+                    'model' => $rev['review_model'] ?? null,
+                ];
                 if ($st === 'error') {
                     // The provider is failing; stop rather than burn the queue.
                     $message = 'The reviewer did not answer. Press Continue to try again.';
-                    break;
                 }
             }
         } finally {
             Db::value("SELECT RELEASE_LOCK('aibank_review')");
         }
         $left = AiGenerator::bankQueueCount($chapters);
+        $upcoming = $left ? AiGenerator::bankQueue($chapters, 1) : [];
         echo json_encode(['ok' => true, 'reviewed' => $reviewed, 'problems' => $problems, 'left' => $left,
-            'done' => $left === 0, 'message' => $message]);
+            'done' => $left === 0, 'message' => $message, 'log' => $log,
+            'next' => $upcoming ? AiFixer::describeQuestion($upcoming[0]) : null]);
         exit;
     }
     echo json_encode(['ok' => false, 'error' => 'Unknown request.']);
@@ -148,6 +156,7 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <div class="ai-progress" style="margin-top: var(--space-4);" hidden id="bank-prog"><div class="ai-progress-bar" id="bank-bar" style="width: 0%"></div></div>
             <p id="bank-text" class="hint"></p>
+            <div id="bank-activity" hidden></div>
         </form>
     </div>
 </div>
@@ -215,6 +224,7 @@ require __DIR__ . '/../includes/header.php';
 .bank-pick { max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); margin: var(--space-2) 0; }
 </style>
 
+<script src="<?= e(asset_url('assets/js/ai-activity.js')) ?>"></script>
 <script>
 (function () {
     var queue = <?= json_encode($queue) ?>;
@@ -254,16 +264,24 @@ require __DIR__ . '/../includes/header.php';
         bar.style.width = (first ? Math.round(100 * done / first) : 100) + '%';
         text.textContent = done + ' of ' + first + ' reviewed' + (res.left ? ', ' + res.left + ' to go.' : '. Finished; reload the page to see the flags.');
     }
+    var act = null;
+    var editUrl = <?= json_encode(url('qbank/question_edit.php')) ?>;
     function step() {
         if (stopped) return;
         var fd = new FormData();
         fd.append('action', 'step');
         post(fd).then(function (res) {
-            if (!res.ok) { text.textContent = res.error; stopBtn.hidden = true; startBtn.hidden = false; startBtn.textContent = 'Continue'; return; }
+            if (!res.ok) { text.textContent = res.error; act.idle(res.error); stopBtn.hidden = true; startBtn.hidden = false; startBtn.textContent = 'Continue'; return; }
             show(res);
-            if (res.message) { text.textContent += ' ' + res.message; stopBtn.hidden = true; startBtn.hidden = false; startBtn.textContent = 'Continue'; return; }
-            if (!res.done) setTimeout(step, res.busy ? 1500 : 100);
-            else { stopBtn.hidden = true; }
+            (res.log || []).forEach(function (item) { act.done(item); });
+            if (res.message) { text.textContent += ' ' + res.message; act.idle(res.message); stopBtn.hidden = true; startBtn.hidden = false; startBtn.textContent = 'Continue'; return; }
+            if (!res.done) {
+                if (!res.busy) act.now(res.next, 'Reviewing');
+                setTimeout(step, res.busy ? 1500 : 100);
+            } else {
+                stopBtn.hidden = true;
+                act.idle('Finished. Reload the page to see the flags.');
+            }
         });
     }
     startBtn.addEventListener('click', function () {
@@ -280,6 +298,10 @@ require __DIR__ . '/../includes/header.php';
             prog.hidden = false;
             startBtn.hidden = true;
             stopBtn.hidden = false;
+            act = act || AiActivity(document.getElementById('bank-activity'), {
+                link: function (item) { return item.id ? editUrl + '?id=' + item.id : null; }
+            });
+            act.now(res.next, 'Reviewing');
             step();
         });
     });
@@ -288,6 +310,7 @@ require __DIR__ . '/../includes/header.php';
         stopBtn.hidden = true;
         startBtn.hidden = false;
         startBtn.textContent = 'Continue';
+        if (act) act.idle('Stopped. Continue carries on where it left off.');
     });
 })();
 </script>

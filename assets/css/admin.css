@@ -2021,3 +2021,96 @@ a.dash-bars-name:hover {
 .pill[hidden] {
     display: none;
 }
+
+/* -- "what the AI is doing now" (assets/js/ai-activity.js) ----------- */
+
+.ai-activity {
+    margin-top: var(--space-4);
+}
+
+.ai-now {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    background: var(--accent-soft);
+}
+
+.ai-now.is-idle {
+    border-color: var(--border);
+    background: var(--surface-sunken);
+}
+
+.ai-now-text {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.ai-clock {
+    flex: none;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-muted);
+    font-size: 13px;
+}
+
+.ai-spinner {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border-strong);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: ai-spin 0.8s linear infinite;
+}
+
+.ai-now.is-idle .ai-spinner {
+    display: none;
+}
+
+@keyframes ai-spin {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .ai-spinner { animation-duration: 2.5s; }
+}
+
+.ai-log {
+    list-style: none;
+    margin: var(--space-3) 0 0;
+    padding: 0;
+    max-height: 360px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.ai-log li {
+    padding: var(--space-2) var(--space-3);
+    border-left: 3px solid var(--border);
+    font-size: 14px;
+}
+
+.ai-log li + li {
+    border-top: 1px solid var(--border);
+}
+
+.ai-log-fix   { border-left-color: var(--accent) !important; }
+.ai-log-flag  { border-left-color: var(--state-warning) !important; }
+.ai-log-error { border-left-color: var(--state-danger) !important; }
+.ai-log-skip,
+.ai-log-clean { color: var(--text-secondary); }
+
+.ai-log-model {
+    color: var(--text-muted);
+    font-size: 12px;
+}
+
+.ai-log-text {
+    color: var(--text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}

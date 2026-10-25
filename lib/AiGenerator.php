@@ -28,9 +28,6 @@ final class AiGenerator
     /** Questions asked for in one generator call. Small enough to finish well inside a request. */
     private const BATCH = 3;
 
-    /** Seconds a step may spend on reviews before handing back to the browser. */
-    private const STEP_REVIEW_BUDGET = 12;
-
     /** Issue types a reviewer may raise without that being a problem. */
     private const COSMETIC_ISSUES = ['latex', 'language'];
 
@@ -189,10 +186,13 @@ final class AiGenerator
     }
 
     /**
-     * One step of a run: reviews waiting from earlier steps first, then,
-     * if the run still needs questions, one generator call.
+     * One step of a run: one review waiting from an earlier step, or, when
+     * none is waiting and the run still needs questions, one generator
+     * call. One thing per request, so the page can say what is happening
+     * now; a second request asking would wait behind the session lock.
      *
-     * @return array progress, plus 'message' when something went wrong
+     * @return array progress, 'log' (what this step did), 'next' (what the
+     *         following step will do), plus 'message' when something went wrong
      */
     public static function step(int $runId): array
     {
@@ -202,47 +202,92 @@ final class AiGenerator
             return self::progress($runId) + ['busy' => true];
         }
         try {
-            $run = self::run($runId);
-            if (!$run || $run['status'] !== 'running') {
-                return self::progress($runId);
-            }
-            $started = time();
-
-            $pending = Db::all("SELECT id FROM ai_gen_questions WHERE run_id = ? AND review_status = 'pending' ORDER BY id", [$runId]);
-            foreach ($pending as $p) {
-                self::review((int)$p['id']);
-                if (time() - $started >= self::STEP_REVIEW_BUDGET) {
-                    return self::progress($runId);
-                }
-            }
-            if ($pending) {
-                return self::progress($runId);
-            }
-
-            $run = self::run($runId);
-            $requested = (int)$run['requested_count'];
-            $saved     = (int)$run['saved_count'];
-            $attempted = $saved + (int)$run['duplicate_count'] + (int)$run['failed_count'];
-
-            // Every missing question gets two more tries; after that the
-            // chapter has probably run out of new ideas at this level.
-            if ($saved >= $requested || $attempted >= $requested * 3) {
-                Db::run("UPDATE ai_generation_runs SET status = 'done', finished_at = NOW() WHERE id = ?", [$runId]);
-                return self::progress($runId);
-            }
-            $left = self::dailyLimit() - self::generatedToday();
-            if ($left <= 0) {
-                Db::run("UPDATE ai_generation_runs SET status = 'failed', finished_at = NOW(), error_message = ? WHERE id = ?",
-                    ['Today\'s limit of generated questions was reached. Resume the run tomorrow.', $runId]);
-                return self::progress($runId);
-            }
-
-            $n = min(self::BATCH, $requested - $saved, $left);
-            $error = self::generateBatch($run, $n);
-            return self::progress($runId) + ($error !== null ? ['message' => $error] : []);
+            $out = self::stepOnce($runId);
+            return $out + ['next' => self::nextAction($runId)];
         } finally {
             Db::value('SELECT RELEASE_LOCK(?)', ['aigen_run_' . $runId]);
         }
+    }
+
+    private static function stepOnce(int $runId): array
+    {
+        $run = self::run($runId);
+        if (!$run || $run['status'] !== 'running') {
+            return self::progress($runId) + ['log' => []];
+        }
+
+        $pending = Db::value("SELECT id FROM ai_gen_questions WHERE run_id = ? AND review_status = 'pending' ORDER BY id LIMIT 1", [$runId]);
+        if ($pending) {
+            self::review((int)$pending);
+            $g = Db::one('SELECT review_status, review_agrees, status, review_model FROM ai_gen_questions WHERE id = ?', [(int)$pending]);
+            $item = self::describeDraft((int)$pending) + [
+                'result' => match ($g['review_status']) {
+                    'pass'    => 'both models agree',
+                    'fixed'   => 'both agree; formatting fixed',
+                    'error'   => 'the reviewer did not answer',
+                    default   => $g['review_agrees'] === 0 ? 'models disagree' : 'reviewer found a problem',
+                } . ($g['status'] === 'approved' ? ' · auto-approved' : ''),
+                'kind'   => in_array($g['review_status'], ['pass', 'fixed'], true) ? 'clean' : ($g['review_status'] === 'error' ? 'error' : 'flag'),
+                'model'  => $g['review_model'],
+            ];
+            return self::progress($runId) + ['log' => [$item]];
+        }
+
+        $run = self::run($runId);
+        $requested = (int)$run['requested_count'];
+        $saved     = (int)$run['saved_count'];
+        $attempted = $saved + (int)$run['duplicate_count'] + (int)$run['failed_count'];
+
+        // Every missing question gets two more tries; after that the
+        // chapter has probably run out of new ideas at this level.
+        if ($saved >= $requested || $attempted >= $requested * 3) {
+            Db::run("UPDATE ai_generation_runs SET status = 'done', finished_at = NOW() WHERE id = ?", [$runId]);
+            return self::progress($runId) + ['log' => []];
+        }
+        $left = self::dailyLimit() - self::generatedToday();
+        if ($left <= 0) {
+            Db::run("UPDATE ai_generation_runs SET status = 'failed', finished_at = NOW(), error_message = ? WHERE id = ?",
+                ['Today\'s limit of generated questions was reached. Resume the run tomorrow.', $runId]);
+            return self::progress($runId) + ['log' => []];
+        }
+
+        $n = min(self::BATCH, $requested - $saved, $left);
+        $error = self::generateBatch($run, $n);
+        $after = self::run($runId);
+        $item = [
+            'title'  => 'New questions',
+            'chapter'=> $run['chapter_name'],
+            'result' => $error !== null ? 'the writer did not answer'
+                : ((int)$after['saved_count'] - $saved) . ' written, ' . ((int)$after['duplicate_count'] - (int)$run['duplicate_count']) . ' duplicate, '
+                  . ((int)$after['failed_count'] - (int)$run['failed_count']) . ' failed',
+            'kind'   => $error !== null ? 'error' : 'fix',
+        ];
+        return self::progress($runId) + ['log' => [$item]] + ($error !== null ? ['message' => $error] : []);
+    }
+
+    /** A draft, for the page's "now" line and its list. */
+    private static function describeDraft(int $id): array
+    {
+        $g = Db::one('SELECT g.id, g.question, c.name AS chapter FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id WHERE g.id = ?', [$id]);
+        $t = trim(preg_replace('/\s+/u', ' ', RichText::plain((string)($g['question'] ?? ''))));
+        return ['title' => 'Draft #' . $id, 'draft' => $id, 'chapter' => (string)($g['chapter'] ?? ''),
+                'text' => mb_strlen($t) > 110 ? mb_substr($t, 0, 107) . '…' : $t];
+    }
+
+    /** What the next step will do: review a draft, or write more. Null when the run is over. */
+    public static function nextAction(int $runId): ?array
+    {
+        $run = self::run($runId);
+        if (!$run || $run['status'] !== 'running') {
+            return null;
+        }
+        $pending = Db::value("SELECT id FROM ai_gen_questions WHERE run_id = ? AND review_status = 'pending' ORDER BY id LIMIT 1", [$runId]);
+        if ($pending) {
+            return ['verb' => 'Reviewing'] + self::describeDraft((int)$pending);
+        }
+        $n = min(self::BATCH, (int)$run['requested_count'] - (int)$run['saved_count']);
+        return $n > 0 ? ['verb' => 'Writing', 'title' => '', 'chapter' => '',
+            'text' => $n . ' new ' . $run['difficulty'] . ' question' . ($n === 1 ? '' : 's') . ' for ' . $run['chapter_name']] : null;
     }
 
     // ---- generating ----------------------------------------------------------

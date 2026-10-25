@@ -675,6 +675,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 
 <?php if (AiFixer::enabled()): ?>
+<script src="<?= e(asset_url('assets/js/ai-activity.js')) ?>"></script>
 <script>
 // AI check this batch: one question at a time, from the boxes as they
 // stand. A card with suggestions gets a box listing them and a button
@@ -689,9 +690,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const cards = Array.from(document.querySelectorAll('.js-preview-q'));
         if (!confirm('Send ' + cards.length + ' questions to the AI for checking? Each counts against today\'s limit.')) return;
         btn.disabled = true;
+        // Which question is being checked now, and what each one got.
+        let host = document.getElementById('aifix-activity');
+        if (!host) {
+            host = document.createElement('div');
+            host.id = 'aifix-activity';
+            form.insertBefore(host, form.querySelector('.js-preview-q'));
+        }
+        const act = AiActivity(host, {});
         let n = 0, found = 0;
         for (const card of cards) {
             const idx = card.querySelector('.type-selector').dataset.idx;
+            const qText = (card.querySelector(`[name="questions[${idx}][question]"]`) || {}).value || '';
+            const item = { title: card.querySelector('h3').firstChild.textContent.trim(), text: qText.replace(/\[\[[^\]]*\]\]|<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 110) };
+            act.now(item, 'Checking ' + (n + 1) + ' of ' + cards.length + ':');
             const fd = new FormData();
             fd.append('_csrf', form.querySelector('input[name="_csrf"]').value);
             fd.append('index', idx);
@@ -704,7 +716,15 @@ document.addEventListener('DOMContentLoaded', () => {
             let res;
             try { res = await (await fetch('ai_fix_preview.php', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); }
             catch (e) { res = { ok: false, error: 'Could not reach the server.' }; }
-            if (!res.ok) { if (res.stop) { alert(res.error); break; } continue; }
+            if (!res.ok) {
+                act.done(Object.assign({}, item, { result: res.error, kind: 'error' }));
+                if (res.stop) { alert(res.error); break; }
+                continue;
+            }
+            act.done(Object.assign({}, item, {
+                result: res.issues.length ? res.issues.length + ' suggestion(s)' + (res.fixed && Object.keys(res.fixed).length ? ', fixes ready' : '') : 'nothing to fix',
+                kind: res.agrees === false ? 'flag' : (res.issues.length ? 'fix' : 'clean')
+            }));
             if (!res.issues.length) continue;
             found++;
             let box = card.querySelector('.aifix-box');
@@ -741,6 +761,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         btn.disabled = false;
         btn.textContent = 'AI check this batch (' + found + ' with suggestions)';
+        act.idle('Finished: ' + n + ' checked, ' + found + ' with suggestions.');
     });
 });
 </script>
