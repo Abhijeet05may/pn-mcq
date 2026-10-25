@@ -272,3 +272,59 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     .s-topbar, .s-tabbar, .no-print { display: none !important; }
     .s-card, .s-stat { break-inside: avoid; }
 }
+
+/* -- pictures and tables inside question text (lib/RichText.php) ---- */
+
+.rt-fig {
+    margin: 10px 0;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.rt-fig img {
+    max-width: 100%;
+    max-height: 320px;
+    width: auto;
+    height: auto;
+    border-radius: var(--s-radius);
+    border: 1px solid var(--s-line-soft);
+}
+
+.rt-table-wrap {
+    overflow-x: auto;
+    margin: 10px 0;
+    break-inside: avoid;
+}
+
+.rt-table {
+    border-collapse: collapse;
+    min-width: 50%;
+    font-size: 0.95em;
+}
+
+.rt-table th,
+.rt-table td {
+    border: 1px solid var(--s-line);
+    padding: 6px 10px;
+    text-align: left;
+    vertical-align: top;
+}
+
+.rt-table th {
+    background: var(--s-sunken);
+    font-weight: 600;
+}
+
+.rt-table .rt-fig {
+    margin: 4px 0;
+}
+
+.rt-missing {
+    display: inline-block;
+    padding: 4px 8px;
+    border: 1px dashed var(--s-danger);
+    border-radius: var(--s-radius);
+    background: var(--s-danger-soft);
+    color: var(--s-danger);
+    font-size: 13px;
+}
