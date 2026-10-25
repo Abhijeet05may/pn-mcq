@@ -54,9 +54,7 @@ try {
             $skipped = [];
             foreach (array_map('intval', (array)($_POST['ids'] ?? [])) as $fid) {
                 $fix = Db::one('SELECT * FROM ai_fixes WHERE id = ?', [$fid]);
-                $types = array_filter(explode(',', (string)($fix['fix_types'] ?? '')));
-                // Safe fixes only; anything flagged or incomplete needs reading.
-                if (!$fix || $fix['status'] !== 'pending' || !$fix['fixed'] || $fix['proposal'] || array_diff($types, AiFixer::SAFE)) {
+                if (!$fix || !AiFixer::bulkAcceptable($fix)) {
                     $skipped[] = '#' . $fid;
                     continue;
                 }

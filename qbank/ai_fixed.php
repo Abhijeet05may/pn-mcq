@@ -186,7 +186,7 @@ require __DIR__ . '/../includes/header.php';
     $types    = array_filter(explode(',', (string)$x['fix_types']));
     $applied  = in_array($x['status'], ['accepted', 'edited', 'auto_applied'], true);
     $open     = $x['status'] === 'pending';
-    $safeOnly = $open && $fixed && !array_diff($types, AiFixer::SAFE);
+    $safeOnly = AiFixer::bulkAcceptable($x);
     $sources  = []; ?>
     <article class="panel review-q fix-card" id="fix-<?= (int)$x['id'] ?>" tabindex="-1" data-id="<?= (int)$x['id'] ?>">
         <div class="panel-head review-head">

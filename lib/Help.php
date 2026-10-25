@@ -71,6 +71,7 @@ final class Help
                 'Flagged lists questions where the AI got a different answer from the key, or found two right options. The AI never changes the key; check the question and correct it yourself in the editor if needed.',
                 'The AI may only fix wording, LaTeX and formatting. A change that moves a number, a picture, a table or an option is thrown away before it reaches this page.',
                 'Keys on a computer: A accept, R reject, E edit, J next, K previous.',
+                'To accept many at once, tick them on Pending (or "Tick all on this page") and press "Accept all selected safe fixes". A fix whose question also lacks a solution can be ticked; the missing solution is still yours to add. A doubted answer, an ambiguous question or a proposal cannot be ticked: read those one by one.',
             ],
         ],
 

@@ -489,6 +489,20 @@ TXT;
         ]);
     }
 
+    /**
+     * May a person accept this fix with others, ticked in a list. Its
+     * changes are wording, LaTeX and format only (the guards saw to
+     * that). An "incomplete" note, such as a missing solution, is left
+     * for later and does not block it; a doubted answer, an ambiguous
+     * question or a proposal does, since those need reading.
+     */
+    public static function bulkAcceptable(array $fix): bool
+    {
+        $types = array_filter(explode(',', (string)($fix['fix_types'] ?? '')));
+        return ($fix['status'] ?? '') === 'pending' && !empty($fix['fixed']) && empty($fix['proposal'])
+            && !array_diff($types, array_merge(self::SAFE, ['incomplete']));
+    }
+
     /** May this fix be applied without a person: safe types only, high confidence, nothing else outstanding. */
     public static function autoApplicable(array $fix): bool
     {
