@@ -2154,6 +2154,45 @@ a.dash-bars-name:hover {
     font-size: 13px;
 }
 
+/* Questions list: the whole question, opened under its row. */
+.q-preview {
+    margin-top: var(--space-1);
+}
+
+.q-preview > summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-size: 13px;
+}
+
+.q-preview-body {
+    margin-top: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    overflow-x: auto;
+}
+
+.q-preview-passage {
+    margin-bottom: var(--space-3);
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-secondary);
+}
+
+.q-preview-solution {
+    margin-top: var(--space-3);
+    padding-top: var(--space-3);
+    border-top: 1px solid var(--border);
+}
+
+.q-preview-img {
+    display: block;
+    max-width: min(100%, 420px);
+    margin: var(--space-2) 0;
+}
+
 /* AI question studio: one editable card per draft. */
 .studio-preview {
     min-height: 24px;

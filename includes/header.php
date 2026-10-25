@@ -39,6 +39,7 @@ if (AiGenerator::enabled()) {
   $navGroups[0]['items']['ai-studio']   = ['AI studio',    'qbank/ai_studio.php'];
   $navGroups[0]['items']['ai-generate'] = ['AI generator', 'qbank/ai_generate.php'];
   $navGroups[0]['items']['ai-review']   = ['AI review',    'qbank/ai_review.php'];
+  $navGroups[0]['items']['ai-questions'] = ['AI questions', 'qbank/ai_questions.php'];
 }
 if (AiFixer::enabled()) {
   $navGroups[0]['items']['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];

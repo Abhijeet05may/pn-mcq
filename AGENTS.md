@@ -393,6 +393,14 @@ counts (a passage adds three at once).
   blocks auto-approve like any other non-cosmetic issue.
 - Tests: `tools/test_aigen_types.php` (with the mock).
 
+**AI studio and AI questions.** `qbank/ai_studio.php` writes drafts and
+shows each as an editable card; "Add to bank" still goes through
+`AiGenerator::approve()`. Approved AI questions stay in `questions`
+(`source = 'ai'`) so papers and marking need no second table;
+`qbank/ai_questions.php` is `questions.php` included with
+`$listSource = 'ai'`, so the two lists keep the same features. Do not
+copy the list into a second page.
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:

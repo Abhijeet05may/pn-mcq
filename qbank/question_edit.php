@@ -16,6 +16,9 @@ if ($id && !$q) {
   redirect('qbank/questions.php');
 }
 
+// An AI question goes back to the AI questions list it was opened from.
+$listPage = ($q['source'] ?? '') === 'ai' ? 'ai_questions.php' : 'questions.php';
+
 $errors = [];
 $duplicateWarning = [];
 $showOptions = 4; // default to 4
@@ -60,7 +63,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // now be wrong; the next student to ask gets a fresh one.
         Ai::forgetQuestion((int)$savedId);
         flash('Question saved successfully.', 'success');
-        redirect('qbank/questions.php' . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
+        redirect('qbank/' . $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
       } catch (Exception $e) {
         $errors[] = $e->getMessage();
       }
@@ -381,7 +384,7 @@ require __DIR__ . '/../includes/header.php';
 
       <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
-        <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
+        <a href="<?= e($listPage) ?><?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
         <?php if ($id): ?>
           <a href="question_history.php?id=<?= $id ?>" class="btn" style="margin-left: var(--space-3);">History</a>
         <?php endif; ?>

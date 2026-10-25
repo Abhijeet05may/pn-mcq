@@ -26,12 +26,23 @@ final class Help
         'qbank/questions.php' => [
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
-                'Use the filters to narrow the list by chapter, type, level or status, then press Filter. Clear puts everything back.',
+                'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, Word import, AI), then press Filter. Clear puts everything back.',
+                'Preview, under each question, opens the whole question as students see it: passage, figures, options with the key marked (or the numerical answer) and the solution.',
                 '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a broken picture or table in the text, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page.',
                 'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter or delete them all at once.',
                 'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
                 'Delete moves a question to the Recycle bin. It can be restored from there.',
                 'A question that has already been used in a test cannot be deleted, only hidden, so the student\'s paper stays complete.',
+            ],
+        ],
+
+        'qbank/ai_questions.php' => [
+            'Every question the AI wrote that is now in the bank, kept apart on this page.',
+            [
+                'These are ordinary bank questions marked as written by the AI, so they are used in papers and practice like any other once they are visible. Drafts still waiting to be approved are on AI studio and AI review, not here.',
+                'Everything the Questions page does works here: the filters, Preview, Edit, the question\'s History, "With selected…" to hide, show, change the level, move or delete, and the Recycle bin.',
+                'An approved AI question may start hidden, depending on the AI helpers settings. Check it with Preview, then tick it and choose "Show to students".',
+                '"+ Write more with AI" opens AI studio.',
             ],
         ],
 

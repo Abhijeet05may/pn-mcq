@@ -7,6 +7,14 @@ require_once __DIR__ . '/../lib/Question.php';
 
 Auth::require(AREA_QBANK);
 
+// qbank/ai_questions.php is this same list limited to the questions the
+// AI wrote: it sets $listSource before including this page, so the two
+// keep every feature in step.
+$listSource = $listSource ?? null;
+$listPage   = $listSource === 'ai' ? 'ai_questions.php' : 'questions.php';
+$sources    = ['manual' => 'Typed in', 'docx' => 'Word import', 'ai' => 'AI'];
+$q_source   = $listSource ?? (isset($sources[$_GET['source'] ?? '']) ? (string)$_GET['source'] : '');
+
 $q_search   = trim($_GET['q'] ?? '');
 $q_chapter  = (int)($_GET['chapter_id'] ?? 0);
 $q_category = trim($_GET['category'] ?? '');
@@ -52,6 +60,10 @@ if ($q_visible !== '') {
     $where[] = 'q.is_active = ?';
     $params[] = $q_visible === '1' ? 1 : 0;
 }
+if ($q_source !== '') {
+    $where[] = 'q.source = ?';
+    $params[] = $q_source;
+}
 
 if ($q_problem !== '') {
     // Asked for by name, so worth the full check rather than the
@@ -94,9 +106,10 @@ $qParams[] = $limit;
 $qParams[] = $offset;
 
 $sql = "
-    SELECT q.*, c.name AS chapter_name 
+    SELECT q.*, c.name AS chapter_name, p.content AS passage_content
       FROM questions q
       LEFT JOIN chapters c ON q.chapter_id = c.id
+      LEFT JOIN passages p ON p.id = q.passage_id
      WHERE $whereClause
   ORDER BY q.$sortColumn $sortDir, q.id DESC
      LIMIT ? OFFSET ?
@@ -105,9 +118,9 @@ $questions = Db::all($sql, $qParams);
 
 $chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_order, name");
 
-$pageTitle = 'Questions';
+$pageTitle = $listSource === 'ai' ? 'AI questions' : 'Questions';
 $area = AREA_QBANK;
-$navKey = 'questions';
+$navKey = $listSource === 'ai' ? 'ai-questions' : 'questions';
 require __DIR__ . '/../includes/header.php';
 ?>
 
@@ -139,7 +152,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="panel" style="margin-bottom: var(--space-6);">
   <div class="panel-body">
-    <form method="get" action="questions.php" class="filter-form" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
+    <form method="get" action="<?= e($listPage) ?>" class="filter-form" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
       <div class="form-group" style="margin-bottom: 0;">
         <label for="f-q" class="form-label">Search</label>
         <input type="text" name="q" id="f-q" value="<?= e($q_search) ?>" class="form-control" placeholder="Keywords...">
@@ -205,10 +218,26 @@ require __DIR__ . '/../includes/header.php';
         </select>
       </div>
 
+      <?php if ($listSource === null): ?>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="f-src" class="form-label">Came from</label>
+          <select name="source" id="f-src" class="form-control">
+            <option value="">Anywhere</option>
+            <?php foreach ($sources as $s => $label): ?>
+              <option value="<?= e($s) ?>" <?= $q_source === $s ? 'selected' : '' ?>><?= e($label) ?></option>
+            <?php endforeach; ?>
+          </select>
+        </div>
+      <?php endif; ?>
+
       <div style="padding-bottom: 2px; margin-left: auto;">
         <button type="submit" class="btn btn-primary">Filter</button>
-        <a href="questions.php" class="btn">Clear</a>
-        <a href="question_edit.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ New Question</a>
+        <a href="<?= e($listPage) ?>" class="btn">Clear</a>
+        <?php if ($listSource === 'ai'): ?>
+          <a href="ai_studio.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ Write more with AI</a>
+        <?php else: ?>
+          <a href="question_edit.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ New Question</a>
+        <?php endif; ?>
       </div>
     </form>
   </div>
@@ -224,6 +253,7 @@ require __DIR__ . '/../includes/header.php';
         style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border);">
     <?= csrf_field() ?>
     <input type="hidden" name="return" value="<?= e(http_build_query($_GET)) ?>">
+    <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
     <strong id="bulk-count">0 selected</strong>
     <select name="action" id="bulk-action" class="form-control" style="width: auto;" required>
       <option value="">With selected…</option>
@@ -281,6 +311,46 @@ require __DIR__ . '/../includes/header.php';
                     <img src="<?= e(image_url($q['image'])) ?>" style="max-height: 40px; border-radius: var(--radius); border: 1px solid var(--border);">
                   </div>
                 <?php endif; ?>
+                <?php if ($listSource === null && ($q['source'] ?? '') === 'ai'): ?>
+                  <span class="pill" style="margin-top: var(--space-1);">AI</span>
+                <?php endif; ?>
+                <?php /* The whole question as students see it, drawn when opened. */ ?>
+                <details class="q-preview">
+                  <summary>Preview</summary>
+                  <div class="q-preview-body">
+                    <?php if (!empty($q['passage_content'])): ?>
+                      <div class="q-preview-passage"><?= rich((string)$q['passage_content'], true) ?></div>
+                    <?php endif; ?>
+                    <div><?= rich((string)$q['question'], true) ?></div>
+                    <?php if ($q['image']): ?>
+                      <img src="<?= e(image_url($q['image'])) ?>" alt="Figure" class="q-preview-img">
+                    <?php endif; ?>
+                    <?php if ($q['question_type'] === 'numerical'): ?>
+                      <p><span class="tag tag-ok">Answer</span> <?= e(rtrim(rtrim((string)$q['numerical_answer'], '0'), '.')) ?><?= (float)$q['numerical_tolerance'] > 0 ? ' ± ' . e(rtrim(rtrim((string)$q['numerical_tolerance'], '0'), '.')) : '' ?></p>
+                    <?php else:
+                      $keyNos = parse_options((string)$q['correct_options']); ?>
+                      <ul class="review-options">
+                        <?php for ($o = 1; $o <= MAX_OPTIONS; $o++):
+                          $optText = trim((string)($q["option$o"] ?? ''));
+                          $optImg = $q["option{$o}_image"] ?? null;
+                          if ($optText === '' && !$optImg) continue; ?>
+                          <li class="review-option <?= in_array($o, $keyNos, true) ? 'is-correct' : '' ?>">
+                            <span class="opt-letter"><?= e(option_letter($o)) ?></span>
+                            <span class="opt-body"><?= rich($optText, true) ?><?php if ($optImg): ?><img src="<?= e(image_url($optImg)) ?>" alt="Option <?= e(option_letter($o)) ?>" class="q-preview-img"><?php endif; ?></span>
+                            <?php if (in_array($o, $keyNos, true)): ?><span class="opt-tags"><span class="tag tag-ok">Key</span></span><?php endif; ?>
+                          </li>
+                        <?php endfor; ?>
+                      </ul>
+                    <?php endif; ?>
+                    <?php if (trim((string)$q['solution']) !== '' || $q['solution_image']): ?>
+                      <div class="q-preview-solution">
+                        <strong>Solution</strong>
+                        <div><?= rich((string)$q['solution'], true) ?></div>
+                        <?php if ($q['solution_image']): ?><img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure" class="q-preview-img"><?php endif; ?>
+                      </div>
+                    <?php endif; ?>
+                  </div>
+                </details>
               </td>
               <td><?= e($q['chapter_name'] ?: '—') ?></td>
               <td>
@@ -294,6 +364,7 @@ require __DIR__ . '/../includes/header.php';
                 <form method="post" action="question_delete.php" style="display: inline-block; margin-left: 8px;" onsubmit="return confirm('Move this question to the recycle bin?');">
                   <?= csrf_field() ?>
                   <input type="hidden" name="id" value="<?= $q['id'] ?>">
+                  <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
                   <button type="submit" class="btn btn-danger">Del</button>
                 </form>
               </td>
@@ -341,7 +412,21 @@ require __DIR__ . '/../includes/header.php';
     </div>
   <?php endif; ?>
 </div>
+<link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
+<script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
+<script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/rich-text.js')) ?>"></script>
 <script>
+// A preview's maths is drawn the first time it is opened: fifty rows of
+// KaTeX on every list page would be slow for nothing.
+document.addEventListener('toggle', function (ev) {
+    const d = ev.target;
+    if (d.classList && d.classList.contains('q-preview') && d.open && !d.dataset.drawn) {
+        d.dataset.drawn = '1';
+        window.RichText.math(d);
+    }
+}, true);
+
 // Bulk actions: count the ticks, show the chapter list only when it is
 // needed, and ask before anything that removes questions from view.
 document.addEventListener('DOMContentLoaded', function() {

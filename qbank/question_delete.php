@@ -14,9 +14,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 csrf_check();
 
 $id = (int)($_POST['id'] ?? 0);
+$listUrl = ($_POST['list'] ?? '') === 'ai' ? 'qbank/ai_questions.php' : 'qbank/questions.php';
 if ($id <= 0) {
     flash('Invalid question ID.', 'error');
-    redirect('qbank/questions.php');
+    redirect($listUrl);
 }
 
 try {
@@ -28,4 +29,4 @@ try {
     flash('Could not delete question: ' . $e->getMessage(), 'error');
 }
 
-redirect('qbank/questions.php');
+redirect($listUrl);
