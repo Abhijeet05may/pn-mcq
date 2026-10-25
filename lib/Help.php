@@ -27,7 +27,7 @@ final class Help
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
                 'Use the filters to narrow the list by chapter, type, level or status, then press Filter. Clear puts everything back.',
-                'Tick "Has problem" to see only questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, or a flag from the AI review of the bank.',
+                '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a broken picture or table in the text, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page.',
                 'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter or delete them all at once.',
                 'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
                 'Delete moves a question to the Recycle bin. It can be restored from there.',
@@ -45,6 +45,40 @@ final class Help
                 'If all the choices are drawn inside one figure, tick "choices are inside the figure" and upload that figure. Students then pick (a) to (d).',
                 'If the same question already exists in the chapter you are warned before saving, and can still choose to save it.',
                 'With the AI helpers on, the AI assistant can draft a solution, check the question for mistakes, or suggest its difficulty and chapter. It works on the text in the form (figures are not sent) and changes nothing until you save. Always read a draft before saving it.',
+                'Pictures can sit anywhere in the question or the solution: put the cursor where it should go and press "Insert image here". In the preview each picture has buttons to move it up or down, change its size, replace it or remove it. It shows as [[img:…]] in the box; leave that line as it is.',
+                '"Insert table" adds a table at the cursor and opens a grid to fill in: add or remove rows and columns, merge cells, and turn the header row on or off. "Edit table at cursor" opens it again. Maths in $…$ works inside cells.',
+                'History lists every earlier version of the question, kept each time it was changed, and can put any of them back.',
+                'With the AI fixer on, "Check with AI" reads the saved version, pictures included, and lists what needs fixing. Accept the fixes on the AI fixes page.',
+            ],
+        ],
+
+        'qbank/question_history.php' => [
+            'Every earlier version of this question, newest first.',
+            [
+                'A version is kept just before each change: an edit, an action from the question list, an AI fix, or a restore.',
+                'Open a version to see it as students would, then press "Restore this version" to put it back. The version it replaces is kept too, so a restore can be undone the same way.',
+            ],
+        ],
+
+        'qbank/ai_fixed.php' => [
+            'Every change the AI fixer suggested or made, to check and decide.',
+            [
+                'Pending are safe fixes (LaTeX, grammar, formatting) waiting for you. Each changed field shows Before and After as students would see it; "Show changes" marks deleted words in red and added words in green.',
+                'Accept writes the fix into the question; a copy of the question is kept first, so Revert can undo it. "Edit then accept" opens the AI\'s version for you to correct before saving.',
+                'A red "LaTeX does not render" badge means KaTeX cannot draw the new text: Accept is off; use "Edit then accept".',
+                'Auto-fixed (verify) lists fixes applied without a person, when that is switched on. Read each one and press "Looks right", or Revert it.',
+                'Proposals are for incomplete questions, such as a value the solution uses but the question never gives. They add content, so read them carefully.',
+                'Flagged lists questions where the AI got a different answer from the key, or found two right options. The AI never changes the key; check the question and correct it yourself in the editor if needed.',
+                'The AI may only fix wording, LaTeX and formatting. A change that moves a number, a picture, a table or an option is thrown away before it reaches this page.',
+                'Keys on a computer: A accept, R reject, E edit, J next, K previous.',
+            ],
+        ],
+
+        'qbank/ai_fix_edit.php' => [
+            'Correct the AI\'s version before it goes into the question.',
+            [
+                'Each box holds the AI\'s version of one field; "Before the AI" shows the question as it is now.',
+                'Save writes what is in the boxes, after keeping a copy of the question, so it can be reverted from the History.',
             ],
         ],
 
@@ -79,7 +113,10 @@ final class Help
                 '"With figures" lists only questions that carry a picture, on the question, the solution or an option. Worth a quick look: Word sometimes hands over the wrong picture or a symbol saved as one.',
                 'Fix the text, options, correct answer, type or level right here. The changes are saved when you commit, and are kept while you switch between the tabs above.',
                 'Tick "Skip this question" to leave a question out of the import.',
+                'Pictures and tables come in where they sit in the Word file. "Mixed text + images" marks a question or solution with two or more pictures between its lines: check they are in the right order. "With tables" lists the questions with a table.',
+                'Each picture in the preview has buttons to move it, size it, replace it or remove it, and "Insert image here" adds one at the cursor. Tables can be edited with "Edit table at cursor".',
                 'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
+                'With the AI fixer on, "AI check this batch" sends each question to the AI and marks the cards with suggestions. "Use these fixes" writes them into that card\'s boxes; nothing is saved until you commit.',
                 'A question marked as already in the chapter is a duplicate. Skip it unless you mean to have it twice.',
                 'A question whose figure cannot be shown is saved hidden, so no student is asked to read a figure that is not there.',
                 'Cancel Import throws the whole batch away.',
@@ -385,6 +422,7 @@ final class Help
                 'Question generator: choose which provider and model writes questions and which one checks them. Two different companies catch more mistakes. Both need their key saved above.',
                 'Auto-approve puts questions both AIs agree on straight into the bank, never ones with a figure. Leave it off until teachers have reviewed a good number by hand; watch the audit error rate and switch it off above 5%.',
                 '"Fill duplicate-check data for old questions" is needed once after the update, so the generator can tell when it repeats an old question with new numbers.',
+                'AI fixer: choose its model (Gemini by default) and the daily limit. Leave "Apply safe fixes straight away" off until teachers have checked a good number of fixes by hand.',
             ],
         ],
 
@@ -396,6 +434,16 @@ final class Help
                 'Nothing is changed here. Flagged questions are listed below and also show under "Has problem" on the Questions page.',
                 'Open a flagged question, fix it if the reviewer is right, then press Mark resolved. A question edited since its review is reviewed again next time; unchanged ones are skipped.',
                 'It works a few questions at a time and stops at the daily limit. Stop and Continue pick up where it left off.',
+            ],
+        ],
+
+        'super/ai_fix_run.php' => [
+            'Run the AI fixer over the question bank, and check its LaTeX with KaTeX.',
+            [
+                'Run "Scan LaTeX" first: it draws every bit of maths in this browser, costs nothing, and remembers the questions KaTeX cannot draw.',
+                '"Errors only" sends just the questions the free checks or the scan found something in. "Full check" sends every question not already checked as it stands, and costs more.',
+                'Press "Count and estimate" to see how many questions and roughly what it costs before starting. Each day stops at the daily limit; Resume carries on.',
+                'Nothing changes in the bank unless "Apply safe fixes straight away" is on; otherwise everything waits on Question bank → AI fixes.',
             ],
         ],
 

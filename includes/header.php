@@ -38,6 +38,9 @@ if (AiGenerator::enabled()) {
   $navGroups[0]['items']['ai-generate'] = ['AI generator', 'qbank/ai_generate.php'];
   $navGroups[0]['items']['ai-review']   = ['AI review',    'qbank/ai_review.php'];
 }
+if (AiFixer::enabled()) {
+  $navGroups[0]['items']['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];
+}
 
 // Absent, not disabled. An editor should not learn from the sidebar
 // that a results area exists at all.
@@ -68,6 +71,7 @@ if (Auth::isSuper()) {
       'super-subjects' => ['Subjects',  'super/subjects.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
       'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
+      'super-aifix'  => ['AI fixer',    'super/ai_fix_run.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],
       'super-backup' => ['Backup',      'super/backup.php'],
     ],

@@ -190,6 +190,9 @@ require __DIR__ . '/../includes/header.php';
     <a href="?filter=figures" data-filter="figures" class="btn js-preview-tab <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
     <a href="?filter=tables" data-filter="tables" class="btn js-preview-tab <?= $filter === 'tables' ? 'btn-primary' : '' ?>">With tables (<?= $stats['with_table'] ?>)</a>
   </div>
+  <?php if (AiFixer::enabled()): ?>
+    <button type="button" class="btn" id="aifix-batch" title="Suggestions are shown on each card; nothing changes until you press Use these fixes">AI check this batch</button>
+  <?php endif; ?>
   <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
     <?= csrf_field() ?>
     <button type="submit" class="btn btn-danger">Cancel Import</button>
@@ -670,6 +673,78 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 </script>
+
+<?php if (AiFixer::enabled()): ?>
+<script>
+// AI check this batch: one question at a time, from the boxes as they
+// stand. A card with suggestions gets a box listing them and a button
+// that writes the fixes into its boxes; the commit saves them like any
+// other edit.
+document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('aifix-batch');
+    if (!btn) return;
+    const form = document.getElementById('bulk-form');
+    const fields = ['question', 'option1', 'option2', 'option3', 'option4', 'option5', 'option6', 'solution', 'question_type'];
+    btn.addEventListener('click', async () => {
+        const cards = Array.from(document.querySelectorAll('.js-preview-q'));
+        if (!confirm('Send ' + cards.length + ' questions to the AI for checking? Each counts against today\'s limit.')) return;
+        btn.disabled = true;
+        let n = 0, found = 0;
+        for (const card of cards) {
+            const idx = card.querySelector('.type-selector').dataset.idx;
+            const fd = new FormData();
+            fd.append('_csrf', form.querySelector('input[name="_csrf"]').value);
+            fd.append('index', idx);
+            fields.forEach(f => {
+                const el = card.querySelector(`[name="questions[${idx}][${f}]"]`);
+                if (el) fd.append(f, el.value);
+            });
+            fd.append('correct_options', Array.from(card.querySelectorAll('.correct-tick:checked')).map(c => c.value).join(','));
+            btn.textContent = 'Checking ' + (++n) + ' of ' + cards.length + '…';
+            let res;
+            try { res = await (await fetch('ai_fix_preview.php', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); }
+            catch (e) { res = { ok: false, error: 'Could not reach the server.' }; }
+            if (!res.ok) { if (res.stop) { alert(res.error); break; } continue; }
+            if (!res.issues.length) continue;
+            found++;
+            let box = card.querySelector('.aifix-box');
+            if (!box) {
+                box = document.createElement('div');
+                box.className = 'notice notice-warn aifix-box';
+                card.querySelector('.panel-body').insertBefore(box, card.querySelector('.panel-body').children[1]);
+            }
+            box.innerHTML = '<strong>AI suggestions</strong><ul></ul>';
+            res.issues.forEach(t => { const li = document.createElement('li'); li.textContent = t; box.querySelector('ul').appendChild(li); });
+            const fixes = res.fixed || {};
+            if (Object.keys(fixes).length) {
+                const use = document.createElement('button');
+                use.type = 'button';
+                use.className = 'btn btn-sm btn-primary';
+                use.textContent = 'Use these fixes (' + Object.keys(fixes).join(', ') + ')';
+                use.addEventListener('click', () => {
+                    Object.keys(fixes).forEach(f => {
+                        const el = card.querySelector(`[name="questions[${idx}][${f}]"]`);
+                        if (el) { el.value = fixes[f]; el.dispatchEvent(new Event('input')); }
+                    });
+                    use.disabled = true;
+                    use.textContent = 'Fixes written into the boxes; they are saved when you commit.';
+                });
+                box.appendChild(use);
+            }
+            if (res.proposal) {
+                const p = document.createElement('p');
+                p.className = 'hint';
+                p.textContent = 'Proposal for missing content: ' + (res.proposal.reason || '') + ' Type it in yourself if you agree.';
+                box.appendChild(p);
+            }
+            card.dataset.problem = '1';
+        }
+        btn.disabled = false;
+        btn.textContent = 'AI check this batch (' + found + ' with suggestions)';
+    });
+});
+</script>
+<?php endif; ?>
 
 <style>
 .katex-preview {

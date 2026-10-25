@@ -13,7 +13,9 @@ $q_category = trim($_GET['category'] ?? '');
 $q_type     = trim($_GET['type'] ?? '');
 $q_diff     = trim($_GET['difficulty'] ?? '');
 $q_visible  = trim($_GET['visible'] ?? '');
-$q_problem  = (int)($_GET['problem'] ?? 0);
+// '1' any problem; 'aifix' a fix from the AI fixer waiting; 'aiflag' the
+// AI doubts the answer or finds the question ambiguous.
+$q_problem  = in_array($_GET['problem'] ?? '', ['1', 'aifix', 'aiflag'], true) ? (string)$_GET['problem'] : '';
 
 $sortColumn = safe_sort($_GET['sort'] ?? 'updated_at', ['id', 'created_at', 'updated_at', 'difficulty', 'question_type'], 'updated_at');
 $sortDir    = ($_GET['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
@@ -51,10 +53,14 @@ if ($q_visible !== '') {
     $params[] = $q_visible === '1' ? 1 : 0;
 }
 
-if ($q_problem) {
+if ($q_problem !== '') {
     // Asked for by name, so worth the full check rather than the
     // remembered one the dashboard counts from.
-    $badIds = Question::problemIds(true);
+    $badIds = match ($q_problem) {
+        'aifix'  => AiFixer::pendingQuestionIds(),
+        'aiflag' => AiFixer::flaggedQuestionIds(),
+        default  => Question::problemIds(true),
+    };
     if (empty($badIds)) {
         $where[] = '1=0';
     } else {
@@ -189,11 +195,14 @@ require __DIR__ . '/../includes/header.php';
         </select>
       </div>
 
-      <div class="form-group" style="margin-bottom: 0; padding-bottom: 8px;">
-        <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer;">
-          <input type="checkbox" name="problem" value="1" <?= $q_problem ? 'checked' : '' ?>>
-          <span class="form-label" style="margin: 0; color: var(--state-danger);">Has problem</span>
-        </label>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="f-prob" class="form-label" style="color: var(--state-danger);">Has problem</label>
+        <select name="problem" id="f-prob" class="form-control">
+          <option value="">—</option>
+          <option value="1" <?= $q_problem === '1' ? 'selected' : '' ?>>Any problem</option>
+          <option value="aifix" <?= $q_problem === 'aifix' ? 'selected' : '' ?>>AI fix pending</option>
+          <option value="aiflag" <?= $q_problem === 'aiflag' ? 'selected' : '' ?>>AI flagged</option>
+        </select>
       </div>
 
       <div style="padding-bottom: 2px; margin-left: auto;">

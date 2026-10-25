@@ -87,6 +87,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Question generator settings saved.');
             redirect('super/ai.php#generator');
         }
+        if ($action === 'save_fix') {
+            set_setting('aifix_enabled', !empty($_POST['aifix_enabled']) ? '1' : '0');
+            set_setting('aifix_provider', isset(Ai::PROVIDERS[$_POST['aifix_provider'] ?? '']) ? (string)$_POST['aifix_provider'] : 'gemini');
+            $m = trim((string)($_POST['aifix_model'] ?? ''));
+            if (preg_match('#^[A-Za-z0-9.\-:_/]{2,60}$#', $m)) {
+                set_setting('aifix_model', $m);
+            }
+            set_setting('aifix_daily_limit', (string)max(0, min(1000000, (int)($_POST['aifix_daily_limit'] ?? 1000))));
+            set_setting('aifix_auto_apply_safe', !empty($_POST['aifix_auto_apply_safe']) ? '1' : '0');
+            flash('AI fixer settings saved.');
+            redirect('super/ai.php#fixer');
+        }
         if ($action === 'purge_gen') {
             $n = AiGenerator::purgeOld();
             flash($n . ' old approved or rejected drafts had their raw AI output cleared. The drafts themselves stay, so they still stop repeats.');
@@ -187,6 +199,16 @@ foreach (['today' => 'day = CURDATE()', 'month' => "day >= DATE_FORMAT(CURDATE()
     }
 }
 $auditRate = AiGenerator::auditRate();
+[$fixP, $fixM] = AiFixer::model();
+$fixStats = [];
+foreach (['today' => 'day = CURDATE()', 'month' => "day >= DATE_FORMAT(CURDATE(), '%Y-%m-01')"] as $span => $cond) {
+    $t = Db::one("SELECT COALESCE(SUM(input_tokens), 0) tin, COALESCE(SUM(output_tokens), 0) tout FROM ai_usage WHERE who LIKE 'aifix:%' AND $cond");
+    $fixStats[$span] = [
+        'checked' => (int)Db::value("SELECT COALESCE(SUM(calls), 0) FROM ai_usage WHERE who = 'aifix-items' AND $cond"),
+        'tin' => (int)$t['tin'], 'tout' => (int)$t['tout'],
+        'cost' => AiGenerator::cost($fixP, (int)$t['tin'], (int)$t['tout']),
+    ];
+}
 $noSkeleton = (int)Db::value('SELECT COUNT(*) FROM questions WHERE skeleton_fingerprint IS NULL');
 $genSuggest = [];
 foreach (Ai::PROVIDERS as $p => $info) {
@@ -448,6 +470,65 @@ require __DIR__ . '/../includes/header.php';
                 <input type="hidden" name="action" value="purge_gen">
                 <button type="submit" class="btn btn-sm">Clear old raw AI output</button>
             </form>
+        </div>
+    </div>
+</div>
+
+<div class="panel" id="fixer">
+    <div class="panel-head panel-head-split">
+        <span>AI fixer</span>
+        <span class="pill <?= AiFixer::enabled() ? 'pill-ok' : '' ?>"><?= AiFixer::enabled() ? 'On' : 'Off' ?></span>
+    </div>
+    <div class="panel-body">
+        <form method="post" action="ai.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="save_fix">
+            <div class="form-group">
+                <label class="check-inline">
+                    <input type="checkbox" name="aifix_enabled" value="1" <?= AiFixer::enabled() ? 'checked' : '' ?>>
+                    <span>AI fixer switched on (finds grammar, LaTeX and formatting mistakes and incomplete questions)</span>
+                </label>
+            </div>
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="fx-p">Provider</label>
+                    <select id="fx-p" name="aifix_provider" class="form-control gen-provider" data-list="fx-models">
+                        <?php foreach (Ai::PROVIDERS as $pp => $info): ?>
+                            <option value="<?= e($pp) ?>" <?= $pp === $fixP ? 'selected' : '' ?>><?= e($info['label']) ?> — key <?= Ai::keySource($pp) ? 'present' : 'missing' ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fx-m">Model</label>
+                    <input type="text" id="fx-m" name="aifix_model" class="form-control" list="fx-models" spellcheck="false" value="<?= e($fixM) ?>">
+                    <datalist id="fx-models">
+                        <?php foreach ($genSuggest[$fixP] as $s): ?><option value="<?= e($s) ?>"></option><?php endforeach; ?>
+                    </datalist>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fx-l">Questions checked per day</label>
+                    <input type="number" id="fx-l" name="aifix_daily_limit" class="form-control" min="0" value="<?= AiFixer::dailyLimit() ?>">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="check-inline">
+                    <input type="checkbox" name="aifix_auto_apply_safe" value="1" <?= AiFixer::autoApplySafe() ? 'checked' : '' ?>>
+                    <span>Apply safe fixes straight away</span>
+                </label>
+                <p class="hint">Only LaTeX, grammar and formatting fixes the AI is highly sure of, that passed every check and that KaTeX can draw. A copy of the question is kept first, and each one is listed under "Auto-fixed: verify" until a teacher ticks it. Incomplete questions and answer doubts are never applied on their own.</p>
+            </div>
+            <button type="submit" class="btn btn-primary">Save fixer settings</button>
+            <a class="btn" href="ai_fix_run.php" style="margin-left: var(--space-2);">Run the fixer</a>
+        </form>
+        <div class="table-wrap" style="margin-top: var(--space-4);">
+            <table class="table">
+                <thead><tr><th></th><th class="num">Questions checked</th><th class="num">Tokens in / out</th><th class="num">Cost (approx., prices above)</th></tr></thead>
+                <tbody>
+                <?php foreach (['today' => 'Today', 'month' => 'This month'] as $span => $label): $s = $fixStats[$span]; ?>
+                    <tr><td><?= e($label) ?></td><td class="num"><?= (int)$s['checked'] ?></td><td class="num"><?= number_format($s['tin']) ?> / <?= number_format($s['tout']) ?></td><td class="num">$<?= number_format($s['cost'], 3) ?></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
         </div>
     </div>
 </div>

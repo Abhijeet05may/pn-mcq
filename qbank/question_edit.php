@@ -336,6 +336,49 @@ require __DIR__ . '/../includes/header.php';
         </div>
       <?php endif; ?>
 
+      <?php if ($id && AiFixer::enabled()): ?>
+        <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
+          <h3 style="font-size: 15px; margin-bottom: var(--space-2);">AI fixer</h3>
+          <p class="hint" style="margin-top: 0;">Checks the saved version for LaTeX, grammar and formatting mistakes and for anything missing, with its pictures. Nothing changes until you accept a fix.</p>
+          <button type="button" class="btn btn-sm" id="aifix-one">Check with AI</button>
+          <div id="aifix-out" class="notice notice-info" style="margin-top: var(--space-3);" hidden></div>
+        </div>
+        <script>
+          (function () {
+            var btn = document.getElementById('aifix-one'), out = document.getElementById('aifix-out');
+            btn.addEventListener('click', function () {
+              var fd = new FormData();
+              fd.append('_csrf', document.querySelector('#question-form input[name="_csrf"]').value);
+              fd.append('question_id', <?= (int)$id ?>);
+              btn.disabled = true; out.hidden = false; out.className = 'notice notice-info';
+              out.textContent = 'The AI is reading the question. This can take up to half a minute.';
+              fetch(<?= json_encode(url('qbank/ai_fix_one.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
+                .then(function (res) {
+                  btn.disabled = false;
+                  out.innerHTML = '';
+                  if (!res.ok) { out.className = 'notice notice-error'; out.textContent = res.error; return; }
+                  var head = document.createElement('div');
+                  head.textContent = res.issues.length
+                    ? res.issues.length + ' thing(s) found' + (res.fixes ? ', ' + res.fixes + ' field(s) with a suggested fix' : '') + (res.proposal ? ', and a proposal for missing content' : '') + '.'
+                    : 'Nothing found.';
+                  out.appendChild(head);
+                  var ul = document.createElement('ul');
+                  res.issues.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+                  out.appendChild(ul);
+                  if (res.issues.length) {
+                    var a = document.createElement('a');
+                    a.href = res.review; a.className = 'btn btn-sm btn-primary'; a.textContent = 'Review and accept';
+                    out.appendChild(a);
+                  }
+                  out.className = 'notice ' + (res.agrees === false ? 'notice-error' : 'notice-info');
+                });
+            });
+          })();
+        </script>
+      <?php endif; ?>
+
       <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
         <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
         <a href="questions.php<?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>

@@ -1935,3 +1935,85 @@ a.dash-bars-name:hover {
     min-height: 34px;
     resize: vertical;
 }
+/* -- AI fixed questions ------------------------------------------------ */
+
+.fix-counter {
+    margin: 0 0 var(--space-4);
+    color: var(--text-secondary);
+}
+
+.fix-card.is-focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.fix-issues {
+    margin: 0 0 var(--space-4);
+    padding-left: var(--space-5);
+}
+
+.fix-issues li + li {
+    margin-top: var(--space-1);
+}
+
+.fix-field {
+    margin-bottom: var(--space-4);
+}
+
+.fix-field-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+}
+
+.fix-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+}
+
+.fix-pair > div {
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.fix-diff {
+    margin-top: var(--space-2);
+    padding: var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font-family: var(--font-mono, monospace);
+    font-size: 13px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.fix-diff del {
+    background: var(--state-danger-soft);
+    color: var(--state-danger);
+}
+
+.fix-diff ins {
+    background: var(--state-success-soft);
+    color: var(--state-success);
+    text-decoration: none;
+}
+
+.fix-actions {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-top: var(--space-4);
+}
+
+@media (max-width: 700px) {
+    .fix-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
