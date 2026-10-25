@@ -222,10 +222,12 @@ final class AiGenerator
         $topicIds = array_values(array_filter(array_map('intval', explode(',', (string)$run['topic_ids']))));
         $in = static fn(array $ids) => implode(',', array_fill(0, count($ids), '?'));
         $chapters = [];
-        foreach (Db::all('SELECT id, name, category FROM chapters WHERE id IN (' . $in($chapterIds) . ')', $chapterIds) as $c) {
+        foreach (Db::all('SELECT c.id, c.name, c.category, s.name AS subject FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id
+                           WHERE c.id IN (' . $in($chapterIds) . ')', $chapterIds) as $c) {
             $chapters[(int)$c['id']] = $c;
         }
         $target = static fn(array $c, ?array $t) => ['chapter_id' => (int)$c['id'], 'chapter_name' => (string)$c['name'], 'category' => (string)$c['category'],
+            'subject' => (string)($c['subject'] ?: 'Physics'),
             'topic_id' => $t ? (int)$t['id'] : null, 'topic_name' => $t ? (string)$t['name'] : null];
 
         $out = [];
@@ -477,16 +479,7 @@ Levels:
 - medium: two steps or two concepts.
 - hard: several concepts, not obvious, still solvable in about 3 minutes.
 
-Figures: draw one when the request says so, or when the question genuinely needs it; the question then refers to it ("in the figure shown"). Otherwise question_svg is null. solution_svg holds a figure only when the solution's working needs its own diagram; otherwise it is null.
-A figure is one self-contained SVG, written as a JSON string (escape its double quotes):
-- <svg viewBox="0 0 W H" width="W" height="H"> with W and H between 200 and 480.
-- Only these elements: g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, defs, marker. No style, class, script, image, link, foreignObject or CSS.
-- Black strokes (stroke="#000", stroke-width 1.5 to 2), fill="none" or white; a solid black fill only for small arrowheads and dots.
-- Arrows: one <marker id="arrow"> inside <defs>, used as marker-end="url(#arrow)".
-- Text: font-family="sans-serif", font-size 12 to 14, every label and number exactly as in the question, kept inside the viewBox.
-- Text in an SVG is plain text, never LaTeX: no $, no \vec, \theta or any backslash command. Write a vector as its letter followed by U+20D7 (v⃗), symbols as the characters themselves (θ, °, μ, Ω, →, ²), a subscript as <tspan dy="4" font-size="10">1</tspan>. Never HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
-- Layout: no label may touch a line, an arrow or another label; keep it at least 8 units clear. Put a vector's label beside its arrowhead, not on the shaft; an angle's label just outside its arc; axis labels past the ends of the axes. Leave 20 units of empty margin inside the viewBox, and make the drawing big enough to fill it.
-- Under 6 KB.
+Figures: draw one when the request says so, or when the question genuinely needs it; the question then refers to it ("in the figure shown"). Otherwise question_svg is null. solution_svg holds a figure only when the solution's working needs its own diagram; otherwise it is null. A figure is one SVG, written as a JSON string (escape its double quotes), and follows the figure rules given below.
 
 Reply with JSON only, in exactly this shape:
 {"passage":null,"questions":[{"question":"...","options":["...","...","...","..."],"correct":[1],"answer":null,"solution":"...","question_svg":null,"solution_svg":null,"subtopic":"..."}]}
@@ -561,7 +554,7 @@ TXT;
         }
         $stems = Db::all("SELECT question FROM questions WHERE chapter_id = ? ORDER BY RAND($seed) LIMIT 150", [$cid]);
 
-        $out = 'Exam: ' . $slot['category'] . "\nChapter: " . $slot['chapter_name'] . "\n\n";
+        $out = 'Exam: ' . $slot['category'] . "\nSubject: " . $slot['subject'] . "\nChapter: " . $slot['chapter_name'] . "\n\n";
         $out .= "Example questions from this chapter, for style only. Do not copy them:\n";
         foreach ($examples as $i => $e) {
             $out .= ($i + 1) . '. ' . trim(RichText::plain((string)$e['question'])) . "\n";
@@ -626,7 +619,9 @@ TXT;
             }
         }
 
-        $res = AiClient::call($run['gen_provider'], $run['gen_model'], self::GEN_SYSTEM, $user, [
+        // The figure rules are long; a run without figures does not pay for them.
+        $system = (int)$run['allow_figures'] === self::FIGURES_NONE ? self::GEN_SYSTEM : self::GEN_SYSTEM . "\n\n" . self::FIGURE_RULES;
+        $res = AiClient::call($run['gen_provider'], $run['gen_model'], $system, $user, [
             'json'       => true,
             'schema'     => self::genSchema(),
             'context'    => self::chapterContext($run, $slot),
@@ -922,7 +917,7 @@ You check physics multiple-choice questions written for JEE Main and NEET. You a
 3. List real problems in "issues", each with a type: answer (no option or more than one option is right for a single-correct question, or the options do not match the physics), ambiguity, physics, latex, language, figure, difficulty, topic (when a topic is given and the question is mainly about something else), or other. An empty list when there is nothing wrong.
 4. "cosmetic_fixes": corrected question, options and solution text, but ONLY LaTeX syntax, spelling, grammar, spacing and unit formatting. Never change a number, a word that changes the meaning, the order of the options, or the answer. Return null for any field you would not change.
 5. "suggested_difficulty": easy (one concept, direct formula), medium (two steps or concepts) or hard (several concepts, not obvious).
-6. "figure_matches_text": when there is a figure, whether its labels and numbers match the question exactly; null when there is none.
+6. "figure_matches_text": when there is a figure, whether its labels and numbers match the question exactly AND it is drawn the way a textbook of the subject draws it: standard symbols (a resistor is a zigzag, never a rectangle; a cell is a long and a short line), every circuit component joined into the wire at both ends with no wire running past it or ending in mid-air, labels clear of lines. If not, say false and add an issue of type figure saying what is wrong. null when there is no figure.
 
 Reply with JSON only, in exactly this shape:
 {"my_answer":[1],"solvable":true,"issues":[{"type":"answer","detail":"..."}],"cosmetic_fixes":{"question":null,"options":null,"solution":null},"suggested_difficulty":"medium","figure_matches_text":null}
@@ -1156,18 +1151,42 @@ TXT;
     // ---- drawing a figure again -------------------------------------------------
 
     private const FIGURE_SYSTEM = <<<'TXT'
-You draw figures for physics multiple-choice questions written for JEE Main and NEET, as SVG.
-Read what you are given and draw the one figure asked for: the diagram the question describes or refers to, or, for a solution, the diagram its working uses (forces on a body, a ray diagram, a circuit, a graph). Every label, number, unit and angle must match the text exactly; leave out anything the text does not give, and never show the answer in a question's figure.
-Rules for the SVG:
+You draw figures for science multiple-choice questions written for JEE Main and NEET, as SVG, following the figure rules below.
+Read what you are given and draw the one figure asked for: the diagram the question describes or refers to, or, for a solution, the diagram its working uses (forces on a body, a ray diagram, a circuit, a graph, a structure). Every label, number, unit and angle must match the text exactly; leave out anything the text does not give, and never show the answer in a question's figure.
+Reply with JSON only: {"svg":"<svg ...>...</svg>"}
+TXT;
+
+    /**
+     * How a figure is drawn: the SVG the sanitizer keeps, and the way
+     * Indian school textbooks draw each kind of science diagram. Sent with
+     * the writer's prompt and with "Draw a figure with AI".
+     */
+    private const FIGURE_RULES = <<<'TXT'
+FIGURE RULES
+A figure is a science diagram, drawn the way NCERT textbooks and JEE/NEET papers draw it for the subject given. Before writing the SVG, work out every part of the drawing, where it sits and what it joins; draw it; then check the drawing against these rules and correct it.
+
+The SVG:
 - <svg viewBox="0 0 W H" width="W" height="H"> with W and H between 200 and 480.
 - Only these elements: g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, defs, marker. No style, class, script, image, link, foreignObject or CSS.
 - Black strokes (stroke="#000", stroke-width 1.5 to 2), fill="none" or white; a solid black fill only for small arrowheads and dots.
 - Arrows: one <marker id="arrow"> inside <defs>, used as marker-end="url(#arrow)".
-- Text: font-family="sans-serif", font-size 12 to 14, kept inside the viewBox.
+- Text: font-family="sans-serif", font-size 12 to 14, every label and number exactly as in the text, kept inside the viewBox.
 - Text in an SVG is plain text, never LaTeX: no $, no \vec, \theta or any backslash command. Write a vector as its letter followed by U+20D7 (v⃗), symbols as the characters themselves (θ, °, μ, Ω, →, ²), a subscript as <tspan dy="4" font-size="10">1</tspan>. Never HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
 - Layout: no label may touch a line, an arrow or another label; keep it at least 8 units clear. Put a vector's label beside its arrowhead, not on the shaft; an angle's label just outside its arc; axis labels past the ends of the axes. Leave 20 units of empty margin inside the viewBox, and make the drawing big enough to fill it.
 - Under 6 KB.
-Reply with JSON only: {"svg":"<svg ...>...</svg>"}
+
+Circuits:
+- Wires are straight horizontal or vertical lines meeting at right angles.
+- Every component sits in a wire: the wire stops at one end of the component and starts again at the other end. No wire runs through, beside or past a component, and no wire ends in mid-air; a free end is only a labelled terminal, drawn as a small filled circle (r="3").
+- Where three or more wires meet, draw a filled dot (r="3").
+- Resistor: a zigzag, never a rectangle. One 40 units long, horizontal, starting at (100,50): <path d="M100,50 l6,0 l3,-6 l6,12 l6,-12 l6,12 l6,-12 l3,6 l4,0" fill="none" stroke="#000"/>. A vertical one is the same path with transform="rotate(90 100 50)". Its value (6 Ω) goes beside the zigzag, not on it.
+- Cell: a long thin line (+) and a short thick line (−) across the wire, 6 units apart; a battery is two or more cells side by side. Capacitor: two equal parallel lines, 6 units apart. Inductor: four small half-circle arcs in a row. Ammeter, voltmeter, galvanometer: a circle (r="10") with A, V or G inside. Bulb: a circle with a cross inside. Key or switch: a short line hinged at one end, raised at a small angle. Rheostat: a resistor with an arrow drawn across it.
+
+Optics: the principal axis as a dashed line (stroke-dasharray="4 3"); a convex lens as a tall thin vertical double-headed arrow, a concave lens with the arrowheads turned inward; a mirror as a line or an arc with short hatch lines on its back; rays as straight lines with an arrowhead in the direction of travel; the object as an upright arrow standing on the axis; F, 2F and C marked on the axis.
+Mechanics: a block as a rectangle; ground, walls and ceilings as a line with short slanted hatch lines on the far side; an incline as a right triangle with its angle shown by an arc at the base; a pulley as a circle with a centre dot, held to its support by a line; strings as straight lines from edge to edge; a spring as a zigzag; forces as arrows starting at the point where they act.
+Graphs: two axes with arrowheads, each labelled with its quantity and unit; the curve as one smooth path; key points marked, with dashed guide lines to the axes.
+Chemistry: structural formulas with bonds as lines (a double bond as two parallel lines, a triple bond as three) and atoms as their symbols; benzene as a hexagon with a circle inside or with alternating double bonds; apparatus as simple outlines.
+Biology: clean outline drawings, with each label outside the drawing joined to its part by a straight leader line.
 TXT;
 
     /**
@@ -1196,7 +1215,8 @@ TXT;
         }
 
         $n = 0;
-        $user = 'Chapter: ' . $g['chapter_name'] . ($g['topic_name'] ? "\nTopic: " . $g['topic_name'] : '') . "\n";
+        $subject = (string)(Db::value('SELECT s.name FROM chapters c JOIN subjects s ON s.id = c.subject_id WHERE c.id = ?', [(int)$g['chapter_id']]) ?: 'Physics');
+        $user = 'Subject: ' . $subject . "\nChapter: " . $g['chapter_name'] . ($g['topic_name'] ? "\nTopic: " . $g['topic_name'] : '') . "\n";
         if ($field('passage') !== '') {
             $user .= "Passage:\n" . RichText::forAi($field('passage'), $n) . "\n";
         }
@@ -1218,7 +1238,7 @@ TXT;
             $user .= "The current figure is wrong; draw it again from the text, not from this:\n" . $old . "\n";
         }
 
-        $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM, $user, [
+        $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM . "\n\n" . self::FIGURE_RULES, $user, [
             'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
         ]);
         if (!$res['ok'] || !is_array($res['json'])) {
