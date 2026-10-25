@@ -800,9 +800,14 @@ TXT;
             if ($raw === '' || strtolower($raw) === 'null') {
                 continue;
             }
-            $c = $figures !== self::FIGURES_NONE ? SvgSanitizer::clean($raw) : null;
+            // A circuit comes as a description and is drawn here (CircuitDrawer).
+            $why = null;
+            $c = $figures === self::FIGURES_NONE ? null
+                : (str_starts_with($raw, '{') || str_starts_with($raw, '[') ? CircuitDrawer::render($raw, $why) : SvgSanitizer::clean($raw));
             if ($c === null) {
-                $notes[] = $figures !== self::FIGURES_NONE ? 'Figure removed: it could not be read or made safe. Use "Draw figure with AI" to draw it again.' : 'Figure removed: figures were not allowed in this run.';
+                $notes[] = $figures !== self::FIGURES_NONE
+                    ? 'Figure removed: ' . ($why !== null ? 'the circuit could not be drawn (' . $why . ')' : 'it could not be read or made safe') . '. Use "Draw a figure with AI" to draw it again.'
+                    : 'Figure removed: figures were not allowed in this run.';
                 if ($figures !== self::FIGURES_NONE) {
                     // The drawing itself is question content, not personal data: kept short for finding out why.
                     error_log('AI generator figure dropped (' . $f . '): ' . mb_substr(preg_replace('/\s+/u', ' ', $raw), 0, 300));
@@ -1153,7 +1158,7 @@ TXT;
     private const FIGURE_SYSTEM = <<<'TXT'
 You draw figures for science multiple-choice questions written for JEE Main and NEET, as SVG, following the figure rules below.
 Read what you are given and draw the one figure asked for: the diagram the question describes or refers to, or, for a solution, the diagram its working uses (forces on a body, a ray diagram, a circuit, a graph, a structure). Every label, number, unit and angle must match the text exactly; leave out anything the text does not give, and never show the answer in a question's figure.
-Reply with JSON only: {"svg":"<svg ...>...</svg>"}
+Reply with JSON only: {"svg":"<svg ...>...</svg>"}, or for a circuit {"circuit":[...]} as the figure rules describe.
 TXT;
 
     /**
@@ -1175,12 +1180,16 @@ The SVG:
 - Layout: no label may touch a line, an arrow or another label; keep it at least 8 units clear. Put a vector's label beside its arrowhead, not on the shaft; an angle's label just outside its arc; axis labels past the ends of the axes. Leave 20 units of empty margin inside the viewBox, and make the drawing big enough to fill it.
 - Under 6 KB.
 
-Circuits:
-- Wires are straight horizontal or vertical lines meeting at right angles.
-- Every component sits in a wire: the wire stops at one end of the component and starts again at the other end. No wire runs through, beside or past a component, and no wire ends in mid-air; a free end is only a labelled terminal, drawn as a small filled circle (r="3").
-- Where three or more wires meet, draw a filled dot (r="3").
-- Resistor: a zigzag, never a rectangle. One 40 units long, horizontal, starting at (100,50): <path d="M100,50 l6,0 l3,-6 l6,12 l6,-12 l6,12 l6,-12 l3,6 l4,0" fill="none" stroke="#000"/>. A vertical one is the same path with transform="rotate(90 100 50)". Its value (6 Ω) goes beside the zigzag, not on it.
-- Cell: a long thin line (+) and a short thick line (−) across the wire, 6 units apart; a battery is two or more cells side by side. Capacitor: two equal parallel lines, 6 units apart. Inductor: four small half-circle arcs in a row. Ammeter, voltmeter, galvanometer: a circle (r="10") with A, V or G inside. Bulb: a circle with a cross inside. Key or switch: a short line hinged at one end, raised at a small angle. Rheostat: a resistor with an arrow drawn across it.
+Circuits: never draw a circuit in SVG. Describe it, and it is drawn for you with textbook symbols. In place of the SVG give {"circuit":[...]} (for a question's figure, that JSON as the question_svg string). Each element is one of:
+  {"kind":"wire","from":[c,r],"to":[c,r]}
+  {"kind":K,"from":[c,r],"to":[c,r],"label":"R₁ = 6 Ω"} with K one of resistor, rheostat, capacitor, inductor, bulb, ammeter, voltmeter, galvanometer, switch (open), switch_closed
+  {"kind":"cell" or "battery","from":[c,r],"to":[c,r],"label":"12 V"}, its positive terminal facing "from"
+  {"kind":"terminal","at":[c,r],"label":"A"}
+- [c,r] is a grid point: column c from 0 to 8, row r from 0 to 6, whole numbers. Every element joins two points in the same row or the same column; a component sits in the middle of its piece, with wire on either side.
+- Pieces meet only at their ends, on grid points; junction dots are added for you. No two pieces may lie along the same stretch, no wire may meet the middle of a component, and every point used must join at least two pieces unless it is a terminal.
+- Add "label_side":"below" (or "left" for an upright piece) to move a label to the other side. Labels are plain text: R₁, 6 Ω, 12 V.
+- Example: R₁ and R₂ in parallel, then R₃ in series, across a 12 V cell:
+  {"circuit":[{"kind":"resistor","from":[1,0],"to":[3,0],"label":"R₁"},{"kind":"wire","from":[1,0],"to":[1,1]},{"kind":"resistor","from":[1,1],"to":[3,1],"label":"R₂","label_side":"below"},{"kind":"wire","from":[3,1],"to":[3,0]},{"kind":"resistor","from":[3,0],"to":[5,0],"label":"R₃"},{"kind":"wire","from":[5,0],"to":[5,2]},{"kind":"wire","from":[5,2],"to":[3,2]},{"kind":"cell","from":[3,2],"to":[2,2],"label":"E = 12 V","label_side":"below"},{"kind":"wire","from":[2,2],"to":[0,2]},{"kind":"wire","from":[0,2],"to":[0,0]},{"kind":"wire","from":[0,0],"to":[1,0]}]}
 
 Optics: the principal axis as a dashed line (stroke-dasharray="4 3"); a convex lens as a tall thin vertical double-headed arrow, a concave lens with the arrowheads turned inward; a mirror as a line or an arc with short hatch lines on its back; rays as straight lines with an arrowhead in the direction of travel; the object as an upright arrow standing on the axis; F, 2F and C marked on the axis.
 Mechanics: a block as a rectangle; ground, walls and ceilings as a line with short slanted hatch lines on the far side; an incline as a right triangle with its angle shown by an arc at the base; a pulley as a circle with a centre dot, held to its support by a line; strings as straight lines from edge to edge; a spring as a zigzag; forces as arrows starting at the point where they act.
@@ -1243,6 +1252,15 @@ TXT;
         ]);
         if (!$res['ok'] || !is_array($res['json'])) {
             throw new RuntimeException('The AI did not draw a figure (' . ($res['error'] ?? 'no drawing in its answer') . '). Try again.');
+        }
+        if (isset($res['json']['circuit'])) {
+            $why = null;
+            $svg = CircuitDrawer::render($res['json']['circuit'], $why);
+            if ($svg === null) {
+                error_log('AI circuit could not be drawn: ' . $why . ' — ' . mb_substr((string)json_encode($res['json']['circuit']), 0, 300));
+                throw new RuntimeException('The AI described a circuit that cannot be drawn (' . $why . '). Try again.');
+            }
+            return $svg;
         }
         $svg = SvgSanitizer::clean((string)($res['json']['svg'] ?? ''));
         if ($svg === null) {

@@ -400,6 +400,15 @@ counts (a passage adds three at once).
   blocks auto-approve like any other non-cosmetic issue.
 - Tests: `tools/test_aigen_types.php` (with the mock).
 
+**AI figures.** Figure rules for the models live in
+`AiGenerator::FIGURE_RULES` (one copy, sent with the writer's prompt when
+figures are allowed and with "Draw a figure with AI"). A circuit is never
+drawn by the model: it describes the circuit on a grid
+(`{"circuit":[...]}`) and `lib/CircuitDrawer.php` draws it with NCERT
+symbols, refusing a description with a hanging wire, a wire into a
+component's middle, or overlapping pieces. Labels in any SVG are plain
+text; `SvgSanitizer` turns stray LaTeX into characters.
+
 **AI studio and AI questions.** `qbank/ai_studio.php` writes drafts and
 shows each as an editable card; "Add to bank" still goes through
 `AiGenerator::approve()`. Approved AI questions stay in `questions`
