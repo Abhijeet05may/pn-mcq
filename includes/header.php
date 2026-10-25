@@ -124,16 +124,16 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       </div>
 
       <nav class="sidebar-nav" aria-label="Main">
-        <?php foreach ($navGroups as $group): ?>
+        <?php foreach ($navGroups as $navGroup): ?>
           <div class="nav-group">
-            <div class="nav-label"><?= e($group['label']) ?></div>
+            <div class="nav-label"><?= e($navGroup['label']) ?></div>
             <ul>
-              <?php foreach ($group['items'] as $key => [$label, $href]): ?>
+              <?php foreach ($navGroup['items'] as $navItemKey => [$navItemLabel, $navItemHref]): ?>
                 <li>
-                  <a href="<?= e(url($href)) ?>" <?= $navKey === $key ? ' aria-current="page"' : '' ?>
-                    title="<?= e($label) ?>">
-                    <span class="nav-icon" aria-hidden="true"><?= e(mb_substr($label, 0, 1)) ?></span>
-                    <span class="nav-text"><?= e($label) ?></span>
+                  <a href="<?= e(url($navItemHref)) ?>" <?= $navKey === $navItemKey ? ' aria-current="page"' : '' ?>
+                    title="<?= e($navItemLabel) ?>">
+                    <span class="nav-icon" aria-hidden="true"><?= e(mb_substr($navItemLabel, 0, 1)) ?></span>
+                    <span class="nav-text"><?= e($navItemLabel) ?></span>
                   </a>
                 </li>
               <?php endforeach; ?>
@@ -165,8 +165,8 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
             <option value="dark" <?= $themeVal === 'dark'   ? 'selected' : '' ?>>Dark</option>
           </select>
 
-          <?php if ($u = Auth::user()): ?>
-            <span class="user-name"><?= e($u['name']) ?></span>
+          <?php if ($headerUser = Auth::user()): ?>
+            <span class="user-name"><?= e($headerUser['name']) ?></span>
             <?php // Which panel this is, at a glance: the super admin sees more, and should know it. ?>
             <span class="pill <?= Auth::isSuper() ? 'pill-warn' : '' ?>"><?= e(match (Auth::role()) { ROLE_SUPER => 'Super admin', ROLE_ADMIN => 'Admin', default => 'Editor' }) ?></span>
             <form method="post" action="<?= e(url('logout.php')) ?>" class="signout-form">
@@ -181,8 +181,9 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       </header>
 
       <main class="content">
-        <?php foreach (flash_take() as $f): ?>
-          <div class="notice notice-<?= e($f['type']) ?>"><?= e($f['text']) ?></div>
+        <?php // Names no page uses: a page's own variables live on after this file. ?>
+        <?php foreach (flash_take() as $headerFlash): ?>
+          <div class="notice notice-<?= e($headerFlash['type']) ?>"><?= e($headerFlash['text']) ?></div>
         <?php endforeach; ?>
 
         <?php
