@@ -114,6 +114,112 @@ final class SvgSanitizer
         return preg_replace('/&(?!(?:[A-Za-z][A-Za-z0-9]{1,31}|#[0-9]{1,7}|#x[0-9A-Fa-f]{1,6});)/', '&amp;', $svg) ?? $svg;
     }
 
+    private const LATEX_SYMBOLS = [
+        'alpha' => 'α', 'beta' => 'β', 'gamma' => 'γ', 'Gamma' => 'Γ', 'delta' => 'δ', 'Delta' => 'Δ', 'epsilon' => 'ε',
+        'varepsilon' => 'ε', 'eta' => 'η', 'theta' => 'θ', 'Theta' => 'Θ', 'lambda' => 'λ', 'mu' => 'μ', 'nu' => 'ν',
+        'pi' => 'π', 'rho' => 'ρ', 'sigma' => 'σ', 'Sigma' => 'Σ', 'tau' => 'τ', 'phi' => 'φ', 'varphi' => 'φ', 'Phi' => 'Φ',
+        'omega' => 'ω', 'Omega' => 'Ω', 'circ' => '°', 'degree' => '°', 'times' => '×', 'cdot' => '·', 'pm' => '±',
+        'to' => '→', 'rightarrow' => '→', 'leftarrow' => '←', 'infty' => '∞', 'approx' => '≈', 'le' => '≤', 'leq' => '≤',
+        'ge' => '≥', 'geq' => '≥', 'ne' => '≠', 'neq' => '≠', 'perp' => '⊥', 'parallel' => '∥', 'angle' => '∠', 'propto' => '∝',
+    ];
+    private const SUPERSCRIPT = ['0' => '⁰', '1' => '¹', '2' => '²', '3' => '³', '4' => '⁴', '5' => '⁵', '6' => '⁶', '7' => '⁷',
+        '8' => '⁸', '9' => '⁹', '-' => '⁻', '+' => '⁺', 'n' => 'ⁿ', '°' => '°'];
+    private const SUBSCRIPT = ['0' => '₀', '1' => '₁', '2' => '₂', '3' => '₃', '4' => '₄', '5' => '₅', '6' => '₆', '7' => '₇',
+        '8' => '₈', '9' => '₉', '-' => '₋', '+' => '₊', 'a' => 'ₐ', 'e' => 'ₑ', 'o' => 'ₒ', 'x' => 'ₓ', 'h' => 'ₕ', 'k' => 'ₖ',
+        'l' => 'ₗ', 'm' => 'ₘ', 'n' => 'ₙ', 'p' => 'ₚ', 's' => 'ₛ', 't' => 'ₜ', 'i' => 'ᵢ', 'r' => 'ᵣ', 'v' => 'ᵥ'];
+
+    /**
+     * A figure label written in LaTeX, as plain text a browser can draw:
+     * "\vec{v}" becomes v⃗, "30^\circ" 30°, "m_1" m₁, "\frac{a}{b}" a/b.
+     * What has no plain form keeps its letters, never a backslash.
+     */
+    public static function latexToText(string $s): string
+    {
+        $s = str_replace('$', '', $s);
+        $s = preg_replace('/\\\\[,;:! ]/', ' ', $s);
+        $s = preg_replace('/\\\\(?:text|mathrm|mathbf|mathit|boldsymbol|operatorname)\s*\{([^{}]*)\}/', '$1', $s);
+        $s = preg_replace('/\\\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/', '$1/$2', $s);
+        $s = preg_replace('/\\\\sqrt\s*\{([^{}]*)\}/u', '√$1', $s);
+        // Vectors and unit vectors: the letter with a combining arrow or hat.
+        $s = preg_replace('/\\\\(?:vec|overrightarrow)\s*\{([^{}]*)\}/u', "\$1\u{20D7}", $s);
+        $s = preg_replace('/\\\\vec\s*([A-Za-z])/u', "\$1\u{20D7}", $s);
+        $s = preg_replace('/\\\\hat\s*\{([^{}]*)\}/u', "\$1\u{0302}", $s);
+        $s = preg_replace('/\\\\hat\s*([A-Za-z])/u', "\$1\u{0302}", $s);
+        $s = preg_replace('/\^\s*\{?\s*\\\\circ\s*\}?/', '°', $s);
+        $s = preg_replace_callback('/\\\\([A-Za-z]+)/', static fn($m) => self::LATEX_SYMBOLS[$m[1]] ?? $m[1], $s);
+        // Raised and lowered characters, where Unicode has them all.
+        foreach (['^' => self::SUPERSCRIPT, '_' => self::SUBSCRIPT] as $mark => $table) {
+            $s = preg_replace_callback('/' . preg_quote($mark, '/') . '\s*(?:\{([^{}]*)\}|(\S))/u', static function (array $m) use ($table, $mark): string {
+                $part = ($m[1] ?? '') !== '' ? $m[1] : ($m[2] ?? '');
+                $chars = preg_split('//u', $part, -1, PREG_SPLIT_NO_EMPTY);
+                $out = '';
+                foreach ($chars as $c) {
+                    if (!isset($table[$c])) {
+                        return ($mark === '^' ? '^' : '') . $part;
+                    }
+                    $out .= $table[$c];
+                }
+                return $out;
+            }, $s);
+        }
+        $s = str_replace(['{', '}', '\\'], '', $s);
+        // Not trimmed: in "<text>v <tspan>m</tspan></text>" the space is the gap.
+        return preg_replace('/\s{2,}/u', ' ', $s);
+    }
+
+    /**
+     * "v⃗" drawn as a small → above the letter. The combining arrow itself
+     * shows as an empty box in many fonts, phones included; a raised arrow
+     * in a smaller size shows everywhere.
+     */
+    private static function vectorArrows(DOMElement $parent, DOMText $node): void
+    {
+        $doc = $parent->ownerDocument;
+        $parts = preg_split('/(\P{M}\x{20D7})/u', $node->nodeValue, -1, PREG_SPLIT_DELIM_CAPTURE | PREG_SPLIT_NO_EMPTY);
+        // The arrow is set at 70%, and its own em is that smaller size:
+        // -0.65em back and -0.85em up put it over a letter about half an
+        // em wide; the next piece comes down 0.6em (of the full size).
+        $raised = false;
+        foreach ($parts as $part) {
+            if (preg_match('/^(\P{M})\x{20D7}$/u', $part, $m)) {
+                $letter = $doc->createElement('tspan');
+                $letter->appendChild($doc->createTextNode($m[1]));
+                if ($raised) {
+                    $letter->setAttribute('dy', '0.6em');
+                    $letter->setAttribute('dx', '0.05em');
+                }
+                $arrow = $doc->createElement('tspan');
+                $arrow->setAttribute('dx', '-0.65em');
+                $arrow->setAttribute('dy', '-0.85em');
+                $arrow->setAttribute('font-size', '70%');
+                $arrow->appendChild($doc->createTextNode('→'));
+                $parent->insertBefore($letter, $node);
+                $parent->insertBefore($arrow, $node);
+                $raised = true;
+            } else {
+                // Back down to the baseline after an arrow.
+                $rest = $doc->createElement('tspan');
+                if ($raised) {
+                    $rest->setAttribute('dy', '0.6em');
+                    $rest->setAttribute('dx', '0.05em');
+                }
+                $rest->appendChild($doc->createTextNode($part));
+                $parent->insertBefore($rest, $node);
+                $raised = false;
+            }
+        }
+        // Ending on an arrow: whatever follows, in this text or the next
+        // tspan, must not stay raised. A space carries the move down.
+        if ($raised) {
+            $down = $doc->createElement('tspan');
+            $down->setAttribute('dy', '0.6em');
+            $down->setAttribute('dx', '0.05em');
+            $down->appendChild($doc->createTextNode(' '));
+            $parent->insertBefore($down, $node);
+        }
+        $parent->removeChild($node);
+    }
+
     private static function cleanNode(DOMElement $el): void
     {
         // Attributes first; a copy of the list because removing changes it.
@@ -136,6 +242,14 @@ final class SvgSanitizer
                     self::cleanNode($child);
                 }
             } elseif ($child instanceof DOMText && !($child instanceof DOMCdataSection)) {
+                // SVG text is not run through KaTeX, so LaTeX a model wrote
+                // into a label would show as "\vec{v}". It becomes plain text.
+                if (preg_match('/[\\\\$^_]/', $child->nodeValue)) {
+                    $child->nodeValue = self::latexToText($child->nodeValue);
+                }
+                if (str_contains($child->nodeValue, "\u{20D7}")) {
+                    self::vectorArrows($el, $child);
+                }
                 continue;
             } else {
                 // Comments, CDATA, processing instructions.

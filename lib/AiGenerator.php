@@ -484,7 +484,8 @@ A figure is one self-contained SVG, written as a JSON string (escape its double 
 - Black strokes (stroke="#000", stroke-width 1.5 to 2), fill="none" or white; a solid black fill only for small arrowheads and dots.
 - Arrows: one <marker id="arrow"> inside <defs>, used as marker-end="url(#arrow)".
 - Text: font-family="sans-serif", font-size 12 to 14, every label and number exactly as in the question, kept inside the viewBox.
-- Write symbols as the characters themselves (θ, °, μ, Ω, →), never as HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
+- Text in an SVG is plain text, never LaTeX: no $, no \vec, \theta or any backslash command. Write a vector as its letter followed by U+20D7 (v⃗), symbols as the characters themselves (θ, °, μ, Ω, →, ²), a subscript as <tspan dy="4" font-size="10">1</tspan>. Never HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
+- Layout: no label may touch a line, an arrow or another label; keep it at least 8 units clear. Put a vector's label beside its arrowhead, not on the shaft; an angle's label just outside its arc; axis labels past the ends of the axes. Leave 20 units of empty margin inside the viewBox, and make the drawing big enough to fill it.
 - Under 6 KB.
 
 Reply with JSON only, in exactly this shape:
@@ -1162,8 +1163,9 @@ Rules for the SVG:
 - Only these elements: g, path, line, polyline, polygon, rect, circle, ellipse, text, tspan, defs, marker. No style, class, script, image, link, foreignObject or CSS.
 - Black strokes (stroke="#000", stroke-width 1.5 to 2), fill="none" or white; a solid black fill only for small arrowheads and dots.
 - Arrows: one <marker id="arrow"> inside <defs>, used as marker-end="url(#arrow)".
-- Text: font-family="sans-serif", font-size 12 to 14, kept inside the viewBox and clear of lines.
-- Write symbols as the characters themselves (θ, °, μ, Ω, →), never as HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
+- Text: font-family="sans-serif", font-size 12 to 14, kept inside the viewBox.
+- Text in an SVG is plain text, never LaTeX: no $, no \vec, \theta or any backslash command. Write a vector as its letter followed by U+20D7 (v⃗), symbols as the characters themselves (θ, °, μ, Ω, →, ²), a subscript as <tspan dy="4" font-size="10">1</tspan>. Never HTML entities such as &theta; or &deg;. Inside text write & as &amp; and < as &lt;.
+- Layout: no label may touch a line, an arrow or another label; keep it at least 8 units clear. Put a vector's label beside its arrowhead, not on the shaft; an angle's label just outside its arc; axis labels past the ends of the axes. Leave 20 units of empty margin inside the viewBox, and make the drawing big enough to fill it.
 - Under 6 KB.
 Reply with JSON only: {"svg":"<svg ...>...</svg>"}
 TXT;
