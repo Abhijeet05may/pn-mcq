@@ -39,6 +39,9 @@ final class AiGenerator
     /** Questions written on one passage, in the same call as the passage. */
     public const PASSAGE_SIZE = 3;
 
+    /** How long a writer that ran out of time is passed over for a backup. */
+    private const SLOW_REST = 600;
+
     /** Issue types a reviewer may raise without that being a problem. */
     private const COSMETIC_ISSUES = ['latex', 'language'];
 
@@ -90,6 +93,8 @@ final class AiGenerator
     public static function simWarn(): int         { return self::int('aigen_similarity_warn', 60, 1, 100); }
     public static function bankDailyLimit(): int  { return self::int('aibank_daily_limit', 2000, 0, 1000000); }
     public static function autoApprove(): bool    { return get_setting('aigen_auto_approve') === '1'; }
+    /** Seconds the writer may take: thinking models can spend most of a minute first; the step allows 120 in all. */
+    public static function genTimeout(): int      { return self::int('aigen_timeout', 75, 15, 100); }
     public static function approvedActive(): bool { return get_setting('aigen_approved_active') === '1'; }
 
     /** USD per million tokens, as set on super/ai.php. */
@@ -392,10 +397,14 @@ final class AiGenerator
             'title'  => $slot['type'] === 'passage' ? 'New passage' : 'New question',
             'chapter'=> $slot['chapter_name'] . ($slot['topic_name'] ? ' — ' . $slot['topic_name'] : ''),
             'text'   => $slot['level'] . ', ' . strtolower(self::RUN_TYPES[$slot['type']]),
-            'result' => $error !== null ? 'the writer did not answer'
-                : ((int)$after['saved_count'] - $saved) . ' written, ' . ((int)$after['duplicate_count'] - (int)$run['duplicate_count']) . ' duplicate, '
+            'result' => match (true) {
+                $error !== null => 'the writer did not answer',
+                // No answer and no error: the writer ran out of time and was rested.
+                (int)$after['gen_calls'] === (int)$run['gen_calls'] => 'the writer took too long; the next model takes over',
+                default => ((int)$after['saved_count'] - $saved) . ' written, ' . ((int)$after['duplicate_count'] - (int)$run['duplicate_count']) . ' duplicate, '
                   . ((int)$after['failed_count'] - (int)$run['failed_count']) . ' failed',
-            'kind'   => $error !== null ? 'error' : 'fix',
+            },
+            'kind'   => $error !== null || (int)$after['gen_calls'] === (int)$run['gen_calls'] ? 'error' : 'fix',
         ];
         return self::progress($runId) + ['log' => [$item]] + ($error !== null ? ['message' => $error] : []);
     }
@@ -595,11 +604,21 @@ TXT;
             'schema'     => self::genSchema(),
             'context'    => self::chapterContext($run, $slot),
             'max_tokens' => $type === 'passage' ? 2000 + 1800 * $n : 2500,
-            'timeout'    => 60,
+            'timeout'    => self::genTimeout(),
             'who'        => 'aigen:' . $run['gen_provider'],
         ]);
         Db::run('UPDATE ai_generation_runs SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?',
             [$res['input_tokens'], $res['output_tokens'], $runId]);
+
+        // A writer that thinks past the time limit is likely to do it again:
+        // rest it and let the next step use a backup, without pausing the run.
+        $slowModel = (string)($res['model'] ?? $run['gen_model']);
+        if (!empty($res['timeout']) && count(AiClient::usableChain($run['gen_provider'], $run['gen_model'])) > 1) {
+            AiClient::pause($run['gen_provider'], $slowModel, self::SLOW_REST);
+            error_log(sprintf('AI generator: %s/%s took too long; resting it for %d minutes and trying the next model.',
+                $run['gen_provider'], $slowModel, self::SLOW_REST / 60));
+            return null;
+        }
 
         if (!$res['ok'] && $res['json'] === null && $res['text'] === '') {
             // Nothing came back at all (key, network, busy). Nothing is
