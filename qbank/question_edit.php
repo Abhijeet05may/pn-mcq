@@ -149,7 +149,8 @@ require __DIR__ . '/../includes/header.php';
       <!-- 2. Question Body -->
       <div class="form-group">
         <label for="f-question" class="form-label">Question</label>
-        <textarea name="question" id="f-question" class="form-control katex-editor" rows="5" required><?= e($q['question']) ?></textarea>
+        <textarea name="question" id="f-question" class="form-control katex-editor rich-editor" rows="5" required
+                  data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="question"><?= e($q['question']) ?></textarea>
         <div class="katex-preview" id="preview-question"></div>
       </div>
 
@@ -256,7 +257,8 @@ require __DIR__ . '/../includes/header.php';
         <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Solution (Optional)</h3>
 
         <div class="form-group">
-          <textarea name="solution" id="f-solution" class="form-control katex-editor" rows="4"><?= e($q['solution']) ?></textarea>
+          <textarea name="solution" id="f-solution" class="form-control katex-editor rich-editor" rows="4"
+                    data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="solution"><?= e($q['solution']) ?></textarea>
           <div class="katex-preview" id="preview-solution"></div>
         </div>
 
@@ -346,7 +348,9 @@ require __DIR__ . '/../includes/header.php';
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
-<script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/rich-text.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/rich-editor.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/qbank.js')) ?>"></script>
 <?php if (Ai::enabled()): ?>
 <script>
   (function () {

@@ -191,6 +191,17 @@ try {
             $q[$field] = $final;
         }
 
+        // Pictures inside the question and solution text, in their place.
+        $moved = [];
+        $lostInQuestion = false;
+        $lostInSolution = false;
+        $q['question'] = ImageExtractor::promoteMarkers((string)$q['question'], $stageToken, 'questions', $lostInQuestion, $moved);
+        $q['solution'] = ImageExtractor::promoteMarkers((string)($q['solution'] ?? ''), $stageToken, 'solutions', $lostInSolution, $moved);
+        if ($lostInQuestion) {
+            $figureLost = true;
+            $lostFigures++;
+        }
+
         // A question the student cannot read is worse than one they
         // never see, so it arrives hidden and waits for a figure.
         //

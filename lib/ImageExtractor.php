@@ -187,6 +187,47 @@ final class ImageExtractor
     }
 
     /**
+     * Move the pictures behind [[img:...]] markers in a text out of this
+     * import's staging and point the markers at their new home.
+     *
+     * Only a file in this import's own staging folder, with a name this
+     * class made, is moved: the text arrives back from the browser, and
+     * a path it names is otherwise not trusted (rule 9). A marker for a
+     * picture already in the bank is left alone. One that cannot be
+     * moved is taken out and $lost is set.
+     *
+     * @param array<string,string> $moved staged path => final path, shared
+     *        across calls so the same picture used twice moves once
+     */
+    public static function promoteMarkers(string $text, string $stageToken, string $subdir, bool &$lost, array &$moved): string
+    {
+        $prefix = 'uploads/temp/' . basename($stageToken) . '/';
+        return preg_replace_callback(RichText::IMG_RE, static function (array $m) use ($prefix, $subdir, &$lost, &$moved): string {
+            $path = $m[1];
+            $w = isset($m[2]) && $m[2] !== '' ? '|w=' . (int)$m[2] : '';
+            if (!str_starts_with($path, 'uploads/temp/')) {
+                return $m[0];
+            }
+            if (isset($moved[$path])) {
+                return '[[img:' . $moved[$path] . $w . ']]';
+            }
+            $name = substr($path, strlen($prefix));
+            if (!str_starts_with($path, $prefix) || !preg_match('/^[a-f0-9]{16}\.(?:png|jpe?g|gif|webp)$/', $name)
+                || @getimagesize(APP_ROOT . '/' . $path) === false) {
+                $lost = true;
+                return '';
+            }
+            $final = self::promote($path, $subdir);
+            if ($final === null) {
+                $lost = true;
+                return '';
+            }
+            $moved[$path] = $final;
+            return '[[img:' . $final . $w . ']]';
+        }, $text) ?? $text;
+    }
+
+    /**
      * Take a file the teacher uploaded on the preview screen and put it
      * into staging in place of one that cannot be displayed.
      *

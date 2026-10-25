@@ -118,11 +118,19 @@
         // But only outside of math blocks. An easy approximation is just setting innerText and then rendering,
         // but innerText might lose HTML tags. We will set textContent, replace \n with <br>, then renderMathInElement.
         
-        const escaped = document.createElement('div');
-        escaped.textContent = text;
-        const html = escaped.innerHTML.replace(/\n/g, '<br>');
-        
-        previewDiv.innerHTML = html;
+        // The same renderer as the student's screen, so pictures and tables
+        // show in the order they are stored (assets/js/rich-text.js).
+        if (window.RichText) {
+            previewDiv.innerHTML = window.RichText.html(text, { staff: true });
+            window.RichText.bind(previewDiv);
+        } else {
+            const escaped = document.createElement('div');
+            escaped.textContent = text;
+            previewDiv.innerHTML = escaped.innerHTML.replace(/\n/g, '<br>');
+        }
+        if (window.RichEditor) {
+            window.RichEditor.decorate(textarea, previewDiv);
+        }
 
         try {
             if (window.renderMathInElement) {

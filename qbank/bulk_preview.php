@@ -30,6 +30,13 @@ foreach ($questions as $i => &$q) {
     if (!empty($q['solution_image']) && !is_file(APP_ROOT . '/' . $q['solution_image'])) {
         $q['notes'][] = 'Solution figure missing from disk: ' . $q['solution_image'];
     }
+    // Pictures and tables inside the text: a marker pointing at nothing,
+    // or a table that cannot be shown, needs a person.
+    foreach (['question' => 'Question', 'solution' => 'Solution'] as $f => $label) {
+        foreach (RichText::problems((string)($q[$f] ?? '')) as $problem) {
+            $q['issues'][] = "$label: $problem";
+        }
+    }
 
     $fp = question_fingerprint($q['question']);
     $q['fingerprint'] = $fp;
@@ -64,6 +71,8 @@ $stats = [
     'needs_look' => 0,
     'in_figure' => 0,
     'with_figure' => 0,
+    'with_table' => 0,
+    'mixed' => 0,
     'duplicates' => 0,
     'types' => ['single' => 0, 'multiple' => 0, 'numerical' => 0, 'passage' => 0]
 ];
@@ -88,7 +97,9 @@ foreach ($questions as $i => &$q) {
     // option. These are the questions most worth a look before saving —
     // a figure read from Word can be the wrong one, cropped, or a symbol
     // that was never meant to be a figure — so they get their own tab.
-    $hasFigure = !empty($q['image']) || !empty($q['solution_image']);
+    $inQuestion = count(RichText::images($q['question'] ?? ''));
+    $inSolution = count(RichText::images($q['solution'] ?? ''));
+    $hasFigure = !empty($q['image']) || !empty($q['solution_image']) || $inQuestion > 0 || $inSolution > 0;
     for ($o = 1; $o <= MAX_OPTIONS && !$hasFigure; $o++) {
         $hasFigure = !empty($q["option{$o}_image"]);
     }
@@ -96,6 +107,12 @@ foreach ($questions as $i => &$q) {
     if ($hasFigure) {
         $stats['with_figure']++;
     }
+    // Two or more pictures woven into the question or the solution: worth
+    // checking that they came out in the order of the Word file.
+    $q['is_mixed'] = $inQuestion >= 2 || $inSolution >= 2;
+    $q['has_table'] = RichText::tables($q['question'] ?? '') !== [] || RichText::tables($q['solution'] ?? '') !== [];
+    $stats['mixed'] += $q['is_mixed'] ? 1 : 0;
+    $stats['with_table'] += $q['has_table'] ? 1 : 0;
 
     $type = $q['question_type'] ?? 'single';
     if (isset($stats['types'][$type])) {
@@ -123,7 +140,7 @@ unset($q);
 
 // Only decides which tab is showing when the page first loads. Every
 // question is always in the page; see the tab script at the bottom.
-$filter = in_array($_GET['filter'] ?? '', ['needs_look', 'figures'], true) ? $_GET['filter'] : 'all';
+$filter = in_array($_GET['filter'] ?? '', ['needs_look', 'figures', 'tables'], true) ? $_GET['filter'] : 'all';
 
 $pageTitle = 'Preview Import';
 $area = AREA_QBANK;
@@ -171,6 +188,7 @@ require __DIR__ . '/../includes/header.php';
     <a href="?filter=all" data-filter="all" class="btn js-preview-tab <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
     <a href="?filter=needs_look" data-filter="needs_look" class="btn js-preview-tab <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
     <a href="?filter=figures" data-filter="figures" class="btn js-preview-tab <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
+    <a href="?filter=tables" data-filter="tables" class="btn js-preview-tab <?= $filter === 'tables' ? 'btn-primary' : '' ?>">With tables (<?= $stats['with_table'] ?>)</a>
   </div>
   <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
     <?= csrf_field() ?>
@@ -194,15 +212,19 @@ require __DIR__ . '/../includes/header.php';
       // and its edits never reach the commit.
       $shown = $filter === 'all'
           || ($filter === 'needs_look' && $q['has_problem'])
-          || ($filter === 'figures' && $q['has_figure']);
+          || ($filter === 'figures' && $q['has_figure'])
+          || ($filter === 'tables' && $q['has_table']);
       $idx = $i; // 0-indexed form fields
       $pos = $q['position']; // 1-indexed display
   ?>
-    <div class="panel js-preview-q" data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>
+    <div class="panel js-preview-q" data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>" data-table="<?= $q['has_table'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>
          style="margin-bottom: var(--space-5); border: 1px solid <?= $q['has_problem'] ? 'var(--state-danger)' : 'var(--border)' ?>;">
       <div class="panel-body">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
-          <h3 style="margin: 0;">Question #<?= $pos ?></h3>
+          <h3 style="margin: 0;">Question #<?= $pos ?>
+            <?php if ($q['is_mixed']): ?><span class="pill" style="margin-left: var(--space-2); vertical-align: middle;">Mixed text + images</span><?php endif; ?>
+            <?php if ($q['has_table']): ?><span class="pill" style="margin-left: var(--space-2); vertical-align: middle;">Table</span><?php endif; ?>
+          </h3>
           <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--state-danger);">
             <input type="checkbox" name="questions[<?= $idx ?>][skip]" value="1">
             Skip this question
@@ -265,7 +287,8 @@ require __DIR__ . '/../includes/header.php';
           <div style="flex: 1; min-width: 0;">
             <div class="form-group">
               <label class="form-label">Question Text</label>
-              <textarea name="questions[<?= $idx ?>][question]" class="form-control katex-editor" rows="3"><?= e($q['question']) ?></textarea>
+              <textarea name="questions[<?= $idx ?>][question]" class="form-control katex-editor rich-editor" rows="3"
+                        data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="question" data-target="import"><?= e($q['question']) ?></textarea>
               <div class="katex-preview"></div>
             </div>
 
@@ -289,7 +312,8 @@ require __DIR__ . '/../includes/header.php';
 
             <div class="form-group" style="margin-top: var(--space-4);">
               <label class="form-label">Solution (Optional)</label>
-              <textarea name="questions[<?= $idx ?>][solution]" class="form-control katex-editor" rows="2"><?= e($q['solution'] ?? '') ?></textarea>
+              <textarea name="questions[<?= $idx ?>][solution]" class="form-control katex-editor rich-editor" rows="2"
+                        data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="solution" data-target="import"><?= e($q['solution'] ?? '') ?></textarea>
               <div class="katex-preview"></div>
             </div>
 
@@ -374,7 +398,9 @@ require __DIR__ . '/../includes/header.php';
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
-<script src="<?= e(url('assets/js/qbank.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/rich-text.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/rich-editor.js')) ?>"></script>
+<script src="<?= e(asset_url('assets/js/qbank.js')) ?>"></script>
 
 <script>
 // Tabs switch in place. Following the link would load the page again
@@ -390,7 +416,8 @@ document.addEventListener('DOMContentLoaded', () => {
         cards.forEach(card => {
             card.hidden = !(filter === 'all'
                 || (filter === 'needs_look' && card.dataset.problem === '1')
-                || (filter === 'figures' && card.dataset.figure === '1'));
+                || (filter === 'figures' && card.dataset.figure === '1')
+                || (filter === 'tables' && card.dataset.table === '1'));
         });
         tabs.forEach(t => t.classList.toggle('btn-primary', t.dataset.filter === filter));
         try {

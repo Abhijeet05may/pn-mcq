@@ -84,6 +84,24 @@ try {
             }
         }
 
+        try {
+            // Pictures inside the text arrive as q_<idx>_m0, m1, … in
+            // marker order; each is stored here and its marker rewritten.
+            // The paths the sender named are never kept.
+            $markerFiles = [];
+            foreach ($_FILES as $k => $file) {
+                if (preg_match('/^q_' . preg_quote((string)$idx, '/') . '_(m\d+)$/', (string)$k, $mm)) {
+                    $markerFiles[$mm[1]] = $file;
+                }
+            }
+            $n = 0;
+            $q['question'] = Question::storeMarkerUploads((string)($q['question'] ?? ''), $markerFiles, 'questions', $n);
+            $q['solution'] = Question::storeMarkerUploads((string)($q['solution'] ?? ''), $markerFiles, 'solutions', $n);
+        } catch (RuntimeException $e) {
+            $fail($idx, $q, $e->getMessage());
+            continue;
+        }
+
         $valErrors = Question::validate($q, $mappedFiles);
         if ($valErrors !== []) {
             $fail($idx, $q, implode(' ', $valErrors));

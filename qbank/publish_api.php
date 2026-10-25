@@ -105,7 +105,17 @@ if ($action === 'checks') {
         if (!$q['fingerprint']) {
             $errors[] = "Question {$q['id']} is missing a fingerprint.";
         }
-        
+
+        foreach (array_merge(RichText::problems($q['question']), RichText::problems($q['solution'])) as $problem) {
+            $errors[] = "Question {$q['id']}: $problem";
+        }
+        foreach (array_merge(RichText::images($q['question']), RichText::images($q['solution'])) as $m) {
+            if (RichText::pathOk($m['path'])) {
+                $totalImagesCount++;
+                $totalImagesSize += filesize(APP_ROOT . '/' . $m['path']);
+            }
+        }
+
         $imgFields = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
         foreach ($imgFields as $f) {
             if (!empty($q[$f])) {
@@ -190,6 +200,16 @@ if ($action === 'publish_batch') {
                     $files["q_{$idx}_{$f}"] = $path;
                 }
             }
+        }
+        // Pictures inside the question and solution text, in marker order
+        // (question first, then solution); the receiver stores each one
+        // and rewrites its marker.
+        $n = 0;
+        foreach (array_merge(RichText::images($q['question']), RichText::images($q['solution'])) as $m) {
+            if (RichText::pathOk($m['path'])) {
+                $files["q_{$idx}_m" . $n] = APP_ROOT . '/' . $m['path'];
+            }
+            $n++;
         }
     }
     

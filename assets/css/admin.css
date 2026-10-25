@@ -1887,3 +1887,51 @@ a.dash-bars-name:hover {
     color: var(--state-danger);
     font-size: 13px;
 }
+/* -- editing pictures and tables in a question (assets/js/rich-editor.js) */
+
+.rt-toolbar {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-2);
+}
+
+.rt-tools {
+    display: flex;
+    gap: var(--space-1);
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: -4px 0 var(--space-3);
+}
+
+.rt-grid {
+    margin-top: var(--space-3);
+    padding: var(--space-3);
+}
+
+.rt-grid-bar {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-bottom: var(--space-3);
+}
+
+.rt-grid-table {
+    border-collapse: collapse;
+}
+
+.rt-grid-table td {
+    border: 1px solid var(--border-strong);
+    padding: 2px;
+    min-width: 120px;
+    vertical-align: top;
+}
+
+.rt-grid-table td.is-sel {
+    outline: 2px solid var(--accent);
+}
+
+.rt-grid-table textarea {
+    min-height: 34px;
+    resize: vertical;
+}

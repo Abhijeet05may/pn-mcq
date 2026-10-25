@@ -157,6 +157,14 @@ final class Question
             }
         }
 
+        // A picture marker must point at a picture that is there, and a
+        // table must be one that can be shown.
+        foreach (['question' => 'question', 'solution' => 'solution'] as $field => $label) {
+            foreach (RichText::problems((string)($in[$field] ?? '')) as $problem) {
+                $err[] = ucfirst($label) . ': ' . $problem;
+            }
+        }
+
         if ($type === 'passage' && empty($in['passage_id'])) {
             $err[] = 'A passage question needs a passage.';
         }
@@ -202,8 +210,9 @@ final class Question
 
         $optionsInFigure = !empty($in['options_in_figure']) ? 1 : 0;
 
-        $text     = normalize_latex((string)$in['question']);
-        $solution = normalize_latex((string)($in['solution'] ?? ''));
+        // Tables inside the text are rebuilt from the allowlist on the way in.
+        $text     = RichText::cleanForSave(normalize_latex((string)$in['question']));
+        $solution = RichText::cleanForSave(normalize_latex((string)($in['solution'] ?? '')));
         $fingerprint = question_fingerprint($text);
 
         $row = [
@@ -309,6 +318,44 @@ final class Question
             return $id;
         }
         return Db::insert('questions', $row);
+    }
+
+    /**
+     * Store one uploaded picture by the usual rules (content decides the
+     * type, our own file name) and return its path, for a marker.
+     *
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function storeImage(array $file, string $subdir): string
+    {
+        if (!in_array($subdir, ['questions', 'solutions'], true)) {
+            throw new RuntimeException('Unknown picture folder.');
+        }
+        $stored = self::handleUpload(['f' => $file], 'f', $subdir, null, false);
+        if (!is_string($stored)) {
+            throw new RuntimeException('No picture arrived.');
+        }
+        return $stored;
+    }
+
+    /**
+     * Store uploaded pictures for the [[img:...]] markers of a text, in
+     * order ($uploads keyed m0, m1, … continuing from $n), and point each
+     * marker at its stored copy. For publishing: the sender's paths mean
+     * nothing on this server and are never kept.
+     *
+     * @throws RuntimeException when a picture did not arrive or is not one
+     */
+    public static function storeMarkerUploads(string $text, array $uploads, string $subdir, int &$n): string
+    {
+        return preg_replace_callback(RichText::IMG_RE, static function (array $m) use ($uploads, $subdir, &$n): string {
+            $key = 'm' . $n++;
+            $stored = self::handleUpload([$key => $uploads[$key] ?? []], $key, $subdir, null, false);
+            if (!is_string($stored)) {
+                throw new RuntimeException('A picture inside the text did not arrive.');
+            }
+            return '[[img:' . $stored . (isset($m[2]) && $m[2] !== '' ? '|w=' . (int)$m[2] : '') . ']]';
+        }, $text) ?? $text;
     }
 
     /**
