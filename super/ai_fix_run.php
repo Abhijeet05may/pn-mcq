@@ -91,6 +91,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $chapterList = Db::all('SELECT id, name, category FROM chapters ORDER BY category, sort_order, name');
+$chapterNames = array_column($chapterList, 'name', 'id');
+// Checked means checked as the question now stands, the same test a run uses.
+$byChapter = Db::all(
+    'SELECT c.id, c.name, c.category, COUNT(q.id) AS total, COUNT(f.question_id) AS checked
+       FROM chapters c
+       JOIN questions q ON q.chapter_id = c.id
+       LEFT JOIN (SELECT DISTINCT question_id, question_updated_at FROM ai_fixes) f
+              ON f.question_id = q.id AND f.question_updated_at = q.updated_at
+      GROUP BY c.id, c.name, c.category, c.sort_order
+      ORDER BY c.category, c.sort_order, c.name'
+);
 $runs = Db::all('SELECT * FROM ai_fix_runs ORDER BY id DESC LIMIT 20');
 [$fp, $fm] = AiFixer::model();
 $katexCount = count(AiFixer::katexFailures());
@@ -145,6 +156,30 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="panel">
+    <div class="panel-head">One chapter at a time</div>
+    <?php if (!$byChapter): ?>
+        <div class="panel-body"><div class="empty-state"><strong>No questions yet</strong></div></div>
+    <?php else: ?>
+    <div class="table-wrap" style="max-height: 420px; overflow-y: auto;">
+        <table class="table">
+            <thead><tr><th>Chapter</th><th>Exam</th><th class="num">Questions</th><th class="num">Checked</th><th class="actions"></th></tr></thead>
+            <tbody>
+            <?php foreach ($byChapter as $c): ?>
+                <tr>
+                    <td><?= e($c['name']) ?></td>
+                    <td><?= e($c['category']) ?></td>
+                    <td class="num"><?= (int)$c['total'] ?></td>
+                    <td class="num"><?= (int)$c['checked'] ?><?= (int)$c['checked'] >= (int)$c['total'] ? ' <span class="pill pill-ok">all</span>' : '' ?></td>
+                    <td class="actions"><button type="button" class="btn btn-sm fx-chapter" data-ch="<?= (int)$c['id'] ?>" <?= AiFixer::enabled() ? '' : 'disabled' ?>>Check</button></td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    <?php endif; ?>
+</div>
+
+<div class="panel">
     <div class="panel-head panel-head-split">
         <span>KaTeX scan</span>
         <span class="pill"><?= $katexCount ?> questions failing</span>
@@ -160,12 +195,14 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel-head">Runs</div>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>Started</th><th>Mode</th><th class="num">Checked / total</th><th class="num">With fixes</th><th class="num">Tokens in / out</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
+            <thead><tr><th>Started</th><th>Chapters</th><th>Mode</th><th class="num">Checked / total</th><th class="num">With fixes</th><th class="num">Tokens in / out</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
             <tbody>
-            <?php if (!$runs): ?><tr><td colspan="8"><div class="empty-state"><strong>No runs yet</strong></div></td></tr><?php endif; ?>
-            <?php foreach ($runs as $r): ?>
+            <?php if (!$runs): ?><tr><td colspan="9"><div class="empty-state"><strong>No runs yet</strong></div></td></tr><?php endif; ?>
+            <?php foreach ($runs as $r):
+                $runChapters = array_filter(array_map(static fn($id) => $chapterNames[(int)$id] ?? null, array_filter(explode(',', (string)$r['chapter_ids'])))); ?>
                 <tr>
                     <td><?= e(fmt_datetime($r['created_at'])) ?></td>
+                    <td><?= $runChapters ? e(count($runChapters) > 3 ? implode(', ', array_slice($runChapters, 0, 3)) . ' and ' . (count($runChapters) - 3) . ' more' : implode(', ', $runChapters)) : 'All chapters' ?></td>
                     <td><?= $r['mode'] === 'full' ? 'Full check' : 'Errors only' ?></td>
                     <td class="num"><?= (int)$r['processed'] ?> / <?= (int)$r['total'] ?></td>
                     <td class="num"><?= (int)$r['with_fixes'] ?></td>
@@ -276,7 +313,9 @@ require __DIR__ . '/../includes/header.php';
         form('estimate').then(function (r) {
             if (!r.ok) { est.textContent = r.error; return; }
             if (!r.count) { est.textContent = 'Nothing to check in that choice.'; return; }
-            if (!confirm('Check ' + r.count + ' questions, at about $' + r.cost.toFixed(2) + '?')) return;
+            var names = Array.prototype.map.call(sel.selectedOptions, function (o) { return o.textContent; });
+            var where = names.length === 1 ? ' in ' + names[0] : (names.length ? ' in ' + names.length + ' chapters' : ' in every chapter');
+            if (!confirm('Check ' + r.count + ' questions' + where + ', at about $' + r.cost.toFixed(2) + '?')) return;
             form('start').then(function (s) { if (s.ok) go(s.run, s.next); else text.textContent = s.error; });
         });
     });
@@ -289,6 +328,16 @@ require __DIR__ . '/../includes/header.php';
         });
     });
     contBtn.addEventListener('click', function () { contBtn.hidden = true; stopped = false; act.now(null, 'Trying again'); step(); });
+    // A chapter's Check button chooses just that chapter above and starts,
+    // with the mode chosen there.
+    document.querySelectorAll('.fx-chapter').forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (runId && !stopped && contBtn.hidden && !cancelBtn.hidden) { alert('A run is going. Cancel it first, or wait for it to finish.'); return; }
+            Array.prototype.forEach.call(sel.options, function (o) { o.selected = o.value === b.dataset.ch; });
+            document.getElementById('fix-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            startBtn.click();
+        });
+    });
     document.querySelectorAll('.fx-resume').forEach(function (b) {
         b.addEventListener('click', function () { form('resume', { run: b.dataset.run }).then(function () { go(+b.dataset.run); }); });
     });
