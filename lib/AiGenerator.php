@@ -1235,10 +1235,12 @@ TXT;
 
     /**
      * Save a teacher's edit of a draft and send it to the reviewer again.
+     * Without $review it is only stored, for a teacher who edits and adds
+     * it to the bank in one go; the earlier verdict stays, marked as such.
      *
      * @throws RuntimeException with a message safe to show
      */
-    public static function saveEdit(int $id, array $in): void
+    public static function saveEdit(int $id, array $in, bool $review = true): void
     {
         $g = Db::one('SELECT * FROM ai_gen_questions WHERE id = ?', [$id]);
         if (!$g || in_array($g['status'], ['approved', 'rejected'], true)) {
@@ -1303,12 +1305,18 @@ TXT;
             'similar_question_id'  => null,
             'similar_source'       => null,
             'similarity'           => null,
+            'status'               => 'draft',
+        ] + ($review ? [
             'notes'                => null,
             'review_status'        => 'pending',
             'review_fixes'         => null,
-            'status'               => 'draft',
-        ], 'id = ?', [$id]);
-        self::review($id);
+        ] : [
+            // Kept: the reviewer's verdict on the earlier text, marked as such.
+            'notes'                => 'Edited by a teacher after the review and not checked again.',
+        ]), 'id = ?', [$id]);
+        if ($review) {
+            self::review($id);
+        }
     }
 
     /** Clear the raw model output of long-settled drafts. The rows stay: they still block repeats. */

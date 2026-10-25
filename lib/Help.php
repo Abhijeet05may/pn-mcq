@@ -188,6 +188,19 @@ final class Help
             ],
         ],
 
+        'qbank/ai_studio.php' => [
+            'Write questions with the AI and finish them on this one page: each appears below as it is written, ready to correct and add to the bank.',
+            [
+                'Fill the form as on the AI generator page (chapters, topics, level, type, number) and press Generate. Each question, with its options and solution, appears below the moment it is written, newest first.',
+                'Every box can be changed: the passage, the question, the options and which are correct (or the numerical answer), the solution, the level. The preview under each box shows it as students will see it.',
+                '"Add to bank" stores the card as it stands and puts it in the bank. If you changed it, the reviewer is not asked again, since you have just read it; the card says so.',
+                '"Save and check again" stores your changes and has the reviewer solve it again; its verdict replaces the old one.',
+                '"Add every question both models agree on" adds, one by one, the cards with no figure, no warning and no changes of yours. Read the others yourself.',
+                'Reject keeps the question on record, so the AI does not write it again.',
+                'You can leave the page: open the run again from the AI generator page\'s list, or come back to this page\'s address, which carries the run.',
+            ],
+        ],
+
         'qbank/ai_review.php' => [
             'Every question the AI wrote, waiting for a decision.',
             [

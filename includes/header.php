@@ -36,6 +36,7 @@ $navGroups = [
 
 // Shown only while the super admin has the generator switched on.
 if (AiGenerator::enabled()) {
+  $navGroups[0]['items']['ai-studio']   = ['AI studio',    'qbank/ai_studio.php'];
   $navGroups[0]['items']['ai-generate'] = ['AI generator', 'qbank/ai_generate.php'];
   $navGroups[0]['items']['ai-review']   = ['AI review',    'qbank/ai_review.php'];
 }

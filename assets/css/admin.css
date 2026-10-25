@@ -2018,7 +2018,8 @@ a.dash-bars-name:hover {
     }
 }
 /* A pill's own display would otherwise beat the hidden attribute. */
-.pill[hidden] {
+.pill[hidden],
+.btn[hidden] {
     display: none;
 }
 
@@ -2151,4 +2152,45 @@ a.dash-bars-name:hover {
     margin: var(--space-2) 0;
     color: var(--text-muted);
     font-size: 13px;
+}
+
+/* AI question studio: one editable card per draft. */
+.studio-preview {
+    min-height: 24px;
+    margin-top: var(--space-1);
+    padding: var(--space-2);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface-page);
+    overflow-x: auto;
+}
+
+.studio-preview:empty {
+    display: none;
+}
+
+.studio-option {
+    padding-left: var(--space-3);
+    border-left: 3px solid transparent;
+}
+
+.studio-option.is-correct {
+    border-left-color: var(--state-success);
+}
+
+.studio-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+}
+
+.studio-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+}
+
+.studio-msg-error {
+    color: var(--state-danger);
 }
