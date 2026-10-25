@@ -119,8 +119,9 @@ final class AiClient
             // The provider's own words go to the log; the key never does.
             error_log(sprintf('AI %s/%s failed (%d, %d ms): %s', $provider, $model, $code, $ms,
                 $err !== '' ? $err : substr((string)$raw, 0, 400)));
-            return $fail(match (true) {
-                $raw === false && str_contains(strtolower($err), 'timed out') => 'The AI provider took too long to answer.',
+            $timedOut = $raw === false && str_contains(strtolower($err), 'timed out');
+            return ['timeout' => $timedOut] + $fail(match (true) {
+                $timedOut                       => 'The AI provider took too long to answer.',
                 $raw === false                  => 'Could not reach the AI provider.',
                 $code === 401 || $code === 403 => 'The AI provider refused the API key.',
                 $code === 404                  => 'The AI provider does not know the model "' . $model . '".',

@@ -37,6 +37,8 @@ final class AiFixer
     // being checked: a second request asking "where are you" would wait
     // for this one behind the session lock.
     private const STEP_MAX = 1;
+    /** Time-outs in a row before a run stops: one is a question the model is stuck on, several are the provider. */
+    private const TIMEOUTS_IN_A_ROW = 3;
 
     // ---- settings ---------------------------------------------------------
 
@@ -114,9 +116,13 @@ final class AiFixer
         if (!$hasPicture && preg_match('/\b(figure|fig\.|shown|diagram|graph|circuit shown)\b/i', $stem)) {
             $add('question', 'incomplete', 'Mentions a figure, but the question has no picture.');
         }
+        // An MCQ stem normally runs on into its options ("The SI unit of
+        // surface tension is"), so only a dangling comma, bracket, "and"
+        // or "the", or a stem of a few words, counts as cut short. Anything stricter
+        // flagged three questions in four.
         $end = rtrim(preg_replace('/\$[^$]*\$\s*$/', 'x.', $stem));
-        if ($end !== '' && !str_contains((string)($q['question'] ?? ''), '[[table]]')
-            && (preg_match('/\b(is|of|the|a|an|and|to|with|by|are|be)$/i', $end) || !preg_match('/[.?!:)\]}"\'|_…]$/u', $end))) {
+        if ($end !== '' && !str_contains((string)($q['question'] ?? ''), '[[table]]') && !$hasPicture
+            && (preg_match('/(?:[,;(\[{]|\b(?:and|or|the|a|an))$/iu', $end) || str_word_count($end) < 4)) {
             $add('question', 'incomplete', 'The question seems to stop mid-sentence.');
         }
         return $out;
@@ -250,7 +256,7 @@ TXT;
         AiClient::countItems('aifix-items', 1);
         if (!$res['ok'] || !is_array($res['json'])) {
             // 200 means the provider is fine and this one answer was unusable.
-            return ['ok' => false, 'error' => $res['error'] ?? 'No answer.', 'unreadable' => ($res['status'] ?? 0) === 200, 'model' => $res['model'] ?? null, 'issues' => $local, 'fixed' => [], 'proposal' => null,
+            return ['ok' => false, 'error' => $res['error'] ?? 'No answer.', 'unreadable' => ($res['status'] ?? 0) === 200, 'timeout' => !empty($res['timeout']), 'model' => $res['model'] ?? null, 'issues' => $local, 'fixed' => [], 'proposal' => null,
                     'ai_answer' => null, 'agrees' => null, 'confidence' => null, 'guard_notes' => [], 'in' => $res['input_tokens'], 'out' => $res['output_tokens']];
         }
         // A model that writes "[Figure n]" back instead of the marker means
@@ -680,7 +686,9 @@ TXT;
                 }
                 $r = self::analyse($q, $local, 'aifix');
                 Db::run('UPDATE ai_fix_runs SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?', [$r['in'], $r['out'], $runId]);
-                if (!$r['ok'] && !empty($r['unreadable'])) {
+                $timeouts = &$_SESSION['aifix_timeouts'][$runId];
+                $timeouts = !empty($r['timeout']) ? (int)$timeouts + 1 : 0;
+                if (!$r['ok'] && (!empty($r['unreadable']) || ($timeouts > 0 && $timeouts < self::TIMEOUTS_IN_A_ROW))) {
                     // Retrying the same question would likely fail the same
                     // way and hold the whole run up. Not recorded, so the
                     // next run offers it again.
@@ -692,6 +700,7 @@ TXT;
                 if (!$r['ok']) {
                     // The provider is failing; put it back and stop for now.
                     array_unshift($queue, $qid);
+                    $timeouts = 0;
                     $message = 'The AI did not answer (' . $r['error'] . '). Press Continue to try again.';
                     $log[] = self::describeQuestion($qid) + ['result' => 'the AI did not answer', 'kind' => 'error'];
                     break;
