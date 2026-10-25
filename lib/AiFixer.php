@@ -249,7 +249,8 @@ TXT;
         ]);
         AiClient::countItems('aifix-items', 1);
         if (!$res['ok'] || !is_array($res['json'])) {
-            return ['ok' => false, 'error' => $res['error'] ?? 'No answer.', 'issues' => $local, 'fixed' => [], 'proposal' => null,
+            // 200 means the provider is fine and this one answer was unusable.
+            return ['ok' => false, 'error' => $res['error'] ?? 'No answer.', 'unreadable' => ($res['status'] ?? 0) === 200, 'model' => $res['model'] ?? null, 'issues' => $local, 'fixed' => [], 'proposal' => null,
                     'ai_answer' => null, 'agrees' => null, 'confidence' => null, 'guard_notes' => [], 'in' => $res['input_tokens'], 'out' => $res['output_tokens']];
         }
         // A model that writes "[Figure n]" back instead of the marker means
@@ -679,6 +680,15 @@ TXT;
                 }
                 $r = self::analyse($q, $local, 'aifix');
                 Db::run('UPDATE ai_fix_runs SET input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?', [$r['in'], $r['out'], $runId]);
+                if (!$r['ok'] && !empty($r['unreadable'])) {
+                    // Retrying the same question would likely fail the same
+                    // way and hold the whole run up. Not recorded, so the
+                    // next run offers it again.
+                    Db::run('UPDATE ai_fix_runs SET processed = processed + 1 WHERE id = ?', [$runId]);
+                    $done++;
+                    $log[] = self::describeQuestion($qid) + ['result' => 'skipped: ' . rtrim(lcfirst($r['error']), '.'), 'kind' => 'error', 'model' => $r['model'] ?? null];
+                    continue;
+                }
                 if (!$r['ok']) {
                     // The provider is failing; put it back and stop for now.
                     array_unshift($queue, $qid);

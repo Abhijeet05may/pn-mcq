@@ -149,6 +149,9 @@ final class AiClient
         if (!empty($opts['json'])) {
             $json = self::parseJson($text);
             if ($json === null) {
+                // Question text only, never a key: enough to see what went wrong.
+                error_log(sprintf('AI %s/%s answer was not valid JSON (%s): %s', $provider, $model, json_last_error_msg(),
+                    mb_substr(preg_replace('/\s+/u', ' ', $text), 0, 300)));
                 return ['ok' => false, 'text' => $text, 'json' => null, 'input_tokens' => $in, 'output_tokens' => $out,
                         'error' => 'The AI answer was not valid JSON.', 'status' => $code, 'ms' => $ms, 'model' => $model];
             }
@@ -395,6 +398,7 @@ final class AiClient
     {
         $t = trim($text);
         $t = preg_replace('/^```(?:json)?\s*|\s*```$/i', '', $t);
+        $t = self::latexSafeJson($t);
         $j = json_decode($t, true);
         if (!is_array($j)) {
             $a = strpos($t, '{');
@@ -404,6 +408,70 @@ final class AiClient
             }
         }
         return is_array($j) ? $j : null;
+    }
+
+    /** LaTeX commands that begin with a letter JSON reads as an escape (\b \f \n \r \t). */
+    private const LATEX_EXACT  = ['bar', 'beta', 'bf', 'bot', 'ne', 'neq', 'ni', 'not', 'nu', 'rho', 'rm', 'tan', 'tanh', 'tau', 'to', 'top'];
+    private const LATEX_PREFIX = ['backslash', 'begin', 'big', 'Big', 'binom', 'bmod', 'bold', 'bullet', 'frac', 'forall', 'nabla', 'newline',
+                                  'rangle', 'rceil', 'rfloor', 'right', 'tfrac', 'text', 'theta', 'tilde', 'times', 'triangle'];
+
+    /**
+     * Models often write LaTeX into JSON with single backslashes. "\alpha"
+     * then makes the whole answer unreadable, and "\frac" or "\theta" is
+     * silently read as a form feed or a tab. Inside strings, a backslash
+     * that does not start a real escape, or that starts a LaTeX command,
+     * is doubled; raw line breaks are escaped. Well-formed JSON passes
+     * through unchanged, since "\\frac" is already a pair.
+     */
+    public static function latexSafeJson(string $t): string
+    {
+        $out = '';
+        $in = false;
+        $n = strlen($t);
+        for ($i = 0; $i < $n; $i++) {
+            $c = $t[$i];
+            if (!$in) {
+                $in = $c === '"';
+                $out .= $c;
+                continue;
+            }
+            if ($c === '"') {
+                $in = false;
+                $out .= $c;
+            } elseif ($c === "\n" || $c === "\r" || $c === "\t") {
+                $out .= ["\n" => '\n', "\r" => '\r', "\t" => '\t'][$c];
+            } elseif ($c !== '\\') {
+                $out .= $c;
+            } else {
+                $next = $t[$i + 1] ?? '';
+                if ($next === '"' || $next === '\\' || $next === '/'
+                    || ($next === 'u' && preg_match('/\G[0-9a-fA-F]{4}/', $t, $m, 0, $i + 2))) {
+                    $out .= $c . $next;
+                    $i++;
+                } elseif (strpos('bfnrt', $next) !== false && $next !== '' && !self::isLatexCommand($t, $i + 1)) {
+                    $out .= $c . $next;
+                    $i++;
+                } else {
+                    $out .= '\\\\';
+                }
+            }
+        }
+        return $out;
+    }
+
+    private static function isLatexCommand(string $t, int $at): bool
+    {
+        preg_match('/\G[A-Za-z]+/', $t, $m, 0, $at);
+        $word = $m[0] ?? '';
+        if (in_array($word, self::LATEX_EXACT, true)) {
+            return true;
+        }
+        foreach (self::LATEX_PREFIX as $p) {
+            if (str_starts_with($word, $p)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static function logUsage(string $who, int $in, int $out): void
