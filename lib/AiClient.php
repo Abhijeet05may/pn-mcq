@@ -123,7 +123,9 @@ final class AiClient
             return ['timeout' => $timedOut] + $fail(match (true) {
                 $timedOut                       => 'The AI provider took too long to answer.',
                 $raw === false                  => 'Could not reach the AI provider.',
-                $code === 401 || $code === 403 => 'The AI provider refused the API key.',
+                // Gemini answers a bad key with 400, not 401.
+                $code === 401 || $code === 403 || ($code === 400 && str_contains((string)$raw, 'API_KEY_INVALID'))
+                                               => 'The AI provider refused the API key. Check it, or paste it again, under Super admin → AI helpers.',
                 $code === 404                  => 'The AI provider does not know the model "' . $model . '".',
                 $code === 400                  => 'The AI provider rejected the request (error 400). The model may not support this kind of request.',
                 $code === 429                  => 'The AI model "' . $model . '" has hit its limit (on a free plan only so many requests are allowed a minute and a day). Add backup models under AI helpers, or wait.',

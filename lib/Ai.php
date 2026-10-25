@@ -364,7 +364,9 @@ final class Ai
             // Kept for call(), to tell a daily limit from a per-minute one.
             self::$lastErrorBody = (string)$raw;
             throw new RuntimeException(match (true) {
-                $code === 401 || $code === 403 => 'The AI provider refused the API key. Check it under Super admin → AI helpers.',
+                // Gemini answers a bad key with 400, not 401.
+                $code === 401 || $code === 403 || ($code === 400 && str_contains((string)$raw, 'API_KEY_INVALID'))
+                                               => 'The AI provider refused the API key. Check it under Super admin → AI helpers.',
                 $code === 404                  => 'The AI provider does not know the model "' . $model . '". Check the model name.',
                 $code === 429 || $code === 529 => 'The AI helper is busy or out of credit. Please try again later.',
                 default                        => 'The AI helper could not answer just now. Please try again later.',
