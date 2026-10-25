@@ -422,6 +422,7 @@ final class Help
                 'Question generator: choose which provider and model writes questions and which one checks them. Two different companies catch more mistakes. Both need their key saved above.',
                 'Auto-approve puts questions both AIs agree on straight into the bank, never ones with a figure. Leave it off until teachers have reviewed a good number by hand; watch the audit error rate and switch it off above 5%.',
                 '"Fill duplicate-check data for old questions" is needed once after the update, so the generator can tell when it repeats an old question with new numbers.',
+                'Backup models: when a model hits its limit (common on Gemini\'s free plan), the same request goes to the next model on the list and the work carries on. The tired model rests until its limit resets, a day\'s limit until midnight Pacific time. The list shows which are resting; "Try them all again now" clears it.',
                 'AI fixer: choose its model (Gemini by default) and the daily limit. Leave "Apply safe fixes straight away" off until teachers have checked a good number of fixes by hand.',
             ],
         ],

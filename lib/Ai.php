@@ -24,6 +24,9 @@ final class Ai
 {
     private const ANTHROPIC_VERSION = '2023-06-01';
 
+    /** The provider's reply to the last failed send(), for AiClient::restFor(). */
+    private static string $lastErrorBody = '';
+
     /**
      * The providers the helpers can talk to, with suggested models.
      * Model names change often; any name can be typed in super/ai.php,
@@ -180,7 +183,29 @@ final class Ai
             throw new RuntimeException('You have used today\'s AI help. It resets tomorrow.');
         }
         $provider = self::provider();
-        $r = self::send($provider, (string)self::apiKey($provider), self::model($provider, $smart), $system, $prompt, $maxTokens);
+        $model = self::model($provider, $smart);
+        // The chosen model, then its backups (AiClient); one that has hit
+        // its limit rests and the next answers, so the student still gets
+        // an answer.
+        $chain = AiClient::usableChain($provider, $model);
+        if (!$chain) {
+            throw new RuntimeException('The AI helper has reached today\'s limit. Please try again after ' . date('H:i', AiClient::nextFree($provider, $model)) . '.');
+        }
+        $r = null;
+        foreach ($chain as $i => $m) {
+            try {
+                $r = self::send($provider, (string)self::apiKey($provider), $m, $system, $prompt, $maxTokens);
+                break;
+            } catch (RuntimeException $e) {
+                if (!in_array($e->getCode(), [404, 429, 503, 529], true)) {
+                    throw $e;
+                }
+                AiClient::pause($provider, $m, AiClient::restFor($e->getCode(), self::$lastErrorBody, 0));
+                if ($i === count($chain) - 1) {
+                    throw $e;
+                }
+            }
+        }
 
         Db::run(
             'INSERT INTO ai_usage (who, day, calls, input_tokens, output_tokens) VALUES (?, CURDATE(), 1, ?, ?)
@@ -317,7 +342,8 @@ final class Ai
                 ];
         }
 
-        $c = curl_init(AI_API_URL ?? $url);
+        // A test stand-in gets the model as a query, since Gemini names it in the path.
+        $c = curl_init(AI_API_URL !== null ? AI_API_URL . '?model=' . rawurlencode($model) : $url);
         curl_setopt_array($c, [
             CURLOPT_POST           => true,
             CURLOPT_RETURNTRANSFER => true,
@@ -334,13 +360,15 @@ final class Ai
         $data = json_decode((string)$raw, true);
         if ($raw === false || $code !== 200) {
             // The provider's own message goes to the log, never to a student.
-            error_log("AI call to $provider failed ($code): " . ($err ?: substr((string)$raw, 0, 500)));
+            error_log("AI call to $provider/$model failed ($code): " . ($err ?: substr((string)$raw, 0, 500)));
+            // Kept for call(), to tell a daily limit from a per-minute one.
+            self::$lastErrorBody = (string)$raw;
             throw new RuntimeException(match (true) {
                 $code === 401 || $code === 403 => 'The AI provider refused the API key. Check it under Super admin → AI helpers.',
                 $code === 404                  => 'The AI provider does not know the model "' . $model . '". Check the model name.',
                 $code === 429 || $code === 529 => 'The AI helper is busy or out of credit. Please try again later.',
                 default                        => 'The AI helper could not answer just now. Please try again later.',
-            });
+            }, $code);
         }
 
         $text = '';

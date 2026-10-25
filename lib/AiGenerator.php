@@ -692,8 +692,9 @@ TXT;
         $res = AiClient::call($rp, $rm, self::REVIEW_SYSTEM, $prompt, [
             'json' => true, 'images' => $images, 'max_tokens' => 3000, 'timeout' => 60, 'who' => $who . ':' . $rp,
         ]);
+        // The model that answered, which is a backup when the chosen one hit its limit.
         $base = ['answer' => null, 'agrees' => null, 'fixes' => [], 'difficulty' => null,
-                 'in' => $res['input_tokens'], 'out' => $res['output_tokens'], 'model' => $rm];
+                 'in' => $res['input_tokens'], 'out' => $res['output_tokens'], 'model' => $res['model'] ?? $rm];
         if (!$res['ok'] || !is_array($res['json'])) {
             return ['status' => 'error', 'issues' => [['type' => 'other', 'detail' => 'Reviewer failed: ' . ($res['error'] ?? 'no answer')]]] + $base;
         }

@@ -87,6 +87,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Question generator settings saved.');
             redirect('super/ai.php#generator');
         }
+        if ($action === 'save_backups') {
+            foreach (array_keys(Ai::PROVIDERS) as $p) {
+                $list = array_filter(array_map('trim', preg_split('/[\s,]+/', (string)($_POST["backups_$p"] ?? ''))),
+                    static fn($m) => preg_match('#^[A-Za-z0-9.\-:_/]{2,60}$#', $m) === 1);
+                set_setting("ai_backups_$p", implode(',', array_values(array_unique($list))));
+            }
+            flash('Backup models saved.');
+            redirect('super/ai.php#backups');
+        }
+        if ($action === 'clear_pauses') {
+            AiClient::clearPauses();
+            flash('Every model can be tried again straight away.');
+            redirect('super/ai.php#backups');
+        }
         if ($action === 'save_fix') {
             set_setting('aifix_enabled', !empty($_POST['aifix_enabled']) ? '1' : '0');
             set_setting('aifix_provider', isset(Ai::PROVIDERS[$_POST['aifix_provider'] ?? '']) ? (string)$_POST['aifix_provider'] : 'gemini');
@@ -471,6 +485,53 @@ require __DIR__ . '/../includes/header.php';
                 <button type="submit" class="btn btn-sm">Clear old raw AI output</button>
             </form>
         </div>
+    </div>
+</div>
+
+<?php $pauses = AiClient::paused(); ?>
+<div class="panel" id="backups">
+    <div class="panel-head panel-head-split">
+        <span>Backup models</span>
+        <span class="pill <?= $pauses ? 'pill-warn' : 'pill-ok' ?>"><?= $pauses ? count($pauses) . ' resting' : 'All available' ?></span>
+    </div>
+    <div class="panel-body">
+        <p style="margin-top: 0;">
+            When a model hits its limit (Gemini's free tier allows only so many requests a minute and a day), the same request goes
+            straight to the next model on its list and the work carries on. The tired model rests until its limit resets: a daily
+            limit until midnight Pacific time (<?= e((new DateTimeImmutable('tomorrow', new DateTimeZone('America/Los_Angeles')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('H:i')) ?> here), a per-minute one for a minute or so.
+        </p>
+        <form method="post" action="ai.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="save_backups">
+            <?php foreach (Ai::PROVIDERS as $p => $info): ?>
+                <div class="form-group">
+                    <label class="form-label" for="bk-<?= e($p) ?>"><?= e($info['label']) ?>: backups, in order</label>
+                    <input type="text" id="bk-<?= e($p) ?>" name="backups_<?= e($p) ?>" class="form-control" spellcheck="false"
+                           value="<?= e(implode(', ', AiClient::backups($p))) ?>" placeholder="None: a limit stops the work until it resets">
+                </div>
+            <?php endforeach; ?>
+            <p class="hint">Model names separated by commas. Each job tries its own chosen model first, then these. The Gemini default is every
+                free-tier text model, best first; a "lite" model is quicker but less careful, so the reviewer and fixer are a little weaker on it.</p>
+            <button type="submit" class="btn btn-primary">Save backup models</button>
+        </form>
+        <?php if ($pauses): ?>
+            <div class="table-wrap" style="margin-top: var(--space-4);">
+                <table class="table">
+                    <thead><tr><th>Resting model</th><th>Free again at</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($pauses as $k => $until): [$pp, $mm] = explode('|', $k, 2); ?>
+                        <tr><td><?= e((Ai::PROVIDERS[$pp]['label'] ?? $pp) . ' · ' . $mm) ?></td><td><?= e(date('d M, H:i', $until)) ?></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <form method="post" action="ai.php" style="margin-top: var(--space-3);"
+                  onsubmit="return confirm('Let every model be tried again now? A model still over its limit will just rest again.');">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="clear_pauses">
+                <button type="submit" class="btn btn-sm">Try them all again now</button>
+            </form>
+        <?php endif; ?>
     </div>
 </div>
 

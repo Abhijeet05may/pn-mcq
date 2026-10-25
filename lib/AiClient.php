@@ -34,12 +34,13 @@ final class AiClient
      *   timeout?: int        seconds for the whole call (default 60)
      *   who?: string         ai_usage key, e.g. 'aigen:claude'
      * }
-     * @return array{ok:bool,text:string,json:?array,input_tokens:int,output_tokens:int,error:?string,status:int,ms:int}
+     * @return array{ok:bool,text:string,json:?array,input_tokens:int,output_tokens:int,error:?string,status:int,ms:int,model:string}
+     *         model is the one that actually answered (or was tried last)
      */
     public static function call(string $provider, string $model, string $system, string $user, array $opts = []): array
     {
         $fail = static fn(string $msg, int $status = 0, int $ms = 0): array =>
-            ['ok' => false, 'text' => '', 'json' => null, 'input_tokens' => 0, 'output_tokens' => 0, 'error' => $msg, 'status' => $status, 'ms' => $ms];
+            ['ok' => false, 'text' => '', 'json' => null, 'input_tokens' => 0, 'output_tokens' => 0, 'error' => $msg, 'status' => $status, 'ms' => $ms, 'model' => $model];
 
         if (!function_exists('curl_init')) {
             return $fail('This server cannot reach the AI provider (curl is missing).');
@@ -52,6 +53,41 @@ final class AiClient
             return $fail('There is no API key for ' . Ai::PROVIDERS[$provider]['label'] . '. Add it under Super admin → AI helpers.');
         }
 
+        // The chosen model first, then the backups, skipping any still
+        // resting after hitting its limit. A model that hits its limit
+        // mid-run is rested and the next one answers the same request,
+        // so a run carries on instead of stopping.
+        $chain = self::usableChain($provider, $model);
+        if (!$chain) {
+            return $fail('Every ' . Ai::PROVIDERS[$provider]['label'] . ' model on the list has hit its limit. The first is free again at '
+                . date('H:i', self::nextFree($provider, $model)) . '. Add more backup models under AI helpers, or wait.', 429);
+        }
+        $result = null;
+        foreach ($chain as $i => $m) {
+            $result = self::callModel($provider, $key, $m, $system, $user, $opts, $i < count($chain) - 1);
+            if (empty($result['switch'])) {
+                break;
+            }
+            self::pause($provider, $m, $result['pause']);
+            error_log(sprintf('AI %s/%s hit its limit or is unavailable (%d); resting it until %s and trying the next model.',
+                $provider, $m, $result['status'], date('Y-m-d H:i', time() + $result['pause'])));
+        }
+        unset($result['switch'], $result['pause']);
+        return $result;
+    }
+
+    /**
+     * One model, with one retry for "try again shortly".
+     *
+     * When a backup is waiting, a limit (429), an unknown model (404) or
+     * an overloaded service (503, 529) is not retried here: the answer
+     * comes back marked 'switch', with how long to rest this model.
+     */
+    private static function callModel(string $provider, string $key, string $model, string $system, string $user, array $opts, bool $hasBackup): array
+    {
+        $fail = static fn(string $msg, int $status = 0, int $ms = 0): array =>
+            ['ok' => false, 'text' => '', 'json' => null, 'input_tokens' => 0, 'output_tokens' => 0, 'error' => $msg, 'status' => $status, 'ms' => $ms, 'model' => $model];
+
         [$url, $headers, $body] = self::request($provider, $key, $model, $system, $user, $opts);
         $timeout = max(5, (int)($opts['timeout'] ?? 60));
 
@@ -61,6 +97,10 @@ final class AiClient
         $started = microtime(true);
         for ($try = 0; ; $try++) {
             [$raw, $code, $err, $retryAfter] = self::post($url, $headers, $body, $timeout);
+            if ($hasBackup && in_array($code, [404, 429, 503, 529], true)) {
+                return $fail('switch', $code, (int)round((microtime(true) - $started) * 1000))
+                    + ['switch' => true, 'pause' => self::restFor($code, (string)$raw, $retryAfter)];
+            }
             $retryable = $code === 429 || $code >= 500 || ($raw === false && !str_contains(strtolower($err), 'timed out'));
             if ($try === 0 && $retryable) {
                 sleep(max(1, min(5, $retryAfter ?: 2)));
@@ -69,6 +109,11 @@ final class AiClient
             break;
         }
         $ms = (int)round((microtime(true) - $started) * 1000);
+        if ($code === 429 || $code === 404) {
+            // The last model on the list: rested too, so the next request
+            // does not waste a call on it.
+            self::pause($provider, $model, self::restFor($code, (string)$raw, $retryAfter));
+        }
 
         if ($raw === false || $code !== 200) {
             // The provider's own words go to the log; the key never does.
@@ -80,7 +125,8 @@ final class AiClient
                 $code === 401 || $code === 403 => 'The AI provider refused the API key.',
                 $code === 404                  => 'The AI provider does not know the model "' . $model . '".',
                 $code === 400                  => 'The AI provider rejected the request (error 400). The model may not support this kind of request.',
-                $code === 429 || $code === 529 => 'The AI provider is busy or out of credit.',
+                $code === 429                  => 'The AI model "' . $model . '" has hit its limit (on a free plan only so many requests are allowed a minute and a day). Add backup models under AI helpers, or wait.',
+                $code === 529                  => 'The AI provider is busy.',
                 default                        => 'The AI provider failed (error ' . $code . ').',
             }, $code, $ms);
         }
@@ -92,11 +138,11 @@ final class AiClient
         if ($cutOff) {
             error_log(sprintf('AI %s/%s answer was cut off at the token limit (%d ms)', $provider, $model, $ms));
             return ['ok' => false, 'text' => $text, 'json' => null, 'input_tokens' => $in, 'output_tokens' => $out,
-                    'error' => 'The AI answer was cut off before it finished.', 'status' => $code, 'ms' => $ms];
+                    'error' => 'The AI answer was cut off before it finished.', 'status' => $code, 'ms' => $ms, 'model' => $model];
         }
         if (trim($text) === '') {
             return ['ok' => false, 'text' => '', 'json' => null, 'input_tokens' => $in, 'output_tokens' => $out,
-                    'error' => 'The AI provider sent an empty answer.', 'status' => $code, 'ms' => $ms];
+                    'error' => 'The AI provider sent an empty answer.', 'status' => $code, 'ms' => $ms, 'model' => $model];
         }
 
         $json = null;
@@ -104,11 +150,98 @@ final class AiClient
             $json = self::parseJson($text);
             if ($json === null) {
                 return ['ok' => false, 'text' => $text, 'json' => null, 'input_tokens' => $in, 'output_tokens' => $out,
-                        'error' => 'The AI answer was not valid JSON.', 'status' => $code, 'ms' => $ms];
+                        'error' => 'The AI answer was not valid JSON.', 'status' => $code, 'ms' => $ms, 'model' => $model];
             }
         }
         return ['ok' => true, 'text' => $text, 'json' => $json, 'input_tokens' => $in, 'output_tokens' => $out,
-                'error' => null, 'status' => $code, 'ms' => $ms];
+                'error' => null, 'status' => $code, 'ms' => $ms, 'model' => $model];
+    }
+
+    // ---- backup models ------------------------------------------------------
+
+    /**
+     * Backups tried, in order, when a model hits its limit. Gemini's
+     * default is its free-tier text models, newest first; the others have
+     * none until the super admin adds some.
+     */
+    public const DEFAULT_BACKUPS = [
+        'gemini' => ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'],
+        'claude' => [],
+        'openai' => [],
+    ];
+
+    /** @return string[] the backup list for a provider, as saved or the default */
+    public static function backups(string $provider): array
+    {
+        $saved = get_setting('ai_backups_' . $provider);
+        if ($saved === null) {
+            return self::DEFAULT_BACKUPS[$provider] ?? [];
+        }
+        return array_values(array_filter(array_map('trim', explode(',', $saved)),
+            static fn($m) => preg_match('#^[A-Za-z0-9.\-:_/]{2,60}$#', $m) === 1));
+    }
+
+    /** The chosen model, then its backups; each once. */
+    public static function chain(string $provider, string $model): array
+    {
+        return array_values(array_unique(array_merge([$model], self::backups($provider))));
+    }
+
+    /** The chain without the models that are still resting. */
+    public static function usableChain(string $provider, string $model): array
+    {
+        $paused = self::paused();
+        return array_values(array_filter(self::chain($provider, $model), static fn($m) => ($paused["$provider|$m"] ?? 0) <= time()));
+    }
+
+    /** provider|model => unix time it may be used again; expired ones dropped. */
+    public static function paused(): array
+    {
+        $j = json_decode((string)(get_setting('ai_model_pauses') ?? ''), true);
+        return is_array($j) ? array_filter(array_map('intval', $j), static fn($t) => $t > time()) : [];
+    }
+
+    public static function pause(string $provider, string $model, int $seconds): void
+    {
+        $p = self::paused();
+        $p["$provider|$model"] = time() + max(10, $seconds);
+        set_setting('ai_model_pauses', json_encode($p));
+        settings_cache(true);
+    }
+
+    public static function clearPauses(): void
+    {
+        set_setting('ai_model_pauses', '');
+        settings_cache(true);
+    }
+
+    public static function nextFree(string $provider, string $model): int
+    {
+        $p = self::paused();
+        $times = array_filter(array_map(static fn($m) => $p["$provider|$m"] ?? 0, self::chain($provider, $model)));
+        return $times ? min($times) : time();
+    }
+
+    /**
+     * How long to rest a model. A daily quota (Gemini's free tier counts
+     * requests per day, reset at midnight Pacific time) rests it until
+     * then; a per-minute one for the delay the provider asks for; an
+     * unknown model for six hours; an overloaded service for a minute.
+     */
+    public static function restFor(int $code, string $body, int $retryAfter): int
+    {
+        if ($code === 404) {
+            return 6 * 3600;
+        }
+        if ($code === 429 && preg_match('/per ?day|PerDay|daily/i', $body)) {
+            $pt = new DateTimeZone('America/Los_Angeles');
+            $midnight = (new DateTimeImmutable('tomorrow', $pt))->getTimestamp();
+            return max(60, $midnight - time() + 60);
+        }
+        if ($code === 429 && preg_match('/"retryDelay"\s*:\s*"(\d+)(?:\.\d+)?s"/', $body, $m)) {
+            return (int)$m[1] + 2;
+        }
+        return max(60, $retryAfter);
     }
 
     /** @return array{0:string,1:string[],2:string} url, headers, JSON body */
@@ -138,7 +271,9 @@ final class AiClient
                     'generationConfig'  => $gen,
                 ];
                 return [
-                    AI_API_URL ?? 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent',
+                    // A test stand-in gets the model as a query, since Gemini names it in the path.
+                    AI_API_URL !== null ? AI_API_URL . '?model=' . rawurlencode($model)
+                        : 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode($model) . ':generateContent',
                     ['x-goog-api-key: ' . $key],
                     json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
                 ];
