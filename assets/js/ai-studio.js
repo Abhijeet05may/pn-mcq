@@ -259,7 +259,7 @@
         });
         bulkBtn.addEventListener('click', function () {
             var ready = Array.from(cards.querySelectorAll('.studio-card[data-bulk="1"]')).filter(function (c) { return c.dataset.dirty !== '1'; });
-            if (!ready.length) { bulkMsg.textContent = 'None ready: a question qualifies when both models agree, it has no figure, and you have not changed it.'; return; }
+            if (!ready.length) { bulkMsg.textContent = 'None ready: a question qualifies when the reviewer passed it, it has no similarity warning, and you have not changed it.'; return; }
             if (!confirm('Add ' + ready.length + ' question' + (ready.length === 1 ? '' : 's') + ' to the bank?')) return;
             bulkBtn.disabled = true;
             var added = 0;

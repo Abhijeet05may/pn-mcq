@@ -1357,13 +1357,36 @@ TXT;
                   WHERE id = ? AND status IN ('draft','needs_attention')", [$staffId, $id]);
     }
 
-    /** Drafts that may be approved in bulk: checked by both models, no figure, nothing flagged. */
+    /**
+     * Why a draft cannot be ticked to approve with others; none means it
+     * can. A figure does not stop it: the reviewer passes a figure only
+     * when its labels and numbers match the question, and the person
+     * ticking has the figure on the card in front of them. Auto-approve,
+     * where nobody looks, still never takes a figure (see review()).
+     *
+     * @return string[]
+     */
+    public static function bulkBlockers(array $g): array
+    {
+        if (!in_array($g['status'], ['draft', 'needs_attention'], true)) {
+            return ['already ' . $g['status']];
+        }
+        $why = match ($g['review_status']) {
+            'pass', 'fixed' => [],
+            'pending' => ['the reviewer has not checked it yet'],
+            'error'   => ['the reviewer did not answer: press Check again'],
+            default   => [(string)$g['review_agrees'] === '0' ? 'the reviewer got a different answer' : 'the reviewer raised a problem'],
+        };
+        if ($g['similar_question_id'] !== null) {
+            $why[] = 'it looks like ' . ($g['similar_source'] === 'questions' ? 'question' : 'draft') . ' #' . (int)$g['similar_question_id'];
+        }
+        return $why;
+    }
+
+    /** Drafts that may be approved in bulk: checked and passed by the reviewer, nothing flagged. */
     public static function bulkApprovable(array $g): bool
     {
-        return in_array($g['status'], ['draft', 'needs_attention'], true)
-            && in_array($g['review_status'], ['pass', 'fixed'], true)
-            && empty($g['question_svg']) && empty($g['solution_svg'])
-            && $g['similar_question_id'] === null;
+        return self::bulkBlockers($g) === [];
     }
 
     /**

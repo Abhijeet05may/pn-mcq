@@ -183,9 +183,10 @@ require __DIR__ . '/../includes/header.php';
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="bulk_approve">
             <input type="hidden" name="return" value="<?= e($return) ?>">
+            <?php $tickable = count(array_filter($rows, [AiGenerator::class, 'bulkApprovable'])); ?>
             <label class="check-inline"><input type="checkbox" id="bulk-all"> <span>Tick all that can be approved together</span></label>
             <button type="submit" class="btn btn-primary" id="bulk-go" disabled>Approve ticked</button>
-            <span class="hint">Only questions both models agree on, with no figure and no similarity warning, can be ticked.</span>
+            <span class="hint"><?= $tickable ?> of <?= count($rows) ?> on this page can be ticked: those the reviewer passed, with no similarity warning. Each other card says why not. Look at a figure before you tick it.</span>
         </div>
     </form>
 <?php endif; ?>
@@ -207,8 +208,10 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($open && $tab !== 'audit' && AiGenerator::bulkApprovable($g)): ?>
                     <input type="checkbox" class="bulk-cb" name="ids[]" value="<?= (int)$g['id'] ?>" form="bulk-form" aria-label="Tick draft <?= (int)$g['id'] ?>">
                 <?php endif; ?>
+                <?php $blockers = $open && $tab !== 'audit' ? AiGenerator::bulkBlockers($g) : []; ?>
                 #<?= (int)$g['id'] ?> · <?= e($g['chapter_name']) ?><?= !empty($g['topic_name']) ? ' — ' . e($g['topic_name']) : '' ?> · <?= e(ucfirst($g['difficulty'])) ?> · <?= e(AiGenerator::TYPES[$g['question_type']] ?? $g['question_type']) ?>
                 <?php if ($g['run_id']): ?><span class="hint"> · run <?= (int)$g['run_id'] ?></span><?php endif; ?>
+                <?php if ($blockers): ?><span class="hint"> · cannot be ticked: <?= e(implode('; ', $blockers)) ?></span><?php endif; ?>
             </span>
             <span style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
                 <?php if ($g['review_status'] === 'pending'): ?>
