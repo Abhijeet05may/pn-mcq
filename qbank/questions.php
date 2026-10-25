@@ -32,57 +32,12 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 $limit = 50;
 $offset = ($page - 1) * $limit;
 
-$where = ['1=1'];
-$params = [];
-
-if ($q_search !== '') {
-    $where[] = '(q.question LIKE ? OR q.option1 LIKE ? OR q.option2 LIKE ? OR q.option3 LIKE ? OR q.option4 LIKE ?)';
-    $like = '%' . $q_search . '%';
-    array_push($params, $like, $like, $like, $like, $like);
-}
-if ($q_chapter > 0) {
-    $where[] = 'q.chapter_id = ?';
-    $params[] = $q_chapter;
-}
-if ($q_category !== '') {
-    $where[] = 'c.category = ?';
-    $params[] = $q_category;
-}
-if ($q_type !== '') {
-    $where[] = 'q.question_type = ?';
-    $params[] = $q_type;
-}
-if ($q_diff !== '') {
-    $where[] = 'q.difficulty = ?';
-    $params[] = $q_diff;
-}
-if ($q_visible !== '') {
-    $where[] = 'q.is_active = ?';
-    $params[] = $q_visible === '1' ? 1 : 0;
-}
-if ($q_source !== '') {
-    $where[] = 'q.source = ?';
-    $params[] = $q_source;
-}
-
-if ($q_problem !== '') {
-    // Asked for by name, so worth the full check rather than the
-    // remembered one the dashboard counts from.
-    $badIds = match ($q_problem) {
-        'aifix'  => AiFixer::pendingQuestionIds(),
-        'aiflag' => AiFixer::flaggedQuestionIds(),
-        default  => Question::problemIds(true),
-    };
-    if (empty($badIds)) {
-        $where[] = '1=0';
-    } else {
-        $placeholders = implode(',', array_fill(0, count($badIds), '?'));
-        $where[] = "q.id IN ($placeholders)";
-        $params = array_merge($params, $badIds);
-    }
-}
-
-$whereClause = implode(' AND ', $where);
+// Shared with the demo test, so "Try a demo test" draws from exactly the
+// questions this list shows.
+[$whereClause, $params] = Question::listWhere([
+    'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
+    'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source,
+]);
 
 $countRow = Db::one("
     SELECT COUNT(*) AS c 
@@ -121,6 +76,12 @@ $chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_o
 $pageTitle = $listSource === 'ai' ? 'AI questions' : 'Questions';
 $area = AREA_QBANK;
 $navKey = $listSource === 'ai' ? 'ai-questions' : 'questions';
+// Top right: a demo paper of random questions from the list as filtered.
+$pageActions = '<form method="post" action="demo_test.php" class="demo-test-bar">' . csrf_field()
+    . '<input type="hidden" name="list" value="' . ($listSource === 'ai' ? 'ai' : '') . '">'
+    . '<input type="hidden" name="filters" value="' . e(http_build_query(array_diff_key($_GET, ['page' => 1, 'sort' => 1, 'dir' => 1]))) . '">'
+    . '<span class="hint">25 random questions' . ($total > 0 ? ' from the ' . number_format($total) . ' listed' : '') . ', on the students\' test screen. Nothing is saved.</span>'
+    . '<button type="submit" class="btn btn-primary"' . ($total === 0 ? ' disabled' : '') . '>Try a demo test</button></form>';
 require __DIR__ . '/../includes/header.php';
 ?>
 

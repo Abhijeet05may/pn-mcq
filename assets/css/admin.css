@@ -2154,6 +2154,27 @@ a.dash-bars-name:hover {
     font-size: 13px;
 }
 
+/* A page's own buttons, top right of the content (header.php $pageActions). */
+.page-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin: 0 0 var(--space-4);
+}
+
+/* Questions list: the demo test button. */
+.demo-test-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-3);
+    margin: 0;
+}
+
+.demo-test-bar .hint {
+    margin: 0;
+}
+
 /* Questions list: the whole question, opened under its row. */
 .q-preview {
     margin-top: var(--space-1);

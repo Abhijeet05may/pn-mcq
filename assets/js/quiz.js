@@ -1,5 +1,10 @@
 const { attemptId, sections, answers, csrfToken, uploadUrl } = QUIZ_DATA;
 
+// The staff demo test (qbank/demo_test.php): nothing is sent until the
+// paper is handed in, and nothing is kept on this device, so a student's
+// unsent answers on a shared computer are never read or removed.
+const DEMO = !!QUIZ_DATA.demo;
+
 // The deadline as a moment on this device's clock, not a countdown.
 // A countdown decremented once a second stops while the phone sleeps
 // and wakes up minutes behind; Date.now() keeps moving. It is reset
@@ -52,17 +57,20 @@ const SEQ_KEY = 'pnq_seq_' + attemptId;
 const TABS_KEY = 'pnq_tabs_' + attemptId;
 
 function storeGet(key) {
+    if (DEMO) return null;
     try { return window.localStorage.getItem(key); } catch (e) { return null; }
 }
 function storeSet(key, value) {
+    if (DEMO) return;
     try { window.localStorage.setItem(key, value); } catch (e) { /* private mode: memory only */ }
 }
 function storeDel(key) {
+    if (DEMO) return;
     try { window.localStorage.removeItem(key); } catch (e) { }
 }
 
 // Leftovers from earlier papers on this device are of no further use.
-try {
+if (!DEMO) try {
     for (let i = window.localStorage.length - 1; i >= 0; i--) {
         const k = window.localStorage.key(i);
         if (/^pnq_(pending|seq|tabs)_\d+$/.test(k) && !k.endsWith('_' + attemptId)) {
@@ -250,6 +258,11 @@ function scheduleFlush(ms) {
 // still worth calling: the reply carries the server's time left.
 function flush() {
     clearTimeout(flushTimer);
+    // A demo keeps its answers on the screen; they go in with the hand-in form.
+    if (DEMO) {
+        pending = {};
+        return Promise.resolve();
+    }
     if (inFlight) return inFlight;
 
     const sent = {};

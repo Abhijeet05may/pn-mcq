@@ -641,6 +641,66 @@ final class Question
     }
 
     /**
+     * The questions list's filters as SQL over "questions q LEFT JOIN
+     * chapters c". Shared by the list and its demo test, so both mean the
+     * same questions.
+     *
+     * @param array{q?:string,chapter_id?:int,category?:string,type?:string,difficulty?:string,visible?:string,problem?:string,source?:string} $f
+     *        problem: '1' any, 'aifix' a fix waiting, 'aiflag' the AI doubts it
+     * @return array{0:string,1:array} where clause, parameters
+     */
+    public static function listWhere(array $f): array
+    {
+        $where = ['1=1'];
+        $params = [];
+        if (($f['q'] ?? '') !== '') {
+            $where[] = '(q.question LIKE ? OR q.option1 LIKE ? OR q.option2 LIKE ? OR q.option3 LIKE ? OR q.option4 LIKE ?)';
+            $like = '%' . $f['q'] . '%';
+            array_push($params, $like, $like, $like, $like, $like);
+        }
+        if ((int)($f['chapter_id'] ?? 0) > 0) {
+            $where[] = 'q.chapter_id = ?';
+            $params[] = (int)$f['chapter_id'];
+        }
+        if (($f['category'] ?? '') !== '') {
+            $where[] = 'c.category = ?';
+            $params[] = $f['category'];
+        }
+        if (($f['type'] ?? '') !== '') {
+            $where[] = 'q.question_type = ?';
+            $params[] = $f['type'];
+        }
+        if (($f['difficulty'] ?? '') !== '') {
+            $where[] = 'q.difficulty = ?';
+            $params[] = $f['difficulty'];
+        }
+        if (($f['visible'] ?? '') !== '') {
+            $where[] = 'q.is_active = ?';
+            $params[] = $f['visible'] === '1' ? 1 : 0;
+        }
+        if (($f['source'] ?? '') !== '') {
+            $where[] = 'q.source = ?';
+            $params[] = $f['source'];
+        }
+        if (($f['problem'] ?? '') !== '') {
+            // Asked for by name, so worth the full check rather than the
+            // remembered one the dashboard counts from.
+            $badIds = match ($f['problem']) {
+                'aifix'  => AiFixer::pendingQuestionIds(),
+                'aiflag' => AiFixer::flaggedQuestionIds(),
+                default  => self::problemIds(true),
+            };
+            if (empty($badIds)) {
+                $where[] = '1=0';
+            } else {
+                $where[] = 'q.id IN (' . implode(',', array_fill(0, count($badIds), '?')) . ')';
+                $params = array_merge($params, $badIds);
+            }
+        }
+        return [implode(' AND ', $where), $params];
+    }
+
+    /**
      * Ids of questions that need a person to look at them: a stored
      * image that is not on disk, the same question twice in one
      * chapter, or an answer key pointing at an option that is empty.

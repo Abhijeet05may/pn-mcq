@@ -213,6 +213,13 @@ opened.
   or a wrong phone clock cannot drift it.
 - `start.php` never silently resumes an old paper when a new test is
   chosen; it asks (go back, or submit it and start the new one).
+- The screen is `includes/quiz_screen.php`, its payload
+  `QuizScreen::sections()`; both are shared with the staff demo test
+  (`qbank/demo_test.php`). In demo mode (`QUIZ_DATA.demo`) quiz.js sends
+  no saves and never reads or clears localStorage, so a student's unsent
+  answers on a shared computer are safe. The demo keeps its paper and
+  result in the staff session only and writes nothing to the database;
+  it still marks on the server with `Scorer`.
 - `time_spent_sec` and `tab_switches` are study aids for the result
   page and staff. Marking never reads them.
 

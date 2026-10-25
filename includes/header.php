@@ -7,6 +7,8 @@
  *     $pageTitle  — browser title and the h1 in the header
  *     $area       — AREA_QBANK or AREA_ADMIN
  *     $navKey     — which sidebar item is current
+ *     $pageActions — optional HTML (already escaped by the page) shown at
+ *                    the top right of the content, above the help box
  *
  * Nothing is echoed before this file, so redirects still work from the
  * page logic above it.
@@ -185,6 +187,9 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       </header>
 
       <main class="content">
+        <?php if (!empty($pageActions)): ?>
+          <div class="page-actions"><?= $pageActions ?></div>
+        <?php endif; ?>
         <?php // Names no page uses: a page's own variables live on after this file. ?>
         <?php foreach (flash_take() as $headerFlash): ?>
           <div class="notice notice-<?= e($headerFlash['type']) ?>"><?= e($headerFlash['text']) ?></div>
