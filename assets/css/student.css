@@ -543,6 +543,52 @@ body {
     margin-top: var(--space-2);
 }
 
+/* The number pad for numerical answers: the only way to enter one. */
+.numerical-input[readonly] {
+    background: var(--s-card);
+    color: var(--s-ink);
+    cursor: default;
+}
+
+.numpad {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    width: 200px;
+    margin-top: var(--space-3);
+}
+
+.numpad-key {
+    min-height: 40px;
+    border: 1px solid var(--s-line);
+    border-radius: var(--s-radius);
+    background: var(--s-card);
+    color: var(--s-ink);
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.numpad-key:hover {
+    background: var(--s-sunken);
+}
+
+.numpad-key:active {
+    background: var(--s-primary-soft);
+}
+
+.numpad-key:focus-visible {
+    outline: 2px solid var(--s-primary);
+    outline-offset: 1px;
+}
+
+.numpad-wide {
+    grid-column: 1 / -1;
+    font-size: 14px;
+}
+
 .num-hint.is-warning {
     color: var(--s-warn);
 }

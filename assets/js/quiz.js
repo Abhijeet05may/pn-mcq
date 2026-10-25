@@ -420,8 +420,18 @@ function renderQuestionArea() {
     }
 
     if (q.question_type === 'numerical') {
-        html += `<input type="text" id="ans-numerical" class="numerical-input" inputmode="decimal" value="${esc(qObj.answer)}" autocomplete="off" aria-describedby="num-hint">
-            <div class="num-hint" id="num-hint">Enter a number, for example 12, 0.5 or -3.25</div>`;
+        // As on the real exam: the answer is entered on the pad only.
+        // readonly keeps the keyboard (and a phone's own keypad) out;
+        // the pad writes the value and fires the same input event.
+        html += `<input type="text" id="ans-numerical" class="numerical-input" value="${esc(qObj.answer)}" readonly inputmode="none"
+                autocomplete="off" aria-label="Your answer" aria-describedby="num-hint">
+            <div class="numpad" role="group" aria-label="Number pad">
+                <button type="button" class="numpad-key numpad-wide" data-key="back">Backspace</button>
+                ${['7', '8', '9', '4', '5', '6', '1', '2', '3', '0', '.', '-'].map(k =>
+                    `<button type="button" class="numpad-key" data-key="${k}" aria-label="${k === '-' ? 'Minus' : (k === '.' ? 'Decimal point' : k)}">${k === '-' ? '&minus;' : k}</button>`).join('')}
+                <button type="button" class="numpad-key numpad-wide" data-key="clear">Clear all</button>
+            </div>
+            <div class="num-hint" id="num-hint">Use the number pad, for example 12, 0.5 or -3.25</div>`;
     } else {
         html += `<div class="options-list">`;
         
@@ -600,6 +610,40 @@ document.getElementById('question-area').addEventListener('click', ev => {
     clearTimeout(pickTimer);
     pickTimer = setTimeout(flush, 400);
 });
+// The number pad. One decimal point, a minus sign only at the front, and
+// no longer than the box can show; the change then goes through the same
+// input handler (and save) below.
+document.getElementById('question-area').addEventListener('click', ev => {
+    const key = ev.target.closest('.numpad-key');
+    const inp = document.getElementById('ans-numerical');
+    if (timeUp || !key || !inp) return;
+    const k = key.getAttribute('data-key');
+    let v = inp.value;
+    if (k === 'back') {
+        v = v.slice(0, -1);
+    } else if (k === 'clear') {
+        v = '';
+    } else if (k === '-') {
+        if (v !== '') return;
+        v = '-';
+    } else if (k === '.') {
+        if (v.includes('.')) return;
+        v += (v === '' || v === '-') ? '0.' : '.';
+    } else if (v.replace(/[-.]/g, '').length < 12) {
+        v += k;
+    }
+    inp.value = v;
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+});
+// readonly already refuses typing; this stops a key from moving or
+// selecting in the box as well, so the pad is the only way in.
+document.getElementById('question-area').addEventListener('keydown', ev => {
+    if (ev.target.id === 'ans-numerical' && ev.key !== 'Tab') ev.preventDefault();
+});
+document.getElementById('question-area').addEventListener('paste', ev => {
+    if (ev.target.id === 'ans-numerical') ev.preventDefault();
+});
+
 document.getElementById('question-area').addEventListener('input', ev => {
     if (timeUp || ev.target.id !== 'ans-numerical') return;
     const inp = ev.target;
@@ -612,7 +656,7 @@ document.getElementById('question-area').addEventListener('input', ev => {
             hint.classList.add('is-warning');
         }
     } else if (hint) {
-        hint.textContent = 'Enter a number, for example 12, 0.5 or -3.25';
+        hint.textContent = 'Use the number pad, for example 12, 0.5 or -3.25';
         hint.classList.remove('is-warning');
     }
     clearTimeout(pickTimer);
