@@ -24,6 +24,7 @@ $navGroups = [
     'items' => [
       'questions' => ['Questions',   'qbank/questions.php'],
       'chapters'  => ['Chapters',    'qbank/chapters.php'],
+      'topics'    => ['Topics',      'qbank/topics.php'],
       'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
       'passages'  => ['Passages',    'qbank/passages.php'],
       'duplicates'=> ['Duplicates',  'qbank/duplicate_question.php'],

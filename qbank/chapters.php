@@ -207,6 +207,7 @@ require __DIR__ . '/../includes/header.php';
                     data-subject="<?= (int)($ch['subject_id'] ?? 1) ?>"
                     data-sort="<?= (int)$ch['sort_order'] ?>"
                     data-visible="<?= (int)$ch['is_visible'] ?>">Edit</button>
+                  <a href="<?= e(url('qbank/topics.php?chapter=' . (int)$ch['id'])) ?>" class="btn btn-sm">Topics</a>
 
                   <?php if ($totalQ > 0): ?>
                     <span class="hint"><?= $totalQ ?> question<?= $totalQ === 1 ? '' : 's' ?></span>
