@@ -2017,3 +2017,7 @@ a.dash-bars-name:hover {
         grid-template-columns: minmax(0, 1fr);
     }
 }
+/* A pill's own display would otherwise beat the hidden attribute. */
+.pill[hidden] {
+    display: none;
+}

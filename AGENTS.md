@@ -332,6 +332,42 @@ Claude prompt cache); `Ai::send()` stays for the older helpers.
   `tools/test_aigen_http.php`, the last two against `tools/ai_mock.php`
   with `'ai' => ['api_url' => ...]` in `credentials.local.php`.
 
+## Later additions (migration 011)
+
+**Pictures and tables inside the text** (`lib/RichText.php`, twin in
+`assets/js/rich-text.js`). Question and solution text may hold
+`[[img:uploads/...|w=60]]` markers and `[[table]]<table>…</table>[[/table]]`
+blocks, on lines of their own, so Word's text–picture–text order is
+kept. Every page that shows question text uses `rich()`; never print
+question text with `e()` alone again, and never print a table that has
+not been through `RichText::sanitizeTable()` (allowlist, at save and at
+render). Snippets use `RichText::plain()`. Old rows without markers
+render as before and keep their `image` / `solution_image` columns; the
+importer now uses those only where the picture is the options.
+- The importer (`DocxParser`) reads `w:tbl` in place; a grid of options
+  becomes options. On commit only files in that import's own staging
+  folder are moved (`ImageExtractor::promoteMarkers()`).
+- Publishing sends marker pictures as `q_<n>_m<k>` files and the
+  receiver stores them under its own names.
+- `includes/header.php` must not use loop variables a page might use:
+  it runs in the page's own scope (it once wiped `$f` and `$key`).
+
+**Revisions.** `Question::snapshot()` before every change to a question
+(editor, list actions, audit, AI fix, restore); `qbank/question_history.php`
+restores. A replaced picture is no longer deleted on save, because an
+earlier revision may still need it.
+
+**AI fixer** (`lib/AiFixer.php`). Free checks and a browser KaTeX scan
+first; then one model call per question. Guards in `AiFixer::guard()`:
+numbers, markers, table shape and numbers, an option's words, ±40%
+length. Content changes are proposals only. The key, type, chapter and
+level are never written by it. Auto-apply (off by default) only for
+safe, high-confidence fixes the browser has drawn with KaTeX. Runs are
+super admin (`super/ai_fix_run.php`); review is `qbank/ai_fixed.php`.
+Tests: `tools/test_richtext*.php`, `test_docx_parser.php` (fixtures in
+`tools/fixtures/`), `test_import_http.php`, `test_revisions.php`,
+`test_aifix_*.php`.
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:
