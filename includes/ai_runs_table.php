@@ -1,13 +1,13 @@
 <?php
 /**
  * The list of AI generation runs, shown on the generator and on the
- * review page. Expects $runs (rows of ai_generation_runs joined with the
- * chapter name) to be set before it is included.
+ * review page. Expects $runs (rows of ai_generation_runs) to be set
+ * before it is included.
  */
 ?>
 <div class="table-wrap">
     <table class="table">
-        <thead><tr><th>Started</th><th>Chapter</th><th>Level</th><th class="num">Asked / saved</th><th class="num">Duplicates</th><th class="num">Failed</th><th class="num">Tokens in / out</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
+        <thead><tr><th>Started</th><th>Chapters and topics</th><th>Level · type</th><th class="num">Asked / saved</th><th class="num">Duplicates</th><th class="num">Failed</th><th class="num">Tokens in / out</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
         <tbody>
         <?php if (!$runs): ?>
             <tr><td colspan="10"><div class="empty-state"><strong>No runs yet</strong>Runs appear here once questions have been generated.</div></td></tr>
@@ -17,8 +17,8 @@
                   + AiGenerator::cost((string)$r['review_provider'], (int)$r['review_input_tokens'], (int)$r['review_output_tokens']); ?>
             <tr>
                 <td><?= e(fmt_datetime($r['created_at'])) ?></td>
-                <td><?= e($r['chapter_name']) ?></td>
-                <td><?= e(ucfirst($r['difficulty'])) ?> · <?= e($r['question_type']) ?></td>
+                <td><?= e(AiGenerator::runLabel($r)) ?></td>
+                <td><?= e($r['difficulty'] === 'mix' ? 'Mix' : ucfirst($r['difficulty'])) ?> · <?= e($r['question_type'] === 'mix' ? 'mix of types' : strtolower(AiGenerator::RUN_TYPES[$r['question_type']] ?? $r['question_type'])) ?></td>
                 <td class="num"><?= (int)$r['requested_count'] ?> / <?= (int)$r['saved_count'] ?></td>
                 <td class="num"><?= (int)$r['duplicate_count'] ?></td>
                 <td class="num"><?= (int)$r['failed_count'] ?></td>

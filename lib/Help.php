@@ -92,6 +92,17 @@ final class Help
                 'A chapter can only be deleted when it holds no questions. Move or delete its questions first.',
                 'Publish sends a chapter\'s questions to the live website. It appears once the chapter has questions.',
                 'When more than one subject exists, each chapter is filed under one. Subjects are added by the super admin.',
+                'Topics opens the list of topics inside a chapter, which the AI question generator writes about.',
+            ],
+        ],
+
+        'qbank/topics.php' => [
+            'The topics inside a chapter. The AI question generator writes questions on the topics chosen here.',
+            [
+                'Choose a chapter, then type its topics in the box, one per line, and press Save topics. A topic already listed is skipped.',
+                '"Suggest with AI" fills the box with a list for the chapter. Read and edit it first: nothing is saved until you press Save topics.',
+                'Rename a topic in place, or change its Order number to move it. Deleting a topic keeps the AI drafts written for it; they only lose the label.',
+                'Questions in the bank do not carry a topic. Topics only steer the generator.',
             ],
         ],
 
@@ -164,13 +175,15 @@ final class Help
         ],
 
         'qbank/ai_generate.php' => [
-            'Ask the AI to write new questions for a chapter. They wait on the AI review page until a teacher approves them.',
+            'Ask the AI to write new questions, with options and solutions. They wait on the AI review page until a teacher approves them.',
             [
-                'Pick the exam, the chapter, single or multiple correct, the level and how many. The line under the chapter shows how many questions the bank already has at each level, so the gaps show first.',
-                'An extra instruction narrows it down, for example "only rolling motion" or "JEE Main style numericals".',
-                'Questions are written a few at a time and saved as they arrive. You can close the page: open the run from the list at the bottom and press Resume to carry on.',
-                'A second AI, from a different company, solves each question without being told the answer and checks it. Its verdict shows on the review page.',
-                'Questions that repeat one already in the chapter, or only change its numbers, are skipped and counted as duplicates. A question that breaks a rule (not four options, a key that does not fit, broken LaTeX) is dropped and counted as failed.',
+                'Pick the exam (and subject, when there are several), then tick one or more chapters. Tick topics to keep to them; leave every topic unticked for a mix of all the chosen chapters\' topics. Topics are kept under Question bank → Topics.',
+                'Level and type may each be one choice or Mix, which takes turns through all of them. Types: one correct option, more than one correct, numerical, passage (a passage with three questions on it), and a question with a table.',
+                'Under each chapter the counts show how many questions the bank already has at each level, so the gaps show first.',
+                'An extra instruction narrows it down, for example "JEE Main style" or "take g = 9.8".',
+                'Questions are written one at a time and each is saved as soon as it arrives, so a model hitting its limit loses nothing. A passage is written with its three questions in one go. You can close the page: open the run from the list at the bottom and press Resume to carry on.',
+                'A second AI call, the reviewer, solves each question without being told the answer and checks it, including that it is on the topic asked for. Its verdict shows on the review page.',
+                'Questions that repeat one already in the chapter, or only change its numbers, are skipped and counted as duplicates. A question that breaks a rule (not four options, a key that does not fit, no table when a table was asked for, broken LaTeX) is dropped and counted as failed.',
                 'There is a daily limit on generated questions for the whole institute. The cost of each run is shown in the list, roughly, in US dollars.',
             ],
         ],

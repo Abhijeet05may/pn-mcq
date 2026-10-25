@@ -67,7 +67,8 @@ if ($tabs[$tab][1] !== null) {
     $total = $tabCounts[$tab];
     $page = min($page, max(1, (int)ceil($total / $perPage)));
     $rows = Db::all(
-        "SELECT g.*, c.name AS chapter_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id
+        "SELECT g.*, c.name AS chapter_name, t.name AS topic_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id
+           LEFT JOIN topics t ON t.id = g.topic_id
           WHERE {$tabs[$tab][1]}$filterSql ORDER BY g.id DESC LIMIT $perPage OFFSET " . (($page - 1) * $perPage),
         $params
     );
@@ -83,6 +84,7 @@ $chapters = Db::all('SELECT DISTINCT c.id, c.name, c.category FROM chapters c JO
 
 $return = http_build_query(array_filter(['tab' => $tab] + $f + ['page' => $page > 1 ? $page : null]));
 $letters = static fn(?string $csv): string => implode(', ', array_map('option_letter', parse_options((string)$csv))) ?: '—';
+$number = static fn($v): string => $v === null || $v === '' ? '—' : rtrim(rtrim(number_format((float)$v, 6, '.', ''), '0'), '.');
 
 $pageTitle = 'AI review';
 $area      = AREA_QBANK;
@@ -205,7 +207,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($open && $tab !== 'audit' && AiGenerator::bulkApprovable($g)): ?>
                     <input type="checkbox" class="bulk-cb" name="ids[]" value="<?= (int)$g['id'] ?>" form="bulk-form" aria-label="Tick draft <?= (int)$g['id'] ?>">
                 <?php endif; ?>
-                #<?= (int)$g['id'] ?> · <?= e($g['chapter_name']) ?> · <?= e(ucfirst($g['difficulty'])) ?> · <?= e(AiGenerator::TYPES[$g['question_type']] ?? $g['question_type']) ?>
+                #<?= (int)$g['id'] ?> · <?= e($g['chapter_name']) ?><?= !empty($g['topic_name']) ? ' — ' . e($g['topic_name']) : '' ?> · <?= e(ucfirst($g['difficulty'])) ?> · <?= e(AiGenerator::TYPES[$g['question_type']] ?? $g['question_type']) ?>
                 <?php if ($g['run_id']): ?><span class="hint"> · run <?= (int)$g['run_id'] ?></span><?php endif; ?>
             </span>
             <span style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
@@ -216,7 +218,11 @@ require __DIR__ . '/../includes/header.php';
                 <?php elseif ($g['review_agrees']): ?>
                     <span class="pill pill-ok">Both models agree</span>
                 <?php else: ?>
-                    <span class="pill pill-danger">Models disagree: generator says <?= e($letters($g['correct_options'])) ?>, reviewer says <?= e($letters($g['review_answer'])) ?></span>
+                    <?php if ($g['question_type'] === 'numerical'): ?>
+                        <span class="pill pill-danger">Models disagree: generator says <?= e($number($g['numerical_answer'])) ?>, reviewer says <?= e($number($g['review_answer'])) ?></span>
+                    <?php else: ?>
+                        <span class="pill pill-danger">Models disagree: generator says <?= e($letters($g['correct_options'])) ?>, reviewer says <?= e($letters($g['review_answer'])) ?></span>
+                    <?php endif; ?>
                 <?php endif; ?>
                 <?php if ($g['review_status'] === 'fixed'): ?><span class="pill">Formatting fixed</span><?php endif; ?>
                 <?php if ($g['auto_approved']): ?><span class="pill">Auto-approved</span><?php endif; ?>
@@ -224,11 +230,24 @@ require __DIR__ . '/../includes/header.php';
             </span>
         </div>
         <div class="panel-body">
+            <?php if ($g['passage']): ?>
+                <details class="solution-box" open style="margin-bottom: var(--space-3);">
+                    <summary>Passage<?= $g['passage_group'] ? ' (shared by draft #' . (int)$g['passage_group'] . ' and the questions after it)' : '' ?></summary>
+                    <div class="math" style="margin-top: var(--space-2);"><?= rich((string)$g['passage'], true) ?></div>
+                </details>
+            <?php endif; ?>
             <div class="review-text math"><?= rich($g['question'], true) ?></div>
             <?php if ($g['question_svg']): ?>
                 <div class="ai-figure"><?= AiGenerator::inlineSvg($g['question_svg']) ?></div>
             <?php endif; ?>
 
+            <?php if ($g['question_type'] === 'numerical'): ?>
+                <p style="margin: var(--space-3) 0 0;">
+                    <span class="tag tag-ok">Answer</span> <strong><?= e($number($g['numerical_answer'])) ?></strong>
+                    <?php if ((float)$g['numerical_tolerance'] > 0): ?><span class="hint">± <?= e($number($g['numerical_tolerance'])) ?></span><?php endif; ?>
+                    <?php if ($g['review_answer'] !== null): ?> · <span class="tag">Reviewer</span> <?= e($number($g['review_answer'])) ?><?php endif; ?>
+                </p>
+            <?php else: ?>
             <ul class="review-options">
                 <?php for ($o = 1; $o <= 4; $o++): ?>
                     <li class="review-option <?= in_array($o, $key, true) ? 'is-correct' : '' ?>">
@@ -241,6 +260,7 @@ require __DIR__ . '/../includes/header.php';
                     </li>
                 <?php endfor; ?>
             </ul>
+            <?php endif; ?>
 
             <?php if ($g['solution'] || $g['solution_svg']): ?>
                 <details class="solution-box">

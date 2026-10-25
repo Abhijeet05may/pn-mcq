@@ -23,10 +23,21 @@ declare(strict_types=1);
 final class AiGenerator
 {
     public const LEVELS = ['easy', 'medium', 'hard'];
-    public const TYPES  = ['single' => 'Single correct', 'multiple' => 'Multiple correct'];
 
-    /** Questions asked for in one generator call. Small enough to finish well inside a request. */
-    private const BATCH = 3;
+    /** What a draft is. A question with a table is stored as single correct. */
+    public const TYPES  = ['single' => 'One correct option', 'multiple' => 'More than one correct', 'numerical' => 'Numerical', 'passage' => 'Passage'];
+
+    /** What a run may ask for; a run may also ask for 'mix', which takes turns through these. */
+    public const RUN_TYPES = [
+        'single'    => 'One correct option',
+        'multiple'  => 'More than one correct option',
+        'numerical' => 'Numerical answer',
+        'passage'   => 'Passage (three questions each)',
+        'table'     => 'Question with a table',
+    ];
+
+    /** Questions written on one passage, in the same call as the passage. */
+    public const PASSAGE_SIZE = 3;
 
     /** Issue types a reviewer may raise without that being a problem. */
     private const COSMETIC_ISSUES = ['latex', 'language'];
@@ -39,6 +50,7 @@ final class AiGenerator
         'language'   => 'Wording',
         'figure'     => 'Figure missing or mismatch',
         'difficulty' => 'Level looks wrong',
+        'topic'      => 'Not on the topic asked for',
         'other'      => 'Other',
     ];
 
@@ -98,17 +110,39 @@ final class AiGenerator
 
     // ---- runs -------------------------------------------------------------
 
-    /** @throws RuntimeException with a message safe to show */
-    public static function startRun(int $chapterId, string $type, string $level, int $count, string $extra, bool $figures, int $staffId): int
+    /**
+     * Start a run.
+     *
+     * @param array{chapter_ids?:int[],topic_ids?:int[],type?:string,level?:string,count?:int,extra?:string,figures?:bool} $in
+     *        no topics ticked means every topic of the chosen chapters, in turn
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function startRun(array $in, int $staffId): int
     {
         if (!self::enabled()) {
             throw new RuntimeException('The question generator is switched off.');
         }
-        $chapter = Db::one('SELECT id, name, category FROM chapters WHERE id = ?', [$chapterId]);
-        if (!$chapter) {
-            throw new RuntimeException('Pick a chapter.');
+        $ids = static fn($v) => array_values(array_unique(array_filter(array_map('intval', (array)$v))));
+        $chapterIds = $ids($in['chapter_ids'] ?? []);
+        $topicIds = $ids($in['topic_ids'] ?? []);
+        // A ticked topic brings its chapter, ticked or not.
+        $topics = $topicIds ? Db::all('SELECT id, chapter_id FROM topics WHERE id IN (' . implode(',', array_fill(0, count($topicIds), '?')) . ')', $topicIds) : [];
+        $topicIds = array_map('intval', array_column($topics, 'id'));
+        $chapterIds = array_values(array_unique(array_merge($chapterIds, array_map('intval', array_column($topics, 'chapter_id')))));
+        if (!$chapterIds) {
+            throw new RuntimeException('Tick at least one chapter.');
         }
-        if (!isset(self::TYPES[$type]) || !in_array($level, self::LEVELS, true)) {
+        $found = (int)Db::value('SELECT COUNT(*) FROM chapters WHERE id IN (' . implode(',', array_fill(0, count($chapterIds), '?')) . ')', $chapterIds);
+        if ($found !== count($chapterIds)) {
+            throw new RuntimeException('A chapter you chose no longer exists. Reload the page.');
+        }
+        if (strlen(implode(',', $chapterIds)) > 500 || strlen(implode(',', $topicIds)) > 1000) {
+            throw new RuntimeException('Too many chapters or topics for one run. Choose fewer, or use Mix.');
+        }
+        $type = (string)($in['type'] ?? '');
+        $level = (string)($in['level'] ?? '');
+        $count = (int)($in['count'] ?? 0);
+        if ((!isset(self::RUN_TYPES[$type]) && $type !== 'mix') || (!in_array($level, self::LEVELS, true) && $level !== 'mix')) {
             throw new RuntimeException('Pick a type and a level.');
         }
         if ($count < 1 || $count > self::maxPerRun()) {
@@ -125,14 +159,16 @@ final class AiGenerator
                 throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$p]['label'] . '. The super admin adds it under AI helpers.');
             }
         }
-        $extra = trim(preg_replace('/\s+/u', ' ', $extra));
+        $extra = trim(preg_replace('/\s+/u', ' ', (string)($in['extra'] ?? '')));
 
         return Db::insert('ai_generation_runs', [
-            'chapter_id'        => $chapterId,
+            'chapter_id'        => $chapterIds[0],
+            'chapter_ids'       => implode(',', $chapterIds),
+            'topic_ids'         => $topicIds ? implode(',', $topicIds) : null,
             'question_type'     => $type,
             'difficulty'        => $level,
             'requested_count'   => $count,
-            'allow_figures'     => $figures ? 1 : 0,
+            'allow_figures'     => !empty($in['figures']) ? 1 : 0,
             'extra_instruction' => $extra === '' ? null : mb_substr($extra, 0, 500),
             'gen_provider'      => $gp,
             'gen_model'         => mb_substr($gm, 0, 60),
@@ -150,6 +186,98 @@ final class AiGenerator
               WHERE r.id = ?',
             [$runId]
         );
+    }
+
+    /**
+     * What a run writes about, in turn: its ticked topics, or, with none
+     * ticked, every topic of its chapters, and a chapter that has no
+     * topics as a whole.
+     *
+     * @return array<int,array{chapter_id:int,chapter_name:string,category:string,topic_id:?int,topic_name:?string}>
+     */
+    public static function targets(array $run): array
+    {
+        $chapterIds = array_values(array_filter(array_map('intval', explode(',', (string)($run['chapter_ids'] ?: $run['chapter_id'])))));
+        $topicIds = array_values(array_filter(array_map('intval', explode(',', (string)$run['topic_ids']))));
+        $in = static fn(array $ids) => implode(',', array_fill(0, count($ids), '?'));
+        $chapters = [];
+        foreach (Db::all('SELECT id, name, category FROM chapters WHERE id IN (' . $in($chapterIds) . ')', $chapterIds) as $c) {
+            $chapters[(int)$c['id']] = $c;
+        }
+        $target = static fn(array $c, ?array $t) => ['chapter_id' => (int)$c['id'], 'chapter_name' => (string)$c['name'], 'category' => (string)$c['category'],
+            'topic_id' => $t ? (int)$t['id'] : null, 'topic_name' => $t ? (string)$t['name'] : null];
+
+        $out = [];
+        if ($topicIds) {
+            foreach (Db::all('SELECT id, chapter_id, name FROM topics WHERE id IN (' . $in($topicIds) . ') ORDER BY chapter_id, sort_order, name', $topicIds) as $t) {
+                if (isset($chapters[(int)$t['chapter_id']])) {
+                    $out[] = $target($chapters[(int)$t['chapter_id']], $t);
+                }
+            }
+        } else {
+            foreach ($chapterIds as $cid) {
+                if (!isset($chapters[$cid])) continue;
+                $ts = Topic::forChapter($cid);
+                foreach ($ts ?: [null] as $t) {
+                    $out[] = $target($chapters[$cid], $t);
+                }
+            }
+        }
+        // Ticked topics deleted since: the chapters themselves.
+        if (!$out) {
+            foreach ($chapters as $c) {
+                $out[] = $target($c, null);
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * What the next generator call writes: which chapter and topic, level
+     * and type, and how many questions. Mix takes turns by the number of
+     * calls so far, so a short run still covers the choices.
+     */
+    public static function slot(array $run): ?array
+    {
+        $targets = self::targets($run);
+        if (!$targets) {
+            return null;
+        }
+        $k = (int)$run['gen_calls'];
+        $level = $run['difficulty'] === 'mix' ? self::LEVELS[$k % count(self::LEVELS)] : (string)$run['difficulty'];
+        $types = array_keys(self::RUN_TYPES);
+        $type = $run['question_type'] === 'mix' ? $types[$k % count($types)] : (string)$run['question_type'];
+        $left = (int)$run['requested_count'] - (int)$run['saved_count'];
+        // In a mix, a passage needs room for its three questions.
+        if ($type === 'passage' && $run['question_type'] === 'mix' && $left < self::PASSAGE_SIZE) {
+            $type = 'single';
+        }
+        return $targets[$k % count($targets)] + [
+            'level' => $level,
+            'type'  => $type,
+            'n'     => $type === 'passage' ? max(1, min(self::PASSAGE_SIZE, $left)) : 1,
+        ];
+    }
+
+    /** "2 medium questions on a passage, Kinematics — Projectile motion", for the page. */
+    public static function describeSlot(array $s): string
+    {
+        $what = match ($s['type']) {
+            'passage'   => 'a passage with ' . $s['n'] . ' ' . $s['level'] . ' question' . ($s['n'] === 1 ? '' : 's'),
+            'numerical' => '1 ' . $s['level'] . ' numerical question',
+            'multiple'  => '1 ' . $s['level'] . ' question with more than one correct option',
+            'table'     => '1 ' . $s['level'] . ' question with a table',
+            default     => '1 ' . $s['level'] . ' question with one correct option',
+        };
+        return $what . ' for ' . $s['chapter_name'] . ($s['topic_name'] ? ' — ' . $s['topic_name'] : '');
+    }
+
+    /** Chapters and topics of a run, for the runs list and the run's heading. */
+    public static function runLabel(array $run): string
+    {
+        $names = array_values(array_unique(array_map(static fn($t) => $t['chapter_name'] . ($t['topic_name'] && $run['topic_ids'] ? ' — ' . $t['topic_name'] : ''), self::targets($run))));
+        $label = count($names) > 3 ? implode(', ', array_slice($names, 0, 3)) . ' and ' . (count($names) - 3) . ' more' : implode(', ', $names);
+        return $label . ($run['topic_ids'] ? '' : (Db::value('SELECT 1 FROM topics WHERE FIND_IN_SET(chapter_id, ?) LIMIT 1', [(string)($run['chapter_ids'] ?: $run['chapter_id'])]) ? ' (mix of topics)' : ''));
     }
 
     /** What the progress bar shows. */
@@ -251,12 +379,19 @@ final class AiGenerator
             return self::progress($runId) + ['log' => []];
         }
 
-        $n = min(self::BATCH, $requested - $saved, $left);
-        $error = self::generateBatch($run, $n);
+        $slot = self::slot($run);
+        if ($slot === null) {
+            Db::run("UPDATE ai_generation_runs SET status = 'failed', finished_at = NOW(), error_message = ? WHERE id = ?",
+                ['The chapters of this run no longer exist.', $runId]);
+            return self::progress($runId) + ['log' => []];
+        }
+        $slot['n'] = min($slot['n'], $left);
+        $error = self::generate($run, $slot);
         $after = self::run($runId);
         $item = [
-            'title'  => 'New questions',
-            'chapter'=> $run['chapter_name'],
+            'title'  => $slot['type'] === 'passage' ? 'New passage' : 'New question',
+            'chapter'=> $slot['chapter_name'] . ($slot['topic_name'] ? ' — ' . $slot['topic_name'] : ''),
+            'text'   => $slot['level'] . ', ' . strtolower(self::RUN_TYPES[$slot['type']]),
             'result' => $error !== null ? 'the writer did not answer'
                 : ((int)$after['saved_count'] - $saved) . ' written, ' . ((int)$after['duplicate_count'] - (int)$run['duplicate_count']) . ' duplicate, '
                   . ((int)$after['failed_count'] - (int)$run['failed_count']) . ' failed',
@@ -268,9 +403,10 @@ final class AiGenerator
     /** A draft, for the page's "now" line and its list. */
     private static function describeDraft(int $id): array
     {
-        $g = Db::one('SELECT g.id, g.question, c.name AS chapter FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id WHERE g.id = ?', [$id]);
+        $g = Db::one('SELECT g.id, g.question, c.name AS chapter, t.name AS topic FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id
+                        LEFT JOIN topics t ON t.id = g.topic_id WHERE g.id = ?', [$id]);
         $t = trim(preg_replace('/\s+/u', ' ', RichText::plain((string)($g['question'] ?? ''))));
-        return ['title' => 'Draft #' . $id, 'draft' => $id, 'chapter' => (string)($g['chapter'] ?? ''),
+        return ['title' => 'Draft #' . $id, 'draft' => $id, 'chapter' => (string)($g['chapter'] ?? '') . (!empty($g['topic']) ? ' — ' . $g['topic'] : ''),
                 'text' => mb_strlen($t) > 110 ? mb_substr($t, 0, 107) . '…' : $t];
     }
 
@@ -285,9 +421,8 @@ final class AiGenerator
         if ($pending) {
             return ['verb' => 'Reviewing'] + self::describeDraft((int)$pending);
         }
-        $n = min(self::BATCH, (int)$run['requested_count'] - (int)$run['saved_count']);
-        return $n > 0 ? ['verb' => 'Writing', 'title' => '', 'chapter' => '',
-            'text' => $n . ' new ' . $run['difficulty'] . ' question' . ($n === 1 ? '' : 's') . ' for ' . $run['chapter_name']] : null;
+        $slot = (int)$run['requested_count'] > (int)$run['saved_count'] ? self::slot($run) : null;
+        return $slot ? ['verb' => 'Writing', 'title' => '', 'chapter' => '', 'text' => self::describeSlot($slot)] : null;
     }
 
     // ---- generating ----------------------------------------------------------
@@ -295,8 +430,15 @@ final class AiGenerator
     private const GEN_SYSTEM = <<<'TXT'
 You are an experienced Indian physics teacher who writes original multiple-choice questions for JEE Main and NEET.
 
+Question types:
+- "single correct": exactly 4 options, exactly one right.
+- "multiple correct": exactly 4 options, two or three right, never all four.
+- "numerical": no options. "options" and "correct" are [] and "answer" is the answer as a plain number, in the unit the question asks for (say the unit in the question). Prefer answers that are integers or have at most two decimal places.
+- "with a table": single correct, and the data the student needs is in a table inside the question text: a line [[table]], then <table><tr><th>...</th></tr><tr><td>...</td></tr></table>, then a line [[/table]]. Only table, tr, th and td tags. The table must be needed to answer.
+- "passage": "passage" holds a short paragraph (80 to 200 words) describing a physical situation or experiment with its data, and each question in "questions" is single correct and needs the passage to answer. For every other type "passage" is null.
+
 Rules for every question:
-- Exactly 4 options. For "single correct", exactly one option is right. For "multiple correct", two or three options are right, never all four.
+- It must be on the topic asked for. A question mainly about another topic, even of the same chapter, is wrong.
 - Distractors must be plausible: each should be the answer a student gets from a common mistake (wrong sign, missed factor of 2, wrong formula, unit slip).
 - Write all mathematics in KaTeX-compatible LaTeX between single dollar signs, like $v = u + at$ or $\frac{1}{2}mv^2$. Never use \href, \url, \input, \def or any macro definition.
 - SI units. Take $g = 10\,\text{m/s}^2$ unless the question says otherwise.
@@ -313,8 +455,8 @@ Levels:
 Figures: include one only when the question genuinely needs it. A figure is a self-contained SVG: a viewBox, black strokes (#000), white or no fill, font-family="sans-serif", text labels that match the numbers in the question exactly, no CSS, no style attribute, no scripts, no links, no images, under 4 KB. Otherwise question_svg is null. solution_svg is almost always null.
 
 Reply with JSON only, in exactly this shape:
-{"questions":[{"question":"...","options":["...","...","...","..."],"correct":[1],"solution":"...","question_svg":null,"solution_svg":null,"subtopic":"..."}]}
-"correct" lists the 1-based numbers of the right options.
+{"passage":null,"questions":[{"question":"...","options":["...","...","...","..."],"correct":[1],"answer":null,"solution":"...","question_svg":null,"solution_svg":null,"subtopic":"..."}]}
+"correct" lists the 1-based numbers of the right options; "answer" is null except for a numerical question.
 TXT;
 
     private static function genSchema(): array
@@ -323,6 +465,7 @@ TXT;
         return [
             'type' => 'object',
             'properties' => [
+                'passage'   => $nullableString,
                 'questions' => [
                     'type' => 'array',
                     'items' => [
@@ -331,17 +474,18 @@ TXT;
                             'question'     => ['type' => 'string'],
                             'options'      => ['type' => 'array', 'items' => ['type' => 'string']],
                             'correct'      => ['type' => 'array', 'items' => ['type' => 'integer']],
+                            'answer'       => ['anyOf' => [['type' => 'number'], ['type' => 'null']]],
                             'solution'     => ['type' => 'string'],
                             'question_svg' => $nullableString,
                             'solution_svg' => $nullableString,
                             'subtopic'     => ['type' => 'string'],
                         ],
-                        'required' => ['question', 'options', 'correct', 'solution', 'question_svg', 'solution_svg', 'subtopic'],
+                        'required' => ['question', 'options', 'correct', 'answer', 'solution', 'question_svg', 'solution_svg', 'subtopic'],
                         'additionalProperties' => false,
                     ],
                 ],
             ],
-            'required' => ['questions'],
+            'required' => ['passage', 'questions'],
             'additionalProperties' => false,
         ];
     }
@@ -354,35 +498,43 @@ TXT;
     }
 
     /**
-     * The part of the prompt that is the same for every call of a run: the
-     * chapter, three examples and the bank's existing questions. Chosen with
-     * the run's id as the seed, so it is byte-for-byte the same each time
-     * and Claude's prompt cache can serve it.
+     * The part of the prompt that stays the same for every call of a run
+     * on the same chapter, type and level: three examples and the bank's
+     * existing questions. Chosen with the run's id as the seed, so it is
+     * byte-for-byte the same each time and Claude's prompt cache can
+     * serve it.
      */
-    private static function chapterContext(array $run): string
+    private static function chapterContext(array $run, array $slot): string
     {
-        $cid = (int)$run['chapter_id'];
+        $cid = $slot['chapter_id'];
         $seed = (int)$run['id'];
+        // A table or passage question is single correct underneath.
+        $like = $slot['type'] === 'numerical' ? 'numerical' : ($slot['type'] === 'multiple' ? 'multiple' : 'single');
+        $cols = 'question, option1, option2, option3, option4, correct_options, numerical_answer, question_type';
         $examples = Db::all(
-            "SELECT question, option1, option2, option3, option4, correct_options FROM questions
+            "SELECT $cols FROM questions
               WHERE chapter_id = ? AND difficulty = ? AND question_type = ? AND options_in_figure = 0 AND image IS NULL
               ORDER BY RAND($seed) LIMIT 3",
-            [$cid, $run['difficulty'], $run['question_type']]
+            [$cid, $slot['level'], $like]
         );
         if (count($examples) < 3) {
             $examples = array_merge($examples, Db::all(
-                "SELECT question, option1, option2, option3, option4, correct_options FROM questions
-                  WHERE chapter_id = ? AND question_type IN ('single','multiple') AND options_in_figure = 0 AND image IS NULL
+                "SELECT $cols FROM questions
+                  WHERE chapter_id = ? AND question_type IN ('single','multiple','numerical') AND options_in_figure = 0 AND image IS NULL
                   ORDER BY RAND($seed) LIMIT " . (3 - count($examples)),
                 [$cid]
             ));
         }
         $stems = Db::all("SELECT question FROM questions WHERE chapter_id = ? ORDER BY RAND($seed) LIMIT 150", [$cid]);
 
-        $out = 'Exam: ' . $run['category'] . "\nChapter: " . $run['chapter_name'] . "\n\n";
+        $out = 'Exam: ' . $slot['category'] . "\nChapter: " . $slot['chapter_name'] . "\n\n";
         $out .= "Example questions from this chapter, for style only. Do not copy them:\n";
         foreach ($examples as $i => $e) {
-            $out .= ($i + 1) . '. ' . trim((string)$e['question']) . "\n";
+            $out .= ($i + 1) . '. ' . trim(RichText::plain((string)$e['question'])) . "\n";
+            if ($e['question_type'] === 'numerical') {
+                $out .= '   Answer: ' . rtrim(rtrim((string)$e['numerical_answer'], '0'), '.') . "\n";
+                continue;
+            }
             for ($o = 1; $o <= 4; $o++) {
                 $out .= '   (' . option_letter($o) . ') ' . trim((string)$e["option$o"]) . "\n";
             }
@@ -397,18 +549,34 @@ TXT;
         return $out;
     }
 
-    /** @return string|null an error to show, when the call itself failed */
-    private static function generateBatch(array $run, int $n): ?string
+    /**
+     * One generator call: one question, or one passage with its questions.
+     * Each is saved the moment the answer is read, so a model that hits
+     * its limit on the next call loses nothing already written.
+     *
+     * @return string|null an error to show, when the call itself failed
+     */
+    private static function generate(array $run, array $slot): ?string
     {
         $runId = (int)$run['id'];
-        $type  = $run['question_type'];
-        $level = $run['difficulty'];
+        $type  = $slot['type'];
+        $n     = $slot['n'];
 
         // The AI's own recent drafts for this chapter change after every
         // step, so they go in the request rather than the cached part.
-        $recent = Db::all('SELECT question FROM ai_gen_questions WHERE chapter_id = ? ORDER BY id DESC LIMIT 60', [(int)$run['chapter_id']]);
-        $user = 'Write exactly ' . $n . ' new ' . ($type === 'multiple' ? '"multiple correct"' : '"single correct"')
-            . ' questions at the ' . $level . " level.\n";
+        $recent = Db::all('SELECT question FROM ai_gen_questions WHERE chapter_id = ? ORDER BY id DESC LIMIT 60', [$slot['chapter_id']]);
+        $user = 'Topic: ' . ($slot['topic_name'] ?? 'any topic of this chapter') . "\n"
+            . 'Level: ' . $slot['level'] . "\n"
+            . match ($type) {
+                'passage'   => 'Write one new passage and exactly ' . $n . ' "single correct" questions on it.',
+                'numerical' => 'Write exactly 1 new "numerical" question.',
+                'multiple'  => 'Write exactly 1 new "multiple correct" question.',
+                'table'     => 'Write exactly 1 new "with a table" question: single correct, its data in a table inside the question text.',
+                default     => 'Write exactly 1 new "single correct" question.',
+            } . "\n";
+        if ($slot['topic_name'] !== null) {
+            $user .= 'Every question must be on the topic "' . $slot['topic_name'] . '" of the chapter ' . $slot['chapter_name'] . ".\n";
+        }
         if (!empty($run['extra_instruction'])) {
             $user .= 'Teacher\'s instruction: ' . $run['extra_instruction'] . "\n";
         }
@@ -425,8 +593,8 @@ TXT;
         $res = AiClient::call($run['gen_provider'], $run['gen_model'], self::GEN_SYSTEM, $user, [
             'json'       => true,
             'schema'     => self::genSchema(),
-            'context'    => self::chapterContext($run),
-            'max_tokens' => min(12000, 1800 * $n),
+            'context'    => self::chapterContext($run, $slot),
+            'max_tokens' => $type === 'passage' ? 2000 + 1800 * $n : 2500,
             'timeout'    => 60,
             'who'        => 'aigen:' . $run['gen_provider'],
         ]);
@@ -435,34 +603,49 @@ TXT;
 
         if (!$res['ok'] && $res['json'] === null && $res['text'] === '') {
             // Nothing came back at all (key, network, busy). Nothing is
-            // counted, so the run can simply be tried again.
+            // counted, so the run can simply be tried again, on the same slot.
             Db::run('UPDATE ai_generation_runs SET error_message = ? WHERE id = ?', [$res['error'], $runId]);
             return $res['error'];
         }
         AiClient::countItems('aigen-items', $n);
+        Db::run('UPDATE ai_generation_runs SET gen_calls = gen_calls + 1, error_message = NULL WHERE id = ?', [$runId]);
+        $count = static fn(string $col, int $by) => $by > 0
+            ? Db::run("UPDATE ai_generation_runs SET $col = $col + ? WHERE id = ?", [$by, $runId]) : null;
 
         $items = is_array($res['json']['questions'] ?? null) ? $res['json']['questions'] : null;
-        if ($items === null) {
+        $passage = null;
+        if ($items !== null && $type === 'passage') {
+            $passage = self::validPassage($res['json']['passage'] ?? null);
+        }
+        if ($items === null || ($type === 'passage' && $passage === null)) {
             // An answer that was not the JSON asked for: every slot asked
             // for is spent, so a model that keeps doing it cannot loop.
-            Db::run('UPDATE ai_generation_runs SET failed_count = failed_count + ?, error_message = ? WHERE id = ?',
-                [$n, 'The generator\'s answer could not be read (' . ($res['error'] ?? 'not the expected JSON') . ').', $runId]);
+            $count('failed_count', $n);
+            Db::run('UPDATE ai_generation_runs SET error_message = ? WHERE id = ?',
+                ['The generator\'s answer could not be read (' . ($res['error'] ?? ($items === null ? 'not the expected JSON' : 'no usable passage')) . ').', $runId]);
             return null;
         }
 
-        $pool = self::chapterPool((int)$run['chapter_id']);
-        $saved = $dups = $failed = 0;
+        $pool = self::chapterPool($slot['chapter_id']);
+        $group = null;
         foreach (array_slice($items, 0, $n) as $item) {
-            $outcome = self::saveItem($run, is_array($item) ? $item : [], $pool);
-            match ($outcome) { 'saved' => $saved++, 'duplicate' => $dups++, default => $failed++ };
+            $outcome = self::saveItem($run, $slot, is_array($item) ? $item : [], $pool, $passage, $group);
+            $count(match ($outcome) { 'saved' => 'saved_count', 'duplicate' => 'duplicate_count', default => 'failed_count' }, 1);
         }
         // Fewer items than asked for: the missing ones are failures.
-        $failed += max(0, $n - count($items));
-
-        Db::run('UPDATE ai_generation_runs SET saved_count = saved_count + ?, duplicate_count = duplicate_count + ?,
-                        failed_count = failed_count + ?, error_message = NULL WHERE id = ?',
-            [$saved, $dups, $failed, $runId]);
+        $count('failed_count', max(0, $n - count($items)));
         return null;
+    }
+
+    /** A passage as the generator wrote it, cleaned, or null when it is not usable. */
+    private static function validPassage(mixed $text): ?string
+    {
+        $p = is_string($text) ? RichText::cleanForSave(normalize_latex(trim($text))) : '';
+        if ($p === '' || mb_strlen($p) > 6000 || str_word_count(RichText::plain($p)) < 25
+            || preg_match_all('/(?<!\\\\)\$/', $p) % 2 !== 0) {
+            return null;
+        }
+        return $p;
     }
 
     /**
@@ -495,21 +678,39 @@ TXT;
      * Check one item from the generator. Physics is never repaired: an
      * item that breaks a rule is dropped, not patched.
      *
+     * @param string $type a run type: single, multiple, numerical, passage or table
      * @return array{0:?array,1:string[],2:string[]} cleaned item or null, errors, notes for a person
      */
     public static function validateItem(array $item, string $type, bool $figuresAllowed = true): array
     {
         $err = [];
         $notes = [];
-        $q = normalize_latex(trim((string)($item['question'] ?? '')));
-        $sol = normalize_latex(trim((string)($item['solution'] ?? '')));
-        $opts = is_array($item['options'] ?? null) ? array_values($item['options']) : [];
+        // Tables are rebuilt from the allowlist here, before anything reads them.
+        $q = RichText::cleanForSave(normalize_latex(trim((string)($item['question'] ?? ''))));
+        $sol = RichText::cleanForSave(normalize_latex(trim((string)($item['solution'] ?? ''))));
+        $numerical = $type === 'numerical';
+        $opts = !$numerical && is_array($item['options'] ?? null) ? array_values($item['options']) : [];
 
         if ($q === '') $err[] = 'empty question';
-        if (mb_strlen($q) > 2000) $err[] = 'question too long';
+        if (mb_strlen($q) > ($type === 'table' ? 6000 : 2000)) $err[] = 'question too long';
         if ($sol === '') $err[] = 'no solution';
         if (mb_strlen($sol) > 4000) $err[] = 'solution too long';
-        if (count($opts) !== 4) $err[] = 'not exactly 4 options';
+        if (!$numerical && count($opts) !== 4) $err[] = 'not exactly 4 options';
+        if ($type === 'table') {
+            $tables = RichText::tables($q);
+            if (!$tables || in_array(null, $tables, true)) $err[] = 'no usable table in the question';
+        }
+
+        $answer = null;
+        if ($numerical) {
+            $a = $item['answer'] ?? null;
+            $a = is_string($a) ? str_replace([',', ' '], '', trim($a)) : $a;
+            if (!is_numeric($a) || !is_finite((float)$a) || abs((float)$a) >= 1e12) {
+                $err[] = 'numerical answer is not a number';
+            } else {
+                $answer = (float)$a;
+            }
+        }
 
         $clean = [];
         $seen = [];
@@ -525,7 +726,7 @@ TXT;
         }
 
         $correct = [];
-        foreach ((array)($item['correct'] ?? []) as $c) {
+        foreach ($numerical ? [] : (array)($item['correct'] ?? []) as $c) {
             if (!is_numeric($c) || (int)$c < 1 || (int)$c > 4) {
                 $err[] = 'answer key outside 1 to 4';
                 break;
@@ -534,7 +735,7 @@ TXT;
         }
         $correct = array_keys($correct);
         sort($correct);
-        if ($type === 'single' && count($correct) !== 1) $err[] = 'single correct needs exactly one answer';
+        if (in_array($type, ['single', 'passage', 'table'], true) && count($correct) !== 1) $err[] = 'single correct needs exactly one answer';
         if ($type === 'multiple' && (count($correct) < 2 || count($correct) > 3)) $err[] = 'multiple correct needs two or three answers';
 
         foreach (array_merge([$q, $sol], $clean) as $text) {
@@ -570,29 +771,38 @@ TXT;
         }
         return [[
             'question' => $q,
-            'options'  => $clean,
+            'options'  => $numerical ? ['', '', '', ''] : $clean,
             'correct'  => $correct,
+            'answer'   => $answer,
             'solution' => $sol,
             'question_svg' => $svg['question_svg'],
             'solution_svg' => $svg['solution_svg'],
         ], [], $notes];
     }
 
-    /** @return string 'saved', 'duplicate' or 'failed' */
-    private static function saveItem(array $run, array $item, array &$pool): string
+    /**
+     * Check and store one item. The questions of a passage share $group,
+     * the id of the first of them.
+     *
+     * @return string 'saved', 'duplicate' or 'failed'
+     */
+    private static function saveItem(array $run, array $slot, array $item, array &$pool, ?string $passage, ?int &$group): string
     {
-        [$clean, $errors, $notes] = self::validateItem($item, $run['question_type'], (bool)$run['allow_figures']);
+        [$clean, $errors, $notes] = self::validateItem($item, $slot['type'], (bool)$run['allow_figures']);
         if ($clean === null) {
             error_log('AI generator item dropped (run ' . $run['id'] . '): ' . implode('; ', $errors));
             return 'failed';
         }
 
-        $fp = question_fingerprint($clean['question']);
-        $sk = QuestionMatch::skeletonFingerprint($clean['question']);
+        // A passage question leans on its passage ("Find the speed."), so
+        // it is compared together with the passage, not on its own.
+        $compare = $passage !== null ? $passage . "\n" . $clean['question'] : $clean['question'];
+        $fp = question_fingerprint($compare);
+        $sk = QuestionMatch::skeletonFingerprint($compare);
         if (isset($pool['fp'][$fp]) || isset($pool['sk'][$sk])) {
             return 'duplicate';
         }
-        $grams = QuestionMatch::grams(QuestionMatch::skeletonText($clean['question']));
+        $grams = QuestionMatch::grams(QuestionMatch::skeletonText($compare));
         $best = 0.0;
         $similar = null;
         foreach ($pool['grams'] as [$src, $id, $g]) {
@@ -609,17 +819,21 @@ TXT;
 
         $id = Db::insert('ai_gen_questions', [
             'run_id'               => (int)$run['id'],
-            'chapter_id'           => (int)$run['chapter_id'],
-            'category'             => $run['category'],
-            'question_type'        => $run['question_type'],
+            'chapter_id'           => $slot['chapter_id'],
+            'topic_id'             => $slot['topic_id'],
+            'category'             => $slot['category'],
+            'question_type'        => $slot['type'] === 'table' ? 'single' : $slot['type'],
             'question'             => $clean['question'],
             'question_svg'         => $clean['question_svg'],
             'option1'              => $clean['options'][0],
             'option2'              => $clean['options'][1],
             'option3'              => $clean['options'][2],
             'option4'              => $clean['options'][3],
-            'correct_options'      => implode(',', $clean['correct']),
-            'difficulty'           => $run['difficulty'],
+            'correct_options'      => $clean['correct'] ? implode(',', $clean['correct']) : null,
+            'numerical_answer'     => $clean['answer'],
+            'passage_group'        => $group,
+            'passage'              => $passage,
+            'difficulty'           => $slot['level'],
             'solution'             => $clean['solution'],
             'solution_svg'         => $clean['solution_svg'],
             'has_latex'            => 1,
@@ -632,6 +846,10 @@ TXT;
             'raw_json'             => json_encode($item, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
             'status'               => ($warn || $notes) ? 'needs_attention' : 'draft',
         ]);
+        if ($passage !== null && $group === null) {
+            $group = $id;
+            Db::update('ai_gen_questions', ['passage_group' => $id], 'id = ?', [$id]);
+        }
 
         // Later items in the same batch must not repeat this one either.
         $pool['fp'][$fp] = ['ai_gen_questions', $id];
@@ -645,9 +863,9 @@ TXT;
     private const REVIEW_SYSTEM = <<<'TXT'
 You check physics multiple-choice questions written for JEE Main and NEET. You are not told the answer key.
 
-1. Solve the question yourself, independently, and give the numbers of the options you find correct in "my_answer" (1-based).
+1. Solve the question yourself, independently, and give the numbers of the options you find correct in "my_answer" (1-based). For a numerical question, "my_answer" is [the number].
 2. Say whether it can be solved from what is given ("solvable").
-3. List real problems in "issues", each with a type: answer (no option or more than one option is right for a single-correct question, or the options do not match the physics), ambiguity, physics, latex, language, figure, difficulty, or other. An empty list when there is nothing wrong.
+3. List real problems in "issues", each with a type: answer (no option or more than one option is right for a single-correct question, or the options do not match the physics), ambiguity, physics, latex, language, figure, difficulty, topic (when a topic is given and the question is mainly about something else), or other. An empty list when there is nothing wrong.
 4. "cosmetic_fixes": corrected question, options and solution text, but ONLY LaTeX syntax, spelling, grammar, spacing and unit formatting. Never change a number, a word that changes the meaning, the order of the options, or the answer. Return null for any field you would not change.
 5. "suggested_difficulty": easy (one concept, direct formula), medium (two steps or concepts) or hard (several concepts, not obvious).
 6. "figure_matches_text": when there is a figure, whether its labels and numbers match the question exactly; null when there is none.
@@ -662,11 +880,12 @@ TXT;
      * @param array $q a row shaped like ai_gen_questions or questions
      * @return array{0:string,1:array} prompt text, image parts
      */
-    private static function reviewPrompt(array $q, ?string $chapterName, ?string $passage, ?string $svg): array
+    private static function reviewPrompt(array $q, ?string $chapterName, ?string $passage, ?string $svg, ?string $topic = null): array
     {
         $types = ['single' => 'single correct (exactly one option is right)', 'multiple' => 'multiple correct (one or more options are right)',
                   'passage' => 'passage based, options as below', 'numerical' => 'numerical answer (give the number in my_answer as [value])'];
-        $text = 'Chapter: ' . ($chapterName ?? 'unknown') . "\nType: " . ($types[$q['question_type']] ?? $q['question_type'])
+        $text = 'Chapter: ' . ($chapterName ?? 'unknown') . ($topic !== null ? "\nTopic it must be on: " . $topic : '')
+              . "\nType: " . ($types[$q['question_type']] ?? $q['question_type'])
               . "\nLevel the author gave it: " . $q['difficulty'] . "\n";
         $figs = 0;
         $images = [];
@@ -730,10 +949,10 @@ TXT;
      * @return array{status:string,answer:?string,agrees:?bool,issues:array,fixes:array,difficulty:?string,in:int,out:int,model:string}
      *   fixes are [field => [before, after]] that passed the guard
      */
-    private static function judge(array $q, ?string $chapterName, ?string $passage, ?string $svg, string $who): array
+    private static function judge(array $q, ?string $chapterName, ?string $passage, ?string $svg, string $who, ?string $topic = null): array
     {
         [$rp, $rm] = self::reviewerModel();
-        [$prompt, $images] = self::reviewPrompt($q, $chapterName, $passage, $svg);
+        [$prompt, $images] = self::reviewPrompt($q, $chapterName, $passage, $svg, $topic);
         $res = AiClient::call($rp, $rm, self::REVIEW_SYSTEM, $prompt, [
             'json' => true, 'images' => $images, 'max_tokens' => 3000, 'timeout' => 60, 'who' => $who . ':' . $rp,
         ]);
@@ -781,7 +1000,7 @@ TXT;
         $cf = is_array($j['cosmetic_fixes'] ?? null) ? $j['cosmetic_fixes'] : [];
         $tampered = false;
         $fields = ['question' => (string)$q['question'], 'solution' => (string)($q['solution'] ?? '')];
-        $newOpts = is_array($cf['options'] ?? null) ? array_values($cf['options']) : null;
+        $newOpts = $q['question_type'] !== 'numerical' && is_array($cf['options'] ?? null) ? array_values($cf['options']) : null;
         if ($newOpts !== null) {
             if (count($newOpts) !== 4) {
                 $tampered = true;
@@ -836,11 +1055,12 @@ TXT;
     /** Review one draft, apply its cosmetic fixes, and approve it if allowed. */
     public static function review(int $id): void
     {
-        $q = Db::one('SELECT g.*, c.name AS chapter_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id WHERE g.id = ?', [$id]);
+        $q = Db::one('SELECT g.*, c.name AS chapter_name, t.name AS topic_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id
+                        LEFT JOIN topics t ON t.id = g.topic_id WHERE g.id = ?', [$id]);
         if (!$q || in_array($q['status'], ['approved', 'rejected'], true)) {
             return;
         }
-        $r = self::judge($q, $q['chapter_name'], null, $q['question_svg'] ?: null, 'aireview');
+        $r = self::judge($q, $q['chapter_name'], $q['passage'] ?: null, $q['question_svg'] ?: null, 'aireview', $q['topic_name'] ?: null);
 
         $row = [
             'review_status'               => $r['status'],
@@ -857,8 +1077,9 @@ TXT;
             $row[$f] = $after;
         }
         if (isset($r['fixes']['question'])) {
-            $row['fingerprint'] = question_fingerprint($r['fixes']['question'][1]);
-            $row['skeleton_fingerprint'] = QuestionMatch::skeletonFingerprint($r['fixes']['question'][1]);
+            $compare = ($q['passage'] ? $q['passage'] . "\n" : '') . $r['fixes']['question'][1];
+            $row['fingerprint'] = question_fingerprint($compare);
+            $row['skeleton_fingerprint'] = QuestionMatch::skeletonFingerprint($compare);
         }
         $flagged = $q['similar_question_id'] !== null || !empty($q['notes']);
         $row['status'] = ($r['status'] === 'pass' || $r['status'] === 'fixed') && !$flagged ? 'draft' : 'needs_attention';
@@ -897,11 +1118,18 @@ TXT;
         }
         $fp = question_fingerprint($g['question']);
         $sk = QuestionMatch::skeletonFingerprint($g['question']);
-        $dup = Db::value('SELECT id FROM questions WHERE chapter_id = ? AND (fingerprint = ? OR skeleton_fingerprint = ?) LIMIT 1',
+        $isPassage = $g['question_type'] === 'passage';
+        // A passage question alone ("Find the speed.") matches other
+        // passages' questions; it was compared with its passage when written.
+        $dup = $isPassage ? null : Db::value('SELECT id FROM questions WHERE chapter_id = ? AND (fingerprint = ? OR skeleton_fingerprint = ?) LIMIT 1',
             [(int)$g['chapter_id'], $fp, $sk]);
         if ($dup) {
             throw new RuntimeException('The bank already has this question (or one with only the numbers changed): #' . $dup . '.');
         }
+        if ($isPassage && trim((string)$g['passage']) === '') {
+            throw new RuntimeException('This passage question has lost its passage. Reject it.');
+        }
+        $numerical = $g['question_type'] === 'numerical';
 
         $files = [];
         $write = static function (?string $svg, string $sub) use (&$files): ?string {
@@ -924,23 +1152,44 @@ TXT;
 
         Db::begin();
         try {
+            $passageId = null;
+            $passageOrder = 0;
+            if ($isPassage) {
+                // The first question of a passage to be approved puts the
+                // passage in the bank; the others join it there.
+                $group = (int)($g['passage_group'] ?: $g['id']);
+                $passageId = Db::value(
+                    'SELECT q.passage_id FROM ai_gen_questions g JOIN questions q ON q.id = g.approved_question_id
+                      WHERE g.passage_group = ? AND q.passage_id IS NOT NULL LIMIT 1', [$group]);
+                if (!$passageId) {
+                    $passageId = Db::insert('passages', [
+                        'chapter_id' => (int)$g['chapter_id'],
+                        'category'   => $g['category'],
+                        'title'      => mb_substr(RichText::plain((string)$g['passage']), 0, 60) . '…',
+                        'content'    => $g['passage'],
+                        'has_latex'  => has_latex((string)$g['passage']) ? 1 : 0,
+                    ]);
+                }
+                $passageOrder = 1 + (int)Db::value('SELECT COUNT(*) FROM ai_gen_questions WHERE passage_group = ? AND id < ?', [$group, (int)$g['id']]);
+            }
             $qid = Db::insert('questions', [
                 'chapter_id'           => (int)$g['chapter_id'],
                 'category'             => $g['category'],
                 'question_type'        => $g['question_type'],
                 'question'             => $g['question'],
                 'image'                => $write($g['question_svg'], 'questions'),
-                'option1'              => $g['option1'],
-                'option2'              => $g['option2'],
-                'option3'              => $g['option3'],
-                'option4'              => $g['option4'],
+                'option1'              => $numerical ? '' : $g['option1'],
+                'option2'              => $numerical ? '' : $g['option2'],
+                'option3'              => $numerical ? '' : $g['option3'],
+                'option4'              => $numerical ? '' : $g['option4'],
                 'option5'              => '',
                 'option6'              => '',
                 'options_in_figure'    => 0,
-                'correct_options'      => $g['correct_options'],
-                'numerical_answer'     => null,
-                'numerical_tolerance'  => 0,
-                'passage_id'           => null,
+                'correct_options'      => $numerical ? '' : $g['correct_options'],
+                'numerical_answer'     => $numerical ? $g['numerical_answer'] : null,
+                'numerical_tolerance'  => $numerical ? $g['numerical_tolerance'] : 0,
+                'passage_id'           => $passageId ? (int)$passageId : null,
+                'passage_order'        => $passageOrder,
                 'difficulty'           => $g['difficulty'],
                 'is_active'            => self::approvedActive() ? 1 : 0,
                 'solution'             => $g['solution'],
@@ -995,22 +1244,43 @@ TXT;
         if (!$g || in_array($g['status'], ['approved', 'rejected'], true)) {
             throw new RuntimeException('Only a draft that is not yet approved or rejected can be edited.');
         }
-        $type = isset(self::TYPES[$in['question_type'] ?? '']) ? $in['question_type'] : $g['question_type'];
+        // Single and multiple may swap; numerical and passage keep their shape.
+        $type = in_array($g['question_type'], ['single', 'multiple'], true) && in_array($in['question_type'] ?? '', ['single', 'multiple'], true)
+            ? $in['question_type'] : $g['question_type'];
         $level = in_array($in['difficulty'] ?? '', self::LEVELS, true) ? $in['difficulty'] : $g['difficulty'];
         $item = [
             'question' => (string)($in['question'] ?? ''),
             'options'  => [(string)($in['option1'] ?? ''), (string)($in['option2'] ?? ''), (string)($in['option3'] ?? ''), (string)($in['option4'] ?? '')],
             'correct'  => array_map('intval', (array)($in['correct'] ?? [])),
+            'answer'   => $in['numerical_answer'] ?? null,
             'solution' => (string)($in['solution'] ?? ''),
             'question_svg' => !empty($in['remove_question_svg']) ? null : (string)($in['question_svg'] ?? ''),
             'solution_svg' => !empty($in['remove_solution_svg']) ? null : (string)($in['solution_svg'] ?? ''),
         ];
         [$clean, $errors, $notes] = self::validateItem($item, $type);
+        $passage = $g['passage'];
+        if ($type === 'passage') {
+            $passage = self::validPassage($in['passage'] ?? null);
+            if ($passage === null) {
+                $errors[] = 'the passage is empty, too short or has unbalanced $';
+                $clean = null;
+            }
+        }
         if ($clean === null) {
             throw new RuntimeException('Not saved: ' . implode('; ', $errors) . '.');
         }
         if ($notes) {
             throw new RuntimeException('Not saved: ' . implode(' ', $notes) . ' Fix the SVG or tick "Remove figure".');
+        }
+        $tolerance = $in['numerical_tolerance'] ?? $g['numerical_tolerance'];
+        if ($type === 'numerical' && (!is_numeric($tolerance) || (float)$tolerance < 0)) {
+            throw new RuntimeException('Not saved: the tolerance must be a number, 0 or more.');
+        }
+        $compare = ($passage ? $passage . "\n" : '') . $clean['question'];
+        if ($type === 'passage' && $passage !== $g['passage']) {
+            // One passage, several drafts: an edit to it applies to all of them still open.
+            Db::run("UPDATE ai_gen_questions SET passage = ? WHERE passage_group = ? AND status IN ('draft','needs_attention')",
+                [$passage, (int)($g['passage_group'] ?: $g['id'])]);
         }
         Db::update('ai_gen_questions', [
             'question_type'        => $type,
@@ -1021,11 +1291,14 @@ TXT;
             'option2'              => $clean['options'][1],
             'option3'              => $clean['options'][2],
             'option4'              => $clean['options'][3],
-            'correct_options'      => implode(',', $clean['correct']),
+            'correct_options'      => $clean['correct'] ? implode(',', $clean['correct']) : null,
+            'numerical_answer'     => $type === 'numerical' ? $clean['answer'] : null,
+            'numerical_tolerance'  => $type === 'numerical' ? (float)$tolerance : 0,
+            'passage'              => $passage,
             'solution'             => $clean['solution'],
             'solution_svg'         => $clean['solution_svg'],
-            'fingerprint'          => question_fingerprint($clean['question']),
-            'skeleton_fingerprint' => QuestionMatch::skeletonFingerprint($clean['question']),
+            'fingerprint'          => question_fingerprint($compare),
+            'skeleton_fingerprint' => QuestionMatch::skeletonFingerprint($compare),
             // A teacher has looked at it: the generator's warnings are done with.
             'similar_question_id'  => null,
             'similar_source'       => null,

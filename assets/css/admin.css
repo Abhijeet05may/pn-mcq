@@ -2114,3 +2114,41 @@ a.dash-bars-name:hover {
     font-size: 13px;
     overflow-wrap: anywhere;
 }
+
+/* A scrolling box of ticks: the generator's chapters and topics. */
+.pick-list {
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    padding: var(--space-1) var(--space-3);
+}
+
+.pick-list .check-inline {
+    flex-wrap: wrap;
+    padding: 4px 0;
+}
+
+.pick-list .check-inline[hidden] {
+    display: none;
+}
+
+.pick-list .check-inline .hint {
+    margin: 0 0 0 auto;
+    padding-left: var(--space-3);
+    text-align: right;
+}
+
+.pick-list-group {
+    margin: var(--space-2) 0 0;
+    color: var(--text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.pick-list-empty {
+    margin: var(--space-2) 0;
+    color: var(--text-muted);
+    font-size: 13px;
+}

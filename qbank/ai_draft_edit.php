@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (RuntimeException $e) {
         $error = $e->getMessage();
         // Show what was typed, not what is stored.
-        foreach (['question', 'option1', 'option2', 'option3', 'option4', 'solution', 'question_svg', 'solution_svg', 'question_type', 'difficulty'] as $k) {
+        foreach (['question', 'option1', 'option2', 'option3', 'option4', 'solution', 'question_svg', 'solution_svg', 'difficulty', 'passage', 'numerical_answer', 'numerical_tolerance'] as $k) {
             if (isset($_POST[$k])) $g[$k] = (string)$_POST[$k];
         }
         $g['correct_options'] = implode(',', array_map('intval', (array)($_POST['correct'] ?? [])));
@@ -41,6 +41,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $open = in_array($g['status'], ['draft', 'needs_attention'], true);
 // Not $key: header.php's sidebar loop uses that name and would overwrite it.
 $answerKey = parse_options((string)$g['correct_options']);
+$numerical = $g['question_type'] === 'numerical';
+// Only single and multiple can turn into each other; the others keep their shape.
+$canSwap = in_array($g['question_type'], ['single', 'multiple'], true);
 
 $pageTitle = 'Edit AI draft #' . $id;
 $area      = AREA_QBANK;
@@ -64,11 +67,15 @@ require __DIR__ . '/../includes/header.php';
         <div class="field-row">
             <div class="form-group">
                 <label class="form-label" for="e-type">Type</label>
-                <select id="e-type" name="question_type" class="form-control">
-                    <?php foreach (AiGenerator::TYPES as $t => $l): ?>
-                        <option value="<?= e($t) ?>" <?= $g['question_type'] === $t ? 'selected' : '' ?>><?= e($l) ?></option>
-                    <?php endforeach; ?>
-                </select>
+                <?php if ($canSwap): ?>
+                    <select id="e-type" name="question_type" class="form-control">
+                        <?php foreach (['single', 'multiple'] as $t): ?>
+                            <option value="<?= e($t) ?>" <?= $g['question_type'] === $t ? 'selected' : '' ?>><?= e(AiGenerator::TYPES[$t]) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php else: ?>
+                    <input type="text" id="e-type" class="form-control" value="<?= e(AiGenerator::TYPES[$g['question_type']] ?? $g['question_type']) ?>" readonly>
+                <?php endif; ?>
             </div>
             <div class="form-group">
                 <label class="form-label" for="e-level">Level</label>
@@ -80,12 +87,35 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <?php if ($g['question_type'] === 'passage'): ?>
+            <div class="form-group">
+                <label class="form-label" for="e-passage">Passage</label>
+                <textarea id="e-passage" name="passage" class="form-control katex-editor" rows="7" required><?= e((string)$g['passage']) ?></textarea>
+                <div class="katex-preview"></div>
+                <p class="hint">Shared by every question of this passage: a change here is saved to the others still waiting for review.</p>
+            </div>
+        <?php endif; ?>
+
         <div class="form-group">
             <label class="form-label" for="e-q">Question</label>
             <textarea id="e-q" name="question" class="form-control katex-editor" rows="5" required><?= e($g['question']) ?></textarea>
             <div class="katex-preview"></div>
         </div>
 
+        <?php if ($numerical): ?>
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="e-ans">Answer</label>
+                    <input type="text" id="e-ans" name="numerical_answer" class="form-control" inputmode="decimal" required
+                           value="<?= e($g['numerical_answer'] === null ? '' : rtrim(rtrim((string)$g['numerical_answer'], '0'), '.')) ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="e-tol">Tolerance (±)</label>
+                    <input type="text" id="e-tol" name="numerical_tolerance" class="form-control" inputmode="decimal"
+                           value="<?= e(rtrim(rtrim((string)$g['numerical_tolerance'], '0'), '.') ?: '0') ?>">
+                </div>
+            </div>
+        <?php else: ?>
         <?php for ($o = 1; $o <= 4; $o++): ?>
             <div class="form-group">
                 <label class="check-inline">
@@ -96,6 +126,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="katex-preview"></div>
             </div>
         <?php endfor; ?>
+        <?php endif; ?>
 
         <div class="form-group">
             <label class="form-label" for="e-sol">Solution</label>

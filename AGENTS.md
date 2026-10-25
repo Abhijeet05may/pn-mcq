@@ -368,6 +368,31 @@ Tests: `tools/test_richtext*.php`, `test_docx_parser.php` (fixtures in
 `tools/fixtures/`), `test_import_http.php`, `test_revisions.php`,
 `test_aifix_*.php`.
 
+## Later additions (migration 012)
+
+**Topics** (`lib/Topic.php`, `qbank/topics.php`). A chapter's topics, for
+the generator only: a question in the bank carries no topic. "Suggest
+with AI" fills the form; nothing is stored until Save.
+
+**Generator runs of every type.** A run may name several chapters
+(`chapter_ids`; `chapter_id` stays as the first, so old joins work) and
+topics (`topic_ids`, none = every topic of those chapters in turn), a
+level or `mix`, and a type: single, multiple, numerical, passage, table
+or `mix`. What the next call writes is decided in `AiGenerator::slot()`
+and nowhere else; Mix takes turns by `gen_calls`, never by question
+counts (a passage adds three at once).
+- One generator call writes one question, saved the moment it is read,
+  so a model hitting its limit loses nothing. A passage is the one
+  exception: the passage and its `PASSAGE_SIZE` questions come in one
+  call and share `passage_group` (the id of the first draft).
+- A draft is single, multiple, numerical or passage. A table question is
+  stored as single, its table checked by `RichText` like any other.
+- Approving the first question of a passage creates the bank passage;
+  the others join it with their `passage_order`.
+- The reviewer is told the topic and may raise a `topic` issue, which
+  blocks auto-approve like any other non-cosmetic issue.
+- Tests: `tools/test_aigen_types.php` (with the mock).
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:
