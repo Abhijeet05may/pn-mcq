@@ -25,6 +25,9 @@ final class QuestionMatch
     /** The normalised skeleton text. */
     public static function skeletonText(string $text): string
     {
+        if (RichText::isRich($text)) {
+            $text = RichText::plain($text);
+        }
         $s = mb_strtolower(normalize_latex($text), 'UTF-8');
         // \frac{1}{2}, \times, \text{m}: the command names go, their
         // arguments stay and are then numbers or words like any other.
@@ -82,7 +85,8 @@ final class QuestionMatch
      */
     public static function numbers(string $text): array
     {
-        $s = preg_replace('/\\\\[a-zA-Z]+/', ' ', normalize_latex($text));
+        // A picture's file name carries digits that are not the question's.
+        $s = preg_replace('/\\\\[a-zA-Z]+/', ' ', normalize_latex(RichText::plain($text)));
         preg_match_all('/\d+(?:\.\d+)?/', $s, $m);
         return array_map(static function (string $n): string {
             return str_contains($n, '.') ? rtrim(rtrim($n, '0'), '.') : (ltrim($n, '0') ?: '0');
@@ -92,7 +96,7 @@ final class QuestionMatch
     /** The words of a text without numbers, LaTeX or punctuation, as a set. */
     public static function words(string $text): array
     {
-        $s = mb_strtolower(preg_replace('/\\\\[a-zA-Z]+/', ' ', normalize_latex($text)), 'UTF-8');
+        $s = mb_strtolower(preg_replace('/\\\\[a-zA-Z]+/', ' ', normalize_latex(RichText::plain($text))), 'UTF-8');
         preg_match_all('/\p{L}{2,}/u', $s, $m);
         return array_fill_keys($m[0], true);
     }

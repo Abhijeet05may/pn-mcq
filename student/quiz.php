@@ -77,6 +77,7 @@ foreach ($questions as $q) {
         $options[] = [
             'n'     => $i,
             'text'  => $text,
+            'html'  => rich($text),
             'image' => $inFigure ? null : image_url($img),
         ];
     }
@@ -86,6 +87,7 @@ foreach ($questions as $q) {
         $p = $passages[(int)$q['passage_id']];
         $passage = [
             'text'  => $p['content'],
+            'html'  => rich($p['content']),
             'image' => image_url($p['image'] ?? null),
         ];
     }
@@ -94,6 +96,9 @@ foreach ($questions as $q) {
         'id'              => (int)$q['id'],
         'question_type'   => $q['question_type'],
         'question'        => $q['question'],
+        // Built here by the same renderer as every other page, so a
+        // picture or table sits where it does in the Word file.
+        'question_html'   => rich($q['question']),
         'image'           => image_url($q['image'] ?? null),
         'options_in_figure' => $inFigure ? 1 : 0,
         'options'         => $options,

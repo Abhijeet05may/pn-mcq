@@ -401,14 +401,15 @@ final class Ai
     {
         $types = ['single' => 'single correct', 'multiple' => 'one or more correct', 'numerical' => 'numerical answer', 'passage' => 'passage based'];
         $out = 'Type: ' . ($types[$q['question_type']] ?? $q['question_type']) . "\n";
+        $figs = 0;
         if (!empty($q['passage_id'])) {
             $p = Db::value('SELECT content FROM passages WHERE id = ?', [(int)$q['passage_id']]);
             if ($p) {
-                $out .= "Passage: $p\n";
+                $out .= 'Passage: ' . RichText::forAi((string)$p, $figs) . "\n";
             }
         }
-        $out .= 'Question: ' . $q['question'] . "\n";
-        if (!empty($q['image'])) {
+        $out .= 'Question: ' . RichText::forAi((string)$q['question'], $figs) . "\n";
+        if (!empty($q['image']) || $figs > 0) {
             $out .= "(The question has a figure that you cannot see. Say so if the answer depends on it.)\n";
         }
         if ($q['question_type'] !== 'numerical') {
@@ -424,7 +425,7 @@ final class Ai
                 ? (float)$q['numerical_answer'] . ' (tolerance ' . (float)$q['numerical_tolerance'] . ')'
                 : implode(', ', array_map(static fn($n) => '(' . option_letter($n) . ')', parse_options((string)$q['correct_options'])))) . "\n";
             if (!empty($q['solution'])) {
-                $out .= 'Teacher\'s solution: ' . $q['solution'] . "\n";
+                $out .= 'Teacher\'s solution: ' . RichText::forAi((string)$q['solution'], $figs) . "\n";
             }
         }
         return $out;

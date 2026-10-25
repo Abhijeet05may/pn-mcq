@@ -295,7 +295,7 @@ require __DIR__ . '/../includes/header.php';
                                 <td class="num">#<?= (int)$row['id'] ?></td>
                                 <td>
                                     <div style="max-height: 2.8em; overflow: hidden; line-height: 1.4;">
-                                        <?= e(mb_substr(strip_tags((string)$row['question']), 0, 200)) ?>
+                                        <?= e(mb_substr(RichText::plain((string)$row['question']), 0, 200)) ?>
                                     </div>
                                 </td>
                                 <td><?= e($row['chapter_name'] ?: '—') ?></td>

@@ -265,7 +265,7 @@ require __DIR__ . '/../includes/header.php';
               <td><span class="pill pill-type-<?= e($q['question_type']) ?>"><?= e($q['question_type']) ?></span></td>
               <td>
                 <div style="max-height: 2.8em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4;">
-                  <?= e(strip_tags($q['question'])) ?>
+                  <?= e(RichText::plain($q['question'])) ?>
                 </div>
                 <?php if ($q['image']): ?>
                   <div style="margin-top: var(--space-1);">

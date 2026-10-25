@@ -333,14 +333,14 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                     $p = $passages[(int)$q['passage_id']]; ?>
                     <div class="passage">
                         <div class="s-label">Passage</div>
-                        <div><?= e($p['content']) ?></div>
+                        <div><?= rich($p['content']) ?></div>
                         <?php if (!empty($p['image'])): ?>
                             <img src="<?= e(image_url($p['image'])) ?>" alt="Passage figure">
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>
 
-                <div><?= e($q['question']) ?></div>
+                <div><?= rich($q['question']) ?></div>
                 <?php if ($q['image']): ?>
                     <img src="<?= e(image_url($q['image'])) ?>" alt="Figure">
                 <?php endif; ?>
@@ -369,7 +369,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                                     <?php if ($img): ?>
                                         <img src="<?= e(image_url($img)) ?>" alt="Option <?= e(option_letter($o)) ?>">
                                     <?php elseif ($q['options_in_figure'] != 1): ?>
-                                        <?= e($opt) ?>
+                                        <?= rich($opt) ?>
                                     <?php endif; ?>
                                 </span>
                                 <?php if ($isRight || $isMine): ?>
@@ -387,7 +387,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                     <div class="sol">
                         <div class="s-label">Solution</div>
                         <?php if ($q['solution']): ?>
-                            <div><?= e($q['solution']) ?></div>
+                            <div><?= rich($q['solution']) ?></div>
                         <?php endif; ?>
                         <?php if ($q['solution_image']): ?>
                             <img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure">

@@ -232,6 +232,16 @@ function image_url(?string $stored): ?string
     return url($clean);
 }
 
+/**
+ * Question, option or solution text as safe HTML, with its pictures and
+ * tables in place (lib/RichText.php). $staff shows a missing picture as
+ * a box instead of leaving it out.
+ */
+function rich(?string $text, bool $staff = false): string
+{
+    return RichText::html($text, ['staff' => $staff]);
+}
+
 /** Parse "1,3" into [1,3]. Tolerates spaces and stray separators. */
 function parse_options(?string $csv): array
 {
@@ -432,6 +442,12 @@ function fmt_duration(int $seconds): string
  */
 function question_fingerprint(string $questionText): string
 {
+    // A picture's file name is not part of the question, and a table's
+    // tags are not either; only the words count. Text with neither comes
+    // out exactly as it always did.
+    if (RichText::isRich($questionText)) {
+        $questionText = RichText::plain($questionText);
+    }
     $s = mb_strtolower($questionText, 'UTF-8');
     $s = preg_replace('/\\\\[a-zA-Z]+/', '', $s);
     $s = str_replace(['$', '\\(', '\\)', '\\[', '\\]', '{', '}'], '', $s);

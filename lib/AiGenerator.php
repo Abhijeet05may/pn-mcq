@@ -623,10 +623,18 @@ TXT;
                   'passage' => 'passage based, options as below', 'numerical' => 'numerical answer (give the number in my_answer as [value])'];
         $text = 'Chapter: ' . ($chapterName ?? 'unknown') . "\nType: " . ($types[$q['question_type']] ?? $q['question_type'])
               . "\nLevel the author gave it: " . $q['difficulty'] . "\n";
+        $figs = 0;
+        $images = [];
         if ($passage) {
-            $text .= "Passage: $passage\n";
+            $text .= 'Passage: ' . RichText::forAi($passage, $figs) . "\n";
         }
-        $text .= 'Question: ' . $q['question'] . "\n";
+        $text .= 'Question: ' . RichText::forAi((string)$q['question'], $figs) . "\n";
+        // Pictures inside the text go first, so "[Figure n]" is image n.
+        foreach (array_merge(RichText::images($passage), RichText::images((string)$q['question'])) as $m) {
+            $img = RichText::pathOk($m['path']) ? self::imageFile($m['path']) : null;
+            $images[] = $img ?? ['mime' => 'image/png', 'data' => ''];
+        }
+        $images = array_values(array_filter($images, static fn($i) => $i['data'] !== ''));
         if ($q['question_type'] !== 'numerical') {
             for ($i = 1; $i <= MAX_OPTIONS; $i++) {
                 $o = trim((string)($q["option$i"] ?? ''));
@@ -637,7 +645,6 @@ TXT;
             }
         }
 
-        $images = [];
         if ($svg !== null) {
             $png = SvgSanitizer::toPng($svg);
             if ($png !== null) {

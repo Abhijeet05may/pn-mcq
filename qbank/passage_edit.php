@@ -216,7 +216,7 @@ require __DIR__ . '/../includes/header.php';
                 <td class="num">#<?= $q['id'] ?></td>
                 <td>
                   <div style="max-height: 2.8em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4;">
-                    <?= e(strip_tags($q['question'])) ?>
+                    <?= e(RichText::plain($q['question'])) ?>
                   </div>
                 </td>
                 <td>

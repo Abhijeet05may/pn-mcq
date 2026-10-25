@@ -95,7 +95,7 @@ require __DIR__ . '/../includes/header.php';
                 <?= e($d['chapter_name'] ?? '') ?> ·
                 <a href="<?= e(url('qbank/question_edit.php?id=' . (int)$d['qid'])) ?>">Question #<?= (int)$d['qid'] ?></a>
             </p>
-            <div class="tex" style="margin-bottom: var(--space-3);"><?= e($d['question']) ?></div>
+            <div class="tex" style="margin-bottom: var(--space-3);"><?= rich($d['question'], true) ?></div>
             <div class="notice notice-info" style="white-space: pre-wrap;"><strong>Doubt:</strong> <?= e($d['body']) ?></div>
             <?php if ($d['ai_reply']): ?>
                 <details style="margin: var(--space-3) 0;">

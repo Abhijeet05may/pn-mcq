@@ -176,7 +176,7 @@ require __DIR__ . '/../includes/header.php';
                 <tr>
                     <td style="max-width: 420px;">
                         <a href="<?= e(url('qbank/question_edit.php?id=' . (int)$f['question_id'])) ?>">#<?= (int)$f['question_id'] ?></a>
-                        <div class="hint" style="max-height: 3em; overflow: hidden;"><?= e(mb_substr((string)$f['question'], 0, 200)) ?></div>
+                        <div class="hint" style="max-height: 3em; overflow: hidden;"><?= e(mb_substr(RichText::plain((string)$f['question']), 0, 200)) ?></div>
                     </td>
                     <td><?= e($f['chapter_name']) ?><div class="hint"><?= e($f['category']) ?></div></td>
                     <td>

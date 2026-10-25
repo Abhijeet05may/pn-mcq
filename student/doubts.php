@@ -95,7 +95,7 @@ student_shell_start('Doubts', '', ['head' => ob_get_clean()]);
             <input type="hidden" name="question_id" value="<?= (int)$question['id'] ?>">
             <?php if ($attemptId): ?><input type="hidden" name="attempt_id" value="<?= (int)$attemptId ?>"><?php endif; ?>
             <div class="s-label">Your doubt about</div>
-            <div style="overflow-wrap: anywhere;"><?= e($question['question']) ?></div>
+            <div style="overflow-wrap: anywhere;"><?= rich($question['question']) ?></div>
             <?php if ($error): ?><div class="s-note bad"><?= e($error) ?></div><?php endif; ?>
             <div class="s-field">
                 <label for="d-body">What is not clear?</label>
@@ -122,7 +122,7 @@ student_shell_start('Doubts', '', ['head' => ob_get_clean()]);
                                 <?= $d['status'] === 'answered' ? 'Answered' : ($d['status'] === 'open' ? 'Waiting for teacher' : 'Closed') ?>
                             </span>
                         </div>
-                        <div class="d-q"><?= e($d['question']) ?></div>
+                        <div class="d-q"><?= rich($d['question']) ?></div>
                         <div style="white-space: pre-wrap;"><?= e($d['body']) ?></div>
                         <?php if ($d['reply']): ?>
                             <div class="d-reply teacher"><b>Teacher</b><?= e($d['reply']) ?></div>

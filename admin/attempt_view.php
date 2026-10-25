@@ -214,14 +214,14 @@ foreach ($questions as $idx => $q):
                 $p = $passages[(int)$q['passage_id']]; ?>
                 <div class="passage-box">
                     <div class="cell-sub">Passage</div>
-                    <div class="tex"><?= e($p['content']) ?></div>
+                    <div class="tex"><?= rich($p['content'], true) ?></div>
                     <?php if (!empty($p['image'])): ?>
                         <img class="review-img" src="<?= e(image_url($p['image'])) ?>" alt="Passage figure">
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
 
-            <div class="tex review-text"><?= e($q['question']) ?></div>
+            <div class="tex review-text"><?= rich($q['question'], true) ?></div>
 
             <?php if (!empty($q['image'])): ?>
                 <img class="review-img" src="<?= e(image_url($q['image'])) ?>" alt="Question figure">
@@ -267,7 +267,7 @@ foreach ($questions as $idx => $q):
                             <span class="opt-letter"><?= e(strtoupper(option_letter($n))) ?></span>
                             <span class="opt-body">
                                 <?php if ($text !== '' && !$inFigure): ?>
-                                    <span class="tex"><?= e($text) ?></span>
+                                    <span class="tex"><?= rich($text, true) ?></span>
                                 <?php endif; ?>
                                 <?php if ($img): ?>
                                     <img class="opt-img" src="<?= e(image_url($img)) ?>"
@@ -291,7 +291,7 @@ foreach ($questions as $idx => $q):
                 <div class="solution-box">
                     <div class="cell-sub">Solution</div>
                     <?php if (!empty($q['solution'])): ?>
-                        <div class="tex"><?= e($q['solution']) ?></div>
+                        <div class="tex"><?= rich($q['solution'], true) ?></div>
                     <?php endif; ?>
                     <?php if (!empty($q['solution_image'])): ?>
                         <img class="review-img" src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure">

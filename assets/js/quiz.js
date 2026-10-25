@@ -392,14 +392,15 @@ function renderQuestionArea() {
     if (q.passage) {
         html += `<div class="q-passage">
             <div class="q-passage-label">Passage</div>
-            <div class="q-passage-text">${esc(q.passage.text)}</div>`;
+            <div class="q-passage-text">${q.passage.html ?? esc(q.passage.text)}</div>`;
         if (q.passage.image) {
             html += `<div class="q-image"><img src="${esc(q.passage.image)}" alt="Passage figure"></div>`;
         }
         html += `</div>`;
     }
 
-    html += `<div class="q-text">${esc(q.question)}</div>`;
+    // question_html is made safe on the server (lib/RichText.php).
+    html += `<div class="q-text">${q.question_html ?? esc(q.question)}</div>`;
 
     if (q.image) {
         html += `<div class="q-image"><img src="${esc(q.image)}" alt="Figure"></div>`;
@@ -437,7 +438,7 @@ function renderQuestionArea() {
                 if (opt.image) {
                     html += `<span><img src="${esc(opt.image)}" alt="Option ${esc(opt.n)}" style="max-height: 100px;"></span>`;
                 } else {
-                    html += `<span>${esc(opt.text)}</span>`;
+                    html += `<span>${opt.html ?? esc(opt.text)}</span>`;
                 }
                 html += `</label>`;
             });

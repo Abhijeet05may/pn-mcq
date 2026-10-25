@@ -603,6 +603,14 @@ final class Question
         // Flagged by the AI review of the bank and not yet resolved.
         $badIds = array_merge($badIds, AiGenerator::flaggedQuestionIds());
 
+        // A picture marker pointing at nothing, or a table that cannot be read.
+        foreach (Db::all("SELECT id, question, solution FROM questions
+                           WHERE question LIKE '%[[%' OR solution LIKE '%[[%'") as $r) {
+            if (RichText::problems($r['question']) || RichText::problems($r['solution'])) {
+                $badIds[] = $r['id'];
+            }
+        }
+
         $badIds = array_values(array_unique(array_map('intval', $badIds)));
         $_SESSION['_problem_ids'] = ['at' => time(), 'ids' => $badIds];
         return $badIds;

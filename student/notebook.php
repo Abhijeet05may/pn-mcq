@@ -135,9 +135,9 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
             </div>
 
             <?php if (!empty($q['passage_id']) && isset($passages[(int)$q['passage_id']])): ?>
-                <div class="s-note"><div class="s-label">Passage</div><?= e($passages[(int)$q['passage_id']]['content']) ?></div>
+                <div class="s-note"><div class="s-label">Passage</div><?= rich($passages[(int)$q['passage_id']]['content']) ?></div>
             <?php endif; ?>
-            <div><?= e($q['question']) ?></div>
+            <div><?= rich($q['question']) ?></div>
             <?php if ($q['image']): ?><img src="<?= e(image_url($q['image'])) ?>" alt="Figure"><?php endif; ?>
 
             <?php if ($q['question_type'] === 'numerical'): ?>
@@ -155,7 +155,7 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
                         $isM = in_array($o, $chosen, true); ?>
                         <li class="<?= $isR ? 'is-correct' : ($isM ? 'is-wrong' : '') ?>">
                             <strong>(<?= e(option_letter($o)) ?>)</strong>
-                            <span><?php if ($img): ?><img src="<?= e(image_url($img)) ?>" alt=""><?php elseif (!$inFig): ?><?= e($txt) ?><?php endif; ?></span>
+                            <span><?php if ($img): ?><img src="<?= e(image_url($img)) ?>" alt=""><?php elseif (!$inFig): ?><?= rich($txt) ?><?php endif; ?></span>
                             <?php if ($isR || $isM): ?><span class="tag"><?= $isR && $isM ? 'Your answer · correct' : ($isR ? 'Correct' : 'Your last answer') ?></span><?php endif; ?>
                         </li>
                     <?php endfor; ?>
@@ -165,7 +165,7 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
             <?php if ($showSolutions && ($q['solution'] || $q['solution_image'])): ?>
                 <details class="sol">
                     <summary style="cursor: pointer; font-weight: 600;">Solution</summary>
-                    <?php if ($q['solution']): ?><div style="margin-top: 8px;"><?= e($q['solution']) ?></div><?php endif; ?>
+                    <?php if ($q['solution']): ?><div style="margin-top: 8px;"><?= rich($q['solution']) ?></div><?php endif; ?>
                     <?php if ($q['solution_image']): ?><img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure"><?php endif; ?>
                 </details>
             <?php endif; ?>

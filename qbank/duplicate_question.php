@@ -199,8 +199,8 @@ $allChapters = Db::all("SELECT id, name, category FROM chapters ORDER BY name AS
                         $rowCount = count($group['rows']);
                         foreach ($group['rows'] as $i => $row): 
                             // Try to show a short snippet of the question text
-                            $snippet = mb_substr(strip_tags($row['question']), 0, 80);
-                            if (mb_strlen(strip_tags($row['question'])) > 80) {
+                            $snippet = mb_substr(RichText::plain($row['question']), 0, 80);
+                            if (mb_strlen(RichText::plain($row['question'])) > 80) {
                                 $snippet .= '...';
                             }
                         ?>

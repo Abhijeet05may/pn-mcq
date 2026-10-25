@@ -224,7 +224,7 @@ require __DIR__ . '/../includes/header.php';
             </span>
         </div>
         <div class="panel-body">
-            <div class="review-text math"><?= nl2br(e($g['question'])) ?></div>
+            <div class="review-text math"><?= rich($g['question'], true) ?></div>
             <?php if ($g['question_svg']): ?>
                 <div class="ai-figure"><?= AiGenerator::inlineSvg($g['question_svg']) ?></div>
             <?php endif; ?>
@@ -233,7 +233,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php for ($o = 1; $o <= 4; $o++): ?>
                     <li class="review-option <?= in_array($o, $key, true) ? 'is-correct' : '' ?>">
                         <span class="opt-letter"><?= e(option_letter($o)) ?></span>
-                        <span class="opt-body math"><?= e((string)$g["option$o"]) ?></span>
+                        <span class="opt-body math"><?= rich((string)$g["option$o"], true) ?></span>
                         <span class="opt-tags">
                             <?php if (in_array($o, $key, true)): ?><span class="tag tag-ok">Key</span><?php endif; ?>
                             <?php if (in_array($o, $mine, true)): ?><span class="tag">Reviewer</span><?php endif; ?>
@@ -245,7 +245,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($g['solution'] || $g['solution_svg']): ?>
                 <details class="solution-box">
                     <summary>Generator's solution</summary>
-                    <div class="math" style="margin-top: var(--space-2);"><?= nl2br(e((string)$g['solution'])) ?></div>
+                    <div class="math" style="margin-top: var(--space-2);"><?= rich((string)$g['solution'], true) ?></div>
                     <?php if ($g['solution_svg']): ?><div class="ai-figure"><?= AiGenerator::inlineSvg($g['solution_svg']) ?></div><?php endif; ?>
                 </details>
             <?php endif; ?>

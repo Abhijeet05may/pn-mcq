@@ -122,6 +122,24 @@ final class RichText
     }
 
     /**
+     * The text as a model should read it: each picture marker becomes
+     * "[Figure n]", counting on from $n so a passage, question and
+     * solution share one numbering that matches the image parts sent
+     * alongside. Tables stay as their clean HTML.
+     */
+    public static function forAi(?string $text, int &$n = 0): string
+    {
+        if ($text === null || $text === '') {
+            return '';
+        }
+        $s = preg_replace_callback(self::IMG_RE, static function () use (&$n): string {
+            $n++;
+            return "[Figure $n]";
+        }, $text);
+        return self::cleanForSave((string)$s);
+    }
+
+    /**
      * What is wrong with the markers and tables in a text, for "Has
      * problem" and the fixer's free checks.
      *

@@ -63,7 +63,7 @@ require __DIR__ . '/../includes/header.php';
               <td>
                 <strong style="display:block; margin-bottom: 4px;"><?= e($p['title'] ?: 'Untitled') ?></strong>
                 <div style="font-size: 13px; color: var(--text-secondary); max-height: 2.8em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;">
-                  <?= e(strip_tags($p['content'])) ?>
+                  <?= e(RichText::plain($p['content'])) ?>
                 </div>
               </td>
               <td><?= e($p['chapter_name'] ?: '—') ?></td>

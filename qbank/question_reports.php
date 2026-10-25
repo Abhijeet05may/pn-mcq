@@ -129,7 +129,7 @@ require __DIR__ . '/../includes/header.php';
             </span>
         </div>
         <div class="panel-body">
-            <div class="tex" style="margin-bottom: var(--space-3);"><?= e(mb_substr((string)$g['question'], 0, 600)) ?></div>
+            <div class="tex" style="margin-bottom: var(--space-3);"><?= rich((string)$g['question'], true) ?></div>
             <p class="hint" style="margin-bottom: var(--space-3);">
                 Answer on record: <strong><?= e(Question::answerLabel($g)) ?></strong>
             </p>

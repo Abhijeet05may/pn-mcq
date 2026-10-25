@@ -163,7 +163,7 @@ require __DIR__ . '/../includes/header.php';
                                 <td><span class="pill pill-type-<?= e($row['question_type']) ?>"><?= e($row['question_type']) ?></span></td>
                                 <td>
                                     <div style="max-height: 2.8em; overflow: hidden; line-height: 1.4;">
-                                        <?= e(mb_substr(strip_tags((string)$row['question']), 0, 220)) ?>
+                                        <?= e(mb_substr(RichText::plain((string)$row['question']), 0, 220)) ?>
                                     </div>
                                     <?php if ($row['image']): ?>
                                         <span class="cell-sub">Has a figure</span>
