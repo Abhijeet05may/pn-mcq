@@ -21,9 +21,14 @@ final class DocxParser
 
     private const IMG_MARK = "\x02IMG\x03";
 
+    /** A problem found while reading a table, carried in the text to its question. */
+    private const NOTE_MARK = "\x02NOTE\x03";
+
     private ?ImageExtractor $images = null;
     /** @var array<int,array{path:string,note:?string}> */
     private array $imageBag = [];
+    /** @var string[] */
+    private array $noteBag = [];
 
     public function __construct(private string $stageToken) {}
 
@@ -61,7 +66,7 @@ final class DocxParser
         $out = [];
 
         foreach ($blocks as $i => $block) {
-            $first = $this->stripImageMarks(ltrim($block[0] ?? ''));
+            $first = $this->stripImageMarks(ltrim($this->stripNoteMarks($block[0] ?? '')));
 
             $options = [];
             $numeric = null;
@@ -90,26 +95,33 @@ final class DocxParser
                 $first   = ltrim(substr($first, strlen($m[0])), ' .):');
             }
 
+            // The first line keeps its pictures and table notes; only the
+            // answer letters were read off its front.
             $lines = $block;
-            $lines[0] = $first;
+            $lines[0] = $this->keepMarksBefore($block[0] ?? '', $first);
             $joined = implode("\n", array_filter(
                 array_map('trim', $lines),
                 static fn($l) => $l !== ''
             ));
 
-            [$solution, $images] = $this->takeImages($joined);
+            [$joined, $tableNotes] = $this->takeNotes($joined);
+            [, $images] = $this->takeImages($joined);
+            // Pictures stay where they are in the solution, between its
+            // lines, as [[img:...]] markers.
+            $solution = $this->inlineImages($joined);
 
             sort($options);
             $out[$i + 1] = [
                 'options'  => array_values(array_unique($options)),
                 'numeric'  => $numeric,
                 'solution' => normalize_latex(trim($solution)),
-                'image'    => $images[0]['path'] ?? null,
+                'image'    => null,
                 'notes'    => array_values(array_filter(array_map(
                     static fn(array $im): ?string => $im['note'],
                     $images
                 ))),
-                'extra_images' => max(0, count($images) - 1),
+                'table_issues' => $tableNotes,
+                'extra_images' => 0,
             ];
         }
         return $out;
@@ -156,6 +168,9 @@ final class DocxParser
             }
             foreach ($a['notes'] ?? [] as $note) {
                 $q['notes'][] = 'Solution figure: ' . $note;
+            }
+            foreach ($a['table_issues'] ?? [] as $issue) {
+                $q['issues'][] = 'Solution: ' . $issue;
             }
             if (($a['extra_images'] ?? 0) > 0) {
                 $q['notes'][] = 'The answer key has more than one picture '
@@ -270,6 +285,18 @@ final class DocxParser
         $current = null;
 
         foreach ($body->childNodes as $node) {
+            // A table belongs to the question it sits under, in its place
+            // among the paragraphs. One before the first question is a
+            // page header and is skipped.
+            if ($node instanceof DOMElement && $node->localName === 'tbl') {
+                if ($current !== null) {
+                    $line = $this->tableLine($node);
+                    if (trim($line) !== '') {
+                        $current[] = $line;
+                    }
+                }
+                continue;
+            }
             if (!$node instanceof DOMElement || $node->localName !== 'p') {
                 continue;
             }
@@ -595,6 +622,253 @@ final class DocxParser
     }
 
     // =================================================================
+    //  tables
+    // =================================================================
+
+    /**
+     * One Word table as a line of the question.
+     *
+     * Usually a [[table]] block (lib/RichText.php). A table that is the
+     * options laid out in a grid — four cells starting (a) to (d), A to
+     * D or 1 to 4 — comes back as an ordinary "(a) … (b) …" line instead,
+     * so the options are read the same way as when they are typed out.
+     */
+    private function tableLine(DOMElement $tbl): string
+    {
+        $rows = [];
+        $nested = false;
+        foreach ($this->childElements($tbl, 'tr') as $r => $tr) {
+            $isHeader = false;
+            foreach ($this->childElements($tr, 'trPr') as $trPr) {
+                $isHeader = $isHeader || $this->childElements($trPr, 'tblHeader') !== [];
+            }
+            $cells = [];
+            foreach ($this->childElements($tr, 'tc') as $tc) {
+                $span = 1;
+                $vMerge = null;
+                foreach ($this->childElements($tc, 'tcPr') as $pr) {
+                    foreach ($pr->childNodes as $x) {
+                        if (!$x instanceof DOMElement) continue;
+                        if ($x->localName === 'gridSpan') {
+                            $span = max(1, min(20, (int)$x->getAttributeNS(self::W_NS, 'val')));
+                        } elseif ($x->localName === 'vMerge') {
+                            $vMerge = $x->getAttributeNS(self::W_NS, 'val') === 'restart' ? 'restart' : 'continue';
+                        }
+                    }
+                }
+                $parts = [];
+                foreach ($tc->childNodes as $x) {
+                    if (!$x instanceof DOMElement) continue;
+                    if ($x->localName === 'p') {
+                        $t = trim(preg_replace('/[ \t]+/u', ' ', $this->paragraphText($x)));
+                        if ($t !== '') $parts[] = $t;
+                    } elseif ($x->localName === 'tbl') {
+                        // A table inside a cell: its words are kept, its shape is not.
+                        $nested = true;
+                        $inner = [];
+                        foreach ($x->getElementsByTagNameNS(self::W_NS, 'p') as $p) {
+                            $t = trim(preg_replace('/[ \t]+/u', ' ', $this->paragraphText($p)));
+                            if ($t !== '') $inner[] = $t;
+                        }
+                        if ($inner) $parts[] = implode(' ', $inner);
+                    }
+                }
+                $cells[] = ['text' => implode("\n", $parts), 'span' => $span, 'vmerge' => $vMerge, 'bold' => $this->allBold($tc)];
+            }
+            $rows[] = ['header' => $isHeader, 'cells' => $cells];
+        }
+        if (!$rows) {
+            return '';
+        }
+
+        $options = $this->optionsFromTable($rows);
+        if ($options !== null) {
+            return $options;
+        }
+
+        // First row as a header: marked so in Word, or bold all through.
+        if (!$rows[0]['header']) {
+            $filled = array_filter($rows[0]['cells'], static fn($c) => trim($c['text']) !== '');
+            $rows[0]['header'] = count($rows) > 1 && $filled && count(array_filter($filled, static fn($c) => $c['bold'])) === count($filled);
+        }
+
+        // Cells merged downwards: the first one gets the rowspan, the
+        // ones under it go. Columns are counted across merged cells.
+        $html = '<table>';
+        $open = [];          // grid column => [row, cell] carrying the rowspan
+        $out = [];
+        foreach ($rows as $r => $row) {
+            $col = 0;
+            foreach ($row['cells'] as $c => $cell) {
+                if ($cell['vmerge'] === 'continue' && isset($open[$col])) {
+                    [$rr, $cc] = $open[$col];
+                    $out[$rr][$cc]['rowspan']++;
+                    $col += $cell['span'];
+                    continue;
+                }
+                for ($k = 0; $k < $cell['span']; $k++) {
+                    unset($open[$col + $k]);
+                }
+                if ($cell['vmerge'] === 'restart') {
+                    $open[$col] = [$r, $c];
+                }
+                $out[$r][$c] = $cell + ['rowspan' => 1];
+                $col += $cell['span'];
+            }
+        }
+        foreach ($rows as $r => $row) {
+            $tag = $row['header'] ? 'th' : 'td';
+            $html .= '<tr>';
+            foreach ($out[$r] ?? [] as $cell) {
+                $html .= '<' . $tag
+                    . ($cell['span'] > 1 ? ' colspan="' . $cell['span'] . '"' : '')
+                    . ($cell['rowspan'] > 1 ? ' rowspan="' . $cell['rowspan'] . '"' : '')
+                    . '>' . $this->cellHtml($cell['text']) . '</' . $tag . '>';
+            }
+            $html .= '</tr>';
+        }
+        $html .= '</table>';
+
+        $clean = RichText::sanitizeTable($html);
+        if ($clean === null) {
+            // Too big or too odd to keep as a table: its words stay, in
+            // order, and somebody is asked to look.
+            $words = [];
+            foreach ($rows as $row) {
+                $words[] = implode(' | ', array_map(static fn($c) => str_replace("\n", ' ', $c['text']), $row['cells']));
+            }
+            return implode("\n", $words) . $this->note('A table could not be kept as a table (over ' . RichText::MAX_ROWS
+                . ' rows or ' . RichText::MAX_COLS . ' columns, or unreadable); its text was kept in order. Check it.');
+        }
+        return "\n[[table]]\n" . $clean . "\n[[/table]]\n"
+            . ($nested ? $this->note('A table inside a table was flattened into one cell. Check it.') : '');
+    }
+
+    /** Cell text as HTML: escaped, line breaks as <br>, pictures as markers. */
+    private function cellHtml(string $text): string
+    {
+        $h = nl2br(htmlspecialchars(normalize_latex($text), ENT_QUOTES | ENT_HTML5, 'UTF-8'), false);
+        $mark = preg_quote(self::IMG_MARK, '/');
+        return preg_replace_callback('/' . $mark . '(\d+)' . $mark . '/', function (array $m): string {
+            $img = $this->imageBag[(int)$m[1]] ?? null;
+            return $img !== null ? '[[img:' . $img['path'] . ']]' : '';
+        }, $h) ?? $h;
+    }
+
+    /**
+     * Four to six cells, read row by row, each starting with the next
+     * label (a, b, c… or A, B, C… or 1, 2, 3…): the options, laid out in
+     * a grid. Anything else is a real table.
+     */
+    private function optionsFromTable(array $rows): ?string
+    {
+        $cells = [];
+        foreach ($rows as $row) {
+            foreach ($row['cells'] as $c) {
+                if (trim($this->stripImageMarks($c['text'])) !== '' || str_contains($c['text'], self::IMG_MARK)) {
+                    $cells[] = $c['text'];
+                }
+            }
+        }
+        if (count($cells) < MIN_OPTIONS || count($cells) > MAX_OPTIONS) {
+            return null;
+        }
+        $style = null;
+        $out = '';
+        foreach ($cells as $i => $text) {
+            $probe = ltrim($this->stripImageMarks($text));
+            if (!preg_match('/^(?:\(\s*([a-fA-F1-6])\s*\)|([a-fA-F1-6])\s*[).:])\s*/u', $probe, $m)) {
+                return null;
+            }
+            $label = $m[1] !== '' ? $m[1] : $m[2];
+            $kind = ctype_digit($label) ? '1' : (ctype_upper($label) ? 'A' : 'a');
+            $style ??= $kind;
+            $want = $style === '1' ? (string)($i + 1) : chr(ord($style) + $i);
+            if ($kind !== $style || $label !== $want) {
+                return null;
+            }
+            // The label goes, the rest of the cell (pictures included) stays.
+            $rest = substr($text, strpos($text, $m[0]) + strlen($m[0]));
+            $out .= ' (' . chr(ord('a') + $i) . ') ' . str_replace("\n", ' ', trim($rest));
+        }
+        return trim($out);
+    }
+
+    private function allBold(DOMElement $tc): bool
+    {
+        $any = false;
+        foreach ($tc->getElementsByTagNameNS(self::W_NS, 'r') as $run) {
+            if (trim($run->textContent) === '') continue;
+            $any = true;
+            $bold = false;
+            foreach ($this->childElements($run, 'rPr') as $rPr) {
+                foreach ($this->childElements($rPr, 'b') as $b) {
+                    $v = $b->getAttributeNS(self::W_NS, 'val');
+                    $bold = $v === '' || !in_array($v, ['0', 'false', 'off'], true);
+                }
+            }
+            if (!$bold) return false;
+        }
+        return $any;
+    }
+
+    /** @return DOMElement[] direct children with this local name */
+    private function childElements(DOMElement $el, string $name): array
+    {
+        $out = [];
+        foreach ($el->childNodes as $c) {
+            if ($c instanceof DOMElement && $c->localName === $name) {
+                $out[] = $c;
+            }
+        }
+        return $out;
+    }
+
+    private function note(string $text): string
+    {
+        $this->noteBag[] = $text;
+        return self::NOTE_MARK . (count($this->noteBag) - 1) . self::NOTE_MARK;
+    }
+
+    /** @return array{0:string,1:string[]} text without note marks, and the notes */
+    private function takeNotes(string $s): array
+    {
+        $found = [];
+        $mark = preg_quote(self::NOTE_MARK, '/');
+        $clean = preg_replace_callback('/' . $mark . '(\d+)' . $mark . '/', function (array $m) use (&$found): string {
+            if (isset($this->noteBag[(int)$m[1]])) {
+                $found[] = $this->noteBag[(int)$m[1]];
+            }
+            return '';
+        }, $s);
+        return [$clean ?? $s, $found];
+    }
+
+    private function stripNoteMarks(string $s): string
+    {
+        return $this->takeNotes($s)[0];
+    }
+
+    /** Put back the picture and note marks of $original that $stripped lost. */
+    private function keepMarksBefore(string $original, string $stripped): string
+    {
+        preg_match_all('/(?:' . preg_quote(self::IMG_MARK, '/') . '\d+' . preg_quote(self::IMG_MARK, '/')
+            . '|' . preg_quote(self::NOTE_MARK, '/') . '\d+' . preg_quote(self::NOTE_MARK, '/') . ')/', $original, $m);
+        return $m[0] ? $stripped . ' ' . implode(' ', $m[0]) : $stripped;
+    }
+
+    /** Picture marks as [[img:...]] markers on lines of their own. */
+    private function inlineImages(string $s): string
+    {
+        $mark = preg_quote(self::IMG_MARK, '/');
+        $out = preg_replace_callback('/\s*' . $mark . '(\d+)' . $mark . '\s*/', function (array $m): string {
+            $img = $this->imageBag[(int)$m[1]] ?? null;
+            return $img !== null ? "\n[[img:" . $img['path'] . "]]\n" : ' ';
+        }, $s) ?? $s;
+        return preg_replace("/\n{2,}/", "\n", $out) ?? $out;
+    }
+
+    // =================================================================
     //  turning one block into a question
     // =================================================================
 
@@ -622,12 +896,32 @@ final class DocxParser
             'notes'           => [],
         ];
 
+        // Problems found while reading a table travel in the text; they
+        // become this question's issues here.
+        foreach ($lines as $k => $line) {
+            [$lines[$k], $found] = $this->takeNotes($line);
+            foreach ($found as $note) {
+                $q['issues'][] = $note;
+            }
+        }
+
         $stem = array_shift($lines) ?? '';
         $opts = '';
         $sol  = '';
 
         foreach ($lines as $line) {
             $probe = ltrim($this->stripImageMarks($line));
+
+            // A table is part of the question or the solution, never of
+            // the options, even when it comes after them.
+            if (str_contains($line, '[[table]]')) {
+                if ($sol !== '') {
+                    $sol .= "\n" . $line;
+                } else {
+                    $stem .= "\n" . $line;
+                }
+                continue;
+            }
 
             // Some papers keep the worked solution with the question.
             // Everything past that marker, pictures included, belongs to
@@ -658,18 +952,24 @@ final class DocxParser
             }
         }
 
-        // Pictures follow the part of the question they sat in.
+        // Pictures follow the part of the question they sat in. In the
+        // question and the solution they stay where they were, as
+        // [[img:...]] markers, so text-picture-text keeps its order.
+        $stemMarked = $this->inlineImages($stem);
         [$stem, $stemImages] = $this->takeImages($stem);
         [$opts, $optImages]  = $this->takeImages($opts);
-        [$sol,  $solImages]  = $this->takeImages($sol);
+        [, $solImages]       = $this->takeImages($sol);
+        $sol = $this->inlineImages($sol);
 
         $questionImages = array_merge($stemImages, $optImages);
 
-        // A display figure for the question — everywhere except the one
-        // case below where the pictures found ARE the options rather
-        // than a figure sitting alongside them.
-        $q['image']          = $questionImages[0]['path'] ?? null;
-        $q['solution_image'] = $solImages[0]['path'] ?? null;
+        // The separate figure column is used only where the picture is
+        // the options themselves (one composite figure); set below.
+        $q['image']          = null;
+        $q['solution_image'] = null;
+        // Pictures found among the options of a text-option question sat
+        // after the question; they go at its end, in order.
+        $optMarkers = implode('', array_map(static fn($img) => "\n[[img:" . $img['path'] . "]]\n", $optImages));
 
         foreach ($questionImages as $img) {
             if ($img['note']) {
@@ -685,12 +985,10 @@ final class DocxParser
                 $q['notes'][] = 'Solution figure: ' . $img['note'];
             }
         }
-        if (count($solImages) > 1) {
-            $q['notes'][] = 'More than one picture on the solution; only '
-                . 'the first was kept.';
-        }
 
-        $q['question'] = normalize_latex(trim($stem));
+        // The question with its pictures in place; the branches below
+        // that need the old single-figure shape set it again.
+        $q['question'] = normalize_latex(trim($stemMarked));
         if (trim($sol) !== '') {
             $q['solution'] = normalize_latex(trim($sol));
         }
@@ -698,18 +996,15 @@ final class DocxParser
         $split = $this->splitOptions($opts);
 
         if ($split !== null) {
-            // Ordinary text options. Any picture found nearby is the
-            // question's own figure, not a stand-in for choices, so the
-            // default set above is correct and only the "more than
-            // one" warning needs raising here.
+            // Ordinary text options. Any picture found nearby belongs to
+            // the question, in its place.
             foreach ($split as $index => $text) {
                 $q['option' . ($index + 1)] = normalize_latex($text);
             }
-            if (count($questionImages) > 1) {
-                $q['issues'][] = 'More than one picture on the question; '
-                    . 'only the first was kept.';
-            }
+            $q['question'] = normalize_latex(trim($stemMarked . $optMarkers));
         } elseif (count($stemImages) > 0 && count($optImages) > 0) {
+            $q['image'] = $questionImages[0]['path'];
+            $q['question'] = normalize_latex(trim($stem));
             // A figure before the options AND picture(s) among the
             // options. The split between "stem" and "options" here is
             // only a guess based on where the text "(a)" starts, so
@@ -730,16 +1025,22 @@ final class DocxParser
                 $q['option' . ($n + 1) . '_image'] = $img['path'];
             }
         } elseif (count($optImages) > MAX_OPTIONS) {
+            // Every picture is kept, in order, for whoever sorts it out.
+            $q['question'] = normalize_latex(trim($stemMarked . $optMarkers));
             $q['issues'][] = 'Found ' . count($optImages) . ' pictures where '
                 . 'the options should be — more than a question can have. '
                 . 'Check this one by hand.';
         } elseif (count($optImages) >= 2) {
             // Two or three pictures: some choices are images but there
             // are not enough of them to be four full options.
+            $q['question'] = normalize_latex(trim($stemMarked . $optMarkers));
             $q['issues'][] = 'Found ' . count($optImages) . ' pictures where '
                 . 'the options should be — not enough for four choices. '
                 . 'Check this one by hand.';
         } elseif (count($questionImages) === 1) {
+            // Kept as the separate figure: it is what the student picks from.
+            $q['image'] = $questionImages[0]['path'];
+            $q['question'] = normalize_latex(trim($stem));
             // One figure carrying all the choices, labelled (a) to (d)
             // inside the picture itself. There is no option text in the
             // document to find, so the labels stand in for it and the
