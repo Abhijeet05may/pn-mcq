@@ -285,4 +285,47 @@
     /* Bigger tap targets than the staff side: a student answers on a
      phone, often standing, often in a hurry. */
     --s-tap-min: 46px;
+
+    /* -- Exam Center screen (assets/css/exam_center.css) -------------
+     The computer-based exam's own look, so a student practises on what
+     they will see on the day. Light only: the real exam has no dark
+     mode. Its palette shapes reuse the five --cbt- meanings above. */
+    --ec-bar: #333333;            /* top bar */
+    --ec-bar-title: #ffe94d;      /* the test name on it */
+    --ec-on-bar: #ffffff;
+    --ec-band: #4f88c2;           /* the "View in" band */
+    --ec-blue: #1b75bb;           /* active tab, Save & Next, exam pill */
+    --ec-blue-dark: #145e97;
+    --ec-blue-soft: #e5f4fb;      /* right panel */
+    --ec-section-bar: #2c87c3;    /* section name above the palette */
+    --ec-title-band: #bfe5f3;     /* "Instructions" band */
+    --ec-link: #1a5e9a;           /* tab labels */
+    --ec-info: #3a8ee0;           /* the round "i" */
+    --ec-submit: #5bb0d6;
+    --ec-page: #ffffff;
+    --ec-grey: #ececec;           /* behind the exam pill */
+    --ec-grey-band: #dadada;
+    --ec-line: #c8c8c8;
+    --ec-line-dark: #555555;      /* the question box */
+    --ec-ink: #222222;
+    --ec-ink-dim: #555555;
+    --ec-plus: #2a8a2a;           /* marks for a right answer */
+    --ec-minus: #cc0000;          /* negative marks, the language note */
+    --ec-key: #f2f2f2;            /* keypad keys */
+    --ec-key-pad: #e6e6e6;        /* behind the keypad */
+    --ec-collapse: #111111;       /* the tab that folds the panel */
+    --ec-tooltip: #222222;
+    --ec-scrim: rgba(0, 0, 0, 0.45);
+    --ec-answered: #4caf50;
+    --ec-answered-dark: #2f8a33;
+    --ec-not-answered: #e0401f;
+    --ec-not-answered-dark: #a82a12;
+    --ec-not-visited: #e9e9e9;
+    --ec-not-visited-dark: #9e9e9e;
+    --ec-marked: #6e3d9b;
+    --ec-marked-dark: #4b2470;
+    --ec-tick: #3fb24a;
+    --ec-avatar: #6c8193;         /* the generic candidate silhouette */
+    --ec-avatar-bg: #e3e9ee;
+    --ec-brand-bg: #f4f4f4;       /* our logo strip */
 }

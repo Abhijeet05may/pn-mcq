@@ -67,6 +67,20 @@ $testName = $mode === 'practice' ? $chapter['name'] . ' practice' : $pattern['na
 $canStart = $availableQ > 0 && $closedReason === null;
 $levelNames = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mixed' => 'Mixed'];
 
+// The test screen: a choice when the pattern allows both. Exam Center
+// has its own two instruction pages, shown before the paper starts.
+$uiAllowed = ExamUi::allowed($pattern);
+$uiPick    = ExamUi::choose($pattern, null, Student::id());
+$startFields = $mode === 'practice'
+    ? array_filter(['mode' => $mode, 'chapter_id' => $chapterId, 'level' => $level, 'count' => $count, 'category' => $category],
+        static fn($v): bool => $v !== null && $v !== '')
+    : ['mode' => $mode, 'pattern_id' => $patternId, 'category' => $category];
+if ($canStart && in_array(ExamUi::EXAM_CENTER, $uiAllowed, true)
+    && (($_GET['ui'] ?? '') === ExamUi::EXAM_CENTER || $uiAllowed === [ExamUi::EXAM_CENTER])) {
+    require __DIR__ . '/../includes/ec_instructions.php';
+    exit;
+}
+
 require_once __DIR__ . '/../includes/student_shell.php';
 student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
 ?>
@@ -126,6 +140,53 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
                 </div>
             <?php endif; ?>
 
+            <?php if ($canStart && count($uiAllowed) > 1): ?>
+                <section class="s-card">
+                    <h2>Test screen</h2>
+                    <div class="s-uichoice" role="radiogroup" aria-label="Test screen">
+                        <label class="s-uicard">
+                            <input type="radio" name="ui_mode" value="modern" <?= $uiPick === ExamUi::MODERN ? 'checked' : '' ?>>
+                            <span class="s-uicard-body">
+                                <svg class="s-uithumb" viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+                                    <rect x="38" y="2" width="44" height="66" rx="6" class="t-frame"/>
+                                    <rect x="42" y="8" width="36" height="5" class="t-bar"/>
+                                    <rect x="42" y="17" width="34" height="3" class="t-line"/><rect x="42" y="23" width="28" height="3" class="t-line"/>
+                                    <rect x="42" y="31" width="36" height="6" rx="2" class="t-opt"/><rect x="42" y="40" width="36" height="6" rx="2" class="t-pick"/>
+                                    <rect x="42" y="56" width="36" height="7" rx="2" class="t-btn"/>
+                                </svg>
+                                <b>Modern</b>
+                                <span class="s-small">Phone-friendly. Every answer is saved the moment you choose it.</span>
+                            </span>
+                        </label>
+                        <label class="s-uicard">
+                            <input type="radio" name="ui_mode" value="exam_center" <?= $uiPick === ExamUi::EXAM_CENTER ? 'checked' : '' ?>>
+                            <span class="s-uicard-body">
+                                <svg class="s-uithumb" viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+                                    <rect x="2" y="2" width="116" height="66" rx="3" class="t-frame"/>
+                                    <rect x="2" y="2" width="116" height="6" class="t-dark"/>
+                                    <rect x="6" y="12" width="12" height="4" class="t-btn"/><rect x="20" y="12" width="12" height="4" class="t-line"/><rect x="34" y="12" width="12" height="4" class="t-line"/>
+                                    <rect x="2" y="19" width="88" height="5" class="t-band"/>
+                                    <rect x="6" y="28" width="60" height="16" class="t-box"/>
+                                    <rect x="6" y="48" width="40" height="3" class="t-line"/><rect x="6" y="54" width="40" height="3" class="t-line"/>
+                                    <rect x="90" y="8" width="28" height="60" class="t-panel"/>
+                                    <rect x="94" y="30" width="5" height="5" class="t-ok"/><rect x="101" y="30" width="5" height="5" class="t-no"/><rect x="108" y="30" width="5" height="5" class="t-line"/>
+                                    <rect x="74" y="61" width="13" height="5" class="t-btn"/>
+                                </svg>
+                                <b>Exam Center</b>
+                                <span class="s-small">Same layout as the real computer-based exam. Answers count only when you press Save &amp; Next<?= ExamUi::strictSave() ? '' : ' (here every answer is also saved at once)' ?>.</span>
+                            </span>
+                        </label>
+                    </div>
+                    <p class="s-note warn" id="ui-phone-note" hidden>Exam Center is made for a computer screen, like the real exam. It works on phones, but Modern is easier there.</p>
+                    <label class="s-check-row">
+                        <input type="checkbox" name="remember_ui" value="1" id="remember-ui">
+                        <span>Remember my choice</span>
+                    </label>
+                </section>
+            <?php elseif ($canStart): ?>
+                <div class="s-note">This test opens in the <?= e(ExamUi::label($uiAllowed[0])) ?> screen.</div>
+            <?php endif; ?>
+
             <?php if (!empty($pattern['instructions'])): ?>
                 <section class="s-card">
                     <h2>About this paper</h2>
@@ -180,7 +241,7 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
                         <?= $mode === 'practice' && isset($levelNames[$level]) ? ' · ' . $levelNames[$level] : '' ?>
                     </div>
                 </div>
-                <label class="s-check">
+                <label class="s-check" id="agree-box">
                     <input type="checkbox" id="agree-check" <?= $canStart ? 'required' : 'disabled' ?>>
                     <span>I have read the instructions. I understand the test is submitted automatically when time runs out.</span>
                 </label>
@@ -194,8 +255,47 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
     </form>
 </main>
 <script>
-    document.getElementById('agree-check').addEventListener('change', function () {
-        document.getElementById('start-btn').disabled = !this.checked;
-    });
+    (function () {
+        var agree = document.getElementById('agree-check');
+        var btn = document.getElementById('start-btn');
+        var radios = document.querySelectorAll('input[name="ui_mode"]');
+        var note = document.getElementById('ui-phone-note');
+        var canStart = <?= $canStart ? 'true' : 'false' ?>;
+
+        // A guest's "Remember my choice" lives on this device only; a
+        // signed-in student's is saved with their account by start.php.
+        <?php if (Student::id() === null): ?>
+        try {
+            var saved = window.localStorage.getItem('pnq_ui_choice');
+            radios.forEach(function (r) { if (r.value === saved) r.checked = true; });
+        } catch (e) { }
+        document.getElementById('start-form').addEventListener('submit', function () {
+            var keep = document.getElementById('remember-ui');
+            var r = document.querySelector('input[name="ui_mode"]:checked');
+            if (keep && keep.checked && r) {
+                try { window.localStorage.setItem('pnq_ui_choice', r.value); } catch (e) { }
+            }
+        });
+        <?php endif; ?>
+
+        function examCenter() {
+            var r = document.querySelector('input[name="ui_mode"]:checked');
+            return !!r && r.value === 'exam_center';
+        }
+        // Exam Center has its own instructions and declaration, so this
+        // page's tick box is not asked for on the way there.
+        function update() {
+            var ec = examCenter();
+            document.getElementById('agree-box').hidden = ec;
+            agree.required = canStart && !ec;
+            btn.textContent = !canStart ? 'Not available' : (ec ? 'Continue to the Exam Center instructions' : 'Start test');
+            btn.disabled = !canStart || (!ec && !agree.checked);
+            if (note) note.hidden = !(ec && window.innerWidth < 900);
+        }
+        agree.addEventListener('change', update);
+        radios.forEach(function (r) { r.addEventListener('change', update); });
+        window.addEventListener('resize', update);
+        update();
+    })();
 </script>
 <?php student_shell_end(); ?>

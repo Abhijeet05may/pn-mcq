@@ -200,6 +200,34 @@ a.s-row:hover { border-color: var(--s-primary); background: var(--s-primary-soft
 }
 body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
 
+/* ---- test screen choice (instructions) ---------------------------- */
+.s-uichoice { display: grid; grid-template-columns: 1fr; gap: 10px; margin-bottom: 10px; }
+.s-uicard { position: relative; display: block; cursor: pointer; }
+.s-uicard input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.s-uicard-body {
+    display: flex; flex-direction: column; gap: 4px; height: 100%;
+    padding: 12px; border-radius: var(--s-radius); border: 1px solid var(--s-line); background: var(--s-card);
+}
+.s-uicard input:checked + .s-uicard-body { border: 2px solid var(--s-primary); background: var(--s-primary-soft); padding: 11px; }
+.s-uicard input:focus-visible + .s-uicard-body { box-shadow: 0 0 0 3px var(--s-primary-soft); }
+.s-uithumb { width: 120px; height: 70px; margin-bottom: 4px; }
+.s-uithumb .t-frame { fill: var(--s-card); stroke: var(--s-line); stroke-width: 1.5; }
+.s-uithumb .t-bar, .s-uithumb .t-btn { fill: var(--s-primary); }
+.s-uithumb .t-line { fill: var(--s-line); }
+.s-uithumb .t-opt { fill: none; stroke: var(--s-line); }
+.s-uithumb .t-pick { fill: var(--s-primary-soft); stroke: var(--s-primary); }
+.s-uithumb .t-dark { fill: var(--ec-bar); }
+.s-uithumb .t-band { fill: var(--ec-band); }
+.s-uithumb .t-box { fill: none; stroke: var(--ec-line-dark); }
+.s-uithumb .t-panel { fill: var(--ec-blue-soft); }
+.s-uithumb .t-ok { fill: var(--cbt-answered-bg); }
+.s-uithumb .t-no { fill: var(--cbt-not-answered-bg); }
+.s-check-row { display: flex; gap: 10px; align-items: center; font-size: 14px; min-height: var(--s-tap-min); }
+.s-check-row input { width: 20px; height: 20px; margin: 0; accent-color: var(--s-primary); }
+@media (min-width: 560px) {
+    .s-uichoice { grid-template-columns: 1fr 1fr; }
+}
+
 /* ---- palette legend (instructions) -------------------------------- */
 .s-legend { display: flex; flex-wrap: wrap; gap: 10px 16px; }
 .s-legend span { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--s-ink-dim); }

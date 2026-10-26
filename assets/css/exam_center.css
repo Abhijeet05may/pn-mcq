@@ -1,0 +1,151 @@
+/* ------------------------------------------------------------------
+   Exam Center screen: the computer-based exam's own layout, so a
+   student practises on what they will see on the day.
+
+   Everything sits under .ec (on <body>) so nothing here can reach the
+   Modern screen or the student pages. Colours are --ec- tokens from
+   tokens.css; light only, as the real exam has no dark mode. No web
+   fonts: the system's Arial / Times are what the real screen uses.
+   ------------------------------------------------------------------ */
+
+.ec {
+    --ec-sans: Arial, Helvetica, "Liberation Sans", sans-serif;
+    --ec-serif: "Times New Roman", Times, "Liberation Serif", serif;
+    --ec-side: clamp(230px, 20vw, 300px);
+    margin: 0;
+    background: var(--ec-page);
+    color: var(--ec-ink);
+    font-family: var(--ec-sans);
+    font-size: 14px;
+}
+.ec *, .ec *::before, .ec *::after { box-sizing: border-box; }
+.ec [hidden] { display: none !important; }
+.ec button { font-family: var(--ec-sans); }
+.ec :focus-visible { outline: 2px solid var(--ec-blue); outline-offset: 2px; }
+
+/* -- our brand strip ------------------------------------------------ */
+.ec-brand {
+    display: flex; align-items: center; gap: 12px;
+    min-height: 52px; padding: 4px 12px;
+    background: var(--ec-brand-bg); border-bottom: 1px solid var(--ec-line);
+}
+.ec-brand-logo { height: 42px; width: auto; max-width: 160px; object-fit: contain; }
+.ec-brand-short {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 42px; height: 42px; border-radius: 6px;
+    background: var(--ec-blue); color: var(--ec-on-bar); font-weight: 700; font-size: 16px;
+}
+.ec-brand-text { display: flex; flex-direction: column; line-height: 1.2; min-width: 0; }
+.ec-brand-text b { font-size: 17px; }
+.ec-brand-text span { font-size: 12px; color: var(--ec-ink-dim); }
+.ec-brand-test { margin-left: auto; font-size: 13px; color: var(--ec-ink-dim); text-align: right; }
+
+/* -- candidate ------------------------------------------------------ */
+.ec-avatar { width: 88px; height: 88px; color: var(--ec-avatar); flex: none; }
+.ec-avatar-bg { fill: var(--ec-avatar-bg); }
+.ec-candidate { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 10px; }
+.ec-candidate-name { font-size: 16px; font-weight: 700; color: var(--ec-link); text-align: center; overflow-wrap: anywhere; }
+
+/* -- palette symbols ----------------------------------------------
+   Drawn with clip-path, the number on top. answered: a pentagon with
+   its top corners cut; not answered: a shield; not visited: a grey
+   square; marked: a purple circle; marked and answered: the circle
+   with a small green tick.                                           */
+.ec-sym {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 36px; flex: none;
+    font-family: var(--ec-sans); font-size: 15px; line-height: 1; color: var(--ec-on-bar);
+}
+.ec-sym::before { content: ""; position: absolute; inset: 0; }
+.ec-sym > span { position: relative; }
+.ec-answered::before {
+    background: linear-gradient(var(--ec-answered), var(--ec-answered-dark));
+    clip-path: polygon(0 26%, 22% 0, 78% 0, 100% 26%, 100% 100%, 0 100%);
+}
+.ec-answered > span { top: 2px; }
+.ec-not-answered::before {
+    background: linear-gradient(var(--ec-not-answered), var(--ec-not-answered-dark));
+    clip-path: polygon(0 0, 100% 0, 100% 72%, 76% 100%, 24% 100%, 0 72%);
+}
+.ec-not-answered > span { top: -2px; }
+.ec-not-visited { color: var(--ec-ink); }
+.ec-not-visited::before {
+    background: linear-gradient(var(--ec-page), var(--ec-not-visited));
+    border: 1px solid var(--ec-not-visited-dark); border-radius: 3px;
+}
+.ec-marked::before, .ec-marked-answered::before {
+    background: radial-gradient(circle at 35% 30%, var(--ec-marked), var(--ec-marked-dark));
+    border-radius: 50%; inset: 0 2px;
+}
+.ec-tick { display: none; }
+.ec-marked-answered > .ec-tick {
+    display: block; position: absolute; right: 1px; bottom: 0;
+    width: 13px; height: 13px; border-radius: 2px;
+    background: var(--ec-tick); box-shadow: 0 0 0 1px var(--ec-page);
+}
+/* The tick itself: a turned L inside the green square. */
+.ec-marked-answered > .ec-tick::after {
+    content: ""; position: absolute; left: 4px; top: 1px;
+    width: 4px; height: 7px; border: solid var(--ec-on-bar); border-width: 0 2px 2px 0;
+    transform: rotate(40deg);
+}
+
+/* -- buttons -------------------------------------------------------- */
+.ec-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    min-height: 40px; padding: 0 20px;
+    background: var(--ec-page); color: var(--ec-ink); border: 1px solid var(--ec-line);
+    border-radius: 2px; font-size: 15px; cursor: pointer;
+}
+.ec-btn:hover { background: var(--ec-grey); }
+.ec-btn-primary { background: var(--ec-blue); border-color: var(--ec-blue-dark); color: var(--ec-on-bar); }
+.ec-btn-primary:hover { background: var(--ec-blue-dark); }
+.ec-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* -- the two pages before the paper -------------------------------- */
+.ec-pre { display: flex; height: calc(100vh - 53px); }
+.ec-pre-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 2px solid var(--ec-ink); }
+.ec-pre-page-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.ec-title-band {
+    margin: 0; padding: 9px 10px; background: var(--ec-title-band);
+    font-size: 20px; font-weight: 700; color: var(--ec-ink-dim);
+}
+.ec-title-band:focus { outline: none; }
+.ec-pre-scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 20px 24px; }
+.ec-viewin { display: flex; justify-content: flex-end; align-items: center; gap: 6px; font-family: var(--ec-serif); font-size: 14px; }
+.ec-viewin select, .ec-lang-row select { font-size: 13px; padding: 2px 4px; }
+.ec-doc { max-width: 840px; font-size: 16px; line-height: 1.55; }
+.ec-doc-head { text-align: center; font-size: 21px; margin: 18px 0 22px; }
+.ec-doc h3 { font-size: 16px; margin: 22px 0 8px; }
+.ec-doc ol, .ec-doc ul { padding-left: 28px; margin: 0; }
+.ec-doc li { margin-bottom: 8px; }
+.ec-sym-table { border-collapse: collapse; margin: 12px 0 4px; }
+.ec-sym-table th, .ec-sym-table td { border: 1px solid var(--ec-ink); padding: 6px 10px; text-align: left; vertical-align: middle; }
+.ec-sym-table td:first-child { text-align: center; width: 72px; }
+.ec-sec-list li { margin-bottom: 4px; }
+.ec-pre-foot {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px; border-top: 1px solid var(--ec-line);
+}
+.ec-pre-side { width: var(--ec-side); flex: none; }
+.ec-pre-side-band { height: 44px; background: var(--ec-grey-band); }
+
+.ec-declare { border-top: 1px solid var(--ec-line); padding: 12px 14px 0; font-size: 12px; }
+.ec-declare .ec-pre-foot { border-top: 0; padding: 12px 6px; }
+.ec-lang-row { display: flex; align-items: center; gap: 6px; }
+.ec-lang-note { color: var(--ec-minus); margin: 8px 0 4px; }
+.ec-declare-check { display: flex; gap: 8px; align-items: flex-start; line-height: 1.4; }
+.ec-declare-check input { margin: 2px 0 0; width: 15px; height: 15px; flex: none; }
+@media (max-width: 899px) {
+    .ec-pre { flex-direction: column-reverse; height: auto; }
+    .ec-pre-main { border-right: 0; }
+    .ec-pre-side { width: auto; display: flex; align-items: center; }
+    .ec-pre-side-band { display: none; }
+    .ec-pre-side .ec-candidate { flex-direction: row; padding: 8px 12px; }
+    .ec-pre-side .ec-avatar { width: 44px; height: 44px; }
+    .ec-pre-scroll { height: auto; padding: 10px 16px 20px; }
+    .ec-doc { font-size: 15px; }
+    .ec-sym-table { width: 100%; }
+    .ec-brand-test { display: none; }
+    .ec-pre-foot { padding: 12px 16px; flex-wrap: wrap; }
+}

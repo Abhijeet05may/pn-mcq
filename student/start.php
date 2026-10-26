@@ -52,6 +52,25 @@ if ($mode === 'practice') {
     $count     = null;
 }
 
+// The test screen asked for. ExamUi::choose() still decides, within what
+// the pattern allows, when the attempt is written.
+$uiMode = in_array($_POST['ui_mode'] ?? '', ExamUi::MODES, true) ? $_POST['ui_mode'] : null;
+if ($uiMode !== null && !empty($_POST['remember_ui']) && Student::id() !== null) {
+    ExamUi::setPreferred((int)Student::id(), $uiMode);
+}
+// Exam Center has its own two instruction pages, with the declaration,
+// before the paper starts. They post back here with ec_ready.
+$uiPattern = $mode === 'practice'
+    ? (Pattern::resolvePracticePattern($category) ?? Pattern::byCode(Pattern::PRACTICE_CODE))
+    : $mockPattern;
+if ($uiMode === ExamUi::EXAM_CENTER && empty($_POST['ec_ready'])
+    && in_array(ExamUi::EXAM_CENTER, ExamUi::allowed($uiPattern ?? []), true)) {
+    $query = $mode === 'practice'
+        ? ['mode' => $mode, 'chapter_id' => $chapterId, 'level' => $level, 'count' => $count, 'category' => $category]
+        : ['mode' => $mode, 'pattern_id' => $patternId, 'category' => $category];
+    redirect('student/instructions.php?' . http_build_query(array_filter($query, static fn($v): bool => $v !== null && $v !== '') + ['ui' => ExamUi::EXAM_CENTER]));
+}
+
 // A test already running in this session. Silently resuming it, as this
 // used to, sent a student who had chosen a new chapter straight back
 // into the old paper with no way out. They now choose; a refresh of
@@ -85,6 +104,8 @@ if (!empty($_SESSION['attempt_id'])) {
                 'category'   => $category,
                 'level'      => $level,
                 'count'      => $count,
+                'ui_mode'    => $uiMode,
+                'ec_ready'   => $_POST['ec_ready'] ?? null,
             ];
             require __DIR__ . '/../includes/student_existing_attempt.php';
             exit;
@@ -120,7 +141,8 @@ try {
         $chapterId,
         $category,
         $level,
-        $count
+        $count,
+        $uiMode
     );
 
     $_SESSION['attempt_id'] = $attemptId;

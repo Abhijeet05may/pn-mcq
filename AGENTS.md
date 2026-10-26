@@ -440,6 +440,17 @@ pick, their `students.preferred_ui`, the pattern's `ui_default`, and the
 setting `exam_ui_default`. Settings `exam_ui_strict_save`,
 `exam_ui_keypad_only`, `exam_ui_show_confidence` are read through
 `ExamUi` too. Marking never reads any of it.
+- The instructions page offers the choice as two cards when both are
+  allowed. Exam Center then shows its own two pages
+  (`includes/ec_instructions.php`: instructions, then the test's own
+  instructions with a declaration) before `start.php` takes `ec_ready`.
+  "Remember my choice" saves `preferred_ui` for a signed-in student and
+  goes to localStorage for a guest.
+- Every word on the Exam Center pages is in `lib/ExamCenterText.php`, so
+  a second language is one more array. Its colours are `--ec-` tokens.
+- Branding: the layout copies the computer-based exam; no exam body's
+  name, logo or image appears anywhere. Our logo and name only
+  (`includes/ec_shell.php`).
 - Tests: `tools/test_exam_ui_http.php`; the screens themselves in a real
   browser with `tools/test_quiz_ui.php` (headless Edge).
 
