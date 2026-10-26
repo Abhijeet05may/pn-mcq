@@ -500,7 +500,8 @@ final class Help
             [
                 'Run "Scan LaTeX" first: it draws every bit of maths in this browser, costs nothing, and remembers the questions KaTeX cannot draw.',
                 '"Errors only" sends just the questions the free checks or the scan found something in. "Full check" sends every question not already checked as it stands, and costs more.',
-                'Press "Count and estimate" to see how many questions and roughly what it costs before starting. Each day stops at the daily limit; Resume carries on.',
+                'Press "Count and estimate" to see how many questions and roughly what it costs before starting. A run, once started, checks every question it counted, at every level, even past the daily limit; the limit only stops a new run from starting. Cancel and Resume pick up where it left off.',
+                'To check every question of a chapter, choose "Full check". "Errors only" sends just the flagged ones.',
                 'To go chapter by chapter, press Check beside a chapter under "One chapter at a time". It uses the mode chosen above. Checked counts questions checked as they now stand; editing a question makes it due again.',
                 'A question the AI takes too long on, or answers in a form that cannot be read, is skipped and the run goes on; the next run offers it again. Several time-outs in a row stop the run, since then the provider is the problem.',
                 'Nothing changes in the bank unless "Apply safe fixes straight away" is on; otherwise everything waits on Question bank → AI fixes.',

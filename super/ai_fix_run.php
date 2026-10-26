@@ -251,7 +251,8 @@ require __DIR__ . '/../includes/header.php';
     document.getElementById('fx-estimate').addEventListener('click', function () {
         est.textContent = 'Counting…';
         form('estimate').then(function (r) {
-            est.textContent = r.ok ? r.count + ' questions to check, about $' + r.cost.toFixed(2) + '. ' + r.left_today + ' checks left today.' : r.error;
+            est.textContent = r.ok ? r.count + ' questions to check, about $' + r.cost.toFixed(2) + '. A run checks all of them once started'
+                + (r.left_today > 0 ? '.' : '; today\'s limit is used up, so a new run can start tomorrow.') : r.error;
         });
     });
 

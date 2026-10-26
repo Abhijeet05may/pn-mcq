@@ -642,6 +642,9 @@ TXT;
         if (Ai::apiKey($p) === null) {
             throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$p]['label'] . '. Add it under AI helpers.');
         }
+        if (self::usedToday() >= self::dailyLimit()) {
+            throw new RuntimeException('Today\'s limit of ' . self::dailyLimit() . ' AI checks is reached. Start a new run tomorrow, or raise the limit under AI helpers. Runs already started still finish.');
+        }
         $ids = self::candidates($chapterIds, $mode === 'full' ? 'full' : 'errors_only');
         $runId = Db::insert('ai_fix_runs', [
             'mode' => $mode === 'full' ? 'full' : 'errors_only',
@@ -682,11 +685,10 @@ TXT;
             $message = null;
             $done = 0;
             $log = [];
+            // No daily limit in here: it is checked when a run starts. A run the
+            // super admin confirmed (count and cost shown) checks every question
+            // it took on, so a chapter of 1,096 is not left stopped at 1,000.
             while ($queue && $done < self::STEP_MAX && time() - $started < self::STEP_SECONDS) {
-                if (self::usedToday() >= self::dailyLimit()) {
-                    $message = 'Today\'s limit of ' . self::dailyLimit() . ' AI checks is reached. Resume the run tomorrow.';
-                    break;
-                }
                 $qid = array_shift($queue);
                 $q = Question::find($qid);
                 if (!$q || Db::value('SELECT 1 FROM ai_fixes WHERE question_id = ? AND question_updated_at = ?', [$qid, $q['updated_at']])) {

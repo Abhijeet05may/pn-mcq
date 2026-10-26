@@ -569,6 +569,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group">
                     <label class="form-label" for="fx-l">Questions checked per day</label>
                     <input type="number" id="fx-l" name="aifix_daily_limit" class="form-control" min="0" value="<?= AiFixer::dailyLimit() ?>">
+                    <p class="hint">Once this many are checked in a day, no new run can start until tomorrow. A run already started always checks every question in it.</p>
                 </div>
             </div>
             <div class="form-group">
