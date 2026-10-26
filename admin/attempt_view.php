@@ -73,6 +73,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($attempt['status'] === 'expired'): ?>
                     · closed automatically when the clock ran out
                 <?php endif; ?>
+                · Test screen: <?= e(ExamUi::label(ExamUi::ofAttempt($attempt))) ?>
             </p>
             <?php
             // Counted by the browser, so a matter to ask about, not proof:

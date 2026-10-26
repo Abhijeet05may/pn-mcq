@@ -24,6 +24,7 @@ $qMode      = trim($_GET['mode'] ?? '');
 $qChapter   = (int)($_GET['chapter_id'] ?? 0);
 $qDateStart = trim($_GET['date_start'] ?? '');
 $qDateEnd   = trim($_GET['date_end'] ?? '');
+$qUi        = in_array($_GET['ui'] ?? '', ExamUi::MODES, true) ? $_GET['ui'] : '';
 // From the Tests count on the Students page.
 $qStudent   = (int)($_GET['student_id'] ?? 0);
 
@@ -84,6 +85,10 @@ if ($qDateEnd !== '') {
 if ($qStudent > 0) {
   $where[]  = 'a.student_id = ?';
   $params[] = $qStudent;
+}
+if ($qUi !== '') {
+  $where[]  = 'a.ui_mode = ?';
+  $params[] = $qUi;
 }
 
 $whereClause = implode(' AND ', $where);
@@ -173,6 +178,15 @@ require __DIR__ . '/../includes/header.php';
               <?= e($ch['name']) ?> — <?= e($ch['category']) ?>
             </option>
           <?php endforeach; ?>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="f-ui">Test screen</label>
+        <select name="ui" id="f-ui" class="form-control">
+          <option value="">Any</option>
+          <option value="modern" <?= $qUi === 'modern' ? 'selected' : '' ?>>Modern</option>
+          <option value="exam_center" <?= $qUi === 'exam_center' ? 'selected' : '' ?>>Exam Center</option>
         </select>
       </div>
 

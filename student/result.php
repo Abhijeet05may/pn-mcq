@@ -130,7 +130,8 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                 <a class="s-back no-print" href="<?= e(url('student/home.php')) ?>">&lsaquo; Dashboard</a>
             <?php endif; ?>
             <h1><?= e($testTitle) ?></h1>
-            <p>Submitted <?= e(fmt_datetime($attempt['submitted_at'])) ?><?= $attempt['status'] === 'expired' ? ' · time ran out' : '' ?></p>
+            <p>Submitted <?= e(fmt_datetime($attempt['submitted_at'])) ?><?= $attempt['status'] === 'expired' ? ' · time ran out' : '' ?>
+                · Test screen: <?= e(ExamUi::label(ExamUi::ofAttempt($attempt))) ?></p>
         </div>
         <div class="s-head-actions no-print">
             <?php if ($retryable): ?>

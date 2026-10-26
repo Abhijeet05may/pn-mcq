@@ -276,7 +276,7 @@ final class Help
         'admin/attempts.php' => [
             'Every test a student has taken or is taking.',
             [
-                'Search by name, phone number or email, or filter by status, kind of test, chapter and dates.',
+                'Search by name, phone number or email, or filter by status, kind of test, chapter, test screen and dates.',
                 'Click a column heading to sort by it. Click again to reverse the order.',
                 'View opens the paper question by question, with what the student chose and the marks for each.',
                 '"Expired" means the time ran out before the student pressed Submit. The answers saved up to then are still marked, including any the phone sent in the 30 seconds after the deadline.',
@@ -292,6 +292,7 @@ final class Help
                 'For a one-or-more-correct question with partial marking, choosing some of the right options and no wrong one earns part marks.',
                 '"View Printable Report" gives a sheet suitable for printing or saving as a PDF.',
                 'The time next to a question is how long the student had it open. "Left the test screen" counts every time the page went out of view, which includes a phone call or the screen locking, so treat it as something to ask about rather than proof.',
+                '"Test screen" is Modern or Exam Center. Marking is the same on both; on Exam Center a choice the student never saved was not counted.',
             ],
         ],
 
@@ -303,6 +304,7 @@ final class Help
                 'A question most students get wrong is either hard or has the wrong answer on record. Open it to check which.',
                 'Students are grouped by the name and phone number they typed, because there is no student login. A name spelled two ways appears twice.',
                 'Download as CSV gives every test in the period, for opening in Excel.',
+                '"Test screen" narrows everything to papers sat on Modern or on Exam Center, to compare the two.',
             ],
         ],
 

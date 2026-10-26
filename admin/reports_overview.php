@@ -34,6 +34,7 @@ if ($from > $to) {
 
 $mode      = in_array($_GET['mode'] ?? '', ['practice', 'mock'], true) ? $_GET['mode'] : '';
 $chapterId = (int)($_GET['chapter_id'] ?? 0);
+$uiMode    = in_array($_GET['ui'] ?? '', ExamUi::MODES, true) ? $_GET['ui'] : '';
 
 // One WHERE for every query below, so the numbers on the page always
 // describe the same set of papers.
@@ -47,6 +48,10 @@ if ($chapterId > 0) {
     $where[]  = 'a.chapter_id = ?';
     $params[] = $chapterId;
 }
+if ($uiMode !== '') {
+    $where[]  = 'a.ui_mode = ?';
+    $params[] = $uiMode;
+}
 $whereSql = implode(' AND ', $where);
 
 // ---- download --------------------------------------------------------
@@ -55,7 +60,7 @@ if (($_GET['export'] ?? '') === 'attempts') {
     $rows = Db::all(
         "SELECT a.id, a.student_name, a.phone, a.email, a.mode,
                 COALESCE(c.name, p.name) AS test, a.difficulty_level,
-                a.started_at, a.submitted_at, a.status,
+                a.started_at, a.submitted_at, a.status, a.ui_mode,
                 a.score, a.max_score, a.correct_count, a.partial_count, a.wrong_count,
                 a.attempted_count, a.total_questions
            FROM quiz_attempts a
@@ -71,12 +76,13 @@ if (($_GET['export'] ?? '') === 'attempts') {
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // so Excel reads the names as UTF-8
     fputcsv($out, ['Attempt', 'Student', 'Phone', 'Email', 'Mode', 'Test', 'Level', 'Started', 'Submitted', 'Status',
-                   'Score', 'Out of', 'Percent', 'Correct', 'Partial', 'Wrong', 'Attempted', 'Questions']);
+                   'Score', 'Out of', 'Percent', 'Correct', 'Partial', 'Wrong', 'Attempted', 'Questions', 'Test screen']);
     foreach ($rows as $r) {
         $pct = (float)$r['max_score'] > 0 ? round((float)$r['score'] / (float)$r['max_score'] * 100, 1) : '';
         $line = [$r['id'], $r['student_name'], $r['phone'], $r['email'], $r['mode'], $r['test'], $r['difficulty_level'],
                  $r['started_at'], $r['submitted_at'], $r['status'], $r['score'], $r['max_score'], $pct,
-                 $r['correct_count'], $r['partial_count'], $r['wrong_count'], $r['attempted_count'], $r['total_questions']];
+                 $r['correct_count'], $r['partial_count'], $r['wrong_count'], $r['attempted_count'], $r['total_questions'],
+                 ExamUi::label((string)$r['ui_mode'])];
         // A name a student typed is opened in a spreadsheet by a teacher.
         // One beginning with = + - or @ would be run as a formula there.
         foreach ($line as $i => $cell) {
@@ -157,7 +163,7 @@ $chaptersList = Db::all('SELECT id, name FROM chapters ORDER BY sort_order, name
 $pct = static fn($n, $of): string => (float)$of > 0 ? number_format((float)$n / (float)$of * 100, 0) . '%' : '—';
 $one = static fn($v): string => $v === null ? '—' : number_format((float)$v, 1) . '%';
 
-$qs = array_filter(['from' => $from, 'to' => $to, 'mode' => $mode, 'chapter_id' => $chapterId ?: null]);
+$qs = array_filter(['from' => $from, 'to' => $to, 'mode' => $mode, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
 
 $pageTitle = 'Reports';
 $area      = AREA_ADMIN;
@@ -191,6 +197,14 @@ require __DIR__ . '/../includes/header.php';
                     <?php foreach ($chaptersList as $ch): ?>
                         <option value="<?= (int)$ch['id'] ?>" <?= $chapterId === (int)$ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
                     <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="r-ui">Test screen</label>
+                <select id="r-ui" name="ui" class="form-control">
+                    <option value="">Both</option>
+                    <option value="modern" <?= $uiMode === 'modern' ? 'selected' : '' ?>>Modern</option>
+                    <option value="exam_center" <?= $uiMode === 'exam_center' ? 'selected' : '' ?>>Exam Center</option>
                 </select>
             </div>
             <div>
