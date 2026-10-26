@@ -388,7 +388,18 @@ require __DIR__ . '/../includes/header.php';
     <span id="q-preview-title"></span>
     <button type="button" class="btn btn-sm" id="q-preview-close" aria-label="Close">&times;</button>
   </div>
-  <div class="q-preview-scroll" id="q-preview-content"></div>
+  <div class="q-preview-scroll">
+    <div id="q-preview-content"></div>
+    <?php if (AiFixer::enabled()): ?>
+    <section class="q-fix" id="q-fix" aria-labelledby="q-fix-title">
+      <h3 id="q-fix-title">Fix with AI</h3>
+      <label class="form-label" for="q-fix-note">What looks wrong? <span class="hint">(optional: the AI checks this first)</span></label>
+      <textarea id="q-fix-note" class="form-control" rows="2" maxlength="500" placeholder="For example: option C should be 2√3, or the solution skips the last step"></textarea>
+      <button type="button" class="btn btn-primary btn-sm" id="q-fix-go">Fix with AI</button>
+      <div id="q-fix-result" aria-live="polite"></div>
+    </section>
+    <?php endif; ?>
+  </div>
   <div class="q-preview-foot">
     <button type="button" class="btn btn-sm" id="q-preview-prev">&lsaquo; Previous</button>
     <a class="btn btn-sm btn-primary" id="q-preview-edit" href="#">Edit</a>
@@ -409,11 +420,12 @@ require __DIR__ . '/../includes/header.php';
         const t = tpls[i];
         const box = document.getElementById('q-preview-content');
         box.replaceChildren(t.content.cloneNode(true));
+        resetFix();
         document.getElementById('q-preview-title').textContent = t.dataset.title;
         document.getElementById('q-preview-edit').href = 'question_edit.php?id=' + t.dataset.id;
         document.getElementById('q-preview-prev').disabled = i === 0;
         document.getElementById('q-preview-next').disabled = i === tpls.length - 1;
-        box.scrollTop = 0;
+        box.parentNode.scrollTop = 0;
         if (window.RichText) window.RichText.math(box);
         if (!dlg.open) dlg.showModal();
     }
@@ -428,9 +440,98 @@ require __DIR__ . '/../includes/header.php';
     // A click on the dimmed page outside the window closes it.
     dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
     dlg.addEventListener('keydown', function (ev) {
+        // Arrows move between questions, except while typing the note.
+        if (ev.target.tagName === 'TEXTAREA') return;
         if (ev.key === 'ArrowRight' && at < tpls.length - 1) show(at + 1);
         if (ev.key === 'ArrowLeft' && at > 0) show(at - 1);
     });
+
+    // ---- Fix with AI: this one question, with the teacher's note ----------
+    // The fix is recorded like any other (it also appears under AI fixes);
+    // accepting it here writes it with a revision, then the page reloads
+    // and opens this question again so the change can be seen.
+    const csrf = <?= json_encode(csrf_token()) ?>;
+    const fixGo = document.getElementById('q-fix-go');
+    const fixNote = document.getElementById('q-fix-note');
+    const fixOut = document.getElementById('q-fix-result');
+    function resetFix() {
+        if (!fixGo) return;
+        fixGo.disabled = false;
+        fixNote.value = '';
+        fixOut.replaceChildren();
+    }
+    function esc(s) { return window.RichText ? window.RichText.esc(String(s)) : String(s); }
+    function post(data) {
+        const fd = new FormData();
+        fd.append('_csrf', csrf);
+        Object.keys(data).forEach(function (k) { fd.append(k, data[k]); });
+        return fetch('ai_fix_one.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(function (r) { return r.json(); })
+            .catch(function () { return { ok: false, error: 'Could not reach the server.' }; });
+    }
+    function act(action, fixId, qid) {
+        fixOut.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+        post({ action: action, fix_id: fixId }).then(function (r) {
+            if (!r.ok) { fixOut.insertAdjacentHTML('beforeend', '<p class="q-fix-bad">' + esc(r.error) + '</p>'); return; }
+            if (action === 'reject') {
+                fixOut.innerHTML = '<p class="hint">Rejected. The question is unchanged.</p>';
+                return;
+            }
+            try { sessionStorage.setItem('pnq_reopen_preview', qid); } catch (e) { }
+            location.reload();
+        });
+    }
+    if (fixGo) fixGo.addEventListener('click', function () {
+        const qid = tpls[at].dataset.id;
+        fixGo.disabled = true;
+        fixOut.innerHTML = '<p class="hint">Asking the AI about this question. This can take up to a minute.</p>';
+        post({ question_id: qid, note: fixNote.value }).then(function (r) {
+            fixGo.disabled = false;
+            if (tpls[at].dataset.id !== qid) return;
+            if (!r.ok) { fixOut.innerHTML = '<p class="q-fix-bad">' + esc(r.error) + '</p>'; return; }
+            let h = '';
+            if (!r.changes.length && r.issues.length === 0) {
+                h += '<p class="q-fix-good">The AI found nothing to fix in this question.</p>';
+            }
+            if (r.issues.length) {
+                h += '<ul class="q-fix-issues">' + r.issues.map(function (i) { return '<li>' + esc(i) + '</li>'; }).join('') + '</ul>';
+            }
+            if (r.ai_answer !== null) {
+                h += '<p class="' + (r.agrees ? 'q-fix-good' : 'q-fix-bad') + '">AI\'s own answer: ' + esc(r.ai_answer)
+                    + ' · key: ' + esc(r.key) + (r.agrees ? ' (they agree)' : ' (they differ: check the key in the editor)') + '</p>';
+            }
+            r.changes.forEach(function (c) {
+                h += '<div class="q-fix-change"><div class="q-fix-label">' + esc(c.label) + ' · '
+                    + (c.kind === 'fix' ? 'safe fix (LaTeX, wording, format)' : 'proposed rewrite') + '</div>'
+                    + '<div class="q-fix-cols"><div><span class="hint">Now</span><div class="q-fix-text">' + c.before + '</div></div>'
+                    + '<div><span class="hint">AI</span><div class="q-fix-text">' + c.after + '</div></div></div></div>';
+            });
+            if (r.proposal && r.reason) h += '<p class="hint">Why: ' + esc(r.reason) + '</p>';
+            if (r.changes.length || r.issues.length) {
+                h += '<div class="q-fix-actions">';
+                if (r.fixes > 0) h += '<button type="button" class="btn btn-sm btn-primary" data-act="accept">Accept fixes</button>';
+                if (r.proposal) h += '<button type="button" class="btn btn-sm btn-primary" data-act="accept_proposal">Accept proposal</button>';
+                if (r.changes.length) h += '<a class="btn btn-sm" href="' + esc(r.edit) + '">Edit then accept</a>';
+                h += '<button type="button" class="btn btn-sm" data-act="reject">' + (r.changes.length ? 'Reject' : 'Close it') + '</button></div>';
+                h += '<p class="hint">Also listed under AI fixes. The answer key, type, chapter and level are never changed by the AI.</p>';
+            }
+            fixOut.innerHTML = h;
+            fixOut.querySelectorAll('[data-act]').forEach(function (b) {
+                b.addEventListener('click', function () { act(b.dataset.act, r.fix_id, qid); });
+            });
+            if (window.RichText) window.RichText.math(fixOut);
+        });
+    });
+
+    // Back from accepting a fix: open the same question again.
+    try {
+        const again = sessionStorage.getItem('pnq_reopen_preview');
+        if (again) {
+            sessionStorage.removeItem('pnq_reopen_preview');
+            const i = tpls.findIndex(function (t) { return t.dataset.id === again; });
+            if (i >= 0) window.addEventListener('load', function () { show(i); });
+        }
+    } catch (e) { }
 })();
 
 // Bulk actions: count the ticks, show the chapter list only when it is

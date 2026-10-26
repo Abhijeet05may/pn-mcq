@@ -1,8 +1,15 @@
 <?php
 /**
- * "Check with AI" from the question editor: run the fixer on the saved
- * question and record what it finds, to accept on the AI fixes page.
- * JSON in, JSON out.
+ * The AI fixer on one question: "Check with AI" in the question editor and
+ * "Fix with AI" in the Questions list's preview window. JSON in, JSON out.
+ *
+ *   action=check   (default) run the fixer on the saved question, with the
+ *                  teacher's note if any, and record what it finds
+ *   action=accept / accept_proposal / reject   act on that fix at once
+ *
+ * The same guards as a run: the key, type, chapter and level are never
+ * written, and every change keeps a revision. The fix is also listed on
+ * the AI fixes page, so nothing is lost if the window is closed.
  */
 
 declare(strict_types=1);
@@ -21,6 +28,28 @@ function fix_reply(array $b): never
 if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !hash_equals(csrf_token(), (string)($_POST['_csrf'] ?? ''))) {
     fix_reply(['ok' => false, 'error' => 'Please reload the page and try again.']);
 }
+$action = (string)($_POST['action'] ?? 'check');
+$staffId = (int)(Auth::user()['id'] ?? 0);
+
+if ($action !== 'check') {
+    $fixId = (int)($_POST['fix_id'] ?? 0);
+    try {
+        if ($action === 'accept') {
+            AiFixer::apply($fixId, $staffId, 'accepted');
+        } elseif ($action === 'accept_proposal') {
+            $p = json_decode((string)Db::value('SELECT proposal FROM ai_fixes WHERE id = ?', [$fixId]), true) ?: [];
+            AiFixer::apply($fixId, $staffId, 'edited', array_filter(['question' => $p['question'] ?? null, 'solution' => $p['solution'] ?? null], 'is_string'));
+        } elseif ($action === 'reject') {
+            AiFixer::reject($fixId, $staffId);
+        } else {
+            fix_reply(['ok' => false, 'error' => 'Unknown action.']);
+        }
+        fix_reply(['ok' => true]);
+    } catch (RuntimeException $e) {
+        fix_reply(['ok' => false, 'error' => $e->getMessage()]);
+    }
+}
+
 if (!AiFixer::enabled()) {
     fix_reply(['ok' => false, 'error' => 'The AI fixer is switched off.']);
 }
@@ -33,23 +62,53 @@ $q = Question::find((int)($_POST['question_id'] ?? 0));
 if (!$q) {
     fix_reply(['ok' => false, 'error' => 'Save the question first; the check reads the saved version.']);
 }
+$note = mb_substr(trim((string)($_POST['note'] ?? '')), 0, 500);
 try {
-    $r = AiFixer::analyse($q, AiFixer::localIssues($q), 'aifix');
+    $r = AiFixer::analyse($q, AiFixer::localIssues($q), 'aifix', $note);
     if (!$r['ok']) {
         fix_reply(['ok' => false, 'error' => 'The AI did not answer: ' . $r['error']]);
     }
+    if ($note !== '') {
+        // Kept with the fix, so whoever reviews it sees what was asked.
+        array_unshift($r['issues'], ['field' => 'question', 'type' => 'staff', 'detail' => 'Teacher\'s note: ' . $note]);
+    }
     $fixId = AiFixer::record($q, $r, null);
+
     $labels = [];
     foreach ($r['issues'] as $i) {
         $labels[] = (AiFixer::TYPE_LABELS[$i['type']] ?? $i['type']) . ' — ' . $i['field'] . ': ' . $i['detail'];
     }
+    $fieldLabel = static fn(string $f): string => $f === 'question' ? 'Question' : ($f === 'solution' ? 'Solution' : 'Option ' . option_letter((int)substr($f, 6)));
+    $changes = [];
+    foreach ($r['fixed'] as $f => $after) {
+        $changes[] = ['kind' => 'fix', 'label' => $fieldLabel($f), 'before' => rich((string)($q[$f] ?? ''), true), 'after' => rich($after, true)];
+    }
+    foreach (['question', 'solution'] as $f) {
+        if (!empty($r['proposal'][$f])) {
+            $changes[] = ['kind' => 'proposal', 'label' => $fieldLabel($f), 'before' => rich((string)($q[$f] ?? ''), true), 'after' => rich($r['proposal'][$f], true)];
+        }
+    }
+    $key = $q['question_type'] === 'numerical'
+        ? rtrim(rtrim((string)$q['numerical_answer'], '0'), '.')
+        : implode(', ', array_map('option_letter', parse_options((string)$q['correct_options'])));
+    $ai = $r['ai_answer'] === null ? null
+        : ($q['question_type'] === 'numerical' ? $r['ai_answer'] : implode(', ', array_map('option_letter', parse_options($r['ai_answer']))));
+
     fix_reply([
-        'ok'       => true,
-        'review'   => url('qbank/ai_fixed.php?fix=' . $fixId),
-        'issues'   => $labels,
-        'fixes'    => count($r['fixed']),
-        'proposal' => $r['proposal'] !== null,
-        'agrees'   => $r['agrees'],
+        'ok'        => true,
+        'fix_id'    => $fixId,
+        'review'    => url('qbank/ai_fixed.php?fix=' . $fixId),
+        'edit'      => url('qbank/ai_fix_edit.php?id=' . $fixId),
+        'issues'    => $labels,
+        'fixes'     => count($r['fixed']),
+        'proposal'  => $r['proposal'] !== null,
+        'reason'    => $r['proposal']['reason'] ?? '',
+        'changes'   => $changes,
+        'agrees'    => $r['agrees'],
+        'key'       => $key,
+        'ai_answer' => $ai,
+        'confidence'=> $r['confidence'],
+        'notes'     => $r['guard_notes'],
     ]);
 } catch (Throwable $e) {
     error_log('AI fix (one question) failed: ' . $e->getMessage());

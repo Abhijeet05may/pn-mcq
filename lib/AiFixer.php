@@ -29,7 +29,7 @@ final class AiFixer
     public const SAFE = ['latex', 'grammar', 'format'];
     public const TYPES = ['latex', 'grammar', 'format', 'incomplete', 'ambiguous', 'answer_suspect'];
     public const TYPE_LABELS = ['latex' => 'LaTeX', 'grammar' => 'Grammar', 'format' => 'Format', 'incomplete' => 'Incomplete',
-                                'ambiguous' => 'Ambiguous', 'answer_suspect' => 'Answer?'];
+                                'ambiguous' => 'Ambiguous', 'answer_suspect' => 'Answer?', 'staff' => 'Staff doubt'];
 
     /** Seconds of AI calls per request, so each stays well under the host's limit. */
     private const STEP_SECONDS = 15;
@@ -228,8 +228,9 @@ TXT;
      * @param array $local issues from localIssues(), passed to the model
      * @return array{ok:bool,error:?string,issues:array,fixed:array,proposal:?array,ai_answer:?string,agrees:?bool,confidence:?string,guard_notes:array,in:int,out:int}
      */
-    public static function analyse(array $q, array $local, string $who): array
+    public static function analyse(array $q, array $local, string $who, string $staffNote = ''): array
     {
+        $staffNote = mb_substr(trim(preg_replace('/\s+/u', ' ', $staffNote)), 0, 500);
         [$provider, $model] = self::model();
         $chapter = !empty($q['chapter_id']) ? (string)Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$q['chapter_id']]) : '';
 
@@ -278,6 +279,12 @@ TXT;
             foreach ($local as $l) {
                 $user .= '- ' . $l['field'] . ' (' . $l['type'] . '): ' . $l['detail'] . "\n";
             }
+        }
+        if ($staffNote !== '') {
+            // From the teacher who opened this one question. The same rules
+            // and guards apply: it can point the model, not widen what it may do.
+            $user .= "\nA teacher checking this question says: \"" . $staffNote . "\"\n"
+                . "Check that first. If it is a LaTeX, grammar or format fault, fix it. If the content is wrong, give a corrected question or solution as a proposal with the reason. If the answer key looks wrong, report it as answer_suspect. If the teacher is mistaken, say so in an issue.\n";
         }
 
         $res = AiClient::call($provider, $model, self::SYSTEM, $user, [
@@ -498,7 +505,9 @@ TXT;
     /** Record what the AI found for one stored question. Returns the ai_fixes id. */
     public static function record(array $q, array $r, ?int $runId): int
     {
-        $types = array_values(array_unique(array_map(static fn($i) => $i['type'], $r['issues'])));
+        // fix_types is a SET of the AI's own kinds; a teacher's note ('staff')
+        // stays in the issues text only.
+        $types = array_values(array_intersect(array_unique(array_map(static fn($i) => $i['type'], $r['issues'])), self::TYPES));
         return Db::insert('ai_fixes', [
             'run_id'              => $runId,
             'question_id'         => (int)$q['id'],

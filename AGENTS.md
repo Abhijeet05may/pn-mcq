@@ -375,6 +375,11 @@ length. Content changes are proposals only. The key, type, chapter and
 level are never written by it. Auto-apply (off by default) only for
 safe, high-confidence fixes the browser has drawn with KaTeX. Runs are
 super admin (`super/ai_fix_run.php`); review is `qbank/ai_fixed.php`.
+One question at a time: `qbank/ai_fix_one.php` (the editor's "Check
+with AI", and "Fix with AI" in the Questions list's preview window, which
+also sends the teacher's note to the model and can accept or reject the
+fix in place). A note is kept in the fix's `issues` as type `staff`; it
+is never added to `fix_types`, which is a SET of the AI's own kinds.
 Tests: `tools/test_richtext*.php`, `test_docx_parser.php` (fixtures in
 `tools/fixtures/`), `test_import_http.php`, `test_revisions.php`,
 `test_aifix_*.php`.

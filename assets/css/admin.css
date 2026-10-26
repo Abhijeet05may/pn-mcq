@@ -2199,6 +2199,25 @@ a.dash-bars-name:hover {
 .q-preview-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
 .q-preview-dialog .q-preview-img { max-width: 100%; }
 
+/* "Fix with AI" under the previewed question. */
+.q-fix { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); text-transform: none; }
+.q-fix h3 { margin: 0 0 var(--space-3); font-size: 15px; }
+.q-fix textarea { margin-bottom: var(--space-2); }
+.q-fix-good { color: var(--state-success); }
+.q-fix-bad { color: var(--state-danger); }
+.q-fix-issues { margin: var(--space-3) 0; padding-left: 20px; font-size: 13px; color: var(--text-secondary); }
+.q-fix-change { margin: var(--space-3) 0; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.q-fix-label { padding: var(--space-2) var(--space-3); background: var(--surface-sunken); font-size: 13px; font-weight: 600; }
+.q-fix-cols { display: grid; grid-template-columns: 1fr 1fr; }
+.q-fix-cols > div { padding: var(--space-3); min-width: 0; overflow-x: auto; }
+.q-fix-cols > div + div { border-left: 1px solid var(--border); background: var(--state-success-soft); }
+.q-fix-text img { max-width: 100%; height: auto; }
+.q-fix-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+@media (max-width: 700px) {
+    .q-fix-cols { grid-template-columns: 1fr; }
+    .q-fix-cols > div + div { border-left: 0; border-top: 1px solid var(--border); }
+}
+
 .q-preview-body {
     overflow-x: auto;
 }
