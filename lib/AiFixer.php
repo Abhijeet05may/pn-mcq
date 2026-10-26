@@ -37,6 +37,8 @@ final class AiFixer
     // being checked: a second request asking "where are you" would wait
     // for this one behind the session lock.
     private const STEP_MAX = 1;
+    /** Seconds each model gets on one question before the next backup is asked. */
+    public const CALL_SECONDS = 75;
     /** Time-outs in a row before a run stops: one is a question the model is stuck on, several are the provider. */
     private const TIMEOUTS_IN_A_ROW = 3;
 
@@ -288,7 +290,10 @@ TXT;
         }
 
         $res = AiClient::call($provider, $model, self::SYSTEM, $user, [
-            'json' => true, 'images' => $images, 'max_tokens' => 4000, 'timeout' => 60, 'who' => $who . ':' . $provider,
+            // 75 s each, then the next backup model: a slow spell at the
+            // provider moves on instead of failing the question.
+            'json' => true, 'images' => $images, 'max_tokens' => 4000, 'timeout' => self::CALL_SECONDS, 'switch_on_timeout' => true,
+            'who' => $who . ':' . $provider,
         ]);
         AiClient::countItems('aifix-items', 1);
         if (!$res['ok'] || !is_array($res['json'])) {
@@ -360,11 +365,16 @@ TXT;
                 continue;
             }
             $why = self::guard($field, $before, $after);
-            if ($why === 'length' && in_array($field, ['question', 'solution'], true)) {
-                // Too big a change to call formatting: offered as a proposal.
+            $keepsFigures = self::markerProblem($before, $after) === null && self::tableShapeProblem($before, $after, false) === null;
+            if ($why !== null && in_array($field, ['question', 'solution'], true) && $keepsFigures) {
+                // More than formatting (too long a change, or numbers moved, as
+                // when a garbled solution is written out again): never applied
+                // as a safe fix, but offered as a proposal for a person to read.
                 $proposal[$field] = $after;
-                $proposal['reason'] = trim($proposal['reason'] . ' The change to the ' . $field . ' is too large to be only formatting.');
-                $notes[] = "$field: changed by more than 40%; moved to the proposal.";
+                $proposal['reason'] = trim($proposal['reason'] . ' ' . ($why === 'length'
+                    ? 'The change to the ' . $field . ' is too large to be only formatting.'
+                    : 'The ' . $field . ' was rewritten (' . $why . '); read it before accepting.'));
+                $notes[] = "$field: $why; moved to the proposal.";
             } elseif ($why !== null) {
                 $notes[] = "$field: $why";
                 $issues[] = ['field' => $field, 'type' => 'format', 'detail' => 'AI tried to change content (' . $why . '); the fix was discarded.'];

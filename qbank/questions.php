@@ -495,7 +495,7 @@ require __DIR__ . '/../includes/header.php';
         fixOut.innerHTML = '<div class="q-fix-wait" role="status">'
             + '<span class="q-fix-spin q-fix-spin-lg" aria-hidden="true"></span>'
             + '<div><strong>The AI is checking this question…</strong>'
-            + '<div class="hint">It reads the question, options, key and figures, solves it and looks for mistakes. Usually 15 to 60 seconds.<br>'
+            + '<div class="hint">It reads the question, options, key and figures, solves it and looks for mistakes. Usually under a minute; when Google is slow it moves to a backup model, which can take up to 3 minutes.<br>'
             + 'Time so far: <span class="q-fix-secs">0 s</span></div></div></div>'
             + '<div class="q-fix-bar" aria-hidden="true"><i></i></div>';
         waitTimer = setInterval(function () {

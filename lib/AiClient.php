@@ -31,7 +31,8 @@ final class AiClient
      *                        Claude it is marked for prompt caching, so a
      *                        run's later calls pay a tenth for it
      *   images?: array       [['mime' => 'image/png', 'data' => bytes], ...]
-     *   timeout?: int        seconds for the whole call (default 60)
+     *   timeout?: int        seconds for each model tried (default 60)
+     *   switch_on_timeout?: bool  on a timeout, try the next backup model
      *   who?: string         ai_usage key, e.g. 'aigen:claude'
      * }
      * @return array{ok:bool,text:string,json:?array,input_tokens:int,output_tokens:int,error:?string,status:int,ms:int,model:string}
@@ -68,9 +69,14 @@ final class AiClient
             if (empty($result['switch'])) {
                 break;
             }
+            // One move on a timeout, so a slow spell costs two waits at most.
+            if ($result['status'] === 0) {
+                $opts['switch_on_timeout'] = false;
+            }
             self::pause($provider, $m, $result['pause']);
-            error_log(sprintf('AI %s/%s hit its limit or is unavailable (%d); resting it until %s and trying the next model.',
-                $provider, $m, $result['status'], date('Y-m-d H:i', time() + $result['pause'])));
+            error_log(sprintf('AI %s/%s %s; resting it until %s and trying the next model.',
+                $provider, $m, $result['status'] === 0 ? 'was too slow' : 'hit its limit or is unavailable (' . $result['status'] . ')',
+                date('Y-m-d H:i', time() + $result['pause'])));
         }
         unset($result['switch'], $result['pause']);
         return $result;
@@ -109,6 +115,12 @@ final class AiClient
             break;
         }
         $ms = (int)round((microtime(true) - $started) * 1000);
+        // A model that sent nothing before the timeout is usually Google
+        // being slow for a spell. Callers that ask for it (the AI fixer) go
+        // to the next model instead of failing, and the slow one rests.
+        if ($hasBackup && !empty($opts['switch_on_timeout']) && $raw === false && str_contains(strtolower($err), 'timed out')) {
+            return $fail('switch', 0, $ms) + ['switch' => true, 'pause' => self::SLOW_REST];
+        }
         if ($code === 429 || $code === 404) {
             // The last model on the list: rested too, so the next request
             // does not waste a call on it.
@@ -170,6 +182,9 @@ final class AiClient
      * default is its free-tier text models, newest first; the others have
      * none until the super admin adds some.
      */
+    /** Seconds a model rests after timing out on a caller with switch_on_timeout. */
+    public const SLOW_REST = 600;
+
     public const DEFAULT_BACKUPS = [
         'gemini' => ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash', 'gemini-2.5-flash-lite'],
         'claude' => [],

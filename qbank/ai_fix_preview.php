@@ -41,7 +41,7 @@ foreach (array_merge(AiFixer::FIELDS, ['question_type', 'correct_options']) as $
     }
 }
 $q['chapter_id'] = $_SESSION['bulk_import']['chapter_id'] ?? null;
-@set_time_limit(120);
+@set_time_limit(200); // two models of AiFixer::CALL_SECONDS each, and the rest
 
 $r = AiFixer::analyse($q, AiFixer::localIssues($q), 'aifix');
 if (!$r['ok']) {

@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['action'] ?? '');
     $chapters = array_values(array_filter(array_map('intval', (array)($_POST['chapters'] ?? []))));
     $mode = ($_POST['mode'] ?? '') === 'full' ? 'full' : 'errors_only';
-    @set_time_limit(120);
+    @set_time_limit(200); // two models of AiFixer::CALL_SECONDS each, and the rest
 
     try {
         switch ($action) {

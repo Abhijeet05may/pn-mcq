@@ -56,7 +56,7 @@ if (!AiFixer::enabled()) {
 if (AiFixer::usedToday() >= AiFixer::dailyLimit()) {
     fix_reply(['ok' => false, 'error' => 'Today\'s limit of AI checks is reached. It resets at midnight.']);
 }
-@set_time_limit(120);
+@set_time_limit(200); // two models of AiFixer::CALL_SECONDS each, and the rest
 
 $q = Question::find((int)($_POST['question_id'] ?? 0));
 if (!$q) {

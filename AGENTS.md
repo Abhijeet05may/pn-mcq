@@ -375,6 +375,13 @@ length. Content changes are proposals only. The key, type, chapter and
 level are never written by it. Auto-apply (off by default) only for
 safe, high-confidence fixes the browser has drawn with KaTeX. Runs are
 super admin (`super/ai_fix_run.php`); review is `qbank/ai_fixed.php`.
+A question or solution rewrite that fails a guard only on numbers or
+length (a garbled solution written out again) becomes a proposal for a
+person to read, never a safe fix; one that drops a picture or table is
+still discarded. Each model gets `AiFixer::CALL_SECONDS`; on a timeout
+the call moves once to the next backup model (`switch_on_timeout` in
+`AiClient`) and the slow model rests, so a slow spell at Google does not
+fail the question.
 One question at a time: `qbank/ai_fix_one.php` (the editor's "Check
 with AI", and "Fix with AI" in the Questions list's preview window, which
 also sends the teacher's note to the model and can accept or reject the
