@@ -27,7 +27,7 @@ final class Help
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
                 'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, Word import, AI), then press Filter. Clear puts everything back.',
-                'Preview, under each question, opens the whole question as students see it: passage, figures, options with the key marked (or the numerical answer) and the solution.',
+                'Preview, under each question, opens the whole question in a window: passage, figures, options with the key marked (or the numerical answer) and the solution with its figures. Previous and Next (or the arrow keys) move through the list; Esc closes it.',
                 '"Try a demo test", top right, puts 25 random questions from the list as filtered (fewer if fewer are listed, hidden ones included) on the students\' own test screen, two minutes each. Submitting marks it and shows the answers and solutions. It is a preview for staff: nothing is saved and no student sees it.',
                 '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a broken picture or table in the text, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page.',
                 'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter or delete them all at once.',

@@ -275,9 +275,12 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($listSource === null && ($q['source'] ?? '') === 'ai'): ?>
                   <span class="pill" style="margin-top: var(--space-1);">AI</span>
                 <?php endif; ?>
-                <?php /* The whole question as students see it, drawn when opened. */ ?>
-                <details class="q-preview">
-                  <summary>Preview</summary>
+                <?php /* The whole question with its key and solution, shown in a
+                         window. A <template> keeps it inert, so fifty rows of
+                         figures are not fetched until one is opened. */ ?>
+                <button type="button" class="q-preview-open" data-id="<?= (int)$q['id'] ?>">Preview</button>
+                <template class="q-preview-tpl" data-id="<?= (int)$q['id'] ?>"
+                          data-title="#<?= (int)$q['id'] ?> · <?= e($q['question_type']) ?> · <?= e($q['chapter_name'] ?: '—') ?> · <?= e($q['difficulty']) ?><?= $q['is_active'] ? '' : ' · hidden' ?>">
                   <div class="q-preview-body">
                     <?php if (!empty($q['passage_content'])): ?>
                       <div class="q-preview-passage"><?= rich((string)$q['passage_content'], true) ?></div>
@@ -311,7 +314,7 @@ require __DIR__ . '/../includes/header.php';
                       </div>
                     <?php endif; ?>
                   </div>
-                </details>
+                </template>
               </td>
               <td><?= e($q['chapter_name'] ?: '—') ?></td>
               <td>
@@ -377,16 +380,55 @@ require __DIR__ . '/../includes/header.php';
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/rich-text.js')) ?>"></script>
+<dialog class="q-preview-dialog" id="q-preview-dialog" aria-labelledby="q-preview-title">
+  <div class="q-preview-head">
+    <span id="q-preview-title"></span>
+    <button type="button" class="btn btn-sm" id="q-preview-close" aria-label="Close">&times;</button>
+  </div>
+  <div class="q-preview-scroll" id="q-preview-content"></div>
+  <div class="q-preview-foot">
+    <button type="button" class="btn btn-sm" id="q-preview-prev">&lsaquo; Previous</button>
+    <a class="btn btn-sm btn-primary" id="q-preview-edit" href="#">Edit</a>
+    <button type="button" class="btn btn-sm" id="q-preview-next">Next &rsaquo;</button>
+  </div>
+</dialog>
 <script>
-// A preview's maths is drawn the first time it is opened: fifty rows of
-// KaTeX on every list page would be slow for nothing.
-document.addEventListener('toggle', function (ev) {
-    const d = ev.target;
-    if (d.classList && d.classList.contains('q-preview') && d.open && !d.dataset.drawn) {
-        d.dataset.drawn = '1';
-        window.RichText.math(d);
+// Preview in a window: the row's template is copied in and its maths
+// drawn then, so the list itself stays light. Previous and Next walk the
+// rows of this page.
+(function () {
+    const dlg = document.getElementById('q-preview-dialog');
+    const tpls = Array.from(document.querySelectorAll('.q-preview-tpl'));
+    if (!dlg || !tpls.length) return;
+    let at = -1;
+    function show(i) {
+        at = i;
+        const t = tpls[i];
+        const box = document.getElementById('q-preview-content');
+        box.replaceChildren(t.content.cloneNode(true));
+        document.getElementById('q-preview-title').textContent = t.dataset.title;
+        document.getElementById('q-preview-edit').href = 'question_edit.php?id=' + t.dataset.id;
+        document.getElementById('q-preview-prev').disabled = i === 0;
+        document.getElementById('q-preview-next').disabled = i === tpls.length - 1;
+        box.scrollTop = 0;
+        if (window.RichText) window.RichText.math(box);
+        if (!dlg.open) dlg.showModal();
     }
-}, true);
+    document.querySelectorAll('.q-preview-open').forEach(function (b) {
+        b.addEventListener('click', function () {
+            show(tpls.findIndex(function (t) { return t.dataset.id === b.dataset.id; }));
+        });
+    });
+    document.getElementById('q-preview-close').addEventListener('click', function () { dlg.close(); });
+    document.getElementById('q-preview-prev').addEventListener('click', function () { if (at > 0) show(at - 1); });
+    document.getElementById('q-preview-next').addEventListener('click', function () { if (at < tpls.length - 1) show(at + 1); });
+    // A click on the dimmed page outside the window closes it.
+    dlg.addEventListener('click', function (ev) { if (ev.target === dlg) dlg.close(); });
+    dlg.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowRight' && at < tpls.length - 1) show(at + 1);
+        if (ev.key === 'ArrowLeft' && at > 0) show(at - 1);
+    });
+})();
 
 // Bulk actions: count the ticks, show the chapter list only when it is
 // needed, and ask before anything that removes questions from view.
