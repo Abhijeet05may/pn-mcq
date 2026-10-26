@@ -156,6 +156,36 @@ final class AiFixer
         return $out;
     }
 
+    /**
+     * The first LaTeX fault in a question, for the red mark on the
+     * Questions list: an unclosed $, unbalanced braces, a command written
+     * outside $...$, or a failure the KaTeX scan recorded. Null if none.
+     *
+     * @param array $katex AiFixer::katexFailures(), read once per page
+     */
+    public static function latexIssue(array $q, array $katex = []): ?string
+    {
+        foreach (self::FIELDS as $field) {
+            $text = (string)($q[$field] ?? '');
+            if ($text === '') {
+                continue;
+            }
+            $where = $field === 'question' ? 'question' : ($field === 'solution' ? 'solution' : 'option ' . substr($field, -1));
+            if ($p = self::latexProblems($text)) {
+                return ucfirst($where) . ': ' . $p[0];
+            }
+            // Maths taken out, what is left should hold no LaTeX commands.
+            $outside = preg_replace('/(?<!\\\\)\$\$?.+?(?<!\\\\)\$\$?/s', '', preg_replace(RichText::IMG_RE, '', $text));
+            if (preg_match('/\\\\[A-Za-z]{2,}/', $outside, $m)) {
+                return ucfirst($where) . ': ' . $m[0] . ' is outside $ … $.';
+            }
+            if (isset($katex[(int)($q['id'] ?? 0)][$field])) {
+                return ucfirst($where) . ': KaTeX cannot draw it (' . $katex[(int)$q['id']][$field] . ').';
+            }
+        }
+        return null;
+    }
+
     /** Failures from the browser's KaTeX scan: question id => [field => message]. */
     public static function katexFailures(): array
     {

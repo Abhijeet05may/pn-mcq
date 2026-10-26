@@ -2203,6 +2203,15 @@ a.dash-bars-name:hover {
     overflow-x: auto;
 }
 
+/* LaTeX that could not be drawn (rich-text.js markLatex, and KaTeX's own
+   errors): red, so a broken formula is seen at a glance. */
+.tex-bad, .katex-error {
+    color: var(--state-danger) !important;
+    background: var(--state-danger-soft);
+    border-radius: 3px;
+    padding: 0 2px;
+    cursor: help;
+}
 .q-preview-passage {
     margin-bottom: var(--space-3);
     padding-bottom: var(--space-3);

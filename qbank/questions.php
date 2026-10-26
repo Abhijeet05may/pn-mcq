@@ -275,6 +275,9 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($listSource === null && ($q['source'] ?? '') === 'ai'): ?>
                   <span class="pill" style="margin-top: var(--space-1);">AI</span>
                 <?php endif; ?>
+                <?php if (($latexIssue = AiFixer::latexIssue($q, $katexFailures ??= AiFixer::katexFailures())) !== null): ?>
+                  <span class="pill pill-danger" style="margin-top: var(--space-1);" title="<?= e($latexIssue) ?>">LaTeX error</span>
+                <?php endif; ?>
                 <?php /* The whole question with its key and solution, shown in a
                          window. A <template> keeps it inert, so fifty rows of
                          figures are not fetched until one is opened. */ ?>

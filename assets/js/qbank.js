@@ -152,6 +152,9 @@
                     }
                 });
             }
+            if (window.RichText && window.RichText.markLatex) {
+                window.RichText.markLatex(previewDiv);
+            }
         } catch (e) {
             previewDiv.innerHTML += '<span class="katex-error">' + e.message + '</span>';
         }

@@ -137,7 +137,45 @@
             throwOnError: false,
             errorCallback: onError || function () {}
         });
+        markLatex(el);
     }
 
-    window.RichText = { html: html, bind: bind, sanitizeTable: sanitizeTable, math: math, esc: esc };
+    // LaTeX that did not become maths: a $ that is never closed, or a
+    // command written outside $...$. KaTeX leaves both as ordinary text,
+    // which reads like a typo and is easily missed. Staff screens show it
+    // in red, with the reason on hover, so it gets fixed.
+    var LEFTOVER = /\$[^$]*$|\\(?:[A-Za-z]+|[{}_^])(?:\s*\{[^{}]*\})*|[_^]\{[^{}]*\}/g;
+    function markLatex(el) {
+        if (!el || !document.createTreeWalker) return;
+        var found = [];
+        var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+            acceptNode: function (n) {
+                var p = n.parentNode;
+                if (!p || (p.closest && p.closest('.katex, .katex-error, .tex-bad, script, style, textarea'))) return NodeFilter.FILTER_REJECT;
+                return /[$\\]|[_^]\{/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+            }
+        });
+        while (walker.nextNode()) found.push(walker.currentNode);
+        found.forEach(function (node) {
+            var text = node.nodeValue, frag = document.createDocumentFragment(), pos = 0, m;
+            LEFTOVER.lastIndex = 0;
+            while ((m = LEFTOVER.exec(text)) !== null) {
+                if (m[0] === '') { LEFTOVER.lastIndex++; continue; }
+                frag.appendChild(document.createTextNode(text.slice(pos, m.index)));
+                var bad = document.createElement('span');
+                bad.className = 'tex-bad';
+                bad.title = m[0].charAt(0) === '$'
+                    ? 'LaTeX error: this $ is never closed, so the maths after it is not drawn.'
+                    : 'LaTeX error: this is outside $ … $, so it is not drawn as maths.';
+                bad.textContent = m[0];
+                frag.appendChild(bad);
+                pos = m.index + m[0].length;
+            }
+            if (pos === 0) return;
+            frag.appendChild(document.createTextNode(text.slice(pos)));
+            node.parentNode.replaceChild(frag, node);
+        });
+    }
+
+    window.RichText = { html: html, bind: bind, sanitizeTable: sanitizeTable, math: math, markLatex: markLatex, esc: esc };
 })();
