@@ -213,9 +213,13 @@ opened.
   or a wrong phone clock cannot drift it.
 - `start.php` never silently resumes an old paper when a new test is
   chosen; it asks (go back, or submit it and start the new one).
+- The browser side is two parts: `assets/js/quiz_engine.js` (state,
+  the offline queue, the clock, handing in; draws nothing) and a screen
+  that only draws and calls it (`ui_modern.js`). Saving, timing and
+  submitting belong in the engine, never in a screen.
 - The screen is `includes/quiz_screen.php`, its payload
   `QuizScreen::sections()`; both are shared with the staff demo test
-  (`qbank/demo_test.php`). In demo mode (`QUIZ_DATA.demo`) quiz.js sends
+  (`qbank/demo_test.php`). In demo mode (`QUIZ_DATA.demo`) the engine sends
   no saves and never reads or clears localStorage, so a student's unsent
   answers on a shared computer are safe. The demo keeps its paper and
   result in the staff session only and writes nothing to the database;

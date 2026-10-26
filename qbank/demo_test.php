@@ -5,7 +5,7 @@
  * screen, marked on hand-in and shown with the answers and solutions.
  *
  * Nothing is written to the database. The paper and its result live in
- * this staff session only; quiz.js runs in demo mode, so it sends no
+ * this staff session only; the test engine runs in demo mode, so it sends no
  * saves and keeps nothing on the device. Marking is still done here,
  * from the stored key, never in the browser.
  */

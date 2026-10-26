@@ -26,8 +26,8 @@ $demoNotice = $demoNotice ?? null;
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student.css')) ?>">
 
     <?php /*
-      Not deferred, and above quiz.js on purpose. A deferred script runs
-      after parsing, so quiz.js would render the first question before
+      Not deferred, and above the quiz scripts on purpose. A deferred script
+      runs after parsing, so the screen would render the first question before
       KaTeX existed and that one question would show raw LaTeX for the
       whole paper. This exact bug has been fixed once already.
     */ ?>
@@ -183,7 +183,8 @@ $demoNotice = $demoNotice ?? null;
             uploadUrl: <?= json_encode(url('')) ?>
         };
     </script>
-    <script src="<?= e(asset_url('assets/js/quiz.js')) ?>"></script>
+    <script src="<?= e(asset_url('assets/js/quiz_engine.js')) ?>"></script>
+    <script src="<?= e(asset_url('assets/js/ui_modern.js')) ?>"></script>
 </body>
 
 </html>
