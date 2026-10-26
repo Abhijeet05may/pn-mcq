@@ -406,8 +406,17 @@ figures are allowed and with "Draw a figure with AI"). A circuit is never
 drawn by the model: it describes the circuit on a grid
 (`{"circuit":[...]}`) and `lib/CircuitDrawer.php` draws it with NCERT
 symbols, refusing a description with a hanging wire, a wire into a
-component's middle, or overlapping pieces. Labels in any SVG are plain
-text; `SvgSanitizer` turns stray LaTeX into characters.
+component's middle (only a `jockey` may touch a resistance wire
+part-way), crossing or overlapping components, or a part shorted by wire
+alone. It mends only what keeps the meaning (moves the grid, drops a
+wire laid along a component, accepts half steps). A circuit question
+(`AiGenerator::isCircuitQuestion()`) never takes the model's own SVG,
+and every number on a circuit label must appear in the question text.
+A refused figure goes back to the model with the reason (twice from
+"Draw a figure", once or twice in the generator while the step has
+time). These rules were tuned against the real model; re-test with it
+after changing them. Labels in any SVG are plain text; `SvgSanitizer`
+turns stray LaTeX into characters.
 
 **AI studio and AI questions.** `qbank/ai_studio.php` writes drafts and
 shows each as an editable card; "Add to bank" still goes through

@@ -585,6 +585,7 @@ TXT;
      */
     private static function generate(array $run, array $slot): ?string
     {
+        $started = microtime(true);
         $runId = (int)$run['id'];
         $type  = $slot['type'];
         $n     = $slot['n'];
@@ -670,12 +671,61 @@ TXT;
         $pool = self::chapterPool($slot['chapter_id']);
         $group = null;
         foreach (array_slice($items, 0, $n) as $item) {
-            $outcome = self::saveItem($run, $slot, is_array($item) ? $item : [], $pool, $passage, $group);
+            $item = is_array($item) ? $item : [];
+            self::settleFigures($run, $slot, $item, $passage, $started);
+            $outcome = self::saveItem($run, $slot, $item, $pool, $passage, $group);
             $count(match ($outcome) { 'saved' => 'saved_count', 'duplicate' => 'duplicate_count', default => 'failed_count' }, 1);
         }
         // Fewer items than asked for: the missing ones are failures.
         $count('failed_count', max(0, $n - count($items)));
         return null;
+    }
+
+    /**
+     * Turn the figures in a freshly written item into usable SVG before it
+     * is checked: a circuit description is drawn by CircuitDrawer; one that
+     * is refused, or a circuit the model drew as SVG itself, goes back to
+     * the model once with the reason. A figure still unusable is dropped
+     * with a note (and, when every question must have one, the question
+     * fails). The second ask is skipped if the step is already long.
+     */
+    private static function settleFigures(array $run, array $slot, array &$item, ?string $passage, float $started): void
+    {
+        if ((int)$run['allow_figures'] === self::FIGURES_NONE) {
+            return;
+        }
+        foreach (['question_svg' => 'question', 'solution_svg' => 'solution'] as $f => $which) {
+            $raw = trim(is_string($item[$f] ?? null) ? $item[$f] : (is_array($item[$f] ?? null) ? (string)json_encode($item[$f]) : ''));
+            if ($raw === '' || strtolower($raw) === 'null') {
+                continue;
+            }
+            $text = ($passage ?? '') . ' ' . (string)($item['question'] ?? '') . ' ' . implode(' ', array_filter((array)($item['options'] ?? []), 'is_scalar'))
+                . ($which === 'solution' ? ' ' . (string)($item['solution'] ?? '') : '');
+            $circuit = self::isCircuitQuestion($text, $slot['subject']);
+            $answer = str_starts_with($raw, '{') || str_starts_with($raw, '[') ? json_decode($raw, true) : ['svg' => $raw];
+            $answer = is_array($answer) ? (array_is_list($answer) ? ['circuit' => $answer] : $answer) : ['circuit' => 'unreadable'];
+            [$svg, $why] = self::figureFrom($answer, $circuit, $text);
+            if ($svg === null && microtime(true) - $started < 45) {
+                $user = 'Subject: ' . $slot['subject'] . "\nChapter: " . $slot['chapter_name'] . ($slot['topic_name'] ? "\nTopic: " . $slot['topic_name'] : '') . "\n"
+                    . ($passage ? "Passage:\n" . $passage . "\n" : '') . "Question:\n" . (string)($item['question'] ?? '') . "\n";
+                foreach (array_values((array)($item['options'] ?? [])) as $i => $o) {
+                    $user .= '(' . option_letter($i + 1) . ') ' . (is_scalar($o) ? (string)$o : '') . "\n";
+                }
+                $user .= ($which === 'solution' ? "Solution:\n" . (string)($item['solution'] ?? '') . "\n\nDraw the figure for the solution.\n" : "\nDraw the figure for the question.\n")
+                    . ($circuit ? "This figure is a circuit: describe it with {\"circuit\":[...]}, do not draw it in SVG.\n" : '');
+                [$svg, $why, $last] = self::figureAgain($run['gen_provider'], $run['gen_model'], $user, $answer, (string)$why, $circuit, $text);
+                // A second correction only while the step still has time.
+                if ($svg === null && microtime(true) - $started < 45) {
+                    [$svg, $why] = self::figureAgain($run['gen_provider'], $run['gen_model'], $user, $last, (string)$why, $circuit, $text);
+                }
+            }
+            if ($svg !== null) {
+                $item[$f] = $svg;
+            } else {
+                $item[$f] = null;
+                $item['_figure_notes'][] = ucfirst($which) . ' figure dropped: ' . $why . '. Use "Draw a figure with AI" to draw it.';
+            }
+        }
     }
 
     /** A passage as the generator wrote it, cleaned, or null when it is not usable. */
@@ -844,9 +894,11 @@ TXT;
     {
         [$clean, $errors, $notes] = self::validateItem($item, $slot['type'], (int)$run['allow_figures']);
         if ($clean === null) {
-            error_log('AI generator item dropped (run ' . $run['id'] . '): ' . implode('; ', $errors));
+            error_log('AI generator item dropped (run ' . $run['id'] . '): ' . implode('; ', array_merge($errors, (array)($item['_figure_notes'] ?? []))));
             return 'failed';
         }
+        $notes = array_merge($notes, array_map('strval', (array)($item['_figure_notes'] ?? [])));
+        unset($item['_figure_notes']);
 
         // A passage question leans on its passage ("Find the speed."), so
         // it is compared together with the passage, not on its own.
@@ -1184,9 +1236,19 @@ Circuits: never draw a circuit in SVG. Describe it, and it is drawn for you with
   {"kind":"wire","from":[c,r],"to":[c,r]}
   {"kind":K,"from":[c,r],"to":[c,r],"label":"R₁ = 6 Ω"} with K one of resistor, rheostat, capacitor, inductor, bulb, ammeter, voltmeter, galvanometer, switch (open), switch_closed
   {"kind":"cell" or "battery","from":[c,r],"to":[c,r],"label":"12 V"}, its positive terminal facing "from"
+  {"kind":"resistance_wire","from":[c,r],"to":[c,r]}: the uniform wire of a potentiometer or metre bridge, drawn thick
+  {"kind":"jockey","from":[c,r],"to":[c,r]}: a sliding contact; "to" is the point it touches on a resistance wire (or a resistor), which may be part-way along it
   {"kind":"terminal","at":[c,r],"label":"A"}
-- [c,r] is a grid point: column c from 0 to 8, row r from 0 to 6, whole numbers. Every element joins two points in the same row or the same column; a component sits in the middle of its piece, with wire on either side.
-- Pieces meet only at their ends, on grid points; junction dots are added for you. No two pieces may lie along the same stretch, no wire may meet the middle of a component, and every point used must join at least two pieces unless it is a terminal.
+- Use the kind the text names: a capacitor is "capacitor" (a label in μF), never "resistor".
+- A voltmeter (or anything "across" a part) is its own branch: a piece from one end of that part, out to the side and back to its other end, parallel to it. Never join a part's two ends by wire alone: that shorts it, and the description is sent back.
+- Two branches of two resistors each with a resistor joining their midpoints is a bridge: draw it as the Wheatstone example below, the joining resistor in place of the galvanometer.
+- [c,r] is a grid point: column c from 0 to 8, row r from 0 to 6 (whole or half numbers). Every element is a straight piece between two points: along a row, down a column, or slanting where the textbook drawing slants. A component piece is at least one whole step long; it sits in the middle of its piece, with wire on either side.
+- A component IS the wire on its stretch: never also lay a wire along the same stretch. Pieces meet only at their ends; junction dots are added for you. No two pieces may share a stretch or cross between grid points (route a wire round the outside instead), no wire may meet the middle of a component, and every point used must join at least two pieces unless it is a terminal.
+- Before answering, go through the pieces and check each rule; a description that breaks one is sent back to you with the reason.
+- Wheatstone bridge, the cell taken round below so it crosses nothing:
+  {"circuit":[{"kind":"resistor","from":[0,2],"to":[2,0],"label":"P"},{"kind":"resistor","from":[2,0],"to":[4,2],"label":"Q"},{"kind":"resistor","from":[0,2],"to":[2,4],"label":"R","label_side":"below"},{"kind":"resistor","from":[2,4],"to":[4,2],"label":"S","label_side":"below"},{"kind":"galvanometer","from":[2,0],"to":[2,4]},{"kind":"wire","from":[0,2],"to":[0,5]},{"kind":"cell","from":[0,5],"to":[4,5],"label":"2 V","label_side":"below"},{"kind":"wire","from":[4,5],"to":[4,2]}]}
+- Potentiometer: the wire AB along a row, the driver cell and rheostat above it, the cell under test and galvanometer below, the jockey touching AB:
+  {"circuit":[{"kind":"terminal","at":[0,2],"label":"A"},{"kind":"terminal","at":[6,2],"label":"B"},{"kind":"resistance_wire","from":[0,2],"to":[6,2]},{"kind":"wire","from":[0,2],"to":[0,0]},{"kind":"cell","from":[0,0],"to":[3,0],"label":"4 V"},{"kind":"rheostat","from":[3,0],"to":[6,0],"label":"Rh"},{"kind":"wire","from":[6,0],"to":[6,2]},{"kind":"wire","from":[0,2],"to":[0,4]},{"kind":"cell","from":[0,4],"to":[2,4],"label":"E","label_side":"below"},{"kind":"galvanometer","from":[2,4],"to":[4,4]},{"kind":"wire","from":[4,4],"to":[4,3]},{"kind":"jockey","from":[4,3],"to":[4,2]}]}
 - Add "label_side":"below" (or "left" for an upright piece) to move a label to the other side. Labels are plain text: R₁, 6 Ω, 12 V.
 - Example: R₁ and R₂ in parallel, then R₃ in series, across a 12 V cell:
   {"circuit":[{"kind":"resistor","from":[1,0],"to":[3,0],"label":"R₁"},{"kind":"wire","from":[1,0],"to":[1,1]},{"kind":"resistor","from":[1,1],"to":[3,1],"label":"R₂","label_side":"below"},{"kind":"wire","from":[3,1],"to":[3,0]},{"kind":"resistor","from":[3,0],"to":[5,0],"label":"R₃"},{"kind":"wire","from":[5,0],"to":[5,2]},{"kind":"wire","from":[5,2],"to":[3,2]},{"kind":"cell","from":[3,2],"to":[2,2],"label":"E = 12 V","label_side":"below"},{"kind":"wire","from":[2,2],"to":[0,2]},{"kind":"wire","from":[0,2],"to":[0,0]},{"kind":"wire","from":[0,0],"to":[1,0]}]}
@@ -1247,27 +1309,122 @@ TXT;
             $user .= "The current figure is wrong; draw it again from the text, not from this:\n" . $old . "\n";
         }
 
+        $known = $field('passage') . ' ' . $field('question') . ' ' . ($which === 'solution' ? $field('solution') : '');
+        for ($o = 1; $o <= 4; $o++) {
+            $known .= ' ' . $field("option$o");
+        }
+        $circuit = self::isCircuitQuestion($known, $subject);
+        if ($circuit) {
+            $user .= "This figure is a circuit: describe it with {\"circuit\":[...]}, do not draw it in SVG.\n";
+        }
         $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM . "\n\n" . self::FIGURE_RULES, $user, [
             'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
         ]);
         if (!$res['ok'] || !is_array($res['json'])) {
             throw new RuntimeException('The AI did not draw a figure (' . ($res['error'] ?? 'no drawing in its answer') . '). Try again.');
         }
-        if (isset($res['json']['circuit'])) {
-            $why = null;
-            $svg = CircuitDrawer::render($res['json']['circuit'], $why);
-            if ($svg === null) {
-                error_log('AI circuit could not be drawn: ' . $why . ' — ' . mb_substr((string)json_encode($res['json']['circuit']), 0, 300));
-                throw new RuntimeException('The AI described a circuit that cannot be drawn (' . $why . '). Try again.');
-            }
-            return $svg;
+        [$svg, $why] = self::figureFrom($res['json'], $circuit, $known);
+        // Up to twice more, told exactly what was wrong: most refusals are
+        // one bad piece. A person is waiting, so it stops there.
+        $last = $res['json'];
+        for ($round = 0; $svg === null && $round < 2; $round++) {
+            [$svg, $why, $last] = self::figureAgain($provider, $model, $user, $last, (string)$why, $circuit, $known);
         }
-        $svg = SvgSanitizer::clean((string)($res['json']['svg'] ?? ''));
         if ($svg === null) {
-            error_log('AI figure could not be cleaned: ' . mb_substr(preg_replace('/\s+/u', ' ', (string)($res['json']['svg'] ?? '')), 0, 300));
-            throw new RuntimeException('The AI\'s drawing could not be read or made safe. Try again.');
+            throw new RuntimeException('The AI\'s figure could not be used (' . $why . '), even after being told what was wrong. Try again.');
         }
         return $svg;
+    }
+
+    /**
+     * Whether a figure for this text is a circuit, which must come as a
+     * description for CircuitDrawer and never as the model's own SVG. Not
+     * in Biology, where a cell is a cell.
+     */
+    public static function isCircuitQuestion(string $text, string $subject = 'Physics'): bool
+    {
+        if (stripos($subject, 'bio') !== false) {
+            return false;
+        }
+        $t = RichText::plain($text);
+        return preg_match('/\b(resistors?|resistances?|circuits?|cells?|batter(?:y|ies)|e\.?m\.?f|capacitors?|ammeter|voltmeter|galvanometer|wheatstone|potentiometer|metre bridge|meter bridge|kirchhoff\'?s?|rheostat|inductors?|terminal voltage)\b/i', $t) === 1
+            || preg_match('/Ω|\\\\Omega/u', $text) === 1;
+    }
+
+    /**
+     * The usable figure in a model's answer ({"svg":...} or {"circuit":...}),
+     * or null and why not, in words the model can act on.
+     *
+     * @return array{0:?string,1:?string}
+     */
+    private static function figureFrom(array $answer, bool $circuit, string $text = ''): array
+    {
+        if (isset($answer['circuit'])) {
+            $why = null;
+            $svg = CircuitDrawer::render($answer['circuit'], $why);
+            if ($svg === null) {
+                return [null, 'the circuit description was refused: ' . $why];
+            }
+            // Written in the same breath as the question, a circuit's values
+            // sometimes differ from the question's own: every number on a
+            // label must be one the text gives.
+            $wrong = $text !== '' ? self::labelsNotInText($answer['circuit'], $text) : [];
+            return $wrong
+                ? [null, 'the figure\'s labels ' . implode(', ', array_map(static fn($l) => '"' . $l . '"', $wrong))
+                    . ' use values the question does not give; label each part with exactly the value the question gives it']
+                : [$svg, null];
+        }
+        if ($circuit) {
+            return [null, 'this figure is a circuit, so it must be a {"circuit":[...]} description, not SVG'];
+        }
+        $svg = SvgSanitizer::clean((string)($answer['svg'] ?? ''));
+        return $svg === null ? [null, 'the SVG could not be read or made safe'] : [$svg, null];
+    }
+
+    /**
+     * Circuit labels carrying a number the text does not contain. Subscripts
+     * (R₁) are not digits, so only values are compared: "R₃ = 4 Ω" against
+     * a question that says $R_3 = 6\,\Omega$ is caught.
+     *
+     * @return string[] the offending labels
+     */
+    public static function labelsNotInText(mixed $circuit, string $text): array
+    {
+        $num = static fn(string $s): array => array_map('floatval', preg_match_all('/\d+(?:\.\d+)?/', $s, $m) ? $m[0] : []);
+        $given = $num($text);
+        $list = is_array($circuit) && isset($circuit['circuit']) ? $circuit['circuit'] : $circuit;
+        $bad = [];
+        foreach (is_array($list) ? $list : [] as $el) {
+            $label = is_array($el) && is_scalar($el['label'] ?? null) ? SvgSanitizer::latexToText((string)$el['label']) : '';
+            foreach ($num($label) as $v) {
+                if (!in_array($v, $given, true)) {
+                    $bad[] = $label;
+                    break;
+                }
+            }
+        }
+        return array_values(array_unique($bad));
+    }
+
+    /**
+     * Ask once more, saying what was wrong with the last answer.
+     *
+     * @return array{0:?string,1:?string,2:mixed} figure or null, why not, this answer
+     */
+    private static function figureAgain(string $provider, string $model, string $user, mixed $last, string $why, bool $circuit, string $text = ''): array
+    {
+        // Question content only, never a key: kept short, for finding out why.
+        error_log('AI figure sent back: ' . $why . ' — ' . mb_substr((string)json_encode($last, JSON_UNESCAPED_UNICODE), 0, 1500));
+        $again = $user . "\nYour last answer could not be used: " . $why . ".\n"
+            . ($circuit ? 'Send a corrected {"circuit":[...]} that keeps every rule in the figure rules.' : 'Send the figure again, keeping every rule in the figure rules.')
+            . "\nYour last answer was:\n" . mb_substr((string)json_encode($last, JSON_UNESCAPED_UNICODE), 0, 6000) . "\n";
+        $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM . "\n\n" . self::FIGURE_RULES, $again, [
+            'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
+        ]);
+        if (!$res['ok'] || !is_array($res['json'])) {
+            return [null, 'no answer when asked again (' . ($res['error'] ?? 'not JSON') . ')', $last];
+        }
+        return [...self::figureFrom($res['json'], $circuit, $text), $res['json']];
     }
 
     // ---- approving -------------------------------------------------------------
