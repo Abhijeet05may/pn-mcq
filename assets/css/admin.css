@@ -2203,6 +2203,22 @@ a.dash-bars-name:hover {
 .q-fix { margin-top: var(--space-5); padding-top: var(--space-4); border-top: 1px solid var(--border); text-transform: none; }
 .q-fix h3 { margin: 0 0 var(--space-3); font-size: 15px; }
 .q-fix textarea { margin-bottom: var(--space-2); }
+.q-fix-wait { display: flex; gap: var(--space-3); align-items: flex-start; margin-top: var(--space-3); }
+.q-fix-secs { font-variant-numeric: tabular-nums; font-weight: 600; }
+.q-fix-spin {
+    display: inline-block; width: 14px; height: 14px; vertical-align: -2px;
+    border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%;
+    animation: q-fix-spin 0.8s linear infinite;
+}
+.q-fix-spin-lg { width: 22px; height: 22px; border-width: 3px; color: var(--accent); flex: none; }
+.q-fix-bar { position: relative; height: 4px; margin-top: var(--space-3); border-radius: 2px; background: var(--surface-sunken); overflow: hidden; }
+.q-fix-bar i { position: absolute; top: 0; bottom: 0; width: 35%; border-radius: 2px; background: var(--accent); animation: q-fix-slide 1.4s ease-in-out infinite; }
+@keyframes q-fix-spin { to { transform: rotate(360deg); } }
+@keyframes q-fix-slide { from { left: -35%; } to { left: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+    .q-fix-spin { animation-duration: 2.4s; }
+    .q-fix-bar i { animation: none; left: 0; width: 100%; opacity: 0.5; }
+}
 .q-fix-good { color: var(--state-success); }
 .q-fix-bad { color: var(--state-danger); }
 .q-fix-issues { margin: var(--space-3) 0; padding-left: 20px; font-size: 13px; color: var(--text-secondary); }

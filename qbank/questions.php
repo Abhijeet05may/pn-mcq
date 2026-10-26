@@ -456,7 +456,7 @@ require __DIR__ . '/../includes/header.php';
     const fixOut = document.getElementById('q-fix-result');
     function resetFix() {
         if (!fixGo) return;
-        fixGo.disabled = false;
+        busy(false);
         fixNote.value = '';
         fixOut.replaceChildren();
     }
@@ -481,12 +481,33 @@ require __DIR__ . '/../includes/header.php';
             location.reload();
         });
     }
+    // While the AI works: a busy button, a moving bar and the seconds
+    // so far, so it is plain the click did something. The server makes
+    // one call, so there are no real stages to show; the clock is honest.
+    let waitTimer = null;
+    function busy(on) {
+        clearInterval(waitTimer);
+        fixGo.disabled = on;
+        fixNote.disabled = on;
+        fixGo.innerHTML = on ? '<span class="q-fix-spin" aria-hidden="true"></span> Working…' : 'Fix with AI';
+        if (!on) return;
+        const started = Date.now();
+        fixOut.innerHTML = '<div class="q-fix-wait" role="status">'
+            + '<span class="q-fix-spin q-fix-spin-lg" aria-hidden="true"></span>'
+            + '<div><strong>The AI is checking this question…</strong>'
+            + '<div class="hint">It reads the question, options, key and figures, solves it and looks for mistakes. Usually 15 to 60 seconds.<br>'
+            + 'Time so far: <span class="q-fix-secs">0 s</span></div></div></div>'
+            + '<div class="q-fix-bar" aria-hidden="true"><i></i></div>';
+        waitTimer = setInterval(function () {
+            const el = fixOut.querySelector('.q-fix-secs');
+            if (el) el.textContent = Math.round((Date.now() - started) / 1000) + ' s';
+        }, 1000);
+    }
     if (fixGo) fixGo.addEventListener('click', function () {
         const qid = tpls[at].dataset.id;
-        fixGo.disabled = true;
-        fixOut.innerHTML = '<p class="hint">Asking the AI about this question. This can take up to a minute.</p>';
+        busy(true);
         post({ question_id: qid, note: fixNote.value }).then(function (r) {
-            fixGo.disabled = false;
+            busy(false);
             if (tpls[at].dataset.id !== qid) return;
             if (!r.ok) { fixOut.innerHTML = '<p class="q-fix-bad">' + esc(r.error) + '</p>'; return; }
             let h = '';
