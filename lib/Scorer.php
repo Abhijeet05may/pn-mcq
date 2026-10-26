@@ -97,6 +97,9 @@ final class Scorer
         return self::out(0.0, self::PARTIAL);
     }
 
+    /** The part marks below, also printed on the Exam Center screen's section box. */
+    public const PARTIAL_LADDER = ['three_of_four' => 3.0, 'two' => 2.0, 'one' => 1.0];
+
     /**
      * JEE Advanced 2026 Paper 2, Section 2.
      *
@@ -107,9 +110,9 @@ final class Scorer
      */
     private static function jeeAdvancedLadder(int $nCorrect, int $nChosen): float
     {
-        if ($nCorrect === 4 && $nChosen === 3) return 3.0;
-        if ($nCorrect >= 3 && $nChosen === 2) return 2.0;
-        if ($nCorrect >= 2 && $nChosen === 1) return 1.0;
+        if ($nCorrect === 4 && $nChosen === 3) return self::PARTIAL_LADDER['three_of_four'];
+        if ($nCorrect >= 3 && $nChosen === 2) return self::PARTIAL_LADDER['two'];
+        if ($nCorrect >= 2 && $nChosen === 1) return self::PARTIAL_LADDER['one'];
         return 0.0;
     }
 

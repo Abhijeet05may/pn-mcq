@@ -448,11 +448,23 @@ setting `exam_ui_default`. Settings `exam_ui_strict_save`,
   goes to localStorage for a guest.
 - Every word on the Exam Center pages is in `lib/ExamCenterText.php`, so
   a second language is one more array. Its colours are `--ec-` tokens.
+- `student/quiz.php` serves `includes/quiz_screen_ec.php` +
+  `assets/js/ui_exam_center.js` for an Exam Center attempt, on the same
+  engine and payload as Modern. Its styles are `assets/css/exam_center.css`,
+  all under `.ec`. The engine is started with `saveOnChange` off when
+  strict save is on: a pick is a draft until Save & Next or Mark for
+  Review & Next, moving away discards it, and time-up or Submit hand in
+  only saved answers. Clear Response then clears the screen only. Do not
+  add a save path to that screen that bypasses the engine.
+- The section box above each question is built from the section's own
+  marking (`QuizScreen` sends `rules`: numbers only, never a key) and
+  `Scorer::PARTIAL_LADDER`, so it always says what marking does.
 - Branding: the layout copies the computer-based exam; no exam body's
   name, logo or image appears anywhere. Our logo and name only
   (`includes/ec_shell.php`).
 - Tests: `tools/test_exam_ui_http.php`; the screens themselves in a real
-  browser with `tools/test_quiz_ui.php` (headless Edge).
+  browser with `tools/test_quiz_ui.php modern|exam_center|exam_center_open`
+  (headless Edge; probes in `tools/fixtures/quiz_ui_probe_*.js`).
 
 ## Design
 

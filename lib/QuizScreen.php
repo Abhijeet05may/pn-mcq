@@ -32,6 +32,15 @@ final class QuizScreen
                     'id'        => $secId,
                     'name'      => $q['section_name'] ?? 'Questions',
                     'marks'     => Scorer::describe($q),
+                    // The section's own marking, for the Exam Center section
+                    // box. Section settings only; nothing about any answer.
+                    'rules'     => [
+                        'no'      => (int)($q['section_no'] ?? 0),
+                        'correct' => (float)($q['marks_correct'] ?? 0),
+                        'wrong'   => (float)($q['marks_wrong'] ?? 0),
+                        'blank'   => (float)($q['marks_unattempted'] ?? 0),
+                        'partial' => ($q['partial_scheme'] ?? 'none') === 'jee_adv_partial',
+                    ],
                     'questions' => [],
                 ];
             }

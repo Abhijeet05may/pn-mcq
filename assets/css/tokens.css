@@ -328,4 +328,8 @@
     --ec-avatar: #6c8193;         /* the generic candidate silhouette */
     --ec-avatar-bg: #e3e9ee;
     --ec-brand-bg: #f4f4f4;       /* our logo strip */
+    --ec-paper-icon: #3daa63;     /* the "Question Paper" link's round icon */
+    --ec-current: #f0a500;        /* ring round the open question's number */
+    --ec-sync-bg: #fff6d5;        /* answers still waiting to be sent */
+    --ec-sync-line: #e2c25c;
 }
