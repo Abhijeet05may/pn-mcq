@@ -335,6 +335,7 @@ final class Help
                 '"Listed under" ties a mock paper to one exam type, so a JEE paper is not offered under NEET. "Every exam type" lists it under each one. The field appears once there is more than one exam type.',
                 '"Available" under the count shows how many questions the bank holds. Asking for more gives a shorter paper.',
                 'Changing marks affects future tests only. Papers already submitted keep their marks.',
+                '"Test screen allowed" lets students choose between Modern and Exam Center, or fixes one. The default is preselected unless the student has saved their own choice. Exam Center suits a mock paper. Marking is the same on both.',
             ],
         ],
 
@@ -351,12 +352,13 @@ final class Help
         ],
 
         'admin/settings.php' => [
-            'What a student sees after finishing a test, and how students get in.',
+            'What a student sees after finishing a test, how students get in, and the test screen.',
             [
                 '"Show result" off means the student sees only a confirmation that the test was submitted. It also hides scores on a signed-in student\'s own page, and the "Retry" button.',
                 '"Show solutions" off hides the worked solutions on the result page but still shows right and wrong.',
                 'Student sign-in (shown to the super admin only): Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away.',
                 'The institute\'s name and logo are set by the super admin under App details.',
+                'Test screen: Modern saves every choice at once. Exam Center copies the computer-based exam, where by default only Save & Next and Mark for Review & Next save, so an unsaved choice does not count. Each test can allow one screen or both under Marking.',
             ],
         ],
 

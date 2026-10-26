@@ -25,6 +25,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('student/profile.php');
     }
 
+    if ($action === 'ui') {
+        ExamUi::setPreferred($studentId, (string)($_POST['preferred_ui'] ?? ''));
+        flash('Default test screen saved.');
+        redirect('student/profile.php');
+    }
+
     if ($action === 'password') {
         $current = (string)($_POST['current'] ?? '');
         $new     = (string)($_POST['new'] ?? '');
@@ -86,6 +92,22 @@ student_shell_start('Profile', '');
                     <input type="number" id="goal" name="daily_goal" class="s-input" min="5" max="200" value="<?= (int)$me['daily_goal'] ?>">
                 </div>
                 <button type="submit" class="s-btn">Save goal</button>
+            </form>
+
+            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="ui">
+                <h2 style="margin: 0;">Default test screen</h2>
+                <?php $myUi = $me['preferred_ui'] ?? ExamUi::globalDefault(); ?>
+                <div class="s-field">
+                    <label for="preferred_ui">Open my tests in</label>
+                    <select id="preferred_ui" name="preferred_ui" class="s-select">
+                        <option value="modern" <?= $myUi === 'modern' ? 'selected' : '' ?>>Modern — phone-friendly, every answer saved at once</option>
+                        <option value="exam_center" <?= $myUi === 'exam_center' ? 'selected' : '' ?>>Exam Center — the same screen as the real computer-based exam</option>
+                    </select>
+                </div>
+                <p class="s-small" style="margin: 0;">You can still change it on a test's instructions page. Some tests allow only one screen.</p>
+                <button type="submit" class="s-btn">Save</button>
             </form>
 
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;" autocomplete="off">

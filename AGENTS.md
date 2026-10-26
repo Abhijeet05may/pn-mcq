@@ -430,6 +430,19 @@ shows each as an editable card; "Add to bank" still goes through
 `$listSource = 'ai'`, so the two lists keep the same features. Do not
 copy the list into a second page.
 
+## Later additions (migration 013)
+
+**Two test screens: Modern and Exam Center.** `quiz_attempts.ui_mode`
+is set when a paper starts and never changes, so a resume opens the same
+screen. Which screen a paper gets is decided in `ExamUi::choose()` and
+nowhere else: the pattern's `ui_allowed` limits it, then the student's
+pick, their `students.preferred_ui`, the pattern's `ui_default`, and the
+setting `exam_ui_default`. Settings `exam_ui_strict_save`,
+`exam_ui_keypad_only`, `exam_ui_show_confidence` are read through
+`ExamUi` too. Marking never reads any of it.
+- Tests: `tools/test_exam_ui_http.php`; the screens themselves in a real
+  browser with `tools/test_quiz_ui.php` (headless Edge).
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:

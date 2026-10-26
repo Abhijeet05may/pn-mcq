@@ -17,6 +17,7 @@ final class Attempt
      * Begin a test and pick its questions.
      *
      * @param array $student ['name','phone','email']
+     * @param string|null $ui the test screen the student picked; see ExamUi::choose()
      * @return int attempt id
      */
     public static function start(
@@ -26,7 +27,8 @@ final class Attempt
         ?int $chapterId,
         string $category,
         ?string $level = null,
-        ?int $count = null
+        ?int $count = null,
+        ?string $ui = null
     ): int {
         $pattern  = Pattern::find($patternId);
         $sections = Pattern::sections($patternId);
@@ -50,7 +52,7 @@ final class Attempt
             ? (int)$pattern['duration_min']
             : self::minutesFor($pattern, $sections, count($picked));
 
-        return self::create($student, $mode, $pattern, $chapterId, $category, $level, $picked, $minutes);
+        return self::create($student, $mode, $pattern, $chapterId, $category, $level, $picked, $minutes, $ui);
     }
 
     /** The lengths a student may choose for a practice paper. */
@@ -171,9 +173,11 @@ final class Attempt
         string $category,
         ?string $level,
         array $picked,
-        int $durationMin
+        int $durationMin,
+        ?string $ui = null
     ): int {
         $patternId = (int)$pattern['id'];
+        $studentId = !empty($student['id']) ? (int)$student['id'] : null;
 
         Db::begin();
         try {
@@ -188,7 +192,7 @@ final class Attempt
             $deadline = date('Y-m-d H:i:s', $ends);
 
             $attemptId = Db::insert('quiz_attempts', [
-                'student_id'      => !empty($student['id']) ? (int)$student['id'] : null,
+                'student_id'      => $studentId,
                 'student_name'    => $student['name'],
                 'phone'           => $student['phone'] ?? null,
                 'email'           => $student['email'] ?? null,
@@ -200,6 +204,8 @@ final class Attempt
                 'total_questions' => count($picked),
                 'deadline_at'     => $deadline,
                 'status'          => 'in_progress',
+                // Fixed for the life of the paper: a resume opens the same screen.
+                'ui_mode'         => ExamUi::choose($pattern, $ui, $studentId),
                 'ip_address'      => client_ip(),
             ]);
 

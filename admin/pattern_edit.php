@@ -82,6 +82,8 @@ $pattern = [
     'opens_at'     => null,
     'closes_at'    => null,
     'max_attempts' => 0,
+    'ui_allowed'   => 'both',
+    'ui_default'   => ExamUi::MODERN,
 ];
 $sections     = [];
 
@@ -150,6 +152,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'opens_at'     => schedule_time($_POST['opens_at'] ?? ''),
         'closes_at'    => schedule_time($_POST['closes_at'] ?? ''),
         'max_attempts' => max(0, (int)($_POST['max_attempts'] ?? 0)),
+        'ui_allowed'   => in_array($_POST['ui_allowed'] ?? '', ExamUi::MODES, true) ? $_POST['ui_allowed'] : 'both',
+        'ui_default'   => in_array($_POST['ui_default'] ?? '', ExamUi::MODES, true) ? $_POST['ui_default'] : ExamUi::MODERN,
     ];
 
     if ($pData['opens_at'] !== null && $pData['closes_at'] !== null
@@ -409,6 +413,31 @@ require __DIR__ . '/../includes/header.php';
                     </select>
                 </div>
             </div>
+
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="p-ui-allowed">Test screen allowed</label>
+                    <?php $ua = $pattern['ui_allowed'] ?? 'both'; ?>
+                    <select id="p-ui-allowed" name="ui_allowed" class="form-control">
+                        <option value="both" <?= $ua === 'both' ? 'selected' : '' ?>>Both — the student chooses</option>
+                        <option value="modern" <?= $ua === 'modern' ? 'selected' : '' ?>>Modern only</option>
+                        <option value="exam_center" <?= $ua === 'exam_center' ? 'selected' : '' ?>>Exam Center only</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="p-ui-default">Default test screen</label>
+                    <?php $udf = $pattern['ui_default'] ?? 'modern'; ?>
+                    <select id="p-ui-default" name="ui_default" class="form-control">
+                        <option value="modern" <?= $udf === 'modern' ? 'selected' : '' ?>>Modern</option>
+                        <option value="exam_center" <?= $udf === 'exam_center' ? 'selected' : '' ?>>Exam Center</option>
+                    </select>
+                </div>
+            </div>
+            <p class="hint" style="margin-top: 0;">
+                Modern is phone-friendly and saves every choice at once. Exam Center is the computer-based exam's own
+                screen, with its saving rules; it suits a mock paper, so students practise on what they will see on the day.
+                The default is preselected unless the student has saved their own choice.
+            </p>
 
             <div class="form-group">
                 <label class="form-label" for="p-desc">Description</label>

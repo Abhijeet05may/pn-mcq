@@ -11,6 +11,18 @@ $allowedKeys = [
     'show_result_to_student',
     'show_solutions_after',
     'leaderboard_enabled',
+    'exam_ui_default',
+    'exam_ui_strict_save',
+    'exam_ui_keypad_only',
+    'exam_ui_show_confidence',
+];
+// The test-screen settings are read by the student's screen as they
+// stand, so only a listed value is stored.
+$choices = [
+    'exam_ui_default'         => ExamUi::MODES,
+    'exam_ui_strict_save'     => ['0', '1'],
+    'exam_ui_keypad_only'     => ['0', '1'],
+    'exam_ui_show_confidence' => ['0', '1'],
 ];
 // "Required" turns every guest away at once, so how students get in is
 // the super admin's to change. An admin's form does not show it, and a
@@ -28,6 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($allowedKeys as $key) {
             if (isset($_POST[$key])) {
                 $val = trim((string)$_POST[$key]);
+                if (isset($choices[$key]) && !in_array($val, $choices[$key], true)) {
+                    continue;
+                }
                 Db::run(
                     'INSERT INTO app_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)',
                     [$key, $val]
@@ -101,6 +116,45 @@ require __DIR__ . '/../includes/header.php';
                     <option value="0" <?= ($settings['leaderboard_enabled'] ?? '1') === '0' ? 'selected' : '' ?>>Hide it</option>
                 </select>
                 <p class="hint">Signed-in students only, names only, best score per student. Rank and percentile on the result page stay either way.</p>
+            </div>
+
+            <div class="section-head"><h3>Test screen</h3></div>
+            <div class="form-group">
+                <label class="form-label" for="exam_ui_default">Default test screen</label>
+                <?php $ud = $settings['exam_ui_default'] ?? 'modern'; ?>
+                <select id="exam_ui_default" name="exam_ui_default" class="form-control">
+                    <option value="modern" <?= $ud === 'modern' ? 'selected' : '' ?>>Modern — phone-friendly, every answer saved at once</option>
+                    <option value="exam_center" <?= $ud === 'exam_center' ? 'selected' : '' ?>>Exam Center — the computer-based exam's own screen</option>
+                </select>
+                <p class="hint">Preselected when neither the student nor the test says otherwise. Each test can allow one screen or both under Marking, and students can pick their own on the instructions page.</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="exam_ui_strict_save">Saving on the Exam Center screen</label>
+                <?php $ss = $settings['exam_ui_strict_save'] ?? '1'; ?>
+                <select id="exam_ui_strict_save" name="exam_ui_strict_save" class="form-control">
+                    <option value="1" <?= $ss === '1' ? 'selected' : '' ?>>As in the real exam — only Save &amp; Next and Mark for Review &amp; Next save</option>
+                    <option value="0" <?= $ss === '0' ? 'selected' : '' ?>>Save every choice at once, as on the Modern screen</option>
+                </select>
+                <p class="hint">With the exam's rule, a choice the student never saved is not counted, even when time runs out. The instructions page tells students so.</p>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="exam_ui_keypad_only">Numerical answers on the Exam Center screen</label>
+                <?php $kp = $settings['exam_ui_keypad_only'] ?? '0'; ?>
+                <select id="exam_ui_keypad_only" name="exam_ui_keypad_only" class="form-control">
+                    <option value="0" <?= $kp === '0' ? 'selected' : '' ?>>On-screen keypad or the keyboard</option>
+                    <option value="1" <?= $kp === '1' ? 'selected' : '' ?>>On-screen keypad only, as in the real exam</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="exam_ui_show_confidence">"How sure?" tags on the Exam Center screen</label>
+                <?php $sc = $settings['exam_ui_show_confidence'] ?? '0'; ?>
+                <select id="exam_ui_show_confidence" name="exam_ui_show_confidence" class="form-control">
+                    <option value="0" <?= $sc === '0' ? 'selected' : '' ?>>Hide them, as the real exam has none</option>
+                    <option value="1" <?= $sc === '1' ? 'selected' : '' ?>>Show Sure / 50-50 / Guess under each question</option>
+                </select>
             </div>
 
             <?php /* Practice length and duration are not here on purpose:
