@@ -406,6 +406,22 @@
     .ec-summary th > span:last-child { font-size: 11px; }
 }
 
+/* -- Exam Center is for a computer: below 900px it is covered with the
+   way to the Modern view, which works on any screen. ------------------ */
+.ec-phone-block { display: none; }
+@media (max-width: 899px) {
+    .ec-phone-block {
+        display: flex; position: fixed; inset: 0; z-index: 100;
+        align-items: center; justify-content: center; padding: 16px;
+        background: var(--ec-page);
+    }
+    .ec-phone-box { max-width: 420px; text-align: center; }
+    .ec-phone-box h2 { font-size: 19px; margin: 0 0 10px; }
+    .ec-phone-box p { font-size: 15px; line-height: 1.5; margin: 0 0 18px; color: var(--ec-ink-dim); }
+    .ec-phone-box .ec-btn { text-decoration: none; min-height: 46px; }
+    .ec-phone-block ~ * { visibility: hidden; }
+}
+
 @media (prefers-reduced-motion: reduce) {
     .ec-panel { transition: none; }
 }

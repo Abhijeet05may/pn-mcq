@@ -36,6 +36,19 @@ function ec_candidate(string $name): string
 }
 
 /**
+ * Covers an Exam Center page below 900px (CSS only, so it works before any
+ * script runs) with the way back to Modern. $switch is the markup of the
+ * link or button that does it, or null when the test allows Exam Center only.
+ */
+function ec_phone_block(string $text, ?string $switch): string
+{
+    return '<div class="ec-phone-block" role="alertdialog" aria-labelledby="ec-phone-title">'
+        . '<div class="ec-phone-box"><h2 id="ec-phone-title">' . e(ExamCenterText::t('phone.title')) . '</h2>'
+        . '<p>' . e($switch !== null ? $text : ExamCenterText::t('phone.no_switch')) . '</p>'
+        . ($switch ?? '') . '</div></div>';
+}
+
+/**
  * One palette symbol. $state is one of the engine's five states:
  * answered, not-answered, not-visited, marked, marked-answered.
  */

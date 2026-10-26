@@ -42,6 +42,10 @@ $legend = [
 </head>
 
 <body class="ec ec-test">
+    <?= ec_phone_block($T('phone.text_test'), !empty($canSwitch)
+        ? '<form method="post" action="switch_ui.php">' . csrf_field()
+            . '<button type="submit" class="ec-btn ec-btn-primary" id="ec-to-modern">' . e($T('phone.switch')) . '</button></form>'
+        : null) ?>
     <?= ec_brand($screenTitle) ?>
     <div class="ec-topbar">
         <span class="ec-topbar-title"><?= e($screenTitle) ?></span>

@@ -67,6 +67,13 @@ final class ExamCenterText
         'btn.previous'         => 'Previous',
         'btn.ready'            => 'I am ready to begin',
 
+        // Shown instead of the screen below 900px: Exam Center is for a computer.
+        'phone.title'          => 'Exam Center opens on a computer only',
+        'phone.text'           => 'This screen copies the computer-based exam and needs a computer screen. To take this test on your phone, switch to the Modern view.',
+        'phone.text_test'      => 'This screen copies the computer-based exam and needs a computer screen. To continue on your phone, switch to the Modern view. Your saved answers are kept and the clock keeps running.',
+        'phone.switch'         => 'Open this test in Modern view',
+        'phone.no_switch'      => 'This test is set for the Exam Center screen only. Please open it on a computer.',
+
         // The test screen. Sent to the browser as QUIZ_TEXT.
         'js.instructions'      => 'Instructions',
         'js.paper'             => 'Question Paper',

@@ -210,6 +210,8 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
 }
 .s-uicard input:checked + .s-uicard-body { border: 2px solid var(--s-primary); background: var(--s-primary-soft); padding: 11px; }
 .s-uicard input:focus-visible + .s-uicard-body { box-shadow: 0 0 0 3px var(--s-primary-soft); }
+.s-uicard input:disabled + .s-uicard-body { background: var(--s-sunken); color: var(--s-ink-faint); cursor: not-allowed; }
+.s-uicard input:disabled { cursor: not-allowed; }
 .s-uithumb { width: 120px; height: 70px; margin-bottom: 4px; }
 .s-uithumb .t-frame { fill: var(--s-card); stroke: var(--s-line); stroke-width: 1.5; }
 .s-uithumb .t-bar, .s-uithumb .t-btn { fill: var(--s-primary); }

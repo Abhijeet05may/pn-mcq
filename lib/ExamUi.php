@@ -77,6 +77,33 @@ final class ExamUi
         return ($attempt['ui_mode'] ?? '') === self::EXAM_CENTER ? self::EXAM_CENTER : self::MODERN;
     }
 
+    /**
+     * Exam Center needs a computer screen. A student who opens it on a phone
+     * may move the running paper to Modern, if the pattern allows Modern.
+     * Answers, marks and the clock are untouched; the paper only changes
+     * screen. Never the other way: Modern is the one that works everywhere.
+     */
+    public static function canSwitchToModern(array $attempt): bool
+    {
+        if ($attempt['status'] !== 'in_progress' || self::ofAttempt($attempt) !== self::EXAM_CENTER) {
+            return false;
+        }
+        $pattern = $attempt['pattern_id'] ? Pattern::find((int)$attempt['pattern_id']) : null;
+        return in_array(self::MODERN, self::allowed($pattern ?? []), true);
+    }
+
+    public static function switchToModern(array $attempt): bool
+    {
+        if (!self::canSwitchToModern($attempt)) {
+            return false;
+        }
+        Db::run(
+            "UPDATE quiz_attempts SET ui_mode = 'modern' WHERE id = ? AND status = 'in_progress'",
+            [(int)$attempt['id']]
+        );
+        return true;
+    }
+
     /** As in the real exam: only Save & Next and Mark for Review & Next save. */
     public static function strictSave(): bool
     {

@@ -24,6 +24,15 @@ $candidateName = (string)($_SESSION['student']['name'] ?? '');
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/exam_center.css')) ?>">
 </head>
 <body class="ec ec-pre-page">
+    <?php
+    // The clock has not started, so going back to the Modern instructions
+    // of the same test is a plain link.
+    $modernLink = in_array(ExamUi::MODERN, $uiAllowed, true)
+        ? '<a class="ec-btn ec-btn-primary" href="' . e(url('student/instructions.php?' . http_build_query($startFields + ['ui' => ExamUi::MODERN]))) . '">'
+            . e($T('phone.switch')) . '</a>'
+        : null;
+    echo ec_phone_block($T('phone.text'), $modernLink);
+    ?>
     <?= ec_brand($testName) ?>
     <div class="ec-pre">
         <main class="ec-pre-main">

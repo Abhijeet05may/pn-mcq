@@ -54,6 +54,7 @@ if (ExamUi::ofAttempt($attempt) === ExamUi::EXAM_CENTER) {
     $screenTitle = $attempt['chapter_id']
         ? (Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: 'Practice') . ' practice'
         : (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]) ?: 'Mock test');
+    $canSwitch = ExamUi::canSwitchToModern($attempt);
     $durationMin = max(1, (int)ceil((strtotime((string)$attempt['deadline_at']) - strtotime((string)$attempt['started_at'])) / 60));
     require __DIR__ . '/../includes/quiz_screen_ec.php';
     exit;

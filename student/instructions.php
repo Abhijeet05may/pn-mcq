@@ -70,7 +70,8 @@ $levelNames = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mixed'
 // The test screen: a choice when the pattern allows both. Exam Center
 // has its own two instruction pages, shown before the paper starts.
 $uiAllowed = ExamUi::allowed($pattern);
-$uiPick    = ExamUi::choose($pattern, null, Student::id());
+// ?ui=modern is the way back from the Exam Center pages on a phone.
+$uiPick    = ExamUi::choose($pattern, ($_GET['ui'] ?? '') === ExamUi::MODERN ? ExamUi::MODERN : null, Student::id());
 $startFields = $mode === 'practice'
     ? array_filter(['mode' => $mode, 'chapter_id' => $chapterId, 'level' => $level, 'count' => $count, 'category' => $category],
         static fn($v): bool => $v !== null && $v !== '')
@@ -155,7 +156,7 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
                                     <rect x="42" y="56" width="36" height="7" rx="2" class="t-btn"/>
                                 </svg>
                                 <b>Modern</b>
-                                <span class="s-small">Phone-friendly. Every answer is saved the moment you choose it.</span>
+                                <span class="s-small">For phone and computer. Every answer is saved the moment you choose it.</span>
                             </span>
                         </label>
                         <label class="s-uicard">
@@ -173,11 +174,11 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
                                     <rect x="74" y="61" width="13" height="5" class="t-btn"/>
                                 </svg>
                                 <b>Exam Center</b>
-                                <span class="s-small">Same layout as the real computer-based exam. Answers count only when you press Save &amp; Next<?= ExamUi::strictSave() ? '' : ' (here every answer is also saved at once)' ?>.</span>
+                                <span class="s-small"><b>Computer only.</b> Same layout as the real computer-based exam. Answers count only when you press Save &amp; Next<?= ExamUi::strictSave() ? '' : ' (here every answer is also saved at once)' ?>.</span>
                             </span>
                         </label>
                     </div>
-                    <p class="s-note warn" id="ui-phone-note" hidden>Exam Center is made for a computer screen, like the real exam. It works on phones, but Modern is easier there.</p>
+                    <p class="s-note warn" id="ui-phone-note" hidden>Exam Center opens on a computer only. On a phone, take this test in the Modern view.</p>
                     <label class="s-check-row">
                         <input type="checkbox" name="remember_ui" value="1" id="remember-ui">
                         <span>Remember my choice</span>
@@ -285,12 +286,20 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
         // Exam Center has its own instructions and declaration, so this
         // page's tick box is not asked for on the way there.
         function update() {
+            // Exam Center needs a computer screen: on a phone it cannot be
+            // picked, and a remembered Exam Center choice falls back to Modern.
+            var ecInput = document.querySelector('input[name="ui_mode"][value="exam_center"]');
+            var phone = window.innerWidth < 900;
+            if (ecInput) {
+                ecInput.disabled = phone;
+                if (phone && ecInput.checked) document.querySelector('input[name="ui_mode"][value="modern"]').checked = true;
+            }
+            if (note) note.hidden = !(phone && ecInput);
             var ec = examCenter();
             document.getElementById('agree-box').hidden = ec;
             agree.required = canStart && !ec;
             btn.textContent = !canStart ? 'Not available' : (ec ? 'Continue to the Exam Center instructions' : 'Start test');
             btn.disabled = !canStart || (!ec && !agree.checked);
-            if (note) note.hidden = !(ec && window.innerWidth < 900);
         }
         agree.addEventListener('change', update);
         radios.forEach(function (r) { r.addEventListener('change', update); });

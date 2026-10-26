@@ -456,6 +456,13 @@ setting `exam_ui_default`. Settings `exam_ui_strict_save`,
   Review & Next, moving away discards it, and time-up or Submit hand in
   only saved answers. Clear Response then clears the screen only. Do not
   add a save path to that screen that bypasses the engine.
+- Exam Center is for a computer (900px and wider), at the owner's
+  request. Below that its pages are covered (CSS only) with the way to
+  Modern: a link back to the Modern instructions before the paper
+  starts, and `student/switch_ui.php` (POST, CSRF) for a running paper,
+  which only changes `ui_mode` to Modern (`ExamUi::switchToModern()`;
+  never the other way, and not when the pattern allows Exam Center
+  only). The instructions page will not let a phone pick Exam Center.
 - The section box above each question is built from the section's own
   marking (`QuizScreen` sends `rules`: numbers only, never a key) and
   `Scorer::PARTIAL_LADDER`, so it always says what marking does.
