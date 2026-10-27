@@ -80,6 +80,63 @@ function api_request(string $endpoint, array $payload, array $files = []): array
     return $data;
 }
 
+/**
+ * Ask live what it holds of this chapter (PublishSync): each question new,
+ * changed, same or a duplicate, and how many it would hide. A live site on
+ * older code would add copies instead of updating, so it is refused.
+ *
+ * @return array{0:array<int,string>,1:array} status by local id, the full reply
+ */
+function live_status(array $chapter, string $subjectName, array $questions): array
+{
+    $items = PublishSync::describeAll($questions);
+    $live = api_request('preflight.php', [
+        'chapter_name' => $chapter['name'],
+        'category' => $chapter['category'],
+        'subject' => $subjectName,
+        'fingerprints' => array_column($items, 'fp'),
+        'items' => $items,
+    ]);
+    if ((int)($live['protocol'] ?? 1) < PublishSync::PROTOCOL) {
+        throw new RuntimeException('The live site runs older code, which would add copies instead of updating questions. '
+            . 'Upload the new version there and run its database update first.');
+    }
+    $status = [];
+    foreach ((array)($live['status'] ?? []) as $id => $s) {
+        $status[(int)$id] = (string)$s;
+    }
+    return [$status, $live];
+}
+
+/**
+ * Changed questions whose answer key differs from the key they had when
+ * the chapter was last published, read from their History. A key change
+ * re-marks nothing already submitted, but it is worth publishing knowingly.
+ *
+ * @return int[]
+ */
+function key_changes(int $chapterId, array $questions, array $status): array
+{
+    $since = Db::value('SELECT MAX(published_at) FROM publish_log WHERE chapter_id = ?', [$chapterId]);
+    if (!$since) {
+        return [];
+    }
+    $key = static fn(array $r): string => ($r['question_type'] ?? '') === 'numerical'
+        ? (string)(float)($r['numerical_answer'] ?? 0) : implode(',', parse_options((string)($r['correct_options'] ?? '')));
+    $out = [];
+    foreach ($questions as $q) {
+        if (($status[(int)$q['id']] ?? '') !== 'changed') {
+            continue;
+        }
+        $first = Db::value('SELECT snapshot FROM question_revisions WHERE question_id = ? AND created_at >= ? ORDER BY id LIMIT 1', [(int)$q['id'], $since]);
+        $then = $first ? json_decode((string)$first, true) : null;
+        if (is_array($then) && $key($then) !== $key($q)) {
+            $out[] = (int)$q['id'];
+        }
+    }
+    return $out;
+}
+
 if ($action === 'checks') {
     // 1. Load all questions
     $questions = Db::all('SELECT * FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
@@ -87,7 +144,6 @@ if ($action === 'checks') {
     $hiddenCount = 0;
     $missingFigureCount = 0;
     
-    $fingerprints = [];
     $totalImagesCount = 0;
     $totalImagesSize = 0;
     
@@ -98,9 +154,8 @@ if ($action === 'checks') {
         if (!empty($q['options_in_figure']) && empty($q['image'])) {
             $missingFigureCount++;
         }
-        
-        $fingerprints[] = $q['fingerprint'];
-        
+
+
         // Checks
         if (!$q['fingerprint']) {
             $errors[] = "Question {$q['id']} is missing a fingerprint.";
@@ -144,29 +199,30 @@ if ($action === 'checks') {
         }
     }
     
+    $status = [];
     try {
-        $liveData = api_request('preflight.php', [
-            'chapter_name' => $chapter['name'],
-            'category' => $chapter['category'],
-            'subject' => $subjectName,
-            'fingerprints' => $fingerprints,
-        ]);
+        [$status, $liveData] = live_status($chapter, $subjectName, $questions);
     } catch (Throwable $e) {
         $errors[] = "Live server check failed: " . $e->getMessage();
-        $liveData = ['existing' => [], 'chapter_exists' => false, 'post_max_size' => 8388608];
+        $liveData = ['chapter_exists' => false, 'post_max_size' => 8388608, 'to_hide' => 0];
     }
-    
-    $existing = $liveData['existing'] ?? [];
-    $skippedCount = count($existing);
-    
+    $counts = array_count_values($status) + ['new' => 0, 'changed' => 0, 'same' => 0, 'duplicate' => 0];
+
     echo json_encode([
         'errors' => $errors,
         'warnings' => [
             'hidden' => $hiddenCount,
             'missing_figure' => $missingFigureCount,
+            'key_changed' => key_changes($chapterId, $questions, $status),
         ],
         'total' => count($questions),
-        'skipped' => $skippedCount,
+        'new' => $counts['new'],
+        'changed' => $counts['changed'],
+        'same' => $counts['same'],
+        'duplicate' => $counts['duplicate'],
+        'to_hide' => (int)($liveData['to_hide'] ?? 0),
+        // Kept for a page from before updates existed.
+        'skipped' => $counts['same'] + $counts['duplicate'],
         'create_chapter' => empty($liveData['chapter_exists']),
         'images_count' => $totalImagesCount,
         'images_size' => $totalImagesSize,
@@ -191,6 +247,9 @@ if ($action === 'publish_batch') {
     $files = [];
     
     foreach ($questions as $idx => $q) {
+        // Its origin, so live updates the row it was published as.
+        $q['publish_hash'] = PublishSync::hash($q);
+        $q['past_fingerprints'] = PublishSync::pastFingerprints((int)$q['id'], (string)$q['fingerprint']);
         $payloadQs[$idx] = $q;
         $imgFields = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
         foreach ($imgFields as $f) {
@@ -222,6 +281,7 @@ if ($action === 'publish_batch') {
         ], $files);
         
         $res['saved'] = $res['saved'] ?? $res['success_count'] ?? 0;
+        $res['updated'] = $res['updated'] ?? 0;
         $res['skipped'] = $res['skipped'] ?? $res['skipped_count'] ?? 0;
 
         // The screen prints "Question #position: reason". An older
@@ -252,7 +312,7 @@ if ($action === 'verify') {
             'subject' => $subjectName,
         ]);
         
-        $localRows = Db::all('SELECT fingerprint, id FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
+        $localRows = Db::all('SELECT * FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
         $liveCount = (int)($res['count'] ?? $res['question_count'] ?? 0);
 
         // Live keeps one question per fingerprint in a chapter, so a
@@ -264,9 +324,14 @@ if ($action === 'verify') {
             ? array_flip(array_filter($res['fingerprints'], 'is_string'))
             : null;
 
+        // Live sends each published question's hash by its origin: a
+        // question here is missing there, or there as an older version.
+        $origins = isset($res['origins']) ? array_map('strval', (array)$res['origins']) : null;
+
         $seen         = [];
         $duplicateIds = [];
         $missingIds   = [];
+        $staleIds     = [];
         foreach ($localRows as $r) {
             $fp = (string)$r['fingerprint'];
             if (isset($seen[$fp])) {
@@ -274,7 +339,14 @@ if ($action === 'verify') {
                 continue;
             }
             $seen[$fp] = true;
-            if ($liveKnown !== null && !isset($liveKnown[$fp])) {
+            if ($origins !== null) {
+                $liveHash = $origins[(string)$r['id']] ?? null;
+                if ($liveHash === null) {
+                    $missingIds[] = (int)$r['id'];
+                } elseif ($liveHash !== PublishSync::hash($r)) {
+                    $staleIds[] = (int)$r['id'];
+                }
+            } elseif ($liveKnown !== null && !isset($liveKnown[$fp])) {
                 $missingIds[] = (int)$r['id'];
             }
         }
@@ -282,8 +354,8 @@ if ($action === 'verify') {
 
         // An older receiver sends a count and no fingerprints; fall
         // back to counting, against distinct questions.
-        $missing = $liveKnown !== null ? count($missingIds) : max(0, $localCount - $liveCount);
-        $ok = $missing === 0;
+        $missing = ($origins !== null || $liveKnown !== null) ? count($missingIds) : max(0, $localCount - $liveCount);
+        $ok = $missing === 0 && $staleIds === [];
         
         if ($ok) {
             Db::insert('publish_log', [
@@ -295,7 +367,7 @@ if ($action === 'verify') {
             Db::insert('publish_log', [
                 'chapter_id' => $chapterId,
                 'status' => 'failed',
-                'message' => "Mismatch: Local $localCount, Live $liveCount",
+                'message' => "Mismatch: Local $localCount, Live $liveCount, missing $missing, out of date " . count($staleIds),
             ]);
         }
 
@@ -305,6 +377,9 @@ if ($action === 'verify') {
             'local_count' => $localCount,
             'missing' => $missing,
             'missing_ids' => $missingIds,
+            'stale' => count($staleIds),
+            'stale_ids' => $staleIds,
+            'unlinked' => (int)($res['unlinked'] ?? 0),
             'duplicates' => count($duplicateIds),
             'duplicate_ids' => $duplicateIds,
             'missing_figures' => $res['missing_figures'] ?? 0,
@@ -317,10 +392,36 @@ if ($action === 'verify') {
 }
 
 if ($action === 'question_ids') {
-    // Return only IDs of questions that need to be sent? Or all? 
-    // The JS handles skipping logic gracefully, so returning all is safe.
-    $questions = Db::all('SELECT id FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
-    echo json_encode(['ids' => array_column($questions, 'id')]);
+    // Only what live does not have as it stands here: new and changed.
+    // Sending the rest would upload every picture again for nothing.
+    $questions = Db::all('SELECT * FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
+    try {
+        [$status] = live_status($chapter, $subjectName, $questions);
+    } catch (Throwable $e) {
+        echo json_encode(['error' => $e->getMessage()]);
+        exit;
+    }
+    $send = array_values(array_filter(array_map('intval', array_column($questions, 'id')),
+        static fn(int $id): bool => in_array($status[$id] ?? 'new', ['new', 'changed'], true)));
+    echo json_encode(['ids' => $send, 'total' => count($questions)]);
+    exit;
+}
+
+if ($action === 'hide') {
+    // The last step: live hides the published questions this chapter no
+    // longer has (deleted or moved here). Never deleted there.
+    try {
+        $res = api_request('receive.php', [
+            'chapter_name' => $chapter['name'],
+            'category' => $chapter['category'],
+            'subject' => $subjectName,
+            'questions' => [],
+            'present' => array_map('intval', array_column(Db::all('SELECT id FROM questions WHERE chapter_id = ?', [$chapterId]), 'id')),
+        ]);
+        echo json_encode(['hidden' => (int)($res['hidden'] ?? 0)]);
+    } catch (Throwable $e) {
+        echo json_encode(['error' => $e->getMessage()]);
+    }
     exit;
 }
 

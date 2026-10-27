@@ -90,13 +90,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
             statusDiv.innerHTML = `
                 <table class="table table-publish-preview">
-                    <tr><td>Questions to send</td><td class="num">${data.total}</td></tr>
-                    <tr><td>Already on live, skipped</td><td class="num">${data.skipped}</td></tr>
+                    <tr><td>Questions in this chapter</td><td class="num">${data.total}</td></tr>
+                    <tr><td>New, to add on live</td><td class="num">${data.new ?? 0}</td></tr>
+                    <tr><td>Changed here, to update on live</td><td class="num">${data.changed ?? 0}</td></tr>
+                    <tr><td>Same on live, skipped</td><td class="num">${data.same ?? data.skipped}</td></tr>
+                    <tr><td>Same text as another in the chapter, skipped</td><td class="num">${data.duplicate ?? 0}</td></tr>
+                    <tr><td>No longer here, to hide on live</td><td class="num">${data.to_hide ?? 0}</td></tr>
                     <tr><td>New chapter to create</td><td class="num">${data.create_chapter ? 'yes' : 'no'}</td></tr>
-                    <tr><td>Images to upload</td><td class="num">${data.images_count} &nbsp;&nbsp; <span class="hint">${formatBytes(data.images_size)}</span></td></tr>
+                    <tr><td>Images in the chapter</td><td class="num">${data.images_count} &nbsp;&nbsp; <span class="hint">${formatBytes(data.images_size)} · only new and changed questions send theirs</span></td></tr>
                 </table>
             `;
 
+            if (data.warnings.key_changed && data.warnings.key_changed.length > 0) {
+                warningsDiv.appendChild(line(`⚠ ${data.warnings.key_changed.length} question(s) have a different answer key since this chapter was last published: `
+                    + data.warnings.key_changed.map(id => '#' + id).join(', ')
+                    + `. Future papers will be marked with the new key; papers already submitted keep their marks.`, 'warn'));
+            }
             if (data.warnings.hidden > 0) {
                 warningsDiv.appendChild(line(`⚠ ${data.warnings.hidden} question(s) are hidden — they will arrive hidden`, 'warn'));
             }
@@ -152,19 +161,15 @@ document.addEventListener('DOMContentLoaded', function() {
             const idsRes = await post('question_ids');
             if (idsRes.error) throw new Error(idsRes.error);
 
+            // Only new and changed questions come back; the rest are on live
+            // as they are here. Hiding and verifying still run.
             const ids = idsRes.ids || [];
-            if (ids.length === 0) {
-                statusDiv.replaceChildren(
-                    line('Everything in this chapter is already on live. Nothing to send.', 'success')
-                );
-                return;
-            }
 
             const CHUNK = 25;
             const chunks = [];
             for (let i = 0; i < ids.length; i += CHUNK) chunks.push(ids.slice(i, i + CHUNK));
 
-            let saved = 0, skipped = 0;
+            let saved = 0, updated = 0, skipped = 0, hidden = 0;
             const failed = [];
 
             for (let i = 0; i < chunks.length; i++) {
@@ -181,9 +186,15 @@ document.addEventListener('DOMContentLoaded', function() {
                 if (b.error) throw new Error('Batch ' + (i + 1) + ': ' + b.error);
 
                 saved   += b.saved   || 0;
+                updated += b.updated || 0;
                 skipped += b.skipped || 0;
                 (b.failed || []).forEach(f => failed.push(f));
             }
+
+            statusDiv.replaceChildren(line('Hiding on live what this chapter no longer has…'));
+            const h = await post('hide');
+            if (h.error) throw new Error('Hiding: ' + h.error);
+            hidden = h.hidden || 0;
 
             statusDiv.replaceChildren(line('Verifying against the live server…'));
             const v = await post('verify');
@@ -191,11 +202,13 @@ document.addEventListener('DOMContentLoaded', function() {
 
             const out = document.createElement('div');
             out.appendChild(line(
-                saved + ' published, ' + skipped + ' already there, ' + failed.length + ' failed.',
+                (ids.length === 0 && hidden === 0 ? 'Live already matches this chapter. ' : '')
+                + saved + ' added, ' + updated + ' updated, ' + hidden + ' hidden, '
+                + (idsRes.total - ids.length + skipped) + ' already up to date, ' + failed.length + ' failed.',
                 v.ok && failed.length === 0 ? 'success' : 'warn'
             ));
 
-            if (!v.ok) {
+            if (v.missing > 0) {
                 let msg = v.missing + ' question(s) did not arrive. Live has ' + v.live_count +
                     ', this chapter has ' + v.local_count + '. Publish again — anything ' +
                     'already there is skipped.';
@@ -203,6 +216,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     msg += ' Missing IDs: ' + v.missing_ids.join(', ');
                 }
                 out.appendChild(line(msg, 'error'));
+            }
+            if (v.stale > 0) {
+                out.appendChild(line(v.stale + ' question(s) on live are still an older version. Publish again. IDs: '
+                    + v.stale_ids.join(', '), 'error'));
+            }
+            if (v.unlinked > 0) {
+                out.appendChild(line(v.unlinked + ' question(s) shown on live in this chapter are not linked to any question here '
+                    + '(published before updates existed and edited or deleted here since, or added on live). They were left as they are; '
+                    + 'check them on live.', 'warn'));
             }
 
             if (v.duplicates > 0) {

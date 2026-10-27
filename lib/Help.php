@@ -255,9 +255,11 @@ final class Help
         'qbank/publish.php' => [
             'Send this chapter\'s questions and figures from this computer to the live website.',
             [
-                'Press Run checks first. It confirms every figure is present and counts what is new on the live site.',
-                'Questions already on the live site are skipped, so publishing twice is safe.',
-                'Publishing only adds. Editing or deleting a question here does not change the copy already on the live site.',
+                'Press Run checks first. It confirms every figure is present and counts what is new, what has changed here since it was published, what is the same, and what would be hidden.',
+                'Publishing keeps the live site the same as this chapter: new questions are added, changed ones are updated in place (students\' past papers and marks stay as they were), and unchanged ones are skipped, so publishing twice is safe.',
+                'A question deleted here, or moved to another chapter, is hidden on the live site, never deleted, because a student\'s paper may have used it. Bring it back from the Recycle bin and publish again to show it again.',
+                'This computer\'s version wins: if a question was also edited on the live site, that edit is kept in its History there and replaced.',
+                'Run checks lists questions whose answer key changed since the last publish. Future papers use the new key; papers already submitted keep their marks.',
                 'A chapter that is new to the live site arrives hidden. Make it visible there from Chapters when you have looked it over.',
                 'If something does not arrive, the result lists which questions and why. Publish again after fixing them.',
             ],

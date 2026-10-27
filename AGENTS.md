@@ -485,6 +485,27 @@ setting `exam_ui_default`. Settings `exam_ui_strict_save`,
   browser with `tools/test_quiz_ui.php modern|exam_center|exam_center_open`
   (headless Edge; probes in `tools/fixtures/quiz_ui_probe_*.js`).
 
+## Later additions (migration 014)
+
+**Publishing updates live** (`lib/PublishSync.php`, `qbank/publish_api.php`,
+`sync/`). A question on live remembers the publishing machine's id
+(`origin_id`) and a hash of its content and pictures (`origin_hash`).
+- Which live row a sent question belongs to is decided in
+  `PublishSync::match()` and nowhere else: by origin, else (a chapter
+  published before 014) by its fingerprint or an earlier one from its
+  History. Never match by anything looser; a miss adds a new row.
+- An update keeps the live row's id (`Question::save($q, $files, $id)`,
+  which keeps the old version in History), so papers keep their question
+  and marks are never recomputed. Only new and changed questions, and
+  their pictures, are sent.
+- A published question no longer in the chapter here is hidden on live
+  (`PublishSync::hideMissing()`), never deleted, and its hash cleared so a
+  restore sends it again. Questions made on live are never touched.
+- The publishing machine's version wins over an edit made on live.
+- The exchange has a version (`PublishSync::PROTOCOL`); the publishing
+  machine refuses to send to a live site on older code.
+- Test: `tools/test_publish.php` (a stand-in live site, never the real one).
+
 ## Design
 
 **Student side is light**, and follows the real NTA CBT interface:

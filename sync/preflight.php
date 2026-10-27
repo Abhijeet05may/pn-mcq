@@ -2,7 +2,8 @@
 
 /**
  * Before a publish: which of these questions does this server already
- * have, and how much can one request carry?
+ * have, which have changed, which would be hidden, and how much can one
+ * request carry? Reads only; nothing is written until receive.php.
  */
 
 declare(strict_types=1);
@@ -43,8 +44,23 @@ function return_bytes(string $val): int {
     return $val;
 }
 
+// Each question by its origin: new, changed, same or a duplicate of one
+// already here (PublishSync::match()), and how many this chapter would hide.
+$status = [];
+$present = [];
+foreach ((array)($payload['items'] ?? []) as $item) {
+    if (!is_array($item) || empty($item['id'])) {
+        continue;
+    }
+    $present[] = (int)$item['id'];
+    $status[(int)$item['id']] = PublishSync::match($chapter ? (int)$chapter['id'] : 0, $item)[0];
+}
+
 echo json_encode([
+    'protocol'       => PublishSync::PROTOCOL,
     'existing'       => $existing,
+    'status'         => (object)$status,
+    'to_hide'        => $chapter && isset($payload['items']) ? PublishSync::hideMissing((int)$chapter['id'], $present, true) : 0,
     'chapter_exists' => (bool)$chapter,
     'post_max_size'  => return_bytes(ini_get('post_max_size') ?: '8M'),
 ]);

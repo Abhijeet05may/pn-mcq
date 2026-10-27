@@ -7,6 +7,11 @@
  * Question::save(), the same door the editor uses. Figures arrive as
  * uploaded files and are named here; a path the sender puts in the
  * payload is never stored.
+ *
+ * A question sent with its origin (PublishSync) updates the row it was
+ * published as, keeping that row's id, or is added with its origin. A
+ * request carrying "present" (the chapter's question ids over there)
+ * hides the published questions that are no longer among them.
  */
 
 declare(strict_types=1);
@@ -18,6 +23,12 @@ header('Content-Type: application/json');
 $payload   = sync_read_request();
 $chapter   = sync_chapter($payload);
 $questions = (array)($payload['questions'] ?? []);
+
+// Only hiding, in a chapter this site does not have: nothing to do, and
+// no empty chapter should be made for it.
+if (!$chapter && $questions === []) {
+    exit(json_encode(['protocol' => PublishSync::PROTOCOL, 'saved' => 0, 'updated' => 0, 'skipped' => 0, 'hidden' => 0, 'failed' => []]));
+}
 
 try {
     Db::pdo()->beginTransaction();
@@ -38,7 +49,9 @@ try {
     }
 
     $successCount = 0;
+    $updatedCount = 0;
     $skippedCount = 0;
+    $hiddenCount  = 0;
     $errors = [];
     $failed = [];
 
@@ -63,15 +76,38 @@ try {
             continue;
         }
 
-        // Check duplicate
-        $exists = Db::value('SELECT 1 FROM questions WHERE chapter_id = ? AND fingerprint = ?', [$chapterId, $fingerprint]);
-        if ($exists) {
+        // Which row this is. Sent with its origin: by PublishSync::match().
+        // From an older sender: added unless its text is already here.
+        $liveId = null;
+        $origin = isset($q['publish_hash']) ? [
+            'id' => (int)($q['id'] ?? 0), 'hash' => (string)$q['publish_hash'], 'fp' => $fingerprint,
+            'past' => array_values(array_filter((array)($q['past_fingerprints'] ?? []), 'is_string')),
+        ] : null;
+        if ($origin !== null && $origin['id'] > 0) {
+            [$state, $row] = PublishSync::match($chapterId, $origin);
+            if ($state === 'same' || $state === 'duplicate') {
+                $skippedCount++;
+                continue;
+            }
+            $liveId = $row ? (int)$row['id'] : null;
+        } elseif (Db::value('SELECT 1 FROM questions WHERE chapter_id = ? AND fingerprint = ?', [$chapterId, $fingerprint])) {
             $skippedCount++;
             continue;
         }
 
         $q['chapter_id'] = $chapterId;
         $q['category'] = $category;
+        $existing = $liveId ? Question::find($liveId) : null;
+        // A picture taken off over there comes off here too; one still
+        // there arrives as a file and replaces this one.
+        if ($existing) {
+            foreach (['image' => 'remove_image', 'solution_image' => 'remove_solution_image'] as $col => $flag) {
+                $q[$flag] = empty($q[$col]) && !empty($existing[$col]) ? 1 : 0;
+            }
+            for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+                $q["remove_option{$i}_image"] = empty($q["option{$i}_image"]) && !empty($existing["option{$i}_image"]) ? 1 : 0;
+            }
+        }
 
         // Map files specifically for this question based on its payload metadata
         // Sender needs to name files uniquely like 'q_0_image', 'q_0_option1_image' etc.
@@ -102,15 +138,20 @@ try {
             continue;
         }
 
-        $valErrors = Question::validate($q, $mappedFiles);
+        $valErrors = Question::validate($q, $mappedFiles, $existing ?? []);
         if ($valErrors !== []) {
             $fail($idx, $q, implode(' ', $valErrors));
             continue;
         }
 
         try {
-            Question::save($q, $mappedFiles);
-            $successCount++;
+            // An update keeps the row's id (save() keeps the old version in
+            // its History first), so every paper that used it still does.
+            $savedId = Question::save($q, $mappedFiles, $liveId);
+            if ($origin !== null && $origin['id'] > 0) {
+                Db::update('questions', ['origin_id' => $origin['id'], 'origin_hash' => $origin['hash']], 'id = ?', [$savedId]);
+            }
+            $liveId ? $updatedCount++ : $successCount++;
         } catch (PDOException $e) {
             // PDOException is a RuntimeException too, and a database
             // fault is not one question's problem. Out to the rollback.
@@ -122,10 +163,19 @@ try {
         }
     }
 
+    // The last request of a publish names every question the chapter has
+    // over there; published ones no longer among them are hidden here.
+    if (isset($payload['present']) && is_array($payload['present'])) {
+        $hiddenCount = PublishSync::hideMissing($chapterId, array_map('intval', $payload['present']));
+    }
+
     Db::pdo()->commit();
     echo json_encode([
+        'protocol' => PublishSync::PROTOCOL,
         'saved'   => $successCount,
+        'updated' => $updatedCount,
         'skipped' => $skippedCount,
+        'hidden'  => $hiddenCount,
         'failed'  => $failed,
 
         // The earlier names, kept so an older sender still reads this.

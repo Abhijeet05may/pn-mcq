@@ -19,10 +19,14 @@ $chapter = sync_chapter($payload);
 $count          = 0;
 $fingerprints   = [];
 $missingFigures = 0;
+// Origin => hash of each published question, so the publishing machine
+// can tell which are up to date. Hashes only, never content.
+$origins        = [];
+$unlinked       = 0;
 
 if ($chapter) {
     $rows = Db::all(
-        'SELECT fingerprint, image, option1_image, option2_image, option3_image,
+        'SELECT fingerprint, origin_id, origin_hash, is_active, image, option1_image, option2_image, option3_image,
                 option4_image, option5_image, option6_image
            FROM questions WHERE chapter_id = ?',
         [(int)$chapter['id']]
@@ -32,6 +36,13 @@ if ($chapter) {
     foreach ($rows as $r) {
         if (!empty($r['fingerprint'])) {
             $fingerprints[$r['fingerprint']] = true;
+        }
+        if ($r['origin_id'] !== null) {
+            $origins[(int)$r['origin_id']] = (string)$r['origin_hash'];
+        } elseif ((int)$r['is_active'] === 1) {
+            // Published before origins existed and never matched since,
+            // or made on this site: left as they are.
+            $unlinked++;
         }
 
         // A question whose figure is not on disk shows the student a
@@ -48,6 +59,9 @@ if ($chapter) {
 }
 
 echo json_encode([
+    'protocol'        => PublishSync::PROTOCOL,
+    'origins'         => (object)$origins,
+    'unlinked'        => $unlinked,
     'count'           => $count,
     'fingerprints'    => array_keys($fingerprints),
     'missing_figures' => $missingFigures,
