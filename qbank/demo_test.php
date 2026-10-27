@@ -94,7 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'type'       => trim((string)($g['type'] ?? '')),
         'difficulty' => trim((string)($g['difficulty'] ?? '')),
         'visible'    => trim((string)($g['visible'] ?? '')),
-        'problem'    => in_array($g['problem'] ?? '', ['1', 'aifix', 'aiflag'], true) ? (string)$g['problem'] : '',
+        'problem'    => in_array($g['problem'] ?? '', ['1', 'aifix', 'aiflag', 'latex'], true) ? (string)$g['problem'] : '',
         'source'     => $list === 'ai' ? 'ai' : (in_array($g['source'] ?? '', $sources, true) ? (string)$g['source'] : ''),
     ]);
     $ids = array_map('intval', array_column(Db::all(

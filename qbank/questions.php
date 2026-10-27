@@ -22,8 +22,9 @@ $q_type     = trim($_GET['type'] ?? '');
 $q_diff     = trim($_GET['difficulty'] ?? '');
 $q_visible  = trim($_GET['visible'] ?? '');
 // '1' any problem; 'aifix' a fix from the AI fixer waiting; 'aiflag' the
-// AI doubts the answer or finds the question ambiguous.
-$q_problem  = in_array($_GET['problem'] ?? '', ['1', 'aifix', 'aiflag'], true) ? (string)$_GET['problem'] : '';
+// AI doubts the answer or finds the question ambiguous; 'latex' maths that
+// cannot be drawn (the red "LaTeX error" pill).
+$q_problem  = in_array($_GET['problem'] ?? '', ['1', 'aifix', 'aiflag', 'latex'], true) ? (string)$_GET['problem'] : '';
 
 $sortColumn = safe_sort($_GET['sort'] ?? 'updated_at', ['id', 'created_at', 'updated_at', 'difficulty', 'question_type'], 'updated_at');
 $sortDir    = ($_GET['dir'] ?? 'desc') === 'asc' ? 'asc' : 'desc';
@@ -176,6 +177,7 @@ require __DIR__ . '/../includes/header.php';
           <option value="1" <?= $q_problem === '1' ? 'selected' : '' ?>>Any problem</option>
           <option value="aifix" <?= $q_problem === 'aifix' ? 'selected' : '' ?>>AI fix pending</option>
           <option value="aiflag" <?= $q_problem === 'aiflag' ? 'selected' : '' ?>>AI flagged</option>
+          <option value="latex" <?= $q_problem === 'latex' ? 'selected' : '' ?>>LaTeX error</option>
         </select>
       </div>
 

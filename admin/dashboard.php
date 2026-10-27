@@ -172,7 +172,7 @@ if ($openReports > 0) {
 
 $problemCount = count(Question::problemIds());
 if ($problemCount > 0) {
-    $todo[] = [$plural($problemCount, 'question') . ' with a missing figure, a duplicate or a broken answer.', url('qbank/questions.php?problem=1'), 'warn'];
+    $todo[] = [$plural($problemCount, 'question') . ' with a missing figure, a duplicate, a broken answer or LaTeX that cannot be drawn.', url('qbank/questions.php?problem=1'), 'warn'];
 }
 
 // A mock paper that asks for more than the bank holds is dealt short.

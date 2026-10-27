@@ -188,6 +188,28 @@ final class AiFixer
         return null;
     }
 
+    /**
+     * Every question latexIssue() would mark, for the "LaTeX error" filter
+     * on the Questions list. Only rows holding a $ or a backslash are read.
+     *
+     * @return int[]
+     */
+    public static function latexIssueIds(): array
+    {
+        $katex = self::katexFailures();
+        $like = [];
+        foreach (self::FIELDS as $f) {
+            $like[] = "$f LIKE '%$%' OR $f LIKE '%\\\\\\\\%'";
+        }
+        $ids = array_map('intval', array_keys($katex));
+        foreach (Db::all('SELECT id, ' . implode(', ', self::FIELDS) . ' FROM questions WHERE ' . implode(' OR ', $like)) as $q) {
+            if (self::latexIssue($q, $katex) !== null) {
+                $ids[] = (int)$q['id'];
+            }
+        }
+        return array_values(array_unique($ids));
+    }
+
     /** Failures from the browser's KaTeX scan: question id => [field => message]. */
     public static function katexFailures(): array
     {

@@ -646,7 +646,8 @@ final class Question
      * same questions.
      *
      * @param array{q?:string,chapter_id?:int,category?:string,type?:string,difficulty?:string,visible?:string,problem?:string,source?:string} $f
-     *        problem: '1' any, 'aifix' a fix waiting, 'aiflag' the AI doubts it
+     *        problem: '1' any, 'aifix' a fix waiting, 'aiflag' the AI doubts it,
+     *        'latex' maths that cannot be drawn (AiFixer::latexIssue())
      * @return array{0:string,1:array} where clause, parameters
      */
     public static function listWhere(array $f): array
@@ -688,6 +689,7 @@ final class Question
             $badIds = match ($f['problem']) {
                 'aifix'  => AiFixer::pendingQuestionIds(),
                 'aiflag' => AiFixer::flaggedQuestionIds(),
+                'latex'  => AiFixer::latexIssueIds(),
                 default  => self::problemIds(true),
             };
             if (empty($badIds)) {
@@ -703,7 +705,8 @@ final class Question
     /**
      * Ids of questions that need a person to look at them: a stored
      * image that is not on disk, the same question twice in one
-     * chapter, or an answer key pointing at an option that is empty.
+     * chapter, an answer key pointing at an option that is empty, or
+     * LaTeX that cannot be drawn.
      *
      * The first check touches the disk once for every stored image,
      * which is thousands of calls on a full bank. The dashboard only
@@ -774,6 +777,9 @@ final class Question
 
         // Flagged by the AI review of the bank and not yet resolved.
         $badIds = array_merge($badIds, AiGenerator::flaggedQuestionIds());
+
+        // Maths that cannot be drawn: the red "LaTeX error" on the list.
+        $badIds = array_merge($badIds, AiFixer::latexIssueIds());
 
         // A picture marker pointing at nothing, or a table that cannot be read.
         foreach (Db::all("SELECT id, question, solution FROM questions
