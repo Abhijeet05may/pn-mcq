@@ -487,6 +487,19 @@ a:hover {
     color: var(--text-muted);
 }
 
+/* Questions list: counts by level for the chosen chapter or exam type.
+   Each card filters the list to that level; the one in use is outlined. */
+.level-counts { margin-bottom: var(--space-4); }
+.level-counts-title { font-weight: 600; margin-bottom: var(--space-2); }
+.level-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: 0; }
+.level-card { display: block; padding: var(--space-3) var(--space-4); color: var(--text-primary); text-decoration: none; }
+.level-card:hover { border-color: var(--accent); }
+.level-card.is-on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.level-card .stat-val { font-size: 24px; }
+@media (max-width: 700px) {
+    .level-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* -- tables -------------------------------------------------------
    The question bank is the screen the teacher lives in, so the rows
    get the attention: hairline rules, a sticky header, no per-row card

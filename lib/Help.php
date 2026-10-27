@@ -27,6 +27,7 @@ final class Help
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
                 'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, Word import, AI), then press Filter. Clear puts everything back.',
+                'With a chapter or category chosen, the cards above the filters count its Easy, Medium and Hard questions and the total, with the other filters applied. Click a card to list only that level; Total shows every level again.',
                 'Preview, under each question, opens the whole question in a window: passage, figures, options with the key marked (or the numerical answer) and the solution with its figures. Previous and Next (or the arrow keys) move through the list; Esc closes it.',
                 'A red "LaTeX error" under a question means some of its maths cannot be drawn: a $ never closed, braces that do not match, or a command written outside $ … $. Point at it to see where. In Preview and in the editor the broken part itself is shown in red.',
                 '"Fix with AI", at the bottom of Preview, sends just that question to the AI fixer. Write what looks wrong if you like; the AI checks that first. It shows what it would change, side by side, and its own answer against the key. Accept, edit or reject it there; it is also listed under AI fixes. The key, type, chapter and level are never changed by the AI.',

@@ -49,6 +49,26 @@ $countRow = Db::one("
 $total = (int)$countRow['c'];
 $totalPages = max(1, (int)ceil($total / $limit));
 
+// With a chapter or an exam type chosen: how many questions at each level.
+// Every other filter applies, but not the level itself, so all three stay
+// in view whichever one is picked.
+$levelCounts = null;
+if ($q_chapter > 0 || $q_category !== '') {
+    [$lw, $lp] = Question::listWhere([
+        'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
+        'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source,
+    ]);
+    $levelCounts = ['easy' => 0, 'medium' => 0, 'hard' => 0];
+    foreach (Db::all("SELECT q.difficulty, COUNT(*) AS n FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id
+                       WHERE $lw GROUP BY q.difficulty", $lp) as $r) {
+        $levelCounts[$r['difficulty']] = (int)$r['n'];
+    }
+    $levelScope = $q_chapter > 0
+        ? (string)(Db::value('SELECT name FROM chapters WHERE id = ?', [$q_chapter]) ?? 'This chapter')
+        : $q_category;
+    $levelLink = static fn(string $d): string => $listPage . '?' . http_build_query(array_merge(array_diff_key($_GET, ['page' => 1]), ['difficulty' => $d]));
+}
+
 // Narrowing a filter while on page 40 used to leave you on page 40 of
 // a list that now has three, looking at "no questions". Land on the
 // last page that exists instead.
@@ -110,6 +130,24 @@ require __DIR__ . '/../includes/header.php';
       </div>
     <?php endif; ?>
   </div>
+<?php endif; ?>
+
+<?php if ($levelCounts !== null): ?>
+  <section class="level-counts" aria-label="Questions by level">
+    <div class="level-counts-title"><?= e($levelScope) ?><?= $q_type !== '' || $q_visible !== '' || $q_search !== '' || $q_problem !== '' || ($listSource === null && $q_source !== '') ? ' <span class="hint">· with the other filters applied</span>' : '' ?></div>
+    <div class="stat-grid level-grid">
+      <?php foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $lv => $label): ?>
+        <a class="stat-card level-card level-<?= $lv ?><?= $q_diff === $lv ? ' is-on' : '' ?>" href="<?= e($levelLink($lv)) ?>"<?= $q_diff === $lv ? ' aria-current="true"' : '' ?>>
+          <div class="stat-val"><?= number_format($levelCounts[$lv]) ?></div>
+          <div class="stat-label"><?= $label ?></div>
+        </a>
+      <?php endforeach; ?>
+      <a class="stat-card level-card level-total<?= $q_diff === '' ? ' is-on' : '' ?>" href="<?= e($levelLink('')) ?>"<?= $q_diff === '' ? ' aria-current="true"' : '' ?>>
+        <div class="stat-val"><?= number_format(array_sum($levelCounts)) ?></div>
+        <div class="stat-label">Total questions</div>
+      </a>
+    </div>
+  </section>
 <?php endif; ?>
 
 <div class="panel" style="margin-bottom: var(--space-6);">
