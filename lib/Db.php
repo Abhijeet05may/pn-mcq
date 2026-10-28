@@ -48,12 +48,40 @@ final class Db
         return DB_NAME;
     }
 
-    /** Run a statement and hand back the PDOStatement. */
+    /**
+     * Run a statement and hand back the PDOStatement.
+     *
+     * A page that waits a minute or two on an AI provider leaves this
+     * connection idle, and a host with a short wait_timeout closes it
+     * ("MySQL server has gone away"). Outside a transaction the query is
+     * simply run again on a fresh connection. Inside one it is not: the
+     * work before it went with the old connection, so the error stands.
+     */
     public static function run(string $sql, array $params = []): PDOStatement
     {
-        $stmt = self::pdo()->prepare($sql);
-        $stmt->execute($params);
-        return $stmt;
+        try {
+            $stmt = self::pdo()->prepare($sql);
+            $stmt->execute($params);
+            return $stmt;
+        } catch (PDOException $e) {
+            if (!self::connectionLost($e) || self::$pdo === null || self::$pdo->inTransaction()) {
+                throw $e;
+            }
+            error_log('Database connection was closed while idle; reconnected. ' . $e->getMessage());
+            self::$pdo = null;
+            $stmt = self::pdo()->prepare($sql);
+            $stmt->execute($params);
+            return $stmt;
+        }
+    }
+
+    /** MySQL 2006 "server has gone away" or 2013 "lost connection". */
+    private static function connectionLost(PDOException $e): bool
+    {
+        $code = (int)($e->errorInfo[1] ?? 0);
+        return in_array($code, [2006, 2013], true)
+            || str_contains($e->getMessage(), 'server has gone away')
+            || str_contains($e->getMessage(), 'Lost connection');
     }
 
     /** All matching rows. */
