@@ -176,11 +176,47 @@ Last reviewed: 28 October 2026.
   anything. If not, a cron job that dumps the database to a dated file
   outside the web root, keeping the last N.
 
+### 15. Students choose the AI teacher's language
+
+- **What is wanted:** a student sets "AI teacher language" in their
+  profile, Hinglish (today's default) or English, and from then on every
+  AI answer they get comes in that language: the paper review on the
+  result page, "explain this question", and the study plan on the
+  profile/dashboard.
+- **Known (from the code):** the language is one setting for the whole
+  site, `ai_language` (hinglish / english / hindi), chosen by the super
+  admin in `super/ai.php` and read only in `Ai::language()`
+  (`lib/Ai.php`), which every student helper adds to its prompt. The
+  language is already part of each cache key (`explain`, `summary`,
+  `plan` in `Ai::cached()`), so English and Hinglish answers are kept
+  apart and nobody is served the other language from the cache.
+- **How:**
+  1. Keep `ai_language` as the default for anyone who has not chosen.
+  2. A signed-in student's choice in `students` (a new column such as
+     `ai_language`, NULL meaning "the site default": a migration, ask
+     first); set it on `student/profile.php` next to "Default test
+     screen".
+  3. A guest: keep it in `$_SESSION['student']` for the visit (no
+     account to store it in), offered where the AI helpers appear.
+  4. `Ai::language()` reads the student's choice first, then the setting.
+     Nothing else should decide the language.
+  5. Offer only what the site supports: Hinglish and English (and Hindi
+     if the super admin keeps it on).
+- **Leave alone:** staff AI tools (fixer, generator, reviewer) write
+  question content and keep their own fixed language; this is for the
+  student helpers only. The daily AI limit is unchanged: an answer in a
+  new language is a new call, a cached one is free.
+- **Done when:** with the site on Hinglish, a student who picks English
+  gets the paper review, a question explanation and the study plan in
+  English; another student on Hinglish still gets Hinglish for the same
+  question; switching back shows the Hinglish answer from the cache
+  without a new call.
+
 ---
 
 ## Notes for whoever picks these up
 
-- Ask before any schema change (AGENTS.md). Items 2, 3 and 5 need one.
+- Ask before any schema change (AGENTS.md). Items 2, 3, 5 and 15 need one.
 - Live is MariaDB 11.8. `pn_db_update.php` (kept out of git; it carries
   an access key) brings a live database up from 009 by running the
   pending files in `migrations/`. Extend its marker list when a new
