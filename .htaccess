@@ -12,3 +12,17 @@ Options -Indexes
 # folder — .git, an editor's worktree copy of the whole app — is
 # reachable by its full path unless the folder itself is refused.
 RedirectMatch 404 "/\.(?!well-known/)[^/]+/"
+
+# An address without .php (/qbank/questions) opens the page beside it
+# (qbank/questions.php). Served in place, never redirected: a redirect
+# would drop the body of a POST, and the app's own links keep their .php.
+# Real files and folders are never rewritten.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    # No dot and no trailing slash in the path: "questions/" would make the
+    # page's relative links point one folder too deep.
+    RewriteRule ^([^.]*[^./])$ $1.php [L]
+</IfModule>
