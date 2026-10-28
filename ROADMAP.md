@@ -136,7 +136,7 @@ What this needs, roughly, once it is time to build it:
 - **A written checklist** for the parts that cannot be scripted: buy
   hosting, point the domain, upload the code, fill in
   `config/credentials.php`, run the setup step and delete it, set which
-  features start on, check HTTPS.
+  features start on, check HTTPS, put the domain behind the WAF.
 - **A private record of every client** — not a shared database (that
   would undo the first decision above), just something the platform
   owner keeps: each client's domain, super admin login, which features
@@ -151,43 +151,80 @@ What this needs, roughly, once it is time to build it:
 
 ## 3. Security and data protection
 
-Data safety as the first priority is the right call, and it is already
-how this codebase works — AGENTS.md's ten rules exist specifically
-because an earlier version got some of this wrong. What follows is
-what that already covers, what is genuinely still needed, and one
-correction to how the testing part was described.
+**No user's data leaking, in any way, is the first priority for this
+whole project — ahead of any feature.** That is not one setting to turn
+on. It has to hold at every point a request passes through, from the
+network down to a single database query, for every user of every
+client. What follows lists those points: which already hold as a hard
+rule in this codebase, which are being added (the WAF), and which still
+need checking.
 
-### SQL injection — the code already prevents this, by construction
+### Every point data could leak from, and what holds it
 
-"Build a firewall against SQL injection" is not quite the right frame.
-The actual defence is that **user input never becomes part of a SQL
-string** — every query goes through `Db::run/all/one/value/insert/update`,
-which are PDO prepared statements with bound parameters throughout.
-That is rule 3 in AGENTS.md, and it is why a sort column has to be
-checked against a fixed list (`safe_sort()`) rather than taken from the
-request directly: the one place a column name cannot be a bound
-parameter is handled by only ever allowing a name the code already
-knows about. Followed everywhere, this makes SQL injection structurally
-impossible, not merely unlikely — there is no string for an attacker's
-input to break out of.
+- **Across clients.** Each client has its own database (the tenancy
+  decision above). There is no query that could ever reach past one
+  client's own data, because nothing is shared for it to reach. This is
+  not a side effect of that decision — it is a big part of why it was
+  the right one.
+- **Through SQL.** User input never becomes part of a SQL string —
+  every query goes through `Db::run/all/one/value/insert/update`, PDO
+  prepared statements with bound parameters throughout (AGENTS.md rule
+  3). A sort column is checked against a fixed list (`safe_sort()`)
+  rather than taken from the request, because that is the one place a
+  column name cannot itself be a bound parameter. Followed everywhere,
+  this makes SQL injection structurally impossible, not merely
+  unlikely — there is no string for an attacker's input to break out
+  of. "Add a firewall against SQL injection" is the wrong frame for
+  this specific risk; this is already handled, by how the code is
+  written, not by a filter in front of it.
+- **Through the network.** HTTPS on every client's domain, and — now
+  decided, not just worth considering — **a web application firewall in
+  front of every client's site** (Cloudflare is the practical default:
+  free, works over DNS with shared hosting, forces HTTPS, blocks a
+  lot of generic attack and bot traffic before it ever reaches PHP).
+  This is a second, outer layer, not a replacement for the point above:
+  a WAF cannot fix code that builds SQL by hand, and this codebase's
+  rule means it never has to. It earns its place by stopping the
+  traffic that never needed to reach the app at all.
+- **Across roles within one deployment.** Every staff page starts with
+  `Auth::require()` for its area (rule 5), and `qbank/` is kept from
+  ever seeing a student's name, phone or marks while `admin/` is kept
+  from ever seeing question-authoring (the layout section of AGENTS.md)
+  — so one role cannot read what belongs to another, even by mistake.
+- **Through another user's browser.** Every value printed into HTML
+  goes through `e()` (rule 6), so one user's input can never run as a
+  script in another user's session and steal it.
+- **Through the AI.** Only question text and numbers are ever sent to
+  an AI provider — never a student's name, phone or email (migration
+  009's rules). A leak cannot happen through a provider seeing what it
+  was never sent.
+- **Through credentials.** API keys and database passwords live only in
+  `config/credentials.php`, never committed, and a saved AI key is
+  never shown again beyond its last four characters (rule 7, migration
+  009).
+- **Through logs.** The AI code already takes care never to log a key;
+  the same discipline should extend to never logging a name, phone or
+  email either — worth auditing where it does not fully yet.
+- **At the database itself.** The app should connect as a database user
+  with only the privileges it needs for its own tables, not a
+  full-admin account, so that even the worst case at the application
+  layer cannot reach the rest of the server. Worth checking what each
+  deployment actually uses.
 
-A **web application firewall** (Cloudflare's free tier is the common
-choice) is still worth adding, but as a second, outer layer: it blocks
-a lot of generic attack and bot traffic before it even reaches the PHP
-process, catches some classes of mistake a WAF is good at (odd request
-shapes, known exploit signatures), and is cheap. It is not a
-replacement for the prepared-statement rule — a WAF cannot fix code
-that builds SQL by hand, and this codebase's rule means it never has
-to.
+None of this is a claim that nothing can ever go wrong — no honest
+answer is that. It means the risk is cut down at every one of these
+points at once, not just one, and the adversarial test suite below
+exists to keep checking all of them, on a schedule, not only when
+something is first built. If something does still get through, that is
+also where the DPDP breach-notification duty above applies — worth
+having a short, written "what we do first" for that day before it is
+ever needed, not during it.
 
-What is worth doing on top of what already exists:
-- A small scan of the codebase for any place that builds SQL by string
-  concatenation instead of going through `Db::`, as a one-off audit and
-  then periodically.
-- Check that `login_attempts` (already a table) actually throttles or
-  locks out repeated failed sign-ins — worth confirming, not assuming.
-- Check the security headers the app sends (Content-Security-Policy,
-  X-Frame-Options and the like) — not confirmed either way yet.
+Two more worth checking, not yet confirmed either way:
+- That `login_attempts` (already a table) actually throttles or locks
+  out repeated failed sign-ins.
+- The security headers the app sends (Content-Security-Policy,
+  X-Frame-Options and the like).
 
 ### The DPDP Act
 
@@ -244,7 +281,9 @@ payload in every text field, checking it comes back escaped; a POST
 with no CSRF token or a stale one; a staff page requested while signed
 out; a `qbank/` page requested as a student; `config/`, `migrations/`
 and `AGENTS.md` requested directly over HTTP; an uploaded file whose
-real content does not match its claimed type. Run it after any change
+real content does not match its claimed type; and the actual request
+sent to an AI provider, confirmed to hold no student name, phone or
+email. Run it after any change
 to auth, uploads or a form, and on a schedule otherwise. That is
 concrete, buildable on what this project already has, and does the job
 "small bots testing the app" actually meant, without pretending an
