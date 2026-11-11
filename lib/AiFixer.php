@@ -130,32 +130,91 @@ final class AiFixer
         return $out;
     }
 
-    /** Unbalanced $, unbalanced braces inside maths, empty \mathrm{} and the like. */
+    /** Unclosed maths, unbalanced braces inside maths, empty \mathrm{} and the like. */
     public static function latexProblems(string $text): array
     {
         $out = [];
-        $plain = preg_replace(RichText::IMG_RE, '', $text);
-        $dollars = preg_match_all('/(?<!\\\\)\$/', $plain);
-        if ($dollars % 2 !== 0) {
-            $out[] = 'An odd number of $ signs: some maths is not closed.';
+        $parts = self::mathParts($text);
+        if ($parts['unclosed']) {
+            $out[] = 'A $ is never closed: some maths is shown as raw text.';
         }
-        if (preg_match_all('/(?<!\\\\)\$\$?(.+?)(?<!\\\\)\$\$?/s', $plain, $m)) {
-            foreach ($m[1] as $math) {
-                $depth = 0;
-                foreach (preg_split('//u', preg_replace('/\\\\[{}]/', '', $math), -1, PREG_SPLIT_NO_EMPTY) as $ch) {
-                    if ($ch === '{') $depth++;
-                    if ($ch === '}') $depth--;
-                    if ($depth < 0) break;
-                }
-                if ($depth !== 0) {
-                    $out[] = 'Unbalanced { } in $' . mb_substr($math, 0, 40) . '$.';
-                }
-                if (preg_match('/\\\\(mathrm|text|mathbf|vec|overrightarrow)\{\s*\}/', $math)) {
-                    $out[] = 'An empty \\' . preg_replace('/.*\\\\(\w+)\{\s*\}.*/s', '$1', $math) . '{} in the maths.';
-                }
+        foreach ($parts['math'] as $math) {
+            $depth = 0;
+            foreach (preg_split('//u', preg_replace('/\\\\[{}]/', '', $math), -1, PREG_SPLIT_NO_EMPTY) as $ch) {
+                if ($ch === '{') $depth++;
+                if ($ch === '}') $depth--;
+                if ($depth < 0) break;
+            }
+            if ($depth !== 0) {
+                $out[] = 'Unbalanced { } in $' . mb_substr($math, 0, 40) . '$.';
+            }
+            // \text{ } is a deliberate space; only a truly empty group is a leftover.
+            if (preg_match('/\\\\(mathrm|text|mathbf|vec|overrightarrow)\{\}/', $math, $m)) {
+                $out[] = 'An empty \\' . $m[1] . '{} in the maths.';
             }
         }
         return $out;
+    }
+
+    /**
+     * The maths in a text, found as KaTeX's auto-render finds it on the
+     * student's screen (assets/vendor/katex/contrib/auto-render.js): the
+     * leftmost opening delimiter, $$ before $, closed by the next matching
+     * one outside braces, a backslash skipping the character after it. So
+     * $a$$b$ is two pieces of maths, not a $$ display block. rich() turns
+     * each line break into <br>, and table cells are their own text, so
+     * maths never runs across either.
+     *
+     * @return array{math: string[], outside: string, unclosed: bool}
+     */
+    public static function mathParts(string $text): array
+    {
+        static $closers = ['$$' => '$$', '\\[' => '\\]', '$' => '$', '\\(' => '\\)'];
+        $math = [];
+        $outside = '';
+        $unclosed = false;
+        $plain = preg_replace(RichText::IMG_RE, '', $text);
+        // Tags only inside a table block: elsewhere "<" is maths ($a<b$).
+        $plain = preg_replace_callback('/\[\[table\]\](.*?)\[\[\/table\]\]/s',
+            static fn($t) => preg_replace('/<[^>]*>/', "\n", $t[1]), $plain);
+        // Not \R: without /u it also splits the byte 0x85 inside "Å".
+        foreach (preg_split('/\r\n|\n|\r/', $plain) as $line) {
+            while ($line !== '' && preg_match('/\$\$|\\\\\[|\$|\\\\\(/', $line, $m, PREG_OFFSET_CAPTURE)) {
+                [$open, $at] = $m[0];
+                $outside .= substr($line, 0, $at);
+                $line = substr($line, $at);
+                $end = self::endOfMath($closers[$open], $line, strlen($open));
+                if ($end < 0) {
+                    $unclosed = true;
+                    break;
+                }
+                $math[] = substr($line, strlen($open), $end - strlen($open));
+                $line = substr($line, $end + strlen($closers[$open]));
+            }
+            $outside .= $line . "\n";
+        }
+        return ['math' => $math, 'outside' => $outside, 'unclosed' => $unclosed];
+    }
+
+    /** KaTeX's findEndOfMath(); byte offsets are safe, every delimiter is ASCII. */
+    private static function endOfMath(string $delim, string $text, int $from): int
+    {
+        $depth = 0;
+        $len = strlen($delim);
+        for ($i = $from, $n = strlen($text); $i < $n; $i++) {
+            $ch = $text[$i];
+            if ($depth <= 0 && substr($text, $i, $len) === $delim) {
+                return $i;
+            }
+            if ($ch === '\\') {
+                $i++;
+            } elseif ($ch === '{') {
+                $depth++;
+            } elseif ($ch === '}') {
+                $depth--;
+            }
+        }
+        return -1;
     }
 
     /**
@@ -177,8 +236,7 @@ final class AiFixer
                 return ucfirst($where) . ': ' . $p[0];
             }
             // Maths taken out, what is left should hold no LaTeX commands.
-            $outside = preg_replace('/(?<!\\\\)\$\$?.+?(?<!\\\\)\$\$?/s', '', preg_replace(RichText::IMG_RE, '', $text));
-            if (preg_match('/\\\\[A-Za-z]{2,}/', $outside, $m)) {
+            if (preg_match('/\\\\[A-Za-z]{2,}/', self::mathParts($text)['outside'], $m)) {
                 return ucfirst($where) . ': ' . $m[0] . ' is outside $ … $.';
             }
             if (isset($katex[(int)($q['id'] ?? 0)][$field])) {
