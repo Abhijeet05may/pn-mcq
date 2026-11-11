@@ -75,6 +75,9 @@ final class OmmlToLatex
      */
     private const SPACE = "\u{E000}";
 
+    /** How many equation arrays the walk is inside; & aligns only there. */
+    private static int $eqArrDepth = 0;
+
     public static function convert(DOMElement $node): string
     {
         return normalize_latex(self::spaces(self::walk($node)));
@@ -114,7 +117,31 @@ final class OmmlToLatex
 
         switch ($name) {
             case 't':
-                return str_replace([' ', "\u{00A0}"], self::SPACE, $node->textContent);
+                // % would start a LaTeX comment and hide the rest of the
+                // equation. & is Word's alignment mark inside an equation
+                // array; anywhere else it is the character itself.
+                $t = str_replace('%', '\%', $node->textContent);
+                if (self::$eqArrDepth === 0) {
+                    $t = str_replace('&', '\&', $t);
+                }
+                return str_replace([' ', "\u{00A0}"], self::SPACE, $t);
+
+            case 'eqArr':
+                // Lines of one equation, stacked. Word ran them together
+                // ("[&λ=300nm&λ=400nm]"), so each is its own row here.
+                $rows = [];
+                self::$eqArrDepth++;
+                try {
+                    foreach (self::children($node, 'e') as $e) {
+                        $rows[] = self::childText($e);
+                    }
+                } finally {
+                    self::$eqArrDepth--;
+                }
+                // Only an & of the array's own counts; a matrix in a row has its own.
+                $own = static fn($r) => str_contains((string)preg_replace('/\\\\begin\{(\w+)\}.*?\\\\end\{\1\}/s', '', $r), '&');
+                $env = array_filter($rows, $own) ? 'aligned' : 'gathered';
+                return '\begin{' . $env . '}' . implode(' \\\\ ', $rows) . '\end{' . $env . '}';
 
             case 'r':
                 return self::run($node);

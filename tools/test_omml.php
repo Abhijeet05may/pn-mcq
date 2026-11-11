@@ -47,6 +47,12 @@ check('a plain Greek letter is left alone', ($r = eq([['θ', true]])) === 'θ', 
 check('a plain word with a space', ($r = eq([['in mA', true]])) === '\mathrm{in\ mA}', $r);
 check('a function name stays a function', ($r = eq(['<m:func><m:fName><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>sin</m:t></m:r></m:fName><m:e><m:r><m:t>θ</m:t></m:r></m:e></m:func>'])) === '\sin θ', $r);
 check('an unknown function name too', ($r = eq(['<m:func><m:fName><m:r><m:rPr><m:sty m:val="p"/></m:rPr><m:t>sech</m:t></m:r></m:fName><m:e><m:r><m:t>x</m:t></m:r></m:e></m:func>'])) === '\operatorname{sech} x', $r);
+check('a % is escaped, so it hides nothing', ($r = eq([['×100%=1.4%']])) === '×100\%=1.4\%', $r);
+check('an & outside an equation array is the character', ($r = eq([['A&B']])) === 'A\&B', $r);
+$arr = '<m:eqArr><m:e><m:r><m:t>&amp;λ=300nm</m:t></m:r></m:e><m:e><m:r><m:t>&amp;hc=1240</m:t></m:r></m:e></m:eqArr>';
+check('an equation array becomes aligned rows', ($r = eq([['['], $arr, [']']])) === '[\begin{aligned}&λ=300nm \\\\ &hc=1240\end{aligned}]', $r);
+check('one without alignment marks is gathered', ($r = eq(['<m:eqArr><m:e><m:r><m:t>a=1</m:t></m:r></m:e><m:e><m:r><m:t>b=2</m:t></m:r></m:e></m:eqArr>'])) === '\begin{gathered}a=1 \\\\ b=2\end{gathered}', $r);
+check('an & after the array is the character again', ($r = eq([$arr, ['A&B']])) === '\begin{aligned}&λ=300nm \\\\ &hc=1240\end{aligned}A\&B', $r);
 check('a fraction is untouched', ($r = eq(['<m:f><m:num><m:r><m:t>a</m:t></m:r></m:num><m:den><m:r><m:t>b</m:t></m:r></m:den></m:f>'])) === '\frac{a}{b}', $r);
 
 echo "\n$pass passed, $fail failed\n";
