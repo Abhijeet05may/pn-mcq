@@ -16,20 +16,25 @@ Last reviewed: 6 November 2026.
 
 ## A. Correctness (do these first)
 
-### 1. Broken LaTeX reaches students
+### 1. Broken LaTeX reaches students — fixed here; 30 wait for a person, then publish
 
-- **What:** 218 active questions (292 counting hidden ones) carry the red
-  "LaTeX error" mark: a `$` never closed, braces that do not match, or a
-  command outside `$ … $`. Staff see the mark; students see the raw
-  text, e.g. `$\frac{1}{2$`.
-- **Where:** list them with Questions → Has problem → **LaTeX error**
-  (`AiFixer::latexIssueIds()`).
-- **How:** fix each through **Fix with AI** in its Preview, or run the
-  AI fixer in "Errors only" mode per chapter, then accept the fixes in
-  AI fixes. Then **publish** each chapter so live gets the fixed version
-  (publishing now updates live, see AGENTS.md, migration 014).
-- **Done when:** the LaTeX error filter shows 0 active questions, and
-  Verify on each published chapter reports nothing out of date.
+- **Found on 12 November 2026:** the mark was mostly wrong. Of 373
+  marked, drawn with the students' own KaTeX only 82 were broken; the
+  check misread `$a$$b$`. It now reads maths as KaTeX does. It also now
+  marks a bare `%` in maths, which KaTeX silently drops with everything
+  after it (224 questions; the importer wrote them, now fixed). A fresh
+  KaTeX scan of the whole bank found the rest: 357 in all.
+- **Done:** 327 fixed by hand (Claude Code) and applied as AI fixes
+  (status auto-applied, so they sit under AI fixes → Auto-fixed (verify),
+  each with its History entry and the "AI fixed" mark). Every changed
+  field was drawn in KaTeX before applying.
+- **Left:** 30 pending under AI fixes → Pending, because they move text
+  between the question and its options or write out a line Word lost
+  at import. Each says why. A person accepts or rejects them.
+- **Then:** **publish** the changed chapters so live gets the fixed
+  version, and run Super admin → AI fixer → KaTeX scan there too.
+- **Known, not fixed:** a question's KaTeX-scan mark stays after the
+  question is edited, until the next scan (the scan stores no version).
 
 ### 2. Passage questions are published with the wrong passage
 

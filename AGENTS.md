@@ -374,7 +374,13 @@ restores. A replaced picture is no longer deleted on save, because an
 earlier revision may still need it.
 
 **AI fixer** (`lib/AiFixer.php`). Free checks and a browser KaTeX scan
-first; then one model call per question. Guards in `AiFixer::guard()`:
+first; then one model call per question. The free LaTeX check finds
+maths with `AiFixer::mathParts()`, a copy of KaTeX auto-render's own
+splitter (`$a$$b$` is two pieces, a line break ends maths); keep the two
+in step, or the red mark stops meaning "broken on the student's screen".
+A bare `%` in maths is marked: KaTeX drops it and the rest without an
+error. A question an applied AI fix changed shows "AI fixed" in the
+Questions list. Guards in `AiFixer::guard()`:
 numbers, markers, table shape and numbers, an option's words, ±40%
 length. Content changes are proposals only. The key, type, chapter and
 level are never written by it. Auto-apply (off by default) only for
