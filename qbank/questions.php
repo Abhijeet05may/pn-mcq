@@ -92,6 +92,21 @@ $sql = "
 ";
 $questions = Db::all($sql, $qParams);
 
+// Questions on this page whose text an AI fix has changed (and that was
+// not undone), for the "AI fixed" mark. A check that found nothing is
+// stored as accepted with no fix, so it does not count.
+$aiFixed = [];
+if ($questions) {
+    $pageIds = array_map(static fn($r) => (int)$r['id'], $questions);
+    $rows = Db::all(
+        "SELECT DISTINCT question_id FROM ai_fixes
+          WHERE status IN ('accepted', 'edited', 'auto_applied') AND fixed IS NOT NULL
+            AND question_id IN (" . implode(',', array_fill(0, count($pageIds), '?')) . ')',
+        $pageIds
+    );
+    $aiFixed = array_flip(array_map('intval', array_column($rows, 'question_id')));
+}
+
 $chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_order, name");
 
 $pageTitle = $listSource === 'ai' ? 'AI questions' : 'Questions';
@@ -314,6 +329,10 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
                 <?php if ($listSource === null && ($q['source'] ?? '') === 'ai'): ?>
                   <span class="pill" style="margin-top: var(--space-1);">AI</span>
+                <?php endif; ?>
+                <?php if (isset($aiFixed[(int)$q['id']])): ?>
+                  <a class="pill" style="margin-top: var(--space-1);" href="<?= e(url('qbank/question_history.php?id=' . (int)$q['id'])) ?>"
+                     title="An AI fix changed this question. Open History to see or undo it.">AI fixed</a>
                 <?php endif; ?>
                 <?php if (($latexIssue = AiFixer::latexIssue($q, $katexFailures ??= AiFixer::katexFailures())) !== null): ?>
                   <span class="pill pill-danger" style="margin-top: var(--space-1);" title="<?= e($latexIssue) ?>">LaTeX error</span>
