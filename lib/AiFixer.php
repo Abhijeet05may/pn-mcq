@@ -339,6 +339,143 @@ TXT;
             + self::judge($q, $j, $local);
     }
 
+    // ---- splitting options out of the question text ----------------------
+    //
+    // For an import where the (a) to (d) labels could not be found, so the
+    // options are still inside the question text. This is not a fix: it
+    // only moves text into the option boxes. splitGuard() holds the model
+    // to that, character for character, and the browser shows the result
+    // as a proposal that writes nothing until a person accepts it.
+
+    private const SPLIT_SYSTEM = <<<'TXT'
+You divide one physics multiple-choice question, typed as a single block of text, into its stem and its options.
+The options are labelled in the text, for example (a) (b) (c) (d), a) b) c) d), A. B. C. D. or (1) (2) (3) (4).
+
+Rules:
+- Copy every character exactly as it is. Do not correct, translate, reword, reorder, add or drop anything, not even a space inside maths, a full stop or a broken LaTeX command.
+- Leave the labels out. The stem is everything before the first label; each option is the text after its label, up to the next label or the end.
+- Keep maths between its dollar signs, and keep every "[Figure n]" and every [[table]] block exactly where it is.
+- If the text does not hold four to six labelled options, reply with "stem": null and say why in "reason".
+
+Reply with JSON only, in exactly this shape:
+{"stem":"...","options":["...","...","...","..."],"reason":""}
+TXT;
+
+    /** What may stand between two pieces once spaces are gone: one option label. */
+    private const SPLIT_LABEL_RE = '/^\(?[A-Fa-f1-6][).:]$/';
+
+    /**
+     * Ask the model to split a question's text into stem and options.
+     * Writes nothing.
+     *
+     * @return array{ok:bool,error:?string,stem:?string,options:string[]}
+     */
+    public static function splitOptions(array $q, string $who): array
+    {
+        $n = 0;
+        $raw = (string)($q['question'] ?? '');
+        $text = RichText::forAi($raw, $n);
+        if (trim($text) === '') {
+            return ['ok' => false, 'error' => 'The question text is empty.', 'stem' => null, 'options' => []];
+        }
+        $figMarker = [];
+        foreach (RichText::images($raw) as $k => $m) {
+            $figMarker[$k + 1] = '[[img:' . $m['path'] . ($m['w'] ? '|w=' . $m['w'] : '') . ']]';
+        }
+
+        [$provider, $model] = self::model();
+        $res = AiClient::call($provider, $model, self::SPLIT_SYSTEM, "TEXT:\n" . $text, [
+            'json' => true, 'max_tokens' => 3000, 'timeout' => self::CALL_SECONDS, 'switch_on_timeout' => true,
+            'who' => $who . ':' . $provider,
+        ]);
+        AiClient::countItems('aifix-items', 1);
+        if (!$res['ok'] || !is_array($res['json'])) {
+            return ['ok' => false, 'error' => 'The AI did not answer: ' . ($res['error'] ?? 'no answer.'), 'stem' => null, 'options' => []];
+        }
+        return self::splitFromAnswer($text, $res['json'], $figMarker);
+    }
+
+    /**
+     * The model's split, held to splitGuard(). Kept apart from the call so
+     * the rules can be tested without a model.
+     *
+     * @param string $sent      the text exactly as the model was given it
+     * @param array  $figMarker figure number => the marker it stands for
+     * @return array{ok:bool,error:?string,stem:?string,options:string[]}
+     */
+    public static function splitFromAnswer(string $sent, array $j, array $figMarker = []): array
+    {
+        $fail = static fn(string $why): array => ['ok' => false, 'error' => $why, 'stem' => null, 'options' => []];
+        $stem = $j['stem'] ?? null;
+        $options = $j['options'] ?? null;
+        if (!is_string($stem) || !is_array($options)) {
+            $reason = is_string($j['reason'] ?? null) ? trim($j['reason']) : '';
+            return $fail('The AI could not find the options' . ($reason !== '' ? ': ' . $reason : '.'));
+        }
+        $options = array_values($options);
+        foreach ($options as $o) {
+            if (!is_string($o)) {
+                return $fail('The AI\'s answer was not in the expected form.');
+            }
+        }
+        // A model that kept the label on an option ("(a) 5 m/s") has still
+        // split it right; the guard then finds the label where it belongs.
+        $options = array_map(static fn(string $o): string => (string)preg_replace('/^\s*\(?[A-Fa-f1-6][).:]\s*/', '', $o, 1), $options);
+        if (count($options) < MIN_OPTIONS || count($options) > MAX_OPTIONS) {
+            return $fail('The AI found ' . count($options) . ' options; a question needs ' . MIN_OPTIONS . ' to ' . MAX_OPTIONS . '.');
+        }
+        $problem = self::splitGuard($sent, $stem, $options);
+        if ($problem !== null) {
+            return $fail('The AI\'s split was not used: ' . $problem . ' Type the options in by hand.');
+        }
+
+        $back = static fn(string $t): string => trim((string)preg_replace_callback(
+            '/\[Figure (\d+)\]/', static fn($m) => $figMarker[(int)$m[1]] ?? $m[0], $t
+        ));
+        return ['ok' => true, 'error' => null, 'stem' => $back($stem), 'options' => array_map($back, $options)];
+    }
+
+    /**
+     * Why a split is not the original text divided up, or null when it is.
+     *
+     * Spaces aside, the stem must be where the text starts, each option
+     * must come next in order with nothing but one label before it, and
+     * nothing may be left over after the last. So nothing can be added,
+     * dropped, reworded, corrected or moved.
+     */
+    public static function splitGuard(string $original, string $stem, array $options): ?string
+    {
+        $squash = static fn(string $s): string => (string)preg_replace('/\s+/u', '', $s);
+        $text = $squash($original);
+        $s = $squash($stem);
+        if ($s === '') {
+            return 'the question part came back empty.';
+        }
+        if (!str_starts_with($text, $s)) {
+            return 'the question part is not the start of the original text.';
+        }
+        $pos = strlen($s);
+        foreach (array_values($options) as $i => $opt) {
+            $o = $squash((string)$opt);
+            $n = $i + 1;
+            if ($o === '') {
+                return "option $n came back empty.";
+            }
+            $at = strpos($text, $o, $pos);
+            if ($at === false) {
+                return "option $n is not in the original text, or is out of order.";
+            }
+            if (!preg_match(self::SPLIT_LABEL_RE, substr($text, $pos, $at - $pos))) {
+                return "something other than a label stands before option $n.";
+            }
+            $pos = $at + strlen($o);
+        }
+        if ($pos !== strlen($text)) {
+            return 'some text after the last option was left out.';
+        }
+        return null;
+    }
+
     private static function imagePart(string $stored): ?array
     {
         $rel = ltrim(preg_replace('#^(\.\./)+#', '', $stored), '/');

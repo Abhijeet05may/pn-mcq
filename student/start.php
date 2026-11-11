@@ -134,6 +134,12 @@ try {
         throw new RuntimeException($closed);
     }
 
+    // Checked again here, not only on the welcome form: a block made
+    // while a guest is already on the site must stop their next test.
+    if (Student::id() === null && Guest::isBlocked($_SESSION['student']['phone'] ?? null, $_SESSION['student']['email'] ?? null)) {
+        throw new RuntimeException(Guest::BLOCKED_MESSAGE);
+    }
+
     $attemptId = Attempt::start(
         $_SESSION['student'],
         $mode,

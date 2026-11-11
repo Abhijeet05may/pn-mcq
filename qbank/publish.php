@@ -49,6 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
     
     let allQuestionIds = [];
     let postMaxSize = 8388608;
+    let maxFileUploads = 20;
 
     function formatBytes(bytes, decimals = 2) {
         if (!+bytes) return '0 Bytes';
@@ -132,6 +133,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 btnCheck.disabled = false;
             } else {
                 postMaxSize = data.post_max_size;
+                maxFileUploads = data.max_file_uploads || 20;
                 btnCheck.textContent = 'Checks passed';
                 btnPublish.classList.remove('is-hidden');
                 btnPublish.disabled = false;
@@ -177,7 +179,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     line('Sending batch ' + (i + 1) + ' of ' + chunks.length + '…')
                 );
 
-                const b = await post('publish_batch', { ids: chunks[i].join(',') });
+                const b = await post('publish_batch', { ids: chunks[i].join(','), max_files: maxFileUploads });
 
                 // A transport failure stops everything — the next batch would
                 // fail the same way. Questions that failed validation do not:

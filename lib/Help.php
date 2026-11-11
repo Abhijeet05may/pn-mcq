@@ -112,6 +112,16 @@ final class Help
             ],
         ],
 
+        'qbank/chapter_levels.php' => [
+            'How many Easy, Medium and Hard questions each chapter holds, one exam type at a time.',
+            [
+                'Use the tabs to switch between exam types. Every chapter is listed, the empty ones too, in the same order as on Chapters.',
+                'Click a number to open the Questions list showing just those questions.',
+                'Only questions that can go into a paper are counted. Switched-off questions are shown as "+n off" beside the total; click it to list them.',
+                'The last row adds up the whole exam type.',
+            ],
+        ],
+
         'qbank/topics.php' => [
             'The topics inside a chapter. The AI question generator writes questions on the topics chosen here.',
             [
@@ -125,8 +135,9 @@ final class Help
         'qbank/bulk_upload.php' => [
             'Bring in a whole chapter from two Word files: the question paper and its answer key.',
             [
-                'Both files must be .docx, and the questions must use Word\'s own numbering (the numbered list button), not numbers typed by hand.',
+                'Both files must be .docx, and the questions must use Word\'s own numbering (the numbered list button), not numbers typed by hand — unless the file is in the DPP table layout below.',
                 'The answer key lists the answers in the same order as the paper, one per numbered line: a letter such as (c), several letters such as (a, c), or a number.',
+                'A DPP file laid out as one table is read too: a row "1. | question", rows of a) b) c) d) with each option beside its label, and a key file with a table of worked solutions ("1 | (d) …") and an ANSWER-KEY grid. Answers are matched by question number, and the grid\'s letter wins if a worked solution starts with a different one; that question is marked for a look.',
                 'Options should be written as (a), (b), (c), (d). A fifth and sixth option are picked up when present.',
                 'Figures drawn inside Word with shapes are not picture files and cannot be read. Save them as pictures in Word first, or attach a PNG on the next screen.',
                 'The level and tolerance chosen here apply to every question in the file. Both can be changed per question on the next screen.',
@@ -140,12 +151,14 @@ final class Help
                 'Questions with a red border need a look: the reason is shown at the top of each. "Needs a look" lists only those.',
                 '"With figures" lists only questions that carry a picture, on the question, the solution or an option. Worth a quick look: Word sometimes hands over the wrong picture or a symbol saved as one.',
                 'Fix the text, options, correct answer, type or level right here. The changes are saved when you commit, and are kept while you switch between the tabs above.',
-                'Tick "Skip this question" to leave a question out of the import.',
+                'Tick "Skip this question" to leave a question out of the import. "Skip all shown" ticks it on every question in the open tab — for example, open "Needs a look" first to skip only those — and "Un-skip all shown" takes the ticks off again. The bar above the questions counts how many will be skipped.',
                 'Pictures and tables come in where they sit in the Word file. "Mixed text + images" marks a question or solution with two or more pictures between its lines: check they are in the right order. "With tables" lists the questions with a table.',
                 'Each picture in the preview has buttons to move it, size it, replace it or remove it, and "Insert image here" adds one at the cursor. Tables can be edited with "Edit table at cursor".',
                 'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
                 'With the AI fixer on, "AI check this batch" sends each question to the AI and marks the cards with suggestions. "Use these fixes" writes them into that card\'s boxes; nothing is saved until you commit.',
-                'A question marked as already in the chapter is a duplicate. Skip it unless you mean to have it twice.',
+                '"Duplicates" lists a question repeated within this same document, or already in the chapter. Skip it unless you mean to have it twice.',
+                '"Options unreadable" lists a question where the four options could not be split out of the text. Type the options into the boxes yourself, or, with the AI fixer on, press "Split options with AI" on the card: the AI only divides the text that is already there, and its split is refused if a single character is added, dropped or changed. Check the proposed split, then press "Use this split" to write it into the boxes (it is saved when you commit) or Discard. Tick the correct answer afterwards if it is not ticked.',
+                '"Answer key problems" lists a question whose answer could not be taken from the key: no answer at its place in the key, a number where the question has options, an entry that is neither a letter nor a number, or a DPP key whose table and worked solution disagree. Set the right answer on the card, or skip it. Many "No answer found" near the end usually means the key has fewer entries than the paper, so check that the answers before them line up too.',
                 'A question whose figure cannot be shown is saved hidden, so no student is asked to read a figure that is not there.',
                 'Cancel Import throws the whole batch away.',
             ],
@@ -381,6 +394,17 @@ final class Help
             ],
         ],
 
+        'admin/guests.php' => [
+            'Everyone who took a test without an account, with a way to block them or remove their details.',
+            [
+                'A guest is grouped by the phone number they typed, else their email, else their name. Search by any of the three.',
+                'The Tests number opens their attempts.',
+                'Block stops that phone number and email starting a test as a guest. A guest who typed only a name cannot be blocked. Someone blocked could still leave both boxes empty, so for a firm stop use student accounts with sign-in set to Required.',
+                'Unblock, here or on the Blocked tab, lets them back in.',
+                'Delete details removes the name, phone number and email from every one of their tests. The marks stay, under "Deleted guest", so ranks and reports do not change. This cannot be undone, and a block stays in place.',
+            ],
+        ],
+
         'admin/student_edit.php' => [
             'One student account.',
             [
@@ -445,7 +469,7 @@ final class Help
                 'The institute name appears on every page, in the browser tab and on printed reports.',
                 'A logo replaces the name in the menu and appears on the sign-in and student welcome pages. Without one, the name is shown as text.',
                 'The icon is the small picture in the browser tab. Browsers keep the old one for a while after a change.',
-                'Contact details are shown to students on the welcome page.',
+                'Contact details are shown on the homepage as Call, WhatsApp and Email buttons, and phone and email on the student welcome page. A box left empty hides its button. Write the WhatsApp number with its country code.',
                 'Maintenance mode shows your message to everyone except super admins. Students in the middle of a test are stopped, so use it at a quiet time.',
             ],
         ],

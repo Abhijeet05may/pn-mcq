@@ -18,6 +18,23 @@ function url(string $path = ''): string
     return BASE_URL . '/' . ltrim($path, '/');
 }
 
+/**
+ * Full address of a page, scheme and host included, for the few places
+ * that must not be relative: canonical links, the sitemap, structured
+ * data. The host comes from the request, so anything that is not a
+ * plain host name is refused rather than echoed into the page.
+ */
+function public_url(string $path = ''): string
+{
+    $host = strtolower((string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+    if (!preg_match('/^[a-z0-9.-]+(:\d{1,5})?$/', $host)) {
+        $host = 'localhost';
+    }
+    $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
+        || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+    return ($https ? 'https' : 'http') . '://' . $host . url($path);
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . url($path));

@@ -74,6 +74,8 @@ $stats = [
     'with_table' => 0,
     'mixed' => 0,
     'duplicates' => 0,
+    'no_options' => 0,
+    'key_problem' => 0,
     'types' => ['single' => 0, 'multiple' => 0, 'numerical' => 0, 'passage' => 0]
 ];
 
@@ -120,13 +122,41 @@ foreach ($questions as $i => &$q) {
     }
 
     $isDuplicate = false;
+    $noOptions = false;
+    // The key could not be joined to this question, or what it gives does
+    // not fit. "The key gives a letter but the options could not be read"
+    // is left out: the key is fine there, and Options unreadable has it.
+    // An answer still empty after the merge counts too, whatever the
+    // reason, so a question can never be saved with no key unnoticed.
+    $keyProblem = $type === 'numerical'
+        ? !isset($q['numerical_answer']) || $q['numerical_answer'] === ''
+        : trim((string)($q['correct_options'] ?? '')) === '';
     foreach ($q['issues'] as $issue) {
         if (str_contains($issue, 'Duplicate') || str_contains($issue, 'Already exists')) {
             $isDuplicate = true;
         }
+        if (str_contains($issue, 'Could not read four options')) {
+            $noOptions = true;
+        }
+        if (str_contains($issue, 'No answer found')
+            || str_contains($issue, 'The key gives a number')
+            || str_contains($issue, 'answer key entry here is neither')
+            || str_contains($issue, 'answer-key table gives')) {
+            $keyProblem = true;
+        }
     }
+    $q['is_duplicate'] = $isDuplicate;
+    $q['no_options'] = $noOptions;
+    $q['key_problem'] = $keyProblem;
     if ($isDuplicate) {
         $stats['duplicates']++;
+    }
+    if ($noOptions) {
+        $stats['no_options']++;
+    }
+    if ($keyProblem) {
+        $stats['key_problem']++;
+        $hasProblem = true;
     }
 
     if ($hasProblem) {
@@ -140,7 +170,7 @@ unset($q);
 
 // Only decides which tab is showing when the page first loads. Every
 // question is always in the page; see the tab script at the bottom.
-$filter = in_array($_GET['filter'] ?? '', ['needs_look', 'figures', 'tables'], true) ? $_GET['filter'] : 'all';
+$filter = in_array($_GET['filter'] ?? '', ['needs_look', 'figures', 'tables', 'no_options', 'key_problem', 'duplicates'], true) ? $_GET['filter'] : 'all';
 
 $pageTitle = 'Preview Import';
 $area = AREA_QBANK;
@@ -174,6 +204,14 @@ require __DIR__ . '/../includes/header.php';
         <div style="font-size: 24px; font-weight: 600; color: <?= $stats['duplicates'] > 0 ? 'var(--state-warning)' : 'inherit' ?>;"><?= $stats['duplicates'] ?></div>
         <div class="hint">Duplicates</div>
       </div>
+      <div>
+        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['no_options'] > 0 ? 'var(--state-danger)' : 'inherit' ?>;"><?= $stats['no_options'] ?></div>
+        <div class="hint">Options unreadable</div>
+      </div>
+      <div title="No answer in the key for this question, or the key's answer does not fit it">
+        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['key_problem'] > 0 ? 'var(--state-danger)' : 'inherit' ?>;"><?= $stats['key_problem'] ?></div>
+        <div class="hint">Answer key problems</div>
+      </div>
     </div>
     
     <div style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border);">
@@ -189,13 +227,20 @@ require __DIR__ . '/../includes/header.php';
     <a href="?filter=needs_look" data-filter="needs_look" class="btn js-preview-tab <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
     <a href="?filter=figures" data-filter="figures" class="btn js-preview-tab <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
     <a href="?filter=tables" data-filter="tables" class="btn js-preview-tab <?= $filter === 'tables' ? 'btn-primary' : '' ?>">With tables (<?= $stats['with_table'] ?>)</a>
+    <a href="?filter=no_options" data-filter="no_options" class="btn js-preview-tab <?= $filter === 'no_options' ? 'btn-primary' : '' ?>">Options unreadable (<?= $stats['no_options'] ?>)</a>
+    <a href="?filter=key_problem" data-filter="key_problem" class="btn js-preview-tab <?= $filter === 'key_problem' ? 'btn-primary' : '' ?>">Answer key problems (<?= $stats['key_problem'] ?>)</a>
+    <a href="?filter=duplicates" data-filter="duplicates" class="btn js-preview-tab <?= $filter === 'duplicates' ? 'btn-primary' : '' ?>">Duplicates (<?= $stats['duplicates'] ?>)</a>
+    <span style="margin-left: var(--space-3);">
+      <button type="button" class="btn btn-warning" id="skip-shown" title="Ticks Skip this question on every question in the tab you are looking at">Skip all shown</button>
+      <button type="button" class="btn btn-success" id="unskip-shown" title="Takes the tick off again for every question in this tab">Un-skip all shown</button>
+    </span>
   </div>
   <?php if (AiFixer::enabled()): ?>
-    <button type="button" class="btn" id="aifix-batch" title="Suggestions are shown on each card; nothing changes until you press Use these fixes">AI check this batch</button>
+    <button type="button" class="btn btn-accent" id="aifix-batch" style="white-space: nowrap;" title="Suggestions are shown on each card; nothing changes until you press Use these fixes">AI check this batch</button>
   <?php endif; ?>
   <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
     <?= csrf_field() ?>
-    <button type="submit" class="btn btn-danger">Cancel Import</button>
+    <button type="submit" class="btn btn-danger" style="white-space: nowrap;">Cancel Import</button>
   </form>
 </div>
 
@@ -205,7 +250,7 @@ require __DIR__ . '/../includes/header.php';
   <input type="hidden" name="file_count" id="file-count" value="" data-max="<?= (int)ini_get('max_file_uploads') ?>">
 
   <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: var(--topbar-h); z-index: 25; box-shadow: 0 4px 6px var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
-    <div><strong>Ready to commit?</strong> Review the questions below.</div>
+    <div><strong>Ready to commit?</strong> Review the questions below. <strong id="skip-count" style="color: var(--state-danger);"></strong></div>
     <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 10px 24px;">Commit to Database</button>
   </div>
 
@@ -216,11 +261,14 @@ require __DIR__ . '/../includes/header.php';
       $shown = $filter === 'all'
           || ($filter === 'needs_look' && $q['has_problem'])
           || ($filter === 'figures' && $q['has_figure'])
-          || ($filter === 'tables' && $q['has_table']);
+          || ($filter === 'tables' && $q['has_table'])
+          || ($filter === 'no_options' && $q['no_options'])
+          || ($filter === 'key_problem' && $q['key_problem'])
+          || ($filter === 'duplicates' && $q['is_duplicate']);
       $idx = $i; // 0-indexed form fields
       $pos = $q['position']; // 1-indexed display
   ?>
-    <div class="panel js-preview-q" data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>" data-table="<?= $q['has_table'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>
+    <div class="panel js-preview-q" data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>" data-table="<?= $q['has_table'] ? '1' : '0' ?>" data-no-options="<?= $q['no_options'] ? '1' : '0' ?>" data-key-problem="<?= $q['key_problem'] ? '1' : '0' ?>" data-duplicate="<?= $q['is_duplicate'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>
          style="margin-bottom: var(--space-5); border: 1px solid <?= $q['has_problem'] ? 'var(--state-danger)' : 'var(--border)' ?>;">
       <div class="panel-body">
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
@@ -241,6 +289,16 @@ require __DIR__ . '/../includes/header.php';
                 <li><?= e($issue) ?></li>
               <?php endforeach; ?>
             </ul>
+          </div>
+        <?php endif; ?>
+
+        <?php if ($q['no_options'] && AiFixer::enabled()): ?>
+          <?php /* The options are still inside the question text. The AI
+                   only divides that text; nothing is written until the
+                   split is accepted below (qbank/ai_split_preview.php). */ ?>
+          <div class="aisplit" data-idx="<?= $idx ?>" style="margin-bottom: var(--space-4);">
+            <button type="button" class="btn btn-sm btn-accent aisplit-go" title="The AI moves the options out of the question text. Nothing changes until you press Use this split.">Split options with AI</button>
+            <div class="aisplit-out" hidden></div>
           </div>
         <?php endif; ?>
 
@@ -420,7 +478,10 @@ document.addEventListener('DOMContentLoaded', () => {
             card.hidden = !(filter === 'all'
                 || (filter === 'needs_look' && card.dataset.problem === '1')
                 || (filter === 'figures' && card.dataset.figure === '1')
-                || (filter === 'tables' && card.dataset.table === '1'));
+                || (filter === 'tables' && card.dataset.table === '1')
+                || (filter === 'no_options' && card.dataset.noOptions === '1')
+                || (filter === 'key_problem' && card.dataset.keyProblem === '1')
+                || (filter === 'duplicates' && card.dataset.duplicate === '1'));
         });
         tabs.forEach(t => t.classList.toggle('btn-primary', t.dataset.filter === filter));
         try {
@@ -435,6 +496,37 @@ document.addEventListener('DOMContentLoaded', () => {
         showTab(tab.dataset.filter);
         window.scrollTo({ top: 0 });
     }));
+
+    // Skip or un-skip every question the open tab shows, in one go. Only
+    // the ticks change; a skipped card stays in the page, dimmed, and its
+    // tick can still be taken off by hand.
+    const skipCount = document.getElementById('skip-count');
+    const skipBox = card => card.querySelector('input[name$="[skip]"]');
+    function refreshSkips() {
+        let n = 0;
+        cards.forEach(card => {
+            const on = !!(skipBox(card) && skipBox(card).checked);
+            if (on) n++;
+            card.style.opacity = on ? '0.55' : '';
+        });
+        skipCount.textContent = n ? n + ' question(s) will be skipped.' : '';
+    }
+    function setShown(on) {
+        cards.forEach(card => {
+            if (!card.hidden && skipBox(card)) skipBox(card).checked = on;
+        });
+        refreshSkips();
+    }
+    document.getElementById('skip-shown').addEventListener('click', () => {
+        const shown = Array.from(cards).filter(card => !card.hidden && skipBox(card)).length;
+        if (shown && confirm('Tick "Skip this question" on the ' + shown + ' question(s) shown in this tab? They will be left out of the import.')) {
+            setShown(true);
+        }
+    });
+    document.getElementById('unskip-shown').addEventListener('click', () => setShown(false));
+    document.addEventListener('change', ev => {
+        if (ev.target.matches && ev.target.matches('input[name$="[skip]"]')) refreshSkips();
+    });
 });
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -762,6 +854,85 @@ document.addEventListener('DOMContentLoaded', () => {
         btn.disabled = false;
         btn.textContent = 'AI check this batch (' + found + ' with suggestions)';
         act.idle('Finished: ' + n + ' checked, ' + found + ' with suggestions.');
+    });
+});
+
+// Split options with AI: for a card whose options are still inside the
+// question text. The server holds the AI to the same text, labels aside;
+// the split is shown here and written into the boxes only on "Use this
+// split", and saved with the commit like any other edit.
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('bulk-form');
+    document.querySelectorAll('.aisplit-go').forEach(go => {
+        go.addEventListener('click', async () => {
+            const wrap = go.closest('.aisplit');
+            const card = go.closest('.js-preview-q');
+            const idx = wrap.dataset.idx;
+            const out = wrap.querySelector('.aisplit-out');
+            const qBox = card.querySelector(`[name="questions[${idx}][question]"]`);
+            const fd = new FormData();
+            fd.append('_csrf', form.querySelector('input[name="_csrf"]').value);
+            fd.append('index', idx);
+            fd.append('question', qBox ? qBox.value : '');
+            go.disabled = true;
+            go.textContent = 'Asking the AI…';
+            let res;
+            try { res = await (await fetch('ai_split_preview.php', { method: 'POST', body: fd, credentials: 'same-origin' })).json(); }
+            catch (e) { res = { ok: false, error: 'Could not reach the server.' }; }
+            go.disabled = false;
+            go.textContent = 'Split options with AI';
+            out.hidden = false;
+            out.innerHTML = '';
+            if (!res.ok) {
+                out.className = 'aisplit-out notice notice-warn';
+                out.textContent = res.error;
+                return;
+            }
+            const boxes = res.options.map((_, i) => card.querySelector(`[name="questions[${idx}][option${i + 1}]"]`));
+            out.className = 'aisplit-out notice notice-info';
+            const h = document.createElement('strong');
+            h.textContent = 'Proposed split — check it, then use it or discard it';
+            out.appendChild(h);
+            const stem = document.createElement('p');
+            stem.style.whiteSpace = 'pre-wrap';
+            stem.style.margin = '8px 0';
+            stem.textContent = res.stem;
+            out.appendChild(stem);
+            const ol = document.createElement('ol');
+            ol.type = 'a';
+            res.options.forEach(o => { const li = document.createElement('li'); li.textContent = o; ol.appendChild(li); });
+            out.appendChild(ol);
+            if (boxes.some(b => !b)) {
+                const p = document.createElement('p');
+                p.className = 'hint';
+                p.textContent = 'This question has ' + res.options.length + ' options and the card has room for fewer. Type them in by hand.';
+                out.appendChild(p);
+                return;
+            }
+            const row = document.createElement('div');
+            row.style.display = 'flex';
+            row.style.gap = '8px';
+            const use = document.createElement('button');
+            use.type = 'button';
+            use.className = 'btn btn-sm btn-primary';
+            use.textContent = 'Use this split';
+            const drop = document.createElement('button');
+            drop.type = 'button';
+            drop.className = 'btn btn-sm';
+            drop.textContent = 'Discard';
+            use.addEventListener('click', () => {
+                qBox.value = res.stem;
+                qBox.dispatchEvent(new Event('input'));
+                res.options.forEach((o, i) => { boxes[i].value = o; boxes[i].dispatchEvent(new Event('input')); });
+                out.className = 'aisplit-out notice notice-success';
+                out.textContent = 'Split written into the boxes. Tick the correct answer if it is not ticked; it is saved when you commit.';
+                card.dataset.noOptions = '0';
+                go.hidden = true;
+            });
+            drop.addEventListener('click', () => { out.hidden = true; out.innerHTML = ''; });
+            row.append(use, drop);
+            out.appendChild(row);
+        });
     });
 });
 </script>

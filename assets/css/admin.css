@@ -431,6 +431,32 @@ a:hover {
     border-color: var(--state-danger);
 }
 
+/* Soft-filled actions that sit beside tabs, so they do not read as tabs:
+   warning for one that leaves things out, success for one that brings
+   them back, accent for a helper. */
+.btn-warning {
+    background: var(--state-warning-soft);
+    border-color: var(--state-warning);
+    color: var(--state-warning);
+}
+
+.btn-success {
+    background: var(--state-success-soft);
+    border-color: var(--state-success);
+    color: var(--state-success);
+}
+
+.btn-accent {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* .btn:hover would turn these grey; keep their own colour, a shade darker. */
+.btn-warning:hover { background: var(--state-warning-soft); filter: brightness(0.94); }
+.btn-success:hover { background: var(--state-success-soft); filter: brightness(0.94); }
+.btn-accent:hover  { background: var(--accent-soft); filter: brightness(0.94); }
+
 .btn-sm {
     padding: 4px 10px;
     font-size: 13px;
@@ -1174,6 +1200,30 @@ a:hover {
 
 .cell-center {
     text-align: center;
+}
+
+/* Chapter levels: the counts are the content, so they read at full
+   strength rather than the muted grey of an id column. */
+.table-levels td.num {
+    font-size: 14px;
+    color: var(--text-primary);
+}
+
+.table-levels .level-total {
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.table-levels .level-off {
+    display: inline;
+    margin-left: var(--space-2);
+    font-weight: 400;
+}
+
+.table-levels tfoot td {
+    font-weight: 600;
+    border-top: 2px solid var(--border-strong);
+    border-bottom: none;
 }
 
 .col-narrow {

@@ -94,6 +94,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_setting('brand_tagline', mb_substr(trim((string)($_POST['brand_tagline'] ?? '')), 0, 160));
             set_setting('contact_phone', mb_substr(trim((string)($_POST['contact_phone'] ?? '')), 0, 40));
             set_setting('contact_email', mb_substr($email, 0, 160));
+
+            // Stored as digits with the country code, the form a wa.me
+            // link needs. A bare ten-digit number is an Indian mobile.
+            $wa = preg_replace('/\D+/', '', (string)($_POST['contact_whatsapp'] ?? ''));
+            if (strlen($wa) === 10) {
+                $wa = '91' . $wa;
+            }
+            if ($wa !== '' && (strlen($wa) < 11 || strlen($wa) > 15)) {
+                throw new RuntimeException('Write the WhatsApp number with its country code, for example 91 98765 43210.');
+            }
+            set_setting('contact_whatsapp', $wa);
             flash('App details saved.');
         }
 
@@ -190,8 +201,14 @@ require __DIR__ . '/../includes/header.php';
                     <input type="email" id="a-email" name="contact_email" class="form-control" maxlength="160"
                         value="<?= e($_POST['contact_email'] ?? ($s['contact_email'] ?? '')) ?>">
                 </div>
+                <div class="form-group">
+                    <label class="form-label" for="a-wa">WhatsApp number</label>
+                    <input type="tel" id="a-wa" name="contact_whatsapp" class="form-control" maxlength="20"
+                        placeholder="91 98765 43210"
+                        value="<?= e($_POST['contact_whatsapp'] ?? ($s['contact_whatsapp'] ?? '')) ?>">
+                </div>
             </div>
-            <p class="hint">Optional. Shown to students on the welcome page, so they know who to ask when something goes wrong.</p>
+            <p class="hint">Optional. Shown on the homepage as Call, WhatsApp and Email buttons; phone and email also appear on the student welcome page. Write the WhatsApp number with its country code; a ten-digit number is taken as Indian. Leave a box empty and its button is not shown.</p>
 
             <div class="row">
                 <button type="submit" class="btn btn-primary">Save details</button>

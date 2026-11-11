@@ -204,7 +204,7 @@ if ($action === 'checks') {
         [$status, $liveData] = live_status($chapter, $subjectName, $questions);
     } catch (Throwable $e) {
         $errors[] = "Live server check failed: " . $e->getMessage();
-        $liveData = ['chapter_exists' => false, 'post_max_size' => 8388608, 'to_hide' => 0];
+        $liveData = ['chapter_exists' => false, 'post_max_size' => 8388608, 'max_file_uploads' => 20, 'to_hide' => 0];
     }
     $counts = array_count_values($status) + ['new' => 0, 'changed' => 0, 'same' => 0, 'duplicate' => 0];
 
@@ -227,6 +227,7 @@ if ($action === 'checks') {
         'images_count' => $totalImagesCount,
         'images_size' => $totalImagesSize,
         'post_max_size' => $liveData['post_max_size'] ?? 8388608,
+        'max_file_uploads' => $liveData['max_file_uploads'] ?? 20,
     ]);
     exit;
 }
@@ -242,21 +243,75 @@ if ($action === 'publish_batch') {
     
     $inClause = implode(',', array_fill(0, count($ids), '?'));
     $questions = Db::all("SELECT * FROM questions WHERE id IN ($inClause)", $ids);
-    
+
+    $imgFields = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
+
+    // A chunk of questions here can carry far more picture files than the
+    // live server's own max_file_uploads allows in one request; PHP there
+    // drops whatever is past that count with no error of its own, and a
+    // marker whose file never arrived fails flatly with "A picture inside
+    // the text did not arrive." So the actual file count, not the question
+    // count, decides where one request to receive.php ends and the next
+    // begins. A small margin below the live limit, not the limit itself,
+    // since a nonce/timestamp/signature ride along too.
+    $maxFiles = max(5, (int)($_POST['max_files'] ?? 20) - 2);
+
+    $out = ['saved' => 0, 'updated' => 0, 'skipped' => 0, 'failed' => []];
+
     $payloadQs = [];
     $files = [];
-    
-    foreach ($questions as $idx => $q) {
+    $fileCount = 0;
+
+    $flush = static function () use (&$payloadQs, &$files, &$fileCount, &$out, $chapter, $subjectName): void {
+        if ($payloadQs === []) {
+            return;
+        }
+        try {
+            $res = api_request('receive.php', [
+                'chapter_name' => $chapter['name'],
+                'category' => $chapter['category'],
+                'subject' => $subjectName,
+                'questions' => $payloadQs,
+            ], $files);
+
+            $out['saved'] += $res['saved'] ?? $res['success_count'] ?? 0;
+            $out['updated'] += $res['updated'] ?? 0;
+            $out['skipped'] += $res['skipped'] ?? $res['skipped_count'] ?? 0;
+
+            // The screen prints "Question #position: reason". An older
+            // receiver sends a plain list of messages keyed by where the
+            // question sat in this request; give those the same shape.
+            if (isset($res['failed'])) {
+                foreach ((array)$res['failed'] as $f) {
+                    $out['failed'][] = $f;
+                }
+            } else {
+                foreach ((array)($res['errors'] ?? []) as $at => $reason) {
+                    $out['failed'][] = [
+                        'position' => (int)($payloadQs[$at]['id'] ?? 0),
+                        'reason'   => (string)$reason,
+                    ];
+                }
+            }
+        } catch (Throwable $e) {
+            $out['failed'][] = ['position' => 0, 'reason' => $e->getMessage()];
+        }
+        $payloadQs = [];
+        $files = [];
+        $fileCount = 0;
+    };
+
+    foreach ($questions as $q) {
         // Its origin, so live updates the row it was published as.
         $q['publish_hash'] = PublishSync::hash($q);
         $q['past_fingerprints'] = PublishSync::pastFingerprints((int)$q['id'], (string)$q['fingerprint']);
-        $payloadQs[$idx] = $q;
-        $imgFields = ['image', 'solution_image', 'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image'];
+
+        $qFiles = [];
         foreach ($imgFields as $f) {
             if (!empty($q[$f])) {
                 $path = APP_ROOT . '/' . ltrim($q[$f], '/');
                 if (is_file($path)) {
-                    $files["q_{$idx}_{$f}"] = $path;
+                    $qFiles[$f] = $path;
                 }
             }
         }
@@ -264,43 +319,36 @@ if ($action === 'publish_batch') {
         // (question first, then solution); the receiver stores each one
         // and rewrites its marker.
         $n = 0;
+        $qMarkers = [];
         foreach (array_merge(RichText::images($q['question']), RichText::images($q['solution'])) as $m) {
             if (RichText::pathOk($m['path'])) {
-                $files["q_{$idx}_m" . $n] = APP_ROOT . '/' . $m['path'];
+                $qMarkers['m' . $n] = APP_ROOT . '/' . $m['path'];
             }
             $n++;
         }
-    }
-    
-    try {
-        $res = api_request('receive.php', [
-            'chapter_name' => $chapter['name'],
-            'category' => $chapter['category'],
-            'subject' => $subjectName,
-            'questions' => $payloadQs,
-        ], $files);
-        
-        $res['saved'] = $res['saved'] ?? $res['success_count'] ?? 0;
-        $res['updated'] = $res['updated'] ?? 0;
-        $res['skipped'] = $res['skipped'] ?? $res['skipped_count'] ?? 0;
 
-        // The screen prints "Question #position: reason". An older
-        // receiver sends a plain list of messages keyed by where the
-        // question sat in the batch; give those the same shape.
-        if (!isset($res['failed'])) {
-            $res['failed'] = [];
-            foreach ((array)($res['errors'] ?? []) as $at => $reason) {
-                $res['failed'][] = [
-                    'position' => (int)($payloadQs[$at]['id'] ?? 0),
-                    'reason'   => (string)$reason,
-                ];
-            }
+        // Adding this question would push the request over the file
+        // ceiling: send what is queued first, then start again with
+        // this one — unless nothing is queued yet, in which case this
+        // one question alone carries more pictures than fit, and goes
+        // by itself rather than never being sent at all.
+        if ($payloadQs !== [] && $fileCount + count($qFiles) + count($qMarkers) > $maxFiles) {
+            $flush();
         }
-        
-        echo json_encode($res);
-    } catch (Throwable $e) {
-        echo json_encode(['error' => $e->getMessage()]);
+
+        $idx = count($payloadQs);
+        $payloadQs[$idx] = $q;
+        foreach ($qFiles as $f => $path) {
+            $files["q_{$idx}_{$f}"] = $path;
+        }
+        foreach ($qMarkers as $m => $path) {
+            $files["q_{$idx}_{$m}"] = $path;
+        }
+        $fileCount += count($qFiles) + count($qMarkers);
     }
+    $flush();
+
+    echo json_encode($out);
     exit;
 }
 

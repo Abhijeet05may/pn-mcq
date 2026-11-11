@@ -63,4 +63,10 @@ echo json_encode([
     'to_hide'        => $chapter && isset($payload['items']) ? PublishSync::hideMissing((int)$chapter['id'], $present, true) : 0,
     'chapter_exists' => (bool)$chapter,
     'post_max_size'  => return_bytes(ini_get('post_max_size') ?: '8M'),
+    // How many files one request here can carry. A batch built only by
+    // question count can carry far more pictures than this without
+    // anyone noticing; PHP drops the rest past it with no error at all,
+    // and a marker whose file never arrived fails with a flat "A
+    // picture inside the text did not arrive."
+    'max_file_uploads' => (int)(ini_get('max_file_uploads') ?: 20),
 ]);

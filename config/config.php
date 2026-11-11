@@ -221,5 +221,14 @@ spl_autoload_register(static function (string $class): void {
 
 require_once APP_ROOT . '/lib/Helpers.php';
 
+// Only the homepage and the files that describe the site to crawlers
+// belong in search results. Every other page (sign-in, tests, results,
+// staff) says so in a header, which also covers pages robots.txt lets
+// a crawler fetch.
+if (PHP_SAPI !== 'cli' && !headers_sent()
+    && !in_array(app_page(), ['index.php', 'robots.php', 'sitemap.php', 'llms.php'], true)) {
+    header('X-Robots-Tag: noindex, nofollow');
+}
+
 // Last, because it needs the session, the database and Auth.
 maintenance_gate();

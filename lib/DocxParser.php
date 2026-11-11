@@ -43,6 +43,15 @@ final class DocxParser
     public function parseQuestions(string $file, string $difficulty = 'medium'): array
     {
         $blocks = $this->readBlocks($file, true);
+        // Not a single Word-numbered question: perhaps a paper laid out as
+        // one table instead (see "DPP table layout" below). Tried only
+        // here, so a file the reader above can read is never read that way.
+        if ($blocks === []) {
+            $dpp = $this->parseDppQuestions($file, $difficulty);
+            if ($dpp !== null) {
+                return $dpp;
+            }
+        }
         $out = [];
 
         foreach ($blocks as $i => $block) {
@@ -63,6 +72,12 @@ final class DocxParser
         $this->imageBag = [];
 
         $blocks = $this->readBlocks($file, true);
+        if ($blocks === []) {
+            $dpp = $this->parseDppAnswers($file);
+            if ($dpp !== null) {
+                return $dpp;
+            }
+        }
         $out = [];
 
         foreach ($blocks as $i => $block) {
@@ -911,35 +926,34 @@ final class DocxParser
 
         foreach ($lines as $line) {
             $probe = ltrim($this->stripImageMarks($line));
-
-            // A table is part of the question or the solution, never of
-            // the options, even when it comes after them.
-            if (str_contains($line, '[[table]]')) {
-                if ($sol !== '') {
-                    $sol .= "\n" . $line;
-                } else {
-                    $stem .= "\n" . $line;
-                }
-                continue;
-            }
+            // A table block stays on its own line, the way RichText
+            // expects it; everything else is run together with a space.
+            $glue = str_contains($line, '[[table]]') ? "\n" : ' ';
 
             // Some papers keep the worked solution with the question.
-            // Everything past that marker, pictures included, belongs to
-            // the solution rather than to the question.
+            // Everything past that marker, pictures and tables included,
+            // belongs to the solution rather than to the question.
             if ($sol === '' && preg_match('/^Solution\s*[:.\-]\s*(.*)$/ui', $probe, $m)) {
                 $sol = ' ' . ($m[1] !== '' ? $m[1] : $line);
                 continue;
             }
             if ($sol !== '') {
-                $sol .= ' ' . $line;
+                $sol .= $glue . $line;
                 continue;
             }
 
-            // A picture before the "(a)" must not hide the option block.
+            // A picture or a table before the "(a)" must not hide the
+            // option block; once the options have started, anything
+            // more — a table included — belongs with them, by the same
+            // position a picture already follows. A table defaults to
+            // the question only because that is where one usually sits
+            // (a truth table the question asks about); once an option
+            // has genuinely started, a table found after it is one
+            // option's content, not the question's.
             if ($opts !== '' || preg_match('/^\(\s*a\s*\)/u', $probe)) {
-                $opts .= ' ' . $line;
+                $opts .= $glue . $line;
             } else {
-                $stem .= ' ' . $line;
+                $stem .= $glue . $line;
             }
         }
 
@@ -957,6 +971,7 @@ final class DocxParser
         // [[img:...]] markers, so text-picture-text keeps its order.
         $stemMarked = $this->inlineImages($stem);
         [$stem, $stemImages] = $this->takeImages($stem);
+        $optsRaw = $opts;
         [$opts, $optImages]  = $this->takeImages($opts);
         [, $solImages]       = $this->takeImages($sol);
         $sol = $this->inlineImages($sol);
@@ -967,9 +982,6 @@ final class DocxParser
         // the options themselves (one composite figure); set below.
         $q['image']          = null;
         $q['solution_image'] = null;
-        // Pictures found among the options of a text-option question sat
-        // after the question; they go at its end, in order.
-        $optMarkers = implode('', array_map(static fn($img) => "\n[[img:" . $img['path'] . "]]\n", $optImages));
 
         foreach ($questionImages as $img) {
             if ($img['note']) {
@@ -993,50 +1005,49 @@ final class DocxParser
             $q['solution'] = normalize_latex(trim($sol));
         }
 
-        $split = $this->splitOptions($opts);
+        // Whether a picture or a table sits anywhere among the options,
+        // decided on the raw blob, before anything is stripped out of
+        // it. Once true, the split has to happen by label position:
+        // splitOptions() works on text with every picture already taken
+        // out, so a picture that sits beside real option text (not the
+        // whole of it) would otherwise just be lost.
+        $hasMediaInOpts = $optsRaw !== ''
+            && (str_contains($optsRaw, self::IMG_MARK) || str_contains($optsRaw, '[[table]]'));
 
-        if ($split !== null) {
-            // Ordinary text options. Any picture found nearby belongs to
-            // the question, in its place.
+        if (!$hasMediaInOpts && ($split = $this->splitOptions($opts)) !== null) {
+            // Ordinary text options: unchanged from before pictures and
+            // tables inside the options existed.
             foreach ($split as $index => $text) {
                 $q['option' . ($index + 1)] = normalize_latex($text);
             }
-            $q['question'] = normalize_latex(trim($stemMarked . $optMarkers));
-        } elseif (count($stemImages) > 0 && count($optImages) > 0) {
-            $q['image'] = $questionImages[0]['path'];
-            $q['question'] = normalize_latex(trim($stem));
-            // A figure before the options AND picture(s) among the
-            // options. The split between "stem" and "options" here is
-            // only a guess based on where the text "(a)" starts, so
-            // this is genuinely ambiguous: the first image could be the
-            // question's own diagram with the choices one short, or it
-            // could be the first choice with no separate figure at all.
-            // A person resolves this, not a guess baked into the import.
-            $q['issues'][] = 'This question has a figure of its own as '
-                . 'well as picture options. Check which image belongs '
-                . 'where before saving.';
-        } elseif (count($optImages) >= MIN_OPTIONS && count($optImages) <= MAX_OPTIONS) {
-            // Every choice is its own picture, and — because the branch
-            // above did not fire — there is no separate question figure
-            // to confuse it with. The only link between a picture and
-            // its option is the order it appears in the document.
-            $q['image'] = null;
-            foreach (array_slice($optImages, 0, MAX_OPTIONS) as $n => $img) {
-                $q['option' . ($n + 1) . '_image'] = $img['path'];
+        } elseif ($hasMediaInOpts && ($slices = $this->splitOptionsByPosition($optsRaw)) !== null) {
+            // Each option is whatever sat between its label and the
+            // next. A picture alone keeps the established option_image
+            // shape; a table, plain text, several pictures, or any mix
+            // of them becomes the option's own text, carrying
+            // [[img:...]] and [[table]]...[[/table]] markers the same
+            // way the question and solution already do. The label
+            // position decides this — not a guess about which option
+            // "looks like" it has a picture.
+            foreach ($slices as $index => $raw) {
+                $n = $index + 1;
+                $one = $this->classifyOption($raw);
+                if ($one['image'] !== null) {
+                    $q['option' . $n . '_image'] = $one['image']['path'];
+                } else {
+                    $q['option' . $n] = $one['text'];
+                }
+                if ($one['issue'] !== null) {
+                    $q['issues'][] = 'Option (' . chr(ord('a') + $index) . ') has '
+                        . $one['issue'] . ' — keep one.';
+                }
             }
-        } elseif (count($optImages) > MAX_OPTIONS) {
-            // Every picture is kept, in order, for whoever sorts it out.
-            $q['question'] = normalize_latex(trim($stemMarked . $optMarkers));
-            $q['issues'][] = 'Found ' . count($optImages) . ' pictures where '
-                . 'the options should be — more than a question can have. '
-                . 'Check this one by hand.';
-        } elseif (count($optImages) >= 2) {
-            // Two or three pictures: some choices are images but there
-            // are not enough of them to be four full options.
-            $q['question'] = normalize_latex(trim($stemMarked . $optMarkers));
-            $q['issues'][] = 'Found ' . count($optImages) . ' pictures where '
-                . 'the options should be — not enough for four choices. '
-                . 'Check this one by hand.';
+        } elseif ($hasMediaInOpts) {
+            // A picture or a table sits among the options, but not all
+            // four (a) to (d) labels could be found in the text to
+            // place it against.
+            $q['issues'][] = 'Found a picture or a table near the options, but '
+                . 'could not find all four (a) to (d) labels. Check this one by hand.';
         } elseif (count($questionImages) === 1) {
             // Kept as the separate figure: it is what the student picks from.
             $q['image'] = $questionImages[0]['path'];
@@ -1080,6 +1091,83 @@ final class DocxParser
     {
         return $this->sequentialSplit($blob, $this->maskMath($blob))
             ?? $this->sequentialSplit($blob, $blob);
+    }
+
+    /**
+     * Where each option starts and ends, by label position alone — used
+     * when a picture or a table sits among the options, so splitOptions()
+     * (which works on text with every picture already taken out, and
+     * refuses an option that comes out empty) cannot be used: taking a
+     * picture out first would either strip it from an option that is
+     * more than just that picture, or leave a now-empty slice that
+     * splitOptions() would then wrongly reject.
+     *
+     * @return string[]|null raw (unstripped) slices, one per option found
+     */
+    private function splitOptionsByPosition(string $blob): ?array
+    {
+        $marks = $this->labelOffsets($this->maskMath($blob)) ?? $this->labelOffsets($blob);
+        if ($marks === null) {
+            return null;
+        }
+
+        $out = [];
+        foreach ($marks as $i => [, $end]) {
+            $stop = $marks[$i + 1][0] ?? strlen($blob);
+            $out[] = trim(substr($blob, $end, $stop - $end), " \t.:;");
+        }
+        return $out;
+    }
+
+    /** @return array{0:int,1:int}[]|null byte offsets of each "(x)" found, in order */
+    private function labelOffsets(string $searchIn): ?array
+    {
+        $letters = array_slice(['a', 'b', 'c', 'd', 'e', 'f'], 0, MAX_OPTIONS);
+        $marks   = [];
+        $from    = 0;
+
+        foreach ($letters as $index => $letter) {
+            $hit = $this->findLabel($searchIn, $letter, $from);
+            if ($hit === null) {
+                if ($index < MIN_OPTIONS) {
+                    return null;
+                }
+                break;
+            }
+            $marks[] = $hit;
+            $from = $hit[1];
+        }
+        return $marks;
+    }
+
+    /**
+     * What one option's raw slice (marks and all) turns out to be: a
+     * single picture — the established option_image shape — a few
+     * pictures with nothing else, which a person has to pick between, or
+     * text that may itself carry [[img:...]] and [[table]]...[[/table]]
+     * markers, the same convention the question and solution text
+     * already use.
+     *
+     * @return array{image:?array,text:string,issue:?string}
+     */
+    private function classifyOption(string $raw): array
+    {
+        [$stripped, $imgs] = $this->takeImages($raw);
+        $hasTable = str_contains($raw, '[[table]]');
+        $bare = trim($stripped, " \t.:;\n");
+
+        if (count($imgs) === 1 && $bare === '' && !$hasTable) {
+            return ['image' => $imgs[0], 'text' => '', 'issue' => null];
+        }
+
+        $issue = (count($imgs) >= 2 && $bare === '' && !$hasTable)
+            ? (count($imgs) . ' pictures')
+            : null;
+        return [
+            'image' => null,
+            'text'  => normalize_latex(trim($this->inlineImages($raw))),
+            'issue' => $issue,
+        ];
     }
 
     /**
@@ -1149,20 +1237,32 @@ final class DocxParser
         return [$m[0][1], $m[0][1] + strlen($m[0][0])];
     }
 
-    /** Replace $...$ spans with filler so markers inside them hide. */
+    /**
+     * Replace $...$ spans and [[table]]...[[/table]] blocks with filler,
+     * so a label-shaped "(a)" inside a formula or a table cell's own text
+     * cannot be mistaken for an option marker. Length-preserving, so an
+     * offset found in the masked string is still valid in the original.
+     */
     private function maskMath(string $s): string
+    {
+        $out = $this->maskSpans($s, '$', '$');
+        return $this->maskSpans($out, '[[table]]', '[[/table]]');
+    }
+
+    private function maskSpans(string $s, string $open, string $close): string
     {
         $out = $s;
         $i = 0;
-        while (($a = strpos($out, '$', $i)) !== false) {
-            $b = strpos($out, '$', $a + 1);
+        while (($a = strpos($out, $open, $i)) !== false) {
+            $b = strpos($out, $close, $a + strlen($open));
             if ($b === false) {
                 break;
             }
+            $end = $b + strlen($close);
             $out = substr($out, 0, $a)
-                . str_repeat("\x01", $b - $a + 1)
-                . substr($out, $b + 1);
-            $i = $b + 1;
+                . str_repeat("\x01", $end - $a)
+                . substr($out, $end);
+            $i = $end;
         }
         return $out;
     }
@@ -1195,5 +1295,495 @@ final class DocxParser
             $s
         );
         return [$clean ?? $s, $found];
+    }
+
+    // =================================================================
+    //  DPP table layout
+    // =================================================================
+    //
+    // Some question banks export a paper as one big table instead of
+    // Word-numbered paragraphs: a row "1. | the question", then rows of
+    // label cells "a)" "b)" … each followed by its option — four to a
+    // row, two to a row, or one per row — and blank rows in between.
+    // The key comes as a table of worked solutions ("1 | (d) …") and an
+    // ANSWER-KEY grid ("Q. 1 2 3 …" above "A. D B C …"). Nothing in such
+    // a file is Word-numbered, so readBlocks() finds no question at all;
+    // only then is this reader tried.
+    //
+    // It turns each question into the same lines readBlocks() would
+    // give, so buildQuestion() does the rest exactly as for the old
+    // layout: options, picture options, tables, maths.
+
+    /** @var array<int,int> question index => the number printed in the paper */
+    private array $dppNumbers = [];
+
+    /** @return array<int,array>|null null when the file is not in this layout */
+    private function parseDppQuestions(string $file, string $difficulty): ?array
+    {
+        $found = $this->readDppQuestionBlocks($file);
+        if ($found === null) {
+            return null;
+        }
+
+        $out = [];
+        $this->dppNumbers = [];
+        $expect = 1;
+        foreach ($found as $i => [$number, $lines]) {
+            $q = $this->buildQuestion($lines, $number, $difficulty);
+            // The key is matched by the printed number, so a gap here is
+            // harmless — but worth saying, in case the gap is a lost question.
+            if ($number !== $expect) {
+                $q['notes'][] = 'This is question ' . $number . ' in the paper, where ' . $expect
+                    . ' was expected next. Its answer is read from number ' . $number . ' in the key.';
+            }
+            $expect = $number + 1;
+            $this->dppNumbers[$i] = $number;
+            $out[] = $q;
+        }
+        return $out;
+    }
+
+    /**
+     * @return array<int,array{0:int,1:string[]}>|null each question's
+     *         printed number and its lines, or null when no table in the
+     *         file looks like a DPP question table
+     */
+    private function readDppQuestionBlocks(string $file): ?array
+    {
+        [$zip, $body] = $this->openBody($file);
+
+        try {
+            // Decided on the plain text alone, before any picture is pulled
+            // out, so a file that is not in this layout leaves nothing staged.
+            $tables = [];
+            foreach ($this->childElements($body, 'tbl') as $tbl) {
+                if ($this->looksLikeDppPaper($tbl)) {
+                    $tables[] = $tbl;
+                }
+            }
+            if ($tables === []) {
+                return null;
+            }
+
+            $this->images = new ImageExtractor($zip, $this->stageToken);
+            $blocks = [];
+            $current = null;
+
+            foreach ($tables as $tbl) {
+                foreach ($this->childElements($tbl, 'tr') as $tr) {
+                    $cells = $this->childElements($tr, 'tc');
+                    if ($cells === []) {
+                        continue;
+                    }
+
+                    $number = $this->dppQuestionNumber($cells);
+                    if ($number !== null) {
+                        if ($current !== null) {
+                            $blocks[] = $current;
+                        }
+                        $lines = [];
+                        foreach (array_slice($cells, 1) as $tc) {
+                            array_push($lines, ...$this->dppCellLines($tc));
+                        }
+                        $current = [$number, $lines !== [] ? $lines : ['']];
+                        continue;
+                    }
+
+                    // Rows above the first question are the paper's own header.
+                    if ($current === null) {
+                        continue;
+                    }
+
+                    $options = $this->dppOptionLines($cells);
+                    if ($options !== null) {
+                        array_push($current[1], ...$options);
+                        continue;
+                    }
+
+                    // Anything else in a question's rows (a figure on a row
+                    // of its own, a second paragraph) stays with it, in place.
+                    foreach ($cells as $tc) {
+                        array_push($current[1], ...$this->dppCellLines($tc));
+                    }
+                }
+            }
+            if ($current !== null) {
+                $blocks[] = $current;
+            }
+            return $blocks;
+        } finally {
+            $zip->close();
+            $this->images = null;
+        }
+    }
+
+    /** A question table: at least two "N. | text" rows and a set of option labels. */
+    private function looksLikeDppPaper(DOMElement $tbl): bool
+    {
+        $questions = 0;
+        $labels = 0;
+        foreach ($this->childElements($tbl, 'tr') as $tr) {
+            $cells = $this->childElements($tr, 'tc');
+            if ($cells === []) {
+                continue;
+            }
+            if ($this->dppQuestionNumber($cells) !== null) {
+                $questions++;
+            }
+            foreach ($cells as $tc) {
+                if ($this->dppLabel($tc) !== null) {
+                    $labels++;
+                }
+            }
+        }
+        return $questions >= 2 && $labels >= MIN_OPTIONS;
+    }
+
+    /**
+     * The printed number of a question row — a first cell holding only
+     * "12", "12." or "12)" with text beside it — or null for any other row.
+     *
+     * @param DOMElement[] $cells
+     */
+    private function dppQuestionNumber(array $cells): ?int
+    {
+        if (count($cells) < 2) {
+            return null;
+        }
+        if (!preg_match('/^(\d{1,3})\s*[.)]?$/u', $this->cellPlain($cells[0]), $m)) {
+            return null;
+        }
+        foreach (array_slice($cells, 1) as $tc) {
+            if ($this->cellPlain($tc) !== '' || $this->hasPicture($tc)) {
+                return (int)$m[1];
+            }
+        }
+        return null;
+    }
+
+    /** "a)", "(a)", "a." or "A)" alone in a cell: the option it labels, 'a'…'f'. */
+    private function dppLabel(DOMElement $tc): ?string
+    {
+        if ($this->hasPicture($tc)) {
+            return null;
+        }
+        if (preg_match('/^(?:\(\s*([a-f])\s*\)|([a-f])\s*[).])$/ui', $this->cellPlain($tc), $m)) {
+            return strtolower($m[1] !== '' ? $m[1] : $m[2]);
+        }
+        return null;
+    }
+
+    /**
+     * An option row as "(a) …" lines, one per option, the label's
+     * content being every cell after it up to the next label. Null when
+     * the row holds no label at all.
+     *
+     * @param DOMElement[] $cells
+     * @return string[]|null
+     */
+    private function dppOptionLines(array $cells): ?array
+    {
+        $options = [];
+        $letter = null;
+        foreach ($cells as $tc) {
+            $label = $this->dppLabel($tc);
+            if ($label !== null) {
+                $letter = $label;
+                $options[$letter] = [];
+                continue;
+            }
+            if ($letter !== null) {
+                array_push($options[$letter], ...$this->dppCellLines($tc));
+            } elseif ($this->cellPlain($tc) !== '' || $this->hasPicture($tc)) {
+                // Content before any label: not an option row.
+                return null;
+            }
+        }
+        if ($options === []) {
+            return null;
+        }
+        $out = [];
+        foreach ($options as $l => $parts) {
+            $out[] = '(' . $l . ') ' . implode(' ', $parts);
+        }
+        return $out;
+    }
+
+    /** A cell's paragraphs as lines: maths as $…$, pictures as marks, a table as a block. */
+    private function dppCellLines(DOMElement $tc): array
+    {
+        $lines = [];
+        foreach ($tc->childNodes as $x) {
+            if (!$x instanceof DOMElement) {
+                continue;
+            }
+            if ($x->localName === 'p') {
+                $t = trim(preg_replace('/[ \t]+/u', ' ', $this->paragraphText($x)));
+                if ($t !== '') {
+                    $lines[] = $t;
+                }
+            } elseif ($x->localName === 'tbl') {
+                $t = $this->tableLine($x);
+                if (trim($t) !== '') {
+                    $lines[] = $t;
+                }
+            }
+        }
+        return $lines;
+    }
+
+    /**
+     * The key: letters from the ANSWER-KEY grid, worked solutions from
+     * the solutions table, both joined by question number — never by
+     * position, because a solution row can be missing (DPP-10 has none
+     * for question 11) and every answer after it would then be shifted.
+     *
+     * @return array<int,array>|null keyed 1..n like parseAnswers(), or
+     *         null when the file is not in this layout
+     */
+    private function parseDppAnswers(string $file): ?array
+    {
+        [$zip, $body] = $this->openBody($file);
+
+        try {
+            $gridTables = [];
+            $solutionTables = [];
+            foreach ($this->childElements($body, 'tbl') as $tbl) {
+                if ($this->looksLikeAnswerGrid($tbl)) {
+                    $gridTables[] = $tbl;
+                } elseif ($this->looksLikeDppSolutions($tbl)) {
+                    $solutionTables[] = $tbl;
+                }
+            }
+            if ($gridTables === [] && $solutionTables === []) {
+                return null;
+            }
+
+            $grid = [];
+            foreach ($gridTables as $tbl) {
+                $grid += $this->readAnswerGrid($tbl);
+            }
+
+            $this->images = new ImageExtractor($zip, $this->stageToken);
+            $solutions = [];
+            foreach ($solutionTables as $tbl) {
+                foreach ($this->childElements($tbl, 'tr') as $tr) {
+                    $cells = $this->childElements($tr, 'tc');
+                    $number = $this->dppQuestionNumber($cells);
+                    if ($number === null || isset($solutions[$number])) {
+                        continue;
+                    }
+                    $lines = [];
+                    foreach (array_slice($cells, 1) as $tc) {
+                        array_push($lines, ...$this->dppCellLines($tc));
+                    }
+                    $solutions[$number] = $lines;
+                }
+            }
+        } finally {
+            $zip->close();
+            $this->images = null;
+        }
+
+        $byNumber = [];
+        $numbers = array_unique(array_merge(array_keys($grid), array_keys($solutions)));
+        sort($numbers);
+        foreach ($numbers as $n) {
+            $byNumber[$n] = $this->dppAnswer($n, $grid[$n] ?? null, $solutions[$n] ?? []);
+        }
+
+        // Keyed the way mergeAnswers() reads it: by the question's place
+        // in the paper, using the numbers the paper printed. Without a
+        // paper read first, by number.
+        $out = [];
+        if ($this->dppNumbers !== []) {
+            foreach ($this->dppNumbers as $i => $number) {
+                if (isset($byNumber[$number])) {
+                    $out[$i + 1] = $byNumber[$number];
+                }
+            }
+        } else {
+            foreach ($byNumber as $n => $a) {
+                $out[$n] = $a;
+            }
+        }
+        return $out;
+    }
+
+    /** One answer in the shape parseAnswers() gives. */
+    private function dppAnswer(int $number, ?string $gridValue, array $lines): array
+    {
+        $issues = [];
+
+        // The worked solution opens with its own letter, "(d)", on a line
+        // of its own or in front of the first sentence.
+        $solLetters = [];
+        if ($lines !== []) {
+            $first = $this->stripImageMarks(ltrim($this->stripNoteMarks($lines[0])));
+            if (preg_match('/^\(\s*([a-d](?:\s*,\s*[a-d])*)\s*\)/ui', $first, $m)) {
+                foreach (preg_split('/[^a-dA-D]+/', $m[1], -1, PREG_SPLIT_NO_EMPTY) as $letter) {
+                    $n = letter_to_option($letter);
+                    if ($n !== null) {
+                        $solLetters[] = $n;
+                    }
+                }
+                $rest = ltrim(substr($first, strlen($m[0])), ' .):');
+                $lines[0] = $this->keepMarksBefore($lines[0], $rest);
+            }
+        }
+        $solLetters = array_values(array_unique($solLetters));
+        sort($solLetters);
+
+        [$options, $numeric] = $gridValue !== null ? $this->dppGridValue($gridValue) : [[], null];
+
+        if ($options === [] && $numeric === null && $gridValue !== null && trim($gridValue) !== '') {
+            $issues[] = 'The answer-key table gives "' . trim($gridValue) . '" for question ' . $number
+                . ', which is neither a letter nor a number.';
+        }
+        if ($options === [] && $numeric === null) {
+            $options = $solLetters;
+        } elseif ($options !== [] && $solLetters !== [] && $options !== $solLetters) {
+            $issues[] = 'The answer-key table gives ' . $this->dppLetters($options) . ' for question ' . $number
+                . ' but its worked solution starts with ' . $this->dppLetters($solLetters)
+                . '. The table was used; check which one is right.';
+        }
+
+        $joined = implode("\n", array_filter(array_map('trim', $lines), static fn($l) => $l !== ''));
+        [$joined, $tableNotes] = $this->takeNotes($joined);
+        [, $images] = $this->takeImages($joined);
+        $solution = $this->inlineImages($joined);
+
+        return [
+            'options'  => $options,
+            'numeric'  => $numeric,
+            'solution' => normalize_latex(trim($solution)),
+            'image'    => null,
+            'notes'    => array_values(array_filter(array_map(
+                static fn(array $im): ?string => $im['note'],
+                $images
+            ))),
+            'table_issues' => array_merge($tableNotes, $issues),
+            'extra_images' => 0,
+        ];
+    }
+
+    /** @return array{0:int[],1:?float} the letters, or a number, in a grid cell */
+    private function dppGridValue(string $value): array
+    {
+        $v = trim($value);
+        if (preg_match('/^\(?\s*[a-d](?:\s*[,&\/]?\s*[a-d])*\s*\)?$/ui', $v)) {
+            $options = [];
+            foreach (preg_split('//u', preg_replace('/[^a-dA-D]/', '', $v), -1, PREG_SPLIT_NO_EMPTY) as $letter) {
+                $n = letter_to_option($letter);
+                if ($n !== null) {
+                    $options[] = $n;
+                }
+            }
+            $options = array_values(array_unique($options));
+            sort($options);
+            return [$options, null];
+        }
+        if (preg_match('/^-?\d+(?:\.\d+)?$/', $v)) {
+            return [[], (float)$v];
+        }
+        return [[], null];
+    }
+
+    private function dppLetters(array $options): string
+    {
+        return implode(', ', array_map(static fn(int $n): string => '(' . option_letter($n) . ')', $options));
+    }
+
+    /** Rows "Q. | 1 | 2 | …" each with an "A. | D | B | …" row below. */
+    private function looksLikeAnswerGrid(DOMElement $tbl): bool
+    {
+        return $this->readAnswerGrid($tbl) !== [];
+    }
+
+    /** @return array<int,string> question number => the cell under it */
+    private function readAnswerGrid(DOMElement $tbl): array
+    {
+        $out = [];
+        $numbers = null;
+        foreach ($this->childElements($tbl, 'tr') as $tr) {
+            $cells = array_map(fn(DOMElement $tc): string => $this->cellPlain($tc), $this->childElements($tr, 'tc'));
+            if ($cells === []) {
+                continue;
+            }
+            $head = strtolower(rtrim($cells[0], '.: '));
+            if (in_array($head, ['q', 'que', 'ques', 'q no', 'q.no', 'question'], true)) {
+                $numbers = array_slice($cells, 1);
+                continue;
+            }
+            if ($numbers !== null && in_array($head, ['a', 'ans', 'answer', 'key'], true)) {
+                foreach (array_slice($cells, 1) as $k => $value) {
+                    if (isset($numbers[$k]) && preg_match('/^\d{1,3}$/', $numbers[$k])) {
+                        $out[(int)$numbers[$k]] = $value;
+                    }
+                }
+                $numbers = null;
+            }
+        }
+        return $out;
+    }
+
+    /** A solutions table: at least two "N | (x) …" rows. */
+    private function looksLikeDppSolutions(DOMElement $tbl): bool
+    {
+        $rows = 0;
+        foreach ($this->childElements($tbl, 'tr') as $tr) {
+            $cells = $this->childElements($tr, 'tc');
+            if ($this->dppQuestionNumber($cells) !== null
+                && preg_match('/^\(\s*[a-d](?:\s*,\s*[a-d])*\s*\)/ui', $this->cellPlain($cells[1]))) {
+                $rows++;
+            }
+        }
+        return $rows >= 2;
+    }
+
+    /** A cell's words, maths included, with runs of space made one. */
+    private function cellPlain(DOMElement $tc): string
+    {
+        return trim(preg_replace('/\s+/u', ' ', $tc->textContent));
+    }
+
+    private function hasPicture(DOMElement $tc): bool
+    {
+        foreach (['drawing', 'pict', 'object'] as $name) {
+            if ($tc->getElementsByTagNameNS(self::W_NS, $name)->length > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The archive and the document body, opened the same way
+     * readBlocks() opens them. The caller closes the archive.
+     *
+     * @return array{0:ZipArchive,1:DOMElement}
+     */
+    private function openBody(string $file): array
+    {
+        $zip = new ZipArchive();
+        if ($zip->open($file) !== true) {
+            throw new RuntimeException('That file could not be opened as a .docx.');
+        }
+        $xml = $zip->getFromName('word/document.xml');
+        if ($xml === false) {
+            $zip->close();
+            throw new RuntimeException('No document.xml inside — is this really a Word file?');
+        }
+        $doc = new DOMDocument();
+        $prev = libxml_use_internal_errors(true);
+        $loaded = $doc->loadXML($xml, LIBXML_NONET | LIBXML_COMPACT);
+        libxml_clear_errors();
+        libxml_use_internal_errors($prev);
+        $body = $loaded ? $doc->getElementsByTagNameNS(self::W_NS, 'body')->item(0) : null;
+        if (!$body instanceof DOMElement) {
+            $zip->close();
+            throw new RuntimeException('The document XML is malformed.');
+        }
+        return [$zip, $body];
     }
 }

@@ -198,10 +198,37 @@ need checking.
   an AI provider — never a student's name, phone or email (migration
   009's rules). A leak cannot happen through a provider seeing what it
   was never sent.
-- **Through credentials.** API keys and database passwords live only in
-  `config/credentials.php`, never committed, and a saved AI key is
-  never shown again beyond its last four characters (rule 7, migration
-  009).
+- **Through credentials.** Two different cases here, worth keeping
+  separate because they are protected two different ways:
+  - A key a staff member pastes into the app (an AI provider key, via
+    `super/ai.php`) is already encrypted at rest — AES-256-GCM, keyed
+    from `APP_KEY` (`lib/Ai.php::encrypt()`/`decrypt()`) — and never
+    shown again beyond its last four characters (rule 7, migration
+    009). This is the right pattern and needs no change.
+  - `config/credentials.php` / `credentials.local.php` themselves (the
+    database password, `APP_KEY`, `sync_secret`, and an AI key if put
+    there instead of pasted in) are plain text in a PHP file, not
+    encrypted. This is not an oversight to fix so much as a limit that
+    is inherent to this class of file: encrypting it would need a key
+    stored somewhere *other* than this same file for the app to
+    decrypt it with, and typical shared hosting (Hostinger included)
+    gives no OS-level secret store or environment-variable injection to
+    hold that key instead. What actually protects it today: it is a
+    `.php` file, so a direct request to it runs it and gets back
+    nothing (it only `return`s an array, never echoes) rather than
+    serving its text; it is never committed; and ordinary file
+    permissions on the server. Worth tightening, each a real,
+    checkable step rather than "encrypt it": confirm the file is not
+    world-readable on live (as restrictive as the hosting account
+    allows); confirm no backup under `super/` ever bundles it into a
+    downloadable archive (ties into BACKLOG item 14); add the direct
+    request to the adversarial test suite below so this is checked
+    every time, not just once by hand.
+  - One real gap, already named in `lib/Ai.php`'s own comment: there is
+    no rotation path. Changing `APP_KEY` after a suspected leak makes
+    every already-encrypted key unreadable, with nothing today that
+    decrypts under the old key and re-encrypts under the new one. Worth
+    a small tool for that before it is ever needed under pressure.
 - **Through logs.** The AI code already takes care never to log a key;
   the same discipline should extend to never logging a name, phone or
   email either — worth auditing where it does not fully yet.
@@ -209,7 +236,10 @@ need checking.
   with only the privileges it needs for its own tables, not a
   full-admin account, so that even the worst case at the application
   layer cannot reach the rest of the server. Worth checking what each
-  deployment actually uses.
+  deployment actually uses. Live checked on 7 November 2026
+  (`pn_server_check.php`): its user has all privileges on its own
+  database only, and a 120 s statement limit — good. Each new client
+  copy should be checked the same way.
 
 None of this is a claim that nothing can ever go wrong — no honest
 answer is that. It means the risk is cut down at every one of these
@@ -280,7 +310,10 @@ database, try: a SQL injection payload in every form field; an XSS
 payload in every text field, checking it comes back escaped; a POST
 with no CSRF token or a stale one; a staff page requested while signed
 out; a `qbank/` page requested as a student; `config/`, `migrations/`
-and `AGENTS.md` requested directly over HTTP; an uploaded file whose
+and `AGENTS.md` requested directly over HTTP, including
+`config/credentials.php` and `credentials.local.php` by name — the
+response must never contain `app_key`, `sync_secret`, a database
+password or a provider key; an uploaded file whose
 real content does not match its claimed type; and the actual request
 sent to an AI provider, confirmed to hold no student name, phone or
 email. Run it after any change

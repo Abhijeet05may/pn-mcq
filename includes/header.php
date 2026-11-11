@@ -26,6 +26,7 @@ $navGroups = [
     'items' => [
       'questions' => ['Questions',   'qbank/questions.php'],
       'chapters'  => ['Chapters',    'qbank/chapters.php'],
+      'chapter-levels' => ['Chapter levels', 'qbank/chapter_levels.php'],
       'topics'    => ['Topics',      'qbank/topics.php'],
       'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
       'passages'  => ['Passages',    'qbank/passages.php'],
@@ -55,6 +56,7 @@ if (Auth::isAdmin()) {
       'dashboard' => ['Dashboard', 'admin/dashboard.php'],
       'attempts'  => ['Attempts',  'admin/attempts.php'],
       'students'  => ['Students',  'admin/students.php'],
+      'guests'    => ['Guests',    'admin/guests.php'],
       'doubts'    => ['Doubts',    'admin/doubts.php'],
       'announcements' => ['Notices', 'admin/announcements.php'],
       'reports'   => ['Reports',   'admin/reports.php'],

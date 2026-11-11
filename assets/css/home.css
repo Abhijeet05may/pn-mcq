@@ -1,0 +1,586 @@
+/* ==================================================================
+   Public homepage (index.php) — day and night.
+
+   Colours come only from the --h- tokens in tokens.css (and the fixed
+   --cbt- palette colours in the drawn test screen), so the night theme
+   is a token swap and nothing here names a colour.
+
+   Reading order on a phone decides the layout: one column, the main
+   button always within reach (the dock), long text folded into
+   accordions. From 768px cards sit side by side; from 1024px the menu
+   moves into the top bar.
+
+   No web fonts, no pictures to download, no layout shift: icons are
+   inline SVG and the hero's test screen is HTML.
+   ================================================================== */
+
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Rules below give many elements a display; the hidden attribute (set
+   by the chapter search and the menu) must still win. */
+[hidden] { display: none !important; }
+
+html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+body.h-page {
+    margin: 0;
+    font-family: var(--font-ui);
+    font-size: 17px;
+    line-height: 1.65;
+    color: var(--h-ink);
+    background: var(--h-bg);
+}
+
+a { color: var(--h-primary); text-underline-offset: 2px; }
+a:hover { color: var(--h-primary-hover); }
+:focus-visible { outline: 2px solid var(--h-primary); outline-offset: 2px; border-radius: 4px; }
+
+h1, h2, h3 { color: var(--h-ink); text-wrap: balance; }
+p { text-wrap: pretty; }
+
+.h-wrap { max-width: 1160px; margin: 0 auto; padding: 0 16px; }
+@media (min-width: 768px) { .h-wrap { padding: 0 24px; } }
+.h-prose { max-width: 820px; margin-left: auto; margin-right: auto; }
+.h-center { text-align: center; }
+.h-dim { color: var(--h-ink-dim); }
+.h-sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+.h-ic { width: 20px; height: 20px; flex: none; }
+
+.h-skip {
+    position: absolute; left: 8px; top: -60px; z-index: 100;
+    background: var(--h-primary); color: var(--h-on-primary);
+    padding: 10px 16px; border-radius: 8px; font-weight: 600;
+}
+.h-skip:focus { top: 8px; color: var(--h-on-primary); }
+
+/* ---- buttons ------------------------------------------------------ */
+.h-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 46px; padding: 0 20px;
+    border: 1px solid var(--h-primary); border-radius: 10px;
+    background: var(--h-primary); color: var(--h-on-primary);
+    font: inherit; font-size: 16px; font-weight: 600; line-height: 1.2;
+    text-decoration: none; white-space: nowrap; cursor: pointer;
+    transition: background-color .15s, border-color .15s, transform .15s;
+}
+.h-btn:hover { background: var(--h-primary-hover); border-color: var(--h-primary-hover); color: var(--h-on-primary); }
+.h-btn:active { transform: translateY(1px); }
+.h-btn .h-ic { width: 18px; height: 18px; }
+.h-btn.lg { min-height: 52px; padding: 0 24px; font-size: 17px; }
+.h-btn.sm { min-height: 40px; padding: 0 14px; font-size: 15px; }
+.h-btn.outline { background: transparent; color: var(--h-primary); }
+.h-btn.outline:hover { background: var(--h-primary-soft); color: var(--h-primary); }
+.h-btn.ghost { background: transparent; color: var(--h-ink); border-color: var(--h-line); }
+.h-btn.ghost:hover { background: var(--h-bg-soft); color: var(--h-ink); }
+
+.h-iconbtn {
+    display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none;
+    border: 1px solid var(--h-line); border-radius: 10px;
+    background: var(--h-surface); color: var(--h-ink); cursor: pointer; padding: 0;
+}
+.h-iconbtn:hover { background: var(--h-bg-soft); }
+
+.h-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 0; }
+.h-center-row { justify-content: center; }
+
+/* ---- top bar ------------------------------------------------------ */
+.h-top {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--h-bg) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--h-line);
+}
+@supports not (background: color-mix(in srgb, red 50%, blue)) { .h-top { background: var(--h-bg); } }
+.h-top-in { display: flex; align-items: center; gap: 12px; min-height: 64px; }
+
+.h-brand { display: flex; align-items: center; gap: 10px; color: var(--h-ink); text-decoration: none; min-width: 0; }
+.h-brand:hover { color: var(--h-ink); }
+.h-brand img { max-height: 34px; width: auto; max-width: 130px; }
+.h-brand-mark {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: var(--h-primary); color: var(--h-on-primary); font-weight: 800; font-size: 14px; letter-spacing: .02em;
+}
+.h-brand-name { font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.h-nav { display: none; }
+.h-top-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex: none; }
+
+/* Theme button shows what you would switch to. */
+.h-ic-sun { display: none; }
+:root[data-theme="dark"] .h-ic-sun { display: block; }
+:root[data-theme="dark"] .h-ic-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .h-ic-sun { display: block; }
+    :root:not([data-theme="light"]) .h-ic-moon { display: none; }
+}
+/* Without JavaScript the button cannot do anything, so it is not shown. */
+.no-js #theme-toggle, .no-js .h-menu-btn { display: none; }
+
+.h-menu-btn .h-ic-close { display: none; }
+.h-menu-btn[aria-expanded="true"] .h-ic-open { display: none; }
+.h-menu-btn[aria-expanded="true"] .h-ic-close { display: block; }
+
+.h-menu { border-top: 1px solid var(--h-line); background: var(--h-bg); }
+.h-menu nav { display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 16px; }
+.h-menu nav > a {
+    color: var(--h-ink); text-decoration: none; font-size: 17px; font-weight: 500;
+    padding: 13px 4px; border-bottom: 1px solid var(--h-line-soft);
+}
+.h-menu-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+
+@media (max-width: 419px) { .h-hide-xs { display: none; } }
+/* Beside the form on a wide screen, a button pointing at it is noise. */
+@media (min-width: 900px) { .h-phone-only { display: none; } }
+@media (max-width: 639px) { .h-hide-sm { display: none; } }
+
+@media (min-width: 1024px) {
+    .h-nav { display: flex; gap: 2px; margin-left: 20px; }
+    .h-nav a {
+        color: var(--h-ink-dim); text-decoration: none; font-size: 15px; font-weight: 500;
+        padding: 8px 11px; border-radius: 8px;
+    }
+    .h-nav a:hover { color: var(--h-ink); background: var(--h-bg-soft); }
+    .h-menu-btn, .h-menu { display: none !important; }
+}
+
+/* ---- hero ----------------------------------------------------------- */
+.h-hero {
+    position: relative; overflow: hidden;
+    padding: 40px 0 36px;
+    background:
+        radial-gradient(900px 420px at 85% -10%, var(--h-primary-soft), transparent 70%),
+        var(--h-bg);
+    border-bottom: 1px solid var(--h-line-soft);
+}
+.h-hero-in { display: grid; gap: 36px; align-items: center; }
+.h-kicker {
+    display: inline-flex; margin: 0 0 14px; padding: 5px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--h-primary); background: var(--h-primary-soft); border: 1px solid var(--h-primary-line);
+}
+.h-hero h1 { font-size: clamp(30px, 6.4vw, 52px); line-height: 1.12; letter-spacing: -0.02em; margin: 0 0 16px; }
+.h-hero-lead { font-size: clamp(17px, 2.2vw, 20px); color: var(--h-ink-dim); margin: 0; max-width: 56ch; }
+.h-hero-more { margin: 14px 0 0; font-size: 15px; color: var(--h-ink-faint); }
+.h-hero-more a { font-weight: 600; }
+
+.h-points { list-style: none; padding: 0; margin: 22px 0 0; display: grid; gap: 8px; }
+.h-points li { display: flex; align-items: center; gap: 10px; font-size: 16px; color: var(--h-ink); }
+.h-points .h-ic { width: 20px; height: 20px; color: var(--h-ok); stroke-width: 2.4; }
+
+.h-exam-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 22px; }
+.h-exam-chips span { font-size: 14px; color: var(--h-ink-faint); margin-right: 2px; }
+.h-exam-chips a {
+    font-size: 14px; font-weight: 600; text-decoration: none; color: var(--h-ink);
+    padding: 6px 12px; border-radius: 999px; border: 1px solid var(--h-line); background: var(--h-surface);
+}
+.h-exam-chips a:hover { border-color: var(--h-primary); color: var(--h-primary); }
+
+@media (min-width: 900px) {
+    .h-hero { padding: 72px 0 48px; }
+    .h-hero-in { grid-template-columns: 1.2fr 1fr; gap: 56px; }
+    .h-points { grid-template-columns: 1fr; }
+}
+
+/* The way in: the guest form (or "welcome back") in the hero. Labels sit
+   above the boxes, not inside them, so a half-filled form still says
+   what each box is for. */
+.h-start {
+    width: 100%; max-width: 460px; justify-self: center; scroll-margin-top: 84px;
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 18px;
+    padding: 24px; box-shadow: var(--h-shadow-md);
+}
+.h-start:target { border-color: var(--h-primary); box-shadow: 0 0 0 4px var(--h-primary-soft), var(--h-shadow-md); }
+.h-start-title { font-size: 22px; line-height: 1.25; margin: 0 0 4px; }
+.h-start-sub { margin: 0 0 18px; color: var(--h-ink-dim); font-size: 15px; }
+.h-start-alt { margin: 16px 0 0; text-align: center; font-size: 15px; color: var(--h-ink-dim); }
+.h-start-alt a { font-weight: 600; }
+.h-start-actions { display: grid; gap: 10px; }
+.h-block { width: 100%; }
+
+.h-form { display: grid; gap: 14px; }
+.h-field { display: grid; gap: 6px; }
+.h-field label { font-size: 15px; font-weight: 600; color: var(--h-ink); }
+.h-field label span { font-weight: 400; color: var(--h-ink-faint); }
+.h-field input {
+    width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px;
+    color: var(--h-ink); background: var(--h-bg); border: 1px solid var(--h-line); border-radius: 10px;
+}
+.h-field input:hover { border-color: var(--h-ink-faint); }
+.h-field input:focus { outline: none; border-color: var(--h-primary); box-shadow: 0 0 0 3px var(--h-primary-soft); }
+.h-field-hint { margin: 0; font-size: 13px; line-height: 1.45; color: var(--h-ink-faint); }
+.h-form .h-btn { margin-top: 4px; }
+
+@media (min-width: 900px) {
+    .h-start { padding: 28px; }
+}
+
+/* Two columns of blocks inside a section (the drawn screen beside its legend). */
+.h-split2 { display: grid; gap: 24px; align-items: center; margin: 8px 0 22px; }
+@media (min-width: 760px) { .h-split2 { grid-template-columns: 1fr 1fr; } }
+
+/* The drawn test screen. Its palette keeps the exam's own fixed
+   colours in both themes, as the real screen does. */
+.h-mock {
+    background: var(--h-surface); border: 1px solid var(--h-line);
+    border-radius: 16px; box-shadow: var(--h-shadow-md);
+    overflow: hidden; width: 100%; max-width: 460px; justify-self: center;
+}
+.h-mock-bar {
+    display: flex; justify-content: space-between; gap: 8px;
+    padding: 11px 16px; font-size: 13px; font-weight: 600;
+    border-bottom: 1px solid var(--h-line-soft); color: var(--h-ink-dim); background: var(--h-surface-2);
+}
+.h-mock-time { font-family: var(--font-mono); color: var(--h-ink); }
+.h-mock-q { padding: 16px; display: flex; flex-direction: column; gap: 9px; }
+.h-mock-qn { margin: 0; font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
+.h-mock-qn span { color: var(--h-ink-faint); font-weight: 600; }
+.h-mock-line { display: block; height: 8px; border-radius: 4px; background: var(--h-line-soft); }
+.w40 { width: 40%; } .w50 { width: 50%; } .w55 { width: 55%; } .w60 { width: 60%; } .w70 { width: 70%; } .w90 { width: 90%; }
+.h-mock-opt {
+    display: flex; align-items: center; gap: 10px;
+    border: 1px solid var(--h-line); border-radius: 9px; padding: 8px 10px;
+}
+.h-mock-opt b {
+    width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    font-size: 12px; border: 1px solid var(--h-line); color: var(--h-ink-dim);
+}
+.h-mock-opt .h-mock-line { flex: 1; }
+.h-mock-opt.on { border-color: var(--h-primary); background: var(--h-primary-soft); }
+.h-mock-opt.on b { background: var(--h-primary); border-color: var(--h-primary); color: var(--h-on-primary); }
+.h-mock-btns { display: flex; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.h-mock-btns span {
+    font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: 7px;
+    border: 1px solid var(--h-line); color: var(--h-ink-dim);
+}
+.h-mock-btns .go { background: var(--h-primary); border-color: var(--h-primary); color: var(--h-on-primary); }
+.h-mock-pal {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 7px;
+    padding: 14px 16px 16px; border-top: 1px solid var(--h-line-soft); background: var(--h-surface-2);
+}
+
+/* Palette squares: hero picture and the legend share these. */
+.h-pal {
+    position: relative; height: 28px; min-width: 28px; border-radius: 5px;
+    display: inline-grid; place-items: center; font-size: 12px; font-weight: 700;
+    background: var(--cbt-not-visited-bg); color: var(--cbt-not-visited-text);
+    border: 1px solid var(--cbt-not-visited-border);
+}
+.h-pal.p-a { background: var(--cbt-answered-bg); color: var(--cbt-answered-text); border-color: var(--cbt-answered-bg); }
+.h-pal.p-n { background: var(--cbt-not-answered-bg); color: var(--cbt-not-answered-text); border-color: var(--cbt-not-answered-bg); }
+.h-pal.p-m, .h-pal.p-ma { background: var(--cbt-marked-bg); color: var(--cbt-marked-text); border-color: var(--cbt-marked-bg); border-radius: 50%; }
+.h-pal.p-ma::after {
+    content: ""; position: absolute; right: 0; bottom: 0;
+    width: 9px; height: 9px; border-radius: 50%; background: var(--cbt-marked-dot);
+}
+.h-pal.p-c { box-shadow: 0 0 0 2px var(--cbt-current-ring); }
+
+/* Numbers under the hero. */
+.h-stats {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px;
+    margin: 36px 0 0; padding: 0;
+}
+.h-stats div {
+    display: flex; flex-direction: column-reverse;
+    background: var(--h-surface); border: 1px solid var(--h-line);
+    border-radius: 14px; padding: 16px 18px; box-shadow: var(--h-shadow-sm);
+}
+.h-stats dt { font-size: 14px; color: var(--h-ink-dim); }
+.h-stats dd { margin: 0 0 2px; font-size: 28px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; color: var(--h-ink); }
+@media (min-width: 768px) { .h-stats { grid-template-columns: repeat(4, 1fr); } }
+
+/* ---- sections ----------------------------------------------------------- */
+.h-sec { padding: 56px 0; }
+.h-sec.alt { background: var(--h-bg-soft); border-top: 1px solid var(--h-line-soft); border-bottom: 1px solid var(--h-line-soft); }
+.h-sec-tight { padding: 32px 0 8px; }
+@media (min-width: 900px) { .h-sec { padding: 80px 0; } .h-sec-tight { padding: 48px 0 8px; } }
+
+.h-head { max-width: 760px; margin: 0 auto 32px; text-align: center; }
+.h-head h2, .h-split h2 { font-size: clamp(26px, 4vw, 36px); line-height: 1.2; letter-spacing: -0.015em; margin: 0 0 12px; }
+.h-lead { font-size: clamp(17px, 2vw, 19px); color: var(--h-ink-dim); margin: 0; }
+
+.h-prose h3 { font-size: 20px; line-height: 1.3; margin: 32px 0 8px; }
+.h-prose p, .h-prose ul, .h-prose ol { margin: 0 0 14px; }
+.h-prose li { margin-bottom: 6px; }
+.h-prose ul, .h-prose ol { padding-left: 22px; }
+
+/* "In short": the paragraph an answer engine is most likely to quote. */
+.h-summary {
+    max-width: 860px; margin: 0 auto; padding: 22px 24px;
+    background: var(--h-surface); border: 1px solid var(--h-line); border-left: 4px solid var(--h-primary);
+    border-radius: 14px; box-shadow: var(--h-shadow-sm);
+}
+.h-summary h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .07em; color: var(--h-primary); margin: 0 0 8px; }
+.h-summary p { margin: 0; font-size: 18px; }
+.h-meta { display: flex; align-items: center; gap: 6px; margin-top: 12px !important; font-size: 14px !important; color: var(--h-ink-faint); }
+.h-meta .h-ic { width: 16px; height: 16px; }
+
+/* Steps: a timeline across on a computer, a list down on a phone. */
+.h-steps { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 14px; counter-reset: none; }
+.h-steps li {
+    position: relative; background: var(--h-surface); border: 1px solid var(--h-line);
+    border-radius: 14px; padding: 20px 20px 20px 72px; box-shadow: var(--h-shadow-sm);
+}
+.h-step-n {
+    position: absolute; left: 20px; top: 20px; width: 36px; height: 36px; border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800;
+    background: var(--h-primary); color: var(--h-on-primary);
+}
+.h-steps h3 { margin: 4px 0 6px; font-size: 18px; }
+.h-steps p { margin: 0; color: var(--h-ink-dim); font-size: 16px; }
+@media (min-width: 900px) {
+    .h-steps { grid-template-columns: repeat(4, 1fr); gap: 18px; }
+    .h-steps li { padding: 64px 20px 22px; }
+    .h-steps li::after {
+        content: ""; position: absolute; top: 38px; left: 64px; right: -18px; height: 2px;
+        background: var(--h-primary-line);
+    }
+    .h-steps li:last-child::after { display: none; }
+}
+
+/* Feature grid. */
+.h-features { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; }
+@media (min-width: 640px) { .h-features { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1000px) { .h-features { grid-template-columns: repeat(3, 1fr); gap: 18px; } }
+.h-features li {
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 14px;
+    padding: 22px; box-shadow: var(--h-shadow-sm);
+}
+.h-features h3 { font-size: 18px; margin: 14px 0 6px; }
+.h-features p { margin: 0; color: var(--h-ink-dim); font-size: 16px; }
+.h-feat-ic {
+    display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 12px;
+    background: var(--h-primary-soft); color: var(--h-primary); border: 1px solid var(--h-primary-line);
+}
+.h-feat-ic .h-ic { width: 22px; height: 22px; }
+
+/* Exam cards. */
+.h-exams { display: grid; gap: 16px; }
+@media (min-width: 900px) { .h-exams { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+.h-exam {
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 16px;
+    padding: 22px; box-shadow: var(--h-shadow-sm); scroll-margin-top: 84px; min-width: 0;
+}
+.h-exam:target { border-color: var(--h-primary); box-shadow: 0 0 0 3px var(--h-primary-soft); }
+.h-exam h3 { font-size: 22px; margin: 0; }
+.h-exam-tag { margin: 2px 0 14px; font-size: 14px; color: var(--h-ink-faint); }
+.h-exam > p { color: var(--h-ink-dim); font-size: 16px; margin: 14px 0 6px; }
+.h-chips { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 0; }
+@media (min-width: 480px) { .h-chips { grid-template-columns: repeat(4, 1fr); } }
+.h-chips div {
+    display: flex; flex-direction: column-reverse; justify-content: flex-end;
+    padding: 10px 12px; border-radius: 10px; background: var(--h-surface-2); border: 1px solid var(--h-line-soft);
+}
+.h-chips dd { margin: 0; font-size: 17px; font-weight: 800; line-height: 1.2; color: var(--h-ink); }
+.h-chips dt { font-size: 13px; color: var(--h-ink-faint); line-height: 1.3; }
+
+.h-more { margin-top: 10px; border-top: 1px solid var(--h-line-soft); }
+.h-more summary {
+    cursor: pointer; list-style: none; padding: 12px 0 2px; font-weight: 600; color: var(--h-primary);
+    display: flex; align-items: center; gap: 8px; min-height: 44px;
+}
+.h-more summary::-webkit-details-marker { display: none; }
+.h-more summary::after {
+    content: ""; width: 8px; height: 8px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translate(-2px, -2px); transition: transform .2s;
+}
+.h-more[open] summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.h-more-body { padding-top: 8px; font-size: 16px; }
+.h-more-body p, .h-more-body ul { margin: 0 0 12px; }
+.h-more-body ul { padding-left: 20px; }
+.h-after-grid { margin-top: 32px; }
+
+.h-note {
+    background: var(--h-warn-soft); border-left: 3px solid var(--h-warn); color: var(--h-ink);
+    padding: 12px 14px; border-radius: 8px; font-size: 15px;
+}
+.h-links { font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; }
+.h-links > span:first-child { color: var(--h-ink-dim); }
+
+/* Tables scroll inside their own box, never the page. */
+.h-table {
+    overflow-x: auto; margin: 8px 0 18px; border: 1px solid var(--h-line);
+    border-radius: 12px; background: var(--h-surface);
+}
+.h-table table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 440px; }
+.h-table caption { text-align: left; font-weight: 700; padding: 12px 14px; caption-side: top; color: var(--h-ink); }
+.h-table th, .h-table td { padding: 10px 14px; text-align: left; border-top: 1px solid var(--h-line-soft); vertical-align: top; }
+.h-table thead th { background: var(--h-surface-2); font-size: 13px; color: var(--h-ink-dim); text-transform: uppercase; letter-spacing: .03em; }
+.h-table tbody th { font-weight: 600; }
+.h-table td { font-variant-numeric: tabular-nums; }
+.h-table .has-total tbody tr:last-child th, .h-table .has-total tbody tr:last-child td { font-weight: 700; }
+
+/* Two cards side by side (the test screens). */
+.h-duo { display: grid; gap: 14px; margin: 0 0 22px; }
+@media (min-width: 720px) { .h-duo { grid-template-columns: 1fr 1fr; } }
+.h-card {
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 14px;
+    padding: 22px; box-shadow: var(--h-shadow-sm);
+}
+.h-card h3 { margin: 0 0 8px !important; font-size: 19px; }
+.h-card p { margin: 0 !important; color: var(--h-ink-dim); }
+
+/* Palette legend. */
+.h-legend { list-style: none; padding: 0 !important; display: grid; gap: 10px; }
+.h-legend li { display: flex; align-items: flex-start; gap: 12px; margin: 0 !important; }
+.h-legend .h-pal { margin-top: 1px; }
+
+/* Ticked lists. */
+.h-checks { list-style: none; padding: 0 !important; display: grid; gap: 10px; }
+@media (min-width: 900px) { .h-prose .h-checks { grid-template-columns: 1fr 1fr; gap: 12px 24px; } }
+.h-checks li { display: flex; gap: 10px; align-items: flex-start; margin: 0 !important; }
+.h-checks .h-ic { color: var(--h-ok); stroke-width: 2.4; margin-top: 3px; }
+
+/* Chapter list and its search box. */
+.h-search { position: relative; margin: 0 0 18px; }
+.h-search .h-ic { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--h-ink-faint); pointer-events: none; }
+.h-search input {
+    width: 100%; min-height: 50px; padding: 0 16px 0 44px; font: inherit; font-size: 16px;
+    color: var(--h-ink); background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 12px;
+}
+.h-search input::placeholder { color: var(--h-ink-faint); }
+.h-search input:focus { outline: none; border-color: var(--h-primary); box-shadow: 0 0 0 3px var(--h-primary-soft); }
+.no-js .h-search { display: none; }
+.h-search-empty { color: var(--h-ink-dim); }
+.h-chgroup h3 { margin-top: 8px !important; }
+.h-count { font-size: 14px; font-weight: 500; color: var(--h-ink-faint); margin-left: 6px; }
+.h-chapters {
+    list-style: none; padding: 0 !important; margin: 0 0 22px !important; display: grid; gap: 0 28px;
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 12px; padding: 4px 16px !important;
+}
+@media (min-width: 720px) { .h-chapters { grid-template-columns: 1fr 1fr; } }
+.h-chapters li {
+    display: flex; justify-content: space-between; gap: 12px; margin: 0 !important;
+    padding: 11px 0; border-bottom: 1px solid var(--h-line-soft); font-size: 16px;
+}
+.h-n { color: var(--h-ink-faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Accordions: guide and FAQ. The answers stay in the page for search
+   engines and screen readers; only their display folds. */
+.h-accordion { display: grid; gap: 10px; }
+.h-acc {
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 14px;
+    box-shadow: var(--h-shadow-sm); overflow: hidden;
+}
+.h-acc[open] { border-color: var(--h-primary-line); }
+.h-acc summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px; min-height: 56px;
+}
+.h-acc summary::-webkit-details-marker { display: none; }
+.h-acc summary h3 { margin: 0 !important; font-size: 17px; line-height: 1.4; flex: 1; }
+.h-acc summary::after {
+    content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px;
+    border-right: 2px solid var(--h-ink-faint); border-bottom: 2px solid var(--h-ink-faint);
+    transform: rotate(45deg) translateY(-3px); transition: transform .2s;
+}
+.h-acc[open] summary::after { transform: rotate(-135deg) translateY(-3px); }
+.h-acc summary:hover h3 { color: var(--h-primary); }
+.h-acc-n {
+    display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%;
+    font-size: 14px; font-weight: 800; background: var(--h-primary-soft); color: var(--h-primary);
+}
+.h-acc-body { padding: 0 18px 6px; font-size: 16px; }
+.h-acc-body > *:first-child { margin-top: 0; }
+
+/* Parents: text beside a card. */
+.h-split { display: grid; gap: 24px; align-items: start; }
+@media (min-width: 900px) { .h-split { grid-template-columns: 1.1fr 1fr; gap: 48px; } }
+.h-split .h-card .h-checks { margin: 12px 0 0; }
+.h-split .h-card li span { color: var(--h-ink-dim); font-size: 16px; }
+
+/* Contact cards. */
+.h-contact { list-style: none; padding: 0; margin: 0 auto; display: grid; gap: 14px; max-width: 960px; }
+@media (min-width: 640px) { .h-contact { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+.h-contact a, .h-contact li > div {
+    display: flex; align-items: center; gap: 14px; height: 100%;
+    background: var(--h-surface); border: 1px solid var(--h-line); border-radius: 14px; padding: 18px;
+    color: var(--h-ink); text-decoration: none; box-shadow: var(--h-shadow-sm);
+    transition: border-color .15s, transform .15s;
+}
+.h-contact a:hover { border-color: var(--h-primary); transform: translateY(-2px); color: var(--h-ink); }
+.h-contact strong { display: block; font-size: 17px; }
+.h-contact span span { color: var(--h-ink-dim); font-size: 15px; overflow-wrap: anywhere; }
+.h-contact a.wa .h-feat-ic { background: var(--h-whatsapp); color: var(--h-whatsapp-ink); border-color: var(--h-whatsapp); }
+.h-about-more { margin-top: 28px; }
+
+/* ---- closing call and footer -------------------------------------------- */
+.h-final {
+    padding: 56px 0; text-align: center;
+    background: radial-gradient(700px 300px at 50% 0, var(--h-primary-soft), transparent 75%), var(--h-bg);
+    border-top: 1px solid var(--h-line-soft);
+}
+.h-final-in { max-width: 720px; }
+.h-final h2 { margin: 0 0 8px; font-size: clamp(26px, 4vw, 34px); }
+.h-final p { margin: 0; color: var(--h-ink-dim); }
+
+.h-foot { border-top: 1px solid var(--h-line); padding: 40px 0 24px; font-size: 15px; background: var(--h-bg-soft); }
+.h-foot-grid { display: grid; gap: 24px; }
+@media (min-width: 768px) { .h-foot-grid { grid-template-columns: 2fr 1fr 1fr 1fr; } }
+.h-foot p { margin: 0 0 6px; }
+.h-foot-brand { font-weight: 800; font-size: 18px; color: var(--h-ink); }
+.h-foot-h { font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--h-ink-faint); }
+.h-foot-grid nav, .h-foot-grid > div:last-child { display: flex; flex-direction: column; gap: 4px; }
+.h-foot-grid a { color: var(--h-ink-dim); text-decoration: none; padding: 4px 0; overflow-wrap: anywhere; }
+.h-foot-grid a:hover { color: var(--h-primary); text-decoration: underline; }
+.h-foot-base {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 24px;
+    margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--h-line);
+    font-size: 14px; color: var(--h-ink-faint);
+}
+.h-foot-base p { margin: 0; }
+.h-foot-base a { color: var(--h-ink-faint); }
+
+/* ---- floating help ---------------------------------------------------------
+   Phone: a bar fixed to the bottom with the main button and the contact
+   icons, within reach of a thumb. Computer: round buttons in the corner.
+   Both wait until the hero's own buttons have scrolled out of view, so
+   the same button is never on screen twice. */
+.h-dock, .h-fab { position: fixed; z-index: 35; transition: transform .25s ease, opacity .25s ease; }
+
+.h-dock {
+    left: 0; right: 0; bottom: 0; display: flex; gap: 8px; align-items: center;
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+    background: var(--h-surface); border-top: 1px solid var(--h-line); box-shadow: var(--h-shadow-float);
+}
+.h-dock .h-btn { flex: 1; }
+.h-dock-ic {
+    display: grid; place-items: center; width: 48px; height: 46px; flex: none; border-radius: 10px;
+    border: 1px solid var(--h-line); color: var(--h-ink); background: var(--h-surface);
+}
+.h-dock-ic.wa { background: var(--h-whatsapp); border-color: var(--h-whatsapp); color: var(--h-whatsapp-ink); }
+.h-dock-ic .h-ic { width: 22px; height: 22px; }
+
+.h-fab { right: 20px; bottom: 20px; display: none; flex-direction: column; gap: 10px; }
+.h-fab-btn {
+    display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+    background: var(--h-surface); color: var(--h-ink); border: 1px solid var(--h-line);
+    box-shadow: var(--h-shadow-float); text-decoration: none;
+    transition: transform .15s, background-color .15s;
+}
+.h-fab-btn:hover { transform: translateY(-2px); background: var(--h-bg-soft); color: var(--h-ink); }
+.h-fab-btn.wa { background: var(--h-whatsapp); border-color: var(--h-whatsapp); color: var(--h-whatsapp-ink); }
+.h-fab-btn.wa:hover { background: var(--h-whatsapp); color: var(--h-whatsapp-ink); filter: brightness(1.06); }
+.h-fab-btn .h-ic { width: 22px; height: 22px; }
+
+/* Room so the dock never covers the footer. */
+body.h-page { padding-bottom: 76px; }
+
+@media (min-width: 768px) {
+    body.h-page { padding-bottom: 0; }
+    .h-dock { display: none; }
+    .h-fab { display: flex; }
+}
+
+/* Hidden until the page has scrolled past the hero (set by home.js). */
+.js .h-dock:not(.show) { transform: translateY(110%); }
+.js .h-fab-top:not(.show) { opacity: 0; pointer-events: none; transform: translateY(8px); }
+.js .h-fab-top { transition: opacity .2s, transform .2s; }

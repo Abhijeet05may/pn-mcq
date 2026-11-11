@@ -10,7 +10,7 @@ Order: 1 to 4 can give students wrong results or break a publish;
 5 to 7 were started and are waiting on a decision or a file; the rest
 are improvements.
 
-Last reviewed: 28 October 2026.
+Last reviewed: 6 November 2026.
 
 ---
 
@@ -77,49 +77,75 @@ Last reviewed: 28 October 2026.
 
 ## B. Started, waiting on a decision or a file
 
-### 5. Guest students page (list, delete, block)
+### 5. ~~Guest students page (list, delete, block)~~ — done
 
-- **What was asked:** a staff page in the sidebar listing students who
-  sat tests as guests, with Delete and Block.
-- **Known:** guests are not stored anywhere but their attempts
-  (`quiz_attempts` with `student_id` NULL: name, phone, email). List and
-  delete can come from there. Guest data is personal: the page belongs in
-  `admin/`, never `qbank/` (AGENTS.md).
-- **Decisions needed:**
-  1. Where a block is kept: a new table `guest_blocks` (migration 015,
-     recommended) or a list in `app_settings`.
-  2. What Delete removes: all of that guest's attempts, answers and
-     marks (gone from reports), or only their name, phone and email.
-- **Then:** block by phone (last ten digits, as `Pattern::phoneKey()`)
-  and email; check it in `student/info.php` and `student/start.php`.
+Built as `admin/guests.php` with `lib/Guest.php` and migration 015
+(`guest_blocks`), with the owner's choices: blocks in their own table,
+and Delete removes only the name, phone and email, keeping the marks.
+See AGENTS.md, migration 015. Run `pn_db_update.php` on live to add the
+table; until then nobody is blocked there and the page still lists.
 
-### 6. Word import: a figure plus picture options
+### 6. ~~Word import: a figure plus picture options~~ — done
 
-- **Spec:** `image-options-parser-prompt.md` (read it whole).
-- **Corrections to the spec, from the code:** the test already exists as
-  `tools/test_docx_parser.php` with fixtures in `tools/fixtures/`
-  (`make_fixtures.php`), not `tests/fixtures/`; the editor is
-  `qbank/question_edit.php`; the save handler is `qbank/bulk_commit.php`;
-  the `option1_image`…`option6_image` columns already exist, so no
-  migration should be needed.
-- **Waiting on:** the real files
-  `22. Electromagnetic Induction Easy (parser ready).docx` and its answer
-  file, in `tools/fixtures/real/`. A sample screenshot of the layout is in
-  `docs/question format/`. Look at the files' XML before writing code:
-  the order of labels and pictures decides the approach.
-- **Done when:** the spec's target holds: 469 questions and 469 answers,
-  the 14 listed graph questions clean with four option pictures each, no
-  question that was clean before becoming unclean.
+Fixed against a real file (`26. SEMI CONDUCTORS and ELECTRONIC DEVICES
+EASY.docx`, 573 questions): a question's own figure together with
+picture options, a table as an option's content, and a mix of picture
+and text options in the same question all read correctly now, with
+`lib/DocxParser.php`'s position-aware option split
+(`splitOptionsByPosition()`, `classifyOption()`). `lib/Question.php`'s
+`save()`/`validate()`/`problemIds()` now run options through
+`RichText` the same way question/solution already do. Covered by
+`tools/test_docx_parser.php` (fixtures q9–q11 in
+`tools/fixtures/make_fixtures.php`). No migration was needed.
 
-### 7. AI review tabs keep finished drafts
+### 7a. ~~AI split for "Options unreadable" questions in the import preview~~ — done
+
+Built as decided below: "Split options with AI" on each such card,
+`AiFixer::splitOptions()` / `splitGuard()`, `qbank/ai_split_preview.php`.
+See AGENTS.md (migration 011, AI fixer). Not yet tried against the real
+model: run it on one real "Options unreadable" card and read the split
+before trusting it widely.
+
+The original note:
+
+- **What was asked:** `qbank/bulk_preview.php` has an "Options
+  unreadable" tab (questions where DocxParser could not split (a) to
+  (d) out of the text — everything sits in `question`) and a combined
+  "Duplicates" tab (within this document, or already in the chapter).
+  Both tabs exist and work. An "AI fix" for the unreadable-options case
+  was asked for too, and deliberately not built yet.
+- **Why it's not a small add-on:** `AiFixer`'s `fixed` is cosmetic only
+  (latex/grammar/format) and its `proposal` only covers `question`/
+  `solution` — both guarded against inventing content, on purpose
+  (AGENTS.md, migration 011's AI fixer section). Splitting raw text
+  into `option1`–`option4` is new content placement, not a cosmetic
+  fix, so it needs its own guarded path, not a stretch of the existing
+  one.
+- **Decided approach, not yet built:** a new AiFixer mode that asks the
+  model to divide the raw text into a stem and up to six options, then
+  a new guard that checks the combined output (stem + every option,
+  markers and whitespace aside) against the original text word for
+  word — reorganised, nothing added or dropped. Shown as a proposed
+  split the staff accepts or rejects, same pattern as "Use these
+  fixes"; nothing is written until accepted.
+- **Until then:** staff read the raw text in that tab and type the
+  options in by hand, as before.
+
+### 7b. Old drafts on the AI review page — checked, nothing to change yet
 
 - **What was asked:** approved and rejected drafts should leave the
   working lists on the AI review page (Needs attention, Drafts, Approved,
   Rejected, Audit, Runs keep showing old data).
-- **Decision needed:** hide them after approval or rejection (kept for
-  the duplicate check, which needs rejected drafts so the generator does
-  not write the same question again), or archive after N days. Do not
-  delete rejected rows: see AGENTS.md, migration 010.
+- **Found on 12 November 2026:** they already do. Needs attention and
+  Drafts list only open drafts (`qbank/ai_review.php`, the `$tabs`
+  conditions); a draft leaves them the moment it is approved or
+  rejected. Approved (61) and Rejected (13) are history tabs, 20 to a
+  page; Runs shows the last 50; Audit shows only today's unchecked
+  sample. Nothing was changed.
+- **If it still feels cluttered:** say which tab, and what should leave
+  it. A date filter on Approved, Rejected and Runs (last 30 days, with
+  "show all") is the likely answer. Do not delete rejected rows: the
+  duplicate check needs them (AGENTS.md, migration 010).
 
 ---
 
@@ -212,11 +238,89 @@ Last reviewed: 28 October 2026.
   question; switching back shows the Hinglish answer from the cache
   without a new call.
 
+### 16. Words and units inside Word equations lose their spaces
+
+- **What:** a Word equation that holds plain words or units comes out
+  of `OmmlToLatex` as, for example, `$700 g wt$`, `$F(r) versus r$`,
+  `$11.2 kms^{-1}$`. KaTeX ignores spaces in maths, so a student sees
+  "700gwt" and "F(r)versusr" in italics. Seen in `DPP-10.docx`; the old
+  Word layout has the same behaviour, so this is not new to the DPP
+  import.
+- **How:** in `lib/OmmlToLatex.php`, keep the spaces a run's text
+  carries (`\ ` or `~`), and set runs Word marks as normal text
+  (`m:nor`, or a run with `m:sty` plain) inside `\text{...}`. Units
+  after a number (`g`, `wt`, `km`, `s`) are the usual case.
+- **Careful:** this changes how existing questions are imported, not
+  stored ones. Run `tools/test_docx_parser.php` and compare a real
+  chapter's import before and after; nothing that rendered cleanly may
+  start rendering differently.
+
+### 17. DPP files with numerical, multiple-correct or passage questions
+
+- **Waiting on:** a real DPP pair holding those question types (the
+  owner will send one). `DPP-10.docx` has single-correct questions
+  only.
+- **Known:** the DPP reader (`DocxParser`, "DPP table layout" section)
+  passes its answers through the same `mergeAnswers()` type detection
+  as the old layout: letters with four options make a single or
+  multiple question, a bare number with no options makes a numerical
+  one. How such a DPP lays these out (a numerical answer in the key
+  grid, two letters like "A,C" or "AC", a passage spanning several
+  rows) has not been seen, so none of it is verified.
+- **Done when:** the sample pair imports with every type and key right,
+  checked against the file by hand, and a fixture for each layout is in
+  `tools/test_docx_parser.php`.
+
+### 18. EMF figures where Imagick cannot read them (pure-PHP EMF → SVG)
+
+- **What:** Word files, DPP ones especially, carry graphs as EMF, which
+  no browser draws. `ImageExtractor::extract()` converts them with
+  Imagick when it can (`toPng()`); otherwise the figure arrives flagged
+  ("Drop a PNG in below"), and an EMF marker inside a solution makes the
+  question "needs a look".
+- **Where it already works:** this machine. XAMPP's PHP has Imagick
+  (ImageMagick 7.1, Windows build, reads EMF) and GD, so imports here
+  convert EMF to good PNGs. A chapter imported here and then published
+  sends those PNGs, so live never sees the EMF.
+- **Where it does not:** the standalone `question-checker` (its bundled
+  PHP has no Imagick: DPP-10's Q5 and Q13 show as needing a look), an
+  import run on the live server, and any new client server. Live has
+  Imagick too (ImageMagick 7.1.2, Linux) and GD, checked with
+  `pn_server_check.php` on 7 November 2026, but its Imagick reads WMF,
+  SVG and PDF, not EMF. AGENTS.md's "Imagick and GD are not installed"
+  matches neither machine.
+- **What the EMFs are (DPP-10):** vector "EMF+ dual" drawings — EMF+
+  comments plus a full set of plain GDI records: `POLYLINE16`,
+  `POLYGON16`, `POLYBEZIER16`, `EXTTEXTOUTW`, `MODIFYWORLDTRANSFORM`,
+  `EXTCREATEPEN`, `EXTCREATEFONTINDIRECTW`, `SAVEDC`/`RESTOREDC`. The
+  `BITBLT` in each carries no bitmap, and the files are padded to a
+  fixed 83,896 bytes. A header logo EMF wraps a 24-bit DIB
+  (`STRETCHDIBITS`) instead.
+- **How:** a new `lib/EmfToSvg.php` that replays the GDI records into
+  SVG (vector stays vector, labels stay text), tried in `extract()` when
+  `toPng()` gives nothing; on anything it cannot draw it returns null and
+  today's flag stays. Then:
+  1. `ImageExtractor::promoteMarkers()` accepts only
+     png/jpg/gif/webp — let a staged `.svg` through when
+     `SvgSanitizer::clean()` passes it, as the AI figures already are;
+  2. check the option-image path in `qbank/bulk_commit.php` keeps an
+     `.svg`;
+  3. add `EmfToSvg.php` and `SvgSanitizer.php` to the five files
+     `tools/build_checker_package.php` copies.
+- **Checking it:** Windows can draw an EMF itself (`System.Drawing`
+  `Metafile` from PowerShell), which gives a reference picture to set
+  beside each converted SVG in a browser. Dev-time only; the app itself
+  never shells out (AGENTS.md).
+- **Done when:** DPP-10's ten EMF figures (Q9 and Q12 options, Q5 and
+  Q13 solutions) come out as SVGs that match the reference renders, in
+  the checker and in an import with Imagick switched off; anything the
+  converter cannot draw still arrives flagged.
+
 ---
 
 ## Notes for whoever picks these up
 
-- Ask before any schema change (AGENTS.md). Items 2, 3, 5 and 15 need one.
+- Ask before any schema change (AGENTS.md). Items 2, 3 and 15 need one.
 - Live is MariaDB 11.8. `pn_db_update.php` (kept out of git; it carries
   an access key) brings a live database up from 009 by running the
   pending files in `migrations/`. Extend its marker list when a new

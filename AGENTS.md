@@ -387,6 +387,15 @@ with AI", and "Fix with AI" in the Questions list's preview window, which
 also sends the teacher's note to the model and can accept or reject the
 fix in place). A note is kept in the fix's `issues` as type `staff`; it
 is never added to `fix_types`, which is a SET of the AI's own kinds.
+**Split options with AI** (import preview, "Options unreadable" cards):
+`AiFixer::splitOptions()` via `qbank/ai_split_preview.php`. It only moves
+text that is already in the question into the option boxes, so it has its
+own guard, `AiFixer::splitGuard()`: spaces aside, the stem must start the
+text and each option must follow in order with nothing but one label
+before it and nothing left over. Any change at all is refused, never
+repaired. It records and saves nothing; the browser writes the split into
+the boxes only on "Use this split". Counted against the fixer's daily
+limit. Tests: `tools/test_aisplit_units.php`, `test_aisplit_http.php`.
 Tests: `tools/test_richtext*.php`, `test_docx_parser.php` (fixtures in
 `tools/fixtures/`), `test_import_http.php`, `test_revisions.php`,
 `test_aifix_*.php`.
@@ -505,6 +514,84 @@ setting `exam_ui_default`. Settings `exam_ui_strict_save`,
 - The exchange has a version (`PublishSync::PROTOCOL`); the publishing
   machine refuses to send to a live site on older code.
 - Test: `tools/test_publish.php` (a stand-in live site, never the real one).
+
+## Later additions (migration 015)
+
+**Guest students** (`lib/Guest.php`, `admin/guests.php`). A guest exists
+only as the details copied onto their attempts, so attempts are grouped
+into one guest by phone (last ten digits), else email, else name; that
+key is worked out in SQL in one place (`Guest::keySql()`) so a list row
+and an action on it always mean the same attempts. Personal data:
+`admin/` only.
+- "Delete details" (`Guest::forget()`) removes name, phone, email and IP
+  from the attempts and keeps the marks, under `Guest::FORGOTTEN_NAME`,
+  so ranks and reports do not change. Attempts are never deleted here.
+- A block (`guest_blocks`) is kept by phone key and by email, read again
+  from the database when blocking, never taken from the form. It is
+  checked in `student/info.php` and again in `student/start.php`, for a
+  guest blocked mid-visit; `Guest::isBlocked()` and nowhere else. It is a
+  soft block: a guest who types neither is not recognised. Signed-in
+  students are not blocked here; their account is switched off instead.
+- Test: `tools/test_guests_http.php`.
+
+## Later additions (no migration)
+
+**DPP table layout in the Word import** (`DocxParser`, section "DPP table
+layout"). Some banks export a paper as one big table — a row
+"1. | question", then rows of label cells `a)` `b)` … with each option
+beside its label (four, two or one to a row) — and the key as a table of
+worked solutions ("1 | (d) …") plus an ANSWER-KEY grid ("Q. 1 2 3 …" over
+"A. D B C …"). Nothing in such a file is Word-numbered.
+- Tried only when `readBlocks()` finds no Word-numbered question at all,
+  so a file the old reader can read is never read this way. Paper and key
+  are detected separately.
+- The reader turns each question into the lines `readBlocks()` would give
+  and hands them to `buildQuestion()`; do not give it a second options
+  splitter.
+- Answers are joined by the printed question number, never by position:
+  a solution row can be missing (`DPP-10` has none for 11) and everything
+  after it would shift. The grid's letter is the key; a worked solution
+  starting with another letter is kept and flagged, never silently used.
+- Only single-correct DPPs have been seen (BACKLOG item 17).
+- Tests: `tools/test_docx_parser.php` and `tools/test_import_http.php`
+  (fixtures `dpp_paper.docx` / `dpp_key.docx` from `make_fixtures.php`).
+
+**Public homepage** (`index.php`). The site's address opens a public page
+for students and search engines; it no longer redirects to the staff
+sign-in (staff sign in from the footer link, or `login.php`).
+- Every word is in `includes/home_content.php`, as data; `index.php` only
+  reads the live counts and draws. A copy for another institute changes
+  that one file. Content is plain text, escaped on output.
+- Nothing untrue: no invented results, years or teachers. Empty fields
+  in `about` hide their part. What the site does is worded from the
+  settings (`$ctx`), so switching a feature off never leaves the page
+  promising it. Exam patterns there are facts that change: check them
+  each year and move `updated`.
+- Only the homepage is meant for search results. `config.php` sends
+  `X-Robots-Tag: noindex` on every other page. `robots.txt`,
+  `sitemap.xml` and `llms.txt` are `robots.php`, `sitemap.php` and
+  `llms.php` (rewritten in `.htaccess`) so no domain is written into
+  them; `public_url()` builds full addresses from a checked host.
+  `llms.txt` is built from the same content file as the page.
+- Day and night, on this page only (owner's choice; tests stay light).
+  Colours are the `--h-` tokens in `tokens.css`, redefined for night;
+  `assets/css/home.css` uses those and the fixed `--cbt-` palette only.
+  The page follows the device until the visitor picks; the pick is kept
+  in localStorage (`pn-home-theme`) and applied by a tiny script in
+  `<head>` before paint. `assets/js/home.js` adds the theme switch, the
+  phone menu, the chapter search and the floating buttons; the page must
+  stay usable without it.
+- The guest form (name, optional phone and email) sits in the hero and
+  posts to `student/info.php`, so its checks and where it leads stay in
+  one place; do not handle the form in `index.php`. A student already
+  known to the session sees "Welcome back" instead; with sign-in
+  `required` the card is a sign-in button.
+- Long text (exam detail, study guide, FAQ) is folded in `<details>`, so
+  it stays in the HTML for search engines and screen readers.
+- Contact buttons (Call, WhatsApp, Email; the phone dock and the
+  desktop corner buttons) come from `contact_phone`, `contact_whatsapp`
+  (digits with country code) and `contact_email`, set in
+  `super/app.php`. An empty one hides its button.
 
 ## Design
 

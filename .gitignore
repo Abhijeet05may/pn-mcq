@@ -1,6 +1,25 @@
 # Secrets — never committed. credentials.sample.php is the template.
 config/credentials.php
 config/credentials.local.php
+# Where tools/scratch/run_with_mock.php parks the real file while a test runs.
+config/credentials.local.real.php
+
+# One-off server tools that carry an access key; uploaded by hand, deleted after use.
+pn_server_check.php
+pn_db_update.php
+pn_check.php
+
+# Live database dumps: student names, phone numbers, password hashes.
+/u940749480_*.sql
+# Zipped copies of the app, which can carry a credentials file.
+*.zip
+# An editor's worktree: a whole second copy of the app.
+.kilo/
+# Word question banks and samples kept beside the app. The test
+# fixtures in tools/fixtures/ are not affected.
+/*.docx
+# Its downloaded reports name the server's paths and database user.
+server-check-*.txt
 
 # Uploaded and generated files. The database points at these; they are
 # backed up separately, not through Git.

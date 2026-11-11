@@ -158,8 +158,14 @@ final class Question
         }
 
         // A picture marker must point at a picture that is there, and a
-        // table must be one that can be shown.
-        foreach (['question' => 'question', 'solution' => 'solution'] as $field => $label) {
+        // table must be one that can be shown — in the question, the
+        // solution, or any option whose own text now carries the same
+        // markers.
+        $richFields = ['question' => 'question', 'solution' => 'solution'];
+        for ($i = 1; $i <= MAX_OPTIONS; $i++) {
+            $richFields["option$i"] = 'Option ' . option_letter($i);
+        }
+        foreach ($richFields as $field => $label) {
             foreach (RichText::problems((string)($in[$field] ?? '')) as $problem) {
                 $err[] = ucfirst($label) . ': ' . $problem;
             }
@@ -248,7 +254,10 @@ final class Question
             if ($optionsInFigure && $i <= 4) {
                 $row["option$i"] = '(' . option_letter($i) . ')';
             } else {
-                $row["option$i"] = normalize_latex((string)($in["option$i"] ?? ''));
+                // Rebuilt from the allowlist on the way in, same as the
+                // question and solution text — an option can now carry
+                // a [[table]] or an inline [[img:...]] just like they do.
+                $row["option$i"] = RichText::cleanForSave(normalize_latex((string)($in["option$i"] ?? '')));
             }
         }
 
@@ -781,10 +790,19 @@ final class Question
         // Maths that cannot be drawn: the red "LaTeX error" on the list.
         $badIds = array_merge($badIds, AiFixer::latexIssueIds());
 
-        // A picture marker pointing at nothing, or a table that cannot be read.
-        foreach (Db::all("SELECT id, question, solution FROM questions
-                           WHERE question LIKE '%[[%' OR solution LIKE '%[[%'") as $r) {
-            if (RichText::problems($r['question']) || RichText::problems($r['solution'])) {
+        // A picture marker pointing at nothing, or a table that cannot be
+        // read — in the question, the solution, or an option.
+        foreach (Db::all("SELECT id, question, solution,
+                                  option1, option2, option3, option4, option5, option6
+                           FROM questions
+                           WHERE question LIKE '%[[%' OR solution LIKE '%[[%'
+                              OR option1 LIKE '%[[%' OR option2 LIKE '%[[%' OR option3 LIKE '%[[%'
+                              OR option4 LIKE '%[[%' OR option5 LIKE '%[[%' OR option6 LIKE '%[[%'") as $r) {
+            $bad = RichText::problems($r['question']) || RichText::problems($r['solution']);
+            for ($i = 1; !$bad && $i <= MAX_OPTIONS; $i++) {
+                $bad = (bool)RichText::problems($r["option$i"] ?? '');
+            }
+            if ($bad) {
                 $badIds[] = $r['id'];
             }
         }

@@ -22,6 +22,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($name === '') {
         $errors['name'] = 'Name is required.';
     }
+    if (Guest::isBlocked($phone, $email)) {
+        $errors['form'] = Guest::BLOCKED_MESSAGE;
+    }
 
     if (!$errors) {
         $_SESSION['student'] = [
@@ -58,6 +61,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </div>
         <form method="post" action="">
             <?= csrf_field() ?>
+            <?php if (isset($errors['form'])): ?>
+                <div class="error" role="alert" style="margin-bottom: 16px;"><?= e($errors['form']) ?></div>
+            <?php endif; ?>
             <div class="form-group">
                 <input type="text" name="name" id="name" class="form-control" required placeholder=" " value="<?= e($_POST['name'] ?? '') ?>">
                 <label for="name" class="form-label">Full Name</label>
