@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 : 'Nothing to remove: that guest was not found.', $n > 0 ? 'success' : 'warn');
         }
     } catch (RuntimeException $e) {
-        flash($e->getMessage(), 'error');
+        flash(error_text($e), 'error');
     }
 
     $back = $_POST['back'] ?? '';

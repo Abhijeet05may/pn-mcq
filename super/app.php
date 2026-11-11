@@ -140,7 +140,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         redirect('super/app.php');
     } catch (RuntimeException $e) {
-        $errors[] = $e->getMessage();
+        $errors[] = error_text($e);
     }
 }
 

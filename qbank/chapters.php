@@ -32,7 +32,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
       flash('Chapter saved.', 'success');
     } catch (Throwable $e) {
-      flash($e->getMessage(), 'error');
+      flash(error_text($e), 'error');
     }
 
     // Back to the tab the chapter belongs to, which is not
@@ -45,7 +45,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       Chapter::delete((int)($_POST['id'] ?? 0));
       flash('Chapter deleted.', 'success');
     } catch (Throwable $e) {
-      flash($e->getMessage(), 'error');
+      flash(error_text($e), 'error');
     }
     redirect('qbank/chapters.php?category=' . urlencode((string)($_POST['category'] ?? '')));
   }

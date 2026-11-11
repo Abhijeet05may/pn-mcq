@@ -36,7 +36,7 @@ try {
     $_SESSION['attempt_id'] = Attempt::startRetry($_SESSION['student'], $sourceId);
     redirect('student/quiz.php');
 } catch (RuntimeException $e) {
-    exit(e($e->getMessage()) . ' <a href="' . e(url('student/result.php')) . '">Back to the result</a>');
+    exit(e(error_text($e)) . ' <a href="' . e(url('student/result.php')) . '">Back to the result</a>');
 } catch (Throwable $e) {
     error_log('Could not start retry of attempt ' . $sourceId . ': ' . $e->getMessage());
     exit('The retry could not be started. Please try again in a moment. '

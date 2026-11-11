@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Question::restoreRevision($rev);
         flash('That version is back. The one it replaced is at the top of the history, if you need it again.');
     } catch (RuntimeException $e) {
-        flash($e->getMessage(), 'error');
+        flash(error_text($e), 'error');
     }
     redirect('qbank/question_history.php?id=' . $id);
 }

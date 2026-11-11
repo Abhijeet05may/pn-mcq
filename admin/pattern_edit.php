@@ -322,7 +322,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } catch (Throwable $e) {
             Db::rollback();
             error_log('Pattern save failed: ' . $e->getMessage());
-            $errors[] = 'Saving failed: ' . $e->getMessage();
+            $errors[] = 'Saving failed: ' . error_text($e);
         }
     }
 

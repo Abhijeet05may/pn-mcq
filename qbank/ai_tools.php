@@ -88,7 +88,7 @@ try {
     }
     qai_reply(['ok' => false, 'error' => 'Unknown request.']);
 } catch (RuntimeException $e) {
-    qai_reply(['ok' => false, 'error' => $e->getMessage()]);
+    qai_reply(['ok' => false, 'error' => error_text($e)]);
 } catch (Throwable $e) {
     error_log('qbank AI error: ' . $e->getMessage());
     qai_reply(['ok' => false, 'error' => 'The AI assistant could not answer just now.']);

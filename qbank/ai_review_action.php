@@ -52,7 +52,7 @@ try {
                     AiGenerator::approve($gid, $staffId);
                     $done++;
                 } catch (RuntimeException $e) {
-                    $skipped[] = '#' . $gid . ' (' . $e->getMessage() . ')';
+                    $skipped[] = '#' . $gid . ' (' . error_text($e) . ')';
                 }
             }
             flash($done . ' approved.' . ($skipped ? ' Not approved: ' . implode(', ', $skipped) . '.' : ''), $skipped ? 'warn' : 'success');
@@ -76,6 +76,6 @@ try {
             flash('Unknown action.', 'error');
     }
 } catch (RuntimeException $e) {
-    flash($e->getMessage(), 'error');
+    flash(error_text($e), 'error');
 }
 redirect($return);

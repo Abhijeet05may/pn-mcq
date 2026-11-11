@@ -259,7 +259,7 @@ try {
     // the alternative — rows pointing at files about to be deleted —
     // is not.
     error_log('Bulk import failed: ' . $e->getMessage());
-    flash('The import failed and nothing was saved: ' . $e->getMessage(), 'error');
+    flash('The import failed and nothing was saved: ' . error_text($e), 'error');
     redirect('qbank/bulk_preview.php');
 }
 

@@ -151,14 +151,15 @@ The original note:
 
 ## C. Improvements
 
-### 8. Raw database errors shown to staff
+### 8. ~~Raw database errors shown to staff~~ — done
 
-- **What:** some JSON endpoints catch `RuntimeException`, which a
-  `PDOException` is too, and print its text. A staff member saw
-  "SQLSTATE[HY000]: General error: 2006 …" on `qbank/ai_figure.php`.
-- **How:** in such endpoints catch `PDOException` first, log it, and
-  answer "The server had a problem saving this. Try again." Search
-  `catch (RuntimeException` in `qbank/`, `super/`, `admin/`.
+`error_text($e)` in `lib/Helpers.php` now stands between every caught
+exception and the page (46 places in `qbank/`, `admin/`, `super/`,
+`student/`, `sync/`): a database error is logged and replaced with a
+sentence (a duplicate or a record in use gets its own), a PHP Error
+likewise, and our own messages show as written. Students could see SQL
+too, through `student/start.php` and `retry.php`. Test:
+`tools/test_error_text.php`.
 
 ### 9. Hindi on the Exam Center screen
 

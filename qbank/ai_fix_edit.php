@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('Saved. The earlier version is in the question\'s History.');
         redirect('qbank/ai_fixed.php' . ($returnQs !== '' ? '?' . $returnQs : ''));
     } catch (RuntimeException $e) {
-        $error = $e->getMessage();
+        $error = error_text($e);
         $after = array_merge($after, $fields);
     }
 }

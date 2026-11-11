@@ -30,5 +30,5 @@ try {
     $svg = AiGenerator::drawFigure((int)($_POST['id'] ?? 0), (string)($_POST['which'] ?? 'question'), $text);
     echo json_encode(['ok' => true, 'svg' => $svg], JSON_UNESCAPED_UNICODE);
 } catch (RuntimeException $e) {
-    echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok' => false, 'error' => error_text($e)], JSON_UNESCAPED_UNICODE);
 }

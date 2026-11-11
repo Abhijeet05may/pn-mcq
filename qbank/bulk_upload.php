@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('qbank/bulk_preview.php');
     } catch (Exception $e) {
         ImageExtractor::discard($stageToken);
-        flash('Import failed: ' . $e->getMessage(), 'error');
+        flash('Import failed: ' . error_text($e), 'error');
         redirect('qbank/bulk_upload.php');
     }
 }

@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             echo json_encode(['ok' => true, 'topics' => Topic::suggest($chapterId)], JSON_UNESCAPED_UNICODE);
         } catch (RuntimeException $e) {
-            echo json_encode(['ok' => false, 'error' => $e->getMessage()], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['ok' => false, 'error' => error_text($e)], JSON_UNESCAPED_UNICODE);
         }
         exit;
     }
@@ -47,7 +47,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 break;
         }
     } catch (RuntimeException $e) {
-        flash($e->getMessage(), 'error');
+        flash(error_text($e), 'error');
     }
     redirect('qbank/topics.php?chapter=' . $chapterId);
 }

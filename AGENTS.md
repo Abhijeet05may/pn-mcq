@@ -140,6 +140,9 @@ error. A commit per task is what makes the next collision visible.
   `"4.25"` numerical. Parse with `parse_options()`.
 - The "How this page works" box on each staff page is worded in
   `lib/Help.php`, keyed by page. Change a feature, change its tip there.
+- A caught exception reaches the page only through `error_text($e)`,
+  never `$e->getMessage()`: a `PDOException` is a `RuntimeException` too,
+  and its text is SQL.
 - Comments explain **why**, not what. Do not narrate the obvious.
 - British-neutral plain English in user-facing text. No exclamation
   marks, no "Oops".

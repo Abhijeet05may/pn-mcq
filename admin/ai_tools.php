@@ -59,7 +59,7 @@ try {
     );
     aai_reply(['ok' => true, 'text' => Ai::batchSummary((int)(Auth::user()['id'] ?? 0), (string)$name, $chapters, $totals)]);
 } catch (RuntimeException $e) {
-    aai_reply(['ok' => false, 'error' => $e->getMessage()]);
+    aai_reply(['ok' => false, 'error' => error_text($e)]);
 } catch (Throwable $e) {
     error_log('admin AI error: ' . $e->getMessage());
     aai_reply(['ok' => false, 'error' => 'The AI assistant could not answer just now.']);

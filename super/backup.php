@@ -193,7 +193,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             send_folder_zip($sub);
         }
     } catch (RuntimeException $e) {
-        flash($e->getMessage(), 'error');
+        flash(error_text($e), 'error');
     }
     redirect('super/backup.php');
 }

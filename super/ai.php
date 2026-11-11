@@ -37,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             echo json_encode(['ok' => true, 'models' => $list, 'used' => $typed !== '' ? 'the key in the box' : 'the saved key']);
         } catch (RuntimeException $e) {
-            echo json_encode(['ok' => false, 'error' => $e->getMessage()]);
+            echo json_encode(['ok' => false, 'error' => error_text($e)]);
         }
         exit;
     }
@@ -160,7 +160,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('super/ai.php');
         }
     } catch (RuntimeException $e) {
-        $testResult = ['bad', $e->getMessage()];
+        $testResult = ['bad', error_text($e)];
     }
 }
 

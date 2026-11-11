@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('qbank/ai_generate.php?run=' . $runId);
         }
     } catch (RuntimeException $e) {
-        flash($e->getMessage(), 'error');
+        flash(error_text($e), 'error');
         redirect('qbank/ai_generate.php');
     }
 }

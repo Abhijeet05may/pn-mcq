@@ -35,6 +35,32 @@ function public_url(string $path = ''): string
     return ($https ? 'https' : 'http') . '://' . $host . url($path);
 }
 
+/**
+ * What a caught exception may say to the person on the page.
+ *
+ * Our own exceptions are written to be read: "That chapter still holds
+ * questions." A database error is not: its text names tables, columns
+ * and SQL, and a PDOException is a RuntimeException too, so it used to
+ * reach the screen through every `catch (RuntimeException)`. A PHP
+ * Error carries file paths. Both are logged and replaced with a
+ * sentence.
+ */
+function error_text(Throwable $e): string
+{
+    if ($e instanceof PDOException) {
+        error_log('Database error: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+        // 23000: a unique key or a foreign key said no.
+        return (string)$e->getCode() === '23000'
+            ? 'That clashes with something already saved: a name that is taken, or a record still in use.'
+            : 'The server had a problem saving this. Try again.';
+    }
+    if (!$e instanceof Exception) {
+        error_log('Error: ' . $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
+        return 'Something went wrong on the server. Try again.';
+    }
+    return $e->getMessage();
+}
+
 function redirect(string $path): never
 {
     header('Location: ' . url($path));

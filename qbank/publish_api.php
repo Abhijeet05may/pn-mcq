@@ -203,7 +203,7 @@ if ($action === 'checks') {
     try {
         [$status, $liveData] = live_status($chapter, $subjectName, $questions);
     } catch (Throwable $e) {
-        $errors[] = "Live server check failed: " . $e->getMessage();
+        $errors[] = "Live server check failed: " . error_text($e);
         $liveData = ['chapter_exists' => false, 'post_max_size' => 8388608, 'max_file_uploads' => 20, 'to_hide' => 0];
     }
     $counts = array_count_values($status) + ['new' => 0, 'changed' => 0, 'same' => 0, 'duplicate' => 0];
@@ -294,7 +294,7 @@ if ($action === 'publish_batch') {
                 }
             }
         } catch (Throwable $e) {
-            $out['failed'][] = ['position' => 0, 'reason' => $e->getMessage()];
+            $out['failed'][] = ['position' => 0, 'reason' => error_text($e)];
         }
         $payloadQs = [];
         $files = [];
@@ -434,7 +434,7 @@ if ($action === 'verify') {
             'is_visible' => (bool)($res['is_visible'] ?? true)
         ]);
     } catch (Throwable $e) {
-        echo json_encode(['error' => $e->getMessage()]);
+        echo json_encode(['error' => error_text($e)]);
     }
     exit;
 }
@@ -446,7 +446,7 @@ if ($action === 'question_ids') {
     try {
         [$status] = live_status($chapter, $subjectName, $questions);
     } catch (Throwable $e) {
-        echo json_encode(['error' => $e->getMessage()]);
+        echo json_encode(['error' => error_text($e)]);
         exit;
     }
     $send = array_values(array_filter(array_map('intval', array_column($questions, 'id')),
@@ -468,7 +468,7 @@ if ($action === 'hide') {
         ]);
         echo json_encode(['hidden' => (int)($res['hidden'] ?? 0)]);
     } catch (Throwable $e) {
-        echo json_encode(['error' => $e->getMessage()]);
+        echo json_encode(['error' => error_text($e)]);
     }
     exit;
 }

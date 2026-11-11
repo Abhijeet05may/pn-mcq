@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 error_log('Restore of question ' . $id . ' failed: ' . $e->getMessage());
                 $problems[] = "#$id could not be restored.";
             } catch (RuntimeException $e) {
-                $problems[] = "#$id: " . $e->getMessage();
+                $problems[] = "#$id: " . error_text($e);
             }
         }
         if ($done > 0) {

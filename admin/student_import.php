@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if ($e instanceof PDOException) {
                         throw $e;
                     }
-                    $results[] = ['line' => $line, 'roll' => $roll, 'name' => $in['name'], 'ok' => false, 'note' => $e->getMessage()];
+                    $results[] = ['line' => $line, 'roll' => $roll, 'name' => $in['name'], 'ok' => false, 'note' => error_text($e)];
                 }
             }
             fclose($fh);

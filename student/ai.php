@@ -86,7 +86,7 @@ try {
     }
     ai_reply(['ok' => false, 'error' => 'Unknown request.']);
 } catch (RuntimeException $e) {
-    ai_reply(['ok' => false, 'error' => $e->getMessage()]);
+    ai_reply(['ok' => false, 'error' => error_text($e)]);
 } catch (Throwable $e) {
     error_log('AI helper error: ' . $e->getMessage());
     ai_reply(['ok' => false, 'error' => 'The AI helper could not answer just now.']);

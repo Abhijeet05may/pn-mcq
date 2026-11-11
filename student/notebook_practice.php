@@ -36,6 +36,6 @@ try {
     $_SESSION['attempt_id'] = Attempt::startPractice($_SESSION['student'], $picked, $category, $chapterId);
     redirect('student/quiz.php');
 } catch (RuntimeException $e) {
-    flash($e->getMessage(), 'error');
+    flash(error_text($e), 'error');
     redirect('student/notebook.php');
 }

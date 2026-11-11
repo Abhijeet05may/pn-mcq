@@ -157,7 +157,7 @@ try {
 } catch (RuntimeException $e) {
     // Our own messages, written to be read: "no questions available
     // for this selection yet".
-    exit(e($e->getMessage()) . ' <a href="' . e(url('student/select.php')) . '">Choose a different test</a>');
+    exit(e(error_text($e)) . ' <a href="' . e(url('student/select.php')) . '">Choose a different test</a>');
 } catch (Throwable $e) {
     // Anything else is a fault, and its text can hold SQL or a file
     // path. The log gets the detail; the student gets a sentence.

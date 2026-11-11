@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       $done = true;
     } catch (Throwable $e) {
       Db::rollback();
-      $error = 'Failed, and rolled back — nothing was deleted: ' . $e->getMessage();
+      $error = 'Failed, and rolled back — nothing was deleted: ' . error_text($e);
     }
   }
 }

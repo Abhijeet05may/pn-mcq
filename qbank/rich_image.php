@@ -44,5 +44,5 @@ try {
     }
     rich_reply(['ok' => true, 'path' => $path, 'url' => image_url($path)]);
 } catch (RuntimeException $e) {
-    rich_reply(['ok' => false, 'error' => $e->getMessage()]);
+    rich_reply(['ok' => false, 'error' => error_text($e)]);
 }

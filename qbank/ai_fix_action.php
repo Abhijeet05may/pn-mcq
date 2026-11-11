@@ -62,7 +62,7 @@ try {
                     AiFixer::apply($fid, $staffId, 'accepted');
                     $done++;
                 } catch (RuntimeException $e) {
-                    $skipped[] = '#' . $fid . ' (' . $e->getMessage() . ')';
+                    $skipped[] = '#' . $fid . ' (' . error_text($e) . ')';
                 }
             }
             flash($done . ' applied.' . ($skipped ? ' Not applied: ' . implode(', ', $skipped) . '.' : ''), $skipped ? 'warn' : 'success');
@@ -81,6 +81,6 @@ try {
             flash('Unknown action.', 'error');
     }
 } catch (RuntimeException $e) {
-    flash($e->getMessage(), 'error');
+    flash(error_text($e), 'error');
 }
 redirect($return);

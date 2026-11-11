@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('Saved and checked again by the reviewer.');
         redirect('qbank/ai_review.php?id=' . $id);
     } catch (RuntimeException $e) {
-        $error = $e->getMessage();
+        $error = error_text($e);
         // Show what was typed, not what is stored.
         foreach (['question', 'option1', 'option2', 'option3', 'option4', 'solution', 'question_svg', 'solution_svg', 'difficulty', 'passage', 'numerical_answer', 'numerical_tolerance'] as $k) {
             if (isset($_POST[$k])) $g[$k] = (string)$_POST[$k];

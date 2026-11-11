@@ -46,7 +46,7 @@ if ($action !== 'check') {
         }
         fix_reply(['ok' => true]);
     } catch (RuntimeException $e) {
-        fix_reply(['ok' => false, 'error' => $e->getMessage()]);
+        fix_reply(['ok' => false, 'error' => error_text($e)]);
     }
 }
 

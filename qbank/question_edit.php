@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash('Question saved successfully.', 'success');
         redirect('qbank/' . $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
       } catch (Exception $e) {
-        $errors[] = $e->getMessage();
+        $errors[] = error_text($e);
       }
     }
   }

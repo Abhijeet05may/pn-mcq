@@ -24,9 +24,9 @@ try {
     Question::delete($id, Auth::user()['name'] ?? null);
     flash('Question moved to the recycle bin.', 'success');
 } catch (RuntimeException $e) {
-    flash($e->getMessage(), 'error');
+    flash(error_text($e), 'error');
 } catch (Exception $e) {
-    flash('Could not delete question: ' . $e->getMessage(), 'error');
+    flash('Could not delete question: ' . error_text($e), 'error');
 }
 
 redirect($listUrl);

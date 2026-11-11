@@ -114,7 +114,7 @@ try {
         exit;
     }
 } catch (Exception $e) {
-    echo json_encode(['error' => $e->getMessage()]);
+    echo json_encode(['error' => error_text($e)]);
     exit;
 }
 

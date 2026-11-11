@@ -134,7 +134,7 @@ try {
             $q['question'] = Question::storeMarkerUploads((string)($q['question'] ?? ''), $markerFiles, 'questions', $n);
             $q['solution'] = Question::storeMarkerUploads((string)($q['solution'] ?? ''), $markerFiles, 'solutions', $n);
         } catch (RuntimeException $e) {
-            $fail($idx, $q, $e->getMessage());
+            $fail($idx, $q, error_text($e));
             continue;
         }
 
@@ -159,7 +159,7 @@ try {
         } catch (RuntimeException $e) {
             // A figure that is too large or not a picture. That question
             // is left out and named; the rest of the batch still goes in.
-            $fail($idx, $q, $e->getMessage());
+            $fail($idx, $q, error_text($e));
         }
     }
 

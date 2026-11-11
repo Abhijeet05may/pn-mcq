@@ -13,7 +13,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
             Question::delete($delId, Auth::user()['name'] ?? null);
             $msg = "Question #$delId moved to the recycle bin.";
         } catch (Exception $e) {
-            $msg = "Failed to delete Question #$delId: " . $e->getMessage();
+            $msg = "Failed to delete Question #$delId: " . error_text($e);
         }
     } elseif ($_POST['action'] === 'delete_multiple' && !empty($_POST['ids']) && is_array($_POST['ids'])) {
         $deletedCount = 0;

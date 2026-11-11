@@ -76,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $reply(['ok' => false, 'error' => 'Unknown request.']);
     } catch (RuntimeException $e) {
-        $reply(['ok' => false, 'error' => $e->getMessage()]);
+        $reply(['ok' => false, 'error' => error_text($e)]);
     }
 }
 
