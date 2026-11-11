@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><title>harness</title><script>window.BASE_URL = "/pn-mcq/";</script><script src="../assets/js/rich-text.js"></script><script src="../assets/js/rich-editor.js"></script><pre id="out">running</pre><div id="scratch"></div><script>var CASES={"plain":"A ball of mass $2\\,\\text{kg}$ \u003Cb\u003Efalls\u003C\/b\u003E \u0026 bounces.","two images":"First line.\n[[img:uploads\/solutions\/zz_js_harness.png]]\nMiddle text.\n[[img:uploads\/solutions\/zz_js_harness.png|w=60]]\nLast.","table":"Given:\n[[table]]\n\u003Ctable\u003E\u003Ctr\u003E\u003Cth\u003EQ\u003C\/th\u003E\u003Cth\u003EV\u003C\/th\u003E\u003C\/tr\u003E\u003Ctr\u003E\u003Ctd rowspan=\"2\"\u003EMass\u003C\/td\u003E\u003Ctd\u003E$2$\u003C\/td\u003E\u003C\/tr\u003E\u003Ctr\u003E\u003Ctd colspan=\"1\"\u003E[[img:uploads\/solutions\/zz_js_harness.png]]\u003C\/td\u003E\u003C\/tr\u003E\u003C\/table\u003E\n[[\/table]]\nFind it.","evil":"[[table]]\u003Ctable onclick=x\u003E\u003Ctr\u003E\u003Ctd style=\"x\"\u003Ea\u003Cscript\u003Ealert(1)\u003C\/script\u003E\u003Cimg src=x onerror=alert(1)\u003Eb\u003Ca href=\"javascript:x\"\u003Ec\u003C\/a\u003E\u003C\/td\u003E\u003C\/tr\u003E\u003C\/table\u003E[[\/table]]","bad path":"x [[img:uploads\/..\/config\/credentials.php]] y"};var PHP={"plain":"A ball of mass $2\\,\\text{kg}$ \u0026lt;b\u0026gt;falls\u0026lt;\/b\u0026gt; \u0026amp; bounces.","two images":"First line.\u003Cfigure class=\"rt-fig\"\u003E\u003Ca href=\"\/uploads\/solutions\/zz_js_harness.png\" target=\"_blank\" rel=\"noopener\"\u003E\u003Cimg src=\"\/uploads\/solutions\/zz_js_harness.png\" alt=\"Figure\" loading=\"lazy\"\u003E\u003C\/a\u003E\u003C\/figure\u003EMiddle text.\u003Cfigure class=\"rt-fig\"\u003E\u003Ca href=\"\/uploads\/solutions\/zz_js_harness.png\" target=\"_blank\" rel=\"noopener\"\u003E\u003Cimg src=\"\/uploads\/solutions\/zz_js_harness.png\" alt=\"Figure\" loading=\"lazy\" style=\"width:60%\"\u003E\u003C\/a\u003E\u003C\/figure\u003ELast.","table":"Given:\u003Cdiv class=\"rt-table-wrap\"\u003E\u003Ctable class=\"rt-table\"\u003E\u003Ctr\u003E\u003Cth\u003EQ\u003C\/th\u003E\u003Cth\u003EV\u003C\/th\u003E\u003C\/tr\u003E\u003Ctr\u003E\u003Ctd rowspan=\"2\"\u003EMass\u003C\/td\u003E\u003Ctd\u003E$2$\u003C\/td\u003E\u003C\/tr\u003E\u003Ctr\u003E\u003Ctd\u003E\u003Cfigure class=\"rt-fig\"\u003E\u003Ca href=\"\/uploads\/solutions\/zz_js_harness.png\" target=\"_blank\" rel=\"noopener\"\u003E\u003Cimg src=\"\/uploads\/solutions\/zz_js_harness.png\" alt=\"Figure\" loading=\"lazy\"\u003E\u003C\/a\u003E\u003C\/figure\u003E\u003C\/td\u003E\u003C\/tr\u003E\u003C\/table\u003E\u003C\/div\u003EFind it.","evil":"\u003Cdiv class=\"rt-table-wrap\"\u003E\u003Ctable class=\"rt-table\"\u003E\u003Ctr\u003E\u003Ctd\u003Eabc\u003C\/td\u003E\u003C\/tr\u003E\u003C\/table\u003E\u003C\/div\u003E","bad path":"x \u003Cspan class=\"rt-missing\"\u003EImage missing: uploads\/..\/config\/credentials.php\u003C\/span\u003E y"};var IMG="uploads\/solutions\/zz_js_harness.png";var res = [];
+function check(name, ok, detail) { res.push((ok ? 'ok   ' : 'FAIL ') + name + (ok ? '' : '  -- ' + (detail || ''))); }
+window.onerror = function (msg, src, line, col, err) {
+    document.getElementById('out').textContent = res.join('\n') + '\nERROR ' + msg + ' line ' + line + '\n' + (err && err.stack);
+};
+// The same page structure from both renderers: the order of figures,
+// tables and cells, their spans, and the text.
+function sig(html) {
+    var d = document.createElement('div');
+    d.innerHTML = html;
+    var out = [];
+    (function walk(n) {
+        n.childNodes.forEach(function (c) {
+            if (c.nodeType === 3) { var t = c.data.replace(/\s+/g, ' ').trim(); if (t) out.push('"' + t + '"'); }
+            else if (c.nodeType === 1) {
+                var tag = c.tagName.toLowerCase();
+                // The app's folder is not part of the comparison: PHP run from
+                // the command line has no base, the browser has /pn-mcq.
+                var a = ['colspan', 'rowspan', 'style', 'src'].filter(function (x) { return c.hasAttribute(x); })
+                    .map(function (x) { return x + '=' + c.getAttribute(x).replace(/^\/pn-mcq/, ''); });
+                out.push('<' + tag + (a.length ? ' ' + a.join(' ') : '') + '>');
+                walk(c);
+            }
+        });
+    })(d);
+    return out.join(' ');
+}
+Object.keys(CASES).forEach(function (k) {
+    var js = RichText.html(CASES[k], { staff: true });
+    check('JS renders like PHP: ' + k, sig(js) === sig(PHP[k]), '\nJS : ' + sig(js) + '\nPHP: ' + sig(PHP[k]));
+});
+check('JS: no script, handlers, links or styles from a table',
+    !/<script|onerror|onclick|href="javascript|style="x"/i.test(RichText.html(CASES.evil, { staff: true })));
+
+// ---- the editor's buttons on a textarea ----------------------------------------
+var host = document.getElementById('scratch');
+host.innerHTML = '<textarea class="rich-editor" data-upload="x" data-kind="solution"></textarea><div class="katex-preview"></div>';
+var ta = host.querySelector('textarea'), pv = host.querySelector('.katex-preview');
+function redraw() { pv.innerHTML = RichText.html(ta.value, { staff: true }); RichEditor.decorate(ta, pv); }
+ta.addEventListener('input', redraw);
+RichEditor.setup(ta);
+ta.value = 'Line one.\n[[img:' + IMG + ']]\nLine two.\nLine three.';
+redraw();
+function tool(k, label) {
+    var bars = pv.querySelectorAll('.rt-tools');
+    var b = Array.prototype.find.call(bars[k].querySelectorAll('button'), function (x) { return x.textContent === label; });
+    b.click();
+}
+tool(0, '↓');
+check('move down puts the picture after the next line', ta.value === 'Line one.\nLine two.\n[[img:' + IMG + ']]\nLine three.', JSON.stringify(ta.value));
+tool(0, '↑'); tool(0, '↑');
+check('move up twice puts it first', ta.value.indexOf('[[img:') === 0, JSON.stringify(ta.value));
+window.prompt = function () { return '45'; };
+tool(0, 'Size');
+check('size writes |w=45', ta.value.indexOf('|w=45]]') !== -1, JSON.stringify(ta.value));
+window.confirm = function () { return true; };
+tool(0, 'Remove');
+check('remove takes the marker out', ta.value.indexOf('[[img:') === -1 && ta.value.indexOf('Line two.') !== -1, JSON.stringify(ta.value));
+
+// Insert a table, then use the grid.
+ta.value = 'Before.';
+ta.selectionStart = ta.selectionEnd = ta.value.length;
+window.prompt = function () { return '3x2'; };
+Array.prototype.find.call(host.querySelectorAll('.rt-toolbar button'), function (b) { return b.textContent === 'Insert table'; }).click();
+var t = RichText.sanitizeTable(ta.value.match(/\[\[table\]\]([\s\S]*)\[\[\/table\]\]/)[1]);
+check('insert table makes a 3 x 2 block with a header row', t && t.querySelectorAll('tr').length === 3 && t.querySelectorAll('th').length === 2, JSON.stringify(ta.value));
+var grid = host.querySelector('.rt-grid');
+check('the grid opens', !!grid);
+var cells = grid.querySelectorAll('textarea');
+cells[2].value = 'Mass'; cells[2].dispatchEvent(new Event('input'));
+cells[3].value = '$2\\,kg$'; cells[3].dispatchEvent(new Event('input'));
+check('typing in the grid writes the cell', ta.value.indexOf('<td>Mass</td><td>$2\\,kg$</td>') !== -1, JSON.stringify(ta.value));
+cells[2].focus();
+Array.prototype.find.call(grid.querySelectorAll('button'), function (b) { return b.textContent === 'Merge right'; }).click();
+check('merge right makes colspan 2', /<td colspan="2">Mass \$2\\,kg\$<\/td>/.test(ta.value), JSON.stringify(ta.value));
+Array.prototype.find.call(host.querySelectorAll('.rt-grid button'), function (b) { return b.textContent === '+ Row'; }).click();
+check('+ Row adds a row', RichText.sanitizeTable(ta.value.match(/\[\[table\]\]([\s\S]*)\[\[\/table\]\]/)[1]).querySelectorAll('tr').length === 4, JSON.stringify(ta.value));
+check('the text before the table is kept', ta.value.indexOf('Before.') === 0);
+
+var fails = res.filter(function (r) { return r.indexOf('FAIL') === 0; }).length;
+document.getElementById('out').textContent = res.join('\n') + '\n\n' + (res.length - fails) + ' passed, ' + fails + ' failed';</script>
