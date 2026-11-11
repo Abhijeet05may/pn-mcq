@@ -38,6 +38,8 @@ check('maths cannot run across a line break', str_contains((string)issue("\$a=\\
 check('a command outside the maths', str_contains((string)issue('Then \frac{1}{2} is half.'), 'outside'));
 check('unbalanced braces', str_contains((string)issue('$\frac{a}{b}}$'), 'Unbalanced'));
 check('a truly empty \mathrm{}', str_contains((string)issue('$5\mathrm{}$'), 'empty'));
+check('a bare % inside maths', str_contains((string)issue('$13.8±1.4%$'), '\%'));
+check('\% and a % outside maths are fine', issue('$1.4\%$ and 5% more') === null);
 check('a KaTeX failure from the browser scan', str_contains((string)AiFixer::latexIssue(['id' => 7, 'solution' => '$x$'], [7 => ['solution' => 'Undefined control sequence']]), 'KaTeX'));
 
 echo "\n$pass passed, $fail failed\n";

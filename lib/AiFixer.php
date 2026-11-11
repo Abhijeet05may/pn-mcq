@@ -152,6 +152,11 @@ final class AiFixer
             if (preg_match('/\\\\(mathrm|text|mathbf|vec|overrightarrow)\{\}/', $math, $m)) {
                 $out[] = 'An empty \\' . $m[1] . '{} in the maths.';
             }
+            // In LaTeX % starts a comment: KaTeX silently drops it and
+            // everything after it, with no error to show.
+            if (preg_match('/(?<!\\\\)%/', $math)) {
+                $out[] = 'A % inside maths hides the rest of it: write \% instead.';
+            }
         }
         return $out;
     }
