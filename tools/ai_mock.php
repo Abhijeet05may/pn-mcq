@@ -382,7 +382,10 @@ if (str_contains($system, 'You divide one physics multiple-choice question')) {
 } elseif (str_contains($system, 'single word OK')) {
     $text = 'OK from ' . $fmt;
 } else {
-    $text = 'MOCK (' . $fmt . ') reply for: ' . substr(preg_replace('/\s+/', ' ', $user), 0, 80) . "\n" . 'Step 1: $F = ma$.';
+    // Which language the helper asked for, so a test can tell.
+    $lang = str_contains($system, 'Reply in simple English') ? 'english'
+        : (str_contains($system, 'Devanagari') ? 'hindi' : (str_contains($system, 'Hinglish') ? 'hinglish' : 'none'));
+    $text = 'MOCK (' . $fmt . ') reply for: ' . substr(preg_replace('/\s+/', ' ', $user), 0, 80) . "\n" . 'Step 1: $F = ma$.' . "\n[lang: $lang]";
 }
 
 echo json_encode(match ($fmt) {

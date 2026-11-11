@@ -205,7 +205,18 @@ light. Test: `tools/test_batch_sheet.php`.
   anything. If not, a cron job that dumps the database to a dated file
   outside the web root, keeping the last N.
 
-### 15. Students choose the AI teacher's language
+### 15. ~~Students choose the AI teacher's language~~ — done
+
+Migration 016 (`students.ai_language`, NULL = the institute's choice),
+set on `student/profile.php`. `Ai::language()` takes the student from
+the helper that asks (never from the session, which a staff member's
+browser may share), so staff tools keep the site's language. Hindi is
+offered only while the site itself answers in Hindi. Guests have no AI
+helpers, so nothing is kept for them. Run `pn_db_update.php` on live;
+until then everyone gets the institute's language. Test:
+`tools/test_ai_language.php`.
+
+The original note:
 
 - **What is wanted:** a student sets "AI teacher language" in their
   profile, Hinglish (today's default) or English, and from then on every
@@ -346,7 +357,7 @@ The original note:
 
 ## Notes for whoever picks these up
 
-- Ask before any schema change (AGENTS.md). Items 2, 3 and 15 need one.
+- Ask before any schema change (AGENTS.md). Items 2 and 3 need one.
 - Live is MariaDB 11.8. `pn_db_update.php` (kept out of git; it carries
   an access key) brings a live database up from 009 by running the
   pending files in `migrations/`. Extend its marker list when a new

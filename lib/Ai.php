@@ -150,18 +150,67 @@ final class Ai
         return max(0, self::dailyLimit() - $used);
     }
 
-    private static function language(): string
+    public const LANGUAGE_NAMES = ['hinglish' => 'Hinglish', 'english' => 'English', 'hindi' => 'Hindi'];
+
+    /** The institute's language for AI answers (the super admin's setting). */
+    public static function siteLanguage(): string
     {
-        return match (get_setting('ai_language') ?? 'hinglish') {
+        $l = (string)(get_setting('ai_language') ?? 'hinglish');
+        return isset(self::LANGUAGE_NAMES[$l]) ? $l : 'hinglish';
+    }
+
+    /**
+     * What a student may choose: Hinglish and English always, Hindi only
+     * while the institute itself answers in Hindi.
+     *
+     * @return array<string,string>
+     */
+    public static function studentLanguages(): array
+    {
+        $out = ['hinglish' => 'Hinglish', 'english' => 'English'];
+        if (self::siteLanguage() === 'hindi') {
+            $out['hindi'] = 'Hindi';
+        }
+        return $out;
+    }
+
+    /** A student's own choice, or null for the institute's language. */
+    public static function studentLanguage(int $studentId): ?string
+    {
+        try {
+            $l = Db::value('SELECT ai_language FROM students WHERE id = ?', [$studentId]);
+        } catch (PDOException) {
+            return null; // a database before migration 016: the institute's language
+        }
+        return is_string($l) && isset(self::studentLanguages()[$l]) ? $l : null;
+    }
+
+    public static function setStudentLanguage(int $studentId, ?string $lang): void
+    {
+        $lang = $lang !== null && isset(self::studentLanguages()[$lang]) ? $lang : null;
+        Db::update('students', ['ai_language' => $lang], 'id = ?', [$studentId]);
+    }
+
+    /**
+     * The instruction for the reply's language. A student helper passes
+     * the student, whose own choice comes first; staff tools pass nobody
+     * and get the institute's language. Decided here and nowhere else.
+     * The result is part of every cache key, so answers in different
+     * languages are kept apart.
+     */
+    private static function language(?int $studentId = null): string
+    {
+        $lang = ($studentId !== null ? self::studentLanguage($studentId) : null) ?? self::siteLanguage();
+        return match ($lang) {
             'english' => 'Reply in simple English.',
             'hindi'   => 'Reply in simple Hindi written in Devanagari, keeping physics terms and symbols in English.',
             default   => 'Reply in simple Hinglish (Hindi in Roman script mixed with English), the way a friendly Indian physics teacher talks to a JEE/NEET student. Keep physics terms in English.',
         };
     }
 
-    private static function system(string $role): string
+    private static function system(string $role, ?int $studentId = null): string
     {
-        return $role . ' ' . self::language()
+        return $role . ' ' . self::language($studentId)
             . ' Write maths with LaTeX between single dollar signs, like $v = u + at$. Keep it short and clear. Use plain text and simple numbered steps; no markdown headings, no tables.';
     }
 
@@ -487,9 +536,10 @@ final class Ai
     {
         $q = self::question($questionId);
         $given = trim((string)$given);
-        return self::cached('explain', $questionId . '|' . $given . '|' . self::language(), $questionId, function () use ($studentId, $q, $given) {
+        return self::cached('explain', $questionId . '|' . $given . '|' . self::language($studentId), $questionId, function () use ($studentId, $q, $given) {
             return self::call('student:' . $studentId, self::system(
-                'You are a patient physics tutor for JEE and NEET students. Explain why the student\'s answer is wrong (or why a blank cost them), the idea they missed, and the steps to the correct answer. Trust the given correct answer and the teacher\'s solution.'
+                'You are a patient physics tutor for JEE and NEET students. Explain why the student\'s answer is wrong (or why a blank cost them), the idea they missed, and the steps to the correct answer. Trust the given correct answer and the teacher\'s solution.',
+                $studentId
             ), self::describe($q) . self::given($q, $given), true);
         });
     }
@@ -499,14 +549,15 @@ final class Ai
     {
         $q = self::question($questionId);
         return self::call('student:' . $studentId, self::system(
-            'You are a physics tutor answering a student\'s doubt about a question they have already attempted. Answer the doubt directly. If the doubt cannot be answered without the figure, say so and suggest asking the teacher.'
+            'You are a physics tutor answering a student\'s doubt about a question they have already attempted. Answer the doubt directly. If the doubt cannot be answered without the figure, say so and suggest asking the teacher.',
+            $studentId
         ), self::describe($q) . "\nThe student's doubt: " . mb_substr($doubt, 0, 2000), true);
     }
 
     /** A short note on one finished paper. Cached per attempt. */
     public static function testSummary(int $studentId, array $attempt, array $report): string
     {
-        return self::cached('summary', 'attempt:' . (int)$attempt['id'] . '|' . self::language(), null, function () use ($studentId, $attempt, $report) {
+        return self::cached('summary', 'attempt:' . (int)$attempt['id'] . '|' . self::language($studentId), null, function () use ($studentId, $attempt, $report) {
             $lines = [
                 'Score: ' . (float)$attempt['score'] . ' out of ' . (float)$attempt['max_score'],
                 'Correct ' . (int)$attempt['correct_count'] . ', part right ' . (int)$attempt['partial_count']
@@ -520,7 +571,8 @@ final class Ai
                     . (int)$c['skipped'] . ' skipped, ' . (int)round($c['time'] / 60) . ' min.';
             }
             return self::call('student:' . $studentId, self::system(
-                'You are a coach reviewing one test for a JEE/NEET physics student. In at most 6 short lines: what went well, the biggest leak of marks, and two concrete things to do before the next test. Use only the numbers given.'
+                'You are a coach reviewing one test for a JEE/NEET physics student. In at most 6 short lines: what went well, the biggest leak of marks, and two concrete things to do before the next test. Use only the numbers given.',
+                $studentId
             ), implode("\n", $lines), false, 500);
         });
     }
@@ -528,7 +580,7 @@ final class Ai
     /** A week's plan from the student's own numbers. Cached per student per day. */
     public static function studyPlan(int $studentId): string
     {
-        return self::cached('plan', 'student:' . $studentId . '|' . date('Y-m-d') . '|' . self::language(), null, function () use ($studentId) {
+        return self::cached('plan', 'student:' . $studentId . '|' . date('Y-m-d') . '|' . self::language($studentId), null, function () use ($studentId) {
             $chapters = Db::all(
                 "SELECT c.name, COUNT(*) AS attempted, SUM(aa.result = 'correct') AS correct,
                         ROUND(AVG(NULLIF(aa.time_spent_sec, 0))) AS avg_sec
@@ -550,7 +602,8 @@ final class Ai
                     . (int)$c['avg_sec'] . ' s a question.';
             }
             return self::call('student:' . $studentId, self::system(
-                'You are a coach making a 7-day physics practice plan for a JEE/NEET student from their accuracy by chapter. Day by day, one line each: which chapters, how many questions, and one tip. Weak chapters first, but keep strong ones warm.'
+                'You are a coach making a 7-day physics practice plan for a JEE/NEET student from their accuracy by chapter. Day by day, one line each: which chapters, how many questions, and one tip. Weak chapters first, but keep strong ones warm.',
+                $studentId
             ), implode("\n", $lines), false, 700);
         });
     }
@@ -568,7 +621,7 @@ final class Ai
             'You write physics multiple-choice questions for JEE/NEET practice. Reply with JSON only, no other text: '
             . '{"question": "...", "options": ["...","...","...","..."], "correct": 1, "explanation": "..."} '
             . 'where correct is the 1-based index of the single right option. Use LaTeX between single dollar signs for maths. '
-            . 'Check your arithmetic carefully; the answer must be exactly right. ' . self::language() . ' for the explanation only.',
+            . 'Check your arithmetic carefully; the answer must be exactly right. ' . self::language($studentId) . ' for the explanation only.',
             "Write one new question that tests the same idea as this one, with different numbers or situation:\n" . self::describe($q),
             true, 900
         );

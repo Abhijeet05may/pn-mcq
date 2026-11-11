@@ -31,6 +31,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('student/profile.php');
     }
 
+    if ($action === 'ai_language') {
+        $lang = (string)($_POST['ai_language'] ?? '');
+        Ai::setStudentLanguage($studentId, $lang === '' ? null : $lang);
+        flash('AI teacher\'s language saved.');
+        redirect('student/profile.php');
+    }
+
     if ($action === 'password') {
         $current = (string)($_POST['current'] ?? '');
         $new     = (string)($_POST['new'] ?? '');
@@ -109,6 +116,27 @@ student_shell_start('Profile', '');
                 <p class="s-small" style="margin: 0;">You can still change it on a test's instructions page. Some tests allow only one screen.</p>
                 <button type="submit" class="s-btn">Save</button>
             </form>
+
+            <?php if (Ai::enabled()):
+                $myLang = Ai::studentLanguage($studentId);
+                $siteLang = Ai::LANGUAGE_NAMES[Ai::siteLanguage()]; ?>
+                <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="ai_language">
+                    <h2 style="margin: 0;">AI teacher's language</h2>
+                    <div class="s-field">
+                        <label for="ai_language">Explain my answers and plan my week in</label>
+                        <select id="ai_language" name="ai_language" class="s-select">
+                            <option value="">The institute's choice (<?= e($siteLang) ?>)</option>
+                            <?php foreach (Ai::studentLanguages() as $code => $name): ?>
+                                <option value="<?= e($code) ?>" <?= $myLang === $code ? 'selected' : '' ?>><?= e($name) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <p class="s-small" style="margin: 0;">An answer the AI teacher has already written in your language opens at once and does not count against today's limit.</p>
+                    <button type="submit" class="s-btn">Save</button>
+                </form>
+            <?php endif; ?>
 
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;" autocomplete="off">
                 <?= csrf_field() ?>

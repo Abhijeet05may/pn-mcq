@@ -537,6 +537,15 @@ and an action on it always mean the same attempts. Personal data:
   students are not blocked here; their account is switched off instead.
 - Test: `tools/test_guests_http.php`.
 
+## Later additions (migration 016)
+
+**AI teacher's language per student.** `students.ai_language`, NULL
+meaning the institute's `ai_language`. Decided in `Ai::language($studentId)`
+and nowhere else: each student helper passes its own student; staff
+tools pass none and keep the site's language. Never read the student from
+the session there. Hindi is offered only while the site answers in Hindi.
+The language is part of every cache key. Test: `tools/test_ai_language.php`.
+
 ## Later additions (no migration)
 
 **DPP table layout in the Word import** (`DocxParser`, section "DPP table
