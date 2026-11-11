@@ -95,11 +95,19 @@ final class ImageExtractor
             // change and the message is about what this used to be.
             $original  = strtoupper($ext);
             $converted = $this->toPng($data);
+            // Where Imagick cannot read EMF (the live server, the
+            // question checker), the drawing is replayed as SVG.
+            $svg = $converted === null && $ext === 'emf' ? EmfToSvg::convert($data) : null;
+            $svg = $svg !== null ? SvgSanitizer::clean($svg) : null;
 
             if ($converted !== null) {
                 $data = $converted;
                 $ext  = 'png';
                 $note = 'Converted from ' . $original . '.';
+            } elseif ($svg !== null) {
+                $data = $svg;
+                $ext  = 'svg';
+                $note = 'Converted from ' . $original . ' as a vector drawing. Check it against the Word file.';
             } else {
                 $note = 'This is a ' . $original . ' drawing, which browsers '
                     . 'cannot display. Drop a PNG in below to replace it.';
@@ -129,10 +137,32 @@ final class ImageExtractor
         }
     }
 
+    /**
+     * Off makes this machine behave like one without Imagick, so the
+     * EMF-to-SVG path can be tested here (tools/test_emf_svg.php).
+     */
+    public static bool $useImagick = true;
+
+    /**
+     * A file a browser can draw: a real bitmap, or an SVG that passes
+     * SvgSanitizer. getimagesize() alone says no to every SVG.
+     */
+    public static function isDrawable(string $abs): bool
+    {
+        if (!is_file($abs)) {
+            return false;
+        }
+        if (strtolower(pathinfo($abs, PATHINFO_EXTENSION)) === 'svg') {
+            $svg = file_get_contents($abs);
+            return $svg !== false && SvgSanitizer::clean($svg) !== null;
+        }
+        return @getimagesize($abs) !== false;
+    }
+
     /** Best-effort vector conversion. Null when Imagick is absent. */
     private function toPng(string $data): ?string
     {
-        if (!extension_loaded('imagick')) {
+        if (!self::$useImagick || !extension_loaded('imagick')) {
             return null;
         }
         try {
@@ -212,8 +242,8 @@ final class ImageExtractor
                 return '[[img:' . $moved[$path] . $w . ']]';
             }
             $name = substr($path, strlen($prefix));
-            if (!str_starts_with($path, $prefix) || !preg_match('/^[a-f0-9]{16}\.(?:png|jpe?g|gif|webp)$/', $name)
-                || @getimagesize(APP_ROOT . '/' . $path) === false) {
+            if (!str_starts_with($path, $prefix) || !preg_match('/^[a-f0-9]{16}\.(?:png|jpe?g|gif|webp|svg)$/', $name)
+                || !self::isDrawable(APP_ROOT . '/' . $path)) {
                 $lost = true;
                 return '';
             }

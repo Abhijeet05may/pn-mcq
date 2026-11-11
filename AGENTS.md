@@ -556,6 +556,16 @@ worked solutions ("1 | (d) …") plus an ANSWER-KEY grid ("Q. 1 2 3 …" over
   after it would shift. The grid's letter is the key; a worked solution
   starting with another letter is kept and flagged, never silently used.
 - Only single-correct DPPs have been seen (BACKLOG item 17).
+
+**EMF figures as SVG** (`lib/EmfToSvg.php`). Where Imagick cannot read
+EMF (live, the question checker), `ImageExtractor::extract()` replays the
+drawing's GDI records as SVG, cleaned by `SvgSanitizer`. It returns null,
+leaving the figure flagged, on anything it cannot draw faithfully (a
+bitmap, an arc, an unknown record, more than 20 KB); never widen that
+into a guess. A staged picture is tested with
+`ImageExtractor::isDrawable()`, never `getimagesize()` alone, which says
+no to every SVG. Test: `tools/test_emf_svg.php` (Imagick switched off
+with `ImageExtractor::$useImagick`).
 - Tests: `tools/test_docx_parser.php` and `tools/test_import_http.php`
   (fixtures `dpp_paper.docx` / `dpp_key.docx` from `make_fixtures.php`).
 

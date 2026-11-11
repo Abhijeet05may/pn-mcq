@@ -23,7 +23,9 @@ if (!is_dir($dst)) {
     exit(1);
 }
 
-$libFiles = ['DocxParser.php', 'RichText.php', 'ImageExtractor.php', 'OmmlToLatex.php', 'Helpers.php'];
+// EmfToSvg and SvgSanitizer: the checker's PHP has no Imagick, so Word's
+// EMF figures reach it only as SVG.
+$libFiles = ['DocxParser.php', 'RichText.php', 'ImageExtractor.php', 'OmmlToLatex.php', 'Helpers.php', 'EmfToSvg.php', 'SvgSanitizer.php'];
 foreach ($libFiles as $name) {
     $from = "$src/lib/$name";
     $to = "$dst/lib/$name";

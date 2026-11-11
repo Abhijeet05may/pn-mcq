@@ -167,10 +167,10 @@ try {
             $abs = APP_ROOT . '/' . ltrim($staged, '/');
 
             // An EMF or WMF drawing extracts fine and then cannot be
-            // drawn by any browser. getimagesize() is what tells the
-            // difference between a picture and a vector file wearing
+            // drawn by any browser. isDrawable() tells a picture (or an
+            // SVG converted from one, cleaned) from a vector file wearing
             // an image extension.
-            if (!is_file($abs) || @getimagesize($abs) === false) {
+            if (!ImageExtractor::isDrawable($abs)) {
                 $q[$field] = null;
                 if ($field !== 'solution_image') {
                     $figureLost = true;

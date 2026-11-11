@@ -285,7 +285,19 @@ The original note:
   checked against the file by hand, and a fixture for each layout is in
   `tools/test_docx_parser.php`.
 
-### 18. EMF figures where Imagick cannot read them (pure-PHP EMF → SVG)
+### 18. ~~EMF figures where Imagick cannot read them (pure-PHP EMF → SVG)~~ — done
+
+`lib/EmfToSvg.php`, tried in `ImageExtractor::extract()` when Imagick
+gives nothing; the SVG is cleaned by `SvgSanitizer` and staged like any
+picture (`ImageExtractor::isDrawable()` in `promoteMarkers()` and
+`bulk_commit.php`). All nine DPP-10 figures convert (2 to 16 KB) and
+match Imagick's rendering side by side; the bitmap logo and anything it
+cannot draw stay flagged as before. With Imagick off, DPP-10 imports
+with no question needing a look. The question checker carries both new
+files. Test: `tools/test_emf_svg.php`. Only seen EMF files are proven;
+an unusual one returns null rather than a guess.
+
+The original note:
 
 - **What:** Word files, DPP ones especially, carry graphs as EMF, which
   no browser draws. `ImageExtractor::extract()` converts them with
