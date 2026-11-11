@@ -56,7 +56,6 @@ function send_database_dump(): never
     // A long download holds the session file locked, and every other
     // page this person opens waits behind it. Nothing below needs it.
     session_write_close();
-    $pdo = Db::pdo();
 
     header('Content-Type: application/sql; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . Db::name() . '-' . date('Y-m-d_Hi') . '.sql"');
@@ -65,62 +64,11 @@ function send_database_dump(): never
         ob_end_clean();
     }
 
-    echo "-- " . brand_name() . " — database backup\n";
-    echo "-- Database: " . Db::name() . "\n";
-    echo "-- Made: " . date('Y-m-d H:i:s') . " (Asia/Kolkata)\n";
-    echo "-- Restore into an empty database:  mysql -u USER -p DATABASE < this-file.sql\n";
-    echo "-- or phpMyAdmin > Import.\n\n";
-    echo "SET NAMES utf8mb4;\nSET FOREIGN_KEY_CHECKS = 0;\nSET time_zone = '+05:30';\n\n";
-
-    $tables = $pdo->query('SHOW FULL TABLES WHERE Table_type = \'BASE TABLE\'')->fetchAll(PDO::FETCH_NUM);
-
-    // Rows are read one at a time from the server instead of all at
-    // once; the questions table alone is tens of megabytes.
-    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
-
-    foreach ($tables as [$table]) {
-        $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
-        $create = $pdo->query('SHOW CREATE TABLE `' . str_replace('`', '``', $table) . '`')->fetch(PDO::FETCH_NUM);
-        $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, false);
-
-        echo "-- ------------------------------------------------------------\n";
-        echo "-- $table\n";
-        echo "-- ------------------------------------------------------------\n";
-        echo "DROP TABLE IF EXISTS `$table`;\n";
-        echo $create[1] . ";\n\n";
-
-        $stmt  = $pdo->query('SELECT * FROM `' . str_replace('`', '``', $table) . '`');
-        $batch = [];
-        $cols  = null;
-
-        while (($row = $stmt->fetch(PDO::FETCH_ASSOC)) !== false) {
-            if ($cols === null) {
-                $cols = '`' . implode('`,`', array_keys($row)) . '`';
-            }
-            $values = [];
-            foreach ($row as $value) {
-                $values[] = $value === null ? 'NULL' : $pdo->quote((string)$value);
-            }
-            $batch[] = '(' . implode(',', $values) . ')';
-
-            // Many short statements rather than one enormous one: a
-            // restore then never trips max_allowed_packet.
-            if (count($batch) >= 100) {
-                echo "INSERT INTO `$table` ($cols) VALUES\n" . implode(",\n", $batch) . ";\n";
-                $batch = [];
-                flush();
-            }
-        }
-        if ($batch) {
-            echo "INSERT INTO `$table` ($cols) VALUES\n" . implode(",\n", $batch) . ";\n";
-        }
-        $stmt->closeCursor();
-        echo "\n";
+    // The same writer as the nightly copy (lib/Backup.php).
+    Backup::writeDump(static function (string $s): void {
+        echo $s;
         flush();
-    }
-
-    $pdo->setAttribute(PDO::MYSQL_ATTR_USE_BUFFERED_QUERY, true);
-    echo "SET FOREIGN_KEY_CHECKS = 1;\n-- End of backup.\n";
+    });
     exit;
 }
 
@@ -212,6 +160,12 @@ $dbBytes = (float)Db::value(
 $lastBackup = get_setting('last_backup_at');
 $zipReady   = class_exists('ZipArchive');
 
+$lastAuto   = get_setting('last_auto_backup_at');
+$autoStale  = !$lastAuto || strtotime((string)$lastAuto) < time() - 2 * 86400;
+$autoDir    = Backup::dir();
+$autoFiles  = is_dir($autoDir) ? Backup::files($autoDir) : [];
+$cronLine   = '/usr/bin/php ' . str_replace('\\', '/', (string)realpath(APP_ROOT)) . '/cron/backup.php';
+
 $pageTitle = 'Backup';
 $area      = AREA_SUPER;
 $navKey    = 'super-backup';
@@ -234,6 +188,31 @@ require __DIR__ . '/../includes/header.php';
             <input type="hidden" name="action" value="database">
             <button type="submit" class="btn btn-primary">Download the database</button>
         </form>
+    </div>
+</div>
+
+<div class="panel">
+    <div class="panel-head">Nightly backup</div>
+    <div class="panel-body">
+        <?php if ($autoStale): ?>
+            <div class="notice notice-warn">
+                <?= $lastAuto ? 'The last nightly backup was ' . e(fmt_datetime($lastAuto)) . ', more than two days ago. Check the cron job.' : 'No nightly backup has run yet. Set up the cron job below.' ?>
+            </div>
+        <?php else: ?>
+            <p>Last nightly backup: <strong><?= e(fmt_datetime($lastAuto)) ?></strong>.</p>
+        <?php endif; ?>
+        <p class="hint">
+            Every night the host can run <code>cron/backup.php</code>, which writes a compressed copy of the database to
+            <code><?= e($autoDir) ?></code>, outside the website, and keeps the newest <?= Backup::KEEP ?>.
+            <?php if ($autoFiles): ?>
+                There <?= count($autoFiles) === 1 ? 'is 1 copy' : 'are ' . count($autoFiles) . ' copies' ?> now; the newest is
+                <?= e($autoFiles[0]['name']) ?> (<?= number_format($autoFiles[0]['bytes'] / 1048576, 1) ?> MB).
+            <?php endif; ?>
+            Images are not in it; download them below now and then.
+        </p>
+        <p style="margin-bottom: var(--space-2);"><strong>To set it up on Hostinger:</strong> hPanel → Advanced → Cron Jobs → Custom, once a day (for example 02:30), with this command:</p>
+        <pre style="white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); margin: 0;"><?= e($cronLine) ?></pre>
+        <p class="hint" style="margin-top: var(--space-2);">The copies are files on the same server. Download one to your computer from time to time too: a backup on the same server does not survive the server.</p>
     </div>
 </div>
 

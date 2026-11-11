@@ -1,0 +1,3 @@
+# Scripts here are run by the host's scheduler from the command line,
+# never over the web.
+Require all denied

@@ -1,0 +1,43 @@
+<?php
+
+/**
+ * Nightly database backup, run by the host's scheduler (cron), never by a
+ * browser.
+ *
+ * Writes one dated, gzipped .sql into the backup folder (outside the web
+ * root; see Backup::dir()) and keeps the newest Backup::KEEP. Prints one
+ * line, which the host can e-mail; exits 1 on failure so the scheduler
+ * knows.
+ *
+ * Hostinger: hPanel > Advanced > Cron Jobs > "Custom", every day at, say,
+ * 02:30, command:
+ *
+ *     /usr/bin/php /home/USER/domains/SITE/public_html/cron/backup.php
+ *
+ * The exact command for this installation is shown on Super admin >
+ * Backup.
+ */
+
+declare(strict_types=1);
+
+// Command line only. Over the web it does not exist; cron/.htaccess
+// refuses the folder as well.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require_once __DIR__ . '/../config/config.php';
+
+@set_time_limit(0);
+try {
+    $r = Backup::toFile();
+    set_setting('last_auto_backup_at', date('Y-m-d H:i:s'));
+    echo sprintf("Backup written: %s (%.1f MB)%s\n", $r['file'], $r['bytes'] / 1048576,
+        $r['deleted'] ? ', ' . $r['deleted'] . ' older removed' : '');
+    exit(0);
+} catch (Throwable $e) {
+    error_log('Nightly backup failed: ' . $e->getMessage());
+    fwrite(STDERR, 'Backup failed: ' . $e->getMessage() . "\n");
+    exit(1);
+}

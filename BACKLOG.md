@@ -198,12 +198,16 @@ save as PDF from the browser, or CSV. No phone numbers on it. Staff dark
 theme is now screen-only in `tokens.css`, so every printed page is
 light. Test: `tools/test_batch_sheet.php`.
 
-### 14. Automatic database backup on live
+### 14. ~~Automatic database backup on live~~ — built; one step left on live
 
-- Check what the backup under `super/` does today (manual download?).
-  Hostinger may already keep daily backups; confirm before building
-  anything. If not, a cron job that dumps the database to a dated file
-  outside the web root, keeping the last N.
+`cron/backup.php` (command line only) with `lib/Backup.php`: a gzipped
+dump each night into a folder outside the web root (`BACKUP_DIR`, else
+beside the app), the newest 14 kept, a lock against two runs, a deny-all
+`.htaccess` in the folder. `super/backup.php` now uses the same writer,
+shows when the last nightly copy ran (warns after two days) and the
+exact cron command. Test: `tools/test_backup.php`.
+**Left to do on live:** add that command under hPanel → Advanced → Cron
+Jobs, once a day. Images are not in the nightly copy.
 
 ### 15. ~~Students choose the AI teacher's language~~ — done
 

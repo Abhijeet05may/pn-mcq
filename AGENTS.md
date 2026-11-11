@@ -62,6 +62,8 @@ logs/       app-error.log          never served over HTTP
 migrations/ run once
 tools/      diagnostics, deleted before deploy
 sync/       publish endpoints (Phase 7)
+cron/       run by the host's scheduler from the command line only
+            (refused over the web); the nightly backup
 ```
 
 `qbank/` and `admin/` are split by **who may enter**, not by topic. An
@@ -565,6 +567,13 @@ worked solutions ("1 | (d) …") plus an ANSWER-KEY grid ("Q. 1 2 3 …" over
   after it would shift. The grid's letter is the key; a worked solution
   starting with another letter is kept and flagged, never silently used.
 - Only single-correct DPPs have been seen (BACKLOG item 17).
+
+**Nightly backup** (`cron/backup.php`, `lib/Backup.php`). One SQL writer,
+`Backup::writeDump()`, serves both the super admin's download and the
+nightly copy. Copies go outside the app folder (refused inside it), with
+a deny-all `.htaccess` because outside the app is not always outside the
+web root; written under a temporary name and renamed when complete; a
+lock stops two runs. `BACKUP_DIR` in the credentials file moves them.
 
 **EMF figures as SVG** (`lib/EmfToSvg.php`). Where Imagick cannot read
 EMF (live, the question checker), `ImageExtractor::extract()` replays the

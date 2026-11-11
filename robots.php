@@ -19,7 +19,7 @@ header('Content-Type: text/plain; charset=utf-8');
 
 $base = BASE_URL . '/';
 $lines = ['User-agent: *'];
-foreach (['admin/', 'qbank/', 'super/', 'sync/', 'tools/', 'config/', 'lib/', 'includes/', 'migrations/', 'logs/', 'uploads/temp/'] as $dir) {
+foreach (['admin/', 'qbank/', 'super/', 'sync/', 'tools/', 'cron/', 'config/', 'lib/', 'includes/', 'migrations/', 'logs/', 'uploads/temp/'] as $dir) {
     $lines[] = 'Disallow: ' . $base . $dir;
 }
 $lines[] = 'Allow: ' . $base;

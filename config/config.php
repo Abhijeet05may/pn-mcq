@@ -146,6 +146,9 @@ define('AI_API_KEY', !empty($__cred['ai']['api_key']) ? (string)$__cred['ai']['a
 define('AI_API_PROVIDER', in_array($__cred['ai']['provider'] ?? 'claude', ['claude', 'openai', 'gemini'], true)
     ? (string)($__cred['ai']['provider'] ?? 'claude') : 'claude');
 define('AI_API_URL', !empty($__cred['ai']['api_url']) ? (string)$__cred['ai']['api_url'] : null);
+// Where cron/backup.php keeps its nightly copies; unset means a folder
+// beside the app's own (outside public_html on the host). See lib/Backup.php.
+define('BACKUP_DIR', !empty($__cred['backup']['dir']) ? (string)$__cred['backup']['dir'] : null);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------

@@ -565,6 +565,7 @@ final class Help
                 'The database file holds the questions, tests, marks and accounts. Download it regularly, and always before a large change.',
                 'The figures are separate files. Download each images folder too, or a restored copy will have questions with missing figures.',
                 'The database file contains students\' names and phone numbers. Store it privately.',
+                'Nightly backup: once the cron job shown on this page is added in the hosting panel, the database is copied every night to a folder outside the website, and the newest 14 copies are kept. A warning appears here if no copy has been made for two days.',
                 'Restoring is done by hand through your hosting panel. The steps are at the bottom of the page.',
             ],
         ],
