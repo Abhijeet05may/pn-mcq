@@ -395,6 +395,18 @@ final class Help
             ],
         ],
 
+        'admin/batch_sheet.php' => [
+            'One mock paper\'s results for a batch, ranked, to print or send to parents.',
+            [
+                'Choose the mock paper and the batch, then press Show. Only students with an account are on a sheet, since a guest has no batch.',
+                'A student who sat the paper twice counts once: their first sitting, so a retake cannot lift a rank, unless you choose their best.',
+                'Equal scores share a rank. Section columns are the marks from each section of the paper.',
+                '"Did not sit" lists the batch\'s active students with no finished sitting of this paper.',
+                '"Print or save as PDF" opens the browser\'s print window; choose "Save as PDF" there for a file. The sheet always prints light, whatever the screen theme.',
+                'No phone numbers or emails are on the sheet. "Download as CSV" gives the same table for Excel.',
+            ],
+        ],
+
         'admin/guests.php' => [
             'Everyone who took a test without an account, with a way to block them or remove their details.',
             [

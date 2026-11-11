@@ -60,6 +60,7 @@ if (Auth::isAdmin()) {
       'doubts'    => ['Doubts',    'admin/doubts.php'],
       'announcements' => ['Notices', 'admin/announcements.php'],
       'reports'   => ['Reports',   'admin/reports.php'],
+      'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
       'patterns'  => ['Marking',   'admin/patterns.php'],
       'staff'     => ['Staff',     'admin/staff.php'],
       'settings'  => ['Settings',  'admin/settings.php'],

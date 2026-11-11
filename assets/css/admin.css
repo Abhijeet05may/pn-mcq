@@ -1202,6 +1202,61 @@ a:hover {
     text-align: center;
 }
 
+/* Batch result sheet (admin/batch_sheet.php). Made to be printed. */
+.sheet-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: var(--space-4);
+    flex-wrap: wrap;
+}
+
+.sheet-brand {
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.sheet-title {
+    margin: 2px 0 4px;
+    font-size: 22px;
+}
+
+.sheet-stats {
+    display: flex;
+    gap: var(--space-5);
+    margin: 0;
+}
+
+.sheet-stats dt {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.sheet-stats dd {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.sheet-sub {
+    margin: 0 0 var(--space-2);
+    font-size: 15px;
+}
+
+.sheet-absent {
+    margin: 0;
+    line-height: 1.7;
+}
+
+@media print {
+    .result-sheet { border: none; box-shadow: none; }
+    .sheet-table { font-size: 11px; }
+    .sheet-table th, .sheet-table td { padding: 4px 6px; }
+    .sheet-table thead { display: table-header-group; }
+    .sheet-table tr { break-inside: avoid; }
+}
+
 /* Reports: the options students chose, as a row of pills. */
 .option-spread {
     min-width: 170px;

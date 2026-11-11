@@ -189,12 +189,14 @@ the hardest questions (key ticked) and a panel "Answer key worth
 checking": single-answer questions, answered at least five times, where
 one other option beat the key. Test: `tools/test_option_stats.php`.
 
-### 13. Batch result sheet
+### 13. ~~Batch result sheet~~ — done
 
-- After a mock: one sheet per batch with every student's score, rank and
-  section marks, printable or as PDF for parents. Students and batches
-  exist (migration 008); results are in `quiz_attempts` /
-  `attempt_answers`.
+`admin/batch_sheet.php` (Results → Result sheets) with
+`lib/BatchSheet.php`: a mock paper, a batch, first or best sitting;
+rank with ties, score, section marks, time, who did not sit; print or
+save as PDF from the browser, or CSV. No phone numbers on it. Staff dark
+theme is now screen-only in `tokens.css`, so every printed page is
+light. Test: `tools/test_batch_sheet.php`.
 
 ### 14. Automatic database backup on live
 

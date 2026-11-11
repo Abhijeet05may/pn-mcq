@@ -120,8 +120,12 @@
    Not the light palette inverted. Surfaces are lifted rather than
    darkened as they come forward, borders are low-contrast, and the
    accent is lightened so it still reads on a dark field.
+
+   Screen only: a printed page (a result sheet, a report) is always
+   the light palette, or light text would vanish on white paper.
    ================================================================== */
 
+@media screen {
 :root[data-theme="dark"] {
     --surface-page: #14161a;
     --surface-raised: #1c1f25;
@@ -165,12 +169,13 @@
 
     --overlay-scrim: rgba(0, 0, 0, 0.6);
 }
+}
 
 
 /* Follow the operating system when the user has not chosen.
    theme_attr() writes data-theme only for an explicit choice, so this
    block is what "System" means. */
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
         --surface-page: #14161a;
         --surface-raised: #1c1f25;
