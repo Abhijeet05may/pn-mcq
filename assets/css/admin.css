@@ -1202,6 +1202,16 @@ a:hover {
     text-align: center;
 }
 
+/* Reports: the options students chose, as a row of pills. */
+.option-spread {
+    min-width: 170px;
+}
+
+.option-spread .pill {
+    margin: 2px 4px 2px 0;
+    white-space: nowrap;
+}
+
 /* Chapter levels: the counts are the content, so they read at full
    strength rather than the muted grey of an id column. */
 .table-levels td.num {

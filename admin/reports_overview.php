@@ -127,7 +127,7 @@ $byChapter = Db::all(
 );
 
 $hardest = Db::all(
-    "SELECT q.id, q.question, q.question_type, c.name AS chapter_name,
+    "SELECT q.id, q.question, q.question_type, q.correct_options, c.name AS chapter_name,
             COUNT(*) AS seen,
             SUM(aa.result = 'correct')     AS correct,
             SUM(aa.result = 'wrong')       AS wrong,
@@ -143,6 +143,11 @@ $hardest = Db::all(
       LIMIT 20",
     $params
 );
+
+// Which options were chosen: for the hardest questions, and across every
+// question for a key that most students disagree with.
+$choices  = OptionStats::forQuestions(array_column($hardest, 'id'), $whereSql, $params);
+$suspects = OptionStats::suspectKeys($whereSql, $params);
 
 $students = Db::all(
     "SELECT a.student_name, a.phone,
@@ -276,6 +281,52 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
+    <?php if ($suspects): ?>
+        <div class="panel">
+            <div class="panel-head">Answer key worth checking</div>
+            <div class="panel-body">
+                <p class="hint">
+                    Questions answered by at least <?= OptionStats::MIN_ANSWERED ?> students where more of them chose one other
+                    option than chose the key. Often the key is wrong; sometimes the question has a trap. Open it and decide.
+                </p>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th style="width: 70px;">ID</th>
+                            <th>Question</th>
+                            <th style="width: 180px;">Chapter</th>
+                            <th class="num">Answered</th>
+                            <th class="num">Chose the key</th>
+                            <th class="num">Most chose</th>
+                            <th class="actions no-print"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($suspects as $row): ?>
+                            <tr>
+                                <td class="num">#<?= (int)$row['id'] ?></td>
+                                <td>
+                                    <div style="max-height: 2.8em; overflow: hidden; line-height: 1.4;">
+                                        <?= e(mb_substr(RichText::plain((string)$row['question']), 0, 200)) ?>
+                                    </div>
+                                </td>
+                                <td><?= e($row['chapter_name'] ?: '—') ?></td>
+                                <td class="num"><?= (int)$row['answered'] ?></td>
+                                <td class="num">(<?= e(OptionStats::letters((string)$row['correct_options'])) ?>) <?= e($pct($row['key_count'], $row['answered'])) ?></td>
+                                <td class="num"><strong>(<?= e(OptionStats::letters($row['top'])) ?>) <?= e($pct($row['top_count'], $row['answered'])) ?></strong></td>
+                                <td class="actions no-print">
+                                    <a class="btn btn-sm" href="<?= e(url('qbank/question_edit.php?id=' . (int)$row['id'])) ?>" target="_blank" rel="noopener">Open</a>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <div class="panel">
         <div class="panel-head">Questions most students get wrong</div>
         <div class="panel-body">
@@ -300,11 +351,15 @@ require __DIR__ . '/../includes/header.php';
                             <th class="num">Right</th>
                             <th class="num">Wrong</th>
                             <th class="num">Blank</th>
+                            <th>Answers chosen</th>
                             <th class="actions no-print"></th>
                         </tr>
                     </thead>
                     <tbody>
-                        <?php foreach ($hardest as $row): ?>
+                        <?php foreach ($hardest as $row):
+                            $ch = $choices[(int)$row['id']] ?? null;
+                            $key = OptionStats::normalise((string)$row['correct_options']);
+                        ?>
                             <tr>
                                 <td class="num">#<?= (int)$row['id'] ?></td>
                                 <td>
@@ -317,6 +372,16 @@ require __DIR__ . '/../includes/header.php';
                                 <td class="num"><strong><?= e($pct($row['correct'], $row['seen'])) ?></strong></td>
                                 <td class="num"><?= e($pct($row['wrong'], $row['seen'])) ?></td>
                                 <td class="num"><?= e($pct($row['skipped'], $row['seen'])) ?></td>
+                                <td class="option-spread">
+                                    <?php if ($row['question_type'] === 'numerical' || $ch === null): ?>
+                                        <span class="hint">—</span>
+                                    <?php else: ?>
+                                        <?php foreach (array_slice($ch['counts'], 0, 4, true) as $ans => $n): ?>
+                                            <span class="<?= (string)$ans === $key ? 'pill pill-ok' : 'pill' ?>"
+                                                  title="<?= (string)$ans === $key ? 'The key' : '' ?>">(<?= e(OptionStats::letters((string)$ans)) ?>) <?= e($pct($n, $ch['answered'])) ?><?= (string)$ans === $key ? ' ✓' : '' ?></span>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                </td>
                                 <td class="actions no-print">
                                     <a class="btn btn-sm" href="<?= e(url('qbank/question_edit.php?id=' . (int)$row['id'])) ?>" target="_blank" rel="noopener">Open</a>
                                 </td>

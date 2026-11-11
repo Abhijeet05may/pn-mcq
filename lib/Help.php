@@ -319,7 +319,8 @@ final class Help
             [
                 'Set the dates and press Show. "Last 30 days" resets them.',
                 'Chapters are listed weakest first, by the share of answered questions that were right.',
-                'A question most students get wrong is either hard or has the wrong answer on record. Open it to check which.',
+                'A question most students get wrong is either hard or has the wrong answer on record. Open it to check which. "Answers chosen" shows which options they picked; the key is ticked.',
+                '"Answer key worth checking" lists questions where more students chose one other option than chose the key. That is the usual sign of a wrong key, so check these first.',
                 'Students are grouped by the name and phone number they typed, because there is no student login. A name spelled two ways appears twice.',
                 'Download as CSV gives every test in the period, for opening in Excel.',
                 '"Test screen" narrows everything to papers sat on Modern or on Exam Center, to compare the two.',

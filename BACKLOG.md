@@ -182,12 +182,12 @@ too, through `student/start.php` and `retry.php`. Test:
   (cost per message, sender registration in India), and a decision on
   whether OTP replaces the password or is a second way in.
 
-### 12. Option-by-option analysis per question
+### 12. ~~Option-by-option analysis per question~~ — done
 
-- Reports list the hardest questions. Add, for each question, how many
-  students picked each option. A wrong key shows up as most students
-  picking one "wrong" option. Read only from `attempt_answers`; no
-  schema change.
+`lib/OptionStats.php`. Reports now shows the options chosen for each of
+the hardest questions (key ticked) and a panel "Answer key worth
+checking": single-answer questions, answered at least five times, where
+one other option beat the key. Test: `tools/test_option_stats.php`.
 
 ### 13. Batch result sheet
 
