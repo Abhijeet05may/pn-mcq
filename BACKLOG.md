@@ -241,7 +241,18 @@ light. Test: `tools/test_batch_sheet.php`.
   question; switching back shows the Hinglish answer from the cache
   without a new call.
 
-### 16. Words and units inside Word equations lose their spaces
+### 16. ~~Words and units inside Word equations lose their spaces~~ — done
+
+`OmmlToLatex`: a space typed between a letter, digit or closing bracket
+and a following letter, digit or command becomes `\ `; a run Word marks
+plain or normal that holds only letters becomes `\mathrm{}`. On the four
+real Word files here, 253 of 2,010 equations changed, all 1,367 distinct
+results render in KaTeX without error, and the 573-question chapter and
+DPP-10 import to the same questions, options, issues and keys as before.
+Questions already in the bank are not touched; re-import to get the new
+text. Test: `tools/test_omml.php`.
+
+The original note:
 
 - **What:** a Word equation that holds plain words or units comes out
   of `OmmlToLatex` as, for example, `$700 g wt$`, `$F(r) versus r$`,

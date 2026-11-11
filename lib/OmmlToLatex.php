@@ -68,9 +68,33 @@ final class OmmlToLatex
         'det', 'gcd', 'deg', 'dim', 'ker', 'arg', 'sup', 'inf',
     ];
 
+    /**
+     * Stands in for a space typed inside an equation until the whole
+     * equation is known (a space often ends one run and the next
+     * character starts another). A private-use character, never in text.
+     */
+    private const SPACE = "\u{E000}";
+
     public static function convert(DOMElement $node): string
     {
-        return normalize_latex(self::walk($node));
+        return normalize_latex(self::spaces(self::walk($node)));
+    }
+
+    /**
+     * Keep the spaces Word shows between words and units.
+     *
+     * KaTeX ignores spaces in maths, so "700 g wt" drew as "700gwt" and
+     * "F(r) versus r" as "F(r)versusr". A typed space between a letter,
+     * digit or closing bracket and a following letter, digit or command
+     * becomes a real space; every other one stays an ordinary space and
+     * so changes nothing ("F = ma" draws as before). Never before an
+     * opening bracket: options typed inside one equation, "2 m (b) 4 m",
+     * would otherwise be cut by the option splitter just after a "\".
+     */
+    private static function spaces(string $s): string
+    {
+        $s = (string)preg_replace('/(?<=[A-Za-z0-9)\]}])' . self::SPACE . '+(?=[A-Za-z0-9\\\\])/u', '\\ ', $s);
+        return str_replace(self::SPACE, ' ', $s);
     }
 
     private static function walk(DOMNode $node): string
@@ -90,7 +114,10 @@ final class OmmlToLatex
 
         switch ($name) {
             case 't':
-                return $node->textContent;
+                return str_replace([' ', "\u{00A0}"], self::SPACE, $node->textContent);
+
+            case 'r':
+                return self::run($node);
 
             case 'f':
                 return sprintf('\frac{%s}{%s}',
@@ -188,6 +215,36 @@ final class OmmlToLatex
     }
 
     /**
+     * One run of text.
+     *
+     * Word sets a unit or a word upright ("kms", "versus") by marking its
+     * run as plain (m:sty p) or normal text (m:nor). Maths would set it in
+     * italics, so such a run made only of letters is wrapped in \mathrm{}.
+     * Anything else in a plain run (a digit, an operator, a Greek letter)
+     * is left as it was: \mathrm{=} would lose the spacing round "=".
+     */
+    private static function run(DOMElement $node): string
+    {
+        $text = self::childText($node);
+        $plain = false;
+        foreach (self::children($node, 'rPr') as $pr) {
+            foreach ($pr->childNodes as $p) {
+                if (!$p instanceof DOMElement || $p->namespaceURI !== self::NS) {
+                    continue;
+                }
+                if ($p->localName === 'nor'
+                    || ($p->localName === 'sty' && $p->getAttributeNS(self::NS, 'val') === 'p')) {
+                    $plain = true;
+                }
+            }
+        }
+        if ($plain && preg_match('/^[A-Za-z]+(?:' . self::SPACE . '+[A-Za-z]+)*$/u', $text)) {
+            return '\mathrm{' . str_replace(self::SPACE, '\ ', $text) . '}';
+        }
+        return $text;
+    }
+
+    /**
      * A function and its argument.
      *
      * The name may carry a power, as in sin with a raised 2, so only
@@ -197,7 +254,12 @@ final class OmmlToLatex
      */
     private static function func(DOMElement $node): string
     {
-        $fn  = ltrim(trim(self::part($node, 'fName')), '\\');
+        // The name's own spaces mean nothing; trim() cannot see the
+        // multi-byte stand-in, so it goes first.
+        $fn  = ltrim(trim(str_replace(self::SPACE, ' ', self::part($node, 'fName'))), '\\');
+        // A function name is a plain run, so run() wrapped it; the command
+        // below sets it upright already.
+        $fn  = (string)preg_replace('/^mathrm\{([A-Za-z]+)\}/', '$1', $fn);
         $arg = self::part($node, 'e');
 
         if (preg_match('/^([A-Za-z]+)(.*)$/s', $fn, $m)) {
