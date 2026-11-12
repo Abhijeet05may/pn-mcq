@@ -20,6 +20,8 @@ pn_check.php
 /*.docx
 # Its downloaded reports name the server's paths and database user.
 server-check-*.txt
+# Mail written to disk instead of sent (lib/Mailer.php, file driver): sign-in codes.
+logs/mail-outbox/
 
 # Uploaded and generated files. The database points at these; they are
 # backed up separately, not through Git.

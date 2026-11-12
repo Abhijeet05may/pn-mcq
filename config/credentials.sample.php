@@ -37,4 +37,12 @@ return [
         'provider' => 'claude',
         'api_key'  => null,
     ],
+
+    // Optional. Outgoing email for sign-in codes; the super admin can
+    // instead fill it in on super/signin.php. Set here, it wins.
+    //   'mail' => [
+    //       'host' => 'smtp.hostinger.com', 'port' => 465, 'secure' => 'ssl',
+    //       'user' => 'noreply@example.com', 'pass' => '...',
+    //       'from' => 'noreply@example.com', 'from_name' => 'Physics Navigator',
+    //   ],
 ];

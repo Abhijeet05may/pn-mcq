@@ -560,6 +560,16 @@ final class Help
             ],
         ],
 
+        'super/signin.php' => [
+            'Outgoing email, which sends students their sign-in codes.',
+            [
+                'On the host, create an email account in the hosting panel (for example noreply@ your domain) and enter it here: server smtp.hostinger.com, port 465, SSL, the full address as the account, and its password.',
+                'Send a test email after saving. If it does not arrive, look in spam, then check the password.',
+                'The password is stored encrypted and is never shown again; leave the box empty to keep it.',
+                'Each code works for 10 minutes and once only. One address gets at most a code a minute and eight a day, so the form cannot be used to flood an inbox.',
+            ],
+        ],
+
         'super/backup.php' => [
             'Download a copy of everything, to keep somewhere safe.',
             [
