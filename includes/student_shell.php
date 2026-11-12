@@ -72,7 +72,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <?= theme_head() ?>
     <script defer src="<?= e(asset_url('assets/js/inputs.js')) ?>"></script>
     <?= $opts['head'] ?? '' ?>
-    <?php if ($signedIn && Ai::enabled()): ?>
+    <?php if ($signedIn && Ai::forStudent(Student::id())): ?>
         <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
         <meta name="ai-endpoint" content="<?= e(url('student/ai.php')) ?>">
         <script defer src="<?= e(asset_url('assets/js/student-ai.js')) ?>"></script>

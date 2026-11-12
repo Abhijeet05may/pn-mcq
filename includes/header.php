@@ -62,6 +62,7 @@ if (Auth::isAdmin()) {
       'reports'   => ['Reports',   'admin/reports.php'],
       'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
       'patterns'  => ['Marking',   'admin/patterns.php'],
+      'access'    => ['Feature access', 'admin/access.php'],
       'staff'     => ['Staff',     'admin/staff.php'],
       'settings'  => ['Settings',  'admin/settings.php'],
     ],

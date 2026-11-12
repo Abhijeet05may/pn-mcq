@@ -148,6 +148,20 @@ try {
         throw new RuntimeException(Guest::BLOCKED_MESSAGE);
     }
 
+    // What this person's account or plan allows (lib/Access.php): tests
+    // left, mock papers, several chapters, the first chapter only.
+    $block = Access::startBlock($mode, $chapterIds, $category);
+    if ($block !== null) {
+        throw new RuntimeException($block);
+    }
+    if ($mode === 'practice') {
+        $patternTotal = array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], Pattern::sections($patternId)));
+        $count = Access::clampCount($count, $patternTotal);
+    }
+    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center')) {
+        $uiMode = ExamUi::MODERN;
+    }
+
     $attemptId = Attempt::start(
         $_SESSION['student'],
         $mode,

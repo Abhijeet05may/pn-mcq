@@ -33,6 +33,11 @@ if (get_setting('show_result_to_student') !== '1') {
 }
 
 try {
+    // Not every plan includes retrying, and a retry is a test (lib/Access.php).
+    $block = Access::startBlock('practice', [], (string)$source['category'], 'retry');
+    if ($block !== null) {
+        throw new RuntimeException($block);
+    }
     $_SESSION['attempt_id'] = Attempt::startRetry($_SESSION['student'], $sourceId);
     redirect('student/quiz.php');
 } catch (RuntimeException $e) {

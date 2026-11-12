@@ -7,6 +7,8 @@
 // can be shown to change nothing on screen (diff two runs).
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/captcha_helper.php';
+// Not a test of the free limits: guests and users may take any test here.
+access_open();
 const BASE = 'http://localhost/pn-mcq/';
 const EDGE = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe';
 

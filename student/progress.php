@@ -11,8 +11,13 @@ $studentId = Student::id();
 if ($studentId === null) {
     redirect('student/select.php');
 }
+// Not in every plan (lib/Access.php): back to the dashboard, which says so.
+if (!Access::allows('progress')) {
+    flash(Access::why('The progress map is'), 'error');
+    redirect('student/home.php');
+}
 $showResult = get_setting('show_result_to_student') === '1';
-$aiOn = $showResult && Ai::enabled();
+$aiOn = $showResult && Ai::forStudent(Student::id());
 
 $map = $showResult ? StudentStats::chapterMap($studentId) : [];
 $tried = array_values(array_filter($map, static fn($c) => (int)$c['attempted'] > 0));

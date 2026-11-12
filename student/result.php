@@ -26,7 +26,9 @@ if ($attempt['status'] === 'in_progress') {
 }
 
 $showResult = get_setting('show_result_to_student') === '1';
-$showSolutions = get_setting('show_solutions_after') === '1';
+// The institute's setting, and then what this person's account or plan includes.
+$showSolutions = get_setting('show_solutions_after') === '1' && Access::allows('solutions');
+$showRank = Access::allows('leaderboard');
 
 $questions = [];
 $answers = [];
@@ -36,9 +38,13 @@ if ($showResult) {
     $answers = Attempt::answers($attemptId, true);
     $passages = Attempt::passages($questions);
     $report = Attempt::report($attempt, $questions, $answers);
+    if (!$showRank) {
+        $report['rank'] = null;
+    }
 }
 $retryable = $showResult
-    && (int)$attempt['total_questions'] > (int)$attempt['correct_count'];
+    && (int)$attempt['total_questions'] > (int)$attempt['correct_count']
+    && Access::allows('retry_practice');
 
 // Which questions this student has already reported, so the form is
 // offered once and then replaced by a thank-you.
@@ -47,7 +53,7 @@ foreach (Db::all('SELECT question_id FROM question_reports WHERE attempt_id = ?'
     $reported[(int)$row['question_id']] = true;
 }
 
-$aiOn = Student::id() !== null && $showResult && Ai::enabled();
+$aiOn = $showResult && Ai::forStudent(Student::id());
 // A guest's way back to this result (and the email with it, sent once).
 $resultLink = Student::id() === null ? ResultLink::ensure($attempt) : null;
 $bookmarked = [];
@@ -232,7 +238,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
 
     <?php
     // Best score per student in the batch, for a mock. Names only.
-    if ($attempt['mode'] === 'mock' && Student::id() !== null && StudentStats::leaderboardOn()):
+    if ($attempt['mode'] === 'mock' && Student::id() !== null && StudentStats::leaderboardOn() && $showRank):
         $myBatch = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [Student::id()]) ?: null;
         $board = StudentStats::leaderboard((int)$attempt['pattern_id'], $myBatch, (int)Student::id());
         if ($board['total'] >= 2): ?>

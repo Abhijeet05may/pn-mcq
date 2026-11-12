@@ -425,6 +425,18 @@ final class Help
             ],
         ],
 
+        'admin/access.php' => [
+            'What each kind of student may use: a guest, a free user (made their own account) and an institute student (one you assign). Paid plans will add columns.',
+            [
+                'A number box: empty means no limit, 0 switches the feature off. Tests a day counts every paper started that day, retries and notebook practice included; for a guest it counts every paper ever, by their mobile or email.',
+                '"Only the first chapter" lets them practise the first chapter of the exam (the first under Chapters) and no other.',
+                'Changes apply at once, on the server: a feature switched off cannot be reached by typing its address. A test already running carries on.',
+                'For one student only (a week of mock papers, say), open them under Students: their page has their own feature access, with an end date.',
+                '"Devices signed in at once": signing in on one more device signs out the oldest, which is told why.',
+                'The AI number cannot go above the site\'s own daily limit set by the super admin.',
+            ],
+        ],
+
         'admin/student_edit.php' => [
             'One student account.',
             [
@@ -432,6 +444,7 @@ final class Help
                 'A new password is shown once, at the top of the page after saving. Give it to the student then; it cannot be looked up later.',
                 'A forgotten password is replaced, not recovered: choose "Make a new password for me" and save.',
                 'Recent tests at the bottom open the full paper, as from Attempts.',
+                'Feature access for this student: tick a feature to give this student their own value, apart from their type, until a date or until you change it. Untick to go back to what their type gives.',
                 'Type: an "Institute student" is one you assign, with no free-plan limits and no plan needed; a "User" made their own account and has the free limits or a paid plan. Accounts you add or import are institute students. When someone who signed up joins a course, set them to Institute student; their tests and notebook stay. They stay one until you change it back.',
             ],
         ],

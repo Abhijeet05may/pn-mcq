@@ -53,13 +53,35 @@ if ($mode === 'practice') {
     }
 }
 
+// What this person may use (lib/Access.php); start.php checks it all again.
+$testsLeft = Access::testsLeft();
+$multiOn   = Access::allows('multi_chapter');
+$maxQ      = Access::value('max_questions');
+$firstOnly = [];
+if ((int)Access::value('first_chapter_only') === 1) {
+    foreach (array_keys($categories) as $exam) {
+        $firstOnly[$exam] = Access::firstChapter((string)$exam);
+    }
+}
+$mockBlock = $mode === 'mock' && !Access::allows('mock_papers') ? Access::why('Mock papers are') : null;
+
 student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $mode);
 ?>
 <main class="s-main">
+<?php if ($testsLeft !== null): ?>
+    <div class="s-note <?= $testsLeft > 0 ? '' : 'bad' ?>" style="margin-bottom: 12px;">
+        <?= $testsLeft > 0
+            ? e($testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left' . (Student::id() !== null ? ' today' : '') . '.')
+            : e(Access::noTestsNote()) ?>
+    </div>
+<?php endif; ?>
 <?php if ($mode === 'practice'): ?>
     <div class="s-head">
         <h1>Chapter practice</h1>
-        <p>Pick one chapter or several, and a level. The next page shows the length and time before the clock starts.</p>
+        <p><?= $multiOn ? 'Pick one chapter or several, and a level.' : 'Pick a chapter and a level.' ?> The next page shows the length and time before the clock starts.</p>
+        <?php if ($firstOnly): ?>
+            <p class="s-small"><?= e(Access::firstChapterNote((string)array_key_first($firstOnly))) ?></p>
+        <?php endif; ?>
     </div>
 
     <?php if (!$categories): ?>
@@ -95,7 +117,7 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                 </div>
 
                 <div class="s-field">
-                    <div class="s-field-label" id="chapter-label">Chapters <span class="s-small" style="font-weight: 400;">· one or more, up to <?= Attempt::MAX_CHAPTERS ?></span></div>
+                    <div class="s-field-label" id="chapter-label"><?= $multiOn ? 'Chapters' : 'Chapter' ?> <span class="s-small" style="font-weight: 400;">· <?= $multiOn ? 'one or more, up to ' . Attempt::MAX_CHAPTERS : 'one at a time' ?></span></div>
                     <input type="search" id="chapter-search" class="s-input" placeholder="Search chapters" aria-label="Search chapters" autocomplete="off" disabled>
                     <div class="s-chaplist" id="chapter-list" role="group" aria-labelledby="chapter-label">
                         <p class="s-small s-muted" style="margin: 0; padding: 12px;">Choose the exam first</p>
@@ -113,9 +135,12 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                 <fieldset class="s-chips">
                     <legend>Questions</legend>
                     <label class="s-chip"><input type="radio" name="count" value="" checked><span>Standard</span></label>
-                    <?php foreach (Attempt::PRACTICE_COUNTS as $n): ?>
+                    <?php foreach (Attempt::PRACTICE_COUNTS as $n): if ($maxQ !== null && $n > $maxQ) continue; ?>
                         <label class="s-chip"><input type="radio" name="count" value="<?= (int)$n ?>"><span><?= (int)$n ?></span></label>
                     <?php endforeach; ?>
+                    <?php if ($maxQ !== null): ?>
+                        <p class="s-small" style="grid-column: 1 / -1; margin: 0;">Up to <?= (int)$maxQ ?> questions a test on your account.</p>
+                    <?php endif; ?>
                 </fieldset>
 
                 <div class="s-actionbar">
@@ -146,7 +171,9 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
         <script>
             (function () {
                 const categoriesData = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
-                const MAX = <?= Attempt::MAX_CHAPTERS ?>;
+                const MAX = <?= $multiOn ? Attempt::MAX_CHAPTERS : 1 ?>;
+                // Exam => the one chapter this person may take, where only the first is open.
+                const FIRST_ONLY = <?= json_encode((object)$firstOnly) ?>;
                 const examSelect = document.getElementById('exam-type');
                 const list = document.getElementById('chapter-list');
                 const search = document.getElementById('chapter-search');
@@ -188,11 +215,13 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                         box.type = 'checkbox';
                         box.name = 'chapter_ids[]';
                         box.value = chap.id;
-                        box.disabled = n === 0;
+                        const locked = FIRST_ONLY[cat] !== undefined && FIRST_ONLY[cat] !== null && String(FIRST_ONLY[cat]) !== String(chap.id);
+                        row.dataset.closed = (n === 0 || locked) ? '1' : '';
+                        box.disabled = row.dataset.closed === '1';
                         const name = document.createElement('span');
                         name.textContent = chap.name;
                         const size = document.createElement('small');
-                        size.textContent = n === 0 ? 'no questions yet' : n + ' questions';
+                        size.textContent = n === 0 ? 'no questions yet' : (locked ? 'with an account' : n + ' questions');
                         row.append(box, name, size);
                         list.appendChild(row);
                     });
@@ -204,12 +233,12 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                     const ticked = list.querySelectorAll('input:checked').length;
                     // At the limit, the rest wait until one is unticked.
                     boxes.forEach(b => {
-                        const empty = b.closest('.s-chaprow').querySelector('small').textContent === 'no questions yet';
-                        b.disabled = empty || (!b.checked && ticked >= MAX);
+                        const closed = b.closest('.s-chaprow').dataset.closed === '1';
+                        b.disabled = closed || (!b.checked && ticked >= MAX);
                     });
                     countLine.textContent = ticked === 0 ? ''
                         : (ticked === 1 ? '1 chapter chosen' : ticked + ' chapters chosen. Questions are shared equally between them.')
-                          + (ticked >= MAX ? ' That is the most one test can take.' : '');
+                          + (ticked >= MAX && MAX > 1 ? ' That is the most one test can take.' : '');
                     btnStart.disabled = !(examSelect.value && ticked > 0);
                 }
 
@@ -237,6 +266,9 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
         <p>A full, timed paper. The clock starts when you press Start and cannot be paused. A paper with opening and closing times can be taken only between them.</p>
     </div>
 
+    <?php if ($mockBlock !== null): ?>
+        <div class="s-note bad" style="margin-bottom: 12px;"><strong><?= e($mockBlock) ?></strong> The papers below show what is waiting.</div>
+    <?php endif; ?>
     <?php if (!$patterns): ?>
         <div class="s-card"><p class="s-muted">No mock papers are available yet.</p></div>
     <?php endif; ?>

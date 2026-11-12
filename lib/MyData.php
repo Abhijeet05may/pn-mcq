@@ -120,6 +120,9 @@ final class MyData
             $email = mb_strtolower(trim((string)$s['email']));
             if ($email !== '') {
                 Db::run("DELETE FROM otp_codes WHERE channel = 'email' AND target = ?", [$email]);
+                // Devices signed in, and per-student feature settings, go with the account.
+                Db::run('DELETE FROM student_sessions WHERE student_id = ?', [$id]);
+                Db::run('DELETE FROM feature_access WHERE audience = ?', ['person:' . $id]);
                 // Emails waiting or kept as sent copies go too; nothing more is sent.
                 Db::run('DELETE FROM mail_queue WHERE to_email = ?', [$email]);
                 Db::run('DELETE FROM mail_optouts WHERE email = ?', [$email]);

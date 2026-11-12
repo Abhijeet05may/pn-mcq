@@ -27,6 +27,9 @@ if (empty($_SESSION['student']) || !Student::refresh() || Student::id() === null
 if (!Ai::enabled()) {
     ai_reply(['ok' => false, 'error' => 'The AI helper is switched off.']);
 }
+if (!Ai::forStudent(Student::id())) {
+    ai_reply(['ok' => false, 'error' => Access::why('The AI teacher is')]);
+}
 if (get_setting('show_result_to_student') !== '1') {
     ai_reply(['ok' => false, 'error' => 'Not available while results are hidden.']);
 }

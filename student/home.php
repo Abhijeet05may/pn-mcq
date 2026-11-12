@@ -116,6 +116,10 @@ $answeredDoubts = (int)Db::value(
     [$studentId]
 );
 
+// What this account includes (lib/Access.php).
+$progressOn = Access::allows('progress');
+$testsLeft  = Access::testsLeft();
+
 function home_title(array $a): string
 {
     if ($a['mode'] === 'mock') {
@@ -354,7 +358,7 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
         <nav class="o-links" aria-label="My study tools" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <?php if ($showResult): ?>
                 <a class="s-row" href="<?= e(url('student/notebook.php')) ?>"><div><div class="s-row-title">Notebook</div><div class="s-row-sub"><?= $toRevise ?> to revise</div></div></a>
-                <a class="s-row" href="<?= e(url('student/progress.php')) ?>"><div><div class="s-row-title">Progress</div><div class="s-row-sub">Chapter map</div></div></a>
+                <a class="s-row" href="<?= e(url('student/progress.php')) ?>"><div><div class="s-row-title">Progress</div><div class="s-row-sub"><?= $progressOn ? 'Chapter map' : 'Not in your plan' ?></div></div></a>
             <?php endif; ?>
             <a class="s-row" href="<?= e(url('student/doubts.php')) ?>"><div><div class="s-row-title">Doubts</div><div class="s-row-sub"><?= $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher' ?></div></div></a>
             <a class="s-row" href="<?= e(url('student/profile.php')) ?>"><div><div class="s-row-title">Profile</div><div class="s-row-sub">Goal, password</div></div></a>
@@ -385,12 +389,17 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
             <?php endforeach; ?>
         </section>
 
+        <?php if ($testsLeft !== null): ?>
+            <p class="s-small" style="margin: 0;"><?= $testsLeft > 0
+                ? e($testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left today.')
+                : 'Today\'s tests are used. Come back tomorrow.' ?></p>
+        <?php endif; ?>
         <div class="s-pair o-actions">
             <a class="s-btn" href="<?= e(url('student/select.php?mode=practice')) ?>">+ Start practice</a>
             <a class="s-btn outline" href="<?= e(url('student/select.php?mode=mock')) ?>">Mock papers</a>
         </div>
 
-        <?php if ($showResult): ?>
+        <?php if ($showResult && $progressOn): ?>
             <section class="s-card o-weak" aria-label="Chapters to revise">
                 <div class="s-label">Chapters to revise</div>
                 <?php if (!$weak): ?>

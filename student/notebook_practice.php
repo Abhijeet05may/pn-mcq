@@ -33,6 +33,11 @@ try {
     $category = $picked
         ? (string)(Db::value('SELECT category FROM questions WHERE id = ?', [$picked[0]['question_id']]) ?? '')
         : '';
+    // Not every plan includes notebook practice, and it is a test (lib/Access.php).
+    $block = Access::startBlock('practice', [], $category, 'notebook');
+    if ($block !== null) {
+        throw new RuntimeException($block);
+    }
     $_SESSION['attempt_id'] = Attempt::startPractice($_SESSION['student'], $picked, $category, $chapterId);
     redirect('student/quiz.php');
 } catch (RuntimeException $e) {

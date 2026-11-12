@@ -5,6 +5,8 @@
 //     php tools/test_exam_banks.php
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/captcha_helper.php';
+// Not a test of the free limits: guests and users may take any test here.
+access_open();
 const BASE = 'http://localhost/pn-mcq/';
 $pass = 0; $fail = 0;
 function check(string $n, bool $ok, string $d = ''): void { global $pass, $fail; $ok ? $pass++ : $fail++; echo ($ok ? 'ok   ' : 'FAIL ') . $n . ($ok || $d === '' ? '' : "  -- $d") . "\n"; }

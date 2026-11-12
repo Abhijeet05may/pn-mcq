@@ -34,8 +34,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = 'That question cannot be asked about from here.';
     } elseif (mb_strlen($body) < 5) {
         $error = 'Write your doubt in a few words, so the teacher knows what to explain.';
-    } elseif ((int)Db::value("SELECT COUNT(*) FROM doubts WHERE student_id = ? AND created_at >= CURDATE()", [$studentId]) >= 20) {
-        $error = 'You have asked 20 doubts today, which is the daily limit. Ask again tomorrow.';
+    } elseif (($doubtLimit = Access::value('doubts_per_day')) === 0) {
+        $error = Access::why('Doubts to a teacher are');
+    } elseif ($doubtLimit !== null
+        && (int)Db::value("SELECT COUNT(*) FROM doubts WHERE student_id = ? AND created_at >= CURDATE()", [$studentId]) >= $doubtLimit) {
+        // The number a day is the admin's, per account type or plan (lib/Access.php).
+        $error = 'You have asked ' . $doubtLimit . ' doubt' . ($doubtLimit === 1 ? '' : 's') . ' today, which is your daily limit. Ask again tomorrow.';
     } else {
         $id = Db::insert('doubts', [
             'student_id'  => $studentId,
@@ -45,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         ]);
         // A first answer from the AI while the teacher gets to it, when
         // the AI helpers are on. A failure here only means no AI reply.
-        if (Ai::enabled()) {
+        if (Ai::forStudent($studentId)) {
             try {
                 $reply = Ai::doubtReply($studentId, $questionId, $body);
                 if ($reply !== null) {

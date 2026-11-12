@@ -60,6 +60,33 @@ function captcha_add(string $jar, string $path, array $post): array
     return $post;
 }
 
+/**
+ * For a test that is not about limits: guests and free users may take any
+ * number of tests of any kind for the run (lib/Access.php). Whatever the
+ * admin had saved is put back when the run ends, however it ends.
+ */
+function access_open(): void
+{
+    static $done = false;
+    if ($done) {
+        return;
+    }
+    $done = true;
+    $keep = Db::all("SELECT * FROM feature_access WHERE audience IN ('guest', 'user')");
+    $open = ['tests' => '', 'first_chapter_only' => '0', 'multi_chapter' => '1', 'max_questions' => '', 'mock_papers' => '1',
+             'retry_practice' => '1', 'solutions' => '1', 'leaderboard' => '1', 'exam_center' => '1',
+             'ai_per_day' => '', 'doubts_per_day' => '', 'progress' => '1', 'devices' => ''];
+    Access::save('guest', $open, 'test run');
+    Access::save('user', $open, 'test run');
+    register_shutdown_function(static function () use ($keep): void {
+        Db::run("DELETE FROM feature_access WHERE audience IN ('guest', 'user')");
+        foreach ($keep as $r) {
+            unset($r['id']);
+            Db::insert('feature_access', $r);
+        }
+    });
+}
+
 /** A test account that has agreed to the current notice, so its pages open (as for a student who ticked the box). */
 function consent_ok(int $studentId): void
 {

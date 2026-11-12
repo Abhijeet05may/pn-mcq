@@ -821,6 +821,37 @@ until staff change it (owner's choice). The limits and plans to come
 read this, never `signup_source`, which only records how an account was
 made. Test: `tools/test_account_type.php`.
 
+## Later additions (migration 024)
+
+**Feature access, set by the admin** (`lib/Access.php`,
+`admin/access.php`, owner's request: the admin decides what each kind
+of student gets). `feature_access` holds one value per audience and
+feature: `guest`, `user`, `student`, `plan:<id>` (paid plans, to come),
+`person:<id>` (one student, optional end date, on `admin/student_edit.php`).
+The most particular applies; a missing value falls to the next, then to
+`Access::DEFAULTS` (the owner's table of 13 Nov 2026). NULL is no limit.
+- Every student-side check asks `Access` on the server: `startBlock()`
+  (tests left, mock papers, several chapters, the first chapter only,
+  retry and notebook practice) from `instructions.php`, `start.php`,
+  `retry.php` and `notebook_practice.php`; `clampCount()` for a practice
+  paper's length; `ExamUi::choose()` for Exam Center; `Ai::forStudent()`
+  and `Ai::remaining()` for the AI teacher; doubts, the progress map,
+  solutions and rank where they are shown. A pattern's own rules (open
+  times, attempts) stay in `Pattern::closedReason()`; whether *this
+  person* may start is `Access::startBlock()`. Add a new feature to
+  `Access::FEATURES` and `DEFAULTS`, never a check of its own.
+- "Tests" counts every paper started: today's for an account, ever for a
+  guest (by mobile, email or the agreement they gave).
+- Devices: `student_sessions` (a hash of the session id). `Student::signIn()`
+  records the device and drops the oldest past the limit;
+  `Student::refresh()` signs out a browser no longer on the list and says
+  why. A session id changed for a signed-in account goes through
+  `Access::regenerate()`.
+- Never limited, so never in `FEATURES`: one's own results, answer
+  saving, the clock, one's own data, password resets.
+- Tests not about limits call `access_open()` (`tools/captcha_helper.php`).
+  Test: `tools/test_access.php`.
+
 ## Later additions (no migration)
 
 **One bank under several exams** (`lib/ExamBank.php`, owner's request).

@@ -125,11 +125,23 @@ final class Ai
         return max(0, (int)(get_setting('ai_daily_limit') ?? 20));
     }
 
-    /** Calls a student has left today. Cached answers do not count. */
+    /** Is the AI teacher on for this student (the site's switch, and their account or plan)? */
+    public static function forStudent(?int $studentId): bool
+    {
+        return $studentId !== null && self::enabled() && Access::allows('ai_per_day', ['id' => $studentId]);
+    }
+
+    /**
+     * Calls a student has left today. Cached answers do not count. The
+     * number a day is the student's own (Access, feature ai_per_day, set by
+     * the admin per account type or plan), never more than the site's cap.
+     */
     public static function remaining(int $studentId): int
     {
         $used = (int)Db::value('SELECT calls FROM ai_usage WHERE who = ? AND day = CURDATE()', ['student:' . $studentId]);
-        return max(0, self::dailyLimit() - $used);
+        $mine = Access::value('ai_per_day', ['id' => $studentId]);
+        $limit = $mine === null ? self::dailyLimit() : min($mine, self::dailyLimit());
+        return max(0, $limit - $used);
     }
 
     public const LANGUAGE_NAMES = ['hinglish' => 'Hinglish', 'english' => 'English', 'hindi' => 'Hindi'];

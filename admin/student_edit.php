@@ -26,6 +26,22 @@ $form    = $student ?? ['roll_no' => '', 'name' => '', 'phone' => '', 'email' =>
 $newPass = $_SESSION['_student_pass'] ?? null;
 unset($_SESSION['_student_pass']);
 
+// This student's own feature values, apart from their type (lib/Access.php).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'access' && $id > 0) {
+    csrf_check();
+    $until = trim((string)($_POST['access_until'] ?? ''));
+    $expires = $until !== '' && preg_match('/^\d{4}-\d{2}-\d{2}$/', $until) ? $until . ' 23:59:59' : null;
+    $vals = [];
+    foreach ((array)($_POST['acc'] ?? []) as $f => $v) {
+        if (isset(Access::FEATURES[$f]) && ($_POST['acc_set'][$f] ?? '') === '1') {
+            $vals[$f] = (string)$v;
+        }
+    }
+    Access::save('person:' . $id, $vals, (string)(Auth::user()['name'] ?? 'Admin'), $expires);
+    flash($vals ? 'Feature access for this student saved' . ($expires ? ', until ' . date('j M Y', (int)strtotime($expires)) : '') . '.' : 'This student now has what their type gives.');
+    redirect('admin/student_edit.php?id=' . $id . '#access');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $form = array_merge($form, $_POST);
@@ -181,7 +197,65 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </form>
 
-<?php if ($student): ?>
+<?php if ($student):
+    $own = Access::saved('person:' . $id);
+    $typeAud = Student::type($student);
+    $saved = Access::saved($typeAud);
+    $ownUntil = null;
+    foreach ($own as $r) { $ownUntil = $r['expires_at'] ?: $ownUntil; }
+    $devices = (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ?', [$id]); ?>
+    <div class="panel" id="access" style="margin-top: var(--space-5);">
+        <div class="panel-head">Feature access for this student</div>
+        <div class="panel-body">
+            <p class="hint">As a<?= $typeAud === Student::TYPE_STUDENT ? 'n institute student' : ' user' ?>, they get what <a href="<?= e(url('admin/access.php')) ?>">Feature access</a> gives that kind. Tick a feature to give this student something else, for example mock papers for a week.
+                Signed in on <?= $devices ?> device<?= $devices === 1 ? '' : 's' ?> now.</p>
+            <form method="post" action="student_edit.php?id=<?= $id ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="access">
+                <input type="hidden" name="id" value="<?= $id ?>">
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Their own</th><th>Feature</th><th>Value</th><th>From their type</th></tr></thead>
+                        <tbody>
+                        <?php foreach (Access::FEATURES as $f => [$label, $kind]):
+                            $set = array_key_exists($f, $own);
+                            $mine = $set ? ($own[$f]['value'] === null ? null : (int)$own[$f]['value']) : null;
+                            $base =array_key_exists($f, $saved) ? ($saved[$f]['value'] === null ? null : (int)$saved[$f]['value']) : (Access::DEFAULTS[$typeAud][$f] ?? null);
+                            $show = static fn($v) => $kind === 'bool' ? ($v ? 'On' : 'Off') : ($v === null ? 'No limit' : (string)$v); ?>
+                            <tr>
+                                <td><input type="checkbox" name="acc_set[<?= e($f) ?>]" value="1" <?= $set ? 'checked' : '' ?> aria-label="Give this student their own value for <?= e($label) ?>"></td>
+                                <td><?= e($label) ?></td>
+                                <td>
+                                    <?php if ($kind === 'bool'): ?>
+                                        <select name="acc[<?= e($f) ?>]" class="form-control" aria-label="<?= e($label) ?>">
+                                            <option value="1" <?= ($set ? $mine : $base) ? 'selected' : '' ?>>On</option>
+                                            <option value="0" <?= ($set ? $mine : $base) ? '' : 'selected' ?>>Off</option>
+                                        </select>
+                                    <?php else: ?>
+                                        <input type="number" name="acc[<?= e($f) ?>]" class="form-control" min="0" style="width: 110px;" placeholder="No limit" aria-label="<?= e($label) ?>"
+                                               value="<?= ($set ? $mine : $base) === null ? '' : (int)($set ? $mine : $base) ?>">
+                                    <?php endif; ?>
+                                </td>
+                                <td class="hint"><?= e($show($base)) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="field-row" style="align-items: flex-end; margin-top: var(--space-3);">
+                    <div class="form-group">
+                        <label class="form-label" for="acc-until">Until (optional)</label>
+                        <input type="date" id="acc-until" name="access_until" class="form-control" value="<?= $ownUntil ? e(substr((string)$ownUntil, 0, 10)) : '' ?>">
+                        <p class="hint">After this day they go back to what their type gives. Empty: until you change it.</p>
+                    </div>
+                    <div class="form-group">
+                        <button type="submit" class="btn btn-primary">Save feature access</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="panel" style="margin-top: var(--space-5);">
         <div class="panel-head panel-head-split">
             <span>Recent tests</span>

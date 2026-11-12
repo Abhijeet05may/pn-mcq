@@ -52,6 +52,10 @@ if (!$pattern) {
 }
 
 $patternSections = Pattern::sections((int)$pattern['id']);
+// A practice paper no longer than this person's limit (lib/Access.php).
+if ($mode === 'practice') {
+    $count = Access::clampCount($count, array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], $patternSections)));
+}
 $sections = Attempt::scaleSections($patternSections, $count);
 $totalQ = 0;
 foreach ($sections as $s) {
@@ -62,7 +66,9 @@ if ($count !== null) {
 }
 
 // Not open yet, already closed, or this student has had their turn.
-$closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null, Student::id());
+$closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null, Student::id())
+    // Or not open to this person: tests left, mock papers, chapters (lib/Access.php).
+    ?? Access::startBlock($mode, $mode === 'practice' ? $chapterIds : [], $category);
 
 // What the bank can actually supply for this choice. A pattern that
 // asks for more is dealt short, and the student should learn that
@@ -84,7 +90,7 @@ $levelNames = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mixed'
 
 // The test screen: a choice when the pattern allows both. Exam Center
 // has its own two instruction pages, shown before the paper starts.
-$uiAllowed = ExamUi::allowed($pattern);
+$uiAllowed = Access::allows('exam_center') ? ExamUi::allowed($pattern) : [ExamUi::MODERN];
 // ?ui=modern is the way back from the Exam Center pages on a phone.
 $uiPick    = ExamUi::choose($pattern, ($_GET['ui'] ?? '') === ExamUi::MODERN ? ExamUi::MODERN : null, Student::id());
 $startFields = $mode === 'practice'

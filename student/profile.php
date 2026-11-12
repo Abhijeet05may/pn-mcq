@@ -121,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $errors[] = $pwError;
         } else {
             Db::update('students', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [$studentId]);
-            session_regenerate_id(true);
+            Access::regenerate();
             flash('Password changed. Use the new one next time you sign in.');
             redirect('student/profile.php');
         }
@@ -229,7 +229,7 @@ student_shell_start('Profile', '');
                 </form>
             <?php endif; ?>
 
-            <?php if (Ai::enabled()):
+            <?php if (Ai::forStudent($studentId)):
                 $myLang = Ai::studentLanguage($studentId);
                 $siteLang = Ai::LANGUAGE_NAMES[Ai::siteLanguage()]; ?>
                 <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">

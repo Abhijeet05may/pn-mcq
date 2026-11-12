@@ -122,6 +122,8 @@ final class Student
         // the account now signing in.
         unset($_SESSION['attempt_id']);
         $_SESSION['student'] = self::sessionData($row);
+        // This device, within the number the account allows (lib/Access.php).
+        Access::signedIn((int)$row['id']);
         self::claimGuestAttempts($row);
     }
 
@@ -315,12 +317,23 @@ final class Student
             self::logout();
             return false;
         }
+        // Signed in on more devices than the account allows: the oldest go.
+        if (!Access::stillSignedIn($id)) {
+            unset($_SESSION['student'], $_SESSION['attempt_id']);
+            session_regenerate_id(true);
+            flash('You were signed out here because your account was signed in on another device. '
+                . 'Your account can be signed in on ' . (int)Access::value('devices', ['id' => $id]) . ' at a time.', 'error');
+            return false;
+        }
         $_SESSION['student'] = self::sessionData($row);
         return true;
     }
 
     public static function logout(): void
     {
+        if (self::id() !== null) {
+            Access::forgetSession();
+        }
         unset($_SESSION['student'], $_SESSION['attempt_id']);
         session_regenerate_id(true);
     }
@@ -333,8 +346,12 @@ final class Student
      */
     public static function requireStudent(): void
     {
+        // An account that was just signed out (switched off, or signed in on
+        // too many devices) goes back to signing in, not to the guest form.
+        $wasAccount = self::id() !== null;
         if (!self::refresh() || !isset($_SESSION['student'])) {
-            redirect(self::loginMode() === self::LOGIN_REQUIRED ? 'student/login.php' : 'student/info.php');
+            redirect(self::loginMode() === self::LOGIN_REQUIRED || ($wasAccount && self::loginMode() !== self::LOGIN_OFF)
+                ? 'student/login.php' : 'student/info.php');
         }
         if (self::loginMode() === self::LOGIN_REQUIRED && self::id() === null) {
             unset($_SESSION['student'], $_SESSION['attempt_id']);
