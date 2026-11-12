@@ -25,6 +25,10 @@
 /* Without JavaScript it can do nothing, so it is not shown. */
 html:not(.js) [data-theme-toggle] { display: none; }
 
+/* ---- a field's message (assets/js/inputs.js) ------------------------ */
+.js-err { color: var(--s-danger); font-size: 13px; margin-top: 6px; font-weight: 500; }
+.js-err[hidden] { display: none; }
+
 /* ---- question figures ----------------------------------------------- */
 body.s-themed .q-body img,
 body.s-themed .nb-q img,

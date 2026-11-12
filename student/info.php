@@ -22,17 +22,11 @@ if (isset($_SESSION['entry_error'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
-    $name  = mb_substr(trim($_POST['name'] ?? ''), 0, 120);
-    $phone = mb_substr(trim($_POST['phone'] ?? ''), 0, 30);
-    $email = mb_substr(trim($_POST['email'] ?? ''), 0, 160);
+    $name  = (string)Validate::collect($errors, 'name', fn() => Validate::name((string)($_POST['name'] ?? '')));
+    $phone = (string)Validate::collect($errors, 'phone', fn() => Validate::phone((string)($_POST['phone'] ?? '')));
+    $email = (string)Validate::collect($errors, 'email', fn() => Validate::email((string)($_POST['email'] ?? ''), $verify));
 
-    if ($name === '') {
-        $errors['name'] = 'Name is required.';
-    }
-    if ($verify && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors['email'] = 'Enter your email address. We send a code to it.';
-    }
-    if (Guest::isBlocked($phone, $email)) {
+    if (!isset($errors['form']) && Guest::isBlocked($phone, $email)) {
         $errors['form'] = Guest::BLOCKED_MESSAGE;
     }
 
@@ -87,28 +81,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if (isset($errors['form'])): ?>
                 <div class="error" role="alert" style="margin-bottom: 16px;"><?= e($errors['form']) ?></div>
             <?php endif; ?>
-            <div class="form-group">
-                <input type="text" name="name" id="name" class="form-control" required placeholder=" " value="<?= e($_POST['name'] ?? '') ?>">
-                <label for="name" class="form-label">Full Name</label>
-                <?php if (isset($errors['name'])): ?>
-                    <div class="error"><?= e($errors['name']) ?></div>
-                <?php endif; ?>
-            </div>
-            <div class="form-group">
-                <input type="text" name="phone" id="phone" class="form-control" placeholder=" " value="<?= e($_POST['phone'] ?? '') ?>">
-                <label for="phone" class="form-label">Phone Number (Optional)</label>
-                <div style="margin: 6px 4px 0; font-size: 12px; color: var(--s-ink-dim);">Some tests can be taken only a set number of times and need your ten-digit number to count them.</div>
-            </div>
-            <div class="form-group">
-                <input type="email" name="email" id="email" class="form-control" placeholder=" " <?= $verify ? 'required' : '' ?>
-                       autocomplete="email" value="<?= e($_POST['email'] ?? '') ?>">
-                <label for="email" class="form-label"><?= $verify ? 'Email' : 'Email (Optional)' ?></label>
-                <?php if (isset($errors['email'])): ?>
-                    <div class="error"><?= e($errors['email']) ?></div>
-                <?php elseif ($verify): ?>
-                    <div style="margin: 6px 4px 0; font-size: 12px; color: var(--s-ink-dim);">We email you a six-digit code to confirm it. No password needed.</div>
-                <?php endif; ?>
-            </div>
+            <?= ff_name((string)($_POST['name'] ?? ''), $errors['name'] ?? null) ?>
+            <?= ff_phone((string)($_POST['phone'] ?? ''), $errors['phone'] ?? null, false,
+                'Some tests can be taken only a set number of times and need your ten-digit number to count them.') ?>
+            <?= ff_email((string)($_POST['email'] ?? ''), $errors['email'] ?? null, $verify,
+                $verify ? 'We email you a six-digit code to confirm it. No password needed.' : '') ?>
             <button type="submit" class="btn">Proceed</button>
         </form>
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>

@@ -35,6 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($byCode) {
         $email = mb_substr(trim((string)($_POST['email'] ?? '')), 0, 160);
         try {
+            $email = Validate::email($email);
             Otp::send('email', $email, 'login');
             $_SESSION['otp_flow'] = ['purpose' => 'login', 'channel' => 'email', 'target' => mb_strtolower($email), 'data' => []];
             redirect('student/verify.php');
@@ -90,11 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <form method="post" action="<?= e(url('student/login.php?code=1')) ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="code">
-                <div class="form-group">
-                    <input type="email" name="email" id="email" class="form-control" required placeholder=" " maxlength="160"
-                           autocomplete="email" value="<?= e($email) ?>">
-                    <label for="email" class="form-label">Email</label>
-                </div>
+                <?= ff_email($email, null) ?>
                 <button type="submit" class="btn">Send me a code</button>
             </form>
             <p class="alt-link"><a href="<?= e(url('student/login.php')) ?>">Sign in with a password instead</a></p>

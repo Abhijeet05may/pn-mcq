@@ -24,24 +24,16 @@ $in = ['name' => '', 'email' => '', 'phone' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $in = [
-        'name'  => mb_substr(trim((string)($_POST['name'] ?? '')), 0, 120),
-        'email' => mb_substr(trim((string)($_POST['email'] ?? '')), 0, 160),
-        'phone' => mb_substr(trim((string)($_POST['phone'] ?? '')), 0, 30),
+        'name'  => (string)($_POST['name'] ?? ''),
+        'email' => (string)($_POST['email'] ?? ''),
+        'phone' => (string)($_POST['phone'] ?? ''),
     ];
-    $password = (string)($_POST['password'] ?? '');
-    if ($in['name'] === '') {
-        $errors['name'] = 'Please enter your name.';
-    }
-    if (!filter_var($in['email'], FILTER_VALIDATE_EMAIL)) {
-        $errors['email'] = 'Please enter a valid email address.';
-    }
-    if ($in['phone'] !== '' && strlen(preg_replace('/\D+/', '', $in['phone'])) < 10) {
-        $errors['phone'] = 'Enter a ten-digit mobile number, or leave it empty.';
-    }
-    if (mb_strlen($password) < 6) {
-        $errors['password'] = 'Choose a password of at least six characters.';
-    }
-    if (Guest::isBlocked($in['phone'], $in['email'])) {
+    $in['name']  = (string)(Validate::collect($errors, 'name', fn() => Validate::name($in['name'])) ?? $in['name']);
+    $in['email'] = (string)(Validate::collect($errors, 'email', fn() => Validate::email($in['email'])) ?? $in['email']);
+    $in['phone'] = (string)(Validate::collect($errors, 'phone', fn() => Validate::phone($in['phone'])) ?? $in['phone']);
+    $password = (string)Validate::collect($errors, 'password_confirm',
+        fn() => Validate::password((string)($_POST['password'] ?? ''), (string)($_POST['password_confirm'] ?? '')));
+    if (!$errors && Guest::isBlocked($in['phone'], $in['email'])) {
         $errors['form'] = Guest::BLOCKED_MESSAGE;
     }
     if (!$errors) {
@@ -87,30 +79,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <form method="post" action="">
             <?= csrf_field() ?>
-            <div class="form-group">
-                <input type="text" name="name" id="name" class="form-control" required placeholder=" " maxlength="120"
-                       autocomplete="name" value="<?= e($in['name']) ?>">
-                <label for="name" class="form-label">Full name</label>
-                <?php if (isset($errors['name'])): ?><div class="error"><?= e($errors['name']) ?></div><?php endif; ?>
-            </div>
-            <div class="form-group">
-                <input type="email" name="email" id="email" class="form-control" required placeholder=" " maxlength="160"
-                       autocomplete="email" value="<?= e($in['email']) ?>">
-                <label for="email" class="form-label">Email</label>
-                <?php if (isset($errors['email'])): ?><div class="error"><?= e($errors['email']) ?></div><?php endif; ?>
-            </div>
-            <div class="form-group">
-                <input type="tel" name="phone" id="phone" class="form-control" placeholder=" " maxlength="20"
-                       autocomplete="tel" inputmode="tel" value="<?= e($in['phone']) ?>">
-                <label for="phone" class="form-label">Mobile number (optional)</label>
-                <?php if (isset($errors['phone'])): ?><div class="error"><?= e($errors['phone']) ?></div><?php endif; ?>
-            </div>
-            <div class="form-group">
-                <input type="password" name="password" id="password" class="form-control" required placeholder=" " minlength="6"
-                       autocomplete="new-password">
-                <label for="password" class="form-label">Choose a password</label>
-                <?php if (isset($errors['password'])): ?><div class="error"><?= e($errors['password']) ?></div><?php endif; ?>
-            </div>
+            <?= ff_name($in['name'], $errors['name'] ?? null) ?>
+            <?= ff_email($in['email'], $errors['email'] ?? null) ?>
+            <?= ff_phone($in['phone'], $errors['phone'] ?? null) ?>
+            <?= ff_password('password', 'Choose a password', null) ?>
+            <?= ff_password('password_confirm', 'Confirm password', $errors['password_confirm'] ?? null, true) ?>
             <button type="submit" class="btn">Send me a code</button>
         </form>
 

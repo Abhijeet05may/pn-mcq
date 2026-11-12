@@ -456,6 +456,7 @@
     --h-ok-soft: #e7f4ec;
     --h-warn: #8a5508;
     --h-warn-soft: #fdf3e2;
+    --h-danger: #b3382f;           /* a field's message on the hero form */
 
     /* The contact buttons: green means WhatsApp to everyone, so it is
        the one colour here that is not ours. */
@@ -490,6 +491,7 @@
     --h-ok-soft: #15291d;
     --h-warn: #e0ae55;
     --h-warn-soft: #2a2217;
+    --h-danger: #f0897e;
 
     --h-whatsapp: #2fbf6c;
     --h-whatsapp-ink: #04210f;
@@ -523,6 +525,7 @@
         --h-ok-soft: #15291d;
         --h-warn: #e0ae55;
         --h-warn-soft: #2a2217;
+        --h-danger: #f0897e;
 
         --h-whatsapp: #2fbf6c;
         --h-whatsapp-ink: #04210f;

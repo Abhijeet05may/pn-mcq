@@ -61,12 +61,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $new     = (string)($_POST['new'] ?? '');
         $again   = (string)($_POST['again'] ?? '');
         $hash    = (string)Db::value('SELECT password_hash FROM students WHERE id = ?', [$studentId]);
+        $pwError = null;
+        try {
+            Validate::password($new, $again);
+        } catch (RuntimeException $e) {
+            $pwError = $e->getMessage();
+        }
         if (!password_verify($current, $hash)) {
             $errors[] = 'Your current password is not right.';
-        } elseif (mb_strlen($new) < 6) {
-            $errors[] = 'The new password needs at least six characters.';
-        } elseif ($new !== $again) {
-            $errors[] = 'The two new passwords do not match.';
+        } elseif ($pwError !== null) {
+            $errors[] = $pwError;
         } else {
             Db::update('students', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [$studentId]);
             session_regenerate_id(true);
@@ -189,12 +193,12 @@ student_shell_start('Profile', '');
                     <input type="password" id="pw-cur" name="current" class="s-input" required autocomplete="current-password">
                 </div>
                 <div class="s-field">
-                    <label for="pw-new">New password (at least six characters)</label>
-                    <input type="password" id="pw-new" name="new" class="s-input" required minlength="6" autocomplete="new-password">
+                    <label for="pw-new">New password (at least <?= Validate::PASSWORD_MIN ?> characters)</label>
+                    <input type="password" id="pw-new" name="new" class="s-input" required minlength="<?= Validate::PASSWORD_MIN ?>" maxlength="<?= Validate::PASSWORD_MAX ?>" autocomplete="new-password" data-rule="password">
                 </div>
                 <div class="s-field">
-                    <label for="pw-again">New password again</label>
-                    <input type="password" id="pw-again" name="again" class="s-input" required minlength="6" autocomplete="new-password">
+                    <label for="pw-again">Confirm new password</label>
+                    <input type="password" id="pw-again" name="again" class="s-input" required minlength="<?= Validate::PASSWORD_MIN ?>" maxlength="<?= Validate::PASSWORD_MAX ?>" autocomplete="new-password" data-rule="confirm">
                 </div>
                 <button type="submit" class="s-btn">Change password</button>
             </form>

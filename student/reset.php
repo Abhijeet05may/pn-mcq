@@ -21,12 +21,8 @@ if (!$account) {
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $p1 = (string)($_POST['password'] ?? '');
-    $p2 = (string)($_POST['password2'] ?? '');
     try {
-        if ($p1 !== $p2) {
-            throw new RuntimeException('The two passwords are not the same.');
-        }
+        $p1 = Validate::password((string)($_POST['password'] ?? ''), (string)($_POST['password_confirm'] ?? ''));
         Student::setPassword((int)$account['id'], $p1);
         unset($_SESSION['reset_student']);
         Db::run('DELETE FROM login_attempts WHERE username IN (?, ?)', [
@@ -64,14 +60,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
         <form method="post" action="">
             <?= csrf_field() ?>
-            <div class="form-group">
-                <input type="password" name="password" id="password" class="form-control" required placeholder=" " minlength="6" autocomplete="new-password" autofocus>
-                <label for="password" class="form-label">New password</label>
-            </div>
-            <div class="form-group">
-                <input type="password" name="password2" id="password2" class="form-control" required placeholder=" " minlength="6" autocomplete="new-password">
-                <label for="password2" class="form-label">The same again</label>
-            </div>
+            <?= ff_password('password', 'New password', null) ?>
+            <?= ff_password('password_confirm', 'Confirm password', null, true) ?>
             <button type="submit" class="btn">Save and sign in</button>
         </form>
     </div>

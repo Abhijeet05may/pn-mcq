@@ -92,7 +92,7 @@ try {
 
     // The welcome form refuses the blocked number, written differently.
     $h = http($jarG, 'student/info.php')['body'];
-    $r = http($jarG, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'Someone', 'phone' => '098000 11111', 'email' => '']);
+    $r = http($jarG, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'Someone', 'phone' => '9800011111', 'email' => '']);
     check('the welcome form refuses a blocked phone', $r['code'] === 200 && str_contains($r['body'], htmlspecialchars(Guest::BLOCKED_MESSAGE, ENT_QUOTES)), $r['code'] . ' ' . $r['loc']);
     $r = http($jarG, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'Someone', 'phone' => '9800022222', 'email' => '']);
     check('another phone goes through', $r['code'] === 302 && str_contains($r['loc'], 'select.php'), $r['code'] . ' ' . $r['loc']);

@@ -70,6 +70,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-ui.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/site.css')) ?>">
     <?= theme_head() ?>
+    <script defer src="<?= e(asset_url('assets/js/inputs.js')) ?>"></script>
     <?= $opts['head'] ?? '' ?>
     <?php if ($signedIn && Ai::enabled()): ?>
         <meta name="csrf-token" content="<?= e(csrf_token()) ?>">

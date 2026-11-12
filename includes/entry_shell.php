@@ -13,10 +13,12 @@
 
 require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
+require_once __DIR__ . '/form_fields.php';
 
 function entry_head(): string
 {
-    return '<link rel="stylesheet" href="' . e(asset_url('assets/css/site.css')) . '">' . theme_head();
+    return '<link rel="stylesheet" href="' . e(asset_url('assets/css/site.css')) . '">' . theme_head()
+        . '<script defer src="' . e(asset_url('assets/js/inputs.js')) . '"></script>';
 }
 
 function entry_top(): string

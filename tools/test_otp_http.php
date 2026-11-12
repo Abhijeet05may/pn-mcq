@@ -81,7 +81,7 @@ try {
     // Off: the form works as before.
     set_setting('guest_verify', 'off');
     $h = http($jar, 'student/info.php')['body'];
-    check('off: email is optional on the form', str_contains($h, 'Email (Optional)'));
+    check('off: email is optional on the form', (bool)preg_match('/name="email"[^>]*>/', $h, $em) && !str_contains($em[0], 'required') && str_contains($h, 'Email <span class="opt">(optional)</span>'));
     $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Plain', 'phone' => '', 'email' => '']);
     check('off: a guest goes straight to the tests', str_contains($r['loc'], 'select.php'), $r['loc']);
     signOut($jar);
@@ -94,11 +94,12 @@ try {
     check('on: the homepage form asks for the email', (bool)preg_match('/id="g-email"[^>]*required/', $home) && str_contains($home, 'We email you a code'));
     $h = http($jar, 'student/info.php')['body'];
     $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '']);
-    check('on: no email, no test', str_contains($r['body'], 'We send a code to it') && $r['loc'] === '', $r['loc']);
+    check('on: no email, no test', str_contains($r['body'], 'Please enter your email address') && $r['loc'] === '', $r['loc']);
     $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Guest', 'phone' => '9800033333', 'email' => strtoupper($email)]);
     check('on: the form sends a code and asks for it', str_contains($r['loc'], 'verify.php') && lastCode($email) !== '', $r['loc']);
     $v = http($jar, 'student/verify.php');
-    check('the code page names the address', str_contains($v['body'], htmlspecialchars(strtoupper($email))) && str_contains($v['body'], 'one-time-code'));
+    // The address is kept as checked: in lower case, whatever was typed.
+    check('the code page names the address', str_contains($v['body'], htmlspecialchars($email)) && str_contains($v['body'], 'one-time-code'));
     $sel = http($jar, 'student/select.php');
     check('no test page opens before the code', $sel['code'] === 302 && str_contains($sel['loc'], 'info.php'), $sel['code'] . ' ' . $sel['loc']);
     // The session was not lost by that redirect: the code page still works.
@@ -148,9 +149,9 @@ try {
     $login = http($jar, 'student/login.php')['body'];
     check('the sign-in page offers a code and sign-up', str_contains($login, 'Sign in with an email code') && str_contains($login, 'signup.php') && str_contains($login, 'forgot.php'));
     $h = http($jar, 'student/signup.php')['body'];
-    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'ZZ Acct', 'email' => $acct, 'phone' => '', 'password' => 'abc']);
-    check('sign-up: a short password is refused', str_contains($r['body'], 'at least six') && $r['loc'] === '');
-    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'ZZ Acct', 'email' => $acct, 'phone' => '98000 44444', 'password' => 'first-pass']);
+    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'ZZ Acct', 'email' => $acct, 'phone' => '', 'password' => 'abc', 'password_confirm' => 'abc']);
+    check('sign-up: a short password is refused', str_contains($r['body'], 'at least 8') && $r['loc'] === '');
+    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'ZZ Acct', 'email' => $acct, 'phone' => '9800044444', 'password' => 'first-pass', 'password_confirm' => 'first-pass']);
     check('sign-up: a code is sent first', str_contains($r['loc'], 'verify.php') && !Db::value('SELECT 1 FROM students WHERE email = ?', [$acct]), $r['loc']);
     $v = http($jar, 'student/verify.php');
     $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
@@ -166,7 +167,7 @@ try {
     sleep(1);
     Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$acct]);
     $h = http($jar, 'student/signup.php')['body'];
-    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'Someone Else', 'email' => $acct, 'phone' => '', 'password' => 'second-pass']);
+    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'Someone Else', 'email' => $acct, 'phone' => '', 'password' => 'second-pass', 'password_confirm' => 'second-pass']);
     check('sign-up again: the page does not say the email is taken', str_contains($r['loc'], 'verify.php'), $r['loc']);
     $v = http($jar, 'student/verify.php');
     $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
@@ -212,9 +213,9 @@ try {
     check('forgot: the code opens the new-password page', str_contains($r['loc'], 'reset.php'),
         $r['loc'] . ' | forgot said: ' . $fr['loc'] . ' ' . trim(strip_tags(preg_replace('/.*<div class="notice[^>]*>(.*?)<\/div>.*/s', '$1', $fr['body']))) . ' | verify said: ' . trim(strip_tags(preg_replace('/.*<div class="notice[^>]*>(.*?)<\/div>.*/s', '$1', $r['body']))));
     $p = http($jar, 'student/reset.php');
-    $r = http($jar, 'student/reset.php', ['_csrf' => csrf($p['body']), 'password' => 'new-pass-1', 'password2' => 'new-pass-2']);
+    $r = http($jar, 'student/reset.php', ['_csrf' => csrf($p['body']), 'password' => 'new-pass-1', 'password_confirm' => 'new-pass-2']);
     check('forgot: the two must match', str_contains($r['body'], 'not the same'));
-    $r = http($jar, 'student/reset.php', ['_csrf' => csrf($r['body']), 'password' => 'new-pass-1', 'password2' => 'new-pass-1']);
+    $r = http($jar, 'student/reset.php', ['_csrf' => csrf($r['body']), 'password' => 'new-pass-1', 'password_confirm' => 'new-pass-1']);
     $hash = (string)Db::value('SELECT password_hash FROM students WHERE email = ?', [$acct]);
     check('forgot: the new password is saved and the student signed in', str_contains($r['loc'], 'home.php') && password_verify('new-pass-1', $hash) && !password_verify('first-pass', $hash), $r['loc']);
     check('forgot: the page cannot be used twice', str_contains(http($jar, 'student/reset.php')['loc'], 'forgot.php'));

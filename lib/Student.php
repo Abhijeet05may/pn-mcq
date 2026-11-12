@@ -201,8 +201,8 @@ final class Student
     /** @throws RuntimeException */
     public static function setPassword(int $id, string $password): void
     {
-        if (mb_strlen($password) < 6) {
-            throw new RuntimeException('A password needs at least six characters.');
+        if (strlen($password) < Validate::PASSWORD_MIN) {
+            throw new RuntimeException('A password needs at least ' . Validate::PASSWORD_MIN . ' characters.');
         }
         Db::update('students', ['password_hash' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [$id]);
     }

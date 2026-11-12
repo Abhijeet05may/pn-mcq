@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $email = mb_substr(trim((string)($_POST['email'] ?? '')), 0, 160);
     try {
+        $email = Validate::email($email);
         Otp::send('email', $email, 'reset');
         $_SESSION['otp_flow'] = ['purpose' => 'reset', 'channel' => 'email', 'target' => mb_strtolower($email), 'data' => []];
         redirect('student/verify.php');
@@ -53,11 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
         <form method="post" action="">
             <?= csrf_field() ?>
-            <div class="form-group">
-                <input type="email" name="email" id="email" class="form-control" required placeholder=" " maxlength="160"
-                       autocomplete="email" value="<?= e($email) ?>">
-                <label for="email" class="form-label">Email</label>
-            </div>
+            <?= ff_email($email, null) ?>
             <button type="submit" class="btn">Send me a code</button>
         </form>
         <p class="alt-link">No email on your account? Ask your teacher to set a new password.</p>

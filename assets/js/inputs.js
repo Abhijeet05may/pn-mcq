@@ -1,0 +1,79 @@
+/*
+ * The same rules as lib/Validate.php, applied while the student types:
+ * a field with data-rule="name|phone|email" drops the characters it may
+ * not hold, and a short mobile number or two different passwords show
+ * a message under the field. The server checks everything again.
+ */
+(function () {
+    'use strict';
+
+    var NOT_NAME = /[^\p{L}\p{M} ]/gu;
+    var NOT_EMAIL = /[^A-Za-z0-9._%+@-]/g;
+
+    function message(el, text) {
+        var box = el.parentNode.querySelector('.js-err[data-for="' + el.name + '"]');
+        if (!box) {
+            box = document.createElement('div');
+            box.className = 'error js-err';
+            box.setAttribute('data-for', el.name);
+            box.setAttribute('aria-live', 'polite');
+            el.parentNode.appendChild(box);
+        }
+        box.textContent = text;
+        box.hidden = text === '';
+        el.setCustomValidity(text);
+    }
+
+    function clean(el) {
+        var r = el.getAttribute('data-rule');
+        var v = el.value;
+        if (r === 'name') v = v.replace(NOT_NAME, '').replace(/ {2,}/g, ' ').replace(/^ /, '');
+        else if (r === 'phone') v = v.replace(/\D/g, '').slice(0, 10);
+        else if (r === 'email') v = v.replace(NOT_EMAIL, '');
+        if (v !== el.value) el.value = v;
+    }
+
+    function check(el) {
+        var r = el.getAttribute('data-rule');
+        var v = el.value;
+        if (r === 'phone') {
+            if (v === '') message(el, el.required ? 'Please enter your mobile number.' : '');
+            else if (v.length < 10) message(el, 'The mobile number needs all 10 digits.');
+            else if (!/^[6-9]/.test(v)) message(el, 'An Indian mobile number starts with 6, 7, 8 or 9.');
+            else message(el, '');
+        } else if (r === 'name') {
+            message(el, v.trim() !== '' && v.trim().length < 2 ? 'Your name should be at least 2 letters.' : '');
+        } else if (r === 'email') {
+            message(el, v !== '' && !/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v)
+                ? 'That email address does not look right.' : '');
+        } else if (r === 'confirm') {
+            var first = el.form && el.form.querySelector('[data-rule="password"]');
+            message(el, first && v !== '' && v !== first.value ? 'The two passwords are not the same.' : '');
+        } else if (r === 'password') {
+            var min = parseInt(el.getAttribute('minlength'), 10) || 8;
+            message(el, v !== '' && v.length < min ? 'At least ' + min + ' characters.' : '');
+            var again = el.form && el.form.querySelector('[data-rule="confirm"]');
+            if (again && again.value !== '') check(again);
+        }
+    }
+
+    document.addEventListener('input', function (ev) {
+        var el = ev.target;
+        if (!el.getAttribute || !el.getAttribute('data-rule')) return;
+        clean(el);
+        // While typing, clear a message once the value is right; full
+        // messages wait for the field to be left, so they do not nag.
+        var box = el.parentNode.querySelector('.js-err[data-for="' + el.name + '"]');
+        if (box && !box.hidden) check(el);
+        else if (el.getAttribute('data-rule') === 'confirm' || el.getAttribute('data-rule') === 'password') check(el);
+    });
+    document.addEventListener('focusout', function (ev) {
+        var el = ev.target;
+        if (el.getAttribute && el.getAttribute('data-rule')) check(el);
+    });
+    // A pasted value that the browser filled before this script ran.
+    document.addEventListener('DOMContentLoaded', function () {
+        var all = document.querySelectorAll('[data-rule]');
+        for (var i = 0; i < all.length; i++) clean(all[i]);
+    });
+})();

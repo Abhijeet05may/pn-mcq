@@ -399,6 +399,7 @@ $bandClass = static function () use (&$band): string {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/home.css')) ?>">
     <script defer src="<?= e(asset_url('assets/js/home.js')) ?>"></script>
+    <script defer src="<?= e(asset_url('assets/js/inputs.js')) ?>"></script>
     <script type="application/ld+json"><?= json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </head>
 <body class="h-page" id="top">
@@ -502,16 +503,16 @@ $bandClass = static function () use (&$band): string {
                         <?= csrf_field() ?>
                         <div class="h-field">
                             <label for="g-name">Full name</label>
-                            <input type="text" id="g-name" name="name" required maxlength="120" autocomplete="name">
+                            <input type="text" id="g-name" name="name" required maxlength="<?= Validate::NAME_MAX ?>" autocomplete="name" autocapitalize="words" data-rule="name">
                         </div>
                         <div class="h-field">
                             <label for="g-phone">Phone number <span>(optional)</span></label>
-                            <input type="tel" id="g-phone" name="phone" maxlength="20" autocomplete="tel" inputmode="tel" aria-describedby="g-phone-hint">
+                            <input type="tel" id="g-phone" name="phone" maxlength="10" autocomplete="tel-national" inputmode="numeric" pattern="[6-9][0-9]{9}" data-rule="phone" aria-describedby="g-phone-hint">
                             <p class="h-field-hint" id="g-phone-hint">Some tests can be taken only a set number of times and need your ten-digit number to count them.</p>
                         </div>
                         <div class="h-field">
                             <label for="g-email">Email<?= $guestVerify ? '' : ' <span>(optional)</span>' ?></label>
-                            <input type="email" id="g-email" name="email" maxlength="160" autocomplete="email"<?= $guestVerify ? ' required' : '' ?>>
+                            <input type="email" id="g-email" name="email" maxlength="160" autocomplete="email" autocapitalize="none" spellcheck="false" data-rule="email"<?= $guestVerify ? ' required' : '' ?>>
                         </div>
                         <button type="submit" class="h-btn lg h-block">Proceed<?= $icon('arrow') ?></button>
                     </form>

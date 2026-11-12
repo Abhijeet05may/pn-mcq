@@ -216,6 +216,9 @@ p { text-wrap: pretty; }
 .h-field { display: grid; gap: 6px; }
 .h-field label { font-size: 15px; font-weight: 600; color: var(--h-ink); }
 .h-field label span { font-weight: 400; color: var(--h-ink-faint); }
+/* A field's message from assets/js/inputs.js. */
+.h-field .js-err { font-size: 14px; font-weight: 500; color: var(--h-danger); }
+.h-field .js-err[hidden] { display: none; }
 .h-field input {
     width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px;
     color: var(--h-ink); background: var(--h-bg); border: 1px solid var(--h-line); border-radius: 10px;
