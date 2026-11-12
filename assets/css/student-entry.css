@@ -293,3 +293,244 @@ body {
     flex: 1;
     border-top: 1px solid var(--s-line-soft);
 }
+
+/* -- the two-part layout: a panel beside the card (entry_open()) ------ */
+
+.entry-split {
+    display: flex;
+    width: 100%;
+    max-width: 440px;
+}
+.entry-split > .card {
+    max-width: none;
+    flex: 1;
+    min-width: 0;
+}
+/* On a phone the form alone: the panel would push it below the fold. */
+.entry-aside { display: none; }
+
+@media (min-width: 900px) {
+    .entry-main { padding: 40px 24px; }
+    .entry-split {
+        max-width: 980px;
+        border-radius: 18px;
+        box-shadow: var(--s-shadow-md);
+    }
+    .entry-split > .card {
+        border-radius: 0 18px 18px 0;
+        border-left: 0;
+        box-shadow: none;
+        padding: 44px 52px;
+    }
+    .entry-split .header-logo { text-align: left; }
+    .entry-aside {
+        display: flex;
+        flex-direction: column;
+        flex: 0 0 40%;
+        box-sizing: border-box;
+        padding: 48px 40px;
+        border-radius: 18px 0 0 18px;
+        color: var(--s-aside-ink);
+        background:
+            radial-gradient(circle at 100% 0, var(--s-aside-chip) 0 140px, transparent 141px),
+            radial-gradient(circle at 0 100%, var(--s-aside-chip) 0 110px, transparent 111px),
+            linear-gradient(160deg, var(--s-aside-from), var(--s-aside-to));
+    }
+}
+.ea-eyebrow {
+    margin: 0 0 18px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--s-aside-dim);
+}
+.ea-title {
+    margin: 0;
+    font-size: 30px;
+    line-height: 1.2;
+    font-weight: 800;
+}
+.ea-sub {
+    margin: 12px 0 28px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--s-aside-dim);
+}
+.ea-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+}
+.ea-list li {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    font-size: 15px;
+    line-height: 1.45;
+}
+.ea-tick {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--s-aside-chip);
+    border: 1px solid var(--s-aside-line);
+}
+.ea-stats {
+    display: flex;
+    gap: 12px;
+    margin-top: auto;
+    padding-top: 32px;
+}
+.ea-stat {
+    flex: 1;
+    padding: 12px 10px;
+    border-radius: 12px;
+    background: var(--s-aside-chip);
+    border: 1px solid var(--s-aside-line);
+    text-align: center;
+}
+.ea-stat b {
+    display: block;
+    font-size: 20px;
+    font-weight: 800;
+}
+.ea-stat span {
+    font-size: 12px;
+    color: var(--s-aside-dim);
+}
+
+/* -- fields with an icon and a show-password button (form_fields.php) -- */
+
+.form-group { margin-bottom: 22px; }
+.form-control { min-height: 52px; }
+.form-control:hover { border-color: var(--s-line); }
+.form-control:focus { border-color: var(--s-primary); }
+.fc-icon {
+    position: absolute;
+    top: 0;
+    left: 14px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    color: var(--s-ink-faint);
+    pointer-events: none;
+    transition: color 0.2s ease;
+}
+.has-icon .form-control { padding-left: 46px; }
+.has-icon .form-control:focus ~ .fc-icon { color: var(--s-primary); }
+.has-after .form-control { padding-right: 52px; }
+.fc-eye {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+    display: none;
+    place-items: center;
+    border: 0;
+    border-radius: var(--s-radius);
+    background: transparent;
+    color: var(--s-ink-faint);
+    cursor: pointer;
+}
+html.js .fc-eye { display: grid; }
+.fc-eye:hover { color: var(--s-ink); background: var(--s-sunken); }
+.fc-eye .eye-slash { display: none; }
+.fc-eye[aria-pressed="true"] .eye-slash { display: inline; }
+.fc-eye[aria-pressed="true"] { color: var(--s-primary); }
+
+/* The password strength bar: a guide while typing, never a rule. */
+.pw-meter {
+    display: none;
+    align-items: center;
+    gap: 10px;
+    margin: 8px 4px 0;
+}
+html.js .pw-meter.is-on { display: flex; }
+.pw-bars {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    flex: 1;
+}
+.pw-bars i {
+    height: 5px;
+    border-radius: 3px;
+    background: var(--s-line-soft);
+}
+.pw-text {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 64px;
+    text-align: right;
+    color: var(--s-ink-dim);
+}
+.pw-meter[data-score="1"] .pw-bars i:nth-child(-n+1),
+.pw-meter[data-score="2"] .pw-bars i:nth-child(-n+2) { background: var(--s-danger); }
+.pw-meter[data-score="1"] .pw-text,
+.pw-meter[data-score="2"] .pw-text { color: var(--s-danger); }
+.pw-meter[data-score="3"] .pw-bars i:nth-child(-n+3) { background: var(--s-warn); }
+.pw-meter[data-score="3"] .pw-text { color: var(--s-warn); }
+.pw-meter[data-score="4"] .pw-bars i { background: var(--s-ok); }
+.pw-meter[data-score="4"] .pw-text { color: var(--s-ok); }
+
+/* -- the agreement and the CAPTCHA, tightened for the form ------------ */
+
+.consent {
+    background: var(--s-sunken);
+    border-color: var(--s-line-soft);
+    border-radius: var(--s-radius-lg);
+    padding: 14px 16px 10px;
+}
+.consent legend {
+    background: var(--s-card);
+    border-radius: 6px;
+}
+.consent-ages {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 4px 0;
+}
+.consent-ages .consent-opt {
+    margin: 0;
+    padding: 10px 12px;
+    border: 2px solid var(--s-line-soft);
+    border-radius: var(--s-radius);
+    background: var(--s-card);
+    font-size: 13px;
+}
+.consent-ages .consent-opt:hover { border-color: var(--s-line); }
+.consent-ages .consent-opt:has(input:checked) {
+    border-color: var(--s-primary);
+    background: var(--s-primary-soft);
+}
+.consent-ages .consent-opt input { accent-color: var(--s-primary); }
+.consent-agree input { accent-color: var(--s-primary); }
+.consent-guardian { margin: 10px 0 4px; }
+@media (max-width: 420px) {
+    .consent-ages { grid-template-columns: 1fr; }
+}
+
+.captcha-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+.captcha-box .captcha-pic { margin: 0; flex: none; }
+.captcha-box .captcha-svg { width: 168px; }
+.captcha-box .captcha-img { min-height: 44px; align-items: center; }
+.captcha-answer {
+    flex: 1;
+    min-width: 150px;
+    margin: 0;
+}
+.captcha-error { margin: -14px 4px 18px; }

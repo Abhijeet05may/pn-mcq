@@ -303,6 +303,15 @@
        black lines on a transparent ground and vanish on a dark page. */
     --s-figure-bg: #ffffff;
 
+    /* The panel beside the entry forms (includes/entry_shell.php): the
+     accent, deepened, with light text on it. */
+    --s-aside-from: #0f6e8c;
+    --s-aside-to: #0a4459;
+    --s-aside-ink: #ffffff;
+    --s-aside-dim: rgba(255, 255, 255, 0.80);
+    --s-aside-line: rgba(255, 255, 255, 0.18);
+    --s-aside-chip: rgba(255, 255, 255, 0.14);
+
     /* Bigger tap targets than the staff side: a student answers on a
      phone, often standing, often in a hurry. */
     --s-tap-min: 46px;
@@ -385,6 +394,12 @@
     --s-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
     --s-chrome-bg: #161e26;
     --s-chrome-border: #2a3642;
+    --s-aside-from: #173b4c;
+    --s-aside-to: #10222d;
+    --s-aside-ink: #e8eef3;
+    --s-aside-dim: #b4c3cf;
+    --s-aside-line: rgba(255, 255, 255, 0.10);
+    --s-aside-chip: rgba(255, 255, 255, 0.07);
     --cbt-not-visited-bg: #1d2731;
     --cbt-not-visited-text: #d5dde5;
     --cbt-not-visited-border: #3a4855;
@@ -416,6 +431,12 @@
         --s-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
         --s-chrome-bg: #161e26;
         --s-chrome-border: #2a3642;
+        --s-aside-from: #173b4c;
+        --s-aside-to: #10222d;
+        --s-aside-ink: #e8eef3;
+        --s-aside-dim: #b4c3cf;
+        --s-aside-line: rgba(255, 255, 255, 0.10);
+        --s-aside-chip: rgba(255, 255, 255, 0.07);
         --cbt-not-visited-bg: #1d2731;
         --cbt-not-visited-text: #d5dde5;
         --cbt-not-visited-border: #3a4855;

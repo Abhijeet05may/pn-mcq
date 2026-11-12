@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <h1>Create your account</h1>
@@ -96,7 +96,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <p class="alt-link">Already have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a></p>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
 </body>
 </html>

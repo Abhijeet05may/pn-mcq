@@ -33,6 +33,27 @@
         if (v !== el.value) el.value = v;
     }
 
+    // The strength bar under a new password: a guide, not a rule (the
+    // only rule is the length, checked here and on the server).
+    var STRENGTH = ['', 'Too short', 'Weak', 'Fair', 'Strong'];
+    function meter(el) {
+        var box = el.parentNode.querySelector('[data-meter]');
+        if (!box) return;
+        var v = el.value;
+        var min = parseInt(el.getAttribute('minlength'), 10) || 8;
+        var score = 0;
+        if (v !== '') {
+            var kinds = (/[a-z]/.test(v) ? 1 : 0) + (/[A-Z]/.test(v) ? 1 : 0) + (/\d/.test(v) ? 1 : 0) + (/[^A-Za-z0-9]/.test(v) ? 1 : 0);
+            if (v.length < min) score = 1;
+            else if (kinds >= 3 && v.length >= 12) score = 4;
+            else if (kinds >= 3 || (kinds >= 2 && v.length >= 12)) score = 3;
+            else score = 2;
+        }
+        box.setAttribute('data-score', String(score));
+        box.classList.toggle('is-on', score > 0);
+        box.querySelector('.pw-text').textContent = STRENGTH[score];
+    }
+
     function check(el) {
         var r = el.getAttribute('data-rule');
         var v = el.value;
@@ -50,6 +71,7 @@
             var first = el.form && el.form.querySelector('[data-rule="password"]');
             message(el, first && v !== '' && v !== first.value ? 'The two passwords are not the same.' : '');
         } else if (r === 'password') {
+            meter(el);
             var min = parseInt(el.getAttribute('minlength'), 10) || 8;
             message(el, v !== '' && v.length < min ? 'At least ' + min + ' characters.' : '');
             var again = el.form && el.form.querySelector('[data-rule="confirm"]');
@@ -74,6 +96,17 @@
     // CAPTCHA "New picture": fetch a fresh one in place. Without this
     // script the button is a reload (see includes/captcha_field.php).
     document.addEventListener('click', function (ev) {
+        // The eye beside a password shows it as text, and hides it again.
+        var eye = ev.target.closest ? ev.target.closest('[data-eye]') : null;
+        if (eye) {
+            var field = document.getElementById(eye.getAttribute('data-eye'));
+            if (!field) return;
+            var show = field.type === 'password';
+            field.type = show ? 'text' : 'password';
+            eye.setAttribute('aria-pressed', show ? 'true' : 'false');
+            eye.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+            return;
+        }
         var btn = ev.target.closest ? ev.target.closest('[data-captcha-new]') : null;
         if (!btn) return;
         ev.preventDefault();
@@ -84,7 +117,9 @@
             .then(function (svg) {
                 btn.classList.remove('spin');
                 box.innerHTML = svg;
-                var input = btn.form && btn.form.querySelector('[name="captcha"]');
+                // A link has no .form of its own.
+                var form = btn.closest('form');
+                var input = form && form.querySelector('[name="captcha"]');
                 if (input) { input.value = ''; input.focus(); }
             })
             .catch(function () { location.reload(); });

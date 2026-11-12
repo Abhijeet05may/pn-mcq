@@ -745,7 +745,12 @@ result) is wrapped by `includes/student_shell.php` and styled by
 phone, the same menu in the top bar from 900px, where pages may use two
 columns. The test screen keeps `student.css`; the entry pages (guest
 form, sign-in, sign-up, code, forgot, reset) use `student-entry.css`
-inside `includes/entry_shell.php`. Student CSS uses `--s-` tokens
+inside `includes/entry_shell.php`. From 900px an entry page is two
+parts (`entry_open()` / `entry_close()`): a panel about the site, whose
+lines must stay true like the homepage's, beside the form; a phone gets
+the form alone. Fields come from `includes/form_fields.php` (icon,
+show-password button, strength bar), never hand-written in a page.
+Student CSS uses `--s-` tokens
 only — the staff tokens change with the staff dark theme.
 
 **Every student page outside the test screens looks like the homepage,

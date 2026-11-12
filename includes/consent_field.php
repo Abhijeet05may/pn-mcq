@@ -22,8 +22,10 @@ function consent_field(array $errors = [], array $old = []): string
         . '<legend>Your agreement <span class="req" aria-hidden="true">*</span></legend>'
         . '<p class="consent-note">We use your name, email and mobile only to run your tests and results, and record your IP address and device for security. '
         . 'You can download or delete your data at any time. ' . $privacy . '.</p>'
+        . '<div class="consent-ages" role="radiogroup" aria-label="Your age">'
         . $radio('adult', 'I am 18 or older')
         . $radio('guardian', 'I am under 18, and my parent or guardian agrees')
+        . '</div>'
         . $err('age')
         . '<div class="consent-guardian" data-guardian>'
         . '<label for="guardian">Parent\'s or guardian\'s email or mobile <span class="opt">(if under 18)</span></label>'

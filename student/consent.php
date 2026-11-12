@@ -87,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <h1><?= $pending ? 'One more step' : 'Please agree to continue' ?></h1>
@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
         <?php endif; ?>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
 </body>
 </html>

@@ -19,12 +19,16 @@ function captcha_field(string $form, ?string $error = null): string
         . '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg></a>';
     // A field no person sees or fills; a bot that fills every box fills it.
     $honeypot = '<div class="hp" aria-hidden="true"><label>Website <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>';
+    // Picture, reload and answer on one line where the card is wide
+    // enough; the answer drops below on a narrow phone.
     return $honeypot
+        . '<div class="captcha-box">'
         . '<div class="captcha-pic"><span class="captcha-img">' . $svg . '</span>' . $refresh . '</div>'
-        . '<div class="form-group">'
+        . '<div class="form-group captcha-answer">'
         . '<input type="text" name="captcha" id="captcha-' . e($form) . '" required maxlength="8" autocomplete="off"'
         . ' autocapitalize="characters" spellcheck="false" class="form-control captcha-input" placeholder=" ">'
-        . '<label for="captcha-' . e($form) . '" class="form-label">Type the letters in the picture</label>'
-        . ($error !== null && $error !== '' ? '<div class="error">' . e($error) . '</div>' : '')
-        . '</div>';
+        . '<label for="captcha-' . e($form) . '" class="form-label">Type the letters</label>'
+        . '</div>'
+        . '</div>'
+        . ($error !== null && $error !== '' ? '<div class="error captcha-error">' . e($error) . '</div>' : '');
 }

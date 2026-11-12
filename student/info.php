@@ -68,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <?php if (trim((string)get_setting('brand_tagline')) !== ''): ?>
@@ -102,7 +102,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php endif; ?>
         <?php endif; ?>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
 </body>
 </html>

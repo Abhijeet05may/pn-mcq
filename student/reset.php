@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <h1>Choose a new password</h1>
@@ -65,7 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn">Save and sign in</button>
         </form>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
 </body>
 </html>

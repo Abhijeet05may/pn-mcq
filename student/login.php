@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <h1><?= e($as === 'account' ? 'Sign in to your account' : ($as === 'student' ? 'Sign in as a student' : 'Student sign-in')) ?></h1>
@@ -109,16 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php else: ?>
             <form method="post" action="<?= e(url('student/login.php' . ($as !== '' ? '?as=' . $as : ''))) ?>">
                 <?= csrf_field() ?>
-                <div class="form-group">
-                    <input type="<?= $as === 'account' ? 'email' : 'text' ?>" name="roll_no" id="roll_no" class="form-control" required placeholder=" "
-                           autocomplete="username" autocapitalize="none" spellcheck="false" value="<?= e($roll) ?>">
-                    <label for="roll_no" class="form-label"><?= e($as === 'account' ? 'Email' : ($as === 'student' ? 'Roll number' : 'Roll number or email')) ?></label>
-                </div>
-                <div class="form-group">
-                    <input type="password" name="password" id="password" class="form-control" required placeholder=" "
-                           autocomplete="current-password">
-                    <label for="password" class="form-label">Password</label>
-                </div>
+                <?= ff_login($roll, $as === 'account' ? 'Email' : ($as === 'student' ? 'Roll number' : 'Roll number or email'), $as === 'account') ?>
                 <?= captcha_field('login') ?>
                 <button type="submit" class="btn">Sign in</button>
             </form>
@@ -139,7 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <p class="alt-link" style="margin-top: 8px;">Just want to try a test? <a href="<?= e(url('student/info.php')) ?>">Continue as a guest</a></p>
         <?php endif; ?>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
 </body>
 </html>

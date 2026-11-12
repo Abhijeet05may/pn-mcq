@@ -46,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <h1>Forgot your password?</h1>
@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="alt-link">No email on your account? Ask your teacher to set a new password.</p>
         <p class="alt-link" style="margin-top: 8px;"><a href="<?= e(url('student/login.php')) ?>">Back to sign-in</a></p>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
 </body>
 </html>

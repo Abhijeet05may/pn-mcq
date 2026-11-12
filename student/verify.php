@@ -160,7 +160,7 @@ $title = match ($purpose) {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <main class="entry-main">
+    <?= entry_open() ?>
     <div class="card">
         <div class="header-logo">
             <h1><?= e($title) ?></h1>
@@ -193,7 +193,7 @@ $title = match ($purpose) {
 
         <p class="alt-link">Not in your inbox? Look in spam. Wrong address? <a href="<?= e(url($back)) ?>">Go back</a></p>
     </div>
-    </main>
+    <?= entry_close() ?>
     <?= entry_foot() ?>
     <script>
     (function () {
