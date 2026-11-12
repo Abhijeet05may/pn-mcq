@@ -45,4 +45,8 @@ return [
     //       'user' => 'noreply@example.com', 'pass' => '...',
     //       'from' => 'noreply@example.com', 'from_name' => 'Physics Navigator',
     //   ],
+
+    // Optional. Sign in with Google; the super admin can instead paste
+    // these on super/signin.php. Switching it on is still done there.
+    //   'google' => ['client_id' => '....apps.googleusercontent.com', 'client_secret' => '...'],
 ];

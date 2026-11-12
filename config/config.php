@@ -152,6 +152,10 @@ define('BACKUP_DIR', !empty($__cred['backup']['dir']) ? (string)$__cred['backup'
 // Outgoing email. Set here, it wins over super/signin.php and cannot be
 // changed from the page. See lib/Mailer.php for the keys.
 define('MAIL_CRED', is_array($__cred['mail'] ?? null) ? $__cred['mail'] : null);
+// Sign in with Google: 'client_id' and 'client_secret' here win over
+// super/signin.php. 'auth_url' and 'token_url' exist only so a test can
+// point them at tools/google_mock.php; leave them unset in real use.
+define('GOOGLE_CRED', is_array($__cred['google'] ?? null) ? $__cred['google'] : null);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------

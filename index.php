@@ -109,6 +109,8 @@ $practiceUrl = url('student/select.php?mode=practice');
 $mockUrl     = url('student/select.php?mode=mock');
 $showSignIn  = !$studentSignedIn && $loginMode === Student::LOGIN_OPTIONAL;
 $signupOpen  = !$studentSignedIn && Student::signupOpen();
+$googleOn    = !$studentKnown && Google::enabled();
+require_once __DIR__ . '/includes/google_button.php';
 $staffHome   = Auth::check() ? url(Auth::homeFor(Auth::role())) : null;
 
 // ---- structured data (schema.org) ---------------------------------------
@@ -470,7 +472,7 @@ $bandClass = static function () use (&$band): string {
                 <p class="h-hero-more">
                     <a href="<?= e($mockUrl) ?>">See the mock papers</a>
                     <?php if ($showSignIn): ?>
-                        <span aria-hidden="true">·</span> <a href="<?= e(url('student/login.php')) ?>">Sign in with your roll number</a>
+                        <span aria-hidden="true">·</span> <a href="<?= e(url('student/login.php')) ?>"><?= $signupOpen || Google::enabled() ? 'Sign in to your account' : 'Sign in with your roll number' ?></a>
                     <?php endif; ?>
                 </p>
 
@@ -495,6 +497,10 @@ $bandClass = static function () use (&$band): string {
                 <?php if ($guestForm): ?>
                     <h2 class="h-start-title">Start your test</h2>
                     <p class="h-start-sub"><?= $guestVerify ? 'No account or password needed. We email you a code to confirm it is you.' : 'No account or password needed. Type your name and go.' ?></p>
+                    <?php if ($googleOn): ?>
+                        <?= google_button('h-btn outline lg h-block') ?>
+                        <p class="h-or">or type your details</p>
+                    <?php endif; ?>
                     <form method="post" action="<?= e(url('student/info.php')) ?>" class="h-form">
                         <?= csrf_field() ?>
                         <div class="h-field">
@@ -532,6 +538,9 @@ $bandClass = static function () use (&$band): string {
                     <p class="h-start-sub"><?= $signupOpen ? 'Sign in to your account, or create one with your email in a minute.' : 'Sign in with the roll number and password given to you by the institute.' ?></p>
                     <div class="h-start-actions">
                         <a class="h-btn lg h-block" href="<?= e(url('student/login.php')) ?>">Sign in to start<?= $icon('arrow') ?></a>
+                        <?php if ($googleOn): ?>
+                            <?= google_button('h-btn outline h-block') ?>
+                        <?php endif; ?>
                         <?php if ($signupOpen): ?>
                             <a class="h-btn outline h-block" href="<?= e(url('student/signup.php')) ?>">Create an account</a>
                         <?php endif; ?>

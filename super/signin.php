@@ -67,6 +67,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($on ? 'Students can now create their own account.' : 'Only staff make student accounts now.');
         }
 
+        if ($action === 'google') {
+            if (!Google::fromCredentials()) {
+                $id = trim((string)($_POST['google_client_id'] ?? ''));
+                if ($id !== '' && !preg_match('/^[0-9A-Za-z._-]+\.apps\.googleusercontent\.com$/', $id)) {
+                    throw new RuntimeException('A Client ID ends in .apps.googleusercontent.com. Copy it again from Google Cloud Console.');
+                }
+                set_setting('google_client_id', $id);
+                $secret = trim((string)($_POST['google_client_secret'] ?? ''));
+                if ($secret !== '') {
+                    set_setting('google_client_secret', Secret::encrypt($secret));
+                }
+                if (!empty($_POST['google_secret_clear'])) {
+                    set_setting('google_client_secret', '');
+                }
+            }
+            $on = !empty($_POST['google_signin']);
+            if ($on && !Google::configured()) {
+                throw new RuntimeException('Enter the Client ID and Client secret before switching Google sign-in on.');
+            }
+            set_setting('google_signin', $on ? '1' : '0');
+            flash($on ? 'Google sign-in is on. Try it once yourself from the student sign-in page.' : 'Google settings saved. The button is hidden.');
+        }
+
         if ($action === 'mail_test') {
             $to = trim((string)($_POST['test_to'] ?? ''));
             Mailer::send($to, 'Test email from ' . brand_name(),
@@ -222,6 +245,60 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
+<div class="panel" id="google">
+    <div class="panel-head">Sign in with Google</div>
+    <div class="panel-body">
+        <?php $gHint = Secret::hint(Google::clientSecret()); ?>
+        <p>Students sign in with their Google account: an account with the same email is signed in (and joined to Google), a new student gets an account if sign-up is allowed, and otherwise a guest's email is confirmed by Google with no code needed. Only the name and email are asked of Google.</p>
+        <details style="margin-bottom: var(--space-3);">
+            <summary><strong>Setting it up in Google Cloud Console (once)</strong></summary>
+            <ol style="margin-top: var(--space-2);">
+                <li>Open console.cloud.google.com, create a project (any name, for example the institute's).</li>
+                <li>APIs &amp; Services → OAuth consent screen: choose External, enter the app name, a support email and the website address. Scopes: only email, profile and openid.</li>
+                <li>APIs &amp; Services → Credentials → Create credentials → OAuth client ID → Web application.</li>
+                <li>Under Authorised redirect URIs add exactly: <code><?= e(Google::redirectUri()) ?></code></li>
+                <li>Copy the Client ID and Client secret into the boxes below.</li>
+                <li>Back on the consent screen, press Publish app (In production). While it says Testing, only the test users you list can sign in.</li>
+            </ol>
+            <p class="hint">The redirect address above is this site's own. Open this page on the live site to see the live one; the address on this computer is only for testing here.</p>
+        </details>
+
+        <form method="post" action="signin.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="google">
+            <?php if (Google::fromCredentials()): ?>
+                <div class="notice notice-info">The Client ID and secret are set in the credentials file, so they cannot be changed here.</div>
+            <?php else: ?>
+                <div class="form-group">
+                    <label class="form-label" for="g-id">Client ID</label>
+                    <input type="text" id="g-id" name="google_client_id" class="form-control" autocomplete="off"
+                        placeholder="1234567890-abc.apps.googleusercontent.com" value="<?= e($s['google_client_id'] ?? '') ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="g-secret">Client secret</label>
+                    <input type="password" id="g-secret" name="google_client_secret" class="form-control" autocomplete="new-password"
+                        placeholder="<?= $gHint ? 'Saved (' . e($gHint) . '). Leave empty to keep it.' : '' ?>">
+                    <p class="hint">Stored encrypted and never shown again.</p>
+                </div>
+                <?php if ($gHint): ?>
+                    <label style="display: flex; gap: 8px; align-items: center; margin-bottom: var(--space-3);">
+                        <input type="checkbox" name="google_secret_clear" value="1"> Remove the saved secret
+                    </label>
+                <?php endif; ?>
+            <?php endif; ?>
+            <div class="form-group">
+                <label style="display: flex; gap: 8px; align-items: center; font-weight: 600;">
+                    <input type="checkbox" name="google_signin" value="1" <?= ($s['google_signin'] ?? '') === '1' ? 'checked' : '' ?>>
+                    Show "Continue with Google" to students
+                </label>
+            </div>
+            <div class="row">
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div class="panel" id="guest">
     <div class="panel-head">Guest form</div>
     <div class="panel-body">
@@ -234,7 +311,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="checkbox" name="guest_verify" value="email" <?= ($s['guest_verify'] ?? '') === 'email' ? 'checked' : '' ?>>
                     Guests confirm their email with a code before a test
                 </label>
-                <p class="hint">The email becomes required on the guest form and the homepage. If email stops working, this switches itself off rather than shutting guests out.</p>
+                <p class="hint">The email becomes required on the guest form and the homepage. A guest who uses Continue with Google needs no code. If email stops working, this switches itself off rather than shutting guests out.</p>
             </div>
             <div class="row">
                 <button type="submit" class="btn btn-primary">Save</button>

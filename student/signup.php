@@ -9,6 +9,7 @@
  * settled after the code, where it is safe to.
  */
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/google_button.php';
 
 if (!Student::signupOpen()) {
     redirect(Student::loginMode() === Student::LOGIN_OFF ? 'student/info.php' : 'student/login.php');
@@ -77,6 +78,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <?php if (isset($errors['form'])): ?>
             <div class="notice notice-error" role="alert"><?= e($errors['form']) ?></div>
+        <?php endif; ?>
+
+        <?php if (Google::enabled()): ?>
+            <?= google_button('btn btn-outline', 'Sign up with Google') ?>
+            <div class="or-line">or with your email</div>
         <?php endif; ?>
 
         <form method="post" action="">

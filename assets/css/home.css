@@ -205,6 +205,12 @@ p { text-wrap: pretty; }
 .h-start-alt a { font-weight: 600; }
 .h-start-actions { display: grid; gap: 10px; }
 .h-block { width: 100%; }
+/* "or" between Continue with Google and the typed form. */
+.h-or { display: flex; align-items: center; gap: 12px; margin: 14px 0; font-size: 14px; color: var(--h-ink-faint); }
+.h-or::before, .h-or::after { content: ""; flex: 1; border-top: 1px solid var(--h-line); }
+.h-btn.google-btn { color: var(--h-ink); border-color: var(--h-line); }
+.h-btn.google-btn:hover { color: var(--h-ink); }
+.google-btn svg { flex: none; }
 
 .h-form { display: grid; gap: 14px; }
 .h-field { display: grid; gap: 6px; }

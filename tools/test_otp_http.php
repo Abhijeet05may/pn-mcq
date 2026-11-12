@@ -200,10 +200,11 @@ try {
     Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$acct]);
     check('the new-password page needs a code first', str_contains(http($jar, 'student/reset.php')['loc'], 'forgot.php'));
     $f = http($jar, 'student/forgot.php')['body'];
-    http($jar, 'student/forgot.php', ['_csrf' => csrf($f), 'email' => $acct]);
+    $fr = http($jar, 'student/forgot.php', ['_csrf' => csrf($f), 'email' => $acct]);
     $v = http($jar, 'student/verify.php');
     $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
-    check('forgot: the code opens the new-password page', str_contains($r['loc'], 'reset.php'), $r['loc']);
+    check('forgot: the code opens the new-password page', str_contains($r['loc'], 'reset.php'),
+        $r['loc'] . ' | forgot said: ' . $fr['loc'] . ' ' . trim(strip_tags(preg_replace('/.*<div class="notice[^>]*>(.*?)<\/div>.*/s', '$1', $fr['body']))) . ' | verify said: ' . trim(strip_tags(preg_replace('/.*<div class="notice[^>]*>(.*?)<\/div>.*/s', '$1', $r['body']))));
     $p = http($jar, 'student/reset.php');
     $r = http($jar, 'student/reset.php', ['_csrf' => csrf($p['body']), 'password' => 'new-pass-1', 'password2' => 'new-pass-2']);
     check('forgot: the two must match', str_contains($r['body'], 'not the same'));

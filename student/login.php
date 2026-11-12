@@ -11,6 +11,7 @@
  * code page settles it, once the address is proved).
  */
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/google_button.php';
 
 $loginMode = Student::loginMode();
 if ($loginMode === Student::LOGIN_OFF) {
@@ -23,7 +24,9 @@ if (Student::id() !== null && Student::refresh()) {
 $instituteName = get_setting('institute_name') ?? 'Physics Navigator';
 $codeOn = Mailer::configured();
 $byCode = $codeOn && (($_GET['code'] ?? '') === '1' || ($_POST['action'] ?? '') === 'code');
-$error = null;
+// A message from the way back from Google, shown once.
+$error = $_SESSION['entry_error'] ?? null;
+unset($_SESSION['entry_error']);
 $roll  = '';
 $email = '';
 
@@ -77,6 +80,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <?php if ($error !== null): ?>
             <div class="notice notice-error" role="alert"><?= e($error) ?></div>
+        <?php endif; ?>
+
+        <?php if (Google::enabled()): ?>
+            <?= google_button() ?>
+            <div class="or-line">or</div>
         <?php endif; ?>
 
         <?php if ($byCode): ?>

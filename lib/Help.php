@@ -570,6 +570,7 @@ final class Help
                 'Once email works, a student whose account has an email can sign in with a code instead of a password, and reset a forgotten password without asking a teacher.',
                 'Student accounts: tick the box to let students make their own account. They confirm their email with a code and get a roll number starting with S. They appear under Students, with no batch.',
                 'Guest form: tick the box to make guests confirm their email with a code before a test, so a test with a set number of sittings cannot be sat again under a made-up address.',
+                'Sign in with Google: follow the steps in its box once in Google Cloud Console, paste the Client ID and secret, and tick the box. A student whose account has the same email is signed in to it; a new student gets an account if sign-up is on, otherwise sits as a guest whose email Google has confirmed.',
             ],
         ],
 

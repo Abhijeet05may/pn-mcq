@@ -253,6 +253,13 @@
     --s-danger-soft: #fbeceb;
     --s-overlay: rgba(16, 20, 30, 0.55);
 
+    /* Google's own colours for its G mark on "Continue with Google"
+       (its branding rules fix them; they are not ours to theme). */
+    --brand-google-blue: #4285f4;
+    --brand-google-red: #ea4335;
+    --brand-google-yellow: #fbbc05;
+    --brand-google-green: #34a853;
+
     /* The staff shadows darken in dark mode; the student side does not
      have one, so it keeps its own. */
     --s-shadow-sm: 0 1px 2px rgba(16, 20, 30, 0.06);

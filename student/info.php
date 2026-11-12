@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/google_button.php';
 $instituteName = get_setting('institute_name') ?? 'Physics Navigator';
 
 $loginMode = Student::loginMode();
@@ -13,6 +14,11 @@ if (Student::id() !== null && Student::refresh()) {
 
 $verify = Student::guestMustVerify();
 $errors = [];
+// A message from the way back from Google, shown once.
+if (isset($_SESSION['entry_error'])) {
+    $errors['form'] = (string)$_SESSION['entry_error'];
+    unset($_SESSION['entry_error']);
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
@@ -73,6 +79,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <h2 style="font-size: 18px; color: var(--s-text-primary); margin-bottom: 4px;">Welcome</h2>
             <p>Please enter your details to proceed</p>
         </div>
+        <?php if (Google::enabled()): ?>
+            <?= google_button() ?>
+            <div class="or-line">or type your details</div>
+        <?php endif; ?>
         <form method="post" action="">
             <?= csrf_field() ?>
             <?php if (isset($errors['form'])): ?>

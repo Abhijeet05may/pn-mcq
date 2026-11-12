@@ -43,6 +43,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    if ($action === 'unlink_google') {
+        Db::update('students', ['google_sub' => null], 'id = ?', [$studentId]);
+        flash('Google is no longer joined to your account. Sign in with your password or an email code.');
+        redirect('student/profile.php');
+    }
+
     if ($action === 'ai_language') {
         $lang = (string)($_POST['ai_language'] ?? '');
         Ai::setStudentLanguage($studentId, $lang === '' ? null : $lang);
@@ -103,6 +109,21 @@ student_shell_start('Profile', '');
                     <button type="submit" class="s-btn quiet sm">Confirm my email</button>
                     <p class="s-small" style="margin: 6px 0 0;">We send a code to it, to make sure it reaches you. Sign-in codes and password resets go to this address.</p>
                 </form>
+            <?php endif; ?>
+            <?php if (Google::enabled()): ?>
+                <div style="margin-top: 12px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <?php if (!empty($me['google_sub'])): ?>
+                        <span class="s-small">Google is joined: you can sign in with it.</span>
+                        <form method="post" style="margin: 0;">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="unlink_google">
+                            <button type="submit" class="s-btn quiet sm">Remove Google</button>
+                        </form>
+                    <?php else: ?>
+                        <a class="s-btn quiet sm" href="<?= e(url('student/google.php?link=1')) ?>">Join my Google account</a>
+                        <span class="s-small">Then sign in with one tap.</span>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
                 <a class="s-btn quiet sm" href="<?= e(url('student/progress.php')) ?>">My progress</a>

@@ -135,7 +135,10 @@ final class Mailer
         if (!is_dir($dir) && !@mkdir($dir, 0700, true) && !is_dir($dir)) {
             throw new RuntimeException('The test mailbox folder cannot be written.');
         }
-        $name = date('Ymd_His') . '_' . bin2hex(random_bytes(3)) . '_' . preg_replace('/[^a-z0-9.@_-]/i', '_', $to) . '.eml';
+        // Microseconds in the name, so files sort in the order sent even
+        // when two go to one address within a second.
+        $name = date('Ymd_His') . sprintf('%06d', (int)(fmod(microtime(true), 1) * 1e6)) . '_' . bin2hex(random_bytes(3))
+            . '_' . preg_replace('/[^a-z0-9.@_-]/i', '_', $to) . '.eml';
         if (@file_put_contents($dir . '/' . $name, $message) === false) {
             throw new RuntimeException('The test mailbox folder cannot be written.');
         }
