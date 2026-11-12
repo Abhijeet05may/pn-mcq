@@ -50,6 +50,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <div style="display: flex; gap: var(--space-2);">
             <a class="btn" href="<?= e(url('admin/plans.php')) ?>">Plans</a>
+            <a class="btn" href="<?= e(url('admin/coupons.php')) ?>">Offer and redeem codes</a>
             <a class="btn btn-primary" href="<?= e(url('admin/payment_settings.php')) ?>">Payment settings</a>
         </div>
     </div>

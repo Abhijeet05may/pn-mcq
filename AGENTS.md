@@ -891,6 +891,16 @@ may only point the gateway addresses at `tools/pay_mock.php` for tests.
 - Test: `tools/test_payments_http.php`, through
   `tools/scratch/run_with_mock.php`.
 
+**Offer and redeem codes** (migration 027, `lib/Coupons.php`,
+`admin/coupons.php`, `student/redeem.php`). `Coupons::apply()` decides the
+price with a code (checked at "Apply" and again in `Payments::start()`);
+a use is counted in `markPaid()`, never before the money. A code that
+leaves nothing to pay starts the plan with no payment row. Redeem codes
+are kept only as SHA-256 hashes and shown once (the CSV can be fetched
+for ten minutes); a redeemed plan starts through `Plans::grant()` like
+any other. Wrong codes: ten a day per student (`login_attempts`,
+`redeem:<id>`). Test: `tools/test_coupons_http.php` (through the mock).
+
 ## Later additions (no migration)
 
 **One bank under several exams** (`lib/ExamBank.php`, owner's request).

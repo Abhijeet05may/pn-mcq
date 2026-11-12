@@ -82,7 +82,7 @@ try {
 
     // ---- Razorpay: pay and come back ---------------------------------------------------------
     $h = $b->get('student/checkout.php?plan=' . $p1);
-    $b->post('student/checkout.php', ['_csrf' => Browser::csrf($h), 'plan' => $p1, 'agree' => '1']);
+    $b->post('student/checkout.php', ['_csrf' => Browser::csrf($h), 'plan' => $p1, 'action' => 'pay', 'agree' => '1']);
     $pay = Db::one('SELECT * FROM payments WHERE student_id = ? ORDER BY id DESC LIMIT 1', [$user]);
     check('a payment row and off to the payment link', $pay && $pay['status'] === 'created' && (int)$pay['amount_paise'] === 25000
         && str_starts_with((string)$pay['gateway_ref'], 'plink_') && str_contains($b->location, 'pay_mock.php?pay=' . $pay['order_ref']), $b->location);
@@ -123,7 +123,7 @@ try {
     set_setting('payu_salt', Secret::encrypt('payusalt'));
     $h = $b->get('student/checkout.php?plan=' . $p1);
     check('PayU asks for a mobile when the account has none', str_contains($h, 'name="phone"') && str_contains($h, 'with PayU'));
-    $h = $b->post('student/checkout.php', ['_csrf' => Browser::csrf($h), 'plan' => $p1, 'agree' => '1', 'phone' => '9876501234']);
+    $h = $b->post('student/checkout.php', ['_csrf' => Browser::csrf($h), 'plan' => $p1, 'action' => 'pay', 'agree' => '1', 'phone' => '9876501234']);
     preg_match_all('/name="([a-z0-9]+)" value="([^"]*)"/i', $h, $m);
     $f = array_combine($m[1], array_map('html_entity_decode', $m[2]));
     check('the PayU form goes to PayU, signed', str_contains($h, 'action="http://localhost/pn-mcq/tools/pay_mock.php?payu=1"') && ($f['amount'] ?? '') === '250.00'

@@ -36,6 +36,9 @@ student_shell_start('Plans', '');
     <?php if (!$plans): ?>
         <div class="s-card"><p class="s-muted">No plans are on offer just now.</p></div>
     <?php endif; ?>
+    <?php if ($isUser): ?>
+        <p class="s-small" style="margin: 0 0 12px;">Have a code from the institute? <a href="<?= e(url('student/redeem.php')) ?>">Redeem it</a>. An offer code is typed at checkout.</p>
+    <?php endif; ?>
 
     <div class="s-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); display: grid; gap: 14px;">
         <?php foreach ($plans as $p): $price = Plans::price($p); ?>

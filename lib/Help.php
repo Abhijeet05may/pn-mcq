@@ -435,6 +435,17 @@ final class Help
             ],
         ],
 
+        'admin/coupons.php' => [
+            'Offer codes typed at checkout, and redeem codes that give a plan for free.',
+            [
+                'An offer code takes a percentage or an amount off, for the plans ticked (none: all), between optional dates, a number of times in all and per student. A use counts only when the payment is made.',
+                'A code that takes the whole price off starts the plan with no payment.',
+                'A redeem code gives one plan once, with its own days if you set them. Codes are shown only once, when made: copy them or download the CSV then. Only a fingerprint of each is kept, so a lost code cannot be looked up; make another.',
+                '"Cancel unused" stops every code of a batch that has not been used.',
+                'A student who types ten wrong codes in a day must wait until the next day.',
+            ],
+        ],
+
         'admin/payment_settings.php' => [
             'Which gateway takes payments, and its keys.',
             [

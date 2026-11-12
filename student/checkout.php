@@ -20,21 +20,37 @@ $needPhone = Payments::gateway() === 'payu' && !preg_match('/^[6-9]\d{9}$/', (st
 $current = Plans::active($studentId);
 $error = null;
 $form = null;
+$couponCode = Coupons::normalise((string)($_POST['coupon'] ?? ''));
+$applied = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    if (empty($_POST['agree'])) {
-        $error = 'Tick the box to agree to the Terms, including the refund rule.';
-    } else {
+    if ($couponCode !== '') {
         try {
-            $go = Payments::start($studentId, (int)$plan['id'], (string)($_POST['phone'] ?? ''));
-            if ($go['kind'] === 'redirect') {
-                header('Location: ' . $go['url'], true, 303);
-                exit;
-            }
-            $form = $go;
+            $applied = Coupons::apply($couponCode, $plan, $studentId);
         } catch (RuntimeException $e) {
             $error = error_text($e);
+            $couponCode = '';
+        }
+    }
+    if (($_POST['action'] ?? '') === 'pay' && $error === null) {
+        if (empty($_POST['agree'])) {
+            $error = 'Tick the box to agree to the Terms, including the refund rule.';
+        } else {
+            try {
+                $go = Payments::start($studentId, (int)$plan['id'], (string)($_POST['phone'] ?? ''), $couponCode);
+                if ($go['kind'] === 'redirect') {
+                    header('Location: ' . $go['url'], true, 303);
+                    exit;
+                }
+                if ($go['kind'] === 'free') {
+                    flash('Your code covers the whole price: ' . $plan['name'] . ' is on.');
+                    redirect('student/home.php');
+                }
+                $form = $go;
+            } catch (RuntimeException $e) {
+                $error = error_text($e);
+            }
         }
     }
 }
@@ -57,7 +73,8 @@ if ($form !== null): ?>
 </html>
 <?php exit; endif;
 
-$price = Plans::price($plan);
+$listNow = Plans::price($plan);
+$price = $applied !== null ? ($applied['price'] === 0 ? 0 : max(100, $applied['price'])) : $listNow;
 student_shell_start('Checkout', '');
 ?>
 <main class="s-main">
@@ -74,7 +91,18 @@ student_shell_start('Checkout', '');
             <?= csrf_field() ?>
             <input type="hidden" name="plan" value="<?= (int)$plan['id'] ?>">
             <div style="font-size: 30px; font-weight: 800;"><?= e(Plans::money($price)) ?>
-                <?php if (Plans::onSale($plan)): ?><s class="s-muted" style="font-size: 16px; font-weight: 400;"><?= e(Plans::money((int)$plan['price_paise'])) ?></s><?php endif; ?></div>
+                <?php if ($price < (int)$plan['price_paise']): ?><s class="s-muted" style="font-size: 16px; font-weight: 400;"><?= e(Plans::money((int)$plan['price_paise'])) ?></s><?php endif; ?></div>
+            <div class="s-field">
+                <label for="coupon">Offer code (optional)</label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="coupon" name="coupon" class="s-input" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false"
+                           value="<?= e($couponCode) ?>" style="text-transform: uppercase;">
+                    <button type="submit" name="action" value="apply" class="s-btn outline" formnovalidate>Apply</button>
+                </div>
+                <?php if ($applied !== null): ?>
+                    <p class="s-small" style="margin: 0; color: var(--s-ok);">Code <?= e($couponCode) ?> applied: you save <?= e(Plans::money($listNow - $price)) ?>.</p>
+                <?php endif; ?>
+            </div>
             <?php if ($current): ?>
                 <div class="s-note">You are on <?= e($current['plan_name']) ?> until <?= e(date('j M Y', strtotime((string)$current['ends_at']))) ?>. This plan starts as soon as you pay, and those days are added to it.</div>
             <?php endif; ?>
@@ -92,7 +120,9 @@ student_shell_start('Checkout', '');
                 <input type="checkbox" name="agree" value="1" required>
                 <span>I agree to the <a href="<?= e(url('terms.php')) ?>" target="_blank" rel="noopener">Terms</a>: the plan starts at once, and is not refunded once it has started.</span>
             </label>
-            <button type="submit" class="s-btn block">Pay <?= e(Plans::money($price)) ?> with <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
+            <button type="submit" name="action" value="pay" class="s-btn block"><?= $price === 0
+                ? 'Start the plan (nothing to pay)'
+                : 'Pay ' . e(Plans::money($price)) . ' with ' . e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
             <p class="s-small" style="margin: 0;">You pay on <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?>'s own secure page, by UPI, card or net banking. We never see your card or bank details.</p>
         </form>
     </div>

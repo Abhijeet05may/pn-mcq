@@ -76,16 +76,14 @@ final class Payments
     /**
      * Start paying for a plan.
      *
-     * @return array{kind:string,url?:string,action?:string,fields?:array,payment:int}
-     *   "redirect" to url (Razorpay), or "form": post fields to action (PayU)
+     * @return array{kind:string,url?:string,action?:string,fields?:array,payment?:int,purchase?:int}
+     *   "redirect" to url (Razorpay), "form": post fields to action (PayU),
+     *   or "free": a coupon left nothing to pay and the plan has started
      * @throws RuntimeException with a message for the student
      */
-    public static function start(int $studentId, int $planId, string $phone = ''): array
+    public static function start(int $studentId, int $planId, string $phone = '', string $coupon = ''): array
     {
         $g = self::gateway();
-        if ($g === null || !self::ready()) {
-            throw new RuntimeException('Online payment is not open yet. Please ask the institute.');
-        }
         $s = Db::one('SELECT * FROM students WHERE id = ? AND is_active = 1 AND deleted_at IS NULL', [$studentId]);
         if (!$s || Student::type($s) !== Student::TYPE_USER) {
             throw new RuntimeException('Plans are for personal accounts. An institute student needs none.');
@@ -99,10 +97,27 @@ final class Payments
             throw new RuntimeException('Add an email to your account first: the receipt is sent to it.');
         }
         $amount = Plans::price($plan);
+        $couponRow = null;
+        if (trim($coupon) !== '') {
+            $applied = Coupons::apply($coupon, $plan, $studentId);
+            $couponRow = $applied['coupon'];
+            // A gateway takes at least ₹1: a few paise left are rounded up to it.
+            $amount = $applied['price'] === 0 ? 0 : max(100, $applied['price']);
+        }
+        // Nothing to pay: the plan starts now, with no gateway.
+        if ($amount === 0) {
+            $purchase = Plans::grant($studentId, $planId, 'payment', 0, null, 'Coupon ' . $couponRow['code'], 'coupon');
+            Coupons::recordUse((int)$couponRow['id'], $studentId, null, $purchase, Plans::price($plan));
+            return ['kind' => 'free', 'purchase' => $purchase];
+        }
+        if ($g === null || !self::ready()) {
+            throw new RuntimeException('Online payment is not open yet. Please ask the institute.');
+        }
         $ref = 'PN' . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
         $id = Db::insert('payments', [
             'order_ref' => $ref, 'student_id' => $studentId, 'plan_id' => $planId,
             'list_paise' => (int)$plan['price_paise'], 'amount_paise' => $amount,
+            'coupon_id' => $couponRow ? (int)$couponRow['id'] : null,
             'gateway' => $g, 'mode' => self::mode(),
         ]);
 
@@ -327,6 +342,9 @@ final class Payments
         }
         $purchase = Plans::grant((int)$p['student_id'], (int)$p['plan_id'], 'payment', (int)$p['amount_paise'], (int)$p['id'], 'Ref ' . $ref, 'online payment');
         Db::update('payments', ['purchase_id' => $purchase], 'id = ?', [(int)$p['id']]);
+        if ($p['coupon_id'] !== null) {
+            Coupons::recordUse((int)$p['coupon_id'], (int)$p['student_id'], (int)$p['id'], $purchase, (int)$p['list_paise'] - (int)$p['amount_paise']);
+        }
         self::receipt((int)$p['id']);
         return $purchase;
     }
