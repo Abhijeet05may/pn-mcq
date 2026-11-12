@@ -29,6 +29,7 @@ final class Notify
      * "student" ones appear as switches on the student's profile.
      */
     public const KINDS = [
+        'test_result'    => ['label' => 'I finish a test (my result)',     'optional' => true,  'student' => true],
         'doubt_answered' => ['label' => 'A teacher answers my doubt',      'optional' => true,  'student' => true],
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
@@ -235,6 +236,23 @@ final class Notify
             '"' . $q . '"',
             ($d['replied_by'] ?: 'Teacher') . ' wrote: ' . mb_strimwidth((string)$d['reply'], 0, 1200, '…'),
         ], ['Open my doubts', self::siteUrl('student/doubts.php')], 'doubt:' . $doubtId);
+    }
+
+    /** A signed-in student finished a paper: their score, once per paper. */
+    public static function testResult(array $attempt): bool
+    {
+        $s = Db::one('SELECT name, email FROM students WHERE id = ? AND deleted_at IS NULL', [(int)$attempt['student_id']]);
+        if (!$s || trim((string)$s['email']) === '' || $attempt['status'] === 'in_progress') {
+            return false;
+        }
+        $title = Attempt::title($attempt);
+        $mins = max(1, (int)round((strtotime((string)$attempt['submitted_at']) - strtotime((string)$attempt['started_at'])) / 60));
+        return self::queue((string)$s['email'], 'test_result', 'Your result: ' . $title, [
+            'Hello ' . $s['name'] . ',',
+            'Your test "' . $title . '" is marked.',
+            Attempt::scoreLine($attempt) . ' Time taken: ' . $mins . ' min.',
+            'Every answer, with its solution and where your marks went, is on your dashboard.',
+        ], ['See my result', self::siteUrl('student/home.php')], 'result:' . (int)$attempt['id']);
     }
 
     /** A new account: say hello and where things are. Once per account. */

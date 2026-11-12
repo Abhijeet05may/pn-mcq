@@ -899,6 +899,40 @@ final class Attempt
             Db::rollback();
             throw $e;
         }
+        self::mailResult($id);
+    }
+
+    /**
+     * The result by email, after every paper (owner's request): to an
+     * account's email, or with a guest's result link. Not while the
+     * institute hides results. A mail that cannot be queued never stops
+     * the paper being closed.
+     */
+    private static function mailResult(int $id): void
+    {
+        try {
+            if (get_setting('show_result_to_student') !== '1' || !Notify::canLink()) {
+                return;
+            }
+            $a = self::find($id);
+            if (!$a) {
+                return;
+            }
+            empty($a['student_id']) ? ResultLink::ensure($a) : Notify::testResult($a);
+        } catch (Throwable $e) {
+            error_log('result email for attempt ' . $id . ': ' . $e->getMessage());
+        }
+    }
+
+    /** "8 out of 12: 3 correct, 1 wrong, 2 skipped." for the result emails. */
+    public static function scoreLine(array $a): string
+    {
+        $n = static fn($v): string => rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.');
+        $skipped = max(0, (int)$a['total_questions'] - (int)$a['attempted_count']);
+        return 'You scored ' . $n($a['score']) . ' out of ' . $n($a['max_score']) . ': '
+            . (int)$a['correct_count'] . ' correct'
+            . ((int)$a['partial_count'] ? ', ' . (int)$a['partial_count'] . ' partly right' : '')
+            . ', ' . (int)$a['wrong_count'] . ' wrong, ' . $skipped . ' skipped.';
     }
 
     /**

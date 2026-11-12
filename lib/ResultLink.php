@@ -48,7 +48,8 @@ final class ResultLink
         if (trim((string)$attempt['email']) !== '') {
             Notify::queue((string)$attempt['email'], 'result_link', 'Your result: ' . Attempt::title($attempt), [
                 'Hello ' . $attempt['student_name'] . ',',
-                'Your test is marked. Open your result, with every answer and its solution, from this link at any time:',
+                'Your test "' . Attempt::title($attempt) . '" is marked. ' . Attempt::scoreLine($attempt),
+                'Open your result, with every answer and its solution, from this link at any time:',
                 'To open it, type the name and the email or mobile number you used on the test. Keep this email: anyone with the link still needs those details.',
             ], ['Open my result', $url], 'result:' . (int)$attempt['id']);
         }

@@ -784,6 +784,11 @@ keeping the error. Sign-in codes are never queued.
 - The cron job queues news that carries links (mock papers, the morning
   summary) only once `site_address` is saved (`Notify::canLink()`): a
   command line does not know the site's address or folder.
+- Every paper's result is emailed when it closes (owner's request):
+  `Attempt::submit()` calls `mailResult()`, which queues `test_result`
+  for an account and the result link (with the score) for a guest, once
+  per paper, never while results are hidden, and never lets a mail
+  problem stop the paper closing.
 
 ## Later additions (migration 022)
 

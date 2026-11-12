@@ -37,6 +37,8 @@ final class Retention
         $out['failed_sign_ins'] = Db::run('DELETE FROM login_attempts WHERE attempted_at < ?', [$at(Privacy::FAILED_LOGIN_DAYS * $day)])->rowCount();
         $out['codes'] = Db::run('DELETE FROM otp_codes WHERE created_at < ?', [$at($day)])->rowCount();
         $out['emails'] = Db::run('DELETE FROM mail_queue WHERE created_at < ?', [$at(Privacy::MAIL_DAYS * $day)])->rowCount();
+        // A result link whose paper was deleted has nothing left to open.
+        $out['dead_links'] = Db::run('DELETE l FROM result_links l LEFT JOIN quiz_attempts a ON a.id = l.attempt_id WHERE a.id IS NULL')->rowCount();
 
         // Guests, a batch a night so a first run on an old database stays short.
         $guestCut = date('Y-m-d H:i:s', strtotime('-' . Privacy::GUEST_MONTHS . ' months', $now));
