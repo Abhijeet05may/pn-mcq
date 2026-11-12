@@ -168,18 +168,113 @@ a:hover {
     overflow-y: auto;
 }
 
-.nav-group {
-    margin-bottom: var(--space-6);
+/* Search the menu (includes/header.php). */
+.nav-search {
+    position: relative;
+    margin: var(--space-3) var(--space-3) 0;
+    color: var(--text-faint);
+}
+.nav-search svg {
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+}
+.nav-search input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 10px 7px 32px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface-sunken);
+    color: var(--text-primary);
+    font: inherit;
+    font-size: 13px;
+}
+.nav-search input:focus {
+    outline: none;
+    border-color: var(--accent);
+    background: var(--surface-raised);
+    box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
-.nav-label {
-    padding: 0 var(--space-4);
+/* Groups, each opened and closed by its heading. */
+.sidebar-nav {
+    padding: var(--space-2) var(--space-2) var(--space-4);
+}
+.nav-group + .nav-group {
+    margin-top: 2px;
+}
+.nav-group-top {
     margin-bottom: var(--space-2);
+}
+.nav-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    width: 100%;
+    padding: 8px var(--space-2);
+    border: 0;
+    border-radius: var(--radius);
+    background: none;
+    color: var(--text-muted);
+    font: inherit;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
+    letter-spacing: 0.07em;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
-    color: var(--text-faint);
+    text-align: left;
+    cursor: pointer;
+}
+.nav-head:hover {
+    color: var(--text-primary);
+    background: var(--surface-sunken);
+}
+.nav-head:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+.nav-head-text {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.nav-chev {
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid currentColor;
+    transition: transform 0.15s ease;
+    flex: none;
+}
+.nav-group.is-closed .nav-chev {
+    transform: rotate(-90deg);
+}
+.nav-group.is-closed ul {
+    display: none;
+}
+.nav-group:not(.is-closed) .nav-head-badge {
+    display: none;
+}
+/* While searching every group shows its matches, open or not. */
+.sidebar-nav.is-searching .nav-group.is-closed ul {
+    display: block;
+}
+.sidebar-nav.is-searching .nav-head {
+    pointer-events: none;
+}
+.nav-group[hidden],
+.sidebar-nav li[hidden] {
+    display: none;
+}
+.nav-none {
+    margin: var(--space-3);
+    font-size: 13px;
+    color: var(--text-muted);
 }
 
 .sidebar-nav ul {
@@ -191,10 +286,12 @@ a:hover {
 .sidebar-nav a {
     display: flex;
     align-items: center;
-    padding: var(--space-2) var(--space-4);
+    gap: var(--space-3);
+    padding: 7px var(--space-2) 7px var(--space-3);
+    border-radius: var(--radius);
     color: var(--text-secondary);
     white-space: nowrap;
-    border-left: 3px solid transparent;
+    font-size: 14px;
 }
 
 .sidebar-nav a:hover {
@@ -203,30 +300,55 @@ a:hover {
     text-decoration: none;
 }
 
+.sidebar-nav a:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+}
+
 .sidebar-nav a[aria-current="page"] {
     background: var(--accent-soft);
     color: var(--accent);
-    border-left-color: var(--accent);
-    font-weight: 500;
+    font-weight: 600;
 }
 
 .nav-icon {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
     flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    margin-right: var(--space-3);
-    background: var(--surface-sunken);
-    border-radius: 4px;
-    font-size: 11px;
-    font-weight: 600;
+    color: var(--text-muted);
 }
 
+.sidebar-nav a:hover .nav-icon,
 .sidebar-nav a[aria-current="page"] .nav-icon {
-    background: var(--accent);
-    color: var(--text-on-accent);
+    color: inherit;
+}
+
+.nav-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Things waiting: open doubts, reported questions. */
+.nav-badge {
+    flex: none;
+    min-width: 20px;
+    padding: 1px 6px;
+    border-radius: var(--radius-pill);
+    background: var(--state-warning-soft);
+    color: var(--state-warning);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: center;
+    letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-chev { transition: none; }
 }
 
 /* -- collapsed ---------------------------------------------------- */
@@ -237,8 +359,20 @@ a:hover {
 
 .sidebar-collapsed .brand-full,
 .sidebar-collapsed .nav-text,
-.sidebar-collapsed .nav-label {
+.sidebar-collapsed .nav-head,
+.sidebar-collapsed .nav-search,
+.sidebar-collapsed .nav-badge {
     display: none;
+}
+
+/* Icons only: every item shows, groups or not, a line between groups. */
+.sidebar-collapsed .nav-group.is-closed ul {
+    display: block;
+}
+.sidebar-collapsed .nav-group + .nav-group {
+    border-top: 1px solid var(--border);
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
 }
 
 .sidebar-collapsed .brand-short {
@@ -257,10 +391,6 @@ a:hover {
 .sidebar-collapsed .sidebar-nav a {
     padding: var(--space-2) 0;
     justify-content: center;
-}
-
-.sidebar-collapsed .nav-icon {
-    margin-right: 0;
 }
 
 /* -- main column -------------------------------------------------- */
@@ -754,8 +884,15 @@ a:hover {
     }
 
     .brand-full,
-    .nav-label,
     .nav-text {
+        display: block !important;
+    }
+
+    .nav-head {
+        display: flex !important;
+    }
+
+    .nav-search {
         display: block !important;
     }
 
@@ -773,12 +910,12 @@ a:hover {
     }
 
     .sidebar-nav a {
-        padding: var(--space-2) var(--space-4) !important;
+        padding: 7px var(--space-2) 7px var(--space-3) !important;
         justify-content: flex-start !important;
     }
 
-    .nav-icon {
-        margin-right: var(--space-3) !important;
+    .sidebar-nav a .nav-badge {
+        display: inline-block !important;
     }
 
     .drawer-open .sidebar {

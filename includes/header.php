@@ -20,60 +20,90 @@ $pageTitle = $pageTitle ?? 'Staff';
 $area      = $area      ?? AREA_QBANK;
 $navKey    = $navKey    ?? '';
 
-$navGroups = [
-  [
-    'label' => 'Question bank',
-    'items' => [
-      'questions' => ['Questions',   'qbank/questions.php'],
-      'chapters'  => ['Chapters',    'qbank/chapters.php'],
-      'chapter-levels' => ['Chapter levels', 'qbank/chapter_levels.php'],
-      'topics'    => ['Topics',      'qbank/topics.php'],
-      'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
-      'passages'  => ['Passages',    'qbank/passages.php'],
-      'duplicates'=> ['Duplicates',  'qbank/duplicate_question.php'],
-      'reported'  => ['Reported',    'qbank/question_reports.php'],
-      'trash'     => ['Recycle bin', 'qbank/trash.php'],
-    ],
+require_once __DIR__ . '/nav_icons.php';
+
+// The menu, in small groups. A group with no label sits at the top on its
+// own. Keys are what pages pass as $navKey; icons are by key
+// (includes/nav_icons.php).
+$navGroups = [];
+if (Auth::isAdmin()) {
+  $navGroups[] = ['key' => 'top', 'label' => '', 'items' => ['dashboard' => ['Dashboard', 'admin/dashboard.php']]];
+}
+$navGroups[] = [
+  'key' => 'bank', 'label' => 'Question bank',
+  'items' => [
+    'questions' => ['Questions',   'qbank/questions.php'],
+    'chapters'  => ['Chapters',    'qbank/chapters.php'],
+    'chapter-levels' => ['Chapter levels', 'qbank/chapter_levels.php'],
+    'topics'    => ['Topics',      'qbank/topics.php'],
+    'passages'  => ['Passages',    'qbank/passages.php'],
+    'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
   ],
 ];
-
-// Shown only while the super admin has the generator switched on.
+$navGroups[] = [
+  'key' => 'quality', 'label' => 'Quality check',
+  'items' => [
+    'duplicates'=> ['Duplicates',  'qbank/duplicate_question.php'],
+    'reported'  => ['Reported',    'qbank/question_reports.php'],
+    'trash'     => ['Recycle bin', 'qbank/trash.php'],
+  ],
+];
+// Shown only while the super admin has these switched on.
+$navAiItems = [];
 if (AiGenerator::enabled()) {
-  $navGroups[0]['items']['ai-generate'] = ['AI generator', 'qbank/ai_generate.php'];
-  $navGroups[0]['items']['ai-review']   = ['AI review',    'qbank/ai_review.php'];
-  $navGroups[0]['items']['ai-questions'] = ['AI questions', 'qbank/ai_questions.php'];
+  $navAiItems['ai-generate']  = ['AI generator', 'qbank/ai_generate.php'];
+  $navAiItems['ai-review']    = ['AI review',    'qbank/ai_review.php'];
+  $navAiItems['ai-questions'] = ['AI questions', 'qbank/ai_questions.php'];
 }
 if (AiFixer::enabled()) {
-  $navGroups[0]['items']['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];
+  $navAiItems['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];
+}
+if ($navAiItems) {
+  $navGroups[] = ['key' => 'ai', 'label' => 'AI', 'items' => $navAiItems];
 }
 
 // Absent, not disabled. An editor should not learn from the sidebar
 // that a results area exists at all.
 if (Auth::isAdmin()) {
-  $navGroups[] = [
-    'label' => 'Results',
-    'items' => [
-      'dashboard' => ['Dashboard', 'admin/dashboard.php'],
-      'attempts'  => ['Attempts',  'admin/attempts.php'],
-      'students'  => ['Students',  'admin/students.php'],
-      'guests'    => ['Guests',    'admin/guests.php'],
-      'doubts'    => ['Doubts',    'admin/doubts.php'],
-      'announcements' => ['Notices', 'admin/announcements.php'],
-      'reports'   => ['Reports',   'admin/reports.php'],
-      'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
-      'patterns'  => ['Marking',   'admin/patterns.php'],
-      'plans'     => ['Plans',     'admin/plans.php'],
-      'payments'  => ['Payments',  'admin/payments.php'],
-      'access'    => ['Feature access', 'admin/access.php'],
-      'staff'     => ['Staff',     'admin/staff.php'],
-      'settings'  => ['Settings',  'admin/settings.php'],
-    ],
-  ];
+  $navGroups[] = ['key' => 'people', 'label' => 'Students', 'items' => [
+    'students'  => ['Students',  'admin/students.php'],
+    'guests'    => ['Guests',    'admin/guests.php'],
+    'doubts'    => ['Doubts',    'admin/doubts.php'],
+    'announcements' => ['Notices', 'admin/announcements.php'],
+  ]];
+  $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
+    'patterns'  => ['Marking',   'admin/patterns.php'],
+    'attempts'  => ['Attempts',  'admin/attempts.php'],
+    'reports'   => ['Reports',   'admin/reports.php'],
+    'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
+  ]];
+  $navGroups[] = ['key' => 'money', 'label' => 'Plans & money', 'items' => [
+    'plans'     => ['Plans',     'admin/plans.php'],
+    'payments'  => ['Payments',  'admin/payments.php'],
+    'access'    => ['Feature access', 'admin/access.php'],
+  ]];
+  $navGroups[] = ['key' => 'admin', 'label' => 'Admin', 'items' => [
+    'staff'     => ['Staff',     'admin/staff.php'],
+    'settings'  => ['Settings',  'admin/settings.php'],
+  ]];
+}
+
+// Things waiting, as a count beside the menu item. Cheap counts; a
+// database that lacks a table shows none rather than failing the page.
+$navBadges = [];
+try {
+  $navBadges['reported'] = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open'");
+  if (Auth::isAdmin()) {
+    $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'");
+  }
+} catch (PDOException $navErr) {
+  error_log('menu counts: ' . $navErr->getMessage());
 }
 
 // The same rule one level up: an admin is not shown that these exist.
 if (Auth::isSuper()) {
   $navGroups[] = [
+    'key' => 'super',
     'label' => 'Super admin',
     'items' => [
       'super-home'   => ['Overview',    'super/index.php'],
@@ -135,24 +165,98 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
           aria-label="Close menu"><span aria-hidden="true">&times;</span></button>
       </div>
 
-      <nav class="sidebar-nav" aria-label="Main">
-        <?php foreach ($navGroups as $navGroup): ?>
-          <div class="nav-group">
-            <div class="nav-label"><?= e($navGroup['label']) ?></div>
-            <ul>
+      <div class="nav-search">
+        <label class="visually-hidden" for="nav-search">Search the menu</label>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        <input type="search" id="nav-search" placeholder="Search menu" autocomplete="off">
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Main" id="sidebar-nav">
+        <?php foreach ($navGroups as $navGroup):
+          $navHere = array_key_exists($navKey, $navGroup['items']);
+          $navWaiting = array_sum(array_map(static fn($k) => $navBadges[$k] ?? 0, array_keys($navGroup['items']))); ?>
+          <div class="nav-group<?= $navGroup['label'] === '' ? ' nav-group-top' : '' ?><?= $navHere ? ' is-here' : '' ?>" data-group="<?= e($navGroup['key']) ?>">
+            <?php if ($navGroup['label'] !== ''): ?>
+              <button type="button" class="nav-head" aria-expanded="true" aria-controls="nav-<?= e($navGroup['key']) ?>">
+                <span class="nav-chev" aria-hidden="true"></span>
+                <span class="nav-head-text"><?= e($navGroup['label']) ?></span>
+                <?php if ($navWaiting > 0): ?><span class="nav-badge nav-head-badge" title="<?= $navWaiting ?> waiting"><?= $navWaiting ?></span><?php endif; ?>
+              </button>
+            <?php endif; ?>
+            <ul id="nav-<?= e($navGroup['key']) ?>">
               <?php foreach ($navGroup['items'] as $navItemKey => [$navItemLabel, $navItemHref]): ?>
                 <li>
                   <a href="<?= e(url($navItemHref)) ?>" <?= $navKey === $navItemKey ? ' aria-current="page"' : '' ?>
-                    title="<?= e($navItemLabel) ?>">
-                    <span class="nav-icon" aria-hidden="true"><?= e(mb_substr($navItemLabel, 0, 1)) ?></span>
+                    title="<?= e($navItemLabel) ?>" data-search="<?= e(mb_strtolower($navItemLabel . ' ' . $navGroup['label'])) ?>">
+                    <span class="nav-icon" aria-hidden="true"><?= nav_icon($navItemKey) ?></span>
                     <span class="nav-text"><?= e($navItemLabel) ?></span>
+                    <?php if (($navBadges[$navItemKey] ?? 0) > 0): ?>
+                      <span class="nav-badge" title="<?= (int)$navBadges[$navItemKey] ?> waiting"><?= (int)$navBadges[$navItemKey] ?></span>
+                    <?php endif; ?>
                   </a>
                 </li>
               <?php endforeach; ?>
             </ul>
           </div>
         <?php endforeach; ?>
+        <p class="nav-none" id="nav-none" hidden>Nothing in the menu matches.</p>
       </nav>
+      <script>
+        // Groups open and close, remembered in this browser; one never
+        // touched starts closed. The group of the page you are on is always
+        // open. Typing in the search box shows only matching items, from
+        // every group; Enter opens the first.
+        (function () {
+          var nav = document.getElementById('sidebar-nav');
+          var state = {};
+          try { state = JSON.parse(localStorage.getItem('pnq_nav') || '{}') || {}; } catch (e) {}
+          function set(group, open) {
+            group.classList.toggle('is-closed', !open);
+            var head = group.querySelector('.nav-head');
+            if (head) head.setAttribute('aria-expanded', open ? 'true' : 'false');
+          }
+          nav.querySelectorAll('.nav-group').forEach(function (g) {
+            if (!g.querySelector('.nav-head')) return;
+            set(g, g.classList.contains('is-here') || state[g.getAttribute('data-group')] === 'open');
+          });
+          nav.addEventListener('click', function (ev) {
+            var head = ev.target.closest('.nav-head');
+            if (!head) return;
+            var g = head.closest('.nav-group');
+            var open = g.classList.contains('is-closed');
+            set(g, open);
+            state[g.getAttribute('data-group')] = open ? 'open' : 'closed';
+            try { localStorage.setItem('pnq_nav', JSON.stringify(state)); } catch (e) {}
+          });
+          var search = document.getElementById('nav-search');
+          var none = document.getElementById('nav-none');
+          search.addEventListener('input', function () {
+            var q = search.value.trim().toLowerCase();
+            nav.classList.toggle('is-searching', q !== '');
+            var any = false;
+            nav.querySelectorAll('.nav-group').forEach(function (g) {
+              var shown = 0;
+              g.querySelectorAll('li').forEach(function (li) {
+                var hit = q === '' || li.querySelector('a').getAttribute('data-search').indexOf(q) !== -1;
+                li.hidden = !hit;
+                if (hit) shown++;
+              });
+              g.hidden = q !== '' && shown === 0;
+              if (shown) any = true;
+            });
+            none.hidden = q === '' || any;
+          });
+          search.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') {
+              var first = nav.querySelector('.is-searching li:not([hidden]) a');
+              if (first) { ev.preventDefault(); location.href = first.href; }
+            } else if (ev.key === 'Escape') {
+              search.value = '';
+              search.dispatchEvent(new Event('input'));
+            }
+          });
+        })();
+      </script>
     </aside>
 
     <!-- Tapping outside is how most people expect to dismiss a drawer.

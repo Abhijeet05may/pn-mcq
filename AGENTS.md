@@ -957,6 +957,12 @@ black lines on a transparent ground, so they always sit on
 
 **Staff side supports light and dark**, switchable by the user, and
 uses a collapsible sidebar. The header stays empty of navigation.
+The sidebar menu is `$navGroups` in `includes/header.php`: small groups
+that open and close (remembered in localStorage `pnq_nav`; the group
+holding the current page is always open), a line icon per item from
+`includes/nav_icons.php` (inline SVG, `currentColor`), a menu search,
+and counts of waiting work (open reports, open doubts) as badges. A new
+staff page adds its item there with a `key` that has an icon.
 Neutral base, one accent colour, and colour used only to carry meaning
 — green correct, red wrong, amber warning. Nothing else is coloured.
 
