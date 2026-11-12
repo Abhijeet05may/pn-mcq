@@ -835,7 +835,7 @@ $bandClass = static function () use (&$band): string {
     </div>
     <div class="h-wrap h-foot-base">
         <p>© <?= date('Y') ?> <?= e($brand) ?>. Exam names belong to the bodies that conduct them; this site is not connected with any of them.</p>
-        <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a>
+        <p><a href="<?= e(url('privacy.php')) ?>">Privacy Policy</a> · <a href="<?= e(url('terms.php')) ?>">Terms</a> · <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
     </div>
 </footer>
 

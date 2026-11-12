@@ -32,6 +32,7 @@ function site_footer(): string
     }
     return '<footer class="site-foot"><div class="site-foot-in">'
         . '<nav aria-label="Site">' . $nav . '</nav>'
-        . '<p>© ' . date('Y') . ' ' . e(brand_name()) . '</p>'
+        . '<p><a href="' . e(url('privacy.php')) . '">Privacy Policy</a> · <a href="' . e(url('terms.php')) . '">Terms</a>'
+        . ' · © ' . date('Y') . ' ' . e(brand_name()) . '</p>'
         . '</div></footer>';
 }

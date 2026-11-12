@@ -99,6 +99,20 @@ body {
     padding: 32px 16px;
 }
 .entry-main + .site-foot { margin-top: 0; }
+
+/* The Privacy Policy and Terms (includes/legal_page.php): one long card. */
+.card.legal {
+    max-width: 820px;
+    line-height: 1.65;
+    font-size: 15px;
+}
+.legal h1 { margin: 0 0 6px; font-size: 26px; }
+.legal h2 { margin: 26px 0 8px; font-size: 18px; }
+.legal p, .legal li { color: var(--s-ink); }
+.legal ul { padding-left: 22px; }
+.legal li { margin: 6px 0; }
+.legal-meta { color: var(--s-ink-dim) !important; font-size: 14px; margin: 0 0 8px; }
+.legal a { color: var(--s-primary); }
 .card {
     background: var(--s-card);
     padding: 36px;

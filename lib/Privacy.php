@@ -1,0 +1,54 @@
+<?php
+
+/**
+ * The facts the privacy notice states and the code must keep true
+ * (Digital Personal Data Protection Act, 2023): which version of the
+ * notice a person agreed to, who answers complaints, and how long each
+ * kind of personal data is kept. includes/legal_content.php words the
+ * notice from these; Consent records agreement to VERSION; Retention
+ * (cron) deletes on these numbers. Change one here, and the notice and
+ * the deleting change with it.
+ */
+
+declare(strict_types=1);
+
+final class Privacy
+{
+    /**
+     * The notice's version. Raising it (after changing what the notice
+     * says in substance) asks every account to agree again at its next
+     * visit; see Student::requireStudent().
+     */
+    public const VERSION = '2026-11-12';
+
+    /** Sign-in records (IP, device), for security. */
+    public const LOGIN_RECORD_DAYS = 90;
+    /** The IP address kept on each test. */
+    public const ATTEMPT_IP_DAYS = 180;
+    /** Failed sign-in counts. */
+    public const FAILED_LOGIN_DAYS = 30;
+    /** A guest's name, phone and email, after their last test; marks stay, unnamed. */
+    public const GUEST_MONTHS = 24;
+
+    /** The Grievance Officer, as set on super/app.php. Empty strings where not set. */
+    public static function officer(): array
+    {
+        return [
+            'name'  => trim((string)get_setting('grievance_name')),
+            'email' => trim((string)get_setting('grievance_email')) ?: trim((string)get_setting('contact_email')),
+            'phone' => trim((string)get_setting('grievance_phone')) ?: trim((string)get_setting('contact_phone')),
+        ];
+    }
+
+    /** The institute's postal address for the notice, or ''. */
+    public static function address(): string
+    {
+        return trim((string)get_setting('legal_address'));
+    }
+
+    /** Is AI help switched on, so question text goes to an AI provider? */
+    public static function aiInUse(): bool
+    {
+        return Ai::enabled() || get_setting('aigen_enabled') === '1' || get_setting('aifix_enabled') === '1';
+    }
+}

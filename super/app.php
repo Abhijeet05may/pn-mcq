@@ -105,6 +105,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('Write the WhatsApp number with its country code, for example 91 98765 43210.');
             }
             set_setting('contact_whatsapp', $wa);
+
+            // Named in the Privacy Policy (DPDP Act): who answers complaints, and where we are.
+            $gEmail = trim((string)($_POST['grievance_email'] ?? ''));
+            if ($gEmail !== '' && !filter_var($gEmail, FILTER_VALIDATE_EMAIL)) {
+                throw new RuntimeException('The Grievance Officer\'s email does not look like an email address.');
+            }
+            set_setting('grievance_name', mb_substr(trim((string)($_POST['grievance_name'] ?? '')), 0, 120));
+            set_setting('grievance_email', mb_substr($gEmail, 0, 160));
+            set_setting('grievance_phone', mb_substr(trim((string)($_POST['grievance_phone'] ?? '')), 0, 40));
+            set_setting('legal_address', mb_substr(trim((string)($_POST['legal_address'] ?? '')), 0, 300));
             flash('App details saved.');
         }
 
@@ -209,6 +219,31 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <p class="hint">Optional. Shown on the homepage as Call, WhatsApp and Email buttons; phone and email also appear on the student welcome page. Write the WhatsApp number with its country code; a ten-digit number is taken as Indian. Leave a box empty and its button is not shown.</p>
+
+            <h3 style="margin: var(--space-4) 0 var(--space-2);">Privacy (DPDP Act)</h3>
+            <p class="hint" style="margin-top: 0;">Named in the <a href="<?= e(url('privacy.php')) ?>" target="_blank" rel="noopener">Privacy Policy</a> and the Terms. The law asks for a person students and parents can complain to about their data. Where the officer's email or phone is empty, the contact email and phone above are used.</p>
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="a-gname">Grievance Officer's name</label>
+                    <input type="text" id="a-gname" name="grievance_name" class="form-control" maxlength="120"
+                        value="<?= e($_POST['grievance_name'] ?? ($s['grievance_name'] ?? '')) ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="a-gemail">Their email</label>
+                    <input type="email" id="a-gemail" name="grievance_email" class="form-control" maxlength="160"
+                        value="<?= e($_POST['grievance_email'] ?? ($s['grievance_email'] ?? '')) ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="a-gphone">Their phone</label>
+                    <input type="text" id="a-gphone" name="grievance_phone" class="form-control" maxlength="40"
+                        value="<?= e($_POST['grievance_phone'] ?? ($s['grievance_phone'] ?? '')) ?>">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="a-addr">Institute's postal address</label>
+                <input type="text" id="a-addr" name="legal_address" class="form-control" maxlength="300"
+                    value="<?= e($_POST['legal_address'] ?? ($s['legal_address'] ?? '')) ?>">
+            </div>
 
             <div class="row">
                 <button type="submit" class="btn btn-primary">Save details</button>
