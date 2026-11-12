@@ -662,17 +662,70 @@ sign-in (staff sign in from the footer link, or `login.php`).
   is the staff side's); `assets/js/home.js` adds
   the phone menu, the chapter search and the floating buttons; the page
   must stay usable without it.
-- The guest form (name, optional phone and email) sits in the hero and
-  posts to `student/info.php`, so its checks and where it leads stay in
-  one place; do not handle the form in `index.php`. A student already
-  known to the session sees "Welcome back" instead; with sign-in
-  `required` the card is a sign-in button.
+- The hero asks how to start ("How do you want to start?") and only
+  links: Continue as a guest (`student/info.php`), Sign in as a student,
+  Sign in to my account, Create a new account, Google; each shown only
+  when the settings allow it (`$choices` in `index.php`). No form is
+  handled in `index.php`: the guest form, its checks and CAPTCHA live on
+  `student/info.php`. A student already known to the session sees
+  "Welcome back" instead.
 - Long text (exam detail, study guide, FAQ) is folded in `<details>`, so
   it stays in the HTML for search engines and screen readers.
 - Contact buttons (Call, WhatsApp, Email; the phone dock and the
   desktop corner buttons) come from `contact_phone`, `contact_whatsapp`
   (digits with country code) and `contact_email`, set in
   `super/app.php`. An empty one hides its button.
+
+## Later additions (migration 018)
+
+**Personal data under the DPDP Act, form limits and CAPTCHA.** The
+owner asked for "everything the DPDP Act needs"; this is that, minus
+what a lawyer must still read.
+- **Input rules** are `lib/Validate.php` on the server and
+  `assets/js/inputs.js` (by `data-rule`) in the browser; the browser
+  side is convenience only. Name: letters (any script), marks and spaces,
+  2–80. Mobile: exactly ten digits starting 6–9. Email: letters, digits,
+  `.`, `_`, `%`, `-`, `+` and one `@` (digits stay allowed: many real
+  addresses have them). Password: 8–72 bytes with a confirm box. Fields
+  are drawn by `includes/form_fields.php`. Never add a second set of rules
+  in a page.
+- **CAPTCHA** (`lib/Captcha.php`, `includes/captcha_field.php`,
+  `student/captcha.php`): a picture of letters drawn as SVG paths, no
+  outside service, on every student entry form (`Captcha::FORMS`), with a
+  hidden honeypot. Single use, ten minutes, kept in the session. Staff
+  sign-in has none (it has its own lockout). Tests read the answer from
+  the session file (`tools/captcha_helper.php`).
+- **Notice and consent.** `privacy.php` and `terms.php`, worded in
+  `includes/legal_content.php`; every period they quote comes from
+  `lib/Privacy.php`, so changing a period there changes the notice and
+  `Retention` together. Change the wording, move `Privacy::VERSION`:
+  every account is asked again. `consents` records each agreement
+  (`lib/Consent.php`); a guest's attempt carries its `consent_id`. Age is
+  asked as "18 or over" or "under 18, a parent agrees" with the parent's
+  email or mobile (a parent's email gets a copy). `Student::requireStudent()`
+  sends an account without the current version to `student/consent.php`,
+  and a guest without consent back to the form. A new Google sign-in waits
+  in `$_SESSION['google_pending']` until consent is given there.
+- **No GPS.** The owner first asked for compulsory location; refused under
+  sections 6 and 9(3) (not needed for a test, and tracking of children).
+  Security uses the IP and device of each sign-in (`student_logins`,
+  written only in `Student::signIn()`), which the notice states.
+- **Rights** (`lib/MyData.php`, `student/profile.php`): download (JSON,
+  never a key, hash or `google_sub`), correct name and mobile (a changed
+  mobile loses its confirmation), and erase (type DELETE). Erasing keeps
+  the marks under `MyData::DELETED_NAME`, so ranks do not move; removes
+  doubts, notebook, AI practice, sign-in records and codes; withdraws the
+  consent row (fact kept, identity gone).
+- **Retention** (`lib/Retention.php`), run by `cron/backup.php` after
+  the backup: sign-in records, test IPs, failed sign-ins and codes past
+  their periods; a guest silent for `Privacy::GUEST_MONTHS` is forgotten
+  through `Guest::forget()` (marks kept), 500 a night. Accounts are
+  never touched by it.
+- The Grievance Officer and postal address are set in `super/app.php`.
+- Tests: `tools/test_validate.php`, `test_captcha.php`,
+  `test_consent_http.php`, `test_mydata_http.php`, `test_retention.php`.
+  Any HTTP test that posts an entry form uses `captcha_add()`, and one
+  that signs in its own account calls `consent_ok()`.
 
 ## Design
 

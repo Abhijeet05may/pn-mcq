@@ -367,6 +367,25 @@ The original note:
   the checker and in an import with Imagick switched off; anything the
   converter cannot draw still arrives flagged.
 
+### 19. DPDP Act: built here; three steps left outside the code
+
+Notice, consent (with a parent for under-18s), form limits, CAPTCHA,
+download / correct / delete for students, and nightly removal of old
+personal data are built (AGENTS.md, migration 018). Left:
+
+- **Live:** run `pn_db_update.php` for 017 and 018 **before** students
+  use the new code (every student page reads the new columns), then add
+  the nightly cron job if it is not there yet.
+- **Owner:** fill the Grievance Officer and postal address in Super admin
+  → App details.
+- **A lawyer** should read `privacy.php` and `terms.php` once. The text
+  says what the app does; whether it is enough under the DPDP Rules is a
+  legal question, not a code one.
+- **Not done, on purpose:** GPS (refused, see AGENTS.md); location from
+  the IP address (needs an outside lookup service; the IP itself is
+  kept for the stated period); a CAPTCHA on staff sign-in (staff are
+  locked out after failed tries instead).
+
 ---
 
 ## Notes for whoever picks these up

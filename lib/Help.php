@@ -395,6 +395,7 @@ final class Help
                 'Give each account the phone number or email the student used before as a guest: at sign-in, tests they sat as a guest with that number or email join their account and appear in its history.',
                 'Accounts students made themselves (when the super admin allows sign-up) have a roll number starting with S and no batch; put them in a batch here like any other.',
                 'With email set up, a student with an email on their account can sign in with a code and reset a forgotten password without asking you. Give two students different emails: one email shared by two accounts cannot be used to sign in.',
+                'At first sign-in a student must agree to the Privacy Policy and Terms (a parent agrees for a student under 18). A student can correct their name and mobile, download their data, or delete their account from My profile; a deleted account keeps its marks under "Deleted student".',
             ],
         ],
 
@@ -486,6 +487,7 @@ final class Help
                 'A logo replaces the name in the menu and appears on the sign-in and student welcome pages. Without one, the name is shown as text.',
                 'The icon is the small picture in the browser tab. Browsers keep the old one for a while after a change.',
                 'Contact details are shown on the homepage as Call, WhatsApp and Email buttons, and phone and email on the student welcome page. A box left empty hides its button. Write the WhatsApp number with its country code.',
+                'Grievance Officer and address: the law (DPDP Act) asks for a named person students can write to about their data, and the Privacy Policy prints these. Fill them before the site is used by students; until then the policy points to the contact email.',
                 'Maintenance mode shows your message to everyone except super admins. Students in the middle of a test are stopped, so use it at a quiet time.',
             ],
         ],
@@ -583,6 +585,7 @@ final class Help
                 'The figures are separate files. Download each images folder too, or a restored copy will have questions with missing figures.',
                 'The database file contains students\' names and phone numbers. Store it privately.',
                 'Nightly backup: once the cron job shown on this page is added in the hosting panel, the database is copied every night to a folder outside the website, and the newest 14 copies are kept. A warning appears here if no copy has been made for two days.',
+                'The same nightly run removes personal data the Privacy Policy says is not kept longer: old sign-in records, old IP addresses, and the details of a guest who has not sat a test for two years. Marks are never removed.',
                 'Restoring is done by hand through your hosting panel. The steps are at the bottom of the page.',
             ],
         ],
