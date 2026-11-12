@@ -1,0 +1,324 @@
+<?php
+
+/**
+ * Emails with news: queued by the page that has the news, sent by
+ * cron/mail.php (migration 021). The only reader and writer of
+ * mail_queue and mail_optouts.
+ *
+ * A page never waits on the mail server: queue() writes a row and
+ * returns. sendDue() sends what is due, a batch at a time, and retries a
+ * failure twice, a quarter of an hour apart, then gives up and keeps the
+ * error for staff. The same news is never queued twice for one address:
+ * (kind, ref, to_email) is unique.
+ *
+ * Every optional email carries a link that stops that kind for that
+ * address, with no sign-in (a parent has none). The link is signed with
+ * APP_KEY, so nobody can stop someone else's emails by editing it.
+ * Essential emails (a receipt, the answer to a request) have no such
+ * link and ignore the stop list.
+ *
+ * Sign-in codes are not queued; Otp sends them at once.
+ */
+
+declare(strict_types=1);
+
+final class Notify
+{
+    /**
+     * What we send. "optional" ones can be stopped by the person;
+     * "student" ones appear as switches on the student's profile.
+     */
+    public const KINDS = [
+        'doubt_answered' => ['label' => 'A teacher answers my doubt',      'optional' => true,  'student' => true],
+        'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
+        'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
+        'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
+    ];
+
+    /** Every optional kind at once, on the stop list. */
+    public const ALL = 'all';
+
+    public const MAX_TRIES = 3;
+    public const BATCH = 40;
+
+    /** Set by a test that has switched the mail driver to "file", to queue example.com addresses. */
+    public static bool $allowExampleDomains = false;
+
+    // ---- queueing ------------------------------------------------------------
+
+    /**
+     * Put one email in the queue.
+     *
+     * @param string[] $paras plain-text paragraphs, escaped for the HTML copy
+     * @param array{0:string,1:string}|null $button [label, full address]
+     * @return bool false when not queued: a bad address, stopped, or already queued
+     */
+    public static function queue(string $to, string $kind, string $subject, array $paras, ?array $button = null, ?string $ref = null): bool
+    {
+        $to = mb_strtolower(trim($to));
+        if (!isset(self::KINDS[$kind]) || !filter_var($to, FILTER_VALIDATE_EMAIL) || preg_match('/[\r\n]/', $to)) {
+            return false;
+        }
+        // Domains kept for examples and tests (RFC 2606) never receive mail;
+        // the test suites use them, and this machine's mail server is real.
+        if (!self::$allowExampleDomains && preg_match('/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid|example|localhost))$/', $to)) {
+            return false;
+        }
+        $optional = self::KINDS[$kind]['optional'];
+        if ($optional && self::stopped($to, $kind)) {
+            return false;
+        }
+        [$text, $html] = self::render($subject, $paras, $button, $optional ? self::stopUrl($to, $kind) : null);
+        $stmt = Db::run(
+            'INSERT IGNORE INTO mail_queue (to_email, kind, ref, subject, body_text, body_html) VALUES (?, ?, ?, ?, ?, ?)',
+            [$to, $kind, $ref, mb_substr($subject, 0, 200), $text, $html]
+        );
+        return $stmt->rowCount() > 0;
+    }
+
+    /** The plain and HTML copies of one email, in one plain layout. */
+    private static function render(string $subject, array $paras, ?array $button, ?string $stopUrl): array
+    {
+        $brand = brand_name();
+        $text = implode("\n\n", $paras);
+        $html = '<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1f2937;max-width:520px">';
+        foreach ($paras as $p) {
+            $html .= '<p style="margin:0 0 14px">' . nl2br(e($p)) . '</p>';
+        }
+        if ($button) {
+            $text .= "\n\n" . $button[0] . ': ' . $button[1];
+            $html .= '<p style="margin:20px 0"><a href="' . e($button[1]) . '" style="background:#0f6e8c;color:#ffffff;text-decoration:none;'
+                . 'padding:11px 18px;border-radius:8px;font-weight:600;display:inline-block">' . e($button[0]) . '</a></p>';
+        }
+        $text .= "\n\n— $brand";
+        $html .= '<p style="color:#6b7280;margin:18px 0 0">— ' . e($brand) . '</p>';
+        if ($stopUrl) {
+            $text .= "\n\nTo stop these emails: $stopUrl";
+            $html .= '<p style="color:#9ca3af;font-size:12px;margin:18px 0 0">You get this email because of your account or a test on ' . e($brand)
+                . '. <a href="' . e($stopUrl) . '" style="color:#9ca3af">Stop these emails</a>.</p>';
+        }
+        $html .= '</div>';
+        return [$text, $html];
+    }
+
+    // ---- the stop list -----------------------------------------------------------
+
+    public static function stopped(string $email, string $kind): bool
+    {
+        return (bool)Db::value('SELECT 1 FROM mail_optouts WHERE email = ? AND kind IN (?, ?) LIMIT 1',
+            [mb_strtolower(trim($email)), $kind, self::ALL]);
+    }
+
+    public static function stop(string $email, string $kind): void
+    {
+        if ($kind === self::ALL || (isset(self::KINDS[$kind]) && self::KINDS[$kind]['optional'])) {
+            Db::run('INSERT IGNORE INTO mail_optouts (email, kind) VALUES (?, ?)', [mb_strtolower(trim($email)), $kind]);
+        }
+    }
+
+    public static function resume(string $email, string $kind): void
+    {
+        Db::run('DELETE FROM mail_optouts WHERE email = ? AND kind = ?', [mb_strtolower(trim($email)), $kind]);
+    }
+
+    /** Signs a stop link, so only the person the email went to can use it. */
+    public static function token(string $email, string $kind): string
+    {
+        return substr(hash_hmac('sha256', 'stop|' . mb_strtolower(trim($email)) . '|' . $kind, APP_KEY), 0, 32);
+    }
+
+    public static function stopUrl(string $email, string $kind): string
+    {
+        return self::siteUrl('unsubscribe.php?' . http_build_query(['e' => mb_strtolower(trim($email)), 'k' => $kind, 't' => self::token($email, $kind)]));
+    }
+
+    /**
+     * A full address for a link in an email. The cron job has no web
+     * address of its own, so it uses the one saved on Sign-in & email
+     * ("site_address"); a page falls back to its own.
+     */
+    public static function siteUrl(string $path = ''): string
+    {
+        $base = rtrim(trim((string)get_setting('site_address')), '/');
+        return $base !== '' ? $base . '/' . ltrim($path, '/') : public_url($path);
+    }
+
+    // ---- sending -------------------------------------------------------------------
+
+    /**
+     * Send what is due, oldest first. One run at a time (a lock), so two
+     * overlapping cron runs never send the same row twice.
+     *
+     * @return array{sent:int,failed:int,retry:int,note:?string}
+     */
+    public static function sendDue(int $limit = self::BATCH): array
+    {
+        $out = ['sent' => 0, 'failed' => 0, 'retry' => 0, 'note' => null];
+        if (!Mailer::configured()) {
+            $out['note'] = 'Email is not set up; nothing sent.';
+            return $out;
+        }
+        if (!(int)Db::value("SELECT GET_LOCK('pn_mail_queue', 0)")) {
+            $out['note'] = 'Another run is sending.';
+            return $out;
+        }
+        try {
+            $rows = Db::all("SELECT * FROM mail_queue WHERE status = 'queued' AND send_after <= NOW() ORDER BY id LIMIT " . max(1, $limit));
+            foreach ($rows as $r) {
+                try {
+                    Mailer::send((string)$r['to_email'], (string)$r['subject'], (string)$r['body_text'], $r['body_html'] ?: null);
+                    Db::run("UPDATE mail_queue SET status = 'sent', sent_at = NOW(), tries = tries + 1, last_error = NULL WHERE id = ?", [(int)$r['id']]);
+                    $out['sent']++;
+                } catch (Throwable $e) {
+                    // The server's words, never the address: logs are not for personal data.
+                    $why = mb_substr($e->getMessage(), 0, 250);
+                    error_log('mail queue #' . (int)$r['id'] . ' (' . $r['kind'] . '): ' . $why);
+                    $tries = (int)$r['tries'] + 1;
+                    if ($tries >= self::MAX_TRIES) {
+                        Db::run("UPDATE mail_queue SET status = 'failed', tries = ?, last_error = ? WHERE id = ?", [$tries, $why, (int)$r['id']]);
+                        $out['failed']++;
+                    } else {
+                        Db::run('UPDATE mail_queue SET tries = ?, last_error = ?, send_after = NOW() + INTERVAL ? MINUTE WHERE id = ?',
+                            [$tries, $why, 15 * $tries, (int)$r['id']]);
+                        $out['retry']++;
+                    }
+                }
+            }
+        } finally {
+            Db::value("SELECT RELEASE_LOCK('pn_mail_queue')");
+        }
+        set_setting('last_mail_run_at', date('Y-m-d H:i:s'));
+        return $out;
+    }
+
+    /** For the super admin's page: what is waiting, what failed, what went today. */
+    public static function status(): array
+    {
+        return [
+            'queued'  => (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE status = 'queued'"),
+            'failed'  => (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE status = 'failed' AND created_at >= NOW() - INTERVAL 7 DAY"),
+            'sent24'  => (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE status = 'sent' AND sent_at >= NOW() - INTERVAL 1 DAY"),
+            'lastRun' => get_setting('last_mail_run_at'),
+            'lastError' => Db::value("SELECT last_error FROM mail_queue WHERE last_error IS NOT NULL ORDER BY id DESC LIMIT 1"),
+        ];
+    }
+
+    // ---- the news ---------------------------------------------------------------------
+
+    /** A teacher answered a doubt: tell the student, once per doubt. */
+    public static function doubtAnswered(int $doubtId): bool
+    {
+        $d = Db::one(
+            'SELECT d.id, d.reply, d.replied_by, s.name, s.email, q.question
+               FROM doubts d JOIN students s ON s.id = d.student_id JOIN questions q ON q.id = d.question_id
+              WHERE d.id = ? AND s.deleted_at IS NULL',
+            [$doubtId]
+        );
+        if (!$d || trim((string)$d['email']) === '' || trim((string)$d['reply']) === '') {
+            return false;
+        }
+        $q = mb_strimwidth(trim(preg_replace('/\s+/u', ' ', RichText::plain((string)$d['question']))), 0, 160, '…');
+        return self::queue((string)$d['email'], 'doubt_answered', 'Your doubt has an answer', [
+            'Hello ' . $d['name'] . ',',
+            'A teacher has answered your doubt about this question:',
+            '"' . $q . '"',
+            ($d['replied_by'] ?: 'Teacher') . ' wrote: ' . mb_strimwidth((string)$d['reply'], 0, 1200, '…'),
+        ], ['Open my doubts', self::siteUrl('student/doubts.php')], 'doubt:' . $doubtId);
+    }
+
+    /** A new account: say hello and where things are. Once per account. */
+    public static function welcome(int $studentId): bool
+    {
+        $s = Db::one('SELECT id, name, email, roll_no FROM students WHERE id = ? AND deleted_at IS NULL', [$studentId]);
+        if (!$s || trim((string)$s['email']) === '') {
+            return false;
+        }
+        return self::queue((string)$s['email'], 'welcome', 'Welcome to ' . brand_name(), [
+            'Hello ' . $s['name'] . ',',
+            'Your account is ready. Your roll number is ' . $s['roll_no'] . '; you can also sign in with this email.',
+            'Every test you take, its result and the questions you got wrong are kept in your account, on your dashboard and in your notebook.',
+        ], ['Go to my dashboard', self::siteUrl('student/home.php')], 'welcome:' . $studentId);
+    }
+
+    /**
+     * Mock papers that opened in the last day (a timetable's opening
+     * time passed, or a new paper with no timetable), to every student
+     * account with an email that may take it (its batches, when it has
+     * any). Safe to run every few minutes: each student hears once.
+     *
+     * @return int emails queued
+     */
+    public static function queueMockOpenings(): int
+    {
+        $papers = Db::all(
+            "SELECT id, name, duration_min, closes_at FROM exam_patterns
+              WHERE mode = 'mock' AND is_active = 1
+                AND (closes_at IS NULL OR closes_at > NOW())
+                AND ((opens_at IS NOT NULL AND opens_at <= NOW() AND opens_at >= NOW() - INTERVAL 1 DAY)
+                     OR (opens_at IS NULL AND created_at >= NOW() - INTERVAL 1 DAY))"
+        );
+        $n = 0;
+        foreach ($papers as $p) {
+            $batches = array_map('intval', array_column(Db::all('SELECT batch_id FROM pattern_batches WHERE pattern_id = ?', [(int)$p['id']]), 'batch_id'));
+            $sql = "SELECT id, name, email FROM students WHERE is_active = 1 AND deleted_at IS NULL AND email IS NOT NULL AND email <> ''";
+            $params = [];
+            if ($batches) {
+                $sql .= ' AND batch_id IN (' . implode(',', array_fill(0, count($batches), '?')) . ')';
+                $params = $batches;
+            }
+            $close = $p['closes_at'] ? ' It closes on ' . date('j M Y, g:i a', strtotime((string)$p['closes_at'])) . '.' : '';
+            foreach (Db::all($sql, $params) as $s) {
+                if (self::queue((string)$s['email'], 'mock_open', 'New mock paper: ' . $p['name'], [
+                    'Hello ' . $s['name'] . ',',
+                    $p['name'] . ' is open now: ' . (int)$p['duration_min'] . ' minutes, marked like the real exam.' . $close,
+                ], ['See mock papers', self::siteUrl('student/select.php?mode=mock')], 'mock:' . (int)$p['id'])) {
+                    $n++;
+                }
+            }
+        }
+        return $n;
+    }
+
+    /**
+     * Once a day, from 8 in the morning: what is waiting for staff (new
+     * doubts, question reports). Nothing waiting, no email.
+     */
+    public static function queueStaffDigest(?int $now = null): bool
+    {
+        $now ??= time();
+        $today = date('Y-m-d', $now);
+        if ((int)date('G', $now) < 8 || get_setting('last_staff_digest') === $today) {
+            return false;
+        }
+        set_setting('last_staff_digest', $today);
+
+        $lines = [];
+        $doubts = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'");
+        if ($doubts > 0) {
+            $new = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open' AND created_at >= NOW() - INTERVAL 1 DAY");
+            $lines[] = "Doubts waiting for an answer: $doubts ($new new since yesterday). Admin → Doubts.";
+        }
+        $reports = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open'");
+        if ($reports > 0) {
+            $new = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open' AND created_at >= NOW() - INTERVAL 1 DAY");
+            $lines[] = "Questions reported by students: $reports open ($new new). Question bank → Reported.";
+        }
+        if (!$lines) {
+            return false;
+        }
+        $sent = false;
+        foreach (self::staffAddresses() as $to) {
+            $sent = self::queue($to, 'staff_digest', 'Waiting for you on ' . brand_name() . ' (' . date('j M', $now) . ')',
+                array_merge(['Good morning,'], $lines), ['Open the admin dashboard', self::siteUrl('admin/dashboard.php')], 'digest:' . $today) || $sent;
+        }
+        return $sent;
+    }
+
+    /** Where the staff summary goes: the saved list, else the contact email. */
+    public static function staffAddresses(): array
+    {
+        $raw = trim((string)get_setting('staff_digest_to')) ?: trim((string)get_setting('contact_email'));
+        return array_values(array_filter(array_map('trim', preg_split('/[,\s;]+/', $raw) ?: []),
+            static fn(string $a): bool => (bool)filter_var($a, FILTER_VALIDATE_EMAIL)));
+    }
+}

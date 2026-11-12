@@ -69,6 +69,7 @@ $finish = static function (array $flow) use ($oneAccount, $markVerified): string
             Consent::record(['student_id' => $id, 'name' => (string)$d['name'], 'email' => $email, 'phone' => (string)($d['phone'] ?? '')],
                 'signup', (array)$d['consent']);
             Student::signIn(Student::accountRow($id), 'code');
+            Notify::welcome($id);
             return 'student/home.php';
 
         case 'login':

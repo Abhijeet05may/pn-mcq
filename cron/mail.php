@@ -1,0 +1,39 @@
+<?php
+
+/**
+ * Sends the queued emails (lib/Notify.php), run by the host's scheduler
+ * every five minutes, never by a browser. First it queues what the clock
+ * brings: mock papers that have just opened, and the staff's morning
+ * summary. Prints one line, which the host can e-mail; exits 1 on failure.
+ *
+ * Hostinger: hPanel > Advanced > Cron Jobs > "Custom", every five
+ * minutes (minute field "every 5"), command:
+ *
+ *     /usr/bin/php /home/USER/domains/SITE/public_html/cron/mail.php
+ *
+ * The exact command for this installation is shown on Super admin >
+ * Sign-in & email.
+ */
+
+declare(strict_types=1);
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit;
+}
+
+require_once __DIR__ . '/../config/config.php';
+
+try {
+    $mocks = Notify::queueMockOpenings();
+    $digest = Notify::queueStaffDigest();
+    $r = Notify::sendDue();
+    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+        $mocks ? ", $mocks mock-paper notices queued" : '', $digest ? ', staff summary queued' : '',
+        $r['note'] ? '. ' . $r['note'] : '');
+    exit(0);
+} catch (Throwable $e) {
+    error_log('Mail run failed: ' . $e->getMessage());
+    fwrite(STDERR, 'Mail run failed: ' . $e->getMessage() . "\n");
+    exit(1);
+}

@@ -455,7 +455,7 @@ final class Help
             'Questions students have asked about questions in their tests.',
             [
                 'Students ask from a result page or their notebook, about a question from a test they have finished.',
-                'Your reply appears on the student\'s Doubts page. Close a doubt that needs no reply.',
+                'Your reply appears on the student\'s Doubts page, and the student gets an email the first time a doubt is answered (if their account has an email and they have not stopped these). Close a doubt that needs no reply.',
                 'With the AI helpers on, the student also got a first answer from the AI; it is shown here folded up, so you can correct it if it was wrong.',
                 'Open the question to fix it if the doubt shows a mistake in it.',
             ],
@@ -575,6 +575,8 @@ final class Help
                 'Student accounts: tick the box to let students make their own account. They confirm their email with a code and get a roll number starting with S. They appear under Students, with no batch.',
                 'Guest form: tick the box to make guests confirm their email with a code before a test, so a test with a set number of sittings cannot be sat again under a made-up address.',
                 'Sign in with Google: follow the steps in its box once in Google Cloud Console, paste the Client ID and secret, and tick the box. A student whose account has the same email is signed in to it; a new student gets an account if sign-up is on, otherwise sits as a guest whose email Google has confirmed.',
+                'Emails with news (a doubt answered, a new mock paper, a welcome, the staff\'s morning summary) wait in a queue. Add the second cron job shown in that box, every five minutes, or they are never sent. Fill in the site address so the links in them point at the live site.',
+                'Anyone can stop the optional emails from the link in each one, and students also from their Profile. Sign-in codes are not queued; they go at once.',
             ],
         ],
 

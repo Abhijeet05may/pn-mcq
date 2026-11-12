@@ -119,6 +119,9 @@ final class MyData
             $email = mb_strtolower(trim((string)$s['email']));
             if ($email !== '') {
                 Db::run("DELETE FROM otp_codes WHERE channel = 'email' AND target = ?", [$email]);
+                // Emails waiting or kept as sent copies go too; nothing more is sent.
+                Db::run('DELETE FROM mail_queue WHERE to_email = ?', [$email]);
+                Db::run('DELETE FROM mail_optouts WHERE email = ?', [$email]);
             }
             Db::run('DELETE FROM login_attempts WHERE username IN (?, ?)',
                 [mb_substr('student:' . $s['roll_no'], 0, 60), mb_substr('student:' . $email, 0, 60)]);

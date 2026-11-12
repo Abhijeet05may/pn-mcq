@@ -52,6 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $id = Student::createSelf((string)$clean, (string)$pending['email'], null, null, 'google', (string)$pending['sub']);
                     Consent::record(['student_id' => $id, 'name' => $clean, 'email' => $pending['email']], 'google', $given);
                     Student::signIn(Student::accountRow($id), 'google');
+                    Notify::welcome($id);
                     redirect('student/home.php');
                 }
                 session_regenerate_id(true);

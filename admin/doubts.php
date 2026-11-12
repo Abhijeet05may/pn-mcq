@@ -29,7 +29,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'replied_by' => $who,
                 'replied_at' => date('Y-m-d H:i:s'),
             ], 'id = ?', [$id]);
-            flash('Reply sent. The student sees it on their Doubts page.');
+            // An email too, when the student has one and has not stopped them.
+            $mailed = Notify::doubtAnswered($id);
+            flash('Reply sent. The student sees it on their Doubts page' . ($mailed ? ' and gets an email' : '') . '.');
         }
     } elseif ($action === 'close') {
         Db::update('doubts', ['status' => 'closed'], 'id = ?', [$id]);

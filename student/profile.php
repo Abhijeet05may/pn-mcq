@@ -81,6 +81,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('student/profile.php');
     }
 
+    // The optional emails, switched by the same stop list the email's own link uses.
+    if ($action === 'emails') {
+        $email = (string)Db::value('SELECT email FROM students WHERE id = ?', [$studentId]);
+        if ($email !== '') {
+            $on = (array)($_POST['mail'] ?? []);
+            Notify::resume($email, Notify::ALL);
+            foreach (Notify::KINDS as $kind => $k) {
+                if ($k['student']) {
+                    in_array($kind, $on, true) ? Notify::resume($email, $kind) : Notify::stop($email, $kind);
+                }
+            }
+            flash('Email choices saved.');
+        }
+        redirect('student/profile.php');
+    }
+
     if ($action === 'ai_language') {
         $lang = (string)($_POST['ai_language'] ?? '');
         Ai::setStudentLanguage($studentId, $lang === '' ? null : $lang);
@@ -194,6 +210,23 @@ student_shell_start('Profile', '');
                 <p class="s-small" style="margin: 0;">You can still change it on a test's instructions page. Some tests allow only one screen.</p>
                 <button type="submit" class="s-btn">Save</button>
             </form>
+
+            <?php if ($me['email']): ?>
+                <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="emails">
+                    <h2 style="margin: 0;">Emails</h2>
+                    <p class="s-small" style="margin: 0;">Send me an email when:</p>
+                    <?php foreach (Notify::KINDS as $kind => $k): if (!$k['student']) continue; ?>
+                        <label class="s-check" style="background: none; padding: 0;">
+                            <input type="checkbox" name="mail[]" value="<?= e($kind) ?>" <?= Notify::stopped((string)$me['email'], $kind) ? '' : 'checked' ?>>
+                            <span><?= e($k['label']) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                    <p class="s-small" style="margin: 0;">Sign-in codes and answers to your own requests are always sent.</p>
+                    <button type="submit" class="s-btn">Save</button>
+                </form>
+            <?php endif; ?>
 
             <?php if (Ai::enabled()):
                 $myLang = Ai::studentLanguage($studentId);

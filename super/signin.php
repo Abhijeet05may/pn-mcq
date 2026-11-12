@@ -90,6 +90,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($on ? 'Google sign-in is on. Try it once yourself from the student sign-in page.' : 'Google settings saved. The button is hidden.');
         }
 
+        // Where the staff summary goes, and the address links in emails use.
+        if ($action === 'notify') {
+            $to = array_map('trim', preg_split('/[,\s;]+/', (string)($_POST['staff_digest_to'] ?? '')) ?: []);
+            $to = array_values(array_filter($to, static fn(string $a): bool => $a !== ''));
+            foreach ($to as $a) {
+                if (!filter_var($a, FILTER_VALIDATE_EMAIL)) {
+                    throw new RuntimeException('"' . $a . '" does not look like an email address.');
+                }
+            }
+            $site = rtrim(trim((string)($_POST['site_address'] ?? '')), '/');
+            if ($site !== '' && !preg_match('#^https?://[a-z0-9.-]+(:\d+)?(/[A-Za-z0-9._~/-]*)?$#i', $site)) {
+                throw new RuntimeException('The site address is the address of the homepage, such as https://www.example.com.');
+            }
+            set_setting('staff_digest_to', implode(', ', $to));
+            set_setting('site_address', $site);
+            flash('Saved.');
+        }
+
+        if ($action === 'mail_run') {
+            $r = Notify::sendDue();
+            flash($r['note'] ?? ($r['sent'] . ' sent, ' . $r['retry'] . ' to retry, ' . $r['failed'] . ' failed.'));
+        }
+
         if ($action === 'mail_test') {
             $to = trim((string)($_POST['test_to'] ?? ''));
             Mailer::send($to, 'Test email from ' . brand_name(),
@@ -217,6 +240,46 @@ require __DIR__ . '/../includes/header.php';
                     <button type="submit" class="btn">Send test</button>
                 </div>
             </div>
+        </form>
+    </div>
+</div>
+
+<?php $ns = Notify::status(); $mailCron = '/usr/bin/php ' . str_replace('\\', '/', (string)realpath(APP_ROOT)) . '/cron/mail.php'; ?>
+<div class="panel" id="notify">
+    <div class="panel-head">Emails with news</div>
+    <div class="panel-body">
+        <p>Students get an email when a teacher answers their doubt and when a new mock paper opens; a new account gets a welcome; staff get one summary each morning of what is waiting. Each optional email has a link to stop it, and students have the same switches on their Profile. Emails wait in a queue and are sent every five minutes by a cron job.</p>
+        <ul>
+            <li>Waiting to be sent: <strong><?= (int)$ns['queued'] ?></strong> · sent in the last day: <strong><?= (int)$ns['sent24'] ?></strong> · failed this week: <strong><?= (int)$ns['failed'] ?></strong></li>
+            <li>Last run: <strong><?= $ns['lastRun'] ? e(fmt_datetime($ns['lastRun'])) : 'never' ?></strong><?php if ($ns['queued'] > 0 && (!$ns['lastRun'] || strtotime((string)$ns['lastRun']) < time() - 1800)): ?> — <span style="color: var(--state-danger);">emails are waiting; check the cron job below</span><?php endif; ?></li>
+            <?php if ($ns['lastError']): ?><li>Last error from the mail server: <code><?= e((string)$ns['lastError']) ?></code></li><?php endif; ?>
+        </ul>
+        <p style="margin-bottom: var(--space-2);"><strong>Cron job</strong> (hPanel → Advanced → Cron Jobs → Custom, every 5 minutes: <code>*/5 * * * *</code>):</p>
+        <pre style="white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); margin: 0 0 var(--space-3);"><?= e($mailCron) ?></pre>
+
+        <form method="post" action="signin.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="notify">
+            <div class="form-group">
+                <label class="form-label" for="n-staff">Morning summary goes to</label>
+                <input type="text" id="n-staff" name="staff_digest_to" class="form-control" autocomplete="off"
+                    placeholder="<?= e(trim((string)($s['contact_email'] ?? '')) ?: 'office@your-domain') ?>" value="<?= e($s['staff_digest_to'] ?? '') ?>">
+                <p class="hint">One address or several, separated by commas. Empty: the contact email from App details.</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="n-site">Site address for links in emails</label>
+                <input type="url" id="n-site" name="site_address" class="form-control" autocomplete="off"
+                    placeholder="<?= e(rtrim(public_url(''), '/')) ?>" value="<?= e($s['site_address'] ?? '') ?>">
+                <p class="hint">The address of the homepage on the live site, such as https://www.physicsnavigator.com. The cron job has no address of its own, so emails it sends need this.</p>
+            </div>
+            <div class="row">
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+        <form method="post" action="signin.php" style="margin-top: var(--space-3);">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="mail_run">
+            <button type="submit" class="btn" <?= $ns['queued'] ? '' : 'disabled' ?>>Send waiting emails now</button>
         </form>
     </div>
 </div>

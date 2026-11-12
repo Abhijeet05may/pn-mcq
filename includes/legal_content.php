@@ -39,7 +39,7 @@ return static function (array $ctx): array {
 
     $share = [
         'Our hosting provider, which runs the website and its database for us.',
-        'Our email service, to send you sign-in codes.',
+        'Our email service, to send you sign-in codes and the emails described above.',
     ];
     if ($ctx['google']) {
         $share[] = 'Google, only if you choose to sign in with Google.';
@@ -61,6 +61,7 @@ return static function (array $ctx): array {
             'To sign you in and keep your account safe, including sending you one-time codes.',
             'To prevent cheating, misuse and attacks on the site, which is why sign-ins and test starts record the IP address and device.',
             'To answer your doubts and fix questions you report.',
+            'To email you when a teacher answers your doubt or a new mock paper opens. Every such email has a link that stops them, and your Profile has the same switches.',
             'To improve our questions from totals and averages, never by singling you out.',
         ]],
         ['p', 'We use your data only with your consent, given when you tick the box on our forms, or where the law allows it without consent (for example to meet a legal duty). We do not sell your data, show you advertising, or build a profile of you for anyone else.'],
@@ -74,7 +75,7 @@ return static function (array $ctx): array {
             'Your account and its tests: while the account is in use. If you delete your account, your name, email and mobile are removed at once; your marks stay without your name, so that other students\' ranks do not change.',
             'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name.',
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
-            'One-time codes: a day. Backups of the database: 14 days.',
+            'One-time codes: a day. Copies of the emails we send you: ' . Privacy::MAIL_DAYS . ' days. Backups of the database: 14 days.',
         ]],
         ['h2', 'Your rights'],
         ['ul', [

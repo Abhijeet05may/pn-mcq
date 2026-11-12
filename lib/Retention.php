@@ -10,6 +10,7 @@
  *   a test's IP address     after Privacy::ATTEMPT_IP_DAYS
  *   failed sign-in counts   after Privacy::FAILED_LOGIN_DAYS
  *   one-time codes          after a day
+ *   copies of emails sent   after Privacy::MAIL_DAYS
  *   a guest's name, mobile, email (and their agreement's identity)
  *                           Privacy::GUEST_MONTHS after their last test;
  *                           the marks stay, unnamed, as Guest::forget() does
@@ -35,6 +36,7 @@ final class Retention
             [$at(Privacy::ATTEMPT_IP_DAYS * $day)])->rowCount();
         $out['failed_sign_ins'] = Db::run('DELETE FROM login_attempts WHERE attempted_at < ?', [$at(Privacy::FAILED_LOGIN_DAYS * $day)])->rowCount();
         $out['codes'] = Db::run('DELETE FROM otp_codes WHERE created_at < ?', [$at($day)])->rowCount();
+        $out['emails'] = Db::run('DELETE FROM mail_queue WHERE created_at < ?', [$at(Privacy::MAIL_DAYS * $day)])->rowCount();
 
         // Guests, a batch a night so a first run on an old database stays short.
         $guestCut = date('Y-m-d H:i:s', strtotime('-' . Privacy::GUEST_MONTHS . ' months', $now));

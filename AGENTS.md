@@ -756,6 +756,32 @@ chapter that is hidden or of another exam.
   count a paper under each of its chapters.
 - Test: `tools/test_practice_chapters.php`.
 
+## Later additions (migration 021)
+
+**Emails with news** (`lib/Notify.php`, the only reader and writer of
+`mail_queue` and `mail_optouts`). A page with news calls `Notify` and
+carries on; `cron/mail.php` (every five minutes, CLI only) queues what
+the clock brings (mock papers just opened, the staff's morning summary)
+and sends what is due through `Mailer`, retrying a failure twice, then
+keeping the error. Sign-in codes are never queued.
+- Every kind is in `Notify::KINDS`: optional ones carry a stop link and
+  respect the stop list; essential ones (welcome now; receipts and
+  answers to requests later) do neither. `student` kinds are the
+  switches on the Profile.
+- `(kind, ref, to_email)` is unique: give each piece of news a ref
+  ("doubt:40", "mock:12") so it is never sent twice.
+- The stop link is signed (`Notify::token()`, HMAC with APP_KEY) and
+  needs no sign-in; opening it changes nothing, the button (POST) does
+  (`unsubscribe.php`).
+- Links in emails come from `Notify::siteUrl()`: the `site_address`
+  setting (Sign-in & email), because the cron job has no address.
+- Addresses at example.com and the other reserved test domains are
+  never queued (`Notify::$allowExampleDomains` for a test running the
+  "file" driver): this machine's mail server is the real one.
+- Copies are deleted after `Privacy::MAIL_DAYS` by `Retention`; erasing
+  an account deletes its queued mail and stop list.
+- Test: `tools/test_notify.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
