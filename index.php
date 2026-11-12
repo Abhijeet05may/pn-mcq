@@ -63,6 +63,7 @@ $build = require __DIR__ . '/includes/home_content.php';
 $c = $build([
     'brand'         => $brand,
     'loginMode'     => $loginMode,
+    'guestVerify'   => Student::guestMustVerify(),
     'showResult'    => get_setting('show_result_to_student') === '1',
     'showSolutions' => get_setting('show_solutions_after') === '1',
     'ai'            => Ai::enabled(),
@@ -99,6 +100,7 @@ if ($studentSignedIn) {
 // The guest form sits on this page. Where it is shown, every "Start a
 // test" button scrolls to it instead of opening another page.
 $guestForm = !$studentKnown && $loginMode !== Student::LOGIN_REQUIRED;
+$guestVerify = $guestForm && Student::guestMustVerify();
 if ($guestForm) {
     $startUrl = '#start';
 }
@@ -491,7 +493,7 @@ $bandClass = static function () use (&$band): string {
             <div class="h-start" id="start">
                 <?php if ($guestForm): ?>
                     <h2 class="h-start-title">Start your test</h2>
-                    <p class="h-start-sub">No account or password needed. Type your name and go.</p>
+                    <p class="h-start-sub"><?= $guestVerify ? 'No account or password needed. We email you a code to confirm it is you.' : 'No account or password needed. Type your name and go.' ?></p>
                     <form method="post" action="<?= e(url('student/info.php')) ?>" class="h-form">
                         <?= csrf_field() ?>
                         <div class="h-field">
@@ -504,8 +506,8 @@ $bandClass = static function () use (&$band): string {
                             <p class="h-field-hint" id="g-phone-hint">Some tests can be taken only a set number of times and need your ten-digit number to count them.</p>
                         </div>
                         <div class="h-field">
-                            <label for="g-email">Email <span>(optional)</span></label>
-                            <input type="email" id="g-email" name="email" maxlength="160" autocomplete="email">
+                            <label for="g-email">Email<?= $guestVerify ? '' : ' <span>(optional)</span>' ?></label>
+                            <input type="email" id="g-email" name="email" maxlength="160" autocomplete="email"<?= $guestVerify ? ' required' : '' ?>>
                         </div>
                         <button type="submit" class="h-btn lg h-block">Proceed<?= $icon('arrow') ?></button>
                     </form>

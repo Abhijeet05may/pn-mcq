@@ -1,0 +1,135 @@
+<?php
+/**
+ * Type the code we sent.
+ *
+ * One page for every use of a sign-in code. The page that sent the code
+ * leaves $_SESSION['otp_flow'] (purpose, channel, address and what to
+ * do with it); this page checks the code and finishes that purpose.
+ * The address and the data come from the session, never from the form,
+ * so a code proves only the address it was sent to.
+ */
+require_once __DIR__ . '/../config/config.php';
+
+$flow = $_SESSION['otp_flow'] ?? null;
+if (!is_array($flow) || !in_array($flow['purpose'] ?? '', Otp::PURPOSES, true)) {
+    redirect('student/info.php');
+}
+$purpose = (string)$flow['purpose'];
+$channel = (string)$flow['channel'];
+$target  = (string)$flow['target'];
+$back    = match ($purpose) {
+    'guest'  => 'student/info.php',
+    default  => 'student/login.php',
+};
+
+/** Finish what the code was for. Returns where to go next. */
+$finish = static function (array $flow): string {
+    $d = (array)($flow['data'] ?? []);
+    switch ($flow['purpose']) {
+        case 'guest':
+            if (Guest::isBlocked((string)($d['phone'] ?? ''), (string)($d['email'] ?? ''))) {
+                throw new RuntimeException(Guest::BLOCKED_MESSAGE);
+            }
+            session_regenerate_id(true);
+            $_SESSION['student'] = [
+                'name'  => (string)$d['name'],
+                'phone' => (string)($d['phone'] ?? ''),
+                'email' => (string)$d['email'],
+                'email_verified' => true,
+            ];
+            return 'student/select.php';
+    }
+    throw new RuntimeException('Something went wrong. Please start again.');
+};
+
+$error = null;
+$notice = null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    try {
+        if (($_POST['action'] ?? '') === 'resend') {
+            Otp::send($channel, $target, $purpose);
+            $notice = 'A new code is on its way.';
+        } else {
+            $result = Otp::check($channel, $target, $purpose, (string)($_POST['code'] ?? ''));
+            if ($result === 'ok') {
+                unset($_SESSION['otp_flow']);
+                redirect($finish($flow));
+            }
+            $error = Otp::message($result);
+        }
+    } catch (RuntimeException $e) {
+        $error = error_text($e);
+    }
+}
+
+$wait = Otp::waitSeconds($channel, $target, $purpose);
+$title = match ($purpose) {
+    'guest'  => 'Confirm your email',
+    'signup' => 'Confirm your email',
+    'login'  => 'Sign in with a code',
+    'reset'  => 'Reset your password',
+    default  => 'Confirm your email',
+};
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= e($title) ?> - <?= e(brand_name()) ?></title>
+    <?= favicon_tag() ?>
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
+</head>
+<body>
+    <div class="card">
+        <div class="header-logo">
+            <?php if (brand_logo_url()): ?>
+                <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
+            <?php endif; ?>
+            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e(get_setting('institute_name') ?? brand_name()) ?></h1>
+            <h2 style="font-size: 18px; color: var(--s-ink); margin-bottom: 4px;"><?= e($title) ?></h2>
+            <p>We sent a six-digit code to <strong><?= e($target) ?></strong>. It works for <?= (int)(Otp::TTL / 60) ?> minutes.</p>
+        </div>
+
+        <?php if ($error !== null): ?>
+            <div class="notice notice-error" role="alert"><?= e($error) ?></div>
+        <?php elseif ($notice !== null): ?>
+            <div class="notice notice-success" role="status"><?= e($notice) ?></div>
+        <?php endif; ?>
+
+        <form method="post" action="">
+            <?= csrf_field() ?>
+            <div class="form-group">
+                <input type="text" name="code" id="code" class="form-control" required placeholder=" "
+                       inputmode="numeric" autocomplete="one-time-code" pattern="\s*\d{6}\s*" maxlength="10" autofocus
+                       style="font-size: 22px; letter-spacing: 6px; text-align: center;">
+                <label for="code" class="form-label">Six-digit code</label>
+            </div>
+            <button type="submit" class="btn">Continue</button>
+        </form>
+
+        <form method="post" action="" style="margin-top: 14px; text-align: center;">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="resend">
+            <button type="submit" class="link-btn" id="resend" <?= $wait > 0 ? 'disabled' : '' ?>
+                    data-wait="<?= (int)$wait ?>">Send a new code<?= $wait > 0 ? ' (' . (int)$wait . ' s)' : '' ?></button>
+        </form>
+
+        <p class="alt-link">Not in your inbox? Look in spam. Wrong address? <a href="<?= e(url($back)) ?>">Go back</a></p>
+    </div>
+    <script>
+    (function () {
+        var b = document.getElementById('resend');
+        var left = parseInt(b.getAttribute('data-wait'), 10) || 0;
+        if (left <= 0) return;
+        var t = setInterval(function () {
+            left--;
+            if (left <= 0) { clearInterval(t); b.disabled = false; b.textContent = 'Send a new code'; return; }
+            b.textContent = 'Send a new code (' + left + ' s)';
+        }, 1000);
+    })();
+    </script>
+</body>
+</html>

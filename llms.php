@@ -32,6 +32,7 @@ $build = require __DIR__ . '/includes/home_content.php';
 $c = $build([
     'brand'         => $brand,
     'loginMode'     => Student::loginMode(),
+    'guestVerify'   => Student::guestMustVerify(),
     'showResult'    => get_setting('show_result_to_student') === '1',
     'showSolutions' => get_setting('show_solutions_after') === '1',
     'ai'            => Ai::enabled(),

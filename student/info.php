@@ -11,22 +11,36 @@ if (Student::id() !== null && Student::refresh()) {
     redirect('student/home.php');
 }
 
+$verify = Student::guestMustVerify();
 $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
-    $name  = trim($_POST['name'] ?? '');
-    $phone = trim($_POST['phone'] ?? '');
-    $email = trim($_POST['email'] ?? '');
+    $name  = mb_substr(trim($_POST['name'] ?? ''), 0, 120);
+    $phone = mb_substr(trim($_POST['phone'] ?? ''), 0, 30);
+    $email = mb_substr(trim($_POST['email'] ?? ''), 0, 160);
 
     if ($name === '') {
         $errors['name'] = 'Name is required.';
+    }
+    if ($verify && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        $errors['email'] = 'Enter your email address. We send a code to it.';
     }
     if (Guest::isBlocked($phone, $email)) {
         $errors['form'] = Guest::BLOCKED_MESSAGE;
     }
 
-    if (!$errors) {
+    if (!$errors && $verify) {
+        try {
+            Otp::send('email', $email, 'guest');
+            $_SESSION['otp_flow'] = ['purpose' => 'guest', 'channel' => 'email', 'target' => $email,
+                                     'data' => ['name' => $name, 'phone' => $phone, 'email' => $email]];
+            unset($_SESSION['student'], $_SESSION['attempt_id']);
+            redirect('student/verify.php');
+        } catch (RuntimeException $e) {
+            $errors['form'] = error_text($e);
+        }
+    } elseif (!$errors) {
         $_SESSION['student'] = [
             'name'  => $name,
             'phone' => $phone,
@@ -77,8 +91,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div style="margin: 6px 4px 0; font-size: 12px; color: var(--s-ink-dim);">Some tests can be taken only a set number of times and need your ten-digit number to count them.</div>
             </div>
             <div class="form-group">
-                <input type="email" name="email" id="email" class="form-control" placeholder=" " value="<?= e($_POST['email'] ?? '') ?>">
-                <label for="email" class="form-label">Email (Optional)</label>
+                <input type="email" name="email" id="email" class="form-control" placeholder=" " <?= $verify ? 'required' : '' ?>
+                       autocomplete="email" value="<?= e($_POST['email'] ?? '') ?>">
+                <label for="email" class="form-label"><?= $verify ? 'Email' : 'Email (Optional)' ?></label>
+                <?php if (isset($errors['email'])): ?>
+                    <div class="error"><?= e($errors['email']) ?></div>
+                <?php elseif ($verify): ?>
+                    <div style="margin: 6px 4px 0; font-size: 12px; color: var(--s-ink-dim);">We email you a six-digit code to confirm it. No password needed.</div>
+                <?php endif; ?>
             </div>
             <button type="submit" class="btn">Proceed</button>
         </form>

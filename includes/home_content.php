@@ -23,8 +23,8 @@
  * drawn test screen), split (two columns of blocks), chapters (the live
  * chapter list).
  *
- * @param array $ctx brand, loginMode, showResult, showSolutions, ai,
- *                   leaderboard, phone, email
+ * @param array $ctx brand, loginMode, guestVerify, showResult,
+ *                   showSolutions, ai, leaderboard, phone, email
  */
 
 declare(strict_types=1);
@@ -33,11 +33,19 @@ return static function (array $ctx): array {
     $mode     = $ctx['loginMode'];
     $guests   = $mode !== Student::LOGIN_REQUIRED;
     $accounts = $mode !== Student::LOGIN_OFF;
+    // A guest must confirm their email with a code (super/signin.php).
+    $codeGuest = !empty($ctx['guestVerify']);
+    $guestAsk = $codeGuest
+        ? "Type your name and email; we email you a six-digit code to confirm it. A phone number is optional"
+        : "A phone number and email are optional";
 
     $who = match ($mode) {
-        Student::LOGIN_OFF      => "Type your name to begin. A phone number and email are optional, and no account or password is needed.",
+        Student::LOGIN_OFF      => "Type your name to begin. $guestAsk, and no account or password is needed.",
         Student::LOGIN_REQUIRED => "Sign in with the roll number and password given to you by the institute. Your tests, results and notebook stay with your account.",
-        default                 => "Type your name and start straight away, or sign in with the roll number and password given to you by the institute to keep a history of every test you sit.",
+        default                 => ($codeGuest
+            ? "Type your name and email and confirm the email with the code we send"
+            : "Type your name and start straight away")
+            . ", or sign in with the roll number and password given to you by the institute to keep a history of every test you sit.",
     };
 
     // ---- why students use it: short, scannable, each one true -------
@@ -350,9 +358,13 @@ return static function (array $ctx): array {
     $faq[] = ['Which exams can I prepare for here?',
         "JEE Main, JEE Advanced, NEET (UG) and BITSAT. Each test uses that exam's question types and marking scheme, including negative marking and the JEE Advanced partial marking. The questions on this site are physics questions."];
     $faq[] = ['Do I need an account to take a test?', match ($mode) {
-        Student::LOGIN_OFF      => "No. Type your name to start; a phone number and email are optional.",
+        Student::LOGIN_OFF      => $codeGuest
+            ? "No. Type your name and email to start; we email you a code to confirm the address. A phone number is optional."
+            : "No. Type your name to start; a phone number and email are optional.",
         Student::LOGIN_REQUIRED => "Yes. Sign in with the roll number and password given to you by the institute.",
-        default                 => "No. You can type your name and start as a guest. Students of the institute can sign in with their roll number and password to keep a history of every test, a mistake notebook and their progress.",
+        default                 => ($codeGuest
+            ? "No. You can start as a guest with your name and an email address, confirmed by a code we send to it."
+            : "No. You can type your name and start as a guest.") . " Students of the institute can sign in with their roll number and password to keep a history of every test, a mistake notebook and their progress.",
     }];
     $faq[] = ['Can I take the tests on my phone?',
         "Yes. The Modern test screen is built for phones and works on any recent phone browser, with nothing to install. The Exam Center screen, which copies the computer-based exam layout, needs a computer with a screen at least 900 pixels wide."];
@@ -400,7 +412,9 @@ return static function (array $ctx): array {
         "Use the report option next to the question on your result page and say what looks wrong. It goes straight to the teachers, who check the question and correct it."];
     $faq[] = ['What details do you ask for?',
         $guests
-            ? "To start as a guest, only your name. A phone number and email are optional; they let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks."
+            ? ($codeGuest
+                ? "To start as a guest, your name and an email address, which you confirm with a six-digit code we send to it. A phone number is optional. They let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks."
+                : "To start as a guest, only your name. A phone number and email are optional; they let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks.")
             : "Your roll number and password, issued by the institute. Teachers who write questions cannot see students' phone numbers or marks."];
     $how = array_filter([
         $ctx['phone'] !== '' ? 'call ' . $ctx['phone'] : '',

@@ -36,6 +36,16 @@ final class Student
             ? $mode : self::LOGIN_OPTIONAL;
     }
 
+    /**
+     * Must a guest prove their email with a code before a test? Read only
+     * here. Off unless the super admin turned it on, and never while
+     * email cannot be sent, which would shut every guest out.
+     */
+    public static function guestMustVerify(): bool
+    {
+        return get_setting('guest_verify') === 'email' && Mailer::configured();
+    }
+
     /** Roll numbers are compared as typed, less spaces and case. */
     public static function normaliseRoll(string $roll): string
     {
@@ -195,6 +205,12 @@ final class Student
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             redirect('student/login.php');
         }
+        // A guest from before the code was required, or one who skipped
+        // it by typing an address: back to the form.
+        if (self::id() === null && self::guestMustVerify() && empty($_SESSION['student']['email_verified'])) {
+            unset($_SESSION['student'], $_SESSION['attempt_id']);
+            redirect('student/info.php');
+        }
     }
 
     private static function sessionData(array $row): array
@@ -206,6 +222,8 @@ final class Student
             'phone'   => $row['phone'] ?? '',
             'email'   => $row['email'] ?? '',
             'batch'   => $row['batch_name'] ?? null,
+            'email_verified' => !empty($row['email_verified_at']),
+            'phone_verified' => !empty($row['phone_verified_at']),
         ];
     }
 

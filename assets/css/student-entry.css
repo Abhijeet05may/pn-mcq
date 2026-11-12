@@ -1,5 +1,6 @@
-/* The entry pages: guest details (info.php) and sign-in (login.php).
-   Light only, like the rest of the student side. */
+/* The entry pages: guest details (info.php), sign-in (login.php), sign-up,
+   the code page (verify.php) and password reset. Light only, like the
+   rest of the student side. */
 
 body {
     font-family: var(--font-ui);
@@ -126,4 +127,57 @@ body {
 .alt-link a {
     color: var(--s-primary);
     font-weight: 600;
+}
+
+/* -- sign-in codes, sign-up, Google --------------------------------- */
+
+.notice-success {
+    background: var(--s-ok-soft);
+    border-left: 4px solid var(--s-ok);
+    color: var(--s-ink);
+}
+/* A button that reads as a link: "Send a new code". */
+.link-btn {
+    background: none;
+    border: 0;
+    padding: 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--s-primary);
+    cursor: pointer;
+    min-height: var(--s-tap-min);
+}
+.link-btn:disabled {
+    color: var(--s-ink-dim);
+    cursor: default;
+}
+.btn-outline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    box-sizing: border-box;
+    text-decoration: none;
+    background: var(--s-card);
+    color: var(--s-ink);
+    border: 2px solid var(--s-line);
+}
+.btn-outline:hover {
+    background: var(--s-primary-soft);
+}
+/* "or" between two ways in. */
+.or-line {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 20px 0;
+    font-size: 13px;
+    color: var(--s-ink-dim);
+}
+.or-line::before,
+.or-line::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid var(--s-line-soft);
 }

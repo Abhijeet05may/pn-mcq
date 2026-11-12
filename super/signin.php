@@ -49,6 +49,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Email settings saved. Send a test email to check them.');
         }
 
+        if ($action === 'guest') {
+            $on = ($_POST['guest_verify'] ?? '') === 'email';
+            if ($on && !Mailer::configured()) {
+                throw new RuntimeException('Set up outgoing email first: with no way to send the code, every guest would be shut out.');
+            }
+            set_setting('guest_verify', $on ? 'email' : 'off');
+            flash($on ? 'Guests now confirm their email with a code before a test.' : 'Guests start without a code, as before.');
+        }
+
         if ($action === 'mail_test') {
             $to = trim((string)($_POST['test_to'] ?? ''));
             Mailer::send($to, 'Test email from ' . brand_name(),
@@ -175,6 +184,27 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group">
                     <button type="submit" class="btn">Send test</button>
                 </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel" id="guest">
+    <div class="panel-head">Guest form</div>
+    <div class="panel-body">
+        <p>A guest sits a test without an account, giving a name and, optionally, a phone and email. Nothing checks those today, so a test limited to a few sittings can be sat again under a made-up number.</p>
+        <form method="post" action="signin.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="guest">
+            <div class="form-group">
+                <label style="display: flex; gap: 8px; align-items: center; font-weight: 600;">
+                    <input type="checkbox" name="guest_verify" value="email" <?= ($s['guest_verify'] ?? '') === 'email' ? 'checked' : '' ?>>
+                    Guests confirm their email with a code before a test
+                </label>
+                <p class="hint">The email becomes required on the guest form and the homepage. If email stops working, this switches itself off rather than shutting guests out.</p>
+            </div>
+            <div class="row">
+                <button type="submit" class="btn btn-primary">Save</button>
             </div>
         </form>
     </div>
