@@ -2461,7 +2461,9 @@ a.dash-bars-name:hover {
     font-size: 13px; color: var(--text-secondary); text-transform: capitalize;
 }
 .q-preview-foot { border-bottom: 0; border-top: 1px solid var(--border); }
-.q-preview-scroll { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
+/* relative: KaTeX's hidden MathML is absolutely placed; without a positioned
+   box here it escapes this scroller and makes the whole window scroll. */
+.q-preview-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); }
 .q-preview-dialog .q-preview-img { max-width: 100%; }
 
 /* "Fix with AI" under the previewed question. */
