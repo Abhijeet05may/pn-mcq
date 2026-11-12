@@ -181,11 +181,16 @@ too, through `student/start.php` and `retry.php`. Test:
   should use AI on live, add the key under Super admin → AI helpers
   there and switch them on.
 
-### 11. Phone OTP sign-in for students
+### 11. Phone OTP sign-in for students — email codes and Google done; SMS waits for a provider
 
-- AGENTS.md (migration 008) lists it as planned. Needs an SMS provider
-  (cost per message, sender registration in India), and a decision on
-  whether OTP replaces the password or is a second way in.
+- **Done (migration 017):** sign-in codes by email (a second way in, the
+  password stays), forgot password, self sign-up, guest email
+  confirmation, Sign in with Google. See AGENTS.md, migration 017.
+- **Left:** codes by SMS. `lib/Sms.php` is the only file that changes:
+  add the chosen provider's request to `sendCode()` and its settings to
+  `super/signin.php`; then offer the phone where the pages offer the
+  email. Needs the owner to pick a provider (MSG91, 2Factor, Fast2SMS)
+  and finish DLT registration (sender id and the OTP template) with it.
 
 ### 12. ~~Option-by-option analysis per question~~ — done
 

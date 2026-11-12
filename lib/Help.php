@@ -393,6 +393,8 @@ final class Help
                 'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results, under the name on each one.',
                 'Accounts do nothing until Student sign-in is set to Optional or Required under Settings.',
                 'Give each account the phone number or email the student used before as a guest: at sign-in, tests they sat as a guest with that number or email join their account and appear in its history.',
+                'Accounts students made themselves (when the super admin allows sign-up) have a roll number starting with S and no batch; put them in a batch here like any other.',
+                'With email set up, a student with an email on their account can sign in with a code and reset a forgotten password without asking you. Give two students different emails: one email shared by two accounts cannot be used to sign in.',
             ],
         ],
 

@@ -278,7 +278,8 @@ data: they live in `admin/`, never `qbank/`. A signed-in student's
 does. At each sign-in, `Student::claimGuestAttempts()` joins finished
 guest papers to the account when their phone (last ten digits) or email
 matches the account's, so tests sat before the account existed show in
-its history. Phone OTP is planned for later and does not exist yet.
+its history. Email codes, self sign-up and Google came with migration
+017 (below); codes by SMS wait for a provider.
 
 ---
 
@@ -553,6 +554,49 @@ and nowhere else: each student helper passes its own student; staff
 tools pass none and keep the site's language. Never read the student from
 the session there. Hindi is offered only while the site answers in Hindi.
 The language is part of every cache key. Test: `tools/test_ai_language.php`.
+
+## Later additions (migration 017)
+
+**Sign-in codes, self sign-up, Sign in with Google.** Settings for all
+of it are on `super/signin.php` (super admin: each can shut students
+out).
+- `lib/Otp.php` is the only reader and writer of `otp_codes`: a keyed
+  hash of each code (never the code, never logged), ten minutes, once
+  only, the newest per address and purpose, locked after five wrong
+  tries; a minute between codes, eight a day per address, thirty an hour
+  per IP. Callers never say whether an account exists before the code.
+- `lib/Mailer.php` speaks SMTP itself (no library), PHP `mail()` as a
+  fallback; the file driver writes to `logs/mail-outbox/` (git-ignored),
+  which is what happens on this machine with nothing set up. The mail
+  password and the Google secret are stored like the AI keys, through
+  `lib/Secret.php`. `MAIL_CRED` / `GOOGLE_CRED` in the credentials win.
+- `lib/Sms.php` is where an SMS provider goes. None is connected (Indian
+  providers need DLT registration), so phone codes are refused and no
+  page offers them.
+- `student/verify.php` is the one page that takes a code, for every
+  purpose (guest, signup, login, reset, verify). The sending page leaves
+  the purpose, address and details in `$_SESSION['otp_flow']`, never in
+  the form; a password is hashed before it goes there.
+- A guest must confirm their email only when `Student::guestMustVerify()`
+  says so (setting `guest_verify`, never while mail is down); the check
+  is in `Student::requireStudent()`. `quiz_attempts.email_verified` and
+  `phone_verified` record it on each paper.
+- Sign-up is open only when `Student::signupOpen()`. The account is made
+  after the code, roll number "S" + seven digits, `signup_source` self or
+  google. An email that already has an account signs in to it after the
+  code and changes nothing on it. An email shared by two accounts is
+  never used to sign in.
+- `Student::signIn()` is the one place a student session is made
+  (password, code, Google).
+- Google (`lib/Google.php`, `student/google_callback.php`): server-side
+  OAuth with PKCE, no Google script on our pages, only openid, email and
+  profile. Who the person becomes is decided in the callback, in order:
+  the account joined to that `google_sub`, the one account with the email
+  (never one joined to a different Google login), a new account if
+  sign-up is open, a guest with a confirmed email, else a message.
+- Tests: `tools/test_otp.php` (with `tools/fake_smtp.php`),
+  `tools/test_otp_http.php`, `tools/test_google_http.php` (through
+  `tools/scratch/run_with_mock.php`, against `tools/google_mock.php`).
 
 ## Later additions (no migration)
 
