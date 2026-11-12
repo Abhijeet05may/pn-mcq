@@ -30,11 +30,16 @@ function entry_top(): string
     $brand = $logo
         ? '<img src="' . e($logo) . '" alt="" class="entry-logo"><span class="entry-name">' . e(brand_name()) . '</span>'
         : '<span class="entry-badge" aria-hidden="true">' . e(brand_short()) . '</span><span class="entry-name">' . e(brand_name()) . '</span>';
+    // A message left by the page before (an account deleted, say), shown once.
+    $flash = '';
+    foreach (flash_take() as $f) {
+        $flash .= '<div class="entry-flash notice notice-success" role="status">' . e($f['text']) . '</div>';
+    }
     return '<header class="entry-top"><div class="entry-top-in">'
         . '<a class="entry-brand" href="' . e($home) . '" aria-label="' . e(brand_name()) . ': home">' . $brand . '</a>'
         . '<div class="entry-actions">' . theme_button()
         . '<a class="entry-home" href="' . e($home) . '"><span aria-hidden="true">←</span> Home</a></div>'
-        . '</div></header>';
+        . '</div></header>' . $flash;
 }
 
 function entry_foot(): string

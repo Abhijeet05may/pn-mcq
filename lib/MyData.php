@@ -1,0 +1,131 @@
+<?php
+
+/**
+ * A signed-in student's rights over their own data (DPDP Act 2023,
+ * sections 11 to 13), used by the "My data" part of student/profile.php:
+ *
+ *   export()  — everything kept about the account, as one JSON file
+ *               (the right to a summary of one's data);
+ *   update()  — correct the name and mobile (the right to correction);
+ *   erase()   — delete the account and withdraw consent (the right to
+ *               erasure): who they are goes; their marks stay, unnamed,
+ *               so other students' ranks do not change, as the Privacy
+ *               Policy says.
+ *
+ * The answer key is never in an export: a question appears by its id,
+ * with the student's own answer and the marks given.
+ */
+
+declare(strict_types=1);
+
+final class MyData
+{
+    public const DELETED_NAME = 'Deleted student';
+
+    public static function export(int $id): array
+    {
+        $s = Db::one('SELECT s.*, b.name AS batch_name FROM students s LEFT JOIN batches b ON b.id = s.batch_id WHERE s.id = ?', [$id]);
+        if (!$s) {
+            throw new RuntimeException('That account no longer exists.');
+        }
+        $tests = Db::all(
+            "SELECT a.id, a.mode, a.category, c.name AS chapter, p.name AS paper, a.started_at, a.submitted_at, a.status,
+                    a.score, a.max_score, a.correct_count, a.partial_count, a.wrong_count, a.attempted_count, a.total_questions,
+                    a.ui_mode, a.tab_switches
+               FROM quiz_attempts a
+               LEFT JOIN chapters c ON c.id = a.chapter_id
+               LEFT JOIN exam_patterns p ON p.id = a.pattern_id
+              WHERE a.student_id = ? ORDER BY a.id",
+            [$id]
+        );
+        foreach ($tests as &$t) {
+            $t['answers'] = Db::all(
+                'SELECT question_id, answer_value AS your_answer, result, marks_awarded, time_spent_sec, confidence, is_marked AS marked_for_review, answered_at
+                   FROM attempt_answers WHERE attempt_id = ? ORDER BY id',
+                [(int)$t['id']]
+            );
+        }
+        unset($t);
+        return [
+            'about'          => 'Everything ' . brand_name() . ' keeps about your account, as the Privacy Policy describes (version ' . Privacy::VERSION . ').',
+            'exported_at'    => date('c'),
+            'account'        => [
+                'roll_no'           => $s['roll_no'],
+                'name'              => $s['name'],
+                'email'             => $s['email'],
+                'mobile'            => $s['phone'],
+                'batch'             => $s['batch_name'],
+                'made_by'           => $s['signup_source'] === 'staff' ? 'the institute' : 'you',
+                'created_at'        => $s['created_at'],
+                'last_sign_in'      => $s['last_login_at'],
+                'email_confirmed'   => $s['email_verified_at'],
+                'google_joined'     => !empty($s['google_sub']),
+                'daily_goal'        => $s['daily_goal'],
+                'test_screen'       => $s['preferred_ui'],
+                'ai_language'       => $s['ai_language'],
+                'agreed_to_version' => $s['consent_version'],
+                'agreed_at'         => $s['consent_at'],
+            ],
+            'agreements'     => Db::all('SELECT context, version, age_basis, guardian_contact, ip_address, created_at, withdrawn_at FROM consents WHERE student_id = ? ORDER BY id', [$id]),
+            'sign_ins'       => Db::all('SELECT method, ip_address, user_agent, created_at FROM student_logins WHERE student_id = ? ORDER BY id', [$id]),
+            'tests'          => $tests,
+            'doubts'         => Db::all('SELECT question_id, body AS your_question, reply AS teacher_reply, status, created_at, replied_at FROM doubts WHERE student_id = ? ORDER BY id', [$id]),
+            'notebook'       => Db::all('SELECT question_id, bookmarked, understood_at FROM student_questions WHERE student_id = ? ORDER BY question_id', [$id]),
+        ];
+    }
+
+    /**
+     * Correct the name and mobile.
+     *
+     * @throws RuntimeException with the student's message
+     */
+    public static function update(int $id, string $name, string $phone): void
+    {
+        $name = Validate::name($name);
+        $phone = Validate::phone($phone);
+        $old = Db::one('SELECT phone FROM students WHERE id = ?', [$id]);
+        Db::update('students', [
+            'name'  => $name,
+            'phone' => $phone,
+            // A changed number is no longer one anybody confirmed.
+        ] + (($old['phone'] ?? null) !== $phone ? ['phone_verified_at' => null] : []), 'id = ?', [$id]);
+    }
+
+    /**
+     * Delete the account: identity gone, consent withdrawn, marks kept unnamed.
+     * The caller signs the session out.
+     */
+    public static function erase(int $id): void
+    {
+        $s = Db::one('SELECT * FROM students WHERE id = ?', [$id]);
+        if (!$s) {
+            return;
+        }
+        Db::begin();
+        try {
+            Db::update('students', [
+                'name' => self::DELETED_NAME, 'roll_no' => 'DEL-' . $id,
+                'email' => null, 'phone' => null, 'email_verified_at' => null, 'phone_verified_at' => null,
+                'google_sub' => null, 'ai_language' => null, 'preferred_ui' => null,
+                'password_hash' => password_hash(bin2hex(random_bytes(24)), PASSWORD_DEFAULT),
+                'is_active' => 0, 'deleted_at' => date('Y-m-d H:i:s'),
+            ], 'id = ?', [$id]);
+            Db::run('UPDATE quiz_attempts SET student_name = ?, phone = NULL, email = NULL, ip_address = NULL WHERE student_id = ?', [self::DELETED_NAME, $id]);
+            Db::run('DELETE FROM doubts WHERE student_id = ?', [$id]);
+            Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
+            Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);
+            Db::run('DELETE FROM student_logins WHERE student_id = ?', [$id]);
+            Consent::withdrawAccount($id);
+            $email = mb_strtolower(trim((string)$s['email']));
+            if ($email !== '') {
+                Db::run("DELETE FROM otp_codes WHERE channel = 'email' AND target = ?", [$email]);
+            }
+            Db::run('DELETE FROM login_attempts WHERE username IN (?, ?)',
+                [mb_substr('student:' . $s['roll_no'], 0, 60), mb_substr('student:' . $email, 0, 60)]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+    }
+}

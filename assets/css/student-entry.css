@@ -99,6 +99,7 @@ body {
     padding: 32px 16px;
 }
 .entry-main + .site-foot { margin-top: 0; }
+.entry-flash { max-width: 420px; margin: 20px auto 0; width: calc(100% - 32px); box-sizing: border-box; }
 
 /* The Privacy Policy and Terms (includes/legal_page.php): one long card. */
 .card.legal {

@@ -43,6 +43,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // ---- my data (DPDP Act: summary, correction, erasure) --------------
+    if ($action === 'details') {
+        try {
+            MyData::update($studentId, (string)($_POST['name'] ?? ''), (string)($_POST['phone'] ?? ''));
+            Student::refresh();
+            flash('Your details are saved.');
+            redirect('student/profile.php');
+        } catch (RuntimeException $e) {
+            $errors[] = error_text($e);
+        }
+    }
+
+    if ($action === 'download') {
+        $data = MyData::export($studentId);
+        header('Content-Type: application/json; charset=utf-8');
+        header('Content-Disposition: attachment; filename="my-data-' . preg_replace('/[^A-Za-z0-9_-]/', '', (string)$data['account']['roll_no']) . '.json"');
+        header('Cache-Control: no-store');
+        echo json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        exit;
+    }
+
+    if ($action === 'erase') {
+        if (trim((string)($_POST['confirm'] ?? '')) !== 'DELETE' || empty($_POST['understood'])) {
+            $errors[] = 'To delete your account, tick the box and type DELETE in capitals.';
+        } else {
+            MyData::erase($studentId);
+            Student::logout();
+            flash('Your account is deleted. Your name, email and mobile are gone; your marks stay without a name.');
+            redirect(Student::loginMode() === Student::LOGIN_OFF ? 'student/info.php' : 'student/login.php');
+        }
+    }
+
     if ($action === 'unlink_google') {
         Db::update('students', ['google_sub' => null], 'id = ?', [$studentId]);
         flash('Google is no longer joined to your account. Sign in with your password or an email code.');
@@ -88,7 +120,7 @@ student_shell_start('Profile', '');
 <main class="s-main">
     <div class="s-head">
         <h1>Profile</h1>
-        <p>Your details are kept by your institute. Ask them to correct anything that is wrong.</p>
+        <p>Your details, your settings, and your data: change, download or delete it here.</p>
     </div>
 
     <?php foreach ($errors as $err): ?>
@@ -184,6 +216,24 @@ student_shell_start('Profile', '');
                 </form>
             <?php endif; ?>
 
+            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="details">
+                <h2 style="margin: 0;">Correct my details</h2>
+                <div class="s-field">
+                    <label for="my-name">Name</label>
+                    <input type="text" id="my-name" name="name" class="s-input" required maxlength="<?= Validate::NAME_MAX ?>"
+                           autocomplete="name" data-rule="name" value="<?= e($me['name']) ?>">
+                </div>
+                <div class="s-field">
+                    <label for="my-phone">Mobile number (optional)</label>
+                    <input type="tel" id="my-phone" name="phone" class="s-input" maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}"
+                           autocomplete="tel-national" data-rule="phone" value="<?= e(preg_match('/^\d{10}$/', (string)$me['phone']) ? $me['phone'] : '') ?>">
+                </div>
+                <p class="s-small" style="margin: 0;">Roll number and batch are set by your institute. To change your email, write to them.</p>
+                <button type="submit" class="s-btn">Save</button>
+            </form>
+
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;" autocomplete="off">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="password">
@@ -202,6 +252,34 @@ student_shell_start('Profile', '');
                 </div>
                 <button type="submit" class="s-btn">Change password</button>
             </form>
+
+            <section class="s-card" id="my-data" style="display: flex; flex-direction: column; gap: 12px;">
+                <h2 style="margin: 0;">My data</h2>
+                <p class="s-small" style="margin: 0;">Your rights under the Digital Personal Data Protection Act. See the
+                    <a href="<?= e(url('privacy.php')) ?>">Privacy Policy</a>.</p>
+                <form method="post" style="margin: 0;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="download">
+                    <button type="submit" class="s-btn quiet">Download my data</button>
+                    <p class="s-small" style="margin: 6px 0 0;">Your account, agreements, sign-ins, tests with your answers, doubts and notebook, as one file.</p>
+                </form>
+                <details>
+                    <summary style="cursor: pointer; font-weight: 600; color: var(--s-danger);">Delete my account</summary>
+                    <form method="post" style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="erase">
+                        <p class="s-small" style="margin: 0;">This cannot be undone. Your name, roll number, email and mobile, your doubts, notebook and sign-in records are deleted, and your agreement is withdrawn. Your marks stay without a name, so other students' ranks do not change. Download your data first if you want a copy.</p>
+                        <label style="display: flex; gap: 8px; align-items: flex-start; font-size: 14px;">
+                            <input type="checkbox" name="understood" value="1" required style="margin-top: 3px;"> I understand that this cannot be undone.
+                        </label>
+                        <div class="s-field">
+                            <label for="erase-confirm">Type DELETE to confirm</label>
+                            <input type="text" id="erase-confirm" name="confirm" class="s-input" required autocomplete="off" autocapitalize="characters" spellcheck="false">
+                        </div>
+                        <button type="submit" class="s-btn danger">Delete my account</button>
+                    </form>
+                </details>
+            </section>
         </div>
     </div>
 </main>
