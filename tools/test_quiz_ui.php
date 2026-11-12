@@ -6,6 +6,7 @@
 // The fingerprint file gets every question's rendered HTML, so a refactor
 // can be shown to change nothing on screen (diff two runs).
 require __DIR__ . '/../config/config.php';
+require __DIR__ . '/captcha_helper.php';
 const BASE = 'http://localhost/pn-mcq/';
 const EDGE = 'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe';
 
@@ -20,6 +21,7 @@ final class Browser
     public function post(string $p, array $f): string { return $this->go($p, $f); }
     private function go(string $p, ?array $f): string
     {
+        if ($f !== null) { $f = captcha_add($this->jar, $p, $f); }
         $c = curl_init(BASE . $p);
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_FOLLOWLOCATION => true]);
         if ($f !== null) { curl_setopt($c, CURLOPT_POST, true); curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($f)); }

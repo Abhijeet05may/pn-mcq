@@ -23,6 +23,9 @@ $errors = [];
 $in = ['name' => '', 'email' => '', 'phone' => ''];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+    if (!Captcha::check('signup', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {
+        $errors['captcha'] = Captcha::WRONG;
+    }
     $in = [
         'name'  => (string)($_POST['name'] ?? ''),
         'email' => (string)($_POST['email'] ?? ''),
@@ -84,6 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?= ff_phone($in['phone'], $errors['phone'] ?? null) ?>
             <?= ff_password('password', 'Choose a password', null) ?>
             <?= ff_password('password_confirm', 'Confirm password', $errors['password_confirm'] ?? null, true) ?>
+            <?= captcha_field('signup', 'entry', $errors['captcha'] ?? null) ?>
             <button type="submit" class="btn">Send me a code</button>
         </form>
 

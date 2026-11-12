@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../config/config.php';
+require __DIR__ . '/captcha_helper.php';
 
 // BASE_URL is empty on the command line, so the folder is named here as
 // the other HTTP tests do.
@@ -24,6 +25,7 @@ function check(string $name, bool $ok, string $detail = ''): void
 function http(string $jar, string $path, ?array $post = null): array
 {
     global $base;
+    if ($post !== null) { $post = captcha_add($jar, $path, $post); }
     $ch = curl_init($base . $path);
     curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
         CURLOPT_COOKIEJAR => $jar, CURLOPT_COOKIEFILE => $jar]);

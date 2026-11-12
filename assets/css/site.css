@@ -29,6 +29,21 @@ html:not(.js) [data-theme-toggle] { display: none; }
 .js-err { color: var(--s-danger); font-size: 13px; margin-top: 6px; font-weight: 500; }
 .js-err[hidden] { display: none; }
 
+/* ---- CAPTCHA (includes/captcha_field.php) --------------------------- */
+.captcha-pic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.captcha-img {
+    display: inline-flex; color: var(--s-ink); background: var(--s-sunken);
+    border: 1px solid var(--s-line); border-radius: 10px; padding: 4px 6px;
+}
+.captcha-svg { display: block; width: 200px; max-width: 100%; height: auto; }
+.captcha-new {
+    display: inline-flex; align-items: center; padding: 8px 4px; font-size: 14px; font-weight: 600;
+    color: var(--s-primary); min-height: 40px;
+}
+.captcha-input { text-transform: uppercase; letter-spacing: 3px; }
+/* The honeypot: off screen for people, still in the form for bots. */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
 /* ---- question figures ----------------------------------------------- */
 body.s-themed .q-body img,
 body.s-themed .nb-q img,

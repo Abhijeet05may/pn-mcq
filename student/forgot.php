@@ -21,6 +21,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $email = mb_substr(trim((string)($_POST['email'] ?? '')), 0, 160);
     try {
+        if (!Captcha::check('forgot', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {
+            throw new RuntimeException(Captcha::WRONG);
+        }
         $email = Validate::email($email);
         Otp::send('email', $email, 'reset');
         $_SESSION['otp_flow'] = ['purpose' => 'reset', 'channel' => 'email', 'target' => mb_strtolower($email), 'data' => []];
@@ -55,6 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <form method="post" action="">
             <?= csrf_field() ?>
             <?= ff_email($email, null) ?>
+            <?= captcha_field('forgot') ?>
             <button type="submit" class="btn">Send me a code</button>
         </form>
         <p class="alt-link">No email on your account? Ask your teacher to set a new password.</p>

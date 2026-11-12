@@ -71,6 +71,23 @@
         var el = ev.target;
         if (el.getAttribute && el.getAttribute('data-rule')) check(el);
     });
+    // CAPTCHA "New picture": fetch a fresh one in place. Without this
+    // script the button is a reload (see includes/captcha_field.php).
+    document.addEventListener('click', function (ev) {
+        var btn = ev.target.closest ? ev.target.closest('[data-captcha-new]') : null;
+        if (!btn) return;
+        ev.preventDefault();
+        var box = btn.parentNode.querySelector('.captcha-img');
+        fetch(btn.getAttribute('data-captcha-new'), {credentials: 'same-origin', cache: 'no-store'})
+            .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
+            .then(function (svg) {
+                box.innerHTML = svg;
+                var input = btn.form && btn.form.querySelector('[name="captcha"]');
+                if (input) { input.value = ''; input.focus(); }
+            })
+            .catch(function () { location.reload(); });
+    });
+
     // A pasted value that the browser filled before this script ran.
     document.addEventListener('DOMContentLoaded', function () {
         var all = document.querySelectorAll('[data-rule]');

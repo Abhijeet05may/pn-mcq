@@ -14,6 +14,7 @@
 require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 require_once __DIR__ . '/form_fields.php';
+require_once __DIR__ . '/captcha_field.php';
 
 function entry_head(): string
 {

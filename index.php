@@ -112,6 +112,7 @@ $signupOpen  = !$studentSignedIn && Student::signupOpen();
 $googleOn    = !$studentKnown && Google::enabled();
 require_once __DIR__ . '/includes/google_button.php';
 require_once __DIR__ . '/includes/theme.php';
+require_once __DIR__ . '/includes/captcha_field.php';
 $staffHome   = Auth::check() ? url(Auth::homeFor(Auth::role())) : null;
 
 // ---- structured data (schema.org) ---------------------------------------
@@ -514,6 +515,7 @@ $bandClass = static function () use (&$band): string {
                             <label for="g-email">Email<?= $guestVerify ? '' : ' <span>(optional)</span>' ?></label>
                             <input type="email" id="g-email" name="email" maxlength="160" autocomplete="email" autocapitalize="none" spellcheck="false" data-rule="email"<?= $guestVerify ? ' required' : '' ?>>
                         </div>
+                        <?= captcha_field('guest', 'home') ?>
                         <button type="submit" class="h-btn lg h-block">Proceed<?= $icon('arrow') ?></button>
                     </form>
                     <?php if ($showSignIn): ?>

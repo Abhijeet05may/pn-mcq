@@ -35,6 +35,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($byCode) {
         $email = mb_substr(trim((string)($_POST['email'] ?? '')), 0, 160);
         try {
+            if (!Captcha::check('login_code', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {
+                throw new RuntimeException(Captcha::WRONG);
+            }
             $email = Validate::email($email);
             Otp::send('email', $email, 'login');
             $_SESSION['otp_flow'] = ['purpose' => 'login', 'channel' => 'email', 'target' => mb_strtolower($email), 'data' => []];
@@ -45,7 +48,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         $roll = (string)($_POST['roll_no'] ?? '');
         $wait = Student::lockSecondsLeft($roll);
-        if ($wait > 0) {
+        if (!Captcha::check('login', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {
+            // Before the password is tried, so a wrong picture never counts as a wrong password.
+            $error = Captcha::WRONG;
+        } elseif ($wait > 0) {
             $error = 'Too many wrong tries. Please wait ' . (int)ceil($wait / 60) . ' minutes and try again'
                 . ($codeOn ? ', or sign in with an email code.' : ', or ask your teacher to reset your password.');
         } elseif (Student::attempt($roll, (string)($_POST['password'] ?? ''))) {
@@ -92,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="code">
                 <?= ff_email($email, null) ?>
+                <?= captcha_field('login_code') ?>
                 <button type="submit" class="btn">Send me a code</button>
             </form>
             <p class="alt-link"><a href="<?= e(url('student/login.php')) ?>">Sign in with a password instead</a></p>
@@ -108,6 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                            autocomplete="current-password">
                     <label for="password" class="form-label">Password</label>
                 </div>
+                <?= captcha_field('login') ?>
                 <button type="submit" class="btn">Sign in</button>
             </form>
 

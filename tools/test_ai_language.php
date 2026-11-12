@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require __DIR__ . '/../config/config.php';
+require __DIR__ . '/captcha_helper.php';
 if (AI_API_URL === null || !str_contains(AI_API_URL, 'ai_mock.php')) {
     exit("Point 'ai' => ['api_url' => ...ai_mock.php] in credentials.local.php first.\n");
 }
@@ -24,6 +25,7 @@ function check(string $name, bool $ok, string $detail = ''): void
 }
 function http(string $jar, string $path, ?array $post = null): array
 {
+    if ($post !== null) { $post = captcha_add($jar, $path, $post); }
     $c = curl_init(BASE . $path);
     curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $jar, CURLOPT_COOKIEFILE => $jar, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 60]);
     if ($post !== null) { curl_setopt($c, CURLOPT_POST, true); curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($post)); }

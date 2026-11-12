@@ -22,6 +22,9 @@ if (isset($_SESSION['entry_error'])) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
+    if (!Captcha::check('guest', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {
+        $errors['captcha'] = Captcha::WRONG;
+    }
     $name  = (string)Validate::collect($errors, 'name', fn() => Validate::name((string)($_POST['name'] ?? '')));
     $phone = (string)Validate::collect($errors, 'phone', fn() => Validate::phone((string)($_POST['phone'] ?? '')));
     $email = (string)Validate::collect($errors, 'email', fn() => Validate::email((string)($_POST['email'] ?? ''), $verify));
@@ -86,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Some tests can be taken only a set number of times and need your ten-digit number to count them.') ?>
             <?= ff_email((string)($_POST['email'] ?? ''), $errors['email'] ?? null, $verify,
                 $verify ? 'We email you a six-digit code to confirm it. No password needed.' : '') ?>
+            <?= captcha_field('guest', 'entry', $errors['captcha'] ?? null) ?>
             <button type="submit" class="btn">Proceed</button>
         </form>
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>

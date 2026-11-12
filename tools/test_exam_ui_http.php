@@ -3,6 +3,7 @@
 // stored, and the staff and student pages that set it.
 //     php tools/test_exam_ui_http.php
 require __DIR__ . '/../config/config.php';
+require __DIR__ . '/captcha_helper.php';
 const BASE = 'http://localhost/pn-mcq/';
 $pass = 0; $fail = 0;
 function check(string $n, bool $ok, string $d = ''): void { global $pass, $fail; $ok ? $pass++ : $fail++; echo ($ok ? 'ok   ' : 'FAIL ') . $n . ($ok || $d === '' ? '' : "  -- $d") . "\n"; }
@@ -16,6 +17,7 @@ final class Browser
     public function post(string $p, array $f): string { return $this->go($p, $f); }
     private function go(string $p, ?array $f): string
     {
+        if ($f !== null) { $f = captcha_add($this->jar, $p, $f); }
         $c = curl_init(BASE . $p);
         curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_HEADER => true]);
         if ($f !== null) { curl_setopt($c, CURLOPT_POST, true); curl_setopt($c, CURLOPT_POSTFIELDS, http_build_query($f)); }
