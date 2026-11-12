@@ -23,6 +23,8 @@ if (Student::id() !== null && Student::refresh()) {
 }
 
 $codeOn = Mailer::configured();
+// From the homepage's choice: the same sign-in, worded for who is signing in.
+$as = in_array($_GET['as'] ?? '', ['student', 'account'], true) ? (string)$_GET['as'] : '';
 $byCode = $codeOn && (($_GET['code'] ?? '') === '1' || ($_POST['action'] ?? '') === 'code');
 // A message from the way back from Google, shown once.
 $error = $_SESSION['entry_error'] ?? null;
@@ -80,8 +82,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <main class="entry-main">
     <div class="card">
         <div class="header-logo">
-            <h1>Student sign-in</h1>
-            <p><?= $byCode ? 'We email you a six-digit code. No password needed.' : 'Use your roll number or email, and your password' ?></p>
+            <h1><?= e($as === 'account' ? 'Sign in to your account' : ($as === 'student' ? 'Sign in as a student' : 'Student sign-in')) ?></h1>
+            <p><?= e($byCode ? 'We email you a six-digit code. No password needed.'
+                : ($as === 'account' ? 'Use the email and password you signed up with'
+                : ($as === 'student' ? 'Use the roll number and password from the institute' : 'Use your roll number or email, and your password'))) ?></p>
         </div>
 
         <?php if ($error !== null): ?>
@@ -103,12 +107,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </form>
             <p class="alt-link"><a href="<?= e(url('student/login.php')) ?>">Sign in with a password instead</a></p>
         <?php else: ?>
-            <form method="post" action="<?= e(url('student/login.php')) ?>">
+            <form method="post" action="<?= e(url('student/login.php' . ($as !== '' ? '?as=' . $as : ''))) ?>">
                 <?= csrf_field() ?>
                 <div class="form-group">
-                    <input type="text" name="roll_no" id="roll_no" class="form-control" required placeholder=" "
-                           autocomplete="username" autocapitalize="none" value="<?= e($roll) ?>">
-                    <label for="roll_no" class="form-label">Roll number or email</label>
+                    <input type="<?= $as === 'account' ? 'email' : 'text' ?>" name="roll_no" id="roll_no" class="form-control" required placeholder=" "
+                           autocomplete="username" autocapitalize="none" spellcheck="false" value="<?= e($roll) ?>">
+                    <label for="roll_no" class="form-label"><?= e($as === 'account' ? 'Email' : ($as === 'student' ? 'Roll number' : 'Roll number or email')) ?></label>
                 </div>
                 <div class="form-group">
                     <input type="password" name="password" id="password" class="form-control" required placeholder=" "

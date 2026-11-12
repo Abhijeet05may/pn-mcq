@@ -93,7 +93,9 @@ try {
     @unlink($jar);
     $jar = tempnam(sys_get_temp_dir(), 'j');
     $home = http($jar, '')['body'];
-    check('on: the homepage form asks for the email', (bool)preg_match('/id="g-email"[^>]*required/', $home) && str_contains($home, 'We email you a code'));
+    // The homepage offers the ways in; the guest's form (and its code) is on info.php.
+    check('the homepage offers the ways to start, the guest\'s among them', str_contains($home, 'How do you want to start?')
+        && str_contains($home, 'student/info.php') && !str_contains($home, 'name="name"'));
     $h = http($jar, 'student/info.php')['body'];
     $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '']);
     check('on: no email, no test', str_contains($r['body'], 'Please enter your email address') && $r['loc'] === '', $r['loc']);

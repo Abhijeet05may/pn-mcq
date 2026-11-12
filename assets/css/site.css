@@ -36,10 +36,15 @@ html:not(.js) [data-theme-toggle] { display: none; }
     border: 1px solid var(--s-line); border-radius: 10px; padding: 4px 6px;
 }
 .captcha-svg { display: block; width: 200px; max-width: 100%; height: auto; }
+/* The reload button beside the picture. */
 .captcha-new {
-    display: inline-flex; align-items: center; padding: 8px 4px; font-size: 14px; font-weight: 600;
-    color: var(--s-primary); min-height: 40px;
+    display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none;
+    border: 1px solid var(--s-line); border-radius: 10px; background: var(--s-card); color: var(--s-primary);
 }
+.captcha-new:hover { background: var(--s-primary-soft); }
+.captcha-new.spin svg { animation: captcha-spin .6s linear infinite; }
+@keyframes captcha-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .captcha-new.spin svg { animation: none; } }
 .captcha-input { text-transform: uppercase; letter-spacing: 3px; }
 /* The honeypot: off screen for people, still in the form for bots. */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

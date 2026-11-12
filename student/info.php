@@ -91,8 +91,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Some tests can be taken only a set number of times and need your ten-digit number to count them.') ?>
             <?= ff_email((string)($_POST['email'] ?? ''), $errors['email'] ?? null, $verify,
                 $verify ? 'We email you a six-digit code to confirm it. No password needed.' : '') ?>
-            <?= consent_field('entry', $errors, $_POST) ?>
-            <?= captcha_field('guest', 'entry', $errors['captcha'] ?? null) ?>
+            <?= consent_field($errors, $_POST) ?>
+            <?= captcha_field('guest', $errors['captcha'] ?? null) ?>
             <button type="submit" class="btn">Proceed</button>
         </form>
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>

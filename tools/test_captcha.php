@@ -69,8 +69,10 @@ $roll = 'ZZCAP' . bin2hex(random_bytes(2));
 $sid = Db::insert('students', ['roll_no' => strtoupper($roll), 'name' => 'ZZ Captcha', 'password_hash' => password_hash('right-pass', PASSWORD_DEFAULT)]);
 consent_ok($sid);
 try {
-    foreach (['student/info.php' => 'name="captcha"', 'student/login.php' => 'name="captcha"', '' => 'captcha-svg'] as $page => $needle) {
-        check('the picture is on ' . ($page ?: 'the homepage'), str_contains(http($jar, $page)['body'], $needle));
+    foreach (['student/info.php', 'student/login.php', 'student/login.php?code=1', 'student/forgot.php'] as $page) {
+        $b = http($jar, $page)['body'];
+        check('the picture and its reload button are on ' . $page, str_contains($b, 'captcha-svg') && str_contains($b, 'name="captcha"')
+            && (bool)preg_match('/class="captcha-new"[^>]*aria-label="Show a new picture"[^>]*><svg/', $b));
     }
     $h = http($jar, 'student/info.php')['body'];
     $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'agree' => '1', 'age' => 'adult', 'captcha' => 'ZZZZZ']);

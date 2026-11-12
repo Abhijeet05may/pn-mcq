@@ -78,9 +78,11 @@
         if (!btn) return;
         ev.preventDefault();
         var box = btn.parentNode.querySelector('.captcha-img');
+        btn.classList.add('spin');
         fetch(btn.getAttribute('data-captcha-new'), {credentials: 'same-origin', cache: 'no-store'})
             .then(function (r) { return r.ok ? r.text() : Promise.reject(); })
             .then(function (svg) {
+                btn.classList.remove('spin');
                 box.innerHTML = svg;
                 var input = btn.form && btn.form.querySelector('[name="captcha"]');
                 if (input) { input.value = ''; input.focus(); }

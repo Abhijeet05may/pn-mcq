@@ -216,30 +216,20 @@ p { text-wrap: pretty; }
 .h-field { display: grid; gap: 6px; }
 .h-field label { font-size: 15px; font-weight: 600; color: var(--h-ink); }
 .h-field label span { font-weight: 400; color: var(--h-ink-faint); }
-/* The CAPTCHA on the hero form (includes/captcha_field.php). */
-.captcha-pic { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.captcha-img { display: inline-flex; color: var(--h-ink); background: var(--h-bg-soft); border: 1px solid var(--h-line); border-radius: 10px; padding: 4px 6px; }
-.captcha-svg { display: block; width: 200px; max-width: 100%; height: auto; }
-.captcha-new { display: inline-flex; align-items: center; min-height: 40px; font-size: 15px; font-weight: 600; }
-.captcha-input { text-transform: uppercase; letter-spacing: 3px; }
-.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-/* The agreement box on the hero form (includes/consent_field.php). */
-.consent { border: 1px solid var(--h-line); border-radius: 10px; padding: 12px 14px 8px; margin: 0; font-size: 15px; }
-.consent legend { font-weight: 700; padding: 0 6px; }
-.consent .req { color: var(--h-danger); font-weight: 700; }
-.consent-note { margin: 0 0 10px; color: var(--h-ink-dim); font-size: 14px; line-height: 1.5; }
-.consent-opt, .consent-agree { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; cursor: pointer; line-height: 1.45; }
-.consent-opt input, .consent-agree input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
-.consent-agree { font-weight: 600; margin-top: 12px; }
-.consent-guardian { margin: 6px 0 4px 26px; display: grid; gap: 4px; }
-.consent-guardian label { font-size: 14px; color: var(--h-ink-dim); }
-.consent-guardian .opt { font-weight: 400; }
-.consent-guardian input { min-height: 44px; padding: 0 12px; border: 1px solid var(--h-line); border-radius: 10px; background: var(--h-surface); color: var(--h-ink); font: inherit; }
-html.js .consent-guardian.is-hidden { display: none; }
-.consent .js-err { font-size: 14px; font-weight: 500; color: var(--h-danger); }
-/* A field's message from assets/js/inputs.js. */
-.h-field .js-err { font-size: 14px; font-weight: 500; color: var(--h-danger); }
-.h-field .js-err[hidden] { display: none; }
+/* The choice of how to start, in the hero. */
+.h-choices { display: grid; gap: 10px; }
+.h-choice {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 14px 16px; min-height: 64px;
+    border: 1px solid var(--h-line); border-radius: 12px; background: var(--h-surface);
+    color: var(--h-ink); text-decoration: none; transition: border-color .15s, background-color .15s;
+}
+.h-choice:hover { border-color: var(--h-primary); background: var(--h-primary-soft); color: var(--h-ink); }
+.h-choice.first { border-color: var(--h-primary); }
+.h-choice-text { display: grid; gap: 2px; }
+.h-choice-text b { font-size: 17px; }
+.h-choice-text span { font-size: 14px; color: var(--h-ink-dim); line-height: 1.4; }
+.h-choice .h-ic { color: var(--h-primary); flex: none; }
 .h-field input {
     width: 100%; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px;
     color: var(--h-ink); background: var(--h-bg); border: 1px solid var(--h-line); border-radius: 10px;

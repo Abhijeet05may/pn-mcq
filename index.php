@@ -97,23 +97,34 @@ if ($studentSignedIn) {
     $startUrl = url($loginMode === Student::LOGIN_REQUIRED ? 'student/login.php' : 'student/info.php');
     $startLabel = $loginMode === Student::LOGIN_REQUIRED ? 'Sign in to start' : 'Start a test';
 }
-// The guest form sits on this page. Where it is shown, every "Start a
-// test" button scrolls to it instead of opening another page.
-$guestForm = !$studentKnown && $loginMode !== Student::LOGIN_REQUIRED;
-$guestVerify = $guestForm && Student::guestMustVerify();
-if ($guestForm) {
-    $startUrl = '#start';
-}
 $guestName = (string)($_SESSION['student']['name'] ?? '');
 $practiceUrl = url('student/select.php?mode=practice');
 $mockUrl     = url('student/select.php?mode=mock');
 $showSignIn  = !$studentSignedIn && $loginMode === Student::LOGIN_OPTIONAL;
 $signupOpen  = !$studentSignedIn && Student::signupOpen();
 $googleOn    = !$studentKnown && Google::enabled();
+
+// The ways to start, for the choice in the hero. Each opens its own page.
+$choices = [];
+if (!$studentKnown) {
+    if ($loginMode !== Student::LOGIN_REQUIRED) {
+        $choices[] = [url('student/info.php'), 'Continue as a guest', 'No account. Your name and email, then choose a test.'];
+    }
+    if ($loginMode !== Student::LOGIN_OFF) {
+        $choices[] = [url('student/login.php?as=student'), 'Sign in as a student', 'With the roll number and password from the institute.'];
+        // Accounts made by students themselves: while sign-up is open, or once any exist.
+        if ($signupOpen || Db::value("SELECT 1 FROM students WHERE signup_source <> 'staff' AND is_active = 1 LIMIT 1")) {
+            $choices[] = [url('student/login.php?as=account'), 'Sign in to my account', 'With the email and password you signed up with, or an email code.'];
+        }
+        if ($signupOpen) {
+            $choices[] = [url('student/signup.php'), 'Create a new account', 'Free. Keep every test, result and your mistake notebook.'];
+        }
+    }
+    // Every "Start a test" button on the page scrolls to the choice.
+    $startUrl = '#start';
+}
 require_once __DIR__ . '/includes/google_button.php';
 require_once __DIR__ . '/includes/theme.php';
-require_once __DIR__ . '/includes/captcha_field.php';
-require_once __DIR__ . '/includes/consent_field.php';
 $staffHome   = Auth::check() ? url(Auth::homeFor(Auth::role())) : null;
 
 // ---- structured data (schema.org) ---------------------------------------
@@ -401,7 +412,6 @@ $bandClass = static function () use (&$band): string {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/home.css')) ?>">
     <script defer src="<?= e(asset_url('assets/js/home.js')) ?>"></script>
-    <script defer src="<?= e(asset_url('assets/js/inputs.js')) ?>"></script>
     <script type="application/ld+json"><?= json_encode($graph, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 </head>
 <body class="h-page" id="top">
@@ -466,7 +476,7 @@ $bandClass = static function () use (&$band): string {
                 <p class="h-hero-lead"><?= $t($c['hero']['text']) ?></p>
 
                 <div class="h-actions" id="hero-actions">
-                    <a class="h-btn lg<?= $guestForm ? ' h-phone-only' : '' ?>" href="<?= e($startUrl) ?>"><?= e($startLabel) ?><?= $icon('arrow') ?></a>
+                    <a class="h-btn lg<?= !$studentKnown ? ' h-phone-only' : '' ?>" href="<?= e($startUrl) ?>"><?= e($startLabel) ?><?= $icon('arrow') ?></a>
                     <a class="h-btn outline lg" href="<?= e($practiceUrl) ?>">Practise a chapter</a>
                 </div>
                 <p class="h-hero-more">
@@ -490,41 +500,28 @@ $bandClass = static function () use (&$band): string {
                 </div>
             </div>
 
-            <?php /* The way in, in the hero itself: the same fields as the
-                     student welcome page, posted to it, so its checks and
-                     where it leads (choosing a test) stay in one place. */ ?>
+            <?php /* The way in, in the hero itself: the student says how they
+                     want to start, and each choice opens its own page, where
+                     the form, its checks, the agreement and the CAPTCHA live
+                     (owner's request: a choice here, not a form). Only the
+                     ways the settings allow are offered. */ ?>
             <div class="h-start" id="start">
-                <?php if ($guestForm): ?>
-                    <h2 class="h-start-title">Start your test</h2>
-                    <p class="h-start-sub"><?= $guestVerify ? 'No account or password needed. We email you a code to confirm it is you.' : 'No account or password needed. Type your name and go.' ?></p>
+                <?php if (!$studentKnown): ?>
+                    <h2 class="h-start-title">How do you want to start?</h2>
+                    <p class="h-start-sub">Choose one to go on.</p>
+                    <nav class="h-choices" aria-label="Ways to start">
+                        <?php foreach ($choices as $i => [$href, $title, $sub]): ?>
+                            <a class="h-choice<?= $i === 0 ? ' first' : '' ?>" href="<?= e($href) ?>">
+                                <span class="h-choice-text"><b><?= e($title) ?></b><span><?= e($sub) ?></span></span>
+                                <?= $icon('arrow') ?>
+                            </a>
+                        <?php endforeach; ?>
+                    </nav>
                     <?php if ($googleOn): ?>
+                        <p class="h-or">or</p>
                         <?= google_button('h-btn outline lg h-block') ?>
-                        <p class="h-or">or type your details</p>
                     <?php endif; ?>
-                    <form method="post" action="<?= e(url('student/info.php')) ?>" class="h-form">
-                        <?= csrf_field() ?>
-                        <div class="h-field">
-                            <label for="g-name">Full name</label>
-                            <input type="text" id="g-name" name="name" required maxlength="<?= Validate::NAME_MAX ?>" autocomplete="name" autocapitalize="words" data-rule="name">
-                        </div>
-                        <div class="h-field">
-                            <label for="g-phone">Phone number <span>(optional)</span></label>
-                            <input type="tel" id="g-phone" name="phone" maxlength="10" autocomplete="tel-national" inputmode="numeric" pattern="[6-9][0-9]{9}" data-rule="phone" aria-describedby="g-phone-hint">
-                            <p class="h-field-hint" id="g-phone-hint">Some tests can be taken only a set number of times and need your ten-digit number to count them.</p>
-                        </div>
-                        <div class="h-field">
-                            <label for="g-email">Email<?= $guestVerify ? '' : ' <span>(optional)</span>' ?></label>
-                            <input type="email" id="g-email" name="email" maxlength="160" autocomplete="email" autocapitalize="none" spellcheck="false" data-rule="email"<?= $guestVerify ? ' required' : '' ?>>
-                        </div>
-                        <?= consent_field('home') ?>
-                        <?= captcha_field('guest', 'home') ?>
-                        <button type="submit" class="h-btn lg h-block">Proceed<?= $icon('arrow') ?></button>
-                    </form>
-                    <?php if ($showSignIn): ?>
-                        <p class="h-start-alt">Have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a> to keep all your results in one place.<?php if ($signupOpen): ?>
-                            New? <a href="<?= e(url('student/signup.php')) ?>">Create an account</a>.<?php endif; ?></p>
-                    <?php endif; ?>
-                <?php elseif ($studentKnown): ?>
+                <?php else: ?>
                     <h2 class="h-start-title">Welcome back<?= $guestName !== '' ? ', ' . e($guestName) : '' ?></h2>
                     <p class="h-start-sub">Pick up where you left off.</p>
                     <div class="h-start-actions">
@@ -535,18 +532,6 @@ $bandClass = static function () use (&$band): string {
                     <?php if (!$studentSignedIn): ?>
                         <p class="h-start-alt">Not <?= e($guestName) ?>? <a href="<?= e(url('student/info.php')) ?>">Change details</a></p>
                     <?php endif; ?>
-                <?php else: ?>
-                    <h2 class="h-start-title">Start your test</h2>
-                    <p class="h-start-sub"><?= $signupOpen ? 'Sign in to your account, or create one with your email in a minute.' : 'Sign in with the roll number and password given to you by the institute.' ?></p>
-                    <div class="h-start-actions">
-                        <a class="h-btn lg h-block" href="<?= e(url('student/login.php')) ?>">Sign in to start<?= $icon('arrow') ?></a>
-                        <?php if ($googleOn): ?>
-                            <?= google_button('h-btn outline h-block') ?>
-                        <?php endif; ?>
-                        <?php if ($signupOpen): ?>
-                            <a class="h-btn outline h-block" href="<?= e(url('student/signup.php')) ?>">Create an account</a>
-                        <?php endif; ?>
-                    </div>
                 <?php endif; ?>
             </div>
         </div>

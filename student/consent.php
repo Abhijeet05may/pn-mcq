@@ -100,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if ($pending): ?>
                 <?= ff_name($name, $errors['name'] ?? null, 'Your name') ?>
             <?php endif; ?>
-            <?= consent_field('entry', $errors, $_POST) ?>
+            <?= consent_field($errors, $_POST) ?>
             <button type="submit" class="btn">Agree and continue</button>
         </form>
         <?php if ($account): ?>
