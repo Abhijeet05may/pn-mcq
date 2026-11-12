@@ -396,6 +396,7 @@ final class Help
                 'Accounts do nothing until Student sign-in is set to Optional or Required under Settings.',
                 'Give each account the phone number or email the student used before as a guest: at sign-in, tests they sat as a guest with that number or email join their account and appear in its history.',
                 'Accounts students made themselves (when the super admin allows sign-up) have a roll number starting with S and no batch; put them in a batch here like any other.',
+                'The Type column tells an institute student (one you assign: no limits) from a User (made their own account: free limits or a paid plan). Filter by it, and change it on the student\'s Edit page.',
                 'With email set up, a student with an email on their account can sign in with a code and reset a forgotten password without asking you. Give two students different emails: one email shared by two accounts cannot be used to sign in.',
                 'At first sign-in a student must agree to the Privacy Policy and Terms (a parent agrees for a student under 18). A student can correct their name and mobile, download their data, or delete their account from My profile; a deleted account keeps its marks under "Deleted student".',
             ],
@@ -431,6 +432,7 @@ final class Help
                 'A new password is shown once, at the top of the page after saving. Give it to the student then; it cannot be looked up later.',
                 'A forgotten password is replaced, not recovered: choose "Make a new password for me" and save.',
                 'Recent tests at the bottom open the full paper, as from Attempts.',
+                'Type: an "Institute student" is one you assign, with no free-plan limits and no plan needed; a "User" made their own account and has the free limits or a paid plan. Accounts you add or import are institute students. When someone who signed up joins a course, set them to Institute student; their tests and notebook stay. They stay one until you change it back.',
             ],
         ],
 

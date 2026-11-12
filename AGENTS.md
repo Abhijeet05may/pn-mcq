@@ -808,6 +808,19 @@ r.php has the CAPTCHA (`Captcha` form `result`).
   Privacy Policy says so. Deleting an attempt deletes its link.
 - Test: `tools/test_result_link.php`.
 
+## Later additions (migration 023)
+
+**Two kinds of account.** An *institute student* is assigned by staff:
+no free-plan limits, no plan needed. A *user* made their own account
+(sign-up, Google): free limits or a paid plan. `students.account_type`
+is what a teacher set, NULL meaning "as made" (by staff: student; self or
+Google: user), so no row was rewritten. Read it only through
+`Student::type()` (and `Student::typeSql()` in SQL); the session carries
+it as `type`. Changed on `admin/student_edit.php`; a student stays one
+until staff change it (owner's choice). The limits and plans to come
+read this, never `signup_source`, which only records how an account was
+made. Test: `tools/test_account_type.php`.
+
 ## Later additions (no migration)
 
 **One bank under several exams** (`lib/ExamBank.php`, owner's request).

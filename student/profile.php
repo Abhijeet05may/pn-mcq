@@ -149,6 +149,7 @@ student_shell_start('Profile', '');
             <ul class="s-list">
                 <li><span class="s-small">Name</span><b><?= e($me['name']) ?></b></li>
                 <li><span class="s-small">Roll number</span><b><?= e($me['roll_no']) ?></b></li>
+                <li><span class="s-small">Account</span><b><?= e(Student::type($me) === Student::TYPE_STUDENT ? 'Institute student' : 'Personal account') ?></b></li>
                 <li><span class="s-small">Batch</span><b><?= e($me['batch_name'] ?? '—') ?></b></li>
                 <li><span class="s-small">Phone</span><b><?= e($me['phone'] ?: '—') ?></b></li>
                 <li><span class="s-small">Email</span><b style="overflow-wrap: anywhere;"><?= e($me['email'] ?: '—') ?><?php if ($me['email']): ?>

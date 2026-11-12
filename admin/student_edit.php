@@ -127,6 +127,17 @@ require __DIR__ . '/../includes/header.php';
                         <?php endforeach; ?>
                     </select>
                 </div>
+                <div class="form-group">
+                    <?php $type = Student::type($form + ['signup_source' => $student['signup_source'] ?? 'staff']); ?>
+                    <label class="form-label" for="s-type">Type</label>
+                    <select id="s-type" name="account_type" class="form-control">
+                        <option value="student" <?= $type === Student::TYPE_STUDENT ? 'selected' : '' ?>>Institute student — no limits, no plan needed</option>
+                        <option value="user" <?= $type === Student::TYPE_USER ? 'selected' : '' ?>>User — free limits or a paid plan</option>
+                    </select>
+                    <?php if ($student && ($student['signup_source'] ?? 'staff') !== 'staff'): ?>
+                        <p class="hint">Made their own account (<?= e($student['signup_source'] === 'google' ? 'Google' : 'sign-up') ?>). Make them an institute student when they join a course; their tests and notebook stay as they are.</p>
+                    <?php endif; ?>
+                </div>
                 <div class="form-group col-auto">
                     <label class="form-label">Sign-in</label>
                     <label class="check-inline">

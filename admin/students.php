@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $qSearch = trim($_GET['q'] ?? '');
 $qBatch  = (string)($_GET['batch'] ?? '');
 $qState  = (string)($_GET['state'] ?? '');
+$qType   = (string)($_GET['type'] ?? '');
 
 $sortColumn = safe_sort($_GET['sort'] ?? 'roll_no', ['roll_no', 'name', 'last_login_at', 'created_at', 'tests'], 'roll_no');
 $sortDir    = safe_dir($_GET['dir'] ?? 'asc');
@@ -57,6 +58,9 @@ if ($qBatch === 'none') {
     $where[]  = 's.batch_id = ?';
     $params[] = (int)$qBatch;
 }
+if (isset(Student::TYPE_LABELS[$qType])) {
+    $where[] = Student::typeSql($qType);
+}
 if ($qState === 'active') {
     $where[] = 's.is_active = 1';
 } elseif ($qState === 'off') {
@@ -70,7 +74,7 @@ $totalPages = max(1, (int)ceil($total / $limit));
 $orderBy = $sortColumn === 'tests' ? 'tests' : 's.' . $sortColumn;
 $students = Db::all(
     "SELECT s.id, s.roll_no, s.name, s.phone, s.email, s.is_active, s.last_login_at, s.created_at,
-            b.name AS batch_name,
+            s.signup_source, s.account_type, b.name AS batch_name,
             (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id) AS tests
        FROM students s
        LEFT JOIN batches b ON b.id = s.batch_id
@@ -136,6 +140,15 @@ require __DIR__ . '/../includes/header.php';
                 </select>
             </div>
             <div class="form-group">
+                <label class="form-label" for="f-type">Type</label>
+                <select name="type" id="f-type" class="form-control">
+                    <option value="">Any</option>
+                    <?php foreach (Student::TYPE_LABELS as $tk => $tl): ?>
+                        <option value="<?= e($tk) ?>" <?= $qType === $tk ? 'selected' : '' ?>><?= e($tl) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
                 <label class="form-label" for="f-state">Account</label>
                 <select name="state" id="f-state" class="form-control">
                     <option value="">Any</option>
@@ -158,6 +171,7 @@ require __DIR__ . '/../includes/header.php';
                 <tr>
                     <th><?= student_sort_link('roll_no', 'Roll no.', $sortColumn, $sortDir) ?></th>
                     <th><?= student_sort_link('name', 'Student', $sortColumn, $sortDir) ?></th>
+                    <th>Type</th>
                     <th>Batch</th>
                     <th class="num"><?= student_sort_link('tests', 'Tests', $sortColumn, $sortDir) ?></th>
                     <th><?= student_sort_link('last_login_at', 'Last sign-in', $sortColumn, $sortDir) ?></th>
@@ -168,10 +182,10 @@ require __DIR__ . '/../includes/header.php';
             <tbody>
                 <?php if ($students === []): ?>
                     <tr>
-                        <td colspan="7">
+                        <td colspan="8">
                             <div class="empty-state">
                                 <strong>No students found</strong>
-                                <?= $total === 0 && $qSearch === '' && $qBatch === '' && $qState === ''
+                                <?= $total === 0 && $qSearch === '' && $qBatch === '' && $qState === '' && $qType === ''
                                     ? 'Add one, or import a class list from a CSV file.'
                                     : 'Nothing matches these filters.' ?>
                             </div>
@@ -185,6 +199,8 @@ require __DIR__ . '/../includes/header.php';
                                 <div class="cell-main"><?= e($s['name']) ?></div>
                                 <div class="cell-sub"><?= e($s['phone'] ?: '—') ?> · <?= e($s['email'] ?: '—') ?></div>
                             </td>
+                            <td><?php $st = Student::type($s); ?>
+                                <span class="pill <?= $st === Student::TYPE_STUDENT ? 'pill-ok' : '' ?>"><?= e($st === Student::TYPE_STUDENT ? 'Student' : 'User') ?></span></td>
                             <td><?= e($s['batch_name'] ?: '—') ?></td>
                             <td class="num">
                                 <?php if ((int)$s['tests'] > 0): ?>

@@ -358,10 +358,38 @@ final class Student
         }
     }
 
+    /** An institute student (assigned by staff): no free limits, no plan needed. */
+    public const TYPE_STUDENT = 'student';
+    /** A person who made their own account: free limits or a paid plan. */
+    public const TYPE_USER = 'user';
+    public const TYPE_LABELS = [self::TYPE_STUDENT => 'Institute student', self::TYPE_USER => 'User'];
+
+    /**
+     * An account's type (migration 023): what a teacher set, else from how
+     * it was made (by staff: a Student; sign-up or Google: a User).
+     */
+    public static function type(array $row): string
+    {
+        $set = (string)($row['account_type'] ?? '');
+        if (isset(self::TYPE_LABELS[$set])) {
+            return $set;
+        }
+        return ($row['signup_source'] ?? 'staff') === 'staff' ? self::TYPE_STUDENT : self::TYPE_USER;
+    }
+
+    /** SQL true for accounts of one type, with the table aliased as $t. */
+    public static function typeSql(string $type, string $t = 's'): string
+    {
+        // The same rule as type(), with no NULL left to make NOT unknown.
+        return "COALESCE($t.account_type, IF($t.signup_source = 'staff', 'student', 'user')) = "
+            . ($type === self::TYPE_STUDENT ? "'student'" : "'user'");
+    }
+
     private static function sessionData(array $row): array
     {
         return [
             'id'      => (int)$row['id'],
+            'type'    => self::type($row),
             'roll_no' => $row['roll_no'],
             'name'    => $row['name'],
             'phone'   => $row['phone'] ?? '',
@@ -429,6 +457,11 @@ final class Student
             $data['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
         } elseif ($id === 0) {
             throw new RuntimeException('A new account needs a password.');
+        }
+        // The type is written only when the form says (the edit page); an
+        // import or an older form leaves it to how the account was made.
+        if (isset($in['account_type']) && isset(self::TYPE_LABELS[(string)$in['account_type']])) {
+            $data['account_type'] = (string)$in['account_type'];
         }
 
         try {

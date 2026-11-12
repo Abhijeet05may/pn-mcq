@@ -56,6 +56,7 @@ final class MyData
                 'mobile'            => $s['phone'],
                 'batch'             => $s['batch_name'],
                 'made_by'           => $s['signup_source'] === 'staff' ? 'the institute' : 'you',
+                'account_type'      => Student::type($s) === Student::TYPE_STUDENT ? 'institute student' : 'personal account',
                 'created_at'        => $s['created_at'],
                 'last_sign_in'      => $s['last_login_at'],
                 'email_confirmed'   => $s['email_verified_at'],
