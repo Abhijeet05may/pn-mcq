@@ -125,6 +125,17 @@ try {
     $i->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => 'ZZP' . $tag, 'password' => 'secret1']);
     $h = $i->get('student/plans.php');
     check('an institute student is told they need no plan', str_contains($h, 'You do not need a plan'));
+    // ---- reminders --------------------------------------------------------------------------------
+    Notify::$allowExampleDomains = true;
+    Db::run('UPDATE plan_purchases SET ends_at = NOW() + INTERVAL 2 DAY WHERE student_id = ? AND ends_at > NOW()', [$user]);
+    $q1 = Notify::queuePlanReminders();
+    $q2 = Notify::queuePlanReminders();
+    $rem = Db::all("SELECT ref, subject FROM mail_queue WHERE kind = 'plan_expiry' AND to_email = ?", ["zz.plan.$tag@example.com"]);
+    check('a plan ending in two days: one reminder, once', $q1 >= 1 && $q2 === 0 && count($rem) === 1 && str_contains($rem[0]['subject'], 'ends on'));
+    Db::run('UPDATE plan_purchases SET ends_at = NOW() - INTERVAL 1 HOUR WHERE student_id = ? AND ends_at > NOW() - INTERVAL 1 DAY', [$user]);
+    Notify::queuePlanReminders();
+    check('and when it has ended, one more', (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE kind = 'plan_expiry' AND to_email = ? AND subject LIKE 'Your plan has ended%'", ["zz.plan.$tag@example.com"]) === 1);
+    Db::run('DELETE FROM mail_queue WHERE to_email = ?', ["zz.plan.$tag@example.com"]);
     $h = $u->get('terms.php');
     check('the Terms say: no refund once a plan has started', str_contains($h, 'not refunded once it has started') && str_contains($h, 'days left on the old one are added'));
 } catch (Throwable $e) {

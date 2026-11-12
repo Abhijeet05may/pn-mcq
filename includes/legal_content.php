@@ -63,7 +63,7 @@ return static function (array $ctx): array {
             'To sign you in and keep your account safe, including sending you one-time codes.',
             'To prevent cheating, misuse and attacks on the site, which is why sign-ins and test starts record the IP address and device.',
             'To answer your doubts and fix questions you report.',
-            'To email you your result after each test, and when a teacher answers your doubt or a new mock paper opens. Every such email has a link that stops them, and your Profile has the same switches.',
+            'To email you your result after each test, and when a teacher answers your doubt, a new mock paper opens or your plan is about to end. Every such email has a link that stops them, and your Profile has the same switches.',
             'To improve our questions from totals and averages, never by singling you out.',
         ]],
         ['p', 'We use your data only with your consent, given when you tick the box on our forms, or where the law allows it without consent (for example to meet a legal duty). We do not sell your data, show you advertising, or build a profile of you for anyone else.'],

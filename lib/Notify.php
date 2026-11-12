@@ -32,6 +32,7 @@ final class Notify
         'test_result'    => ['label' => 'I finish a test (my result)',     'optional' => true,  'student' => true],
         'doubt_answered' => ['label' => 'A teacher answers my doubt',      'optional' => true,  'student' => true],
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
+        'plan_expiry'    => ['label' => 'My plan is about to end',         'optional' => true,  'student' => true],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
@@ -304,6 +305,43 @@ final class Notify
                 ], ['See mock papers', self::siteUrl('student/select.php?mode=mock')], 'mock:' . (int)$p['id'])) {
                     $n++;
                 }
+            }
+        }
+        return $n;
+    }
+
+    /**
+     * A plan ending within three days, and one that ended in the last day,
+     * each told once, to a personal account with an email. A plan replaced
+     * by a newer one (an upgrade) is not "ending".
+     *
+     * @return int emails queued
+     */
+    public static function queuePlanReminders(): int
+    {
+        $n = 0;
+        try {
+            $rows = Db::all(
+                "SELECT pp.id, pp.ends_at, pp.student_id, p.name AS plan_name, s.name, s.email
+                   FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id JOIN students s ON s.id = pp.student_id
+                  WHERE s.deleted_at IS NULL AND s.is_active = 1 AND s.email IS NOT NULL AND s.email <> ''
+                    AND pp.ends_at > NOW() - INTERVAL 1 DAY AND pp.ends_at <= NOW() + INTERVAL 3 DAY
+                    AND NOT EXISTS (SELECT 1 FROM plan_purchases nx WHERE nx.student_id = pp.student_id AND nx.id > pp.id)"
+            );
+        } catch (PDOException) {
+            return 0;    // No plans tables yet.
+        }
+        foreach ($rows as $r) {
+            $ended = strtotime((string)$r['ends_at']) <= time();
+            $when = date('j M Y, g:i a', strtotime((string)$r['ends_at']));
+            if (self::queue((string)$r['email'], 'plan_expiry',
+                $ended ? 'Your plan has ended' : 'Your plan ends on ' . date('j M', strtotime((string)$r['ends_at'])), [
+                    'Hello ' . $r['name'] . ',',
+                    $ended
+                        ? 'Your plan ' . $r['plan_name'] . ' ended on ' . $when . '. Your account is back on the free plan; your results, notebook and progress are all kept.'
+                        : 'Your plan ' . $r['plan_name'] . ' ends on ' . $when . '. Buying a plan before then adds the days you have left to the new one.',
+                ], ['See plans', self::siteUrl('student/plans.php')], ($ended ? 'planended:' : 'planend:') . (int)$r['id'])) {
+                $n++;
             }
         }
         return $n;
