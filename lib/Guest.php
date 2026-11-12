@@ -132,6 +132,22 @@ final class Guest
     }
 
     /**
+     * Guests whose last test began before $before, for the nightly
+     * retention (lib/Retention.php), which forgets each.
+     *
+     * @return string[] guest keys
+     */
+    public static function staleKeys(string $before, int $limit = 500): array
+    {
+        $key = self::keySql();
+        return array_column(Db::all(
+            "SELECT $key AS gkey FROM quiz_attempts a WHERE " . self::baseWhere() . "
+              GROUP BY gkey HAVING MAX(a.started_at) < ? LIMIT " . max(1, $limit),
+            [$before]
+        ), 'gkey');
+    }
+
+    /**
      * Block a guest by the phone and email they last used.
      *
      * @throws RuntimeException when there is nothing to block them by

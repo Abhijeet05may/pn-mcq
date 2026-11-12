@@ -210,6 +210,13 @@ require __DIR__ . '/../includes/header.php';
             <?php endif; ?>
             Images are not in it; download them below now and then.
         </p>
+        <p class="hint">
+            The same run then removes personal data the Privacy Policy no longer lets us keep: sign-in records after
+            <?= Privacy::LOGIN_RECORD_DAYS ?> days, a test's IP address after <?= Privacy::ATTEMPT_IP_DAYS ?> days, and a
+            guest's name, mobile and email <?= Privacy::GUEST_MONTHS ?> months after their last test (their marks stay).
+            <?php $lastRetention = get_setting('last_retention_at'); ?>
+            Last run: <strong><?= $lastRetention ? e(fmt_datetime($lastRetention)) : 'not yet' ?></strong>.
+        </p>
         <p style="margin-bottom: var(--space-2);"><strong>To set it up on Hostinger:</strong> hPanel → Advanced → Cron Jobs → Custom, once a day (for example 02:30), with this command:</p>
         <pre style="white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); margin: 0;"><?= e($cronLine) ?></pre>
         <p class="hint" style="margin-top: var(--space-2);">The copies are files on the same server. Download one to your computer from time to time too: a backup on the same server does not survive the server.</p>

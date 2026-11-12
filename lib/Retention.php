@@ -1,0 +1,57 @@
+<?php
+
+/**
+ * Keeping personal data no longer than the Privacy Policy says (DPDP
+ * Act: erase once the purpose is served). Run nightly by cron/backup.php,
+ * after the backup; the periods are lib/Privacy.php's, which the notice
+ * quotes, so the two cannot drift apart.
+ *
+ *   sign-in records         after Privacy::LOGIN_RECORD_DAYS
+ *   a test's IP address     after Privacy::ATTEMPT_IP_DAYS
+ *   failed sign-in counts   after Privacy::FAILED_LOGIN_DAYS
+ *   one-time codes          after a day
+ *   a guest's name, mobile, email (and their agreement's identity)
+ *                           Privacy::GUEST_MONTHS after their last test;
+ *                           the marks stay, unnamed, as Guest::forget() does
+ *
+ * Accounts are not touched: they are kept while in use and deleted by
+ * the student (MyData::erase()) or by staff.
+ */
+
+declare(strict_types=1);
+
+final class Retention
+{
+    /** @return array<string,int> what was removed, by kind */
+    public static function run(?int $now = null): array
+    {
+        $now ??= time();
+        $at = static fn(int $seconds): string => date('Y-m-d H:i:s', $now - $seconds);
+        $day = 86400;
+        $out = [];
+
+        $out['sign_in_records'] = Db::run('DELETE FROM student_logins WHERE created_at < ?', [$at(Privacy::LOGIN_RECORD_DAYS * $day)])->rowCount();
+        $out['test_ips'] = Db::run('UPDATE quiz_attempts SET ip_address = NULL WHERE ip_address IS NOT NULL AND started_at < ?',
+            [$at(Privacy::ATTEMPT_IP_DAYS * $day)])->rowCount();
+        $out['failed_sign_ins'] = Db::run('DELETE FROM login_attempts WHERE attempted_at < ?', [$at(Privacy::FAILED_LOGIN_DAYS * $day)])->rowCount();
+        $out['codes'] = Db::run('DELETE FROM otp_codes WHERE created_at < ?', [$at($day)])->rowCount();
+
+        // Guests, a batch a night so a first run on an old database stays short.
+        $guestCut = date('Y-m-d H:i:s', strtotime('-' . Privacy::GUEST_MONTHS . ' months', $now));
+        $out['guests'] = 0;
+        foreach (Guest::staleKeys($guestCut) as $key) {
+            if (Guest::forget($key) > 0) {
+                $out['guests']++;
+            }
+        }
+        // A guest's agreement keeps its fact and date, not who gave it.
+        $out['guest_agreements'] = Db::run(
+            "UPDATE consents SET name = NULL, email = NULL, phone = NULL, guardian_contact = NULL, ip_address = '', user_agent = NULL
+              WHERE student_id IS NULL AND created_at < ? AND (name IS NOT NULL OR email IS NOT NULL OR phone IS NOT NULL OR ip_address <> '')",
+            [$guestCut]
+        )->rowCount();
+
+        set_setting('last_retention_at', date('Y-m-d H:i:s', $now));
+        return $out;
+    }
+}
