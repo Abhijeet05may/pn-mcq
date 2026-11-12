@@ -64,6 +64,10 @@ $ids = [
 $jarA = tempnam(sys_get_temp_dir(), 'j');
 $jarE = tempnam(sys_get_temp_dir(), 'j');
 $jarG = tempnam(sys_get_temp_dir(), 'j');
+// The guest form is tested as a plain form: no email code, sign-in optional.
+$savedSettings = ['guest_verify' => get_setting('guest_verify'), 'student_login' => get_setting('student_login')];
+set_setting('guest_verify', 'off');
+set_setting('student_login', 'optional');
 
 try {
     login($jarE, 'zz_guests_editor', $pw);
@@ -117,6 +121,9 @@ try {
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
 } finally {
+    foreach ($savedSettings as $k => $v) {
+        $v === null ? Db::run('DELETE FROM app_settings WHERE setting_key = ?', [$k]) : set_setting($k, $v);
+    }
     $in = implode(',', array_fill(0, count($ids), '?'));
     Db::run("DELETE FROM quiz_attempts WHERE id IN ($in)", $ids);
     Db::run("DELETE FROM guest_blocks WHERE phone_key IN ('9800011111', '9800022222') OR email = 'zzc@example.com'");

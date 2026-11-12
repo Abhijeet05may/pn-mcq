@@ -59,14 +59,20 @@ function lastCode(string $to): string
     return preg_match('/\b(\d{6})\b/', $raw, $m) ? $m[1] : '';
 }
 
-if (MAIL_CRED !== null || Mailer::config()['driver'] !== 'file') {
-    echo "This test needs the file mail driver (no mail set up on this machine).\n";
+if (MAIL_CRED !== null || APP_ENV !== 'development') {
+    echo "This test needs a development machine with no mail in the credentials file.\n";
     exit(1);
 }
 
 $tag = bin2hex(random_bytes(3));
 $email = "zz.guest.$tag@example.com";
-$saved = ['guest_verify' => get_setting('guest_verify'), 'student_login' => get_setting('student_login'), 'student_signup' => get_setting('student_signup')];
+$saved = [];
+foreach (['guest_verify', 'student_login', 'student_signup', 'google_signin', 'mail_driver', 'mail_host'] as $k) { $saved[$k] = get_setting($k); }
+// Mail set up on this machine is put aside for the test (restored at the
+// end), so codes go to the outbox file and nothing is really sent.
+set_setting('mail_driver', 'smtp');
+set_setting('mail_host', '');
+set_setting('google_signin', '0');
 $jar = tempnam(sys_get_temp_dir(), 'j');
 
 try {

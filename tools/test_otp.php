@@ -38,8 +38,8 @@ function age(string $to, int $seconds): void
     Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL ? SECOND) WHERE target = ?', [$seconds, $to]);
 }
 
-if (MAIL_CRED !== null || Mailer::config()['driver'] !== 'file') {
-    echo "This test needs the file mail driver (no mail set up on this machine).\n";
+if (MAIL_CRED !== null || APP_ENV !== 'development') {
+    echo "This test needs a development machine with no mail in the credentials file.\n";
     exit(1);
 }
 
@@ -49,6 +49,10 @@ $b = "zz.otp2.$tag@example.com";
 $keys = ['mail_driver', 'mail_host', 'mail_port', 'mail_secure', 'mail_user', 'mail_pass', 'mail_from', 'mail_from_name'];
 $saved = [];
 foreach ($keys as $k) { $saved[$k] = get_setting($k); }
+// Mail set up on this machine is put aside for the test (restored at the
+// end), so codes go to the outbox file and nothing is really sent.
+set_setting('mail_driver', 'smtp');
+set_setting('mail_host', '');
 $smtpOut = sys_get_temp_dir() . "/zz_fake_smtp_$tag.eml";
 
 try {

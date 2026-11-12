@@ -73,9 +73,12 @@ function build_query(array $pairs): array
 }
 
 $settingsBefore = [];
-foreach (Db::all("SELECT setting_key, setting_value FROM app_settings WHERE setting_key LIKE 'exam_ui%'") as $r) {
+foreach (Db::all("SELECT setting_key, setting_value FROM app_settings WHERE setting_key LIKE 'exam_ui%' OR setting_key = 'guest_verify'") as $r) {
     $settingsBefore[$r['setting_key']] = $r['setting_value'];
 }
+// Guests here start tests from the plain form, with no email code.
+$settingsBefore += ['guest_verify' => 'off'];
+set_setting('guest_verify', 'off');
 $pw = 'Ui#' . bin2hex(random_bytes(3));
 $uid = Db::insert('admin_users', ['username' => 'zz_ui_admin', 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ UI', 'role' => 'admin']);
 $sid = Student::save(0, ['roll_no' => 'ZZUI1', 'name' => 'ZZ Ui Student', 'phone' => '9111111111', 'is_active' => 1], 'secret1');
