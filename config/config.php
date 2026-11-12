@@ -156,6 +156,10 @@ define('MAIL_CRED', is_array($__cred['mail'] ?? null) ? $__cred['mail'] : null);
 // super/signin.php. 'auth_url' and 'token_url' exist only so a test can
 // point them at tools/google_mock.php; leave them unset in real use.
 define('GOOGLE_CRED', is_array($__cred['google'] ?? null) ? $__cred['google'] : null);
+// Payments: the keys are the admin's (admin/payment_settings.php). Only
+// the gateways' addresses may be set here, 'razorpay_api' and 'payu_url',
+// so a test can point them at tools/pay_mock.php; leave them unset in real use.
+define('PAY_CRED', is_array($__cred['pay'] ?? null) ? $__cred['pay'] : null);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------

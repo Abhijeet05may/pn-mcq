@@ -871,6 +871,26 @@ lines come from it (`Plans::features()`), never from free text.
   migration, with their columns, and never overwritten by a rerun.
 - Test: `tools/test_plans.php`.
 
+## Later additions (migration 026)
+
+**Online payment** (`lib/Payments.php`, `student/checkout.php`,
+`pay/return.php`, `pay/webhook.php`, `admin/payments.php`,
+`admin/payment_settings.php`). Razorpay through a Payment Link (we
+redirect), PayU through its hosted form (we post): no gateway script on
+our pages, no card or bank detail ever here. Keys are the admin's
+(owner's choice), encrypted with `Secret`; `PAY_CRED` in the credentials
+may only point the gateway addresses at `tools/pay_mock.php` for tests.
+- A plan starts only in `Payments::markPaid()`, after the server checked
+  the gateway's signature (Razorpay: link id|ref|status|payment id with
+  the key secret; webhook body with the webhook secret; PayU: its reverse
+  SHA-512 hash with the salt), at exactly `amount_paise`, once (the row's
+  status is claimed with one UPDATE). Never start a plan anywhere else.
+- `pay/return.php` needs no session: PayU's cross-site POST arrives
+  without our cookie.
+- Receipts are the essential `receipt` email.
+- Test: `tools/test_payments_http.php`, through
+  `tools/scratch/run_with_mock.php`.
+
 ## Later additions (no migration)
 
 **One bank under several exams** (`lib/ExamBank.php`, owner's request).

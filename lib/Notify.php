@@ -35,6 +35,7 @@ final class Notify
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
+        'receipt'        => ['label' => 'A receipt for a payment',         'optional' => false, 'student' => false],
     ];
 
     /** Every optional kind at once, on the stop list. */

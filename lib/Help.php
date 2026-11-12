@@ -425,6 +425,26 @@ final class Help
             ],
         ],
 
+        'admin/payments.php' => [
+            'Every payment for a plan: who, which plan, how much, and how it ended.',
+            [
+                '"Not finished" is a payment a student started and left; nothing was taken, or the gateway returns it by itself.',
+                'A plan starts only when the gateway\'s signature checks out on the server, from the student\'s return or the gateway\'s webhook, once, and only at the price asked.',
+                'Refunds are made in the gateway\'s own dashboard; "Mark refunded" records it here. To take the plan away too, end it on the student\'s page. The Terms allow a refund only for a double charge or a plan that never started.',
+                'Payment settings: choose Razorpay or PayU, paste the keys, add the webhook address shown there in the gateway\'s dashboard, and try a payment in Test mode before going Live.',
+            ],
+        ],
+
+        'admin/payment_settings.php' => [
+            'Which gateway takes payments, and its keys.',
+            [
+                'Test mode uses the gateway\'s test keys and no real money; Live takes real payments. A Razorpay test key cannot be saved with Live, nor a live key with Test.',
+                'Secrets are stored encrypted and never shown again beyond their last four characters. Leave a box empty to keep what is saved.',
+                'Add the webhook address in the gateway\'s dashboard, so a plan starts even if a student closes the page before coming back.',
+                'Links back from the gateway use the site address set by the super admin on Sign-in & email, or this page\'s own address.',
+            ],
+        ],
+
         'admin/plans.php' => [
             'The paid plans students can buy: name, price, days, description, and a sale price with an end date.',
             [
