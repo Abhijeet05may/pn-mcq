@@ -25,12 +25,21 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../config/config.php';
 
 try {
-    $mocks = Notify::queueMockOpenings();
-    $digest = Notify::queueStaffDigest();
+    // The news the clock brings carries links, and a command line does not
+    // know the site's address: it waits until the address is saved.
+    $mocks = 0;
+    $digest = false;
+    $wait = '';
+    if (Notify::canLink()) {
+        $mocks = Notify::queueMockOpenings();
+        $digest = Notify::queueStaffDigest();
+    } else {
+        $wait = '. Mock-paper and summary emails wait: save the site address on Sign-in & email';
+    }
     $r = Notify::sendDue();
-    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
         $mocks ? ", $mocks mock-paper notices queued" : '', $digest ? ', staff summary queued' : '',
-        $r['note'] ? '. ' . $r['note'] : '');
+        $r['note'] ? '. ' . $r['note'] : '', $wait);
     exit(0);
 } catch (Throwable $e) {
     error_log('Mail run failed: ' . $e->getMessage());

@@ -33,6 +33,7 @@ final class Notify
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
+        'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
     ];
 
     /** Every optional kind at once, on the stop list. */
@@ -141,6 +142,16 @@ final class Notify
     {
         $base = rtrim(trim((string)get_setting('site_address')), '/');
         return $base !== '' ? $base . '/' . ltrim($path, '/') : public_url($path);
+    }
+
+    /**
+     * Can links be written here? On a web page always (its own address);
+     * from the cron job only once the site address is saved, because a
+     * command line does not know the site's address or folder.
+     */
+    public static function canLink(): bool
+    {
+        return PHP_SAPI !== 'cli' || trim((string)get_setting('site_address')) !== '';
     }
 
     // ---- sending -------------------------------------------------------------------

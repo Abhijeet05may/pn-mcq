@@ -254,6 +254,9 @@ require __DIR__ . '/../includes/header.php';
             <li>Last run: <strong><?= $ns['lastRun'] ? e(fmt_datetime($ns['lastRun'])) : 'never' ?></strong><?php if ($ns['queued'] > 0 && (!$ns['lastRun'] || strtotime((string)$ns['lastRun']) < time() - 1800)): ?> — <span style="color: var(--state-danger);">emails are waiting; check the cron job below</span><?php endif; ?></li>
             <?php if ($ns['lastError']): ?><li>Last error from the mail server: <code><?= e((string)$ns['lastError']) ?></code></li><?php endif; ?>
         </ul>
+        <?php if (trim((string)($s['site_address'] ?? '')) === ''): ?>
+            <div class="notice notice-warn">Save the site address below. Until then the cron job does not send mock-paper or morning-summary emails, because it cannot know the site's address for their links.</div>
+        <?php endif; ?>
         <p style="margin-bottom: var(--space-2);"><strong>Cron job</strong> (hPanel → Advanced → Cron Jobs → Custom, every 5 minutes: <code>*/5 * * * *</code>):</p>
         <pre style="white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); margin: 0 0 var(--space-3);"><?= e($mailCron) ?></pre>
 

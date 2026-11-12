@@ -40,6 +40,7 @@ const TABLES_TO_CLEAR = [
   'pattern_chapter_rules',
   'attempt_answers',
   'attempt_questions',
+  'result_links',
   'quiz_attempts',
   'questions',
   'passages',

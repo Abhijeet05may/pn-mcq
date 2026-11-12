@@ -122,6 +122,11 @@ final class Guest
         if (!self::validKey($key)) {
             return 0;
         }
+        // Their result links die with the details they were checked against.
+        $ids = self::attemptIds($key);
+        if ($ids) {
+            Db::run('UPDATE result_links SET revoked_at = NOW() WHERE revoked_at IS NULL AND attempt_id IN (' . implode(',', $ids) . ')');
+        }
         $stmt = Db::run(
             "UPDATE quiz_attempts a
                 SET a.student_name = ?, a.phone = NULL, a.email = NULL, a.ip_address = NULL
@@ -131,9 +136,22 @@ final class Guest
         return $stmt->rowCount();
     }
 
+    /** The ids of a guest's attempts that still say who sat them. */
+    public static function attemptIds(string $key): array
+    {
+        if (!self::validKey($key)) {
+            return [];
+        }
+        return array_map('intval', array_column(Db::all(
+            'SELECT a.id FROM quiz_attempts a WHERE ' . self::baseWhere() . ' AND ' . self::keySql() . ' = ?',
+            [$key]
+        ), 'id'));
+    }
+
     /**
      * Guests whose last test began before $before, for the nightly
-     * retention (lib/Retention.php), which forgets each.
+     * retention (lib/Retention.php), which forgets each. A guest with a
+     * live result link is kept until they delete it (lib/ResultLink.php).
      *
      * @return string[] guest keys
      */
@@ -141,8 +159,10 @@ final class Guest
     {
         $key = self::keySql();
         return array_column(Db::all(
-            "SELECT $key AS gkey FROM quiz_attempts a WHERE " . self::baseWhere() . "
-              GROUP BY gkey HAVING MAX(a.started_at) < ? LIMIT " . max(1, $limit),
+            "SELECT $key AS gkey FROM quiz_attempts a
+               LEFT JOIN result_links rl ON rl.attempt_id = a.id AND rl.revoked_at IS NULL
+              WHERE " . self::baseWhere() . "
+              GROUP BY gkey HAVING MAX(a.started_at) < ? AND COUNT(rl.id) = 0 LIMIT " . max(1, $limit),
             [$before]
         ), 'gkey');
     }

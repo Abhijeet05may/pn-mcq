@@ -17,6 +17,8 @@ $id = (int)($_POST['id'] ?? 0);
 if ($id > 0) {
     Db::run('DELETE FROM attempt_answers WHERE attempt_id = ?', [$id]);
     Db::run('DELETE FROM attempt_questions WHERE attempt_id = ?', [$id]);
+    // A guest's link to this paper has nothing left to open.
+    Db::run('DELETE FROM result_links WHERE attempt_id = ?', [$id]);
     Db::run('DELETE FROM quiz_attempts WHERE id = ?', [$id]);
     flash('Attempt deleted successfully.', 'success');
 }

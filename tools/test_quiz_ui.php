@@ -154,6 +154,7 @@ $dom = stream_get_contents($pipes[1]);
 stream_get_contents($pipes[2]);
 proc_close($p);
 
+Db::run('DELETE FROM result_links WHERE attempt_id = ?', [$attemptId]);
 Db::run('DELETE FROM quiz_attempts WHERE id = ?', [$attemptId]);
 
 if (!preg_match('/<pre id="probe-out">(.*?)<\/pre>/s', $dom, $m)) {

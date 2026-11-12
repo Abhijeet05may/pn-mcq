@@ -781,6 +781,27 @@ keeping the error. Sign-in codes are never queued.
 - Copies are deleted after `Privacy::MAIL_DAYS` by `Retention`; erasing
   an account deletes its queued mail and stop list.
 - Test: `tools/test_notify.php`.
+- The cron job queues news that carries links (mock papers, the morning
+  summary) only once `site_address` is saved (`Notify::canLink()`): a
+  command line does not know the site's address or folder.
+
+## Later additions (migration 022)
+
+**A guest's result link** (`lib/ResultLink.php`, `r.php`). The guest's
+result page makes one link per paper (`ResultLink::ensure()`) when the
+guest gave an email or mobile and results are shown, and queues one
+`result_link` email. Opening it needs the name and the email or mobile
+on the paper; a match restores that guest's session details and opens
+`student/result.php` as it was. Five wrong tries lock it for half an hour;
+r.php has the CAPTCHA (`Captcha` form `result`).
+- The token is stored only as a SHA-256 hash (to find it) and encrypted
+  with APP_KEY (to show it again); never in plain text.
+- It lasts until the guest deletes their details ("Delete my details" on
+  the result page, `ResultLink::forgetGuest()`) or staff do
+  (`Guest::forget()` revokes the links). A guest with a live link is
+  kept out of the 24-month clean-up (`Guest::staleKeys()`), and the
+  Privacy Policy says so. Deleting an attempt deletes its link.
+- Test: `tools/test_result_link.php`.
 
 ## Design
 

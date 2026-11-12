@@ -57,7 +57,7 @@ return static function (array $ctx): array {
         ['p', 'We do not collect your GPS location, your contacts, photos, Aadhaar or any government ID. We do not ask for more than these purposes need.'],
         ['h2', 'Why we use it'],
         ['ul', [
-            'To run your tests and show your results, rank and mistakes.',
+            'To run your tests and show your results, rank and mistakes. A guest who gives an email or mobile number gets a link to come back to their result, opened only with those details.',
             'To sign you in and keep your account safe, including sending you one-time codes.',
             'To prevent cheating, misuse and attacks on the site, which is why sign-ins and test starts record the IP address and device.',
             'To answer your doubts and fix questions you report.',
@@ -73,7 +73,7 @@ return static function (array $ctx): array {
         ['h2', 'How long we keep it'],
         ['ul', [
             'Your account and its tests: while the account is in use. If you delete your account, your name, email and mobile are removed at once; your marks stay without your name, so that other students\' ranks do not change.',
-            'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name.',
+            'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name. A guest who was given a link to their result keeps it, with those details, until they delete them ("Delete my details" on the result page) or ask us.',
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
             'One-time codes: a day. Copies of the emails we send you: ' . Privacy::MAIL_DAYS . ' days. Backups of the database: 14 days.',
         ]],

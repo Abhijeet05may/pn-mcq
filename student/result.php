@@ -48,6 +48,8 @@ foreach (Db::all('SELECT question_id FROM question_reports WHERE attempt_id = ?'
 }
 
 $aiOn = Student::id() !== null && $showResult && Ai::enabled();
+// A guest's way back to this result (and the email with it, sent once).
+$resultLink = Student::id() === null ? ResultLink::ensure($attempt) : null;
 $bookmarked = [];
 if (Student::id() !== null) {
     foreach (Db::all('SELECT question_id FROM student_questions WHERE student_id = ? AND bookmarked = 1', [Student::id()]) as $row) {
@@ -146,6 +148,42 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
             <a class="s-btn quiet" href="<?= e(url('student/select.php')) ?>">Another test</a>
         </div>
     </div>
+
+<?php if ($resultLink !== null): ?>
+    <section class="s-card no-print" aria-label="Your result link" style="display: flex; flex-direction: column; gap: 10px;">
+        <h2 style="margin: 0;">Keep this result</h2>
+        <p class="s-small" style="margin: 0;">
+            <?= trim((string)$attempt['email']) !== '' ? 'We have emailed you this link. ' : '' ?>It opens this result at any time, after you type the name and the email or mobile number you used here.
+        </p>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="text" class="s-input" id="result-link" value="<?= e($resultLink) ?>" readonly aria-label="Your result link" style="flex: 1; min-width: 0;">
+            <button type="button" class="s-btn outline" data-copy="result-link">Copy link</button>
+        </div>
+        <?php if (Student::signupOpen()): ?>
+            <p class="s-small" style="margin: 0;">Want every result, your mistakes and your progress in one place? <a href="<?= e(url('student/signup.php')) ?>">Create a free account</a> with the same email: this test joins it.</p>
+        <?php endif; ?>
+        <details>
+            <summary class="s-small" style="cursor: pointer;">Delete my details</summary>
+            <form method="post" action="<?= e(url('r.php')) ?>" style="margin-top: 8px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="forget">
+                <p class="s-small" style="margin: 0 0 8px;">Removes your name, email and mobile from every test you sat as a guest, and stops your result links working. Your marks stay without a name, so other students' ranks do not change. This cannot be undone.</p>
+                <button type="submit" class="s-btn quiet sm danger">Delete my details</button>
+            </form>
+        </details>
+    </section>
+    <script>
+        document.addEventListener('click', function (ev) {
+            var b = ev.target.closest ? ev.target.closest('[data-copy]') : null;
+            if (!b) return;
+            var input = document.getElementById(b.getAttribute('data-copy'));
+            input.select();
+            var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy link'; }, 2000); };
+            if (navigator.clipboard) { navigator.clipboard.writeText(input.value).then(done, function () { document.execCommand('copy'); done(); }); }
+            else { document.execCommand('copy'); done(); }
+        });
+    </script>
+<?php endif; ?>
 
 <?php if (!$showResult): ?>
     <div class="s-card">
