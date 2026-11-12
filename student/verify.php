@@ -147,15 +147,13 @@ $title = match ($purpose) {
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
+    <?= entry_head() ?>
 </head>
-<body>
+<body class="s-themed">
     <?= entry_top() ?>
     <main class="entry-main">
     <div class="card">
         <div class="header-logo">
-            <?php if (brand_logo_url()): ?>
-                <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
-            <?php endif; ?>
             <h1><?= e($title) ?></h1>
             <p>We sent a six-digit code to <strong><?= e($target) ?></strong>. It works for <?= (int)(Otp::TTL / 60) ?> minutes.</p>
         </div>

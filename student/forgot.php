@@ -38,8 +38,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
+    <?= entry_head() ?>
 </head>
-<body>
+<body class="s-themed">
     <?= entry_top() ?>
     <main class="entry-main">
     <div class="card">

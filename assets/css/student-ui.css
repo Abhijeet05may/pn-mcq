@@ -6,8 +6,10 @@
    menu moves into the top bar and pages may use two columns. The test
    screen itself keeps student.css and the exam's own layout.
 
-   Light only, and only --s- tokens: the staff tokens change with the
-   staff theme switch, and a student page must not.
+   Only --s- tokens: the staff tokens change with the staff theme
+   switch, and a student page must not. Day and night like the homepage
+   (body.s-themed, includes/theme.php); assets/css/site.css holds the
+   switch, the footer and the light ground behind question figures.
    ================================================================== */
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -22,22 +24,37 @@ body.s-page {
     padding-bottom: 80px;
 }
 body.s-page.no-tabbar { padding-bottom: 0; }
+/* The footer at the foot of the window on a short page. */
+body.s-page { display: flex; flex-direction: column; min-height: 100vh; }
+body.s-page > .s-main { width: 100%; }
+body.s-page > .site-foot { margin-top: auto; }
+body.s-page > .s-main + .site-foot,
+body.s-page > form + .site-foot { margin-top: auto; }
 
 a { color: var(--s-primary); }
 
-/* ---- top bar ---------------------------------------------------- */
+/* ---- top bar: the homepage's, sticky and a little see-through ------ */
 .s-topbar {
     position: sticky; top: 0; z-index: 20;
-    background: var(--s-card); border-bottom: 1px solid var(--s-line);
+    background: color-mix(in srgb, var(--s-card) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--s-line);
 }
+@supports not (background: color-mix(in srgb, red 50%, blue)) { .s-topbar { background: var(--s-card); } }
 .s-topbar-in {
-    max-width: 1180px; margin: 0 auto;
-    display: flex; align-items: center; gap: 10px; padding: 10px 16px;
-    min-height: 56px;
+    max-width: 1160px; margin: 0 auto;
+    display: flex; align-items: center; gap: 12px; padding: 0 16px;
+    min-height: 64px;
 }
+@media (min-width: 768px) { .s-topbar-in { padding: 0 24px; } }
 .s-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--s-ink); min-width: 0; }
-.s-brand img { max-height: 32px; max-width: 120px; }
-.s-brand span { font-weight: 700; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-brand img { max-height: 34px; max-width: 130px; }
+.s-brand-mark {
+    display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; flex: none;
+    background: var(--s-primary); color: var(--s-on-primary); font-weight: 800; font-size: 14px;
+}
+.s-brand span:not(.s-brand-mark) { font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-topnav { display: none; }
 .s-top-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .s-user { display: none; font-size: 14px; color: var(--s-ink-dim); text-align: right; line-height: 1.2; }

@@ -222,10 +222,15 @@
 
 
 /* ==================================================================
-   STUDENT — light only
+   STUDENT
 
    Prefixed --s- so a staff token can never be used here by accident,
-   and so the student side is unaffected by the theme switch.
+   and so the student side is unaffected by the staff theme switch.
+
+   Light here. The entry and dashboard pages (body class "s-themed")
+   also have night, with the homepage's colours, in the block below
+   this one; the test screens never carry that class and stay light,
+   like the real exam.
    ================================================================== */
 
 :root {
@@ -294,6 +299,10 @@
     --s-radius: 8px;
     --s-radius-lg: 12px;
 
+    /* Behind a question's figure, by night as by day: the figures are
+       black lines on a transparent ground and vanish on a dark page. */
+    --s-figure-bg: #ffffff;
+
     /* Bigger tap targets than the staff side: a student answers on a
      phone, often standing, often in a hurry. */
     --s-tap-min: 46px;
@@ -344,6 +353,74 @@
     --ec-current: #f0a500;        /* ring round the open question's number */
     --ec-sync-bg: #fff6d5;        /* answers still waiting to be sent */
     --ec-sync-line: #e2c25c;
+}
+
+/* Night for the student pages that have it (body.s-themed): the
+   homepage's night colours (--h- below), under the --s- names those
+   pages already use. Chosen as on the homepage (includes/theme.php).
+   The CBT palette keeps its fixed meanings. Screen only: a printed
+   result is always light, whatever the screen shows. */
+@media screen {
+:root[data-theme="dark"] body.s-themed {
+    --s-page: #0e1318;
+    --s-card: #161e26;
+    --s-sunken: #131a21;
+    --s-line: #2a3642;
+    --s-line-soft: #222c36;
+    --s-ink: #e8eef3;
+    --s-ink-dim: #aab6c2;
+    --s-ink-faint: #8794a1;
+    --s-primary: #5bb8d8;
+    --s-primary-hover: #82cbe4;
+    --s-primary-soft: #14303b;
+    --s-on-primary: #05202a;
+    --s-ok: #6fcf92;
+    --s-ok-soft: #15291d;
+    --s-warn: #e0ae55;
+    --s-warn-soft: #2a2217;
+    --s-danger: #f0897e;
+    --s-danger-soft: #2e1a18;
+    --s-overlay: rgba(0, 0, 0, 0.6);
+    --s-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --s-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --s-chrome-bg: #161e26;
+    --s-chrome-border: #2a3642;
+    --cbt-not-visited-bg: #1d2731;
+    --cbt-not-visited-text: #d5dde5;
+    --cbt-not-visited-border: #3a4855;
+    --cbt-current-ring: #5bb8d8;
+}
+}
+@media screen and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body.s-themed {
+        --s-page: #0e1318;
+        --s-card: #161e26;
+        --s-sunken: #131a21;
+        --s-line: #2a3642;
+        --s-line-soft: #222c36;
+        --s-ink: #e8eef3;
+        --s-ink-dim: #aab6c2;
+        --s-ink-faint: #8794a1;
+        --s-primary: #5bb8d8;
+        --s-primary-hover: #82cbe4;
+        --s-primary-soft: #14303b;
+        --s-on-primary: #05202a;
+        --s-ok: #6fcf92;
+        --s-ok-soft: #15291d;
+        --s-warn: #e0ae55;
+        --s-warn-soft: #2a2217;
+        --s-danger: #f0897e;
+        --s-danger-soft: #2e1a18;
+        --s-overlay: rgba(0, 0, 0, 0.6);
+        --s-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --s-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
+        --s-chrome-bg: #161e26;
+        --s-chrome-border: #2a3642;
+        --cbt-not-visited-bg: #1d2731;
+        --cbt-not-visited-text: #d5dde5;
+        --cbt-not-visited-border: #3a4855;
+        --cbt-current-ring: #5bb8d8;
+    }
 }
 
 

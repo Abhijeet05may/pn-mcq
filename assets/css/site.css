@@ -1,0 +1,55 @@
+/* ==================================================================
+   What every student page outside the test screens shares with the
+   homepage: the day/night switch (includes/theme.php), a light ground
+   behind question figures so they read by night, and the footer
+   (includes/site_footer.php). Loaded by the entry pages and the
+   dashboard pages, after their own stylesheet. --s- tokens only.
+   ================================================================== */
+
+/* ---- day / night switch ------------------------------------------- */
+.t-toggle {
+    display: inline-grid; place-items: center; width: 42px; height: 42px; flex: none;
+    border: 1px solid var(--s-line); border-radius: 10px; padding: 0;
+    background: var(--s-card); color: var(--s-ink); cursor: pointer;
+}
+.t-toggle:hover { background: var(--s-sunken); }
+.t-ic { width: 20px; height: 20px; }
+/* It shows what it would switch to: a moon by day, a sun by night. */
+.t-sun { display: none; }
+:root[data-theme="dark"] .t-sun { display: block; }
+:root[data-theme="dark"] .t-moon { display: none; }
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .t-sun { display: block; }
+    :root:not([data-theme="light"]) .t-moon { display: none; }
+}
+/* Without JavaScript it can do nothing, so it is not shown. */
+html:not(.js) [data-theme-toggle] { display: none; }
+
+/* ---- question figures ----------------------------------------------- */
+body.s-themed .q-body img,
+body.s-themed .nb-q img,
+body.s-themed .rt-fig img,
+body.s-themed .passage img,
+body.s-themed .sol img,
+body.s-themed .opts img {
+    background: var(--s-figure-bg);
+    padding: 4px;
+}
+
+/* ---- footer ------------------------------------------------------- */
+.site-foot {
+    border-top: 1px solid var(--s-line);
+    background: var(--s-card);
+    color: var(--s-ink-dim);
+    font-size: 14px;
+    margin-top: 24px;
+}
+.site-foot-in {
+    max-width: 1160px; margin: 0 auto; padding: 18px 16px;
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px;
+}
+.site-foot p { margin: 0; }
+.site-foot nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.site-foot a { color: var(--s-ink-dim); text-decoration: none; padding: 4px 0; }
+.site-foot a:hover { color: var(--s-primary); text-decoration: underline; }
+@media (min-width: 768px) { .site-foot-in { padding: 18px 24px; } }

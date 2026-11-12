@@ -1,8 +1,9 @@
 <?php
 /**
  * The frame round every student page except the test screen and the
- * two entry forms: top bar, menu (in the top bar on a desktop, a tab
- * bar on a phone), and the closing tags.
+ * entry forms: top bar in the homepage's look with the day/night
+ * switch, menu (in the top bar on a desktop, a tab bar on a phone), the
+ * site footer, and the closing tags.
  *
  *     student_shell_start('Practice', 'practice');
  *     ... page ...
@@ -13,6 +14,9 @@
  */
 
 declare(strict_types=1);
+
+require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/site_footer.php';
 
 /**
  * @param string $active   home | practice | mock | results | ''
@@ -64,6 +68,8 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-ui.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/site.css')) ?>">
+    <?= theme_head() ?>
     <?= $opts['head'] ?? '' ?>
     <?php if ($signedIn && Ai::enabled()): ?>
         <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
@@ -71,12 +77,14 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         <script defer src="<?= e(asset_url('assets/js/student-ai.js')) ?>"></script>
     <?php endif; ?>
 </head>
-<body class="s-page<?= $tabbar ? '' : ' no-tabbar' ?>">
+<body class="s-page s-themed<?= $tabbar ? '' : ' no-tabbar' ?>">
 <header class="s-topbar">
     <div class="s-topbar-in">
         <a class="s-brand" href="<?= e($signedIn ? url('student/home.php') : url('student/select.php')) ?>">
             <?php if (brand_logo_url()): ?>
                 <img src="<?= e(brand_logo_url()) ?>" alt="">
+            <?php else: ?>
+                <span class="s-brand-mark" aria-hidden="true"><?= e(brand_short()) ?></span>
             <?php endif; ?>
             <span><?= e(brand_name()) ?></span>
         </a>
@@ -84,6 +92,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             <?php foreach ($items as $it) echo $link($it); ?>
         </nav>
         <div class="s-top-right">
+            <?= theme_button() ?>
             <?php if (!empty($me['name'])): ?>
                 <?php if ($signedIn): ?>
                     <a class="s-user" href="<?= e(url('student/profile.php')) ?>" style="text-decoration: none;" title="Profile">
@@ -114,6 +123,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
 function student_shell_end(): void
 {
     $s = $GLOBALS['__student_shell'] ?? ['tabbar' => false];
+    echo site_footer();
     if ($s['tabbar']): ?>
 <nav class="s-tabbar" aria-label="Student menu">
     <?php foreach ($s['items'] as $it) echo ($s['link'])($it); ?>

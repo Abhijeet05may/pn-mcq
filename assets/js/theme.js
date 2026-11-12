@@ -1,84 +1,38 @@
-/* Theme, sidebar collapse and the mobile drawer.
-
-   This file is loaded in the head, not deferred, on purpose. The
-   server has already written data-theme through theme_attr(), so the
-   page arrives in the right mode; setTheme() only has to keep the
-   attribute and the cookie in step when the choice changes. Moving any
-   of this into a load handler brings back the white flash on every
-   page load, which is exactly what someone working at night does not
-   want. */
-
+/*
+ * Day and night switch for the student-facing pages (includes/theme.php).
+ * The pick is kept in this browser and read before paint by the small
+ * script theme_head() puts in <head>. Any button with data-theme-toggle
+ * (or the homepage's #theme-toggle) switches it.
+ */
 (function () {
     'use strict';
 
-    var THEME_COOKIE = 'pnq_theme';
-    var SIDEBAR_COOKIE = 'pnq_sidebar';
-    var YEAR = 60 * 60 * 24 * 365;
+    var root = document.documentElement;
+    var KEY = 'pn-home-theme';
+    var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    var buttons = document.querySelectorAll('[data-theme-toggle], #theme-toggle');
 
-    function setCookie(name, value, maxAge) {
-        // Scoped to the app folder so two installs on one host do not
-        // overwrite each other's preferences.
-        var path = (window.BASE_URL || '/');
-        if (path.charAt(path.length - 1) !== '/') path += '/';
-        document.cookie = name + '=' + encodeURIComponent(value)
-            + '; path=' + path
-            + '; max-age=' + maxAge
-            + '; samesite=Lax';
+    function current() {
+        var set = root.getAttribute('data-theme');
+        if (set === 'dark' || set === 'light') return set;
+        return media && media.matches ? 'dark' : 'light';
     }
-
-    // Called from the select in the header.
-    window.setTheme = function (value) {
-        if (['light', 'dark', 'system'].indexOf(value) === -1) return;
-        setCookie(THEME_COOKIE, value, YEAR);
-
-        if (value === 'system') {
-            document.documentElement.removeAttribute('data-theme');
-        } else {
-            document.documentElement.setAttribute('data-theme', value);
+    function label() {
+        var dark = current() === 'dark';
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode');
+            buttons[i].setAttribute('title', dark ? 'Day mode' : 'Night mode');
         }
-    };
-
-    window.toggleSidebar = function () {
-        var on = document.body.classList.toggle('sidebar-collapsed');
-        setCookie(SIDEBAR_COOKIE, on ? '1' : '0', YEAR);
-
-        var btn = document.getElementById('sidebar-toggle');
-        if (btn) {
-            btn.setAttribute('aria-expanded', on ? 'false' : 'true');
-            btn.setAttribute('aria-label', on ? 'Expand sidebar' : 'Collapse sidebar');
-        }
-    };
-
-    function openDrawer() { document.body.classList.add('drawer-open'); scrim(true); }
-    function closeDrawer() { document.body.classList.remove('drawer-open'); scrim(false); }
-
-    function scrim(show) {
-        var el = document.getElementById('drawer-scrim');
-        if (el) el.hidden = !show;
     }
-
-    // The rest needs the elements to exist.
-    document.addEventListener('DOMContentLoaded', function () {
-        var toggle = document.getElementById('sidebar-toggle');
-        if (toggle) toggle.addEventListener('click', window.toggleSidebar);
-
-        var open = document.getElementById('drawer-open');
-        if (open) open.addEventListener('click', openDrawer);
-
-        var close = document.getElementById('drawer-close');
-        if (close) close.addEventListener('click', closeDrawer);
-
-        var sc = document.getElementById('drawer-scrim');
-        if (sc) sc.addEventListener('click', closeDrawer);
-
-        document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape') closeDrawer();
-        });
-
-        // Dragging the window back to desktop width with the drawer open
-        // would otherwise leave the scrim covering the page.
-        window.addEventListener('resize', function () {
-            if (window.innerWidth >= 900) closeDrawer();
-        });
-    });
+    function toggle() {
+        var next = current() === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        try { localStorage.setItem(KEY, next); } catch (e) { /* private window: this visit only */ }
+        label();
+    }
+    for (var i = 0; i < buttons.length; i++) {
+        buttons[i].addEventListener('click', toggle);
+    }
+    if (media && media.addEventListener) media.addEventListener('change', label);
+    label();
 })();

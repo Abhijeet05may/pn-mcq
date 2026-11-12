@@ -65,15 +65,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
+    <?= entry_head() ?>
 </head>
-<body>
+<body class="s-themed">
     <?= entry_top() ?>
     <main class="entry-main">
     <div class="card">
         <div class="header-logo">
-            <?php if (brand_logo_url()): ?>
-                <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
-            <?php endif; ?>
             <h1>Create your account</h1>
             <p>Keep every test, result and your mistake notebook in one place</p>
         </div>

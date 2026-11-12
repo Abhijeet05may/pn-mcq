@@ -654,14 +654,13 @@ sign-in (staff sign in from the footer link, or `login.php`).
   `llms.php` (rewritten in `.htaccess`) so no domain is written into
   them; `public_url()` builds full addresses from a checked host.
   `llms.txt` is built from the same content file as the page.
-- Day and night, on this page only (owner's choice; tests stay light).
-  Colours are the `--h-` tokens in `tokens.css`, redefined for night;
-  `assets/css/home.css` uses those and the fixed `--cbt-` palette only.
-  The page follows the device until the visitor picks; the pick is kept
-  in localStorage (`pn-home-theme`) and applied by a tiny script in
-  `<head>` before paint. `assets/js/home.js` adds the theme switch, the
-  phone menu, the chapter search and the floating buttons; the page must
-  stay usable without it.
+- Day and night, like every student page except the test screens (see
+  Design). Colours are the `--h-` tokens in `tokens.css`, redefined for
+  night; `assets/css/home.css` uses those and the fixed `--cbt-` palette
+  only. The switch and the before-paint script are shared
+  (`includes/theme.php`, `assets/js/theme.js`); `assets/js/home.js` adds
+  the phone menu, the chapter search and the floating buttons; the page
+  must stay usable without it.
 - The guest form (name, optional phone and email) sits in the hero and
   posts to `student/info.php`, so its checks and where it leads stay in
   one place; do not handle the form in `index.php`. A student already
@@ -676,7 +675,9 @@ sign-in (staff sign in from the footer link, or `login.php`).
 
 ## Design
 
-**Student side is light**, and follows the real NTA CBT interface:
+**The test screens are light** (Modern and Exam Center, the owner's
+choice: the real exam has no night mode), and follow the real NTA CBT
+interface:
 five-state palette (answered green, not answered red, marked purple,
 marked-and-answered purple with a dot, not visited white), the three
 real buttons — Save & Next, Mark for Review & Next, Clear Response —
@@ -688,9 +689,20 @@ Every other student page (dashboard, choosing a test, instructions,
 result) is wrapped by `includes/student_shell.php` and styled by
 `assets/css/student-ui.css`: phone first, a tab bar at the bottom on a
 phone, the same menu in the top bar from 900px, where pages may use two
-columns. The test screen keeps `student.css`; the guest form and
-sign-in page use `student-entry.css`. Student CSS uses `--s-` tokens
+columns. The test screen keeps `student.css`; the entry pages (guest
+form, sign-in, sign-up, code, forgot, reset) use `student-entry.css`
+inside `includes/entry_shell.php`. Student CSS uses `--s-` tokens
 only — the staff tokens change with the staff dark theme.
+
+**Every student page outside the test screens looks like the homepage,
+day and night** (owner's request): the homepage's top bar, the
+day/night switch and the site footer (`assets/css/site.css`,
+`includes/theme.php`, `includes/site_footer.php`). Night is the `--s-`
+tokens redefined for `body.s-themed`, on screen only, so a printed
+result stays light; the test screens never carry that class. One pick
+for the whole site (localStorage `pn-home-theme`). Question figures are
+black lines on a transparent ground, so they always sit on
+`--s-figure-bg` (white); a new place that shows a figure needs it too.
 
 **Staff side supports light and dark**, switchable by the user, and
 uses a collapsible sidebar. The header stays empty of navigation.

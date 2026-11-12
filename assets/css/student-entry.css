@@ -1,6 +1,6 @@
 /* The entry pages: guest details (info.php), sign-in (login.php), sign-up,
-   the code page (verify.php) and password reset. Light only, like the
-   rest of the student side. */
+   the code page (verify.php) and password reset. Day and night like the
+   homepage (body.s-themed; the colours are the --s- tokens). */
 
 body {
     font-family: var(--font-ui);
@@ -14,14 +14,33 @@ body {
 
 /* -- the frame: top bar back to the site, footer (includes/entry_shell.php) -- */
 
+/* The homepage's top bar: sticky, a little see-through, 64px. */
 .entry-top {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: color-mix(in srgb, var(--s-card) 88%, transparent);
+    backdrop-filter: saturate(1.4) blur(10px);
+    -webkit-backdrop-filter: saturate(1.4) blur(10px);
+    border-bottom: 1px solid var(--s-line);
+}
+@supports not (background: color-mix(in srgb, red 50%, blue)) { .entry-top { background: var(--s-card); } }
+.entry-top-in {
+    max-width: 1160px;
+    margin: 0 auto;
+    min-height: 64px;
+    padding: 0 16px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 10px 20px;
-    background: var(--s-card);
-    border-bottom: 1px solid var(--s-line);
+}
+@media (min-width: 768px) { .entry-top-in { padding: 0 24px; } }
+.entry-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
 }
 .entry-brand {
     display: flex;
@@ -33,8 +52,8 @@ body {
     min-width: 0;
 }
 .entry-logo {
-    max-height: 36px;
-    max-width: 180px;
+    max-height: 34px;
+    max-width: 130px;
 }
 .entry-badge {
     display: grid;
@@ -42,7 +61,7 @@ body {
     width: 34px;
     height: 34px;
     flex: none;
-    border-radius: var(--s-radius);
+    border-radius: 9px;
     background: var(--s-primary);
     color: var(--s-on-primary);
     font-weight: 800;
@@ -59,10 +78,10 @@ body {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: var(--s-tap-min);
+    min-height: 42px;
     padding: 0 14px;
     border: 1px solid var(--s-line);
-    border-radius: var(--s-radius);
+    border-radius: 10px;
     color: var(--s-ink);
     font-weight: 600;
     font-size: 14px;
@@ -79,19 +98,7 @@ body {
     justify-content: center;
     padding: 32px 16px;
 }
-.entry-foot {
-    padding: 16px;
-    text-align: center;
-    font-size: 13px;
-    color: var(--s-ink-dim);
-}
-.entry-foot p {
-    margin: 4px 0;
-}
-.entry-foot a {
-    color: var(--s-primary);
-    font-weight: 600;
-}
+.entry-main + .site-foot { margin-top: 0; }
 .card {
     background: var(--s-card);
     padding: 36px;
@@ -114,7 +121,7 @@ body {
     color: var(--s-ink);
 }
 @media (max-width: 520px) {
-    .entry-top { padding: 8px 16px; }
+    .entry-name { font-size: 15px; }
     .entry-main { align-items: flex-start; padding: 16px; }
     .card { padding: 24px 20px; box-shadow: none; }
 }

@@ -1,43 +1,15 @@
 /*
- * Public homepage (index.php): day/night switch, the phone menu, the
- * chapter search, and when the floating buttons show.
+ * Public homepage (index.php): the phone menu, the chapter search, and
+ * when the floating buttons show. The day/night switch is
+ * assets/js/theme.js, shared with the student pages.
  *
  * Everything on the page works without this file; it only adds
- * conveniences. The chosen theme is kept in this browser's
- * localStorage, read before the page paints by the small script in
- * <head>.
+ * conveniences.
  */
 (function () {
     'use strict';
 
-    var root = document.documentElement;
-    var KEY = 'pn-home-theme';
-
-    // ---- day and night ------------------------------------------------
-    var themeBtn = document.getElementById('theme-toggle');
-    var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-
-    function current() {
-        var set = root.getAttribute('data-theme');
-        if (set === 'dark' || set === 'light') return set;
-        return media && media.matches ? 'dark' : 'light';
-    }
-    function label() {
-        if (!themeBtn) return;
-        var dark = current() === 'dark';
-        themeBtn.setAttribute('aria-label', dark ? 'Switch to day mode' : 'Switch to night mode');
-        themeBtn.setAttribute('title', dark ? 'Day mode' : 'Night mode');
-    }
-    if (themeBtn) {
-        themeBtn.addEventListener('click', function () {
-            var next = current() === 'dark' ? 'light' : 'dark';
-            root.setAttribute('data-theme', next);
-            try { localStorage.setItem(KEY, next); } catch (e) { /* private window: this visit only */ }
-            label();
-        });
-        if (media && media.addEventListener) media.addEventListener('change', label);
-        label();
-    }
+    // Day and night: assets/js/theme.js, shared with the student pages.
 
     // ---- phone menu -----------------------------------------------------
     var menuBtn = document.getElementById('menu-toggle');

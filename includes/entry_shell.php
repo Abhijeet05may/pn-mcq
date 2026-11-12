@@ -1,35 +1,39 @@
 <?php
 /**
  * The frame round the student entry pages (guest form, sign-in, sign-up,
- * the code page, forgot and reset password): a top bar whose name leads
- * back to the homepage, and a short footer with the way to get help.
- * Those pages were a lone card with no way back to the site.
+ * the code page, forgot and reset password), in the homepage's look: a
+ * top bar whose name leads back to the homepage, with the day/night
+ * switch and a Home button, and the site footer.
  *
- * Usage, inside <body>:
- *     <?= entry_top() ?><main class="entry-main"> …the card… </main><?= entry_foot() ?>
+ * Usage:
+ *     in <head>:  <?= entry_head() ?>   (after student-entry.css)
+ *     in <body class="s-themed">:
+ *         <?= entry_top() ?><main class="entry-main"> …the card… </main><?= entry_foot() ?>
  */
+
+require_once __DIR__ . '/theme.php';
+require_once __DIR__ . '/site_footer.php';
+
+function entry_head(): string
+{
+    return '<link rel="stylesheet" href="' . e(asset_url('assets/css/site.css')) . '">' . theme_head();
+}
 
 function entry_top(): string
 {
     $home = url('');
     $logo = brand_logo_url();
     $brand = $logo
-        ? '<img src="' . e($logo) . '" alt="' . e(brand_name()) . '" class="entry-logo">'
+        ? '<img src="' . e($logo) . '" alt="" class="entry-logo"><span class="entry-name">' . e(brand_name()) . '</span>'
         : '<span class="entry-badge" aria-hidden="true">' . e(brand_short()) . '</span><span class="entry-name">' . e(brand_name()) . '</span>';
-    return '<header class="entry-top">'
+    return '<header class="entry-top"><div class="entry-top-in">'
         . '<a class="entry-brand" href="' . e($home) . '" aria-label="' . e(brand_name()) . ': home">' . $brand . '</a>'
-        . '<a class="entry-home" href="' . e($home) . '"><span aria-hidden="true">←</span> Home</a>'
-        . '</header>';
+        . '<div class="entry-actions">' . theme_button()
+        . '<a class="entry-home" href="' . e($home) . '"><span aria-hidden="true">←</span> Home</a></div>'
+        . '</div></header>';
 }
 
 function entry_foot(): string
 {
-    $help = array_filter([
-        trim((string)get_setting('contact_phone')),
-        trim((string)get_setting('contact_email')),
-    ]);
-    return '<footer class="entry-foot">'
-        . ($help ? '<p>Need help? ' . e(implode(' · ', $help)) . '</p>' : '')
-        . '<p>© ' . date('Y') . ' ' . e(brand_name()) . ' · <a href="' . e(url('')) . '">Home</a></p>'
-        . '</footer>';
+    return site_footer();
 }

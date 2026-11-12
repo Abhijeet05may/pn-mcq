@@ -111,6 +111,7 @@ $showSignIn  = !$studentSignedIn && $loginMode === Student::LOGIN_OPTIONAL;
 $signupOpen  = !$studentSignedIn && Student::signupOpen();
 $googleOn    = !$studentKnown && Google::enabled();
 require_once __DIR__ . '/includes/google_button.php';
+require_once __DIR__ . '/includes/theme.php';
 $staffHome   = Auth::check() ? url(Auth::homeFor(Auth::role())) : null;
 
 // ---- structured data (schema.org) ---------------------------------------
@@ -378,7 +379,6 @@ $bandClass = static function () use (&$band): string {
     <title><?= $t($c['meta']['title']) ?></title>
     <meta name="description" content="<?= $t($c['meta']['description']) ?>">
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
-    <meta name="color-scheme" content="light dark">
     <link rel="canonical" href="<?= e($home) ?>">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="<?= e($brand) ?>">
@@ -394,10 +394,7 @@ $bandClass = static function () use (&$band): string {
     <meta name="twitter:description" content="<?= $t($c['meta']['description']) ?>">
     <?php /* Before the stylesheet, so a visitor who chose night never
              sees a flash of day. */ ?>
-    <script>
-        document.documentElement.className = 'js';
-        try { var hT = localStorage.getItem('pn-home-theme'); if (hT === 'dark' || hT === 'light') document.documentElement.setAttribute('data-theme', hT); } catch (e) {}
-    </script>
+    <?= theme_head() ?>
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/home.css')) ?>">
