@@ -26,16 +26,30 @@ if ($mode === 'practice') {
     // least one visible chapter. Asked for only when there is more
     // than one, so a Physics-only institute sees the page unchanged.
     $practiceSubjects = [];
+    $byBank = [];
     foreach ($chapters as $c) {
-        $categories[$c['category']][] = $c;
+        $byBank[$c['category']][] = $c;
         $practiceSubjects[(int)$c['subject_id']] = $c['subject_name'];
     }
     asort($practiceSubjects);
+    // Each exam offers its own chapters and those of the banks it shares
+    // (ExamBank): NEET and BITSAT list the JEE Mains chapters.
+    foreach (CATEGORIES as $exam) {
+        $list = [];
+        foreach (ExamBank::sources($exam) as $bank) {
+            array_push($list, ...($byBank[$bank] ?? []));
+        }
+        if ($list) {
+            $categories[$exam] = $list;
+        }
+    }
 } else {
     $patterns = Pattern::active('mock');
-    $distinctCats = Db::all('SELECT DISTINCT category FROM chapters WHERE is_visible = 1 ORDER BY category');
-    foreach ($distinctCats as $cat) {
-        $categories[] = $cat['category'];
+    $banks = array_column(Db::all('SELECT DISTINCT category FROM chapters WHERE is_visible = 1'), 'category');
+    foreach (CATEGORIES as $exam) {
+        if (array_intersect(ExamBank::sources($exam), $banks)) {
+            $categories[] = $exam;
+        }
     }
 }
 
@@ -69,7 +83,8 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
 
                 <div class="s-field">
                     <label for="exam-type">Exam</label>
-                    <select id="exam-type" class="s-select">
+                    <?php // Sent on: the exam the student chose decides the marking and where the paper is counted. ?>
+                    <select id="exam-type" name="category" class="s-select">
                         <?php if (count($categories) > 1): ?>
                             <option value="">Choose an exam</option>
                         <?php endif; ?>

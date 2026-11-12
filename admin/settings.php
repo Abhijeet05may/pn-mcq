@@ -31,6 +31,13 @@ if (Auth::isSuper()) {
     $allowedKeys[] = 'student_login';
 }
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'exam_banks') {
+    csrf_check();
+    ExamBank::save((array)($_POST['exam_banks'] ?? []));
+    flash('Saved. Students now see these chapters under each exam.', 'success');
+    redirect('admin/settings.php#exam-banks');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
@@ -163,6 +170,47 @@ require __DIR__ . '/../includes/header.php';
                      read by nothing. */ ?>
             <div class="row">
                 <button type="submit" class="btn btn-primary">Save Settings</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<?php
+$bankMap = ExamBank::map();
+$bankSizes = [];
+foreach (Db::all('SELECT c.category, COUNT(DISTINCT c.id) AS ch, COUNT(q.id) AS q FROM chapters c
+                    LEFT JOIN questions q ON q.chapter_id = c.id AND q.is_active = 1 WHERE c.is_visible = 1 GROUP BY c.category') as $r) {
+    $bankSizes[$r['category']] = $r;
+}
+?>
+<div class="panel" id="exam-banks">
+    <div class="panel-head">Questions offered under each exam</div>
+    <div class="panel-body">
+        <p>Each chapter belongs to one exam in the question bank. Here an exam can also offer the chapters of other exams, without copying anything: what is added to or corrected in those chapters shows under every exam that offers them. A paper is still marked with the exam the student chose.</p>
+        <form method="post" action="settings.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="exam_banks">
+            <table class="table">
+                <thead><tr><th>Exam</th><th>Its own chapters</th><th>Also offers the chapters of</th></tr></thead>
+                <tbody>
+                <?php foreach (CATEGORIES as $exam): $own = $bankSizes[$exam] ?? null; ?>
+                    <tr>
+                        <td><strong><?= e($exam) ?></strong></td>
+                        <td class="hint"><?= $own ? (int)$own['ch'] . ' chapters, ' . number_format((int)$own['q']) . ' questions' : 'none yet' ?></td>
+                        <td>
+                            <?php foreach (CATEGORIES as $other): if ($other === $exam) continue; ?>
+                                <label style="display: inline-flex; gap: 6px; align-items: center; margin: 0 14px 4px 0; font-weight: 400;">
+                                    <input type="checkbox" name="exam_banks[<?= e($exam) ?>][]" value="<?= e($other) ?>" <?= in_array($other, $bankMap[$exam] ?? [], true) ? 'checked' : '' ?>>
+                                    <?= e($other) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+            <div class="row">
+                <button type="submit" class="btn btn-primary">Save</button>
             </div>
         </form>
     </div>

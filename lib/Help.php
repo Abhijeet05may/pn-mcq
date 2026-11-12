@@ -381,6 +381,8 @@ final class Help
                 'Student sign-in (shown to the super admin only): Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away.',
                 'The institute\'s name and logo are set by the super admin under App details.',
                 'Test screen: Modern saves every choice at once. Exam Center copies the computer-based exam, where by default only Save & Next and Mark for Review & Next save, so an unsaved choice does not count. Each test can allow one screen or both under Marking.',
+                '"Questions offered under each exam": tick JEE Mains beside NEET and NEET students see every JEE Mains chapter and question as well, with nothing copied. New and corrected JEE Mains questions show there at once. A paper is still marked with the exam the student chose (its own practice pattern under Marking). NEET and BITSAT offer JEE Mains until this is changed.',
+                'With more than one exam, give each mock paper its exam under Marking ("Listed under"), or it is offered under every exam.',
             ],
         ],
 

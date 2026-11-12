@@ -21,11 +21,15 @@ if ($mode === 'practice') {
     if (!$chapterIds) redirect('student/select.php');
     $chapter = Db::one('SELECT * FROM chapters WHERE id = ?', [$chapterIds[0]]);
     if (!$chapter) redirect('student/select.php');
-    $category = $chapter['category'];
-    // Every chapter must be a visible one of the same exam; others are dropped.
+    // The exam chosen, when it offers this chapter (ExamBank: NEET offers
+    // the JEE Mains chapters); else the chapter's own exam, as before.
+    $category = in_array($category, CATEGORIES, true) && ExamBank::offers($category, (string)$chapter['category'])
+        ? $category : (string)$chapter['category'];
+    // Every chapter must be a visible one this exam offers; others are dropped.
     $in = implode(',', array_fill(0, count($chapterIds), '?'));
-    $ok = array_map('intval', array_column(Db::all("SELECT id FROM chapters WHERE id IN ($in) AND category = ? AND is_visible = 1",
-        array_merge($chapterIds, [$category])), 'id'));
+    $params = $chapterIds;
+    $ok = array_map('intval', array_column(Db::all("SELECT id FROM chapters WHERE id IN ($in) AND " . ExamBank::sqlIn($category, 'category', $params) . ' AND is_visible = 1',
+        $params), 'id'));
     $chapterIds = array_values(array_filter($chapterIds, static fn(int $id): bool => in_array($id, $ok, true)));
     if (!$chapterIds) redirect('student/select.php');
     $chapterNames = array_map(static fn(int $id): string => (string)Db::value('SELECT name FROM chapters WHERE id = ?', [$id]), $chapterIds);

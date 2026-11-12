@@ -356,7 +356,9 @@ $renderBlock = static function (array $b) use (&$renderBlock, $t, $byCategory, $
                 . '<p class="h-search-empty" id="chapter-none" hidden>No chapter matches that. Try a shorter word.</p>';
             foreach ($byCategory as $cat => $rows) {
                 $sum = array_sum(array_map(static fn($r) => (int)$r['n'], $rows));
-                echo '<div class="h-chgroup"><h3>' . e($cat) . ' <span class="h-count">' . count($rows) . ' chapters · '
+                // The exams that offer these same chapters (ExamBank).
+                $also = ExamBank::sharedWith((string)$cat);
+                echo '<div class="h-chgroup"><h3>' . e($cat . ($also ? ', ' . implode(', ', $also) : '')) . ' <span class="h-count">' . count($rows) . ' chapters · '
                     . e(number_format($sum)) . ' questions</span></h3><ul class="h-chapters">';
                 foreach ($rows as $r) {
                     echo '<li><span>' . e($r['name']) . '</span><span class="h-n">' . e(number_format((int)$r['n'])) . '</span></li>';

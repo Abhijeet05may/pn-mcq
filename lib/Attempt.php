@@ -503,15 +503,16 @@ final class Attempt
     private static function pickPassages(
         array $section, string $category, ?int $chapterId, ?array $difficulties, int $limit
     ): array {
+        // The exam's own questions and those of the banks it shares (ExamBank).
+        $params = [];
         $sql = "SELECT q.id, q.passage_id
                   FROM questions q
                   JOIN chapters c ON c.id = q.chapter_id
                  WHERE q.is_active = 1
                    AND c.is_visible = 1
-                   AND q.category = ?
+                   AND " . ExamBank::sqlIn($category, 'q.category', $params) . "
                    AND q.question_type = 'passage'
                    AND q.passage_id IS NOT NULL";
-        $params = [$category];
 
         if ($chapterId !== null) {
             $sql .= ' AND q.chapter_id = ?';
@@ -551,11 +552,12 @@ final class Attempt
     ): array {
         if ($limit <= 0) return [];
 
+        $params = [];
         $sql = 'SELECT q.id FROM questions q JOIN chapters c ON c.id = q.chapter_id
                  WHERE q.is_active = 1 AND c.is_visible = 1
-                   AND q.category = ? AND q.question_type = ?
+                   AND ' . ExamBank::sqlIn($category, 'q.category', $params) . ' AND q.question_type = ?
                    AND q.difficulty IN (' . implode(',', array_fill(0, count($difficulties), '?')) . ')';
-        $params = array_merge([$category, $section['question_type']], $difficulties);
+        $params = array_merge($params, [$section['question_type']], $difficulties);
 
         if ($exclude) {
             $sql .= ' AND q.id NOT IN (' . implode(',', array_fill(0, count($exclude), '?')) . ')';
@@ -584,14 +586,15 @@ final class Attempt
             // chapter out of a mock paper — a mock has no chapter of its
             // own, so without this it would draw from every chapter
             // regardless of whether anyone meant it to be live.
+            $params = [];
             $sql = 'SELECT q.id
                       FROM questions q
                       JOIN chapters c ON c.id = q.chapter_id
                      WHERE q.is_active = 1
                        AND c.is_visible = 1
-                       AND q.category = ?
+                       AND ' . ExamBank::sqlIn($category, 'q.category', $params) . '
                        AND q.question_type = ?';
-            $params = [$category, $section['question_type']];
+            $params[] = $section['question_type'];
 
             if ($chapterId !== null) {
                 $sql .= ' AND q.chapter_id = ?';

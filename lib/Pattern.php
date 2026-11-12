@@ -33,6 +33,21 @@ final class Pattern
             return null;
         }
 
+        // The exam's own pattern; else that of a bank it shares (BITSAT,
+        // which has none, marks like the JEE Mains chapters it offers).
+        foreach (ExamBank::sources($category) as $source) {
+            $match = self::practiceByName($patterns, $source);
+            if ($match !== null) {
+                return $match;
+            }
+        }
+
+        // Fallback to the first active practice pattern
+        return $patterns[0];
+    }
+
+    private static function practiceByName(array $patterns, string $category): ?array
+    {
         $catLower = strtolower($category);
         foreach ($patterns as $p) {
             $nameLower = strtolower($p['name']);
@@ -46,9 +61,7 @@ final class Pattern
                 return $p;
             }
         }
-
-        // Fallback to the first active practice pattern
-        return $patterns[0];
+        return null;
     }
 
     /** @return array<int,array> patterns a student may pick */

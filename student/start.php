@@ -32,12 +32,15 @@ if ($mode === 'practice') {
     if (!$chapter) {
         redirect('student/select.php');
     }
-    // The first chapter decides the category; the posted one is ignored.
-    // Any other chapter must be a visible one of that exam, or it is dropped.
-    $category = $chapter['category'];
+    // The posted exam stands only when it offers the first chapter
+    // (ExamBank); else the chapter's own exam. Any other chapter must be a
+    // visible one that exam offers, or it is dropped.
+    $category = in_array($category, CATEGORIES, true) && ExamBank::offers($category, (string)$chapter['category'])
+        ? $category : (string)$chapter['category'];
     $in = implode(',', array_fill(0, count($chapterIds), '?'));
-    $ok = array_map('intval', array_column(Db::all("SELECT id FROM chapters WHERE id IN ($in) AND category = ? AND is_visible = 1",
-        array_merge($chapterIds, [$category])), 'id'));
+    $params = $chapterIds;
+    $ok = array_map('intval', array_column(Db::all("SELECT id FROM chapters WHERE id IN ($in) AND " . ExamBank::sqlIn($category, 'category', $params) . ' AND is_visible = 1',
+        $params), 'id'));
     $chapterIds = array_values(array_filter($chapterIds, static fn(int $id): bool => in_array($id, $ok, true)));
 } else {
     $mockPattern = $patternId ? Pattern::find($patternId) : null;
@@ -48,7 +51,8 @@ if ($mode === 'practice') {
     if (!empty($mockPattern['category']) && $mockPattern['category'] !== $category) {
         redirect('student/select.php');
     }
-    if (!Db::value('SELECT 1 FROM chapters WHERE category = ? AND is_visible = 1 LIMIT 1', [$category])) {
+    $params = [];
+    if (!Db::value('SELECT 1 FROM chapters WHERE ' . ExamBank::sqlIn($category, 'category', $params) . ' AND is_visible = 1 LIMIT 1', $params)) {
         redirect('student/select.php');
     }
     // A mock takes its mix from the pattern. A level smuggled into the

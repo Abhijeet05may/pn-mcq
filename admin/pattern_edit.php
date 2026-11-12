@@ -68,6 +68,10 @@ $chaptersByCategory = [];
 foreach (Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 ORDER BY category, sort_order, name') as $ch) {
     $chaptersByCategory[$ch['category']][] = $ch;
 }
+// The exams students can choose: those with chapters of their own or
+// offered from another exam's bank (ExamBank). A mock is listed under one.
+$offeredExams = array_values(array_filter(CATEGORIES,
+    static fn(string $x): bool => (bool)array_intersect(ExamBank::sources($x), array_keys($chaptersByCategory))));
 
 $pattern = [
     'id'           => 0,
@@ -142,7 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // Only an exam type that exists (or the one already saved, whose
         // chapters may be hidden for now) is kept; anything else, or the
         // blank choice, means "every exam type".
-        'category'     => (isset($chaptersByCategory[(string)($_POST['category'] ?? '')])
+        'category'     => (in_array((string)($_POST['category'] ?? ''), $offeredExams, true)
                 || (($_POST['category'] ?? '') !== '' && ($_POST['category'] ?? '') === ($pattern['category'] ?? null)))
             ? (string)$_POST['category'] : null,
         'duration_min' => max(1, (int)($_POST['duration_min'] ?? 60)),
@@ -405,12 +409,12 @@ require __DIR__ . '/../includes/header.php';
                         <option value="mock" <?= $pattern['mode'] === 'mock'     ? 'selected' : '' ?>>Mock</option>
                     </select>
                 </div>
-                <?php if (count($chaptersByCategory) > 1 || !empty($pattern['category'])): ?>
+                <?php if (count($offeredExams) > 1 || !empty($pattern['category'])): ?>
                 <div class="form-group">
                     <label class="form-label" for="p-cat">Listed under (mock)</label>
                     <select id="p-cat" name="category" class="form-control">
                         <option value="">Every exam type</option>
-                        <?php foreach (array_keys($chaptersByCategory) as $cat): ?>
+                        <?php foreach ($offeredExams as $cat): ?>
                             <option value="<?= e($cat) ?>" <?= ($pattern['category'] ?? null) === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
                         <?php endforeach; ?>
                     </select>

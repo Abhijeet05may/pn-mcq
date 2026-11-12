@@ -803,6 +803,24 @@ r.php has the CAPTCHA (`Captcha` form `result`).
   Privacy Policy says so. Deleting an attempt deletes its link.
 - Test: `tools/test_result_link.php`.
 
+## Later additions (no migration)
+
+**One bank under several exams** (`lib/ExamBank.php`, owner's request).
+A chapter still belongs to one exam (`chapters.category`), but an exam
+may also offer other exams' chapters to students: NEET and BITSAT offer
+the IIT-JEE Mains chapters by default (`ExamBank::DEFAULT`), changed in
+`admin/settings.php` (setting `exam_banks`). Nothing is copied.
+- Student-facing reads go through `ExamBank::sources()` /
+  `ExamBank::sqlIn()`: the practice and mock pages, `instructions.php`,
+  `start.php`, the question picking in `Attempt`. Staff pages,
+  publishing and the question bank keep each chapter under its own exam.
+- The practice form sends the exam chosen (`category`). It stands only
+  when that exam offers the chapter (`ExamBank::offers()`), else the
+  chapter's own exam, as before. The paper is filed under the exam chosen,
+  and `Pattern::resolvePracticePattern()` marks it with that exam's
+  practice pattern, else that of a bank it offers.
+- Test: `tools/test_exam_banks.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
