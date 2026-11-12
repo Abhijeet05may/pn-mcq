@@ -13,10 +13,60 @@ declare(strict_types=1);
 
 final class Attempt
 {
+    /** The most chapters one practice paper may draw from. */
+    public const MAX_CHAPTERS = 15;
+
+    /**
+     * A chapter list as the forms send it (one id, an array of ids, or
+     * "12,15,18"): whole numbers, no repeats, in the order given, at most
+     * MAX_CHAPTERS. Whether each may be used is for the page to check.
+     *
+     * @return int[]
+     */
+    public static function chapterList(mixed $in): array
+    {
+        if (is_string($in)) {
+            $in = explode(',', $in);
+        }
+        $out = [];
+        foreach ((array)$in as $v) {
+            $id = (int)$v;
+            if ($id > 0 && !in_array($id, $out, true)) {
+                $out[] = $id;
+            }
+        }
+        return array_slice($out, 0, self::MAX_CHAPTERS);
+    }
+
+    /** The chapters an attempt drew from: chapter_ids, else chapter_id, else none (a mock). */
+    public static function chapterIds(array $attempt): array
+    {
+        return self::chapterList(!empty($attempt['chapter_ids']) ? (string)$attempt['chapter_ids'] : (int)($attempt['chapter_id'] ?? 0));
+    }
+
+    /** "Electrostatics", or "Electrostatics + 2 more" for a paper from three chapters. */
+    public static function chapterLabel(?string $firstName, ?string $chapterIds): string
+    {
+        $n = $chapterIds ? count(self::chapterList($chapterIds)) : 1;
+        $name = $firstName !== null && $firstName !== '' ? $firstName : 'Practice';
+        return $n > 1 ? $name . ' + ' . ($n - 1) . ' more' : $name;
+    }
+
+    /** What a student calls a paper: "Electrostatics + 2 more practice", or the mock's name. */
+    public static function title(array $attempt): string
+    {
+        if (!empty($attempt['chapter_id'])) {
+            $first = Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]);
+            return self::chapterLabel($first ? (string)$first : null, $attempt['chapter_ids'] ?? null) . ' practice';
+        }
+        return (string)(Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)($attempt['pattern_id'] ?? 0)]) ?: 'Mock test');
+    }
+
     /**
      * Begin a test and pick its questions.
      *
      * @param array $student ['name','phone','email']
+     * @param int|int[]|null $chapters one chapter, several (practice), or none (a mock)
      * @param string|null $ui the test screen the student picked; see ExamUi::choose()
      * @return int attempt id
      */
@@ -24,7 +74,7 @@ final class Attempt
         array $student,
         string $mode,
         int $patternId,
-        ?int $chapterId,
+        int|array|null $chapters,
         string $category,
         ?string $level = null,
         ?int $count = null,
@@ -37,7 +87,8 @@ final class Attempt
             throw new RuntimeException('That test is not set up yet.');
         }
 
-        $picked = self::pickAll(self::scaleSections($sections, $count), $category, $chapterId, $level);
+        $chapterIds = self::chapterList($chapters);
+        $picked = self::pickAll(self::scaleSections($sections, $count), $category, $chapterIds, $level);
         if ($count !== null) {
             $picked = array_slice($picked, 0, $count);
         }
@@ -52,7 +103,7 @@ final class Attempt
             ? (int)$pattern['duration_min']
             : self::minutesFor($pattern, $sections, count($picked));
 
-        return self::create($student, $mode, $pattern, $chapterId, $category, $level, $picked, $minutes, $ui);
+        return self::create($student, $mode, $pattern, $chapterIds, $category, $level, $picked, $minutes, $ui);
     }
 
     /** The lengths a student may choose for a practice paper. */
@@ -136,8 +187,7 @@ final class Attempt
             : 2;
         $minutes = max(5, (int)ceil($perQ * count($picked)));
 
-        $chapterId = $source['chapter_id'] ? (int)$source['chapter_id'] : null;
-        return self::create($student, 'practice', $pattern, $chapterId, $category, null, $picked, $minutes);
+        return self::create($student, 'practice', $pattern, self::chapterIds($source), $category, null, $picked, $minutes);
     }
 
     /**
@@ -157,19 +207,20 @@ final class Attempt
         if (!$pattern) {
             throw new RuntimeException('Practice is not set up yet.');
         }
-        return self::create($student, 'practice', $pattern, $chapterId, $category, null, $picked, max(5, 2 * count($picked)));
+        return self::create($student, 'practice', $pattern, $chapterId ? [$chapterId] : [], $category, null, $picked, max(5, 2 * count($picked)));
     }
 
     /**
      * Write a new attempt and its served questions in one go.
      *
+     * @param int[] $chapterIds the chapters drawn from; none for a mock
      * @param array $picked [['question_id' => int, 'section_id' => int], ...] in paper order
      */
     private static function create(
         array $student,
         string $mode,
         array $pattern,
-        ?int $chapterId,
+        array $chapterIds,
         string $category,
         ?string $level,
         array $picked,
@@ -201,7 +252,10 @@ final class Attempt
                 'consent_id'      => !empty($student['consent_id']) ? (int)$student['consent_id'] : null,
                 'mode'            => $mode,
                 'pattern_id'      => $patternId,
-                'chapter_id'      => $chapterId,
+                // The first chapter, which older pages and reports join on;
+                // the whole list only when there is more than one.
+                'chapter_id'      => $chapterIds[0] ?? null,
+                'chapter_ids'     => count($chapterIds) > 1 ? implode(',', $chapterIds) : null,
                 'category'        => $category,
                 'difficulty_level'=> $level,
                 'total_questions' => count($picked),
@@ -249,13 +303,13 @@ final class Attempt
      * for more than the bank holds is served short; this is what lets
      * the student be told before the clock starts, not after.
      */
-    public static function countAvailable(int $patternId, ?int $chapterId, string $category, ?string $level = null, ?int $count = null): int
+    public static function countAvailable(int $patternId, int|array|null $chapters, string $category, ?string $level = null, ?int $count = null): int
     {
         $sections = Pattern::sections($patternId);
         if (!$sections) {
             return 0;
         }
-        $n = count(self::pickAll(self::scaleSections($sections, $count), $category, $chapterId, $level));
+        $n = count(self::pickAll(self::scaleSections($sections, $count), $category, self::chapterList($chapters), $level));
         return $count === null ? $n : min($n, $count);
     }
 
@@ -266,13 +320,18 @@ final class Attempt
      * chapter rules that overlap, can each draw the same row — and the
      * unique key on attempt_questions then refuses the paper outright,
      * which the student sees as a test that will not start.
+     *
+     * @param int[] $chapterIds none (a mock), one, or several (practice)
      */
-    private static function pickAll(array $sections, string $category, ?int $chapterId, ?string $level): array
+    private static function pickAll(array $sections, string $category, array $chapterIds, ?string $level): array
     {
         $picked = [];
         $seen   = [];
         foreach ($sections as $section) {
-            foreach (self::pickFor($section, $category, $chapterId, $level) as $qid) {
+            $ids = count($chapterIds) > 1
+                ? self::pickAcross($section, $category, $chapterIds, $level, $seen)
+                : self::pickFor($section, $category, $chapterIds[0] ?? null, $level);
+            foreach ($ids as $qid) {
                 if (isset($seen[$qid])) {
                     continue;
                 }
@@ -281,6 +340,65 @@ final class Attempt
             }
         }
         return $picked;
+    }
+
+    /**
+     * One section drawn from several chapters, each giving an equal share
+     * (the odd ones go to chapters chosen at random), so a big chapter
+     * does not crowd out a small one. A chapter short of questions is
+     * made up from the others, so the section still comes out full. Each
+     * share is picked as for a one-chapter paper, level rules included.
+     *
+     * @param int[] $chapterIds
+     * @param array<int,bool> $seen questions already in the paper
+     * @return int[]
+     */
+    private static function pickAcross(array $section, string $category, array $chapterIds, ?string $level, array $seen): array
+    {
+        $limit = max(1, (int)$section['question_count']);
+        shuffle($chapterIds);
+        $n = count($chapterIds);
+        $share = [];
+        foreach ($chapterIds as $i => $id) {
+            $share[$id] = intdiv($limit, $n) + ($i < $limit % $n ? 1 : 0);
+        }
+
+        $got = [];
+        $take = static function (int $id, int $want) use (&$got, &$seen, $section, $category, $level, $limit): void {
+            if ($want <= 0) {
+                return;
+            }
+            $s = ['question_count' => $want] + $section;
+            foreach (self::pickFor($s, $category, $id, $level) as $qid) {
+                if (count($got) >= $limit) {
+                    return;
+                }
+                if (!isset($seen[$qid])) {
+                    $seen[$qid] = true;
+                    $got[] = $qid;
+                }
+            }
+        };
+        foreach ($share as $id => $want) {
+            $take($id, $want);
+        }
+        // Make up a short chapter from the others. Asking a chapter for its
+        // share plus the gap may return questions already taken; those are
+        // skipped, and the next chapter is asked.
+        foreach ($share as $id => $want) {
+            $short = $limit - count($got);
+            if ($short <= 0) {
+                break;
+            }
+            $take($id, $want + $short);
+        }
+
+        // Chapters were taken in turn; mix them, except that passage
+        // questions stay with their passage.
+        if ($section['question_type'] !== 'passage') {
+            shuffle($got);
+        }
+        return $got;
     }
 
     /** @return int[] question ids for one section */

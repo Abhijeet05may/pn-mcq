@@ -67,7 +67,7 @@ require_once __DIR__ . '/../includes/student_shell.php';
 
 $testTitle = $attempt['mode'] === 'mock'
     ? (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]) ?: 'Mock test')
-    : ((Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: 'Practice') . ' practice');
+    : Attempt::chapterLabel((string)(Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: ''), $attempt['chapter_ids'] ?? null) . ' practice';
 $skipped = max(0, (int)$attempt['total_questions'] - (int)$attempt['attempted_count']);
 $resultLabel = ['correct' => 'Correct', 'partial' => 'Partly right', 'wrong' => 'Wrong', 'unattempted' => 'Skipped'];
 $resultPill  = ['correct' => 'ok', 'partial' => 'warn', 'wrong' => 'bad', 'unattempted' => ''];

@@ -10,7 +10,8 @@ csrf_check();
 Student::requireStudent();
 
 $mode = $_POST['mode'] ?? 'practice';
-$chapterId = !empty($_POST['chapter_id']) ? (int)$_POST['chapter_id'] : null;
+// "chapters" is a comma list; chapter_id is an older single-chapter form.
+$chapterIds = Attempt::chapterList($_POST['chapters'] ?? $_POST['chapter_id'] ?? []);
 $patternId = !empty($_POST['pattern_id']) ? (int)$_POST['pattern_id'] : null;
 $category = trim($_POST['category'] ?? '');
 $level = isset($_POST['level']) ? trim($_POST['level']) : null;
@@ -27,12 +28,17 @@ if ($mode === 'practice') {
     if (!in_array($level, ['easy', 'medium', 'hard', 'mixed'], true)) {
         redirect('student/select.php');
     }
-    $chapter = $chapterId ? Db::one('SELECT category FROM chapters WHERE id = ? AND is_visible = 1', [$chapterId]) : null;
+    $chapter = $chapterIds ? Db::one('SELECT category FROM chapters WHERE id = ? AND is_visible = 1', [$chapterIds[0]]) : null;
     if (!$chapter) {
         redirect('student/select.php');
     }
-    // The chapter decides the category; the posted one is ignored.
+    // The first chapter decides the category; the posted one is ignored.
+    // Any other chapter must be a visible one of that exam, or it is dropped.
     $category = $chapter['category'];
+    $in = implode(',', array_fill(0, count($chapterIds), '?'));
+    $ok = array_map('intval', array_column(Db::all("SELECT id FROM chapters WHERE id IN ($in) AND category = ? AND is_visible = 1",
+        array_merge($chapterIds, [$category])), 'id'));
+    $chapterIds = array_values(array_filter($chapterIds, static fn(int $id): bool => in_array($id, $ok, true)));
 } else {
     $mockPattern = $patternId ? Pattern::find($patternId) : null;
     if (!$mockPattern || empty($mockPattern['is_active']) || $mockPattern['mode'] !== 'mock') {
@@ -47,9 +53,9 @@ if ($mode === 'practice') {
     }
     // A mock takes its mix from the pattern. A level smuggled into the
     // request would switch off the pattern's chapter rules.
-    $level     = null;
-    $chapterId = null;
-    $count     = null;
+    $level      = null;
+    $chapterIds = [];
+    $count      = null;
 }
 
 // The test screen asked for. ExamUi::choose() still decides, within what
@@ -66,7 +72,7 @@ $uiPattern = $mode === 'practice'
 if ($uiMode === ExamUi::EXAM_CENTER && empty($_POST['ec_ready'])
     && in_array(ExamUi::EXAM_CENTER, ExamUi::allowed($uiPattern ?? []), true)) {
     $query = $mode === 'practice'
-        ? ['mode' => $mode, 'chapter_id' => $chapterId, 'level' => $level, 'count' => $count, 'category' => $category]
+        ? ['mode' => $mode, 'chapters' => implode(',', $chapterIds), 'level' => $level, 'count' => $count, 'category' => $category]
         : ['mode' => $mode, 'pattern_id' => $patternId, 'category' => $category];
     redirect('student/instructions.php?' . http_build_query(array_filter($query, static fn($v): bool => $v !== null && $v !== '') + ['ui' => ExamUi::EXAM_CENTER]));
 }
@@ -88,9 +94,7 @@ if (!empty($_SESSION['attempt_id'])) {
         } elseif ($choice === 'end') {
             Attempt::submit((int)$existing['id'], Attempt::timeIsUp($existing));
         } else {
-            $existingTitle = $existing['chapter_id']
-                ? (Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$existing['chapter_id']]) ?: 'Practice') . ' practice'
-                : (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$existing['pattern_id']]) ?: 'Mock test');
+            $existingTitle = Attempt::title($existing);
             $existingAnswered = (int)Db::value(
                 'SELECT COUNT(*) FROM attempt_answers
                   WHERE attempt_id = ? AND answer_value IS NOT NULL AND answer_value <> \'\'',
@@ -99,7 +103,7 @@ if (!empty($_SESSION['attempt_id'])) {
             $existingMinutes = (int)ceil(Attempt::secondsLeft($existing) / 60);
             $carry = [
                 'mode'       => $mode,
-                'chapter_id' => $chapterId,
+                'chapters'   => implode(',', $chapterIds),
                 'pattern_id' => $patternId,
                 'category'   => $category,
                 'level'      => $level,
@@ -144,7 +148,7 @@ try {
         $_SESSION['student'],
         $mode,
         $patternId,
-        $chapterId,
+        $chapterIds,
         $category,
         $level,
         $count,

@@ -20,8 +20,9 @@ if (!$attempt) {
     redirect('admin/attempts.php');
 }
 
+// Every chapter of a paper from several, by name.
 $attempt['chapter_name'] = $attempt['chapter_id']
-    ? Db::value('SELECT name FROM chapters WHERE id = ?', [$attempt['chapter_id']])
+    ? implode(', ', array_map(static fn(int $id): string => (string)Db::value('SELECT name FROM chapters WHERE id = ?', [$id]), Attempt::chapterIds($attempt)))
     : null;
 $attempt['pattern_name'] = $attempt['pattern_id']
     ? Db::value('SELECT name FROM exam_patterns WHERE id = ?', [$attempt['pattern_id']])

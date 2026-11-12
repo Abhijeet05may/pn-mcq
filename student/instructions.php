@@ -4,7 +4,9 @@ require_once __DIR__ . '/../config/config.php';
 Student::requireStudent();
 
 $mode = $_GET['mode'] ?? 'practice';
-$chapterId = isset($_GET['chapter_id']) ? (int)$_GET['chapter_id'] : null;
+// One chapter or several: chapter_ids[] from the practice form, "chapters"
+// (a comma list) from the Exam Center pages and links, chapter_id from older links.
+$chapterIds = Attempt::chapterList($_GET['chapter_ids'] ?? $_GET['chapters'] ?? $_GET['chapter_id'] ?? []);
 $patternId = isset($_GET['pattern_id']) ? (int)$_GET['pattern_id'] : null;
 $category  = $_GET['category'] ?? '';
 $level = isset($_GET['level']) ? trim($_GET['level']) : null;
@@ -16,10 +18,17 @@ $pattern = null;
 $chapter = null;
 
 if ($mode === 'practice') {
-    if (!$chapterId) redirect('student/select.php');
-    $chapter = Db::one('SELECT * FROM chapters WHERE id = ?', [$chapterId]);
+    if (!$chapterIds) redirect('student/select.php');
+    $chapter = Db::one('SELECT * FROM chapters WHERE id = ?', [$chapterIds[0]]);
     if (!$chapter) redirect('student/select.php');
     $category = $chapter['category'];
+    // Every chapter must be a visible one of the same exam; others are dropped.
+    $in = implode(',', array_fill(0, count($chapterIds), '?'));
+    $ok = array_map('intval', array_column(Db::all("SELECT id FROM chapters WHERE id IN ($in) AND category = ? AND is_visible = 1",
+        array_merge($chapterIds, [$category])), 'id'));
+    $chapterIds = array_values(array_filter($chapterIds, static fn(int $id): bool => in_array($id, $ok, true)));
+    if (!$chapterIds) redirect('student/select.php');
+    $chapterNames = array_map(static fn(int $id): string => (string)Db::value('SELECT name FROM chapters WHERE id = ?', [$id]), $chapterIds);
     $pattern = Pattern::resolvePracticePattern($category) ?? Pattern::byCode(Pattern::PRACTICE_CODE);
 } else {
     if (!$patternId || !$category) redirect('student/select.php');
@@ -56,14 +65,16 @@ $closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ??
 // here rather than part-way through a paper with the clock running.
 $practiceLevel = in_array($level, ['easy', 'medium', 'hard', 'mixed'], true) ? $level : null;
 $availableQ = $mode === 'practice'
-    ? Attempt::countAvailable((int)$pattern['id'], $chapterId, $category, $practiceLevel, $count)
+    ? Attempt::countAvailable((int)$pattern['id'], $chapterIds, $category, $practiceLevel, $count)
     : Attempt::countAvailable((int)$pattern['id'], null, $category, null);
 // The clock is set from the questions actually dealt, so a short
 // chapter gives a short paper and the time to match.
 $durationMin = $count === null
     ? (int)$pattern['duration_min']
     : Attempt::minutesFor($pattern, $patternSections, min($availableQ, $count));
-$testName = $mode === 'practice' ? $chapter['name'] . ' practice' : $pattern['name'];
+$testName = $mode === 'practice'
+    ? Attempt::chapterLabel($chapterNames[0], count($chapterIds) > 1 ? implode(',', $chapterIds) : null) . ' practice'
+    : $pattern['name'];
 $canStart = $availableQ > 0 && $closedReason === null;
 $levelNames = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mixed' => 'Mixed'];
 
@@ -73,7 +84,7 @@ $uiAllowed = ExamUi::allowed($pattern);
 // ?ui=modern is the way back from the Exam Center pages on a phone.
 $uiPick    = ExamUi::choose($pattern, ($_GET['ui'] ?? '') === ExamUi::MODERN ? ExamUi::MODERN : null, Student::id());
 $startFields = $mode === 'practice'
-    ? array_filter(['mode' => $mode, 'chapter_id' => $chapterId, 'level' => $level, 'count' => $count, 'category' => $category],
+    ? array_filter(['mode' => $mode, 'chapters' => implode(',', $chapterIds), 'level' => $level, 'count' => $count, 'category' => $category],
         static fn($v): bool => $v !== null && $v !== '')
     : ['mode' => $mode, 'pattern_id' => $patternId, 'category' => $category];
 if ($canStart && in_array(ExamUi::EXAM_CENTER, $uiAllowed, true)
@@ -89,6 +100,9 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
     <div class="s-head">
         <a class="s-back" href="<?= e(url('student/select.php?mode=' . ($mode === 'practice' ? 'practice' : 'mock'))) ?>">&lsaquo; Choose a different test</a>
         <h1><?= e($testName) ?></h1>
+        <?php if ($mode === 'practice' && count($chapterIds) > 1): ?>
+            <p class="s-small" style="margin: 4px 0 0;">Chapters: <?= e(implode(', ', $chapterNames)) ?></p>
+        <?php endif; ?>
         <p>Read these before you start. The clock starts when you press Start.</p>
     </div>
 
@@ -96,7 +110,7 @@ student_shell_start('Instructions', $mode === 'practice' ? 'practice' : 'mock');
         <?= csrf_field() ?>
         <input type="hidden" name="mode" value="<?= e($mode) ?>">
         <?php if ($mode === 'practice'): ?>
-            <input type="hidden" name="chapter_id" value="<?= $chapterId ?>">
+            <input type="hidden" name="chapters" value="<?= e(implode(',', $chapterIds)) ?>">
             <?php if ($level): ?>
                 <input type="hidden" name="level" value="<?= e($level) ?>">
             <?php endif; ?>

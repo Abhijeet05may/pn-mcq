@@ -187,6 +187,23 @@ a.s-row:hover { border-color: var(--s-primary); background: var(--s-primary-soft
 .s-select:focus, .s-input:focus { outline: none; border-color: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
 .s-select:disabled { background: var(--s-sunken); color: var(--s-ink-faint); }
 
+/* The practice page's chapter list: tick one or several (select.php). */
+.s-chaplist {
+    max-height: 320px; overflow-y: auto; border: 1px solid var(--s-line);
+    border-radius: var(--s-radius); background: var(--s-card);
+}
+.s-chaprow {
+    display: flex; align-items: center; gap: 12px; min-height: var(--s-tap-min);
+    padding: 8px 12px; border-bottom: 1px solid var(--s-line-soft); cursor: pointer; font-size: 15px;
+}
+.s-chaprow:last-child { border-bottom: 0; }
+.s-chaprow[hidden] { display: none; }
+.s-chaprow input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--s-primary); }
+.s-chaprow span { flex: 1; min-width: 0; }
+.s-chaprow small { color: var(--s-ink-faint); font-size: 12px; white-space: nowrap; }
+.s-chaprow:has(input:checked) { background: var(--s-primary-soft); }
+.s-chaprow:has(input:disabled:not(:checked)) { color: var(--s-ink-faint); cursor: default; }
+
 /* Radio buttons drawn as a row of chips. The input stays a real radio
    for the keyboard and screen readers; only its box is hidden. */
 .s-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(72px, 1fr)); gap: 8px; border: 0; padding: 0; margin: 0; }

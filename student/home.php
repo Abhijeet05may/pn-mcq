@@ -35,9 +35,7 @@ foreach (Db::all(
     }
 }
 if ($running) {
-    $running['title'] = $running['chapter_id']
-        ? (Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$running['chapter_id']]) ?: 'Practice') . ' practice'
-        : (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$running['pattern_id']]) ?: 'Mock test');
+    $running['title'] = Attempt::title($running);
     $running['answered'] = (int)Db::value(
         "SELECT COUNT(*) FROM attempt_answers
           WHERE attempt_id = ? AND answer_value IS NOT NULL AND answer_value <> ''",
@@ -47,7 +45,7 @@ if ($running) {
 
 $history = Db::all(
     "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, a.submitted_at,
-            a.total_questions, a.correct_count, a.wrong_count, a.attempted_count,
+            a.total_questions, a.correct_count, a.wrong_count, a.attempted_count, a.chapter_ids,
             p.name AS pattern_name, c.name AS chapter_name
        FROM quiz_attempts a
        LEFT JOIN exam_patterns p ON p.id = a.pattern_id
@@ -123,7 +121,7 @@ function home_title(array $a): string
     if ($a['mode'] === 'mock') {
         return $a['pattern_name'] ?: 'Mock test';
     }
-    return ($a['chapter_name'] ?: 'Practice') . ' practice';
+    return Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) . ' practice';
 }
 
 function home_pct(array $a): ?int

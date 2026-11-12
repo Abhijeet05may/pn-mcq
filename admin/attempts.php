@@ -71,7 +71,9 @@ if ($qMode !== '') {
   $params[] = $qMode;
 }
 if ($qChapter > 0) {
-  $where[]  = 'a.chapter_id = ?';
+  // A paper from several chapters counts under each of them.
+  $where[]  = '(a.chapter_id = ? OR FIND_IN_SET(?, a.chapter_ids))';
+  $params[] = $qChapter;
   $params[] = $qChapter;
 }
 if ($qDateStart !== '') {
@@ -268,7 +270,7 @@ require __DIR__ . '/../includes/header.php';
                 <span class="pill"><?= e(ucfirst($a['mode'])) ?></span>
                 <div class="cell-sub">
                   <?= e($a['mode'] === 'practice'
-                    ? ($a['chapter_name'] ?? '—')
+                    ? ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) : '—')
                     : ($a['pattern_name'] ?? '—')) ?>
                 </div>
               </td>

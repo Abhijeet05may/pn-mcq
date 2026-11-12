@@ -225,7 +225,7 @@ usort($todo, static fn(array $a, array $b): int => $order[$a[2]] <=> $order[$b[2
 // ---- recent papers -----------------------------------------------------------
 
 $recentAttempts = Db::all(
-    "SELECT a.id, a.student_name, a.mode, a.score, a.max_score, a.status, a.started_at,
+    "SELECT a.id, a.student_name, a.mode, a.score, a.max_score, a.status, a.started_at, a.chapter_ids,
             c.name AS chapter_name, p.name AS pattern_name
        FROM quiz_attempts a
        LEFT JOIN chapters c ON c.id = a.chapter_id
@@ -617,7 +617,7 @@ require __DIR__ . '/../includes/header.php';
                 <td><?= e(fmt_datetime($a['started_at'])) ?></td>
                 <td><span class="cell-main"><?= e($a['student_name']) ?></span></td>
                 <td>
-                  <div><?= e(($a['mode'] === 'practice' ? $a['chapter_name'] : $a['pattern_name']) ?: '—') ?></div>
+                  <div><?= e(($a['mode'] === 'practice' ? ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids']) : '') : $a['pattern_name']) ?: '—') ?></div>
                   <div class="cell-sub"><?= $a['mode'] === 'practice' ? 'Chapter practice' : 'Mock paper' ?></div>
                 </td>
                 <td class="num">

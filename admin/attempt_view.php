@@ -32,8 +32,9 @@ $answers   = Attempt::answers($id, true);
 $passages  = Attempt::passages($questions);
 
 // find() reads quiz_attempts alone, so the names have to be looked up.
+// Every chapter of a paper from several, by name.
 $chapterName = $attempt['chapter_id']
-    ? Db::value('SELECT name FROM chapters WHERE id = ?', [$attempt['chapter_id']])
+    ? implode(', ', array_map(static fn(int $id): string => (string)Db::value('SELECT name FROM chapters WHERE id = ?', [$id]), Attempt::chapterIds($attempt)))
     : null;
 $patternName = $attempt['pattern_id']
     ? Db::value('SELECT name FROM exam_patterns WHERE id = ?', [$attempt['pattern_id']])

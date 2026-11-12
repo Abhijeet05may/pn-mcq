@@ -57,7 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $batches = Student::batchOptions();
 $history = $student ? Db::all(
-    "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, p.name AS pattern_name, c.name AS chapter_name
+    "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, a.chapter_ids, p.name AS pattern_name, c.name AS chapter_name
        FROM quiz_attempts a
        LEFT JOIN exam_patterns p ON p.id = a.pattern_id
        LEFT JOIN chapters c ON c.id = a.chapter_id
@@ -190,7 +190,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= e(fmt_datetime($a['started_at'])) ?></td>
                             <td>
                                 <span class="pill"><?= e(ucfirst($a['mode'])) ?></span>
-                                <span class="cell-sub"><?= e($a['mode'] === 'mock' ? ($a['pattern_name'] ?? '—') : ($a['chapter_name'] ?? '—')) ?></span>
+                                <span class="cell-sub"><?= e($a['mode'] === 'mock' ? ($a['pattern_name'] ?? '—') : ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids']) : '—')) ?></span>
                             </td>
                             <td class="num-strong"><?= $a['status'] === 'in_progress' ? 'In progress' : e((float)$a['score'] . ' / ' . (float)$a['max_score']) ?></td>
                             <td class="actions"><a class="btn btn-sm" href="<?= e(url('admin/attempt_view.php?id=' . (int)$a['id'])) ?>">View</a></td>

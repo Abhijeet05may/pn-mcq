@@ -731,6 +731,31 @@ what a lawyer must still read.
   Any HTTP test that posts an entry form uses `captcha_add()`, and one
   that signs in its own account calls `consent_ok()`.
 
+## Later additions (migrations 019, 020)
+
+**JEE Advanced part marks per section (019).** See "The four question
+types": `exam_sections.partial_marks_3/2/1`, read through
+`Scorer::ladder()`. Test: `tools/test_partial_ladder.php`.
+
+**Practice from several chapters (020).** The practice page ticks one
+chapter or several (up to `Attempt::MAX_CHAPTERS`). The list travels as
+`chapter_ids[]` from the form, then as one comma field `chapters`
+through the instructions, Exam Center and start pages (a single
+`chapter_id` from an older link still works); parse it only with
+`Attempt::chapterList()`. `start.php` and `instructions.php` drop any
+chapter that is hidden or of another exam.
+- `quiz_attempts.chapter_id` stays the first chapter, so every join on
+  it works; `chapter_ids` holds the list only when there is more than
+  one. Read with `Attempt::chapterIds()`; name a paper with
+  `Attempt::title()` / `Attempt::chapterLabel()` ("Optics + 2 more").
+- `Attempt::pickAcross()` gives each chapter an equal share of each
+  section, picked as for a one-chapter paper (levels included), and
+  makes up a short chapter from the others. One chapter takes the old
+  path untouched.
+- Staff filters by chapter (`admin/attempts.php`, reports overview)
+  count a paper under each of its chapters.
+- Test: `tools/test_practice_chapters.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

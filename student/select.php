@@ -45,7 +45,7 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
 <?php if ($mode === 'practice'): ?>
     <div class="s-head">
         <h1>Chapter practice</h1>
-        <p>Pick a chapter and a level. The next page shows the length and time before the clock starts.</p>
+        <p>Pick one chapter or several, and a level. The next page shows the length and time before the clock starts.</p>
     </div>
 
     <?php if (!$categories): ?>
@@ -80,10 +80,12 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                 </div>
 
                 <div class="s-field">
-                    <label for="chapter-select">Chapter</label>
-                    <select id="chapter-select" name="chapter_id" class="s-select" required disabled>
-                        <option value="">Choose the exam first</option>
-                    </select>
+                    <div class="s-field-label" id="chapter-label">Chapters <span class="s-small" style="font-weight: 400;">· one or more, up to <?= Attempt::MAX_CHAPTERS ?></span></div>
+                    <input type="search" id="chapter-search" class="s-input" placeholder="Search chapters" aria-label="Search chapters" autocomplete="off" disabled>
+                    <div class="s-chaplist" id="chapter-list" role="group" aria-labelledby="chapter-label">
+                        <p class="s-small s-muted" style="margin: 0; padding: 12px;">Choose the exam first</p>
+                    </div>
+                    <p class="s-small" id="chapter-count" aria-live="polite" style="margin: 0;"></p>
                 </div>
 
                 <fieldset class="s-chips">
@@ -129,43 +131,77 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
         <script>
             (function () {
                 const categoriesData = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+                const MAX = <?= Attempt::MAX_CHAPTERS ?>;
                 const examSelect = document.getElementById('exam-type');
-                const chapterSelect = document.getElementById('chapter-select');
+                const list = document.getElementById('chapter-list');
+                const search = document.getElementById('chapter-search');
+                const countLine = document.getElementById('chapter-count');
                 const btnStart = document.getElementById('btn-start');
                 // Present only when there is more than one subject.
                 const subjectSelect = document.getElementById('subject-select');
 
                 function chaptersFor(cat) {
-                    const list = categoriesData[cat] || [];
-                    if (!subjectSelect) return list;
-                    return list.filter(chap => String(chap.subject_id) === subjectSelect.value);
+                    const all = categoriesData[cat] || [];
+                    if (!subjectSelect) return all;
+                    return all.filter(chap => String(chap.subject_id) === subjectSelect.value);
                 }
 
+                function note(text) {
+                    const p = document.createElement('p');
+                    p.className = 's-small s-muted';
+                    p.style.cssText = 'margin: 0; padding: 12px;';
+                    p.textContent = text;
+                    return p;
+                }
+
+                // One tick box per chapter; a chapter with no questions is shown, greyed.
                 function fillChapters() {
                     const cat = examSelect.value;
-                    chapterSelect.innerHTML = '';
-                    const list = cat ? chaptersFor(cat) : [];
-                    const first = document.createElement('option');
-                    first.value = '';
-                    first.textContent = !cat ? 'Choose the exam first'
-                        : (list.length ? 'Choose a chapter' : 'No chapters for this subject here');
-                    chapterSelect.appendChild(first);
-                    list.forEach(chap => {
-                        const opt = document.createElement('option');
+                    const chapters = cat ? chaptersFor(cat) : [];
+                    list.innerHTML = '';
+                    search.value = '';
+                    search.disabled = chapters.length < 2;
+                    if (!chapters.length) {
+                        list.appendChild(note(!cat ? 'Choose the exam first' : 'No chapters for this subject here'));
+                    }
+                    chapters.forEach(chap => {
                         const n = parseInt(chap.q_count, 10);
-                        opt.value = chap.id;
-                        opt.textContent = chap.name + (n === 0 ? ' (no questions yet)' : '');
-                        opt.disabled = n === 0;
-                        chapterSelect.appendChild(opt);
+                        const row = document.createElement('label');
+                        row.className = 's-chaprow';
+                        row.dataset.name = chap.name.toLowerCase();
+                        const box = document.createElement('input');
+                        box.type = 'checkbox';
+                        box.name = 'chapter_ids[]';
+                        box.value = chap.id;
+                        box.disabled = n === 0;
+                        const name = document.createElement('span');
+                        name.textContent = chap.name;
+                        const size = document.createElement('small');
+                        size.textContent = n === 0 ? 'no questions yet' : n + ' questions';
+                        row.append(box, name, size);
+                        list.appendChild(row);
                     });
-                    chapterSelect.disabled = !list.length;
                     update();
                 }
 
                 function update() {
-                    btnStart.disabled = !(examSelect.value && chapterSelect.value);
+                    const boxes = list.querySelectorAll('input[type="checkbox"]');
+                    const ticked = list.querySelectorAll('input:checked').length;
+                    // At the limit, the rest wait until one is unticked.
+                    boxes.forEach(b => {
+                        const empty = b.closest('.s-chaprow').querySelector('small').textContent === 'no questions yet';
+                        b.disabled = empty || (!b.checked && ticked >= MAX);
+                    });
+                    countLine.textContent = ticked === 0 ? ''
+                        : (ticked === 1 ? '1 chapter chosen' : ticked + ' chapters chosen. Questions are shared equally between them.')
+                          + (ticked >= MAX ? ' That is the most one test can take.' : '');
+                    btnStart.disabled = !(examSelect.value && ticked > 0);
                 }
 
+                search.addEventListener('input', function () {
+                    const q = this.value.trim().toLowerCase();
+                    list.querySelectorAll('.s-chaprow').forEach(r => { r.hidden = q !== '' && !r.dataset.name.includes(q); });
+                });
                 if (subjectSelect) {
                     examSelect.disabled = true;
                     subjectSelect.addEventListener('change', function () {
@@ -174,7 +210,7 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
                     });
                 }
                 examSelect.addEventListener('change', fillChapters);
-                chapterSelect.addEventListener('change', update);
+                list.addEventListener('change', update);
                 fillChapters();
             })();
         </script>

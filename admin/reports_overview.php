@@ -45,7 +45,9 @@ if ($mode !== '') {
     $params[] = $mode;
 }
 if ($chapterId > 0) {
-    $where[]  = 'a.chapter_id = ?';
+    // A paper from several chapters counts under each of them.
+    $where[]  = '(a.chapter_id = ? OR FIND_IN_SET(?, a.chapter_ids))';
+    $params[] = $chapterId;
     $params[] = $chapterId;
 }
 if ($uiMode !== '') {
