@@ -8,11 +8,89 @@ body {
     color: var(--s-ink);
     margin: 0;
     display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+/* -- the frame: top bar back to the site, footer (includes/entry_shell.php) -- */
+
+.entry-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+    background: var(--s-card);
+    border-bottom: 1px solid var(--s-line);
+}
+.entry-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: var(--s-tap-min);
+    text-decoration: none;
+    color: var(--s-ink);
+    min-width: 0;
+}
+.entry-logo {
+    max-height: 36px;
+    max-width: 180px;
+}
+.entry-badge {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: var(--s-radius);
+    background: var(--s-primary);
+    color: var(--s-on-primary);
+    font-weight: 800;
+    font-size: 14px;
+}
+.entry-name {
+    font-weight: 700;
+    font-size: 17px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.entry-home {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--s-tap-min);
+    padding: 0 14px;
+    border: 1px solid var(--s-line);
+    border-radius: var(--s-radius);
+    color: var(--s-ink);
+    font-weight: 600;
+    font-size: 14px;
+    text-decoration: none;
+    flex: none;
+}
+.entry-home:hover {
+    background: var(--s-primary-soft);
+}
+.entry-main {
+    flex: 1;
+    display: flex;
     align-items: center;
     justify-content: center;
-    min-height: 100vh;
-    padding: 24px 16px;
-    box-sizing: border-box;
+    padding: 32px 16px;
+}
+.entry-foot {
+    padding: 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--s-ink-dim);
+}
+.entry-foot p {
+    margin: 4px 0;
+}
+.entry-foot a {
+    color: var(--s-primary);
+    font-weight: 600;
 }
 .card {
     background: var(--s-card);
@@ -28,15 +106,16 @@ body {
     text-align: center;
     margin-bottom: 28px;
 }
-/* The pages set the size inline; this keeps the heading plain ink,
-   as on every other student page. */
-.header-logo h2 {
+/* The page's title; the institute's name is in the top bar above. */
+.header-logo h1 {
     margin: 0;
+    font-size: 22px;
     font-weight: 700;
-    color: var(--s-ink) !important;
+    color: var(--s-ink);
 }
 @media (max-width: 520px) {
-    body { align-items: flex-start; padding: 16px; }
+    .entry-top { padding: 8px 16px; }
+    .entry-main { align-items: flex-start; padding: 16px; }
     .card { padding: 24px 20px; box-shadow: none; }
 }
 .header-logo p {

@@ -9,6 +9,7 @@
  * so a code proves only the address it was sent to.
  */
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/entry_shell.php';
 
 $flow = $_SESSION['otp_flow'] ?? null;
 if (!is_array($flow) || !in_array($flow['purpose'] ?? '', Otp::PURPOSES, true)) {
@@ -148,13 +149,14 @@ $title = match ($purpose) {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
 </head>
 <body>
+    <?= entry_top() ?>
+    <main class="entry-main">
     <div class="card">
         <div class="header-logo">
             <?php if (brand_logo_url()): ?>
                 <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
             <?php endif; ?>
-            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e(get_setting('institute_name') ?? brand_name()) ?></h1>
-            <h2 style="font-size: 18px; color: var(--s-ink); margin-bottom: 4px;"><?= e($title) ?></h2>
+            <h1><?= e($title) ?></h1>
             <p>We sent a six-digit code to <strong><?= e($target) ?></strong>. It works for <?= (int)(Otp::TTL / 60) ?> minutes.</p>
         </div>
 
@@ -184,6 +186,8 @@ $title = match ($purpose) {
 
         <p class="alt-link">Not in your inbox? Look in spam. Wrong address? <a href="<?= e(url($back)) ?>">Go back</a></p>
     </div>
+    </main>
+    <?= entry_foot() ?>
     <script>
     (function () {
         var b = document.getElementById('resend');

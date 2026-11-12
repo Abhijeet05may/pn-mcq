@@ -9,6 +9,7 @@
  * settled after the code, where it is safe to.
  */
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/entry_shell.php';
 require_once __DIR__ . '/../includes/google_button.php';
 
 if (!Student::signupOpen()) {
@@ -66,13 +67,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
 </head>
 <body>
+    <?= entry_top() ?>
+    <main class="entry-main">
     <div class="card">
         <div class="header-logo">
             <?php if (brand_logo_url()): ?>
                 <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
             <?php endif; ?>
-            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e(get_setting('institute_name') ?? brand_name()) ?></h1>
-            <h2 style="font-size: 18px; color: var(--s-ink); margin-bottom: 4px;">Create your account</h2>
+            <h1>Create your account</h1>
             <p>Keep every test, result and your mistake notebook in one place</p>
         </div>
 
@@ -116,5 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <p class="alt-link">Already have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a></p>
     </div>
+    </main>
+    <?= entry_foot() ?>
 </body>
 </html>

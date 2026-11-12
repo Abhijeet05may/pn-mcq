@@ -1,7 +1,7 @@
 <?php
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/entry_shell.php';
 require_once __DIR__ . '/../includes/google_button.php';
-$instituteName = get_setting('institute_name') ?? 'Physics Navigator';
 
 $loginMode = Student::loginMode();
 if ($loginMode === Student::LOGIN_REQUIRED) {
@@ -67,16 +67,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
 </head>
 <body>
+    <?= entry_top() ?>
+    <main class="entry-main">
     <div class="card">
         <div class="header-logo">
             <?php if (brand_logo_url()): ?>
                 <img src="<?= e(brand_logo_url()) ?>" alt="" style="max-height: 56px; max-width: 100%; margin-bottom: 8px;">
             <?php endif; ?>
-            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e($instituteName) ?></h1>
             <?php if (trim((string)get_setting('brand_tagline')) !== ''): ?>
                 <p style="margin: 0 0 12px;"><?= e(get_setting('brand_tagline')) ?></p>
             <?php endif; ?>
-            <h2 style="font-size: 18px; color: var(--s-text-primary); margin-bottom: 4px;">Welcome</h2>
+            <h1>Welcome</h1>
             <p>Please enter your details to proceed</p>
         </div>
         <?php if (Google::enabled()): ?>
@@ -118,16 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="alt-link" style="margin-top: 8px;">New here? <a href="<?= e(url('student/signup.php')) ?>">Create an account</a></p>
             <?php endif; ?>
         <?php endif; ?>
-        <?php
-        $contact = array_filter([
-            trim((string)get_setting('contact_phone')),
-            trim((string)get_setting('contact_email')),
-        ]);
-        if ($contact): ?>
-            <p style="margin: 20px 0 0; text-align: center; font-size: 13px; color: var(--s-ink-dim);">
-                Need help? <?= e(implode(' · ', $contact)) ?>
-            </p>
-        <?php endif; ?>
     </div>
+    </main>
+    <?= entry_foot() ?>
 </body>
 </html>

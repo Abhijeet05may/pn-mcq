@@ -5,6 +5,7 @@
  * minutes). Saving it signs the student in.
  */
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/entry_shell.php';
 
 $r = $_SESSION['reset_student'] ?? null;
 if (!is_array($r) || (int)($r['until'] ?? 0) < time()) {
@@ -50,10 +51,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
 </head>
 <body>
+    <?= entry_top() ?>
+    <main class="entry-main">
     <div class="card">
         <div class="header-logo">
-            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e(get_setting('institute_name') ?? brand_name()) ?></h1>
-            <h2 style="font-size: 18px; color: var(--s-ink); margin-bottom: 4px;">Choose a new password</h2>
+            <h1>Choose a new password</h1>
             <p>For <?= e($account['name']) ?>, roll number <?= e($account['roll_no']) ?></p>
         </div>
         <?php if ($error !== null): ?>
@@ -72,5 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn">Save and sign in</button>
         </form>
     </div>
+    </main>
+    <?= entry_foot() ?>
 </body>
 </html>

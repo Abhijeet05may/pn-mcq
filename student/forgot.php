@@ -6,6 +6,7 @@
  * no email is reset by staff, as before.
  */
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/entry_shell.php';
 
 if (Student::loginMode() === Student::LOGIN_OFF) {
     redirect('student/info.php');
@@ -39,10 +40,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
 </head>
 <body>
+    <?= entry_top() ?>
+    <main class="entry-main">
     <div class="card">
         <div class="header-logo">
-            <h1 style="font-size: 24px; font-weight: 800; color: var(--s-primary); margin-bottom: 8px;"><?= e(get_setting('institute_name') ?? brand_name()) ?></h1>
-            <h2 style="font-size: 18px; color: var(--s-ink); margin-bottom: 4px;">Forgot your password?</h2>
+            <h1>Forgot your password?</h1>
             <p>Enter the email on your account. We send you a code, then you choose a new password.</p>
         </div>
         <?php if ($error !== null): ?>
@@ -60,5 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <p class="alt-link">No email on your account? Ask your teacher to set a new password.</p>
         <p class="alt-link" style="margin-top: 8px;"><a href="<?= e(url('student/login.php')) ?>">Back to sign-in</a></p>
     </div>
+    </main>
+    <?= entry_foot() ?>
 </body>
 </html>
