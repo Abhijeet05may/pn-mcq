@@ -40,6 +40,7 @@ final class QuizScreen
                         'wrong'   => (float)($q['marks_wrong'] ?? 0),
                         'blank'   => (float)($q['marks_unattempted'] ?? 0),
                         'partial' => ($q['partial_scheme'] ?? 'none') === 'jee_adv_partial',
+                        'ladder'  => Scorer::ladder($q),
                     ],
                     'questions' => [],
                 ];

@@ -30,7 +30,8 @@ Last reviewed: 6 November 2026.
   field was drawn in KaTeX before applying.
 - **Left:** 30 pending under AI fixes → Pending, because they move text
   between the question and its options or write out a line Word lost
-  at import. Each says why. A person accepts or rejects them.
+  at import. Each says why. A person accepts or rejects them. On 13
+  November the owner had reviewed them; 3 still showed as Pending.
 - **Then:** **publish** the changed chapters so live gets the fixed
   version, and run Super admin → AI fixer → KaTeX scan there too.
 - **Known, not fixed:** a question's KaTeX-scan mark stays after the
@@ -54,7 +55,12 @@ Last reviewed: 6 November 2026.
   stand-in live site with one passage, the right text and picture, and
   survives a second publish without a copy.
 
-### 3. The JEE Advanced partial-marking ladder is in code
+### 3. ~~The JEE Advanced partial-marking ladder is in code~~ — done
+
+Migration 019: `exam_sections.partial_marks_3/2/1` (defaults 3/2/1), set
+in a box under each JEE Advanced section in `admin/pattern_edit.php`,
+read by `Scorer::ladder()` for marking and the Exam Center section box.
+Test: `tools/test_partial_ladder.php`. The original note:
 
 - **What:** AGENTS.md promises that a change to JEE's scheme is "a
   number in an admin screen", but +3 / +2 / +1 live in
@@ -68,8 +74,15 @@ Last reviewed: 6 November 2026.
 - **Done when:** changing a section's ladder changes marks on new papers
   only; submitted papers keep theirs (marks are stored per answer).
 
-### 4. Old published questions that no longer link to anything
+### 4. Old published questions that no longer link to anything — none found
 
+- **Checked 13 November 2026** against the copy of live from 28 October
+  (loaded into a scratch database, then dropped): all 13,437 active live
+  questions match a question here, or an earlier version of one in
+  History, in the same chapter, so the next publish of each chapter
+  links them. None would stay unlinked. Live changes after 28 October
+  are not covered: after the live update, run Publish → Verify on each
+  chapter; "not linked" should then be 0.
 - **What:** a question published before migration 014 and deleted
   locally afterwards has no origin on live, so the new publish cannot
   hide it. Verify reports them as "not linked to any question here".

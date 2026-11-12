@@ -541,7 +541,7 @@ final class Attempt
                     $answerCols,
                     s.section_no, s.name AS section_name,
                     s.marks_correct, s.marks_wrong, s.marks_unattempted,
-                    s.partial_scheme
+                    s.partial_scheme, s.partial_marks_3, s.partial_marks_2, s.partial_marks_1
                FROM attempt_questions aq
                JOIN questions q      ON q.id = aq.question_id
                LEFT JOIN chapters c  ON c.id = q.chapter_id

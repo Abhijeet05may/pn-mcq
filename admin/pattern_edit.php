@@ -187,6 +187,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sMarksW  = (array)($_POST['s_marks_w'] ?? []);
             $sMarksU  = (array)($_POST['s_marks_u'] ?? []);
             $sPartial = (array)($_POST['s_partial'] ?? []);
+            $sP3      = (array)($_POST['s_p3'] ?? []);
+            $sP2      = (array)($_POST['s_p2'] ?? []);
+            $sP1      = (array)($_POST['s_p1'] ?? []);
             $sPassage = (array)($_POST['s_passage'] ?? []);
             $sSubject = (array)($_POST['s_subject'] ?? []);
 
@@ -216,6 +219,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'marks_wrong'           => (float)($sMarksW[$i] ?? 0),
                     'marks_unattempted'     => (float)($sMarksU[$i] ?? 0),
                     'partial_scheme'        => $partial,
+                    // Part marks are never negative: a wrong pick is the Wrong mark.
+                    'partial_marks_3'       => max(0, (float)($sP3[$i] ?? Scorer::PARTIAL_LADDER['three_of_four'])),
+                    'partial_marks_2'       => max(0, (float)($sP2[$i] ?? Scorer::PARTIAL_LADDER['two'])),
+                    'partial_marks_1'       => max(0, (float)($sP1[$i] ?? Scorer::PARTIAL_LADDER['one'])),
                     'questions_per_passage' => max(0, (int)($sPassage[$i] ?? 0)),
                     'sort_order'            => $secNo,
                 ];
@@ -348,6 +355,15 @@ $area      = AREA_ADMIN;
 $navKey    = 'patterns';
 require __DIR__ . '/../includes/header.php';
 ?>
+<style>
+    /* The JEE Advanced part marks under a section. */
+    .ladder-row[hidden] { display: none; }
+    .ladder-box { display: grid; gap: var(--space-2); padding: var(--space-3) var(--space-4); background: var(--surface-sunken); border-radius: var(--radius); }
+    .ladder-box .hint { margin: 0; }
+    .ladder-line { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; margin: 0; }
+    .ladder-plus { font-weight: 700; color: var(--text-secondary); }
+    .ladder-num { width: 80px; flex: none; }
+</style>
 
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
@@ -546,6 +562,24 @@ require __DIR__ . '/../includes/header.php';
                         ]];
                     }
 
+                    /** The part-marks row under a section, shown while its Partial is JEE Advanced. */
+                    $ladderRow = static function (int $sidx, array $s): string {
+                        $l = Scorer::ladder($s);
+                        $on = ($s['partial_scheme'] ?? 'none') === 'jee_adv_partial';
+                        $num = static fn(string $name, float $v): string =>
+                            '<input type="number" name="' . $name . '[]" class="form-control ladder-num" step="0.25" min="0" value="' . e((string)$v) . '" required>';
+                        $line = static fn(string $input, string $text): string =>
+                            '<label class="ladder-line"><span class="ladder-plus">+</span>' . $input . '<span>' . $text . '</span></label>';
+                        return '<tr class="ladder-row" data-sidx="' . $sidx . '"' . ($on ? '' : ' hidden') . '>'
+                            . '<td colspan="9"><div class="ladder-box">'
+                            . '<strong>JEE Advanced part marks</strong>'
+                            . '<p class="hint">When the student picks only right options but not all of them. All right gets the Correct mark; any wrong pick gets the Wrong mark.</p>'
+                            . $line($num('s_p3', $l['three_of_four']), 'Four options are right; the student picked three of them')
+                            . $line($num('s_p2', $l['two']), 'Three or four are right; the student picked two, both right')
+                            . $line($num('s_p1', $l['one']), 'Two or more are right; the student picked one, and it is right')
+                            . '</div></td></tr>';
+                    };
+
                     foreach ($sections as $i => $s):
                         $sid    = (int)$s['id'];
                         $locked = in_array($sid, $lockedIds, true);
@@ -597,7 +631,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><input type="number" name="s_marks_w[]" class="form-control" step="0.01" value="<?= (float)$s['marks_wrong'] ?>" required></td>
                             <td><input type="number" name="s_marks_u[]" class="form-control" step="0.01" value="<?= (float)$s['marks_unattempted'] ?>" required></td>
                             <td>
-                                <select name="s_partial[]" class="form-control">
+                                <select name="s_partial[]" class="form-control js-sec-partial">
                                     <option value="none" <?= $s['partial_scheme'] === 'none' ? 'selected' : '' ?>>None</option>
                                     <option value="jee_adv_partial" <?= $s['partial_scheme'] === 'jee_adv_partial' ? 'selected' : '' ?>>JEE Advanced</option>
                                 </select>
@@ -611,6 +645,7 @@ require __DIR__ . '/../includes/header.php';
                                 <?php endif; ?>
                             </td>
                         </tr>
+                        <?= $ladderRow($i, $s) ?>
                         <?php if ($pattern['mode'] === 'mock'): ?>
                         <tr class="rules-row" data-sidx="<?= $i ?>">
                             <td colspan="9" style="padding: 15px; background: var(--s-line-soft);">
@@ -709,7 +744,7 @@ require __DIR__ . '/../includes/header.php';
         <td><input type="number" name="s_marks_w[]" class="form-control" step="0.01" value="-1" required></td>
         <td><input type="number" name="s_marks_u[]" class="form-control" step="0.01" value="0" required></td>
         <td>
-            <select name="s_partial[]" class="form-control">
+            <select name="s_partial[]" class="form-control js-sec-partial">
                 <option value="none">None</option>
                 <option value="jee_adv_partial">JEE Advanced</option>
             </select>
@@ -719,6 +754,7 @@ require __DIR__ . '/../includes/header.php';
             <button type="button" class="btn btn-sm btn-danger js-remove-section">Remove</button>
         </td>
     </tr>
+    <?= $ladderRow(0, ['partial_scheme' => 'none']) ?>
     <?php if ($pattern['mode'] === 'mock'): ?>
     <tr class="rules-row" data-sidx="0">
         <td colspan="9" style="padding: 15px; background: var(--s-line-soft);">
@@ -847,6 +883,8 @@ require __DIR__ . '/../includes/header.php';
             btnRemoveSec.closest('tr').remove();
             const rulesRow = document.querySelector(`.rules-row[data-sidx="${sidx}"]`);
             if (rulesRow) rulesRow.remove();
+            const ladderRow = document.querySelector(`.ladder-row[data-sidx="${sidx}"]`);
+            if (ladderRow) ladderRow.remove();
             return;
         }
 
@@ -883,6 +921,12 @@ require __DIR__ . '/../includes/header.php';
         }
         if (ev.target.matches('.js-rule-chap, .js-rule-diff')) {
             checkRuleAvailability(ev.target.closest('.rule-row'));
+        }
+        // The part marks show only for a JEE Advanced section.
+        if (ev.target.matches('.js-sec-partial')) {
+            const sidx = ev.target.closest('.section-row').getAttribute('data-sidx');
+            const ladderRow = document.querySelector(`.ladder-row[data-sidx="${sidx}"]`);
+            if (ladderRow) ladderRow.hidden = ev.target.value !== 'jee_adv_partial';
         }
         if (ev.target.matches('.js-sec-type')) {
             const secRow = ev.target.closest('.section-row');

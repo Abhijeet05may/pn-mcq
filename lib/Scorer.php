@@ -86,7 +86,7 @@ final class Scorer
 
         // Every pick is right, but not all right options were picked.
         if (($section['partial_scheme'] ?? 'none') === 'jee_adv_partial') {
-            $part = self::jeeAdvancedLadder(count($correct), count($chosen));
+            $part = self::jeeAdvancedLadder(self::ladder($section), count($correct), count($chosen));
             if ($part > 0) {
                 return self::out($part, self::PARTIAL);
             }
@@ -97,22 +97,41 @@ final class Scorer
         return self::out(0.0, self::PARTIAL);
     }
 
-    /** The part marks below, also printed on the Exam Center screen's section box. */
+    /**
+     * The part marks a section uses when it has none of its own (a row
+     * from before migration 019, the staff demo test). The admin sets each
+     * section's in admin/pattern_edit.php (partial_marks_3/2/1).
+     */
     public const PARTIAL_LADDER = ['three_of_four' => 3.0, 'two' => 2.0, 'one' => 1.0];
 
     /**
-     * JEE Advanced 2026 Paper 2, Section 2.
+     * A section's part marks, also printed on the Exam Center screen's
+     * section box (QuizScreen::sections()).
      *
-     *   +4  all correct options chosen (handled above)
-     *   +3  four are correct and three were chosen
-     *   +2  three or more correct and exactly two chosen, both right
-     *   +1  two or more correct and exactly one chosen, and it is right
+     * @return array{three_of_four:float,two:float,one:float}
      */
-    private static function jeeAdvancedLadder(int $nCorrect, int $nChosen): float
+    public static function ladder(array $section): array
     {
-        if ($nCorrect === 4 && $nChosen === 3) return self::PARTIAL_LADDER['three_of_four'];
-        if ($nCorrect >= 3 && $nChosen === 2) return self::PARTIAL_LADDER['two'];
-        if ($nCorrect >= 2 && $nChosen === 1) return self::PARTIAL_LADDER['one'];
+        return [
+            'three_of_four' => (float)($section['partial_marks_3'] ?? self::PARTIAL_LADDER['three_of_four']),
+            'two'           => (float)($section['partial_marks_2'] ?? self::PARTIAL_LADDER['two']),
+            'one'           => (float)($section['partial_marks_1'] ?? self::PARTIAL_LADDER['one']),
+        ];
+    }
+
+    /**
+     * JEE Advanced 2026 Paper 2, Section 2, with the section's numbers.
+     *
+     *   full  all correct options chosen (handled above)
+     *   +3    four are correct and three were chosen
+     *   +2    three or more correct and exactly two chosen, both right
+     *   +1    two or more correct and exactly one chosen, and it is right
+     */
+    private static function jeeAdvancedLadder(array $ladder, int $nCorrect, int $nChosen): float
+    {
+        if ($nCorrect === 4 && $nChosen === 3) return $ladder['three_of_four'];
+        if ($nCorrect >= 3 && $nChosen === 2) return $ladder['two'];
+        if ($nCorrect >= 2 && $nChosen === 1) return $ladder['one'];
         return 0.0;
     }
 

@@ -161,6 +161,9 @@ Marking is configured per section in `exam_sections`, never hard-coded.
 `partial_scheme = 'jee_adv_partial'` turns on the JEE Advanced ladder:
 +4 all correct, +3 (four correct, three chosen), +2 (two chosen both
 right), +1 (one chosen and right), −1 if any wrong option is picked.
+The full and wrong marks are the section's; the three part marks are
+`exam_sections.partial_marks_3/2/1` (migration 019, defaults 3/2/1), set
+in `admin/pattern_edit.php` and read through `Scorer::ladder()`.
 When JEE changes its scheme the fix is a number in an admin screen.
 Keep it that way.
 
@@ -497,8 +500,9 @@ setting `exam_ui_default`. Settings `exam_ui_strict_save`,
   never the other way, and not when the pattern allows Exam Center
   only). The instructions page will not let a phone pick Exam Center.
 - The section box above each question is built from the section's own
-  marking (`QuizScreen` sends `rules`: numbers only, never a key) and
-  `Scorer::PARTIAL_LADDER`, so it always says what marking does.
+  marking (`QuizScreen` sends `rules`: numbers only, never a key,
+  including the section's part marks from `Scorer::ladder()`), so it
+  always says what marking does.
 - Branding: the layout copies the computer-based exam; no exam body's
   name, logo or image appears anywhere. Our logo and name only
   (`includes/ec_shell.php`).

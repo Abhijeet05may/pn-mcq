@@ -349,7 +349,7 @@ final class Help
             'Set up one test: its length, its sections and the marks for each.',
             [
                 'Each section draws questions of one type. Set how many, and the marks for a correct, wrong and unanswered question.',
-                'JEE Advanced partial marking applies to one-or-more-correct sections: part marks for some right options and none wrong.',
+                'JEE Advanced partial marking applies to one-or-more-correct sections: part marks for some right options and none wrong. Choose JEE Advanced under Partial and a box opens below the section with the three part marks (3, 2 and 1 to start with); type new numbers there when the exam changes its scheme.',
                 'Opens, Closes and Attempts per student are optional. Leave them blank for a test that is always open.',
                 'A test with an attempt limit asks the student for a phone number, because attempts are counted by it.',
                 'For a mock paper, add chapter rules under a section to draw a fixed number of questions from chosen chapters.',

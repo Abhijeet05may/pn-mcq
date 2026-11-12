@@ -32,7 +32,16 @@ final class Browser
     public static function csrf(string $h): string { preg_match('/name="_csrf" value="([^"]+)"/', $h, $m); return $m[1] ?? ''; }
 }
 
-$name = 'zz quiz ui ' . bin2hex(random_bytes(2));
+// The guest here starts from the plain form, with no email code; the
+// setting is put back however the run ends.
+$guestVerifyBefore = get_setting('guest_verify');
+set_setting('guest_verify', 'off');
+register_shutdown_function(static function () use ($guestVerifyBefore): void {
+    set_setting('guest_verify', $guestVerifyBefore ?? 'off');
+});
+
+// Letters only: a name may not hold digits (Validate::name()).
+$name = 'zz quiz ui ' . substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6);
 $b = new Browser();
 $h = $b->get('student/info.php');
 $b->post('student/info.php', ['_csrf' => Browser::csrf($h), 'name' => $name, 'phone' => '9000000' . random_int(100, 999), 'email' => '']);

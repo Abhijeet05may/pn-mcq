@@ -83,7 +83,8 @@
         const rows = [];
         const full = type === 'multiple' ? 'box.full.msq' : (type === 'numerical' ? 'box.full.sa' : 'box.full.one');
         rows.push([t('box.full'), signed(r.correct), t(full)]);
-        const ladder = QUIZ_UI.ladder || {};
+        // The section's own part marks; the site default for an older payload.
+        const ladder = r.ladder || QUIZ_UI.ladder || {};
         if (type === 'multiple' && r.partial) {
             rows.push([t('box.partial'), signed(ladder.three_of_four), t('box.p3')]);
             rows.push([t('box.partial'), signed(ladder.two), t('box.p2')]);
