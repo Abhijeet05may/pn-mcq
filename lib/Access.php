@@ -79,7 +79,26 @@ final class Access
             return ['guest'];
         }
         $row = self::$students[$id] ??= (Db::one('SELECT id, signup_source, account_type FROM students WHERE id = ?', [$id]) ?: []);
-        return ['person:' . $id, Student::type($row ?: ['signup_source' => 'staff'])];
+        $type = Student::type($row ?: ['signup_source' => 'staff']);
+        // A user's paid plan comes before their type. An institute student
+        // needs no plan, and is never limited by one (owner's rule).
+        $plan = $type === Student::TYPE_USER ? Plans::active($id) : null;
+        return $plan ? ['person:' . $id, 'plan:' . (int)$plan['plan_id'], $type] : ['person:' . $id, $type];
+    }
+
+    /**
+     * One audience's own value, for the admin's table and a plan's card:
+     * what is saved, else the starting value (a plan starts as an
+     * institute student does).
+     */
+    public static function audienceValue(string $audience, string $feature): ?int
+    {
+        $row = self::row($audience, $feature);
+        if ($row !== false) {
+            return $row['value'] === null ? null : (int)$row['value'];
+        }
+        $base = isset(self::DEFAULTS[$audience]) ? $audience : 'student';
+        return self::DEFAULTS[$base][$feature] ?? null;
     }
 
     /** A feature's value for someone: an int, or null for no limit. */
@@ -131,6 +150,9 @@ final class Access
     {
         self::$rows = [];
         self::$students = [];
+        if (class_exists('Plans', false)) {
+            Plans::forget();
+        }
     }
 
     // ---- the admin's table ----------------------------------------------------------------
@@ -305,7 +327,7 @@ final class Access
         $who ??= $_SESSION['student'] ?? [];
         return match (self::type($who)) {
             'guest'   => $what . ' for students with an account. ' . (Student::signupOpen() ? 'Create a free account, or sign in.' : 'Sign in to use them.'),
-            'user'    => $what . ' not in your plan.',
+            'user'    => $what . ' not in your plan.' . (Plans::all(true) ? ' See Plans on your Profile or dashboard.' : ''),
             default   => $what . ' not open on your account. Ask your teacher.',
         };
     }

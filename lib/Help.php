@@ -425,6 +425,18 @@ final class Help
             ],
         ],
 
+        'admin/plans.php' => [
+            'The paid plans students can buy: name, price, days, description, and a sale price with an end date.',
+            [
+                'What a plan includes is its column on Feature access, so its card on the student\'s Plans page always says what it really gives.',
+                '"Write it better with AI" rewrites your description from your draft and what the plan includes. It only fills the box; read it and press Save.',
+                'A plan does not renew by itself. Buying a plan while one runs starts the new one at once and adds the days left (the owner\'s rule). No refund once a plan has started; the Terms say so.',
+                'A plan someone has held is switched off, not deleted, so their receipts still name it.',
+                'To give a plan by hand (paid at the office, a scholarship), open the student under Students.',
+                'An institute student needs no plan and is never limited by one.',
+            ],
+        ],
+
         'admin/access.php' => [
             'What each kind of student may use: a guest, a free user (made their own account) and an institute student (one you assign). Paid plans will add columns.',
             [

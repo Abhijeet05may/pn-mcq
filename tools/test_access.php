@@ -117,6 +117,8 @@ try {
     $s->post('admin/access.php', $post + ['v' => $form]);
     Access::forget();
     check('saving the table changes a free user', Access::value('tests', $U) === 5 && Access::allows('mock_papers', $U));
+    $planCol = (int)Db::value("SELECT id FROM plans WHERE seed_key = 'all_tests'");
+    check('a column the form did not send (a plan) is left as it was', !$planCol || Access::audienceValue('plan:' . $planCol, 'mock_papers') === 1);
     $h = $s->get('admin/access.php');
     $s->post('admin/access.php', ['_csrf' => Browser::csrf($h), 'action' => 'defaults', 'audience' => 'user']);
     Access::forget();

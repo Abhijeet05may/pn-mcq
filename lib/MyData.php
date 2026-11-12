@@ -72,6 +72,7 @@ final class MyData
             'tests'          => $tests,
             'doubts'         => Db::all('SELECT question_id, body AS your_question, reply AS teacher_reply, status, created_at, replied_at FROM doubts WHERE student_id = ? ORDER BY id', [$id]),
             'notebook'       => Db::all('SELECT question_id, bookmarked, understood_at FROM student_questions WHERE student_id = ? ORDER BY question_id', [$id]),
+            'plans'          => Db::all('SELECT p.name AS plan, pp.starts_at, pp.ends_at, pp.source, pp.amount_paise FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id WHERE pp.student_id = ? ORDER BY pp.id', [$id]),
         ];
     }
 

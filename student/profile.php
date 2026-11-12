@@ -185,6 +185,30 @@ student_shell_start('Profile', '');
         </section>
 
         <div style="display: flex; flex-direction: column; gap: 14px;">
+            <?php if (Student::type($me) === Student::TYPE_USER):
+                $myPlan = Plans::active($studentId);
+                $myHistory = Plans::history($studentId); ?>
+                <section class="s-card" id="my-plan" style="display: flex; flex-direction: column; gap: 10px;">
+                    <h2 style="margin: 0;">My plan</h2>
+                    <p style="margin: 0;"><?= $myPlan
+                        ? '<strong>' . e($myPlan['plan_name']) . '</strong> until ' . e(fmt_datetime($myPlan['ends_at'])) . '.'
+                        : 'Free account: ' . e(Access::value('tests') === null ? 'unlimited tests' : Access::value('tests') . ' test' . (Access::value('tests') === 1 ? '' : 's') . ' a day') . '.' ?></p>
+                    <?php if (Plans::all(true)): ?>
+                        <a class="s-btn<?= $myPlan ? ' quiet' : '' ?>" href="<?= e(url('student/plans.php')) ?>"><?= $myPlan ? 'See plans' : 'See plans and prices' ?></a>
+                    <?php endif; ?>
+                    <?php if ($myHistory): ?>
+                        <details>
+                            <summary class="s-small" style="cursor: pointer;">Plans I have had</summary>
+                            <ul class="s-small" style="margin: 8px 0 0; padding-left: 18px; display: grid; gap: 4px;">
+                                <?php foreach ($myHistory as $h): ?>
+                                    <li><?= e($h['plan_name']) ?>: <?= e(date('j M Y', strtotime((string)$h['starts_at']))) ?> to <?= e(date('j M Y', strtotime((string)$h['ends_at']))) ?><?= (int)$h['amount_paise'] ? ' · ' . e(Plans::money((int)$h['amount_paise'])) : '' ?></li>
+                                <?php endforeach; ?>
+                            </ul>
+                        </details>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="goal">

@@ -828,6 +828,7 @@ made. Test: `tools/test_account_type.php`.
 of student gets). `feature_access` holds one value per audience and
 feature: `guest`, `user`, `student`, `plan:<id>` (paid plans, to come),
 `person:<id>` (one student, optional end date, on `admin/student_edit.php`).
+Order: person, then a user's active plan, then their type.
 The most particular applies; a missing value falls to the next, then to
 `Access::DEFAULTS` (the owner's table of 13 Nov 2026). NULL is no limit.
 - Every student-side check asks `Access` on the server: `startBlock()`
@@ -851,6 +852,24 @@ The most particular applies; a missing value falls to the next, then to
   saving, the clock, one's own data, password resets.
 - Tests not about limits call `access_open()` (`tools/captcha_helper.php`).
   Test: `tools/test_access.php`.
+
+## Later additions (migration 025)
+
+**Paid plans** (`lib/Plans.php`, `admin/plans.php`, `student/plans.php`).
+Money is paise everywhere; only pages show rupees (`Plans::money()`).
+What a plan includes is its `plan:<id>` column in `feature_access`
+(a new plan starts from the institute student's values); the card's
+lines come from it (`Plans::features()`), never from free text.
+- `Access::audiences()` puts a *user's* active plan before their type;
+  an institute student is never limited by a plan.
+- `Plans::grant()` is the only way a plan starts (payment, redeem code,
+  staff): at once, adding the days left on the current plan, which ends
+  then (owner's rule). No refund once started (Terms).
+- A plan someone has held is switched off, never deleted.
+- `admin/access.php` saves only the columns the form sent.
+- The owner's two plans (₹250 / ₹350 with AI, 28 days) are seeded by the
+  migration, with their columns, and never overwritten by a rerun.
+- Test: `tools/test_plans.php`.
 
 ## Later additions (no migration)
 

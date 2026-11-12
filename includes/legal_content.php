@@ -35,11 +35,13 @@ return static function (array $ctx): array {
     if ($ctx['google']) {
         $collect[] = 'If you choose "Continue with Google": your name, email address and Google\'s account number for you. We never see your Google password.';
     }
+    $collect[] = 'If you buy a plan: which plan, when, the amount and the payment provider\'s reference for it. Never your card, UPI or bank details.';
     $collect[] = 'In your browser only: a session cookie that keeps you signed in, and your choice of day or night mode.';
 
     $share = [
         'Our hosting provider, which runs the website and its database for us.',
         'Our email service, to send you sign-in codes and the emails described above.',
+        'Our payment provider, only when you buy a plan: your name, email, mobile and the amount, so it can take the payment.',
     ];
     if ($ctx['google']) {
         $share[] = 'Google, only if you choose to sign in with Google.';
@@ -75,6 +77,7 @@ return static function (array $ctx): array {
             'Your account and its tests: while the account is in use. If you delete your account, your name, email and mobile are removed at once; your marks stay without your name, so that other students\' ranks do not change.',
             'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name. A guest who was given a link to their result keeps it, with those details, until they delete them ("Delete my details" on the result page) or ask us.',
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
+            'Records of plans bought and payments: as long as the law on accounts and tax requires, even after an account is deleted, without being used for anything else.',
             'One-time codes: a day. Copies of the emails we send you: ' . Privacy::MAIL_DAYS . ' days. Backups of the database: 14 days.',
         ]],
         ['h2', 'Your rights'],
@@ -105,6 +108,14 @@ return static function (array $ctx): array {
         ['p', 'For security, to prevent cheating and to protect your account, the site records the IP address and the kind of device and browser used when you sign in and when you start a test. It does not ask for or record your GPS location. The Privacy Policy says how long these records are kept.'],
         ['h2', 'Results'],
         ['p', 'Marks are worked out by the server from the answer key held there. We check questions carefully, but a question or key can be wrong; report it from your result page and we will check it. Ranks and percentiles compare you with others who sat the same test here, not with any national exam. Exam names belong to the bodies that conduct them; this site is not connected with any of them.'],
+        ['h2', 'Paid plans'],
+        ['ul', [
+            'A plan is paid once, at the price shown when you pay, and lasts the number of days shown. It does not renew by itself; nothing more is ever taken from your card or account.',
+            'A plan starts as soon as the payment is confirmed. If you buy a plan while one is running, the new one starts at once and the days left on the old one are added to it.',
+            'Refunds: a plan is a digital service that starts at once, so it is not refunded once it has started. If you were charged twice, or paid and the plan did not start, write to ' . $officer . ' within 7 days with the payment reference and the money will be returned to the way you paid.',
+            'Payments are taken by our payment provider. We never see or keep your card, UPI or bank details.',
+            'What each plan includes can be seen on the Plans page before you pay. An institute student who is given a plan by the institute follows the institute\'s own terms.',
+        ]],
         ['h2', 'Your account'],
         ['p', 'You can delete your account at any time from your Profile. We may suspend an account that breaks these terms, after telling you why where we can. The site may be unavailable at times for maintenance.'],
         ['h2', 'Responsibility'],

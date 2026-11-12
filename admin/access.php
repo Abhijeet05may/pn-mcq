@@ -12,6 +12,10 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 
 $audiences = Access::BASE;
+// Each paid plan is a column of its own (admin/plans.php).
+foreach (Plans::all() as $p) {
+    $audiences['plan:' . (int)$p['id']] = $p['name'] . ' (' . Plans::money(Plans::price($p)) . ')' . ($p['is_active'] ? '' : ' · off');
+}
 $who = (string)(Auth::user()['name'] ?? 'Admin');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -19,7 +23,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['action'] ?? '');
     if ($action === 'save') {
         foreach (array_keys($audiences) as $aud) {
-            $values = (array)($_POST['v'][$aud] ?? []);
+            // Only a column the form sent: a plan added in another tab since
+            // this page was opened must not be wiped by a form without it.
+            if (!isset($_POST['v'][$aud]) || !is_array($_POST['v'][$aud])) {
+                continue;
+            }
+            $values = (array)$_POST['v'][$aud];
             // Every feature of a column is written, so what the page showed is what is saved.
             $full = [];
             foreach (Access::FEATURES as $f => [, $kind, $accountsOnly]) {
@@ -32,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         flash('Saved. Students see the change on their next page.');
     } elseif ($action === 'defaults' && isset($audiences[$_POST['audience'] ?? ''])) {
+        // A plan starts again from what an institute student has.
         Access::save((string)$_POST['audience'], [], $who);
         flash($audiences[$_POST['audience']] . ': back to the starting values.');
     }
@@ -41,11 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Each column as its own audience: what is saved, else the starting value.
 $values = [];
 foreach (array_keys($audiences) as $aud) {
-    $saved = Access::saved($aud);
     foreach (array_keys(Access::FEATURES) as $f) {
-        $values[$aud][$f] = array_key_exists($f, $saved)
-            ? ($saved[$f]['value'] === null ? null : (int)$saved[$f]['value'])
-            : (Access::DEFAULTS[$aud][$f] ?? null);
+        $values[$aud][$f] = Access::audienceValue($aud, $f);
     }
 }
 
@@ -64,7 +71,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel">
     <div class="panel-head">What each kind of student gets</div>
     <div class="panel-body">
-        <p>Each column is a kind of student: a <strong>guest</strong> (no account), a <strong>free user</strong> (made their own account) and an <strong>institute student</strong> (one you assign). Paid plans will appear here as columns of their own. For a number, leave the box empty for no limit, or type 0 to switch it off.</p>
+        <p>Each column is a kind of student: a <strong>guest</strong> (no account), a <strong>free user</strong> (made their own account), an <strong>institute student</strong> (one you assign), and each <a href="<?= e(url('admin/plans.php')) ?>">paid plan</a>. A free user who buys a plan gets that plan's column while it lasts. For a number, leave the box empty for no limit, or type 0 to switch it off.</p>
         <p class="hint">These are checked on the server every time, so a switched-off feature cannot be reached by typing its address. To give one student something different, open them under Students.</p>
         <form method="post" action="access.php">
             <?= csrf_field() ?>

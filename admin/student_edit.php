@@ -26,6 +26,26 @@ $form    = $student ?? ['roll_no' => '', 'name' => '', 'phone' => '', 'email' =>
 $newPass = $_SESSION['_student_pass'] ?? null;
 unset($_SESSION['_student_pass']);
 
+// A plan given by staff (paid at the office, a scholarship), or ended.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['plan_give', 'plan_end'], true) && $id > 0) {
+    csrf_check();
+    $staffName = (string)(Auth::user()['name'] ?? 'Admin');
+    try {
+        if ($_POST['action'] === 'plan_give') {
+            $planId = (int)($_POST['plan_id'] ?? 0);
+            $days = (int)($_POST['plan_days'] ?? 0) ?: null;
+            Plans::grant($id, $planId, 'staff', 0, null, mb_substr(trim((string)($_POST['plan_note'] ?? '')), 0, 200) ?: null, $staffName, $days);
+            flash('Plan given. It runs from now, with any days left on their current plan added.');
+        } else {
+            Plans::end($id, $staffName);
+            flash('Their plan has ended. They now have what a free user has.');
+        }
+    } catch (RuntimeException $e) {
+        flash(error_text($e), 'error');
+    }
+    redirect('admin/student_edit.php?id=' . $id . '#plan');
+}
+
 // This student's own feature values, apart from their type (lib/Access.php).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'access' && $id > 0) {
     csrf_check();
@@ -204,6 +224,69 @@ require __DIR__ . '/../includes/header.php';
     $ownUntil = null;
     foreach ($own as $r) { $ownUntil = $r['expires_at'] ?: $ownUntil; }
     $devices = (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ?', [$id]); ?>
+    <?php $nowPlan = Plans::active($id); $planList = Plans::all(); $planHist = Plans::history($id); ?>
+    <div class="panel" id="plan" style="margin-top: var(--space-5);">
+        <div class="panel-head">Plan</div>
+        <div class="panel-body">
+            <?php if ($typeAud === Student::TYPE_STUDENT): ?>
+                <p class="hint">An institute student needs no plan: what Feature access gives institute students always applies to them.</p>
+            <?php endif; ?>
+            <p><?= $nowPlan
+                ? 'Now on <strong>' . e($nowPlan['plan_name']) . '</strong> until ' . e(fmt_datetime($nowPlan['ends_at'])) . '.'
+                : 'No plan now.' ?></p>
+            <?php if ($planList): ?>
+                <form method="post" action="student_edit.php?id=<?= $id ?>" class="field-row" style="align-items: flex-end;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="plan_give">
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <div class="form-group">
+                        <label class="form-label" for="pg-plan">Give a plan</label>
+                        <select id="pg-plan" name="plan_id" class="form-control">
+                            <?php foreach ($planList as $p): ?>
+                                <option value="<?= (int)$p['id'] ?>"><?= e($p['name'] . ' · ' . (int)$p['days'] . ' days') ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="pg-days">Days (optional)</label>
+                        <input type="number" id="pg-days" name="plan_days" class="form-control" min="1" max="3650" placeholder="As the plan" style="width: 130px;">
+                    </div>
+                    <div class="form-group grow-2">
+                        <label class="form-label" for="pg-note">Note (optional)</label>
+                        <input type="text" id="pg-note" name="plan_note" class="form-control" maxlength="200" placeholder="Paid at the office, receipt 1042">
+                    </div>
+                    <div class="form-group"><button type="submit" class="btn btn-primary">Give plan</button></div>
+                </form>
+            <?php endif; ?>
+            <?php if ($nowPlan): ?>
+                <form method="post" action="student_edit.php?id=<?= $id ?>" onsubmit="return confirm('End this student\'s plan now?');" style="margin-top: var(--space-2);">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="plan_end">
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <button type="submit" class="btn btn-sm btn-danger">End the plan now</button>
+                </form>
+            <?php endif; ?>
+            <?php if ($planHist): ?>
+                <div class="table-wrap" style="margin-top: var(--space-3);">
+                    <table class="table">
+                        <thead><tr><th>Plan</th><th>From</th><th>Until</th><th>How</th><th class="num">Paid</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($planHist as $h): ?>
+                            <tr>
+                                <td><?= e($h['plan_name']) ?></td>
+                                <td><?= e(fmt_datetime($h['starts_at'])) ?></td>
+                                <td><?= e(fmt_datetime($h['ends_at'])) ?></td>
+                                <td><?= e(['payment' => 'Paid online', 'redeem' => 'Redeem code', 'staff' => 'Given by ' . ($h['created_by'] ?: 'staff')][$h['source']] ?? $h['source']) ?><?= $h['note'] ? '<div class="cell-sub">' . e($h['note']) . '</div>' : '' ?></td>
+                                <td class="num"><?= (int)$h['amount_paise'] ? e(Plans::money((int)$h['amount_paise'])) : '—' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <div class="panel" id="access" style="margin-top: var(--space-5);">
         <div class="panel-head">Feature access for this student</div>
         <div class="panel-body">

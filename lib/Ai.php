@@ -677,6 +677,22 @@ final class Ai
         return ['difficulty' => $diff, 'chapter_id' => $cid, 'reason' => (string)($json['reason'] ?? '')];
     }
 
+    /**
+     * A plan's description, rewritten for students from the admin's draft
+     * and what the plan really includes. It fills the box; the admin saves.
+     * Nothing about a student is sent, only the plan.
+     */
+    public static function planDescription(int $staffId, string $name, string $draft, array $features, int $days, string $price): string
+    {
+        return trim(self::call('staff:' . $staffId,
+            'You write the short description shown on a paid plan\'s card on an Indian coaching institute\'s online test website for JEE and NEET students. '
+            . 'Write 2 or 3 plain, friendly sentences in English that a student and a parent understand at once. Say only what the plan includes, from the list given; '
+            . 'never promise marks, ranks, results or anything not in the list. No exclamation marks, no emoji, no headings, no price, no quotation marks. Reply with the description only.',
+            "Plan: $name\nPrice: $price for $days days\nIncludes:\n- " . implode("\n- ", $features)
+            . "\n\nThe admin's draft (keep its meaning, improve the wording):\n" . ($draft !== '' ? $draft : '(none)'),
+            false, 300));
+    }
+
     /** Whether a student's report that a question is wrong looks right. */
     public static function reportOpinion(int $staffId, array $q, string $reason, ?string $note): string
     {

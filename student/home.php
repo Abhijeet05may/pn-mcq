@@ -392,7 +392,13 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
         <?php if ($testsLeft !== null): ?>
             <p class="s-small" style="margin: 0;"><?= $testsLeft > 0
                 ? e($testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left today.')
-                : 'Today\'s tests are used. Come back tomorrow.' ?></p>
+                : 'Today\'s tests are used. Come back tomorrow.' ?>
+                <?php if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)): ?>
+                    <a href="<?= e(url('student/plans.php')) ?>">See plans</a>
+                <?php endif; ?></p>
+        <?php endif; ?>
+        <?php if (($me['type'] ?? '') === Student::TYPE_USER && ($myPlan = Plans::active($studentId))): ?>
+            <p class="s-small" style="margin: 0;">Your plan: <strong><?= e($myPlan['plan_name']) ?></strong> until <?= e(date('j M Y', strtotime((string)$myPlan['ends_at']))) ?>.</p>
         <?php endif; ?>
         <div class="s-pair o-actions">
             <a class="s-btn" href="<?= e(url('student/select.php?mode=practice')) ?>">+ Start practice</a>
