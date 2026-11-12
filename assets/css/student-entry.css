@@ -382,27 +382,19 @@ body {
     border: 1px solid var(--s-aside-line);
 }
 .ea-stats {
-    display: flex;
-    gap: 12px;
     margin-top: auto;
     padding-top: 32px;
 }
 .ea-stat {
-    flex: 1;
-    padding: 12px 10px;
-    border-radius: 12px;
-    background: var(--s-aside-chip);
-    border: 1px solid var(--s-aside-line);
-    text-align: center;
+    margin: 0;
+    font-size: 18px;
+    color: var(--s-aside-dim);
 }
 .ea-stat b {
-    display: block;
-    font-size: 20px;
+    font-size: 28px;
     font-weight: 800;
-}
-.ea-stat span {
-    font-size: 12px;
-    color: var(--s-aside-dim);
+    color: var(--s-aside-ink);
+    margin-right: 4px;
 }
 
 /* -- fields with an icon and a show-password button (form_fields.php) -- */

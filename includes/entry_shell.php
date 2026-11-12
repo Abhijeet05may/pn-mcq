@@ -60,25 +60,10 @@ function entry_close(): string
 
 /**
  * The panel beside the form. Each line is true of this site as it is set
- * up (AGENTS.md, public homepage: nothing untrue); the numbers are live
- * and a zero hides its figure.
+ * up (AGENTS.md, public homepage: nothing untrue).
  */
 function entry_aside(): string
 {
-    $questions = $chapters = $mocks = 0;
-    try {
-        $row = Db::one(
-            "SELECT COUNT(q.id) AS q, COUNT(DISTINCT c.id) AS c
-               FROM chapters c JOIN questions q ON q.chapter_id = c.id AND q.is_active = 1
-              WHERE c.is_visible = 1"
-        );
-        $questions = (int)($row['q'] ?? 0);
-        $chapters = (int)($row['c'] ?? 0);
-        $mocks = (int)Db::value("SELECT COUNT(*) FROM exam_patterns WHERE mode = 'mock' AND is_active = 1");
-    } catch (Throwable $e) {
-        error_log('entry panel counts: ' . $e->getMessage());
-    }
-
     $points = [
         'The exam\'s own screen: question palette, Save & Next, Mark for Review',
         'Answers kept safe on your device if the internet drops',
@@ -94,19 +79,17 @@ function entry_aside(): string
         $list .= '<li><span class="ea-tick">' . $tick . '</span><span>' . e($p) . '</span></li>';
     }
 
-    $stats = '';
-    foreach ([[$questions, 'questions'], [$chapters, 'chapters'], [$mocks, 'mock papers']] as [$n, $what]) {
-        if ($n > 0) {
-            $stats .= '<div class="ea-stat"><b>' . e(number_format($n)) . '</b><span>' . e($what) . '</span></div>';
-        }
-    }
+    // A fixed figure at the owner's word (12 November 2026), not a count:
+    // the bank here then held about 24,000, the institute's own material
+    // more. Change it here if it stops being true.
+    $stats = '<p class="ea-stat"><b>1 Lakh+</b> questions</p>';
 
     return '<aside class="entry-aside" aria-label="About ' . e(brand_name()) . '">'
         . '<p class="ea-eyebrow">' . e(brand_name()) . '</p>'
         . '<h2 class="ea-title">Practise the way the exam is sat</h2>'
         . '<p class="ea-sub">Timed tests on the real exam layout, marked the exam\'s own way.</p>'
         . '<ul class="ea-list">' . $list . '</ul>'
-        . ($stats !== '' ? '<div class="ea-stats">' . $stats . '</div>' : '')
+        . '<div class="ea-stats">' . $stats . '</div>'
         . '</aside>';
 }
 
