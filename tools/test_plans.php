@@ -90,7 +90,7 @@ try {
         && (int)Db::value('SELECT COUNT(*) FROM feature_access WHERE audience = ?', ["plan:$new"]) === count(Access::FEATURES));
     check('its sale price is on', Plans::price(Plans::find($new)) === 4900);
     $h = $s->get('admin/access.php');
-    check('Feature access shows a column per plan', str_contains($h, e("ZZ Week $tag (₹49)")) && str_contains($h, 'name="v[plan:' . $p2 . '][ai_per_day]"') && clean($h));
+    check('Feature access shows a column per plan', str_contains($h, e("ZZ Week $tag")) && str_contains($h, '₹49 · 7 days') && str_contains($h, 'name="v[plan:' . $p2 . '][ai_per_day]"') && clean($h));
     if (!Ai::enabled()) {
         $j = json_decode($s->post('admin/plan_ai.php', ['_csrf' => Browser::csrf($h), 'id' => $p1, 'name' => 'All tests', 'price' => '250', 'days' => '28', 'description' => '']), true);
         check('"Write it better" says when AI is off', ($j['ok'] ?? true) === false && str_contains((string)($j['error'] ?? ''), 'switched off'));

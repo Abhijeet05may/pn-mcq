@@ -469,9 +469,10 @@ final class Help
         ],
 
         'admin/access.php' => [
-            'What each kind of student may use: a guest, a free user (made their own account) and an institute student (one you assign). Paid plans will add columns.',
+            'What each kind of student may use: a guest, a free user (made their own account), an institute student (one you assign), and each paid plan.',
             [
-                'A number box: empty means no limit, 0 switches the feature off. Tests a day counts every paper started that day, retries and notebook practice included; for a guest it counts every paper ever, by their mobile or email.',
+                'Switches are on (green) or off. For a number, ∞ means no limit and 0 switches the feature off. Tests a day counts every paper started that day, retries and notebook practice included; for a guest it counts every paper ever, by their mobile or email.',
+                'Anything you change turns yellow and is counted in the bar at the bottom. Nothing is saved until you press Save; "Undo changes" puts the page back.',
                 '"Only the first chapter" lets them practise the first chapter of the exam (the first under Chapters) and no other.',
                 'Changes apply at once, on the server: a feature switched off cannot be reached by typing its address. A test already running carries on.',
                 'For one student only (a week of mock papers, say), open them under Students: their page has their own feature access, with an end date.',
