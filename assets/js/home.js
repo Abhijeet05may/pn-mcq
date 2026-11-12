@@ -1,7 +1,7 @@
 /*
  * Public homepage (index.php): the phone menu, the chapter search, and
  * when the floating buttons show. The day/night switch is
- * assets/js/theme.js, shared with the student pages.
+ * assets/js/site-theme.js, shared with the student pages.
  *
  * Everything on the page works without this file; it only adds
  * conveniences.
@@ -9,7 +9,7 @@
 (function () {
     'use strict';
 
-    // Day and night: assets/js/theme.js, shared with the student pages.
+    // Day and night: assets/js/site-theme.js, shared with the student pages.
 
     // ---- phone menu -----------------------------------------------------
     var menuBtn = document.getElementById('menu-toggle');

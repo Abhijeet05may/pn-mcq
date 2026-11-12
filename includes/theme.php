@@ -18,7 +18,7 @@ function theme_head(): string
     return '<meta name="color-scheme" content="light dark">'
         . '<script>(function(){var d=document.documentElement;d.className=(d.className.replace(/\bno-js\b/,"")+" js").trim();'
         . 'try{var t=localStorage.getItem("pn-home-theme");if(t==="dark"||t==="light")d.setAttribute("data-theme",t);}catch(e){}})();</script>'
-        . '<script defer src="' . e(asset_url('assets/js/theme.js')) . '"></script>';
+        . '<script defer src="' . e(asset_url('assets/js/site-theme.js')) . '"></script>';
 }
 
 /**

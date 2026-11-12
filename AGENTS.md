@@ -658,7 +658,8 @@ sign-in (staff sign in from the footer link, or `login.php`).
   Design). Colours are the `--h-` tokens in `tokens.css`, redefined for
   night; `assets/css/home.css` uses those and the fixed `--cbt-` palette
   only. The switch and the before-paint script are shared
-  (`includes/theme.php`, `assets/js/theme.js`); `assets/js/home.js` adds
+  (`includes/theme.php`, `assets/js/site-theme.js`; `assets/js/theme.js`
+  is the staff side's); `assets/js/home.js` adds
   the phone menu, the chapter search and the floating buttons; the page
   must stay usable without it.
 - The guest form (name, optional phone and email) sits in the hero and
