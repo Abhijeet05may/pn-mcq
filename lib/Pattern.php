@@ -54,6 +54,9 @@ final class Pattern
             if (str_contains($catLower, 'neet') && str_contains($nameLower, 'neet')) {
                 return $p;
             }
+            if (str_contains($catLower, 'bitsat') && str_contains($nameLower, 'bitsat')) {
+                return $p;
+            }
             if (str_contains($catLower, 'main') && str_contains($nameLower, 'main')) {
                 return $p;
             }
