@@ -53,15 +53,22 @@ $finish = static function (array $flow) use ($oneAccount, $markVerified): string
             // that account is theirs: sign in, and change nothing on it.
             $rows = $oneAccount($email);
             if ($rows) {
-                $markVerified((int)$rows[0]['id']);
-                Student::signIn(Student::accountRow((int)$rows[0]['id']) ?? $rows[0]);
+                $id = (int)$rows[0]['id'];
+                $markVerified($id);
+                // They ticked the box on the form; it holds for this account.
+                if (isset($d['consent'])) {
+                    Consent::record(['student_id' => $id, 'name' => $rows[0]['name'], 'email' => $email], 'account', (array)$d['consent']);
+                }
+                Student::signIn(Student::accountRow($id) ?? $rows[0], 'code');
                 return 'student/home.php';
             }
             if (!Student::signupOpen()) {
                 throw new RuntimeException('New accounts are not being made just now. Please ask the institute.');
             }
             $id = Student::createSelf((string)$d['name'], $email, (string)($d['phone'] ?? ''), null, 'self', null, (string)$d['password_hash']);
-            Student::signIn(Student::accountRow($id));
+            Consent::record(['student_id' => $id, 'name' => (string)$d['name'], 'email' => $email, 'phone' => (string)($d['phone'] ?? '')],
+                'signup', (array)$d['consent']);
+            Student::signIn(Student::accountRow($id), 'code');
             return 'student/home.php';
 
         case 'login':
@@ -70,7 +77,7 @@ $finish = static function (array $flow) use ($oneAccount, $markVerified): string
                 throw new RuntimeException('No account uses this email.' . (Student::signupOpen() ? ' You can create one from the sign-in page.' : ' Please ask the institute.'));
             }
             $markVerified((int)$rows[0]['id']);
-            Student::signIn(Student::accountRow((int)$rows[0]['id']) ?? $rows[0]);
+            Student::signIn(Student::accountRow((int)$rows[0]['id']) ?? $rows[0], 'code');
             return 'student/home.php';
 
         case 'reset':
@@ -102,6 +109,8 @@ $finish = static function (array $flow) use ($oneAccount, $markVerified): string
                 'phone' => (string)($d['phone'] ?? ''),
                 'email' => (string)$d['email'],
                 'email_verified' => true,
+                'consent_id' => Consent::record(['name' => $d['name'], 'email' => $d['email'], 'phone' => $d['phone'] ?? ''],
+                    'guest', (array)$d['consent']),
             ];
             return 'student/select.php';
     }

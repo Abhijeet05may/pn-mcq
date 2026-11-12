@@ -46,7 +46,7 @@ if ($mode !== Student::LOGIN_OFF) {
     // 1. Joined before.
     $row = Db::one('SELECT id FROM students WHERE google_sub = ? AND is_active = 1', [$g['sub']]);
     if ($row) {
-        Student::signIn(Student::accountRow((int)$row['id']));
+        Student::signIn(Student::accountRow((int)$row['id']), 'google');
         redirect('student/home.php');
     }
     // 2. The one account with this email.
@@ -61,33 +61,26 @@ if ($mode !== Student::LOGIN_OFF) {
             $fail('Your account is joined to a different Google account. Use that one, or sign in with your password.');
         }
         Db::run('UPDATE students SET google_sub = ?, email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?', [$g['sub'], $id]);
-        Student::signIn(Student::accountRow($id));
+        Student::signIn(Student::accountRow($id), 'google');
         redirect('student/home.php');
     }
-    // 3. A new account.
+    // 3. A new account: made on student/consent.php once they agree.
     if (Student::signupOpen()) {
         if (Guest::isBlocked('', $g['email'])) {
             $fail(Guest::BLOCKED_MESSAGE);
         }
-        try {
-            $id = Student::createSelf($g['name'], $g['email'], null, null, 'google', $g['sub']);
-        } catch (RuntimeException $e) {
-            $fail(error_text($e));
-        }
-        Student::signIn(Student::accountRow($id));
-        redirect('student/home.php');
+        $_SESSION['google_pending'] = $g + ['as' => 'account', 'at' => time()];
+        redirect('student/consent.php');
     }
 }
 
-// 4. A guest whose email Google has confirmed.
+// 4. A guest whose email Google has confirmed: likewise, after agreeing.
 if ($mode !== Student::LOGIN_REQUIRED) {
     if (Guest::isBlocked('', $g['email'])) {
         $fail(Guest::BLOCKED_MESSAGE, 'student/info.php');
     }
-    session_regenerate_id(true);
-    unset($_SESSION['attempt_id'], $_SESSION['otp_flow']);
-    $_SESSION['student'] = ['name' => $g['name'], 'phone' => '', 'email' => $g['email'], 'email_verified' => true];
-    redirect('student/select.php');
+    $_SESSION['google_pending'] = $g + ['as' => 'guest', 'at' => time()];
+    redirect('student/consent.php');
 }
 
 // 5.

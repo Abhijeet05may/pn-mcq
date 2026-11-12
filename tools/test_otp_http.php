@@ -235,6 +235,7 @@ try {
 
     // A staff-made account confirms its email from the profile.
     $staffAcc = Db::insert('students', ['roll_no' => 'ZZSTAFF' . $tag, 'name' => 'ZZ Staff Made', 'email' => $other, 'password_hash' => password_hash('staff-pass', PASSWORD_DEFAULT)]);
+    consent_ok($staffAcc);
     $l = http($jar, 'student/login.php')['body'];
     http($jar, 'student/login.php', ['_csrf' => csrf($l), 'roll_no' => 'zzstaff' . $tag, 'password' => 'staff-pass']);
     $p = http($jar, 'student/profile.php')['body'];

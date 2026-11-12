@@ -31,13 +31,21 @@ function captcha_code(string $jar, string $form): string
     return preg_match('/"' . preg_quote($form, '/') . '";a:2:\{s:4:"code";s:5:"([A-Z0-9]{5})"/', $raw, $m) ? $m[1] : '';
 }
 
-/** Add the answer to a POST to one of the student entry forms, unless the test set its own. */
+/**
+ * What a person adds to a student entry form beyond the test's own
+ * fields: the CAPTCHA answer, and on the forms that ask for agreement
+ * (guest form, sign-up, consent page) the tick and "18 or older". A test
+ * that sets any of these itself keeps its own.
+ */
 function captcha_add(string $jar, string $path, array $post): array
 {
+    $path = (string)parse_url($path, PHP_URL_PATH);
+    if (preg_match('#student/(info|signup|consent)\.php$#', $path)) {
+        $post += ['agree' => '1', 'age' => 'adult'];
+    }
     if (array_key_exists('captcha', $post)) {
         return $post;
     }
-    $path = (string)parse_url($path, PHP_URL_PATH);
     $form = match (true) {
         str_ends_with($path, 'student/info.php')   => 'guest',
         str_ends_with($path, 'student/signup.php') => 'signup',
@@ -49,4 +57,10 @@ function captcha_add(string $jar, string $path, array $post): array
         $post['captcha'] = captcha_code($jar, $form);
     }
     return $post;
+}
+
+/** A test account that has agreed to the current notice, so its pages open (as for a student who ticked the box). */
+function consent_ok(int $studentId): void
+{
+    Db::update('students', ['consent_version' => Privacy::VERSION, 'consent_at' => date('Y-m-d H:i:s')], 'id = ?', [$studentId]);
 }

@@ -36,6 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $in['phone'] = (string)(Validate::collect($errors, 'phone', fn() => Validate::phone($in['phone'])) ?? $in['phone']);
     $password = (string)Validate::collect($errors, 'password_confirm',
         fn() => Validate::password((string)($_POST['password'] ?? ''), (string)($_POST['password_confirm'] ?? '')));
+    $given = Consent::fromPost($_POST, $errors);
     if (!$errors && Guest::isBlocked($in['phone'], $in['email'])) {
         $errors['form'] = Guest::BLOCKED_MESSAGE;
     }
@@ -43,7 +44,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             Otp::send('email', $in['email'], 'signup');
             $_SESSION['otp_flow'] = ['purpose' => 'signup', 'channel' => 'email', 'target' => mb_strtolower($in['email']),
-                'data' => ['name' => $in['name'], 'phone' => $in['phone'], 'password_hash' => password_hash($password, PASSWORD_DEFAULT)]];
+                'data' => ['name' => $in['name'], 'phone' => $in['phone'], 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
+                           'consent' => $given]];
             redirect('student/verify.php');
         } catch (RuntimeException $e) {
             $errors['form'] = error_text($e);
@@ -87,6 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?= ff_phone($in['phone'], $errors['phone'] ?? null) ?>
             <?= ff_password('password', 'Choose a password', null) ?>
             <?= ff_password('password_confirm', 'Confirm password', $errors['password_confirm'] ?? null, true) ?>
+            <?= consent_field('entry', $errors, $_POST) ?>
             <?= captcha_field('signup', 'entry', $errors['captcha'] ?? null) ?>
             <button type="submit" class="btn">Send me a code</button>
         </form>

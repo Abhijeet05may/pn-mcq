@@ -29,7 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             mb_substr('student:' . $account['roll_no'], 0, 60),
             mb_substr('student:' . mb_strtolower(trim((string)$account['email'])), 0, 60),
         ]);
-        Student::signIn($account);
+        Student::signIn($account, 'code');
         redirect('student/home.php');
     } catch (RuntimeException $e) {
         $error = error_text($e);

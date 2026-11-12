@@ -29,6 +29,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $phone = (string)Validate::collect($errors, 'phone', fn() => Validate::phone((string)($_POST['phone'] ?? '')));
     $email = (string)Validate::collect($errors, 'email', fn() => Validate::email((string)($_POST['email'] ?? ''), $verify));
 
+    $given = Consent::fromPost($_POST, $errors);
     if (!isset($errors['form']) && Guest::isBlocked($phone, $email)) {
         $errors['form'] = Guest::BLOCKED_MESSAGE;
     }
@@ -37,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             Otp::send('email', $email, 'guest');
             $_SESSION['otp_flow'] = ['purpose' => 'guest', 'channel' => 'email', 'target' => $email,
-                                     'data' => ['name' => $name, 'phone' => $phone, 'email' => $email]];
+                                     'data' => ['name' => $name, 'phone' => $phone, 'email' => $email, 'consent' => $given]];
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             redirect('student/verify.php');
         } catch (RuntimeException $e) {
@@ -48,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'name'  => $name,
             'phone' => $phone,
             'email' => $email,
+            'consent_id' => Consent::record(['name' => $name, 'email' => $email, 'phone' => $phone], 'guest', $given),
         ];
         redirect('student/select.php');
     }
@@ -89,6 +91,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Some tests can be taken only a set number of times and need your ten-digit number to count them.') ?>
             <?= ff_email((string)($_POST['email'] ?? ''), $errors['email'] ?? null, $verify,
                 $verify ? 'We email you a six-digit code to confirm it. No password needed.' : '') ?>
+            <?= consent_field('entry', $errors, $_POST) ?>
             <?= captcha_field('guest', 'entry', $errors['captcha'] ?? null) ?>
             <button type="submit" class="btn">Proceed</button>
         </form>

@@ -103,9 +103,20 @@ final class Student
      * Sign an account in: by password, by a code, or by Google. The one
      * place a student session is made, so each way in behaves the same.
      */
-    public static function signIn(array $row): void
+    public static function signIn(array $row, string $method = 'password'): void
     {
         Db::update('students', ['last_login_at' => date('Y-m-d H:i:s')], 'id = ?', [(int)$row['id']]);
+        // The security record the Terms describe; kept Privacy::LOGIN_RECORD_DAYS.
+        try {
+            Db::insert('student_logins', [
+                'student_id' => (int)$row['id'],
+                'method'     => in_array($method, ['password', 'code', 'google'], true) ? $method : 'password',
+                'ip_address' => client_ip(),
+                'user_agent' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null,
+            ]);
+        } catch (PDOException $e) {
+            // Before migration 018 there is no table; signing in must still work.
+        }
         session_regenerate_id(true);
         // A guest sitting in this browser belongs to the guest, not to
         // the account now signing in.
@@ -335,6 +346,16 @@ final class Student
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             redirect('student/info.php');
         }
+        // Agreement to the Privacy Policy and Terms (DPDP Act): an account
+        // agrees once per version of the notice, a guest on the form.
+        // Nothing opens without it.
+        if (self::id() !== null && !Consent::accountCurrent($_SESSION['student']['consent_version'] ?? null)) {
+            redirect('student/consent.php');
+        }
+        if (self::id() === null && empty($_SESSION['student']['consent_id'])) {
+            unset($_SESSION['student'], $_SESSION['attempt_id']);
+            redirect('student/info.php');
+        }
     }
 
     private static function sessionData(array $row): array
@@ -348,6 +369,7 @@ final class Student
             'batch'   => $row['batch_name'] ?? null,
             'email_verified' => !empty($row['email_verified_at']),
             'phone_verified' => !empty($row['phone_verified_at']),
+            'consent_version' => $row['consent_version'] ?? null,
         ];
     }
 

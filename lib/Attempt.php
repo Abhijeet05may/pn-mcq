@@ -198,6 +198,7 @@ final class Attempt
                 'email'           => $student['email'] ?? null,
                 'email_verified'  => !empty($student['email_verified']) ? 1 : 0,
                 'phone_verified'  => !empty($student['phone_verified']) ? 1 : 0,
+                'consent_id'      => !empty($student['consent_id']) ? (int)$student['consent_id'] : null,
                 'mode'            => $mode,
                 'pattern_id'      => $patternId,
                 'chapter_id'      => $chapterId,

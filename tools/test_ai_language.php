@@ -42,6 +42,8 @@ $qid = (int)Db::value('SELECT id FROM questions WHERE is_active = 1 ORDER BY id 
 $pw = 'Zz#' . bin2hex(random_bytes(4));
 $a = Db::insert('students', ['roll_no' => 'ZZLANG1', 'name' => 'ZZ Lang A', 'password_hash' => password_hash($pw, PASSWORD_DEFAULT)]);
 $b = Db::insert('students', ['roll_no' => 'ZZLANG2', 'name' => 'ZZ Lang B', 'password_hash' => password_hash($pw, PASSWORD_DEFAULT)]);
+consent_ok($a);
+consent_ok($b);
 $jar = tempnam(sys_get_temp_dir(), 'j');
 
 try {

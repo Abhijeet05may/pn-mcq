@@ -223,6 +223,20 @@ p { text-wrap: pretty; }
 .captcha-new { display: inline-flex; align-items: center; min-height: 40px; font-size: 15px; font-weight: 600; }
 .captcha-input { text-transform: uppercase; letter-spacing: 3px; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+/* The agreement box on the hero form (includes/consent_field.php). */
+.consent { border: 1px solid var(--h-line); border-radius: 10px; padding: 12px 14px 8px; margin: 0; font-size: 15px; }
+.consent legend { font-weight: 700; padding: 0 6px; }
+.consent .req { color: var(--h-danger); font-weight: 700; }
+.consent-note { margin: 0 0 10px; color: var(--h-ink-dim); font-size: 14px; line-height: 1.5; }
+.consent-opt, .consent-agree { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; cursor: pointer; line-height: 1.45; }
+.consent-opt input, .consent-agree input { margin-top: 4px; width: 18px; height: 18px; flex: none; }
+.consent-agree { font-weight: 600; margin-top: 12px; }
+.consent-guardian { margin: 6px 0 4px 26px; display: grid; gap: 4px; }
+.consent-guardian label { font-size: 14px; color: var(--h-ink-dim); }
+.consent-guardian .opt { font-weight: 400; }
+.consent-guardian input { min-height: 44px; padding: 0 12px; border: 1px solid var(--h-line); border-radius: 10px; background: var(--h-surface); color: var(--h-ink); font: inherit; }
+html.js .consent-guardian.is-hidden { display: none; }
+.consent .js-err { font-size: 14px; font-weight: 500; color: var(--h-danger); }
 /* A field's message from assets/js/inputs.js. */
 .h-field .js-err { font-size: 14px; font-weight: 500; color: var(--h-danger); }
 .h-field .js-err[hidden] { display: none; }

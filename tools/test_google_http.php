@@ -58,7 +58,14 @@ function google(string $jar, array $who, string $start = 'student/google.php', b
     if ($tamper) {
         $back = preg_replace('/state=[0-9a-f]+/', 'state=' . str_repeat('0', 32), $back);
     }
-    return req($jar, $back);
+    $r = req($jar, $back);
+    // A newcomer agrees to the Privacy Policy and Terms before the account or visit is made.
+    if (str_contains($r['loc'], 'consent.php')) {
+        $c = req($jar, 'student/consent.php')['body'];
+        preg_match('/name="name"[^>]*value="([^"]*)"/', $c, $nm);
+        $r = req($jar, 'student/consent.php', ['_csrf' => csrf($c), 'name' => html_entity_decode($nm[1] ?? '')]);
+    }
+    return $r;
 }
 function signOut(string $jar): void
 {
@@ -119,6 +126,7 @@ try {
 
     // 5. A staff-made account with the email: joined to Google and signed in.
     $staff = Db::insert('students', ['roll_no' => 'ZZG' . $tag, 'name' => 'ZZ Staff', 'email' => $e2, 'password_hash' => password_hash('pw-staff', PASSWORD_DEFAULT)]);
+    consent_ok($staff);
     $sub2 = '2000' . random_int(100000000, 999999999);
     $r = google($jar, ['as_email' => $e2, 'as_sub' => $sub2]);
     $row = Db::one('SELECT * FROM students WHERE id = ?', [$staff]);

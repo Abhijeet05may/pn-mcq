@@ -84,6 +84,7 @@ set_setting('guest_verify', 'off');
 $pw = 'Ui#' . bin2hex(random_bytes(3));
 $uid = Db::insert('admin_users', ['username' => 'zz_ui_admin', 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ UI', 'role' => 'admin']);
 $sid = Student::save(0, ['roll_no' => 'ZZUI1', 'name' => 'ZZ Ui Student', 'phone' => '9111111111', 'is_active' => 1], 'secret1');
+consent_ok($sid);
 $pid = Db::insert('exam_patterns', ['name' => 'ZZ UI pattern', 'code' => 'zz_ui_' . bin2hex(random_bytes(2)), 'mode' => 'practice', 'duration_min' => 30, 'description' => '', 'instructions' => '', 'is_active' => 0]);
 Db::insert('exam_sections', ['pattern_id' => $pid, 'section_no' => 1, 'name' => 'ZZ sec', 'question_type' => 'single', 'question_count' => 2, 'marks_correct' => 4, 'marks_wrong' => -1, 'marks_unattempted' => 0, 'partial_scheme' => 'none', 'sort_order' => 1]);
 try {

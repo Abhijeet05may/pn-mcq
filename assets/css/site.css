@@ -44,6 +44,25 @@ html:not(.js) [data-theme-toggle] { display: none; }
 /* The honeypot: off screen for people, still in the form for bots. */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
+/* ---- the agreement box (includes/consent_field.php) ------------------ */
+.consent {
+    border: 1px solid var(--s-line); border-radius: 10px; padding: 12px 14px 8px; margin: 0 0 18px;
+    font-size: 14px; color: var(--s-ink);
+}
+.consent legend { font-weight: 700; padding: 0 6px; }
+.consent .req { color: var(--s-danger); font-weight: 700; }
+.consent-note { margin: 0 0 10px; color: var(--s-ink-dim); font-size: 13px; line-height: 1.5; }
+.consent a { color: var(--s-primary); }
+.consent-opt, .consent-agree { display: flex; align-items: flex-start; gap: 8px; margin: 8px 0; cursor: pointer; line-height: 1.45; }
+.consent-opt input, .consent-agree input { margin-top: 3px; width: 18px; height: 18px; flex: none; }
+.consent-agree { font-weight: 600; margin-top: 12px; }
+.consent-guardian { margin: 6px 0 4px 26px; }
+.consent-guardian label { display: block; font-size: 13px; color: var(--s-ink-dim); margin-bottom: 4px; }
+.consent-guardian .opt { font-weight: 400; }
+.consent .form-control { padding: 10px 12px; }
+/* With JavaScript, the guardian's box shows only when "under 18" is chosen. */
+html.js .consent-guardian.is-hidden { display: none; }
+
 /* ---- question figures ----------------------------------------------- */
 body.s-themed .q-body img,
 body.s-themed .nb-q img,

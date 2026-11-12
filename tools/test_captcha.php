@@ -67,18 +67,19 @@ set_setting('student_login', 'optional');
 $jar = (string)tempnam(sys_get_temp_dir(), 'c');
 $roll = 'ZZCAP' . bin2hex(random_bytes(2));
 $sid = Db::insert('students', ['roll_no' => strtoupper($roll), 'name' => 'ZZ Captcha', 'password_hash' => password_hash('right-pass', PASSWORD_DEFAULT)]);
+consent_ok($sid);
 try {
     foreach (['student/info.php' => 'name="captcha"', 'student/login.php' => 'name="captcha"', '' => 'captcha-svg'] as $page => $needle) {
         check('the picture is on ' . ($page ?: 'the homepage'), str_contains(http($jar, $page)['body'], $needle));
     }
     $h = http($jar, 'student/info.php')['body'];
-    $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'captcha' => 'ZZZZZ']);
+    $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'agree' => '1', 'age' => 'adult', 'captcha' => 'ZZZZZ']);
     check('guest form: a wrong picture is refused', str_contains($r['body'], 'did not match the picture') && $r['loc'] === '');
     $right = captcha_code($jar, 'guest');
-    $r = http($jar, 'student/info.php', ['_csrf' => csrf($r['body']), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'captcha' => $right, 'website' => 'x']);
+    $r = http($jar, 'student/info.php', ['_csrf' => csrf($r['body']), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'agree' => '1', 'age' => 'adult', 'captcha' => $right, 'website' => 'x']);
     check('guest form: a filled honeypot is refused', $r['loc'] === '');
     $right = captcha_code($jar, 'guest');
-    $r = http($jar, 'student/info.php', ['_csrf' => csrf($r['body']), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'captcha' => $right, 'website' => '']);
+    $r = http($jar, 'student/info.php', ['_csrf' => csrf($r['body']), 'name' => 'ZZ Guest', 'phone' => '', 'email' => '', 'agree' => '1', 'age' => 'adult', 'captcha' => $right, 'website' => '']);
     check('guest form: the right picture lets the guest in', str_contains($r['loc'], 'select.php'), $r['loc']);
 
     @unlink($jar);

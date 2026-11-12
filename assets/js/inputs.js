@@ -88,8 +88,24 @@
             .catch(function () { location.reload(); });
     });
 
+    // The agreement box: the guardian's contact only for "under 18".
+    function guardianBox(form) {
+        var box = form.querySelector('[data-guardian]');
+        if (!box) return;
+        var picked = form.querySelector('input[name="age"]:checked');
+        var under = picked && picked.value === 'guardian';
+        box.classList.toggle('is-hidden', !under);
+        var input = box.querySelector('input');
+        if (input) input.required = !!under;
+    }
+    document.addEventListener('change', function (ev) {
+        if (ev.target.name === 'age' && ev.target.form) guardianBox(ev.target.form);
+    });
+
     // A pasted value that the browser filled before this script ran.
     document.addEventListener('DOMContentLoaded', function () {
+        var forms = document.querySelectorAll('form');
+        for (var f = 0; f < forms.length; f++) guardianBox(forms[f]);
         var all = document.querySelectorAll('[data-rule]');
         for (var i = 0; i < all.length; i++) clean(all[i]);
     });
