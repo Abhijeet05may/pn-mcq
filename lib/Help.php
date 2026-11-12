@@ -567,6 +567,9 @@ final class Help
                 'Send a test email after saving. If it does not arrive, look in spam, then check the password.',
                 'The password is stored encrypted and is never shown again; leave the box empty to keep it.',
                 'Each code works for 10 minutes and once only. One address gets at most a code a minute and eight a day, so the form cannot be used to flood an inbox.',
+                'Once email works, a student whose account has an email can sign in with a code instead of a password, and reset a forgotten password without asking a teacher.',
+                'Student accounts: tick the box to let students make their own account. They confirm their email with a code and get a roll number starting with S. They appear under Students, with no batch.',
+                'Guest form: tick the box to make guests confirm their email with a code before a test, so a test with a set number of sittings cannot be sat again under a made-up address.',
             ],
         ],
 

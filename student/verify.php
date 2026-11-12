@@ -17,15 +17,80 @@ if (!is_array($flow) || !in_array($flow['purpose'] ?? '', Otp::PURPOSES, true)) 
 $purpose = (string)$flow['purpose'];
 $channel = (string)$flow['channel'];
 $target  = (string)$flow['target'];
+// Accounts switched off since the code was sent: only a guest goes on.
+if ($purpose !== 'guest' && Student::loginMode() === Student::LOGIN_OFF) {
+    unset($_SESSION['otp_flow']);
+    redirect('student/info.php');
+}
 $back    = match ($purpose) {
     'guest'  => 'student/info.php',
-    default  => 'student/login.php',
+    'signup' => 'student/signup.php',
+    'reset'  => 'student/forgot.php',
+    'verify' => 'student/profile.php',
+    default  => 'student/login.php?code=1',
+};
+
+/** The one account with this email, or a message saying why not. */
+$oneAccount = static function (string $email): array {
+    $rows = Student::accountsByEmail($email);
+    if (count($rows) > 1) {
+        throw new RuntimeException('More than one account uses this email, so it cannot be used to sign in. Please ask the institute.');
+    }
+    return $rows;
+};
+$markVerified = static function (int $id): void {
+    Db::run('UPDATE students SET email_verified_at = COALESCE(email_verified_at, NOW()) WHERE id = ?', [$id]);
 };
 
 /** Finish what the code was for. Returns where to go next. */
-$finish = static function (array $flow): string {
+$finish = static function (array $flow) use ($oneAccount, $markVerified): string {
     $d = (array)($flow['data'] ?? []);
+    $email = (string)$flow['target'];
     switch ($flow['purpose']) {
+        case 'signup':
+            // The code proved the address. If an account already has it,
+            // that account is theirs: sign in, and change nothing on it.
+            $rows = $oneAccount($email);
+            if ($rows) {
+                $markVerified((int)$rows[0]['id']);
+                Student::signIn(Student::accountRow((int)$rows[0]['id']) ?? $rows[0]);
+                return 'student/home.php';
+            }
+            if (!Student::signupOpen()) {
+                throw new RuntimeException('New accounts are not being made just now. Please ask the institute.');
+            }
+            $id = Student::createSelf((string)$d['name'], $email, (string)($d['phone'] ?? ''), null, 'self', null, (string)$d['password_hash']);
+            Student::signIn(Student::accountRow($id));
+            return 'student/home.php';
+
+        case 'login':
+            $rows = $oneAccount($email);
+            if (!$rows) {
+                throw new RuntimeException('No account uses this email.' . (Student::signupOpen() ? ' You can create one from the sign-in page.' : ' Please ask the institute.'));
+            }
+            $markVerified((int)$rows[0]['id']);
+            Student::signIn(Student::accountRow((int)$rows[0]['id']) ?? $rows[0]);
+            return 'student/home.php';
+
+        case 'reset':
+            $rows = $oneAccount($email);
+            if (!$rows) {
+                throw new RuntimeException('No account uses this email. If you have a roll number, ask your teacher to set a new password.');
+            }
+            $markVerified((int)$rows[0]['id']);
+            $_SESSION['reset_student'] = ['id' => (int)$rows[0]['id'], 'until' => time() + 600];
+            return 'student/reset.php';
+
+        case 'verify':
+            $id = Student::id();
+            $acc = $id !== null ? Student::find($id) : null;
+            if (!$acc || (int)($d['student_id'] ?? 0) !== $id || mb_strtolower(trim((string)$acc['email'])) !== $email) {
+                throw new RuntimeException('Your email changed in the meantime. Please try again from your profile.');
+            }
+            $markVerified($id);
+            Student::refresh();
+            return 'student/profile.php';
+
         case 'guest':
             if (Guest::isBlocked((string)($d['phone'] ?? ''), (string)($d['email'] ?? ''))) {
                 throw new RuntimeException(Guest::BLOCKED_MESSAGE);

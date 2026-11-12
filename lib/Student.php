@@ -1,8 +1,10 @@
 <?php
 
 /**
- * Student accounts: sign-in by roll number, and the account helpers
- * staff screens use.
+ * Student accounts: made by staff, or by the student (sign-up with an
+ * email code, or Google); sign-in by roll number or email and password,
+ * by an email code, or by Google; and the account helpers staff screens
+ * use.
  *
  * Signing in fills the same $_SESSION['student'] the guest form fills
  * (name, phone, email) plus the account id and roll number, so every
@@ -52,42 +54,164 @@ final class Student
         return strtoupper(preg_replace('/\s+/', '', $roll) ?? '');
     }
 
-    public static function attempt(string $roll, string $password): bool
+    /**
+     * May students make their own account (sign-up page, Google)? Read
+     * only here. Needs accounts switched on and a way to send the code.
+     */
+    public static function signupOpen(): bool
     {
-        $roll = self::normaliseRoll($roll);
-        $key  = 'student:' . $roll;
+        return get_setting('student_signup') === '1' && self::loginMode() !== self::LOGIN_OFF && Mailer::configured();
+    }
 
-        if ($roll === '' || self::lockSecondsLeft($roll) > 0) {
+    /** Sign in by roll number, or by email where one account has it. */
+    public static function attempt(string $identifier, string $password): bool
+    {
+        $key = self::loginKey($identifier);
+
+        if ($key === 'student:' || self::lockSecondsLeft($identifier) > 0) {
             return false;
         }
 
-        $row = Db::one(
-            'SELECT s.*, b.name AS batch_name
-               FROM students s
-               LEFT JOIN batches b ON b.id = s.batch_id
-              WHERE s.roll_no = ? AND s.is_active = 1',
-            [$roll]
-        );
+        if (str_contains($identifier, '@')) {
+            $rows = self::accountsByEmail($identifier);
+            $row = count($rows) === 1 ? $rows[0] : null;
+        } else {
+            $row = Db::one(
+                'SELECT s.*, b.name AS batch_name
+                   FROM students s
+                   LEFT JOIN batches b ON b.id = s.batch_id
+                  WHERE s.roll_no = ? AND s.is_active = 1',
+                [self::normaliseRoll($identifier)]
+            );
+        }
         $ok = password_verify($password, $row['password_hash'] ?? self::DUMMY_HASH);
 
         if (!$row || !$ok) {
-            Db::insert('login_attempts', ['username' => mb_substr($key, 0, 60), 'ip_address' => client_ip()]);
+            Db::insert('login_attempts', ['username' => $key, 'ip_address' => client_ip()]);
             return false;
         }
 
         if (password_needs_rehash($row['password_hash'], PASSWORD_DEFAULT)) {
             Db::update('students', ['password_hash' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [(int)$row['id']]);
         }
-        Db::run('DELETE FROM login_attempts WHERE username = ?', [mb_substr($key, 0, 60)]);
-        Db::update('students', ['last_login_at' => date('Y-m-d H:i:s')], 'id = ?', [(int)$row['id']]);
+        Db::run('DELETE FROM login_attempts WHERE username = ?', [$key]);
+        self::signIn($row);
+        return true;
+    }
 
+    /**
+     * Sign an account in: by password, by a code, or by Google. The one
+     * place a student session is made, so each way in behaves the same.
+     */
+    public static function signIn(array $row): void
+    {
+        Db::update('students', ['last_login_at' => date('Y-m-d H:i:s')], 'id = ?', [(int)$row['id']]);
         session_regenerate_id(true);
         // A guest sitting in this browser belongs to the guest, not to
         // the account now signing in.
         unset($_SESSION['attempt_id']);
         $_SESSION['student'] = self::sessionData($row);
         self::claimGuestAttempts($row);
-        return true;
+    }
+
+    /** Active accounts with this email (normally none or one). */
+    public static function accountsByEmail(string $email): array
+    {
+        $email = mb_strtolower(trim($email));
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return [];
+        }
+        return Db::all(
+            'SELECT s.*, b.name AS batch_name
+               FROM students s
+               LEFT JOIN batches b ON b.id = s.batch_id
+              WHERE LOWER(TRIM(s.email)) = ? AND s.is_active = 1
+              ORDER BY s.id',
+            [$email]
+        );
+    }
+
+    /** One account by id, with its batch name, as signIn() wants it. */
+    public static function accountRow(int $id): ?array
+    {
+        return Db::one(
+            'SELECT s.*, b.name AS batch_name FROM students s LEFT JOIN batches b ON b.id = s.batch_id
+              WHERE s.id = ? AND s.is_active = 1',
+            [$id]
+        );
+    }
+
+    /**
+     * An account a student makes for themselves, after proving the email
+     * with a code (or Google). The roll number is made up here.
+     *
+     * @return int the account id
+     * @throws RuntimeException with a message for the student
+     */
+    public static function createSelf(string $name, string $email, ?string $phone, ?string $password, string $source = 'self', ?string $googleSub = null, ?string $passwordHash = null): int
+    {
+        $name = mb_substr(trim($name), 0, 120);
+        $email = mb_strtolower(trim($email));
+        if ($name === '') {
+            throw new RuntimeException('Please enter your name.');
+        }
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new RuntimeException('Please enter a valid email address.');
+        }
+        if ($password !== null && mb_strlen($password) < 6) {
+            throw new RuntimeException('A password needs at least six characters.');
+        }
+        // With no password chosen (Google), one nobody knows; "Forgot
+        // password" sets a real one.
+        // A hash made when the form was sent, so the password never sat
+        // in the session as typed.
+        $hash = $passwordHash ?? password_hash($password ?? bin2hex(random_bytes(24)), PASSWORD_DEFAULT);
+        for ($i = 0; $i < 5; $i++) {
+            try {
+                return Db::insert('students', [
+                    'roll_no'           => self::newRoll(),
+                    'name'              => $name,
+                    'phone'             => ($p = mb_substr(trim((string)$phone), 0, 30)) !== '' ? $p : null,
+                    'email'             => $email,
+                    'email_verified_at' => date('Y-m-d H:i:s'),
+                    'google_sub'        => $googleSub,
+                    'signup_source'     => in_array($source, ['self', 'google'], true) ? $source : 'self',
+                    'password_hash'     => $hash,
+                    'is_active'         => 1,
+                ]);
+            } catch (PDOException $e) {
+                // A roll number taken a moment ago: try another. Anything else is real.
+                if ($e->getCode() !== '23000' || $googleSub !== null && Db::value('SELECT 1 FROM students WHERE google_sub = ?', [$googleSub])) {
+                    throw $e;
+                }
+            }
+        }
+        throw new RuntimeException('The account could not be made just now. Please try again.');
+    }
+
+    /** "S" and seven digits, unused: S2604817. Staff roll numbers are left alone. */
+    private static function newRoll(): string
+    {
+        do {
+            $roll = 'S' . date('y') . str_pad((string)random_int(0, 99999), 5, '0', STR_PAD_LEFT);
+        } while (Db::value('SELECT 1 FROM students WHERE roll_no = ?', [$roll]));
+        return $roll;
+    }
+
+    /** @throws RuntimeException */
+    public static function setPassword(int $id, string $password): void
+    {
+        if (mb_strlen($password) < 6) {
+            throw new RuntimeException('A password needs at least six characters.');
+        }
+        Db::update('students', ['password_hash' => password_hash($password, PASSWORD_DEFAULT)], 'id = ?', [$id]);
+    }
+
+    /** Failed sign-ins are counted per roll number or email, never across the two. */
+    private static function loginKey(string $identifier): string
+    {
+        $id = str_contains($identifier, '@') ? mb_strtolower(trim($identifier)) : self::normaliseRoll($identifier);
+        return mb_substr('student:' . $id, 0, 60);
     }
 
     /**
@@ -127,9 +251,9 @@ final class Student
         )->rowCount();
     }
 
-    public static function lockSecondsLeft(string $roll): int
+    public static function lockSecondsLeft(string $identifier): int
     {
-        $key = mb_substr('student:' . self::normaliseRoll($roll), 0, 60);
+        $key = self::loginKey($identifier);
         $ip  = client_ip();
         $row = Db::one(
             'SELECT COALESCE(SUM(username = ? AND ip_address = ?), 0) AS pair_fails,

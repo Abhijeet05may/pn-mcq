@@ -39,6 +39,12 @@ function csrf(string $html): string
     preg_match('/name="_csrf" value="([^"]+)"/', $html, $m);
     return $m[1] ?? '';
 }
+/** Sign out the way the page does: POST with the form token. */
+function signOut(string $jar): void
+{
+    $h = http($jar, 'student/home.php')['body'];
+    http($jar, 'student/logout.php', ['_csrf' => csrf($h)]);
+}
 /** The code in the newest outbox message to $to, or ''. */
 function lastCode(string $to): string
 {
@@ -60,7 +66,7 @@ if (MAIL_CRED !== null || Mailer::config()['driver'] !== 'file') {
 
 $tag = bin2hex(random_bytes(3));
 $email = "zz.guest.$tag@example.com";
-$saved = ['guest_verify' => get_setting('guest_verify'), 'student_login' => get_setting('student_login')];
+$saved = ['guest_verify' => get_setting('guest_verify'), 'student_login' => get_setting('student_login'), 'student_signup' => get_setting('student_signup')];
 $jar = tempnam(sys_get_temp_dir(), 'j');
 
 try {
@@ -72,7 +78,7 @@ try {
     check('off: email is optional on the form', str_contains($h, 'Email (Optional)'));
     $r = http($jar, 'student/info.php', ['_csrf' => csrf($h), 'name' => 'ZZ Plain', 'phone' => '', 'email' => '']);
     check('off: a guest goes straight to the tests', str_contains($r['loc'], 'select.php'), $r['loc']);
-    http($jar, 'student/logout.php');
+    signOut($jar);
 
     // On.
     set_setting('guest_verify', 'email');
@@ -118,15 +124,135 @@ try {
     set_setting('guest_verify', 'email');
     $sel = http($jar, 'student/select.php');
     check('a guest from before is asked for the code too', str_contains($sel['loc'], 'info.php'), $sel['loc']);
+
+    // ---- accounts -----------------------------------------------------
+    set_setting('guest_verify', 'off');
+    $acct = "zz.acct.$tag@example.com";
+    $other = "zz.none.$tag@example.com";
+    @unlink($jar);
+    $jar = tempnam(sys_get_temp_dir(), 'j');
+
+    set_setting('student_signup', '0');
+    check('sign-up closed: the page sends to sign-in', str_contains(http($jar, 'student/signup.php')['loc'], 'login.php'));
+    set_setting('student_signup', '1');
+
+    // A paper sat as a guest with this email, before the account.
+    $guestPaper = Db::insert('quiz_attempts', ['student_name' => 'ZZ Acct', 'email' => $acct, 'status' => 'submitted', 'submitted_at' => date('Y-m-d H:i:s')]);
+
+    $login = http($jar, 'student/login.php')['body'];
+    check('the sign-in page offers a code and sign-up', str_contains($login, 'Sign in with an email code') && str_contains($login, 'signup.php') && str_contains($login, 'forgot.php'));
+    $h = http($jar, 'student/signup.php')['body'];
+    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'ZZ Acct', 'email' => $acct, 'phone' => '', 'password' => 'abc']);
+    check('sign-up: a short password is refused', str_contains($r['body'], 'at least six') && $r['loc'] === '');
+    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'ZZ Acct', 'email' => $acct, 'phone' => '98000 44444', 'password' => 'first-pass']);
+    check('sign-up: a code is sent first', str_contains($r['loc'], 'verify.php') && !Db::value('SELECT 1 FROM students WHERE email = ?', [$acct]), $r['loc']);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
+    $acc = Db::one('SELECT * FROM students WHERE email = ?', [$acct]);
+    check('sign-up: the account is made after the code', $acc && str_contains($r['loc'], 'home.php') && $acc['signup_source'] === 'self' && $acc['email_verified_at'] !== null, $r['loc']);
+    check('sign-up: it gets its own roll number', $acc && preg_match('/^S\d{7}$/', (string)$acc['roll_no']), (string)($acc['roll_no'] ?? ''));
+    check('sign-up: the password chosen works, never stored as typed', $acc && password_verify('first-pass', (string)$acc['password_hash']) && !str_contains(json_encode(Db::all('SELECT * FROM otp_codes WHERE target = ?', [$acct])), 'first-pass'));
+    check('sign-up: the student is signed in', http($jar, 'student/home.php')['code'] === 200);
+    check('sign-up: papers sat as a guest join the account', (int)Db::value('SELECT student_id FROM quiz_attempts WHERE id = ?', [$guestPaper]) === (int)($acc['id'] ?? -1));
+    signOut($jar);
+
+    // Signing up again with the same email signs in to that account and changes nothing.
+    sleep(1);
+    Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$acct]);
+    $h = http($jar, 'student/signup.php')['body'];
+    $r = http($jar, 'student/signup.php', ['_csrf' => csrf($h), 'name' => 'Someone Else', 'email' => $acct, 'phone' => '', 'password' => 'second-pass']);
+    check('sign-up again: the page does not say the email is taken', str_contains($r['loc'], 'verify.php'), $r['loc']);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
+    $acc2 = Db::all('SELECT * FROM students WHERE email = ?', [$acct]);
+    check('sign-up again: no second account, password and name unchanged', count($acc2) === 1 && password_verify('first-pass', (string)$acc2[0]['password_hash']) && $acc2[0]['name'] === 'ZZ Acct' && str_contains($r['loc'], 'home.php'));
+    signOut($jar);
+
+    // Password sign-in by email and by roll number.
+    $l = http($jar, 'student/login.php')['body'];
+    $r = http($jar, 'student/login.php', ['_csrf' => csrf($l), 'roll_no' => strtoupper($acct), 'password' => 'wrong-pass']);
+    check('a wrong password gets the one message', str_contains($r['body'], 'do not match'));
+    $r = http($jar, 'student/login.php', ['_csrf' => csrf($r['body']), 'roll_no' => strtoupper($acct), 'password' => 'first-pass']);
+    check('sign in with email and password', str_contains($r['loc'], 'home.php'), $r['loc']);
+    signOut($jar);
+    $l = http($jar, 'student/login.php')['body'];
+    $r = http($jar, 'student/login.php', ['_csrf' => csrf($l), 'roll_no' => strtolower((string)$acc['roll_no']), 'password' => 'first-pass']);
+    check('sign in with roll number and password', str_contains($r['loc'], 'home.php'), $r['loc']);
+    signOut($jar);
+
+    // A code instead of a password.
+    Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$acct]);
+    $l = http($jar, 'student/login.php?code=1')['body'];
+    $r = http($jar, 'student/login.php?code=1', ['_csrf' => csrf($l), 'action' => 'code', 'email' => $acct]);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
+    check('sign in with an email code', str_contains($r['loc'], 'home.php'), $r['loc']);
+    signOut($jar);
+
+    $l = http($jar, 'student/login.php?code=1')['body'];
+    $r = http($jar, 'student/login.php?code=1', ['_csrf' => csrf($l), 'action' => 'code', 'email' => $other]);
+    check('a code goes to an unknown email too (nothing is given away)', str_contains($r['loc'], 'verify.php') && lastCode($other) !== '', $r['loc']);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($other)]);
+    check('after the code, it says there is no account', str_contains($r['body'], 'No account uses this email') && $r['loc'] === '');
+
+    // Forgot password.
+    Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$acct]);
+    check('the new-password page needs a code first', str_contains(http($jar, 'student/reset.php')['loc'], 'forgot.php'));
+    $f = http($jar, 'student/forgot.php')['body'];
+    http($jar, 'student/forgot.php', ['_csrf' => csrf($f), 'email' => $acct]);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
+    check('forgot: the code opens the new-password page', str_contains($r['loc'], 'reset.php'), $r['loc']);
+    $p = http($jar, 'student/reset.php');
+    $r = http($jar, 'student/reset.php', ['_csrf' => csrf($p['body']), 'password' => 'new-pass-1', 'password2' => 'new-pass-2']);
+    check('forgot: the two must match', str_contains($r['body'], 'not the same'));
+    $r = http($jar, 'student/reset.php', ['_csrf' => csrf($r['body']), 'password' => 'new-pass-1', 'password2' => 'new-pass-1']);
+    $hash = (string)Db::value('SELECT password_hash FROM students WHERE email = ?', [$acct]);
+    check('forgot: the new password is saved and the student signed in', str_contains($r['loc'], 'home.php') && password_verify('new-pass-1', $hash) && !password_verify('first-pass', $hash), $r['loc']);
+    check('forgot: the page cannot be used twice', str_contains(http($jar, 'student/reset.php')['loc'], 'forgot.php'));
+    signOut($jar);
+
+    // Two accounts on one email: a code cannot choose between them.
+    $twin = Db::insert('students', ['roll_no' => 'ZZTWIN' . $tag, 'name' => 'ZZ Twin', 'email' => $acct, 'password_hash' => password_hash('x', PASSWORD_DEFAULT)]);
+    Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$acct]);
+    $l = http($jar, 'student/login.php?code=1')['body'];
+    http($jar, 'student/login.php?code=1', ['_csrf' => csrf($l), 'action' => 'code', 'email' => $acct]);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($acct)]);
+    check('two accounts on one email: refused, not guessed', str_contains($r['body'], 'More than one account') && $r['loc'] === '');
+    Db::run('DELETE FROM students WHERE id = ?', [$twin]);
+
+    // A staff-made account confirms its email from the profile.
+    $staffAcc = Db::insert('students', ['roll_no' => 'ZZSTAFF' . $tag, 'name' => 'ZZ Staff Made', 'email' => $other, 'password_hash' => password_hash('staff-pass', PASSWORD_DEFAULT)]);
+    $l = http($jar, 'student/login.php')['body'];
+    http($jar, 'student/login.php', ['_csrf' => csrf($l), 'roll_no' => 'zzstaff' . $tag, 'password' => 'staff-pass']);
+    $p = http($jar, 'student/profile.php')['body'];
+    check('profile: an unconfirmed email can be confirmed', str_contains($p, 'not confirmed') && str_contains($p, 'Confirm my email'));
+    Db::run('UPDATE otp_codes SET created_at = DATE_SUB(created_at, INTERVAL 2 MINUTE) WHERE target = ?', [$other]);
+    $r = http($jar, 'student/profile.php', ['_csrf' => csrf($p), 'action' => 'verify_email']);
+    $v = http($jar, 'student/verify.php');
+    $r = http($jar, 'student/verify.php', ['_csrf' => csrf($v['body']), 'code' => lastCode($other)]);
+    check('profile: the code confirms it', str_contains($r['loc'], 'profile.php') && Db::value('SELECT email_verified_at FROM students WHERE id = ?', [$staffAcc]) !== null, $r['loc']);
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
 } finally {
     foreach ($saved as $k => $v) {
         $v === null ? Db::run('DELETE FROM app_settings WHERE setting_key = ?', [$k]) : set_setting($k, $v);
     }
+    $accts = ["zz.acct.$tag@example.com", "zz.none.$tag@example.com"];
+    foreach ($accts as $a) {
+        foreach (Db::all('SELECT id, roll_no, email FROM students WHERE email = ?', [$a]) as $st) {
+            Db::run('DELETE FROM quiz_attempts WHERE student_id = ?', [(int)$st['id']]);
+            Db::run('DELETE FROM login_attempts WHERE username IN (?, ?)', ['student:' . $st['roll_no'], 'student:' . $st['email']]);
+            Db::run('DELETE FROM students WHERE id = ?', [(int)$st['id']]);
+        }
+        Db::run('DELETE FROM quiz_attempts WHERE email = ?', [$a]);
+        Db::run('DELETE FROM otp_codes WHERE target = ?', [$a]);
+    }
     Db::run('DELETE FROM quiz_attempts WHERE LOWER(email) = ?', [$email]);
     Db::run('DELETE FROM otp_codes WHERE target = ?', [$email]);
-    foreach (glob(Mailer::outboxDir() . "/*zz.guest.$tag*") ?: [] as $f) { @unlink($f); }
+    foreach (glob(Mailer::outboxDir() . "/*zz.*.$tag*") ?: [] as $f) { @unlink($f); }
     @unlink($jar);
     echo "\ncleaned up\n$pass passed, $fail failed\n";
 }

@@ -58,6 +58,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash($on ? 'Guests now confirm their email with a code before a test.' : 'Guests start without a code, as before.');
         }
 
+        if ($action === 'accounts') {
+            $on = !empty($_POST['student_signup']);
+            if ($on && !Mailer::configured()) {
+                throw new RuntimeException('Set up outgoing email first: a new account is confirmed by a code sent to the student\'s email.');
+            }
+            set_setting('student_signup', $on ? '1' : '0');
+            flash($on ? 'Students can now create their own account.' : 'Only staff make student accounts now.');
+        }
+
         if ($action === 'mail_test') {
             $to = trim((string)($_POST['test_to'] ?? ''));
             Mailer::send($to, 'Test email from ' . brand_name(),
@@ -184,6 +193,30 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group">
                     <button type="submit" class="btn">Send test</button>
                 </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="panel" id="accounts">
+    <div class="panel-head">Student accounts</div>
+    <div class="panel-body">
+        <?php if (Student::loginMode() === Student::LOGIN_OFF): ?>
+            <div class="notice notice-warn">Student sign-in is switched off (Settings), so nothing in this box applies until it is on.</div>
+        <?php endif; ?>
+        <p>With email set up, every student with an email on their account can already sign in with a code and reset a forgotten password themselves.</p>
+        <form method="post" action="signin.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="accounts">
+            <div class="form-group">
+                <label style="display: flex; gap: 8px; align-items: center; font-weight: 600;">
+                    <input type="checkbox" name="student_signup" value="1" <?= ($s['student_signup'] ?? '') === '1' ? 'checked' : '' ?>>
+                    Students may create their own account
+                </label>
+                <p class="hint">A "Create an account" link appears on the sign-in page. The student gives a name, email and password, and confirms the email with a code; a roll number starting with S is made for them. Their accounts appear under Students like any other, with no batch.</p>
+            </div>
+            <div class="row">
+                <button type="submit" class="btn btn-primary">Save</button>
             </div>
         </form>
     </div>

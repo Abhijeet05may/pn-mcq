@@ -108,6 +108,7 @@ $guestName = (string)($_SESSION['student']['name'] ?? '');
 $practiceUrl = url('student/select.php?mode=practice');
 $mockUrl     = url('student/select.php?mode=mock');
 $showSignIn  = !$studentSignedIn && $loginMode === Student::LOGIN_OPTIONAL;
+$signupOpen  = !$studentSignedIn && Student::signupOpen();
 $staffHome   = Auth::check() ? url(Auth::homeFor(Auth::role())) : null;
 
 // ---- structured data (schema.org) ---------------------------------------
@@ -512,7 +513,8 @@ $bandClass = static function () use (&$band): string {
                         <button type="submit" class="h-btn lg h-block">Proceed<?= $icon('arrow') ?></button>
                     </form>
                     <?php if ($showSignIn): ?>
-                        <p class="h-start-alt">Have a roll number? <a href="<?= e(url('student/login.php')) ?>">Sign in</a> to keep all your results in one place.</p>
+                        <p class="h-start-alt">Have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a> to keep all your results in one place.<?php if ($signupOpen): ?>
+                            New? <a href="<?= e(url('student/signup.php')) ?>">Create an account</a>.<?php endif; ?></p>
                     <?php endif; ?>
                 <?php elseif ($studentKnown): ?>
                     <h2 class="h-start-title">Welcome back<?= $guestName !== '' ? ', ' . e($guestName) : '' ?></h2>
@@ -527,9 +529,12 @@ $bandClass = static function () use (&$band): string {
                     <?php endif; ?>
                 <?php else: ?>
                     <h2 class="h-start-title">Start your test</h2>
-                    <p class="h-start-sub">Sign in with the roll number and password given to you by the institute.</p>
+                    <p class="h-start-sub"><?= $signupOpen ? 'Sign in to your account, or create one with your email in a minute.' : 'Sign in with the roll number and password given to you by the institute.' ?></p>
                     <div class="h-start-actions">
                         <a class="h-btn lg h-block" href="<?= e(url('student/login.php')) ?>">Sign in to start<?= $icon('arrow') ?></a>
+                        <?php if ($signupOpen): ?>
+                            <a class="h-btn outline h-block" href="<?= e(url('student/signup.php')) ?>">Create an account</a>
+                        <?php endif; ?>
                     </div>
                 <?php endif; ?>
             </div>

@@ -31,6 +31,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('student/profile.php');
     }
 
+    if ($action === 'verify_email') {
+        $email = (string)Db::value('SELECT email FROM students WHERE id = ?', [$studentId]);
+        try {
+            Otp::send('email', $email, 'verify');
+            $_SESSION['otp_flow'] = ['purpose' => 'verify', 'channel' => 'email', 'target' => mb_strtolower(trim($email)),
+                                     'data' => ['student_id' => $studentId]];
+            redirect('student/verify.php');
+        } catch (RuntimeException $e) {
+            $errors[] = error_text($e);
+        }
+    }
+
     if ($action === 'ai_language') {
         $lang = (string)($_POST['ai_language'] ?? '');
         Ai::setStudentLanguage($studentId, $lang === '' ? null : $lang);
@@ -81,8 +93,17 @@ student_shell_start('Profile', '');
                 <li><span class="s-small">Roll number</span><b><?= e($me['roll_no']) ?></b></li>
                 <li><span class="s-small">Batch</span><b><?= e($me['batch_name'] ?? '—') ?></b></li>
                 <li><span class="s-small">Phone</span><b><?= e($me['phone'] ?: '—') ?></b></li>
-                <li><span class="s-small">Email</span><b style="overflow-wrap: anywhere;"><?= e($me['email'] ?: '—') ?></b></li>
+                <li><span class="s-small">Email</span><b style="overflow-wrap: anywhere;"><?= e($me['email'] ?: '—') ?><?php if ($me['email']): ?>
+                    <span class="s-small" style="font-weight: 400;"> · <?= !empty($me['email_verified_at']) ? 'confirmed' : 'not confirmed' ?></span><?php endif; ?></b></li>
             </ul>
+            <?php if ($me['email'] && empty($me['email_verified_at']) && Mailer::configured()): ?>
+                <form method="post" style="margin-top: 10px;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="verify_email">
+                    <button type="submit" class="s-btn quiet sm">Confirm my email</button>
+                    <p class="s-small" style="margin: 6px 0 0;">We send a code to it, to make sure it reaches you. Sign-in codes and password resets go to this address.</p>
+                </form>
+            <?php endif; ?>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
                 <a class="s-btn quiet sm" href="<?= e(url('student/progress.php')) ?>">My progress</a>
                 <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php')) ?>">My doubts<?= $open ? ' (' . $open . ' answered)' : '' ?></a>

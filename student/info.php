@@ -103,7 +103,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <button type="submit" class="btn">Proceed</button>
         </form>
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>
-            <p class="alt-link">Have a roll number? <a href="<?= e(url('student/login.php')) ?>">Sign in</a> to keep all your results in one place.</p>
+            <p class="alt-link">Have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a> to keep all your results in one place.</p>
+            <?php if (Student::signupOpen()): ?>
+                <p class="alt-link" style="margin-top: 8px;">New here? <a href="<?= e(url('student/signup.php')) ?>">Create an account</a></p>
+            <?php endif; ?>
         <?php endif; ?>
         <?php
         $contact = array_filter([
