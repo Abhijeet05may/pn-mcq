@@ -1,8 +1,9 @@
 <?php
 /**
  * The frame round every student page except the test screen and the
- * entry forms: top bar in the homepage's look with the day/night
- * switch, menu (in the top bar on a desktop, a tab bar on a phone), the
+ * entry forms: a sidebar with the menu, the student and the day/night
+ * switch (from 900px, fixed at the left and foldable to icons; below
+ * that a drawer opened from the top bar, beside the phone tab bar), the
  * site footer, and the closing tags.
  *
  *     student_shell_start('Practice', 'practice');
@@ -19,7 +20,8 @@ require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 
 /**
- * @param string $active   home | practice | mock | results | ''
+ * @param string $active   home | practice | mock | notebook | progress | doubts
+ *                         | results | plans | profile | ''
  * @param array  $opts     'head' => extra markup for <head>,
  *                         'tabbar' => false to leave the phone tab bar off
  */
@@ -34,30 +36,77 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'mock'     => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+        'progress' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+        'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
+        'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+        'profile'  => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         'signin'   => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
+        'signout'  => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+        'edit'     => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
+        'fold'     => '<path d="M15 6l-6 6 6 6"/>',
+        'menu'     => '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        'close'    => '<path d="M6 6l12 12M18 6L6 18"/>',
     ];
-    $items = [];
+    $svg = static fn(string $k): string =>
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . $icons[$k] . '</svg>';
+
+    // The sidebar, in groups. The phone tab bar takes the first five
+    // places a student goes most; the rest are in the drawer.
+    $groups = [];
     if ($signedIn) {
-        $items[] = ['home', 'Home', url('student/home.php')];
-    }
-    $items[] = ['practice', 'Practice', url('student/select.php?mode=practice')];
-    $items[] = ['mock', 'Mocks', url('student/select.php?mode=mock')];
-    if ($signedIn) {
-        $items[] = ['notebook', 'Notebook', url('student/notebook.php')];
-        $items[] = ['results', 'Results', url('student/home.php') . '#results'];
-    } elseif (Student::loginMode() === Student::LOGIN_OPTIONAL) {
-        $items[] = ['signin', 'Sign in', url('student/login.php')];
+        $groups['Learn'] = [
+            ['home', 'Home', url('student/home.php')],
+            ['practice', 'Practice', url('student/select.php?mode=practice')],
+            ['mock', 'Mock papers', url('student/select.php?mode=mock')],
+        ];
+        $groups['Study tools'] = [
+            ['notebook', 'Notebook', url('student/notebook.php')],
+            ['progress', 'Progress', url('student/progress.php')],
+            ['doubts', 'Doubts', url('student/doubts.php')],
+        ];
+        $account = [['results', 'Results', url('student/home.php') . '#results']];
+        if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)) {
+            $account[] = ['plans', 'Plans', url('student/plans.php')];
+        }
+        $account[] = ['profile', 'Profile', url('student/profile.php')];
+        $groups['Account'] = $account;
+        $tabs = [
+            ['home', 'Home', url('student/home.php')],
+            ['practice', 'Practice', url('student/select.php?mode=practice')],
+            ['mock', 'Mocks', url('student/select.php?mode=mock')],
+            ['notebook', 'Notebook', url('student/notebook.php')],
+            ['results', 'Results', url('student/home.php') . '#results'],
+        ];
+    } else {
+        $groups['Learn'] = [
+            ['practice', 'Practice', url('student/select.php?mode=practice')],
+            ['mock', 'Mock papers', url('student/select.php?mode=mock')],
+        ];
+        $tabs = [
+            ['practice', 'Practice', url('student/select.php?mode=practice')],
+            ['mock', 'Mocks', url('student/select.php?mode=mock')],
+        ];
+        if (Student::loginMode() === Student::LOGIN_OPTIONAL) {
+            $groups['Account'] = [['signin', 'Sign in', url('student/login.php')]];
+            $tabs[] = ['signin', 'Sign in', url('student/login.php')];
+        }
     }
 
-    $link = static function (array $it) use ($active, $icons): string {
+    $link = static function (array $it) use ($active, $svg): string {
         [$key, $label, $href] = $it;
-        return '<a href="' . e($href) . '"' . ($key === $active ? ' aria-current="page"' : '') . '>'
-            . '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">'
-            . $icons[$key] . '</svg>' . e($label) . '</a>';
+        return '<a href="' . e($href) . '"' . ($key === $active ? ' aria-current="page"' : '') . ' title="' . e($label) . '">'
+            . $svg($key) . '<span class="s-tx">' . e($label) . '</span></a>';
     };
 
     $tabbar = ($opts['tabbar'] ?? true) !== false;
-    $GLOBALS['__student_shell'] = ['tabbar' => $tabbar, 'items' => $items, 'link' => $link];
+    $GLOBALS['__student_shell'] = ['tabbar' => $tabbar, 'items' => $tabs, 'link' => $link];
+    $brandHref = $signedIn ? url('student/home.php') : url('student/select.php');
+    $brand = '<a class="s-brand" href="' . e($brandHref) . '">'
+        . (brand_logo_url()
+            ? '<img src="' . e(brand_logo_url()) . '" alt="">'
+            : '<span class="s-brand-mark" aria-hidden="true">' . e(brand_short()) . '</span>')
+        . '<span class="s-tx">' . e(brand_name()) . '</span></a>';
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -70,7 +119,9 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-ui.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/site.css')) ?>">
     <?= theme_head() ?>
+    <script>try{if(localStorage.getItem('pn-s-side')==='mini')document.documentElement.classList.add('s-mini');}catch(e){}</script>
     <script defer src="<?= e(asset_url('assets/js/inputs.js')) ?>"></script>
+    <script defer src="<?= e(asset_url('assets/js/student-shell.js')) ?>"></script>
     <?= $opts['head'] ?? '' ?>
     <?php if ($signedIn && Ai::forStudent(Student::id())): ?>
         <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
@@ -79,39 +130,54 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <?php endif; ?>
 </head>
 <body class="s-page s-themed<?= $tabbar ? '' : ' no-tabbar' ?>">
-<header class="s-topbar">
-    <div class="s-topbar-in">
-        <a class="s-brand" href="<?= e($signedIn ? url('student/home.php') : url('student/select.php')) ?>">
-            <?php if (brand_logo_url()): ?>
-                <img src="<?= e(brand_logo_url()) ?>" alt="">
+<aside class="s-sidebar" id="s-sidebar" aria-label="Student menu">
+    <div class="s-side-head">
+        <?= $brand ?>
+        <button type="button" class="s-icon-btn s-side-fold" data-side-fold aria-label="Fold the menu" title="Fold the menu"><?= $svg('fold') ?></button>
+        <button type="button" class="s-icon-btn s-side-close" data-drawer-close aria-label="Close the menu"><?= $svg('close') ?></button>
+    </div>
+    <nav class="s-side-nav">
+        <?php foreach ($groups as $label => $items): ?>
+            <div class="s-side-group">
+                <div class="s-side-label"><?= e($label) ?></div>
+                <?php foreach ($items as $it) echo $link($it); ?>
+            </div>
+        <?php endforeach; ?>
+    </nav>
+    <div class="s-side-foot">
+        <?php if (!empty($me['name'])): ?>
+            <?php if ($signedIn): ?>
+                <a class="s-side-user" href="<?= e(url('student/profile.php')) ?>" title="Profile">
+                    <img src="<?= e(avatar_url()) ?>" alt="">
+                    <span class="s-tx"><b><?= e($me['name']) ?></b><span>Roll <?= e($me['roll_no']) ?></span></span>
+                </a>
             <?php else: ?>
-                <span class="s-brand-mark" aria-hidden="true"><?= e(brand_short()) ?></span>
+                <div class="s-side-user">
+                    <img src="<?= e(avatar_url()) ?>" alt="">
+                    <span class="s-tx"><b><?= e($me['name']) ?></b><span>Guest</span></span>
+                </div>
             <?php endif; ?>
-            <span><?= e(brand_name()) ?></span>
-        </a>
-        <nav class="s-topnav" aria-label="Student menu">
-            <?php foreach ($items as $it) echo $link($it); ?>
-        </nav>
-        <div class="s-top-right">
+        <?php endif; ?>
+        <div class="s-side-actions">
             <?= theme_button() ?>
-            <?php if (!empty($me['name'])): ?>
-                <?php if ($signedIn): ?>
-                    <a class="s-user" href="<?= e(url('student/profile.php')) ?>" style="text-decoration: none;" title="Profile">
-                        <b><?= e($me['name']) ?></b>
-                        Roll <?= e($me['roll_no']) ?>
-                    </a>
-                <?php else: ?>
-                    <div class="s-user"><b><?= e($me['name']) ?></b>Guest</div>
-                <?php endif; ?>
-            <?php endif; ?>
             <?php if ($signedIn): ?>
                 <form method="post" action="<?= e(url('student/logout.php')) ?>">
                     <?= csrf_field() ?>
-                    <button type="submit" class="s-btn quiet sm">Sign out</button>
+                    <button type="submit" class="s-btn quiet sm" title="Sign out"><?= $svg('signout') ?><span class="s-tx">Sign out</span></button>
                 </form>
             <?php elseif (!empty($me['name'])): ?>
-                <a class="s-btn quiet sm" href="<?= e(url('student/info.php')) ?>">Change details</a>
+                <a class="s-btn quiet sm" href="<?= e(url('student/info.php')) ?>" title="Change details"><?= $svg('edit') ?><span class="s-tx">Change details</span></a>
             <?php endif; ?>
+        </div>
+    </div>
+</aside>
+<div class="s-scrim" data-drawer-close></div>
+<header class="s-topbar">
+    <div class="s-topbar-in">
+        <?= $brand ?>
+        <div class="s-top-right">
+            <?= theme_button() ?>
+            <button type="button" class="s-icon-btn" data-drawer-open aria-controls="s-sidebar" aria-expanded="false" aria-label="Open the menu"><?= $svg('menu') ?></button>
         </div>
     </div>
 </header>

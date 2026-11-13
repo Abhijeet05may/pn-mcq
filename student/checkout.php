@@ -75,7 +75,7 @@ if ($form !== null): ?>
 
 $listNow = Plans::price($plan);
 $price = $applied !== null ? ($applied['price'] === 0 ? 0 : max(100, $applied['price'])) : $listNow;
-student_shell_start('Checkout', '');
+student_shell_start('Checkout', 'plans');
 ?>
 <main class="s-main">
     <div class="s-head">

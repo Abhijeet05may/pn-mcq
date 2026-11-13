@@ -14,7 +14,7 @@ $isUser = $studentId !== null && ($_SESSION['student']['type'] ?? '') === Studen
 $current = $studentId !== null ? Plans::active($studentId) : null;
 $canPay = class_exists('Payments') && Payments::ready();
 
-student_shell_start('Plans', '');
+student_shell_start('Plans', 'plans');
 ?>
 <main class="s-main">
     <div class="s-head">

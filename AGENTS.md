@@ -934,8 +934,11 @@ layout as a mock paper.
 Every other student page (dashboard, choosing a test, instructions,
 result) is wrapped by `includes/student_shell.php` and styled by
 `assets/css/student-ui.css`: phone first, a tab bar at the bottom on a
-phone, the same menu in the top bar from 900px, where pages may use two
-columns. The dashboard (`student/home.php`) adds `student-home.css`: a
+phone with the full menu in a drawer from the top bar; from 900px a
+fixed sidebar (groups Learn, Study tools, Account; the student, the
+day/night switch and Sign out at its foot), foldable to icons
+(localStorage `pn-s-side`, `assets/js/student-shell.js`), and pages may
+use two columns. A new student page passes its menu key as `$active`. The dashboard (`student/home.php`) adds `student-home.css`: a
 hero with today's goal ring (`--s-aside-` tokens), icon tiles, and a
 score chart of bars from a zero line, so a negative score shows as one.
 The test screen keeps `student.css`; the entry pages (guest

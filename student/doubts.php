@@ -85,7 +85,7 @@ ob_start(); ?>
     textarea.s-input { min-height: 110px; padding: 10px 12px; resize: vertical; }
 </style>
 <?php
-student_shell_start('Doubts', '', ['head' => ob_get_clean()]);
+student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
 ?>
 <main class="s-main narrow">
     <div class="s-head">

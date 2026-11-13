@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-student_shell_start('Redeem a code', '');
+student_shell_start('Redeem a code', 'plans');
 ?>
 <main class="s-main">
     <div class="s-head">
