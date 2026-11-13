@@ -138,7 +138,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
   <script>
     window.BASE_URL = <?= json_encode(url()) ?>;
   </script>
-  <script src="<?= e(url('assets/js/theme.js')) ?>"></script>
+  <script src="<?= e(asset_url('assets/js/theme.js')) ?>"></script>
 </head>
 
 <body class="<?= $isCollapsed ? 'sidebar-collapsed' : '' ?>">
@@ -265,37 +265,101 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
     <div class="drawer-scrim" id="drawer-scrim" hidden></div>
 
     <div class="main-col">
+      <?php
+      // Where this page sits in the menu, for the line above its title.
+      $navCrumb = '';
+      foreach ($navGroups as $navGroup) {
+          if ($navGroup['label'] !== '' && array_key_exists($navKey, $navGroup['items'])) {
+              $navCrumb = $navGroup['label'];
+              break;
+          }
+      }
+      $headerUser = Auth::user();
+      $headerRole = match (Auth::role()) { ROLE_SUPER => 'Super admin', ROLE_ADMIN => 'Admin', default => 'Editor' };
+      $headerInitials = '';
+      if ($headerUser) {
+          foreach (array_slice(preg_split('/\s+/u', trim((string)$headerUser['name'])) ?: [], 0, 2) as $headerWord) {
+              $headerInitials .= mb_strtoupper(mb_substr($headerWord, 0, 1));
+          }
+      }
+      $headerIc = static fn(string $d): string =>
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' . $d . '</svg>';
+      ?>
       <header class="header">
         <div class="header-left">
           <button type="button" class="hamburger" id="drawer-open"
             aria-label="Open menu" aria-controls="sidebar">
-            <span aria-hidden="true">&#9776;</span>
+            <?= $headerIc('<path d="M4 6h16M4 12h16M4 18h16"/>') ?>
           </button>
-          <h1 class="page-title"><?= e($pageTitle) ?></h1>
+          <div class="header-titles">
+            <?php if ($navCrumb !== ''): ?>
+              <div class="header-crumb"><span><?= e($navCrumb) ?></span><span class="header-crumb-sep" aria-hidden="true">›</span><span><?= e($pageTitle) ?></span></div>
+            <?php endif; ?>
+            <h1 class="page-title"><?= e($pageTitle) ?></h1>
+          </div>
         </div>
 
         <div class="header-right">
-          <label class="visually-hidden" for="theme-select">Theme</label>
-          <select id="theme-select" class="theme-select" onchange="setTheme(this.value)">
-            <option value="system" <?= $themeVal === 'system' ? 'selected' : '' ?>>System</option>
-            <option value="light" <?= $themeVal === 'light'  ? 'selected' : '' ?>>Light</option>
-            <option value="dark" <?= $themeVal === 'dark'   ? 'selected' : '' ?>>Dark</option>
-          </select>
+          <div class="theme-switch" role="group" aria-label="Theme">
+            <?php foreach ([
+                'light'  => ['Light', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
+                'dark'   => ['Dark', '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'],
+                'system' => ['Same as this device', '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],
+            ] as $themeKey => [$themeLabel, $themeIcon]): ?>
+              <button type="button" data-theme-set="<?= $themeKey ?>" aria-pressed="<?= $themeVal === $themeKey ? 'true' : 'false' ?>" title="<?= e($themeLabel) ?>" aria-label="<?= e($themeLabel) ?>"><?= $headerIc($themeIcon) ?></button>
+            <?php endforeach; ?>
+          </div>
 
-          <?php if ($headerUser = Auth::user()): ?>
-            <span class="user-name"><?= e($headerUser['name']) ?></span>
-            <?php // Which panel this is, at a glance: the super admin sees more, and should know it. ?>
-            <span class="pill <?= Auth::isSuper() ? 'pill-warn' : '' ?>"><?= e(match (Auth::role()) { ROLE_SUPER => 'Super admin', ROLE_ADMIN => 'Admin', default => 'Editor' }) ?></span>
-            <form method="post" action="<?= e(url('logout.php')) ?>" class="signout-form">
-              <?= csrf_field() ?>
-              <button type="submit" class="btn-signout" title="Sign out" onclick="return confirm('Sign out?');">
-                <span aria-hidden="true">&#9096;</span>
-                <span>Sign out</span>
+          <a class="header-link" href="<?= e(url('')) ?>" target="_blank" rel="noopener" title="Open the student site in a new tab">
+            <?= $headerIc('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') ?>
+            <span>Student site</span>
+          </a>
+
+          <?php if ($headerUser): ?>
+            <div class="user-menu" id="user-menu">
+              <button type="button" class="user-btn" id="user-btn" aria-expanded="false" aria-controls="user-pop">
+                <span class="user-avatar<?= Auth::isSuper() ? ' is-super' : '' ?>" aria-hidden="true"><?= e($headerInitials ?: '?') ?></span>
+                <span class="user-meta">
+                  <b><?= e($headerUser['name']) ?></b>
+                  <?php // Which panel this is, at a glance: the super admin sees more, and should know it. ?>
+                  <small class="<?= Auth::isSuper() ? 'is-super' : '' ?>"><?= e($headerRole) ?></small>
+                </span>
+                <span class="user-chev" aria-hidden="true"><?= $headerIc('<path d="M6 9l6 6 6-6"/>') ?></span>
               </button>
-            </form>
+              <div class="user-pop" id="user-pop" hidden>
+                <div class="user-pop-head">
+                  <span class="user-avatar lg<?= Auth::isSuper() ? ' is-super' : '' ?>" aria-hidden="true"><?= e($headerInitials ?: '?') ?></span>
+                  <div>
+                    <b><?= e($headerUser['name']) ?></b>
+                    <span class="pill <?= Auth::isSuper() ? 'pill-warn' : '' ?>"><?= e($headerRole) ?></span>
+                  </div>
+                </div>
+                <a class="user-pop-item" href="<?= e(url('')) ?>" target="_blank" rel="noopener">
+                  <?= $headerIc('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') ?>Open the student site
+                </a>
+                <form method="post" action="<?= e(url('logout.php')) ?>" id="signout-form">
+                  <?= csrf_field() ?>
+                  <button type="submit" class="user-pop-item is-danger" id="signout-btn">
+                    <?= $headerIc('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>') ?>Sign out
+                  </button>
+                </form>
+              </div>
+            </div>
           <?php endif; ?>
         </div>
       </header>
+
+      <?php if ($headerUser): ?>
+        <dialog class="confirm-dialog" id="signout-dialog" aria-labelledby="signout-title" aria-describedby="signout-text">
+          <div class="confirm-icon" aria-hidden="true"><?= $headerIc('<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>') ?></div>
+          <h2 id="signout-title">Sign out of <?= e(brand_name()) ?>?</h2>
+          <p id="signout-text">Anything not saved on this page will be lost. You will need your username and password to come back in.</p>
+          <div class="confirm-actions">
+            <button type="button" class="btn" id="signout-no">Stay signed in</button>
+            <button type="button" class="btn btn-danger-fill" id="signout-yes">Sign out</button>
+          </div>
+        </dialog>
+      <?php endif; ?>
 
       <main class="content">
         <?php if (!empty($pageActions)): ?>

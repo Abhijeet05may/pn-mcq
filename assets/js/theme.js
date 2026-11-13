@@ -26,7 +26,7 @@
             + '; samesite=Lax';
     }
 
-    // Called from the select in the header.
+    // Called from the three theme buttons in the header.
     window.setTheme = function (value) {
         if (['light', 'dark', 'system'].indexOf(value) === -1) return;
         setCookie(THEME_COOKIE, value, YEAR);
@@ -36,6 +36,9 @@
         } else {
             document.documentElement.setAttribute('data-theme', value);
         }
+        document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b.getAttribute('data-theme-set') === value ? 'true' : 'false');
+        });
     };
 
     window.toggleSidebar = function () {
@@ -71,8 +74,56 @@
         var sc = document.getElementById('drawer-scrim');
         if (sc) sc.addEventListener('click', closeDrawer);
 
+        document.querySelectorAll('[data-theme-set]').forEach(function (b) {
+            b.addEventListener('click', function () { window.setTheme(b.getAttribute('data-theme-set')); });
+        });
+
+        // The menu under the staff member's name: opens on click, closes on
+        // a click elsewhere, on Escape, or when focus leaves it.
+        var userBtn = document.getElementById('user-btn');
+        var userPop = document.getElementById('user-pop');
+        var userMenu = document.getElementById('user-menu');
+        function userOpen(open) {
+            if (!userBtn || !userPop) return;
+            userPop.hidden = !open;
+            userBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+        }
+        if (userBtn && userPop) {
+            userBtn.addEventListener('click', function () { userOpen(userPop.hidden); });
+            document.addEventListener('click', function (ev) {
+                if (!userMenu.contains(ev.target)) userOpen(false);
+            });
+            userMenu.addEventListener('focusout', function (ev) {
+                if (ev.relatedTarget && !userMenu.contains(ev.relatedTarget)) userOpen(false);
+            });
+        }
+
+        // Sign out asks first, in the panel's own window. Without script
+        // the button simply signs out.
+        var signBtn = document.getElementById('signout-btn');
+        var signDlg = document.getElementById('signout-dialog');
+        var signForm = document.getElementById('signout-form');
+        if (signBtn && signDlg && signForm && typeof signDlg.showModal === 'function') {
+            signBtn.addEventListener('click', function (ev) {
+                ev.preventDefault();
+                userOpen(false);
+                signDlg.showModal();
+                document.getElementById('signout-no').focus();
+            });
+            document.getElementById('signout-no').addEventListener('click', function () { signDlg.close(); userBtn && userBtn.focus(); });
+            document.getElementById('signout-yes').addEventListener('click', function () {
+                this.disabled = true;
+                this.textContent = 'Signing out…';
+                signForm.submit();
+            });
+            signDlg.addEventListener('click', function (ev) { if (ev.target === signDlg) signDlg.close(); });
+        }
+
         document.addEventListener('keydown', function (ev) {
-            if (ev.key === 'Escape') closeDrawer();
+            if (ev.key === 'Escape') {
+                closeDrawer();
+                if (userPop && !userPop.hidden) { userOpen(false); userBtn.focus(); }
+            }
         });
 
         // Dragging the window back to desktop width with the drawer open

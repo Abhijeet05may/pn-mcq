@@ -990,6 +990,12 @@ holding the current page is always open), a line icon per item from
 `includes/nav_icons.php` (inline SVG, `currentColor`), a menu search,
 and counts of waiting work (open reports, open doubts) as badges. A new
 staff page adds its item there with a `key` that has an icon.
+The top bar shows the menu group › page above the title, a three-way
+theme switch (light, dark, as the device; `setTheme()` in
+`assets/js/theme.js`), a link to the student site, and the staff
+member's menu, where Sign out asks first in the panel's own dialog (the
+form still posts to `logout.php` without script). The footer gives the
+name, links, contact and a Local copy / Live site chip from `APP_ENV`.
 Neutral base, one accent colour, and colour used only to carry meaning
 — green correct, red wrong, amber warning. Nothing else is coloured.
 
