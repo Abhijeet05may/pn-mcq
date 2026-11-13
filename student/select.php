@@ -43,6 +43,28 @@ if ($mode === 'practice') {
             $categories[$exam] = $list;
         }
     }
+    unset($exam);
+
+    // How this student does in each chapter, for the rings on the cards.
+    // Only where results are shown and the progress map is open to them.
+    $chStats = [];
+    if (Student::id() !== null && get_setting('show_result_to_student') === '1' && Access::allows('progress')) {
+        foreach (Db::all(
+            "SELECT q.chapter_id, COUNT(*) AS n, SUM(aa.result = 'correct') AS ok, MAX(a.started_at) AS last
+               FROM attempt_answers aa
+               JOIN quiz_attempts a ON a.id = aa.attempt_id
+               JOIN questions q     ON q.id = aa.question_id
+              WHERE a.student_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted'
+              GROUP BY q.chapter_id",
+            [Student::id()]
+        ) as $r) {
+            $chStats[(int)$r['chapter_id']] = [
+                'acc'  => (int)round(100 * (int)$r['ok'] / max(1, (int)$r['n'])),
+                'n'    => (int)$r['n'],
+                'last' => substr((string)$r['last'], 0, 10),
+            ];
+        }
+    }
 } else {
     // One exam's full mock tests at a time, chosen in the sidebar.
     $categories = Exams::offered();
@@ -74,9 +96,9 @@ $testsLeft = Access::testsLeft();
 $multiOn   = Access::allows('multi_chapter');
 $maxQ      = Access::value('max_questions');
 $firstOnly = [];
-if ((int)Access::value('first_chapter_only') === 1) {
-    foreach (array_keys($categories) as $exam) {
-        $firstOnly[$exam] = Access::firstChapter((string)$exam);
+if ($mode === 'practice' && (int)Access::value('first_chapter_only') === 1) {
+    foreach (array_keys($categories) as $foExam) {
+        $firstOnly[$foExam] = Access::firstChapter((string)$foExam);
     }
 }
 $mockBlock = $mode === 'mock' && !Access::allows('mock_papers') ? Access::why('Mock papers are') : null;
@@ -96,7 +118,10 @@ student_shell_start(
             : e(Access::noTestsNote()) ?>
     </div>
 <?php endif; ?>
-<?php if ($mode === 'practice'): ?>
+<?php if ($mode === 'practice'):
+    $examNames = array_keys($categories);
+    $quickCount = in_array(10, Attempt::PRACTICE_COUNTS, true) && ($maxQ === null || $maxQ >= 10) ? 10 : null;
+    $firstMocks = Exams::offered() ? url('student/select.php?mode=mock&exam=' . urlencode(Exams::offered()[0])) : url('student/select.php?mode=mock'); ?>
     <div class="s-head">
         <h1>Chapter practice</h1>
         <p><?= $multiOn ? 'Pick one chapter or several, and a level.' : 'Pick a chapter and a level.' ?> The next page shows the length and time before the clock starts.</p>
@@ -108,78 +133,92 @@ student_shell_start(
     <?php if (!$categories): ?>
         <div class="s-card"><p class="s-muted">No chapters are available for practice yet.</p></div>
     <?php else: ?>
-        <div class="s-cols">
-            <form class="s-card" action="instructions.php" method="GET" id="practice-form" style="display: flex; flex-direction: column; gap: 18px;">
-                <input type="hidden" name="mode" value="practice">
+        <form action="instructions.php" method="GET" id="practice-form" class="s-cols s-pr">
+            <input type="hidden" name="mode" value="practice">
+            <?php // Sent on: the exam the student chose decides the marking and where the paper is counted. ?>
+            <input type="hidden" id="exam-type" name="category" value="<?= e($examNames[0]) ?>">
 
+            <div class="s-grid">
+                <?php if (count($examNames) > 1): ?>
+                    <div class="s-tabs" role="tablist" aria-label="Exam" id="exam-tabs">
+                        <?php foreach ($examNames as $i => $cat): ?>
+                            <button type="button" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-exam="<?= e($cat) ?>">
+                                <span class="s-xb x-<?= e(Exams::key($cat)) ?>" aria-hidden="true"><?= e(Exams::badge($cat)) ?></span><?= e(Exams::label($cat)) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
                 <?php if (count($practiceSubjects) > 1): ?>
-                    <div class="s-field">
-                        <label for="subject-select">Subject</label>
-                        <select id="subject-select" class="s-select">
-                            <option value="">Choose a subject</option>
-                            <?php foreach ($practiceSubjects as $subId => $subName): ?>
-                                <option value="<?= (int)$subId ?>"><?= e($subName) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                    <div class="s-tabs" role="tablist" aria-label="Subject" id="subject-tabs">
+                        <?php $si = 0; foreach ($practiceSubjects as $subId => $subName): ?>
+                            <button type="button" role="tab" aria-selected="<?= $si++ === 0 ? 'true' : 'false' ?>" data-subject="<?= (int)$subId ?>"><?= e($subName) ?></button>
+                        <?php endforeach; ?>
                     </div>
                 <?php endif; ?>
 
-                <div class="s-field">
-                    <label for="exam-type">Exam</label>
-                    <?php // Sent on: the exam the student chose decides the marking and where the paper is counted. ?>
-                    <select id="exam-type" name="category" class="s-select">
-                        <?php if (count($categories) > 1): ?>
-                            <option value="">Choose an exam</option>
-                        <?php endif; ?>
-                        <?php foreach (array_keys($categories) as $cat): ?>
-                            <option value="<?= e($cat) ?>"><?= e($cat) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-
-                <div class="s-field">
-                    <div class="s-field-label" id="chapter-label"><?= $multiOn ? 'Chapters' : 'Chapter' ?> <span class="s-small" style="font-weight: 400;">· <?= $multiOn ? 'one or more, up to ' . Attempt::MAX_CHAPTERS : 'one at a time' ?></span></div>
-                    <input type="search" id="chapter-search" class="s-input" placeholder="Search chapters" aria-label="Search chapters" autocomplete="off" disabled>
-                    <div class="s-chaplist" id="chapter-list" role="group" aria-labelledby="chapter-label">
-                        <p class="s-small s-muted" style="margin: 0; padding: 12px;">Choose the exam first</p>
-                    </div>
-                    <p class="s-small" id="chapter-count" aria-live="polite" style="margin: 0;"></p>
-                </div>
-
-                <fieldset class="s-chips">
-                    <legend>Level</legend>
-                    <?php foreach (['mixed' => 'Mixed', 'easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $v => $l): ?>
-                        <label class="s-chip"><input type="radio" name="level" value="<?= $v ?>" <?= $v === 'mixed' ? 'checked' : '' ?>><span><?= $l ?></span></label>
-                    <?php endforeach; ?>
-                </fieldset>
-
-                <fieldset class="s-chips">
-                    <legend>Questions</legend>
-                    <label class="s-chip"><input type="radio" name="count" value="" checked><span>Standard</span></label>
-                    <?php foreach (Attempt::PRACTICE_COUNTS as $n): if ($maxQ !== null && $n > $maxQ) continue; ?>
-                        <label class="s-chip"><input type="radio" name="count" value="<?= (int)$n ?>"><span><?= (int)$n ?></span></label>
-                    <?php endforeach; ?>
-                    <?php if ($maxQ !== null): ?>
-                        <p class="s-small" style="grid-column: 1 / -1; margin: 0;">Up to <?= (int)$maxQ ?> questions a test on your account.</p>
+                <div class="s-prbar">
+                    <?php if ($chStats): ?>
+                        <div class="s-filters" id="chapter-filters" role="group" aria-label="Show chapters">
+                            <button type="button" aria-pressed="true" data-f="all">All</button>
+                            <button type="button" aria-pressed="false" data-f="weak">Weak</button>
+                            <button type="button" aria-pressed="false" data-f="new">Not started</button>
+                            <button type="button" aria-pressed="false" data-f="strong">Strong</button>
+                        </div>
                     <?php endif; ?>
-                </fieldset>
-
-                <div class="s-actionbar">
-                    <button type="submit" id="btn-start" class="s-btn block" disabled>Continue</button>
+                    <input type="search" id="chapter-search" class="s-input" placeholder="Search chapters" aria-label="Search chapters" autocomplete="off">
                 </div>
-            </form>
+
+                <div class="s-chgrid" id="chapter-list" role="group" aria-label="Chapters"></div>
+                <p class="s-card s-muted" id="chapter-none" hidden>No chapter matches. Try another word or filter.</p>
+            </div>
 
             <aside class="s-side">
-                <div class="s-card">
-                    <h2>How practice works</h2>
-                    <ul class="s-small" style="margin: 0; padding-left: 18px; display: grid; gap: 6px;">
+                <?php if ($quickCount !== null && $chStats): ?>
+                    <section class="s-card s-quick" id="quick" hidden>
+                        <div class="s-label">Quick start</div>
+                        <h2 id="quick-title"><?= $quickCount ?> questions, mixed level</h2>
+                        <p class="s-small" id="quick-sub"></p>
+                        <a class="s-btn block" id="quick-go" href="#">Start now</a>
+                    </section>
+                <?php endif; ?>
+
+                <section class="s-card s-build">
+                    <h2>Your test</h2>
+                    <p class="s-small" id="chapter-count" aria-live="polite"><?= $multiOn ? 'Tick chapters on the left, up to ' . Attempt::MAX_CHAPTERS . '.' : 'Tick a chapter on the left, one at a time.' ?></p>
+
+                    <fieldset class="s-chips">
+                        <legend>Level</legend>
+                        <?php foreach (['mixed' => 'Mixed', 'easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $v => $l): ?>
+                            <label class="s-chip"><input type="radio" name="level" value="<?= $v ?>" <?= $v === 'mixed' ? 'checked' : '' ?>><span><?= $l ?></span></label>
+                        <?php endforeach; ?>
+                    </fieldset>
+
+                    <fieldset class="s-chips">
+                        <legend>Questions</legend>
+                        <label class="s-chip"><input type="radio" name="count" value="" checked><span>Standard</span></label>
+                        <?php foreach (Attempt::PRACTICE_COUNTS as $n): if ($maxQ !== null && $n > $maxQ) continue; ?>
+                            <label class="s-chip"><input type="radio" name="count" value="<?= (int)$n ?>"><span><?= (int)$n ?></span></label>
+                        <?php endforeach; ?>
+                        <?php if ($maxQ !== null): ?>
+                            <p class="s-small" style="grid-column: 1 / -1; margin: 0;">Up to <?= (int)$maxQ ?> questions a test on your account.</p>
+                        <?php endif; ?>
+                    </fieldset>
+
+                    <div class="s-actionbar">
+                        <button type="submit" id="btn-start" class="s-btn block" disabled>Continue</button>
+                    </div>
+                </section>
+
+                <details class="s-card s-how">
+                    <summary>How practice works</summary>
+                    <ul class="s-small">
                         <li>Mixed gives some of each level, the way a real paper does. If a chapter is short of one level, the rest of the paper is filled from the others.</li>
                         <li>The time grows or shrinks with the number of questions.</li>
                         <li>Answers save as you pick them, so a dropped connection loses nothing.</li>
                         <li>After submitting you see every answer, and can retry the ones you missed.</li>
                     </ul>
-                </div>
-                <a class="s-row" href="<?= e(url('student/select.php?mode=mock')) ?>">
+                </details>
+                <a class="s-row" href="<?= e($firstMocks) ?>">
                     <div>
                         <div class="s-row-title">Want a full paper?</div>
                         <div class="s-row-sub">Mock papers follow the real exam pattern.</div>
@@ -187,96 +226,167 @@ student_shell_start(
                     <span aria-hidden="true">&rsaquo;</span>
                 </a>
             </aside>
-        </div>
+        </form>
 
         <script>
             (function () {
                 const categoriesData = <?= json_encode($categories, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
+                // Chapter id => this student's accuracy, answers and last day.
+                const STATS = <?= json_encode((object)$chStats, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
                 const MAX = <?= $multiOn ? Attempt::MAX_CHAPTERS : 1 ?>;
                 // Exam => the one chapter this person may take, where only the first is open.
                 const FIRST_ONLY = <?= json_encode((object)$firstOnly) ?>;
-                const examSelect = document.getElementById('exam-type');
+                const QUICK = <?= json_encode($quickCount) ?>;
+                const examInput = document.getElementById('exam-type');
                 const list = document.getElementById('chapter-list');
                 const search = document.getElementById('chapter-search');
+                const none = document.getElementById('chapter-none');
                 const countLine = document.getElementById('chapter-count');
                 const btnStart = document.getElementById('btn-start');
-                // Present only when there is more than one subject.
-                const subjectSelect = document.getElementById('subject-select');
+                const filters = document.getElementById('chapter-filters');
+                const subjectTabs = document.getElementById('subject-tabs');
+                let subject = subjectTabs ? subjectTabs.querySelector('[aria-selected="true"]').dataset.subject : null;
+                let filter = 'all';
 
-                function chaptersFor(cat) {
-                    const all = categoriesData[cat] || [];
-                    if (!subjectSelect) return all;
-                    return all.filter(chap => String(chap.subject_id) === subjectSelect.value);
+                const tone = p => p >= 70 ? 'ok' : (p >= 40 ? 'warn' : 'bad');
+                function ago(day) {
+                    const d = Math.round((new Date(new Date().toDateString()) - new Date(day + 'T00:00:00')) / 86400000);
+                    return d <= 0 ? 'today' : d === 1 ? 'yesterday' : d < 14 ? d + ' days ago' : Math.round(d / 7) + ' weeks ago';
+                }
+                function ring(s) {
+                    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+                    svg.setAttribute('viewBox', '0 0 40 40');
+                    svg.setAttribute('aria-hidden', 'true');
+                    svg.innerHTML = '<circle class="tr" cx="20" cy="20" r="16"/>'
+                        + (s ? '<circle class="fi ' + tone(s.acc) + '" cx="20" cy="20" r="16" pathLength="100" stroke-dasharray="' + Math.max(2, s.acc) + ' 100"/>' : '');
+                    const box = document.createElement('span');
+                    box.className = 's-ring';
+                    box.append(svg);
+                    const b = document.createElement('b');
+                    b.textContent = s ? s.acc + '%' : '–';
+                    box.append(b);
+                    return box;
                 }
 
-                function note(text) {
-                    const p = document.createElement('p');
-                    p.className = 's-small s-muted';
-                    p.style.cssText = 'margin: 0; padding: 12px;';
-                    p.textContent = text;
-                    return p;
-                }
-
-                // One tick box per chapter; a chapter with no questions is shown, greyed.
-                function fillChapters() {
-                    const cat = examSelect.value;
-                    const chapters = cat ? chaptersFor(cat) : [];
+                // One card per chapter, each a tick box; a chapter with no questions is shown, greyed.
+                function render() {
+                    const cat = examInput.value;
+                    const chapters = (categoriesData[cat] || []).filter(c => subject === null || String(c.subject_id) === subject);
                     list.innerHTML = '';
                     search.value = '';
-                    search.disabled = chapters.length < 2;
-                    if (!chapters.length) {
-                        list.appendChild(note(!cat ? 'Choose the exam first' : 'No chapters for this subject here'));
-                    }
                     chapters.forEach(chap => {
                         const n = parseInt(chap.q_count, 10);
-                        const row = document.createElement('label');
-                        row.className = 's-chaprow';
-                        row.dataset.name = chap.name.toLowerCase();
+                        const s = STATS[chap.id] || null;
+                        const locked = FIRST_ONLY[cat] !== undefined && FIRST_ONLY[cat] !== null && String(FIRST_ONLY[cat]) !== String(chap.id);
+                        const card = document.createElement('label');
+                        card.className = 's-chc';
+                        card.dataset.name = chap.name.toLowerCase();
+                        card.dataset.kind = !s ? 'new' : (s.acc >= 70 ? 'strong' : (s.acc < 40 ? 'weak' : 'mid'));
+                        card.dataset.closed = (n === 0 || locked) ? '1' : '';
                         const box = document.createElement('input');
                         box.type = 'checkbox';
                         box.name = 'chapter_ids[]';
                         box.value = chap.id;
-                        const locked = FIRST_ONLY[cat] !== undefined && FIRST_ONLY[cat] !== null && String(FIRST_ONLY[cat]) !== String(chap.id);
-                        row.dataset.closed = (n === 0 || locked) ? '1' : '';
-                        box.disabled = row.dataset.closed === '1';
-                        const name = document.createElement('span');
-                        name.textContent = chap.name;
+                        box.disabled = card.dataset.closed === '1';
+                        const top = document.createElement('span');
+                        top.className = 's-chc-top';
+                        const title = document.createElement('span');
+                        title.className = 's-chc-name';
+                        const nm = document.createElement('b');
+                        nm.textContent = chap.name;
                         const size = document.createElement('small');
-                        size.textContent = n === 0 ? 'no questions yet' : (locked ? 'with an account' : n + ' questions');
-                        row.append(box, name, size);
-                        list.appendChild(row);
+                        size.textContent = n === 0 ? 'No questions yet' : (locked ? 'With an account' : n + ' questions');
+                        title.append(nm, size);
+                        top.append(ring(s), title);
+                        const meta = document.createElement('span');
+                        meta.className = 's-chc-meta';
+                        const last = document.createElement('span');
+                        last.textContent = s ? 'Last practised ' + ago(s.last) : 'Not started';
+                        const pick = document.createElement('span');
+                        pick.className = 's-chc-pick';
+                        pick.textContent = box.disabled ? '' : 'Choose';
+                        meta.append(last, pick);
+                        card.append(box, top, meta);
+                        list.appendChild(card);
                     });
+                    show();
                     update();
+                    quick();
+                }
+
+                function show() {
+                    const q = search.value.trim().toLowerCase();
+                    let shown = 0;
+                    list.querySelectorAll('.s-chc').forEach(c => {
+                        const ok = (q === '' || c.dataset.name.includes(q))
+                            && (filter === 'all' || c.dataset.kind === filter);
+                        c.hidden = !ok;
+                        if (ok) shown++;
+                    });
+                    none.hidden = shown > 0;
                 }
 
                 function update() {
                     const boxes = list.querySelectorAll('input[type="checkbox"]');
-                    const ticked = list.querySelectorAll('input:checked').length;
+                    const picked = Array.from(list.querySelectorAll('input:checked'));
                     // At the limit, the rest wait until one is unticked.
                     boxes.forEach(b => {
-                        const closed = b.closest('.s-chaprow').dataset.closed === '1';
-                        b.disabled = closed || (!b.checked && ticked >= MAX);
+                        const closed = b.closest('.s-chc').dataset.closed === '1';
+                        b.disabled = closed || (!b.checked && picked.length >= MAX);
+                        const tag = b.closest('.s-chc').querySelector('.s-chc-pick');
+                        tag.textContent = b.checked ? 'Chosen' : (closed ? '' : 'Choose');
                     });
-                    countLine.textContent = ticked === 0 ? ''
-                        : (ticked === 1 ? '1 chapter chosen' : ticked + ' chapters chosen. Questions are shared equally between them.')
-                          + (ticked >= MAX && MAX > 1 ? ' That is the most one test can take.' : '');
-                    btnStart.disabled = !(examSelect.value && ticked > 0);
+                    const names = picked.map(b => b.closest('.s-chc').querySelector('.s-chc-name b').textContent);
+                    countLine.textContent = !picked.length
+                        ? (MAX > 1 ? 'Tick chapters on the left, up to ' + MAX + '.' : 'Tick a chapter on the left, one at a time.')
+                        : names.join(', ') + (picked.length > 1 ? '. Questions are shared equally between them.' : '.')
+                          + (picked.length >= MAX && MAX > 1 ? ' That is the most one test can take.' : '');
+                    btnStart.disabled = !(examInput.value && picked.length > 0);
                 }
 
-                search.addEventListener('input', function () {
-                    const q = this.value.trim().toLowerCase();
-                    list.querySelectorAll('.s-chaprow').forEach(r => { r.hidden = q !== '' && !r.dataset.name.includes(q); });
-                });
-                if (subjectSelect) {
-                    examSelect.disabled = true;
-                    subjectSelect.addEventListener('change', function () {
-                        examSelect.disabled = !this.value;
-                        fillChapters();
+                // Ten mixed questions from the chapters practised most lately,
+                // or the one open chapter where only the first is open.
+                function quick() {
+                    const card = document.getElementById('quick');
+                    if (!card || !QUICK) return;
+                    const cat = examInput.value;
+                    let pool = (categoriesData[cat] || []).filter(c => parseInt(c.q_count, 10) > 0 && STATS[c.id]);
+                    if (FIRST_ONLY[cat] !== undefined && FIRST_ONLY[cat] !== null) pool = pool.filter(c => String(c.id) === String(FIRST_ONLY[cat]));
+                    pool.sort((a, b) => STATS[b.id].last.localeCompare(STATS[a.id].last));
+                    pool = pool.slice(0, Math.min(3, MAX));
+                    card.hidden = !pool.length;
+                    if (!pool.length) return;
+                    const q = new URLSearchParams({ mode: 'practice', category: cat, level: 'mixed', count: QUICK });
+                    pool.forEach(c => q.append('chapter_ids[]', c.id));
+                    document.getElementById('quick-go').href = 'instructions.php?' + q.toString();
+                    document.getElementById('quick-sub').textContent = 'From ' + pool.map(c => c.name).join(', ') + ', the chapters you practised last.';
+                }
+
+                function tabs(id, onPick) {
+                    const t = document.getElementById(id);
+                    if (!t) return;
+                    t.addEventListener('click', ev => {
+                        const b = ev.target.closest('button');
+                        if (!b) return;
+                        t.querySelectorAll('button').forEach(x => x.setAttribute('aria-selected', String(x === b)));
+                        onPick(b);
+                        render();
                     });
                 }
-                examSelect.addEventListener('change', fillChapters);
+                tabs('exam-tabs', b => { examInput.value = b.dataset.exam; });
+                tabs('subject-tabs', b => { subject = b.dataset.subject; });
+                if (filters) {
+                    filters.addEventListener('click', ev => {
+                        const b = ev.target.closest('button');
+                        if (!b) return;
+                        filter = b.dataset.f;
+                        filters.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+                        show();
+                    });
+                }
+                search.addEventListener('input', show);
                 list.addEventListener('change', update);
-                fillChapters();
+                render();
             })();
         </script>
     <?php endif; ?>

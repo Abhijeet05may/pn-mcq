@@ -154,6 +154,48 @@ html.s-drawer-open body { overflow: hidden; }
 .s-empty h2 { margin: 0; }
 .s-empty .s-muted { max-width: 44ch; }
 
+/* Practice: chapters as cards with this student's accuracy ring. */
+.s-tabs { display: flex; gap: 4px; padding: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 12px;
+          background: var(--s-sunken); border: 1px solid var(--s-line-soft); }
+.s-tabs button { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 0; border-radius: 9px;
+                 background: none; color: var(--s-ink-dim); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.s-tabs button[aria-selected="true"] { background: var(--s-card); color: var(--s-ink); box-shadow: var(--s-shadow-sm); }
+.s-tabs .s-xb { width: 26px; height: 20px; font-size: 9.5px; }
+.s-prbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.s-prbar .s-input { flex: 1; min-width: 180px; max-width: 320px; }
+.s-chgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+.s-chc { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 14px; cursor: pointer; border-radius: var(--s-radius-lg);
+         background: var(--s-card); border: 1px solid var(--s-line); transition: border-color .15s, background .15s, transform .15s; }
+.s-chc:hover { border-color: var(--s-primary); }
+.s-chc[hidden] { display: none; }
+.s-chc input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.s-chc:has(input:checked) { border-color: var(--s-primary); background: var(--s-primary-soft); box-shadow: inset 0 0 0 1px var(--s-primary); }
+.s-chc:has(input:focus-visible) { outline: 3px solid var(--s-primary); outline-offset: 2px; }
+.s-chc:has(input:disabled:not(:checked)) { cursor: default; }
+.s-chc[data-closed="1"] { background: var(--s-sunken); color: var(--s-ink-faint); }
+.s-chc[data-closed="1"]:hover { border-color: var(--s-line); }
+.s-chc-top { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.s-chc-name { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.s-chc-name b { font-size: 14.5px; line-height: 1.25; }
+.s-chc-name small, .s-chc-meta { font-size: 12.5px; color: var(--s-ink-dim); }
+.s-chc-meta { display: flex; justify-content: space-between; gap: 8px; }
+.s-chc-pick { font-weight: 700; color: var(--s-primary); }
+.s-ring { position: relative; flex: none; width: 46px; height: 46px; }
+.s-ring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); }
+.s-ring circle { fill: none; stroke-width: 5; }
+.s-ring .tr { stroke: var(--s-line-soft); }
+.s-ring .fi { stroke-linecap: round; stroke: var(--s-primary); }
+.s-ring .fi.ok { stroke: var(--s-ok); } .s-ring .fi.warn { stroke: var(--s-warn); } .s-ring .fi.bad { stroke: var(--s-danger); }
+.s-ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.s-quick { background: linear-gradient(135deg, var(--s-primary-soft), var(--s-card)); display: flex; flex-direction: column; gap: 6px; }
+.s-quick h2 { margin: 0; }
+.s-quick .s-btn { margin-top: 8px; }
+.s-build { display: flex; flex-direction: column; gap: 16px; }
+.s-build h2 { margin: 0; }
+.s-build #chapter-count { margin: -8px 0 0; }
+.s-how summary { cursor: pointer; font-weight: 700; }
+.s-how ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+
 /* A user's plan at the foot of the menu. */
 .s-plan { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 12px; text-decoration: none;
           background: linear-gradient(135deg, var(--s-aside-from), var(--s-aside-to)); color: var(--s-aside-ink); }
