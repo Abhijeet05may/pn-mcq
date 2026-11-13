@@ -399,6 +399,44 @@ personal data are built (AGENTS.md, migration 018). Left:
   kept for the stated period); a CAPTCHA on staff sign-in (staff are
   locked out after failed tries instead).
 
+### 20. Mock test sets for each exam (fixed papers, level mix) — on hold
+
+Owner's request (13 Nov 2026), planned and approved in outline, put on
+hold by the owner to build later. Nothing of it is built.
+
+**Why.** A mock paper today has no fixed question list: `Attempt::start()`
+draws each section `ORDER BY RAND()` per attempt, so two students sitting
+"the same" mock get different questions and a rank between them is not
+fair. The sets give every student of a paper the same questions.
+
+**What was agreed.**
+- "Mock Test 1, 2, 3 …" for NEET, JEE Main, JEE Advanced and BITSAT,
+  ten each to start, listed on the exam pages the sidebar already opens
+  (`Exams::mockPapers()`).
+- Drawn from all 32 chapters, two or three questions a chapter at most,
+  no question repeated across the sets of one exam.
+- The level mix, decided by Claude (admin can change it per batch of sets):
+
+  | Exam | Questions | Time | Marking | Easy / Medium / Hard |
+  |---|---|---|---|---|
+  | NEET | 45 single | 60 min | +4 / −1 | 40 / 40 / 20 % (18 / 18 / 9) |
+  | JEE Main | 20 single + 5 numerical | 60 min | +4 / −1 | 30 / 45 / 25 % (7 / 11 / 7) |
+  | BITSAT | 30 single | 40 min | +3 / −1 | 35 / 45 / 20 % (10 / 14 / 6) |
+  | JEE Advanced | single + one-or-more | 60 min | as patterns 5 and 6 | 15 / 40 / 45 % on the singles |
+
+- An admin page: make more sets (exam, how many, level mix), see each
+  paper's questions, swap one, switch a paper on or off; a warning when a
+  paper's question has since been deleted.
+- Schema: a `pattern_questions` table (pattern, section, question, order);
+  a paper with rows there serves them instead of drawing.
+
+**The bank decides what is possible** (13 Nov 2026, local): 24,043 active
+questions, all physics, 32 chapters. Single correct 11,707 easy / 8,371
+medium / 3,908 hard; one-or-more 43 / 11 / 1; numerical 2; passage 0.
+So JEE Main's five numericals fall back to single correct (said on the
+paper), and JEE Advanced has no numerical or passage section until such
+questions are imported (see item 17). Re-count before building.
+
 ---
 
 ## Notes for whoever picks these up
