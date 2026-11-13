@@ -90,6 +90,36 @@ try {
         && (int)Db::value('SELECT COUNT(*) FROM payments WHERE student_id = ?', [$user]) === 1);
     check('and it is used up for everyone (1 use in all)', str_contains($why("ZZFREE$tag", $plan1), 'used up'));
 
+    // ---- an offer code typed on the redeem page ------------------------------------------------------
+    $h = $b->get('student/redeem.php');
+    $b->post('student/redeem.php', ['_csrf' => Browser::csrf($h), 'code' => "zzflat$tag"]);
+    check('an offer code on the redeem page goes to the plans, not counted as wrong',
+        str_contains($b->location, "plans.php?offer=ZZFLAT$tag") && Coupons::redeemFails($user) === 0);
+    $h = $b->get("student/plans.php?offer=ZZFLAT$tag");
+    check('the plans page shows the price with the code, on the plans it is for', str_contains($h, "is an offer code")
+        && str_contains($h, "Buy for ₹250 with ZZFLAT$tag") && str_contains($h, 'checkout.php?plan=' . $p2 . '&amp;coupon=ZZFLAT' . $tag)
+        && !str_contains($h, 'checkout.php?plan=' . $p1 . '&amp;coupon=') && clean($h));
+    $h = $b->get('student/checkout.php?plan=' . $p2 . '&coupon=ZZFLAT' . $tag);
+    check('checkout opens with it applied', str_contains($h, "Code ZZFLAT$tag applied: you save ₹100") && clean($h));
+    $h = $b->get('student/plans.php?offer=NOSUCHCODE');
+    check('a code that fits no plan says why', str_contains($h, 's-note bad') && clean($h));
+
+    // ---- online payment not set up: a code that covers the price still works ----------------------------
+    $coupons[] = Coupons::save(0, ['code' => "ZZGIFT$tag", 'kind' => 'percent', 'value' => '100', 'per_student' => 1, 'is_active' => 1], 't');
+    set_setting('pay_gateway', '');
+    $h = $b->get('student/plans.php');
+    check('payment off: each plan still offers a code', str_contains($h, 'Online payment opens soon') && str_contains($h, 'use a code') && clean($h));
+    $h = $b->get('student/checkout.php?plan=' . $p1);
+    check('and checkout has no Pay button, only the note', !str_contains($h, 'value="pay"') && str_contains($h, 'Online payment opens soon'));
+    $h = $b->get("student/plans.php?offer=ZZGIFT$tag");
+    check('a 100% code shows "Get it free"', str_contains($h, "Get it free with ZZGIFT$tag"));
+    $h = $b->get('student/checkout.php?plan=' . $p1 . '&coupon=ZZGIFT' . $tag);
+    $b->post('student/checkout.php', ['_csrf' => Browser::csrf($h), 'plan' => $p1, 'coupon' => "ZZGIFT$tag", 'action' => 'pay', 'agree' => '1']);
+    check('and starts the plan with payment off', str_contains($b->location, 'home.php')
+        && (bool)Db::value('SELECT 1 FROM coupon_uses WHERE coupon_id = ? AND student_id = ?', [end($coupons), $user]));
+    set_setting('pay_gateway', 'razorpay');
+    Plans::forget();
+
     // ---- redeem codes -------------------------------------------------------------------------------
     $codes = Coupons::makeRedeem($p1, 3, 5, "ZZ batch $tag", null, 'test');
     check('three codes, readable, none stored as typed', count($codes) === 3 && preg_match('/^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/', $codes[0])

@@ -150,6 +150,19 @@ final class Coupons
         return $out;
     }
 
+    /**
+     * The offer code a student typed on the redeem page by mistake, or null.
+     * A redeem code with the same letters wins, so this never hides one.
+     */
+    public static function offerInstead(string $code): ?string
+    {
+        $raw = self::normalise($code);
+        if ($raw === '' || Db::value('SELECT 1 FROM redeem_codes WHERE code_hash = ?', [hash('sha256', $raw)])) {
+            return null;
+        }
+        return Db::value('SELECT 1 FROM coupons WHERE code = ?', [$raw]) ? $raw : null;
+    }
+
     /** Wrong codes typed today by this student. */
     public static function redeemFails(int $studentId): int
     {

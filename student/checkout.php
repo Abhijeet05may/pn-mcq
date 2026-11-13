@@ -20,8 +20,19 @@ $needPhone = Payments::gateway() === 'payu' && !preg_match('/^[6-9]\d{9}$/', (st
 $current = Plans::active($studentId);
 $error = null;
 $form = null;
-$couponCode = Coupons::normalise((string)($_POST['coupon'] ?? ''));
+$couponCode = Coupons::normalise((string)($_POST['coupon'] ?? $_GET['coupon'] ?? ''));
 $applied = null;
+$canPay = Payments::ready();
+
+// A code carried from the plans page is shown applied; checking it changes nothing.
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && $couponCode !== '') {
+    try {
+        $applied = Coupons::apply($couponCode, $plan, $studentId);
+    } catch (RuntimeException $e) {
+        $error = error_text($e);
+        $couponCode = '';
+    }
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -120,10 +131,14 @@ student_shell_start('Checkout', 'plans');
                 <input type="checkbox" name="agree" value="1" required>
                 <span>I agree to the <a href="<?= e(url('terms.php')) ?>" target="_blank" rel="noopener">Terms</a>: the plan starts at once, and is not refunded once it has started.</span>
             </label>
-            <button type="submit" name="action" value="pay" class="s-btn block"><?= $price === 0
-                ? 'Start the plan (nothing to pay)'
-                : 'Pay ' . e(Plans::money($price)) . ' with ' . e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
-            <p class="s-small" style="margin: 0;">You pay on <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?>'s own secure page, by UPI, card or net banking. We never see your card or bank details.</p>
+            <?php if ($price === 0): ?>
+                <button type="submit" name="action" value="pay" class="s-btn block">Start the plan (nothing to pay)</button>
+            <?php elseif ($canPay): ?>
+                <button type="submit" name="action" value="pay" class="s-btn block">Pay <?= e(Plans::money($price)) ?> with <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
+                <p class="s-small" style="margin: 0;">You pay on <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?>'s own secure page, by UPI, card or net banking. We never see your card or bank details.</p>
+            <?php else: ?>
+                <div class="s-note">Online payment opens soon. An offer code that covers the whole price works now; your institute can also give you this plan at the office.</div>
+            <?php endif; ?>
         </form>
     </div>
 </main>

@@ -908,6 +908,10 @@ are kept only as SHA-256 hashes and shown once (the CSV can be fetched
 for ten minutes); a redeemed plan starts through `Plans::grant()` like
 any other. Wrong codes: ten a day per student (`login_attempts`,
 `redeem:<id>`). Test: `tools/test_coupons_http.php` (through the mock).
+An offer code typed on the redeem page (`Coupons::offerInstead()`) is not
+a wrong try: it goes to `student/plans.php?offer=CODE`, which prices each
+plan with it and carries it to checkout. A code that leaves nothing to pay
+works while online payment is not set up; only a Pay button needs it.
 
 ## Later additions (no migration)
 

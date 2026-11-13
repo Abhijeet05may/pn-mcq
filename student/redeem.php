@@ -14,6 +14,11 @@ if ($studentId === null || ($_SESSION['student']['type'] ?? '') !== Student::TYP
 $error = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+    // An offer code takes money off a plan at checkout; it is not a wrong try here.
+    $offer = Coupons::offerInstead((string)($_POST['code'] ?? ''));
+    if ($offer !== null) {
+        redirect('student/plans.php?offer=' . rawurlencode($offer));
+    }
     try {
         $plan = Coupons::redeem($studentId, (string)($_POST['code'] ?? ''));
         flash('Code accepted: ' . $plan['name'] . ' is on.');
@@ -29,7 +34,7 @@ student_shell_start('Redeem a code', 'plans');
     <div class="s-head">
         <a class="s-back" href="<?= e(url('student/plans.php')) ?>">&lsaquo; Plans</a>
         <h1>Redeem a code</h1>
-        <p>A code from the institute starts its plan at once. Any days left on your current plan are added to it.</p>
+        <p>A code from the institute starts its plan at once. Any days left on your current plan are added to it. An offer code works here too: you choose the plan next.</p>
     </div>
     <?php if ($error !== null): ?><div class="s-note bad"><?= e($error) ?></div><?php endif; ?>
     <form method="post" action="redeem.php" class="s-card" style="display: flex; flex-direction: column; gap: 12px; max-width: 420px;">

@@ -13,6 +13,20 @@ $plans = Plans::all(true);
 $isUser = $studentId !== null && ($_SESSION['student']['type'] ?? '') === Student::TYPE_USER;
 $current = $studentId !== null ? Plans::active($studentId) : null;
 $canPay = class_exists('Payments') && Payments::ready();
+// An offer code from the redeem page: each plan's price with it, or why not.
+$offer = $isUser ? Coupons::normalise((string)($_GET['offer'] ?? '')) : '';
+$offerPrice = [];
+$offerWhy = null;
+if ($offer !== '') {
+    foreach ($plans as $p) {
+        try {
+            $a = Coupons::apply($offer, $p, (int)$studentId);
+            $offerPrice[(int)$p['id']] = $a['price'] === 0 ? 0 : max(100, $a['price']);
+        } catch (RuntimeException $e) {
+            $offerWhy ??= error_text($e);
+        }
+    }
+}
 
 student_shell_start('Plans', 'plans');
 ?>
@@ -35,6 +49,11 @@ student_shell_start('Plans', 'plans');
 
     <?php if (!$plans): ?>
         <div class="s-card"><p class="s-muted">No plans are on offer just now.</p></div>
+    <?php endif; ?>
+    <?php if ($offer !== '' && $offerPrice): ?>
+        <div class="s-note ok"><strong><?= e($offer) ?></strong> is an offer code. Choose a plan below: the code is already applied at checkout.</div>
+    <?php elseif ($offer !== ''): ?>
+        <div class="s-note bad"><?= e($offerWhy ?? 'That code is not for any plan on sale now.') ?></div>
     <?php endif; ?>
     <?php if ($isUser): ?>
         <p class="s-small" style="margin: 0 0 12px;">Have a code from the institute? <a href="<?= e(url('student/redeem.php')) ?>">Redeem it</a>. An offer code is typed at checkout.</p>
@@ -61,10 +80,15 @@ student_shell_start('Plans', 'plans');
                     <?php endforeach; ?>
                 </ul>
                 <div style="margin-top: auto;">
-                    <?php if ($isUser && $canPay): ?>
+                    <?php if ($isUser && isset($offerPrice[(int)$p['id']]) && ($canPay || $offerPrice[(int)$p['id']] === 0)): $op = $offerPrice[(int)$p['id']]; ?>
+                        <a class="s-btn block" href="<?= e(url('student/checkout.php?plan=' . (int)$p['id'] . '&coupon=' . rawurlencode($offer))) ?>"><?= $op === 0
+                            ? 'Get it free with ' . e($offer)
+                            : 'Buy for ' . e(Plans::money($op)) . ' with ' . e($offer) ?></a>
+                    <?php elseif ($isUser && $canPay): ?>
                         <a class="s-btn block" href="<?= e(url('student/checkout.php?plan=' . (int)$p['id'])) ?>">Buy for <?= e(Plans::money($price)) ?></a>
                     <?php elseif ($isUser): ?>
-                        <p class="s-small" style="margin: 0;">Online payment opens soon. Your institute can also give you this plan at the office.</p>
+                        <p class="s-small" style="margin: 0;">Online payment opens soon. Your institute can also give you this plan at the office.
+                            An offer code that covers the whole price works now: <a href="<?= e(url('student/checkout.php?plan=' . (int)$p['id'])) ?>">use a code</a>.</p>
                     <?php endif; ?>
                 </div>
             </section>
