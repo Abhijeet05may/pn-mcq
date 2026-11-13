@@ -983,6 +983,16 @@ answer of today's daily set (`Notebook::setMistakeType()`); never read by
 marking. The notebook counts them, gives the advice for the most common
 kind and filters by kind. Test: `tools/test_mistake_types.php`.
 
+**Doubts: before asking, and after the AI** (`student/doubts.php`).
+- "Before you ask": up to three teachers' replies to earlier doubts about
+  the same question. Only the reply and its date, never who asked or what
+  they wrote (doubts name the student).
+- After "Explain with AI", "Still not clear? Ask a teacher" opens the
+  doubt form with `from=ai`; the doubt is saved with what the AI said as
+  its `ai_reply`, read from the AI's cache (`Ai::explainCached()`, no model
+  call), never from the form, and no second AI reply is asked for.
+- Test: `tools/test_doubt_help.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

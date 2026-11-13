@@ -90,6 +90,15 @@
             }
             target.innerHTML = '<div class="ai-tag">AI tutor · check with your teacher if unsure</div><div class="ai-text">'
                 + esc(res.text).replace(/\n/g, '<br>') + '</div>';
+            // Still stuck: the same question goes to a teacher, with what the AI said.
+            if (kind === 'explain' && btn.getAttribute('data-question')) {
+                var ask = document.createElement('a');
+                ask.className = 's-btn quiet sm ai-ask';
+                ask.href = 'doubts.php?from=ai&question_id=' + encodeURIComponent(btn.getAttribute('data-question'))
+                    + '&attempt_id=' + encodeURIComponent(btn.getAttribute('data-attempt') || '');
+                ask.textContent = 'Still not clear? Ask a teacher';
+                target.appendChild(ask);
+            }
             math(target);
         });
     });

@@ -27,6 +27,24 @@ if ($attemptId && (int)Db::value('SELECT student_id FROM quiz_attempts WHERE id 
     $attemptId = null;
 }
 
+// Asked after the AI's explanation: the teacher sees what the student read,
+// taken from the AI's own cache, never from the form.
+$fromAi = ($_GET['from'] ?? $_POST['from'] ?? '') === 'ai' && $questionId && $attemptId;
+$aiSaid = null;
+if ($fromAi) {
+    $given = Db::value('SELECT answer_value FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [$attemptId, $questionId]);
+    $aiSaid = Ai::explainCached($studentId, $questionId, $given === false ? null : $given);
+}
+
+// Before asking: what teachers already answered about this question. Only
+// the reply, never who asked or what they wrote.
+$earlier = $questionId ? Db::all(
+    "SELECT reply, replied_at FROM doubts
+      WHERE question_id = ? AND status = 'answered' AND reply IS NOT NULL AND reply <> '' AND student_id <> ?
+      ORDER BY replied_at DESC LIMIT 3",
+    [$questionId, $studentId]
+) : [];
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $body = trim((string)($_POST['body'] ?? ''));
@@ -46,10 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'question_id' => $questionId,
             'attempt_id'  => $attemptId,
             'body'        => mb_substr($body, 0, 2000),
+            'ai_reply'    => $aiSaid,
         ]);
         // A first answer from the AI while the teacher gets to it, when
-        // the AI helpers are on. A failure here only means no AI reply.
-        if (Ai::forStudent($studentId)) {
+        // the AI helpers are on, unless the AI has already explained it.
+        // A failure here only means no AI reply.
+        if ($aiSaid === null && Ai::forStudent($studentId)) {
             try {
                 $reply = Ai::doubtReply($studentId, $questionId, $body);
                 if ($reply !== null) {
@@ -83,6 +103,8 @@ ob_start(); ?>
     .d-reply.ai { background: var(--s-primary-soft); }
     .d-reply b { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: 0.03em; margin-bottom: 4px; }
     textarea.s-input { min-height: 110px; padding: 10px 12px; resize: vertical; }
+    .d-before { display: flex; flex-direction: column; gap: 10px; border-color: var(--s-ok); }
+    details.d-reply summary { cursor: pointer; }
 </style>
 <?php
 student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
@@ -93,18 +115,36 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
         <p>Ask about any question from a test you have finished. A teacher replies here.</p>
     </div>
 
+    <?php if ($question && $earlier): ?>
+        <section class="s-card d-before" aria-label="Answered before">
+            <div class="s-label">Before you ask</div>
+            <p class="s-small" style="margin: 0;">A teacher has already answered doubts about this question. One of these may answer yours.</p>
+            <?php foreach ($earlier as $r): ?>
+                <div class="d-reply teacher"><b>Teacher · <?= e(date('j M Y', strtotime((string)$r['replied_at']))) ?></b><?= e($r['reply']) ?></div>
+            <?php endforeach; ?>
+            <p class="s-small" style="margin: 0;">Still not clear? Ask below and your teacher will reply to you.</p>
+        </section>
+    <?php endif; ?>
+
     <?php if ($question): ?>
         <form method="post" action="doubts.php" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
             <?= csrf_field() ?>
             <input type="hidden" name="question_id" value="<?= (int)$question['id'] ?>">
             <?php if ($attemptId): ?><input type="hidden" name="attempt_id" value="<?= (int)$attemptId ?>"><?php endif; ?>
+            <?php if ($fromAi): ?><input type="hidden" name="from" value="ai"><?php endif; ?>
             <div class="s-label">Your doubt about</div>
             <div style="overflow-wrap: anywhere;"><?= rich($question['question']) ?></div>
+            <?php if ($aiSaid !== null): ?>
+                <details class="d-reply ai" open>
+                    <summary><b style="display: inline;">What the AI explained</b> · your teacher will see this too</summary>
+                    <div style="margin-top: 6px;"><?= e($aiSaid) ?></div>
+                </details>
+            <?php endif; ?>
             <?php if ($error): ?><div class="s-note bad"><?= e($error) ?></div><?php endif; ?>
             <div class="s-field">
                 <label for="d-body">What is not clear?</label>
                 <textarea id="d-body" name="body" class="s-input" maxlength="2000" required
-                          placeholder="For example: why is the friction force taken upwards here?"><?= e((string)($_POST['body'] ?? '')) ?></textarea>
+                          placeholder="For example: why is the friction force taken upwards here?"><?= e((string)($_POST['body'] ?? ($aiSaid !== null ? 'I read the AI\'s explanation and still do not understand: ' : ''))) ?></textarea>
             </div>
             <button type="submit" class="s-btn">Send doubt</button>
         </form>

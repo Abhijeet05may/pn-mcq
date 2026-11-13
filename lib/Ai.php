@@ -538,6 +538,18 @@ final class Ai
         });
     }
 
+    /**
+     * The explanation explain() already gave for this answer, from the cache,
+     * without asking the model again; null when there is none. For "Ask a
+     * teacher" after the AI, so the teacher sees what the student read.
+     */
+    public static function explainCached(int $studentId, int $questionId, ?string $given): ?string
+    {
+        $key = $questionId . '|' . trim((string)$given) . '|' . self::language($studentId);
+        $hit = Db::value('SELECT content FROM ai_cache WHERE kind = ? AND cache_key = ?', ['explain', hash('sha256', $key)]);
+        return $hit === null || $hit === false ? null : (string)$hit;
+    }
+
     /** A first answer to a doubt, before the teacher gets to it. */
     public static function doubtReply(int $studentId, int $questionId, string $doubt): ?string
     {
