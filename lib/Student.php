@@ -394,6 +394,16 @@ final class Student
         return ($row['signup_source'] ?? 'staff') === 'staff' ? self::TYPE_STUDENT : self::TYPE_USER;
     }
 
+    /**
+     * Whether a student page shows this account's roll number: an
+     * institute student's, never a user's (who signs in with email or
+     * Google; their number is the system's own). Takes a row or a session.
+     */
+    public static function showsRoll(array $who): bool
+    {
+        return ($who['type'] ?? self::type($who)) === self::TYPE_STUDENT;
+    }
+
     /** SQL true for accounts of one type, with the table aliased as $t. */
     public static function typeSql(string $type, string $t = 's'): string
     {

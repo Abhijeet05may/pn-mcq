@@ -54,18 +54,47 @@ try {
     $h = $b->get('login.php');
     $b->post('login.php', ['_csrf' => Browser::csrf($h), 'username' => 'zz_types', 'password' => $pw]);
     $h = $b->get('admin/students.php?q=ZZ+');
-    check('the list has a Type column and filter', str_contains($h, '<th>Type</th>') && str_contains($h, 'name="type"') && clean($h));
-    $h = $b->get('admin/students.php?q=ZZ+&type=user');
-    check('filter User: the sign-up, not the staff account', str_contains($h, 'ZZ Self Made') && !str_contains($h, 'ZZ Staff Made'));
+    check('Students lists institute students only', str_contains($h, 'ZZ Staff Made') && !str_contains($h, 'ZZ Self Made') && clean($h));
+    $h = $b->get('admin/users.php?q=ZZ+');
+    check('Users lists the sign-up only, as Free, with no roll number', str_contains($h, 'ZZ Self Made') && !str_contains($h, 'ZZ Staff Made')
+        && str_contains($h, '>Free<') && !str_contains($h, e(Student::find($self)['roll_no'])) && clean($h));
+    $plan = Plans::all(true)[0] ?? null;
+    if ($plan) {
+        $pp = Plans::grant($self, (int)$plan['id'], 'staff', 0, null);
+        $h = $b->get('admin/users.php?q=ZZ+&plan=paid');
+        check('with a plan: shown under "On a paid plan" with its name', str_contains($h, 'ZZ Self Made') && str_contains($h, e($plan['name'])));
+        $h = $b->get('admin/users.php?q=ZZ+&plan=free');
+        check('and not under Free', !str_contains($h, 'ZZ Self Made'));
+    }
     $h = $b->get('admin/student_edit.php?id=' . $self);
+    check('a user\'s edit page is named and goes back to Users', str_contains($h, '← Back to users') && clean($h));
     check('the edit page offers the type, showing User and how it was made', (bool)preg_match('/<option value="user" selected>/', $h)
         && str_contains($h, 'Made their own account (sign-up)') && clean($h));
     $f = ['_csrf' => Browser::csrf($h), 'id' => $self, 'roll_no' => Student::find($self)['roll_no'], 'name' => 'ZZ Self Made',
         'email' => "zz.type.$tag@example.com", 'is_active' => '1', 'password_choice' => 'keep', 'account_type' => 'student'];
     $b->post('admin/student_edit.php?id=' . $self, $f);
     check('a teacher makes the User an institute student', Student::type(Student::find($self)) === 'student' && Student::find($self)['signup_source'] === 'self');
-    $h = $b->get('admin/students.php?q=ZZ+&type=student');
+    $h = $b->get('admin/students.php?q=ZZ+');
     check('and it is listed with the Students', str_contains($h, 'ZZ Self Made') && str_contains($h, 'ZZ Staff Made'));
+    $h = $b->get('admin/users.php?q=ZZ+');
+    check('and no longer with the Users', !str_contains($h, 'ZZ Self Made'));
+    // Back to a user, then "Make institute student" from the Users page.
+    $b->post('admin/student_edit.php?id=' . $self, ['account_type' => 'user'] + $f);
+    $h = $b->get('admin/users.php?q=ZZ+');
+    $b->post('admin/users.php', ['_csrf' => Browser::csrf($h), 'action' => 'make_student', 'id' => $self]);
+    check('"Make institute student" on the Users page moves them', Student::type(Student::find($self)) === 'student');
+    $b->post('admin/users.php', ['_csrf' => Browser::csrf($h), 'action' => 'delete', 'id' => $staff]);
+    check('the Users page cannot touch a student', (bool)Student::find($staff));
+    $b->post('admin/student_edit.php?id=' . $self, ['account_type' => 'user'] + $f);
+    $epw = 'Ed#' . bin2hex(random_bytes(3));
+    $eid = Db::insert('admin_users', ['username' => 'zz_types_ed', 'password_hash' => password_hash($epw, PASSWORD_DEFAULT), 'display_name' => 'ZZ', 'role' => 'editor']);
+    $ed = new Browser();
+    $h = $ed->get('login.php');
+    $ed->post('login.php', ['_csrf' => Browser::csrf($h), 'username' => 'zz_types_ed', 'password' => $epw]);
+    $h = $ed->get('admin/users.php');
+    Db::run('DELETE FROM admin_users WHERE id = ?', [$eid]);
+    check('an editor cannot open Users', !str_contains($h, 'ZZ Self Made') && !str_contains($h, 'Make institute student'));
+    $b->post('admin/student_edit.php?id=' . $self, ['account_type' => 'student'] + $f);
     $b->post('admin/student_edit.php?id=' . $self, ['account_type' => 'teacher'] + $f);
     check('a type not on the list changes nothing', Student::type(Student::find($self)) === 'student');
 
@@ -74,16 +103,23 @@ try {
     $h = $s->get('student/login.php');
     $s->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => Student::find($self)['roll_no'], 'password' => 'secret12']);
     $h = $s->get('student/profile.php');
-    check('the Profile says "Institute student"', str_contains($h, 'Institute student') && clean($h));
+    $roll = (string)Student::find($self)['roll_no'];
+    check('the Profile says "Institute student", with the roll number', str_contains($h, 'Institute student') && str_contains($h, e($roll)) && clean($h));
     $b->post('admin/student_edit.php?id=' . $self, ['account_type' => 'user'] + $f);
     $h = $s->get('student/profile.php');
     check('changed back by the teacher: "Personal account" at once', str_contains($h, 'Personal account'));
+    check('a user is never shown the roll number: profile, menu', !str_contains($h, e($roll)) && str_contains($h, 'Sign in with'));
+    $h = $s->get('student/home.php');
+    check('nor on the dashboard', !str_contains($h, e($roll)) && clean($h));
+    check('the welcome email words it without one', Student::showsRoll(Student::find($staff)) && !Student::showsRoll(Student::find($self)));
     check('the data download names the type', MyData::export($self)['account']['account_type'] === 'personal account');
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
 } finally {
     foreach ($ids as $id) {
         Db::run('DELETE FROM student_logins WHERE student_id = ?', [$id]);
+        Db::run('DELETE FROM plan_purchases WHERE student_id = ?', [$id]);
+        Db::run('DELETE FROM student_sessions WHERE student_id = ?', [$id]);
         Db::run('DELETE FROM consents WHERE student_id = ?', [$id]);
         Db::run('DELETE FROM students WHERE id = ?', [$id]);
     }

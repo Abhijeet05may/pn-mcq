@@ -239,7 +239,11 @@ $pastRow = static function (array $a) use ($showResult): void {
             <p class="hero-hi"><?= e($greeting) ?></p>
             <h1><?= e($me['name']) ?></h1>
             <div class="hero-meta">
-                <span class="hero-chip"><?= home_icon('id') ?>Roll <?= e($me['roll_no']) ?></span>
+                <?php if (Student::showsRoll($me)): ?>
+                    <span class="hero-chip"><?= home_icon('id') ?>Roll <?= e($me['roll_no']) ?></span>
+                <?php else: ?>
+                    <span class="hero-chip"><?= home_icon('layers') ?><?= $myPlan ? e($myPlan['plan_name']) : 'Free account' ?></span>
+                <?php endif; ?>
                 <?php if (!empty($me['batch'])): ?>
                     <span class="hero-chip"><?= home_icon('group') ?><?= e($me['batch']) ?></span>
                 <?php endif; ?>
@@ -520,7 +524,7 @@ $pastRow = static function (array $a) use ($showResult): void {
                 <img src="<?= e(avatar_url()) ?>" alt="">
                 <div style="min-width: 0;">
                     <div class="s-row-title"><?= e($me['name']) ?></div>
-                    <div class="s-small">Roll <?= e($me['roll_no']) ?></div>
+                    <div class="s-small"><?= Student::showsRoll($me) ? 'Roll ' . e($me['roll_no']) : e($me['email'] ?: 'Personal account') ?></div>
                 </div>
             </div>
             <?php if (!empty($me['batch']) || !empty($me['phone']) || !empty($me['email'])): ?>

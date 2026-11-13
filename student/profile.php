@@ -161,7 +161,11 @@ student_shell_start('Profile', 'profile');
             <h2>My details</h2>
             <ul class="s-list">
                 <li><span class="s-small">Name</span><b><?= e($me['name']) ?></b></li>
-                <li><span class="s-small">Roll number</span><b><?= e($me['roll_no']) ?></b></li>
+                <?php if (Student::showsRoll($me)): ?>
+                    <li><span class="s-small">Roll number</span><b><?= e($me['roll_no']) ?></b></li>
+                <?php else: ?>
+                    <li><span class="s-small">Sign in with</span><b>Email<?= !empty($me['google_sub']) ? ' or Google' : '' ?></b></li>
+                <?php endif; ?>
                 <li><span class="s-small">Account</span><b><?= e(Student::type($me) === Student::TYPE_STUDENT ? 'Institute student' : 'Personal account') ?></b></li>
                 <li><span class="s-small">Batch</span><b><?= e($me['batch_name'] ?? '—') ?></b></li>
                 <li><span class="s-small">Phone</span><b><?= e($me['phone'] ?: '—') ?></b></li>
@@ -210,7 +214,7 @@ student_shell_start('Profile', 'profile');
                     <input type="tel" id="my-phone" name="phone" class="s-input" maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}"
                            autocomplete="tel-national" data-rule="phone" value="<?= e(preg_match('/^\d{10}$/', (string)$me['phone']) ? $me['phone'] : '') ?>">
                 </div>
-                <p class="s-small" style="margin: 0;">Roll number and batch are set by your institute. To change your email, write to them.</p>
+                <p class="s-small" style="margin: 0;"><?= Student::showsRoll($me) ? 'Roll number and batch are set by your institute. To change your email, write to them.' : 'To change your email, write to the institute.' ?></p>
                 <button type="submit" class="s-btn">Save</button>
             </form>
     </section>

@@ -260,13 +260,16 @@ final class Notify
     /** A new account: say hello and where things are. Once per account. */
     public static function welcome(int $studentId): bool
     {
-        $s = Db::one('SELECT id, name, email, roll_no FROM students WHERE id = ? AND deleted_at IS NULL', [$studentId]);
+        $s = Db::one('SELECT id, name, email, roll_no, signup_source, account_type FROM students WHERE id = ? AND deleted_at IS NULL', [$studentId]);
         if (!$s || trim((string)$s['email']) === '') {
             return false;
         }
         return self::queue((string)$s['email'], 'welcome', 'Welcome to ' . brand_name(), [
             'Hello ' . $s['name'] . ',',
-            'Your account is ready. Your roll number is ' . $s['roll_no'] . '; you can also sign in with this email.',
+            // A user's number is the system's own and is never shown to them.
+            Student::showsRoll($s)
+                ? 'Your account is ready. Your roll number is ' . $s['roll_no'] . '; you can also sign in with this email.'
+                : 'Your account is ready. Sign in with this email and your password, a code sent to this email, or Google.',
             'Every test you take, its result and the questions you got wrong are kept in your account, on your dashboard and in your notebook.',
         ], ['Go to my dashboard', self::siteUrl('student/home.php')], 'welcome:' . $studentId);
     }

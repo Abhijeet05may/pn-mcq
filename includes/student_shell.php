@@ -209,7 +209,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             <?php if ($signedIn): ?>
                 <a class="s-side-user" href="<?= e(url('student/profile.php')) ?>" title="Profile">
                     <img src="<?= e(avatar_url()) ?>" alt="">
-                    <span class="s-tx"><b><?= e($me['name']) ?></b><span>Roll <?= e($me['roll_no']) ?></span></span>
+                    <span class="s-tx"><b><?= e($me['name']) ?></b><span><?= Student::showsRoll($me) ? 'Roll ' . e($me['roll_no']) : ($planCard ? 'Plan: ' . e($planCard['name']) : 'Free account') ?></span></span>
                 </a>
             <?php else: ?>
                 <div class="s-side-user">

@@ -53,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="card">
         <div class="header-logo">
             <h1>Choose a new password</h1>
-            <p>For <?= e($account['name']) ?>, roll number <?= e($account['roll_no']) ?></p>
+            <p>For <?= e($account['name']) ?><?= Student::showsRoll($account) ? ', roll number ' . e($account['roll_no']) : '' ?></p>
         </div>
         <?php if ($error !== null): ?>
             <div class="notice notice-error" role="alert"><?= e($error) ?></div>

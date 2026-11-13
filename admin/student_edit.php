@@ -102,13 +102,15 @@ $history = $student ? Db::all(
     [$id]
 ) : [];
 
-$pageTitle = $student ? 'Student ' . $student['roll_no'] : 'Add a student';
+// A user (own account) belongs to the Users list, and is named, not numbered.
+$isUserRow = $student && Student::type($student) === Student::TYPE_USER;
+$pageTitle = $student ? ($isUserRow ? 'User ' . $student['name'] : 'Student ' . $student['roll_no']) : 'Add a student';
 $area      = AREA_ADMIN;
-$navKey    = 'students';
+$navKey    = $isUserRow ? 'users' : 'students';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<p><a class="btn btn-sm" href="<?= e(url('admin/students.php')) ?>">← Back to students</a></p>
+<p><a class="btn btn-sm" href="<?= e(url($isUserRow ? 'admin/users.php' : 'admin/students.php')) ?>">← Back to <?= $isUserRow ? 'users' : 'students' ?></a></p>
 
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>

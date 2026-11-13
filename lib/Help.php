@@ -395,8 +395,8 @@ final class Help
                 'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results, under the name on each one.',
                 'Accounts do nothing until Student sign-in is set to Optional or Required under Settings.',
                 'Give each account the phone number or email the student used before as a guest: at sign-in, tests they sat as a guest with that number or email join their account and appear in its history.',
-                'Accounts students made themselves (when the super admin allows sign-up) have a roll number starting with S and no batch; put them in a batch here like any other.',
-                'The Type column tells an institute student (one you assign: no limits) from a User (made their own account: free limits or a paid plan). Filter by it, and change it on the student\'s Edit page.',
+                'Only institute students are here: the ones you add, import or assign, with no free-plan limits and no plan needed. People who made their own account are on the Users page.',
+                'A user you make an institute student (on the Users page, or Type on their Edit page) moves here with a number starting with S; give them a roll number and batch on their Edit page.',
                 'With email set up, a student with an email on their account can sign in with a code and reset a forgotten password without asking you. Give two students different emails: one email shared by two accounts cannot be used to sign in.',
                 'At first sign-in a student must agree to the Privacy Policy and Terms (a parent agrees for a student under 18). A student can correct their name and mobile, download their data, or delete their account from My profile; a deleted account keeps its marks under "Deleted student".',
             ],
@@ -478,6 +478,17 @@ final class Help
                 'For one student only (a week of mock papers, say), open them under Students: their page has their own feature access, with an end date.',
                 '"Devices signed in at once": signing in on one more device signs out the oldest, which is told why.',
                 'The AI number cannot go above the site\'s own daily limit set by the super admin.',
+            ],
+        ],
+
+        'admin/users.php' => [
+            'People who made their own account, by signing up or with Google.',
+            [
+                'A user lives on the free limits or a paid plan (Feature access and Plans). The Plan column shows the plan running now and when it ends; Free means none.',
+                'Make institute student turns a user into a student: no free-plan limits, no plan needed, and they move to the Students list. Their tests, notebook and plans so far stay. Give them a roll number and batch on their Edit page.',
+                'A user signs in with their email, an email code or Google. They are never shown a roll number.',
+                'The Tests number opens their attempts; "today" is what counts against the free daily limit (the daily revision set is not counted).',
+                'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results.',
             ],
         ],
 

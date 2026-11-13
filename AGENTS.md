@@ -820,6 +820,14 @@ it as `type`. Changed on `admin/student_edit.php`; a student stays one
 until staff change it (owner's choice). The limits and plans to come
 read this, never `signup_source`, which only records how an account was
 made. Test: `tools/test_account_type.php`.
+- Staff see the two apart (owner's request): `admin/students.php` lists
+  institute students only, `admin/users.php` (admin and super admin) the
+  users, with their plan now, today's tests and "Make institute student".
+  Each list filters with `Student::typeSql()`, and every action on
+  `users.php` re-reads the row as a user before acting.
+- A user is never shown a roll number (the column stays, it is just
+  never printed to them): the student pages, the reset page and the
+  welcome email ask `Student::showsRoll()`.
 
 ## Later additions (migration 024)
 
