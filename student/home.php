@@ -18,6 +18,15 @@ $studentId = Student::id();
 if ($studentId === null) {
     redirect('student/select.php');
 }
+// Every way of signing in lands here: a group test's link the student
+// opened before signing in takes them back to it, once.
+if (!empty($_SESSION['after_signin'])) {
+    $back = (string)$_SESSION['after_signin'];
+    unset($_SESSION['after_signin']);
+    if (preg_match('#^student/group\.php\?c=[a-z0-9]{6,16}$#', $back)) {
+        redirect($back);
+    }
+}
 $me = $_SESSION['student'];
 // Where the institute hides results, this page must not show them by
 // another route: no scores, percentages, trend or weak chapters.
@@ -46,7 +55,7 @@ if ($running) {
 
 $history = Db::all(
     "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, a.submitted_at,
-            a.total_questions, a.correct_count, a.wrong_count, a.attempted_count, a.chapter_ids,
+            a.total_questions, a.correct_count, a.wrong_count, a.attempted_count, a.chapter_ids, a.group_test_id,
             p.name AS pattern_name, c.name AS chapter_name
        FROM quiz_attempts a
        LEFT JOIN exam_patterns p ON p.id = a.pattern_id
@@ -78,6 +87,9 @@ function home_title(array $a): string
     }
     if ($a['mode'] === 'mock') {
         return $a['pattern_name'] ?: 'Mock test';
+    }
+    if ($a['mode'] === 'group') {
+        return Attempt::title($a);
     }
     return Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) . ' practice';
 }
@@ -425,6 +437,25 @@ $pastRow = static function (array $a) use ($showResult): void {
                                 <div class="s-row-sub"><?= (int)$p['duration_min'] ?> min<?= $p['due_at'] ? ' · due ' . e(fmt_datetime($p['due_at'])) : '' ?></div>
                             </div>
                             <span class="s-pill <?= $late ? 'bad' : 'live' ?>"><?= $late ? 'Overdue' : 'Start' ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <?php $groupTests = array_slice(array_values(array_filter(GroupTest::forStudent((int)$studentId, 10),
+            static fn(array $g): bool => in_array(GroupTest::state($g), ['waiting', 'live'], true))), 0, 3);
+        if ($groupTests): ?>
+            <section class="s-card o-groups" aria-label="Group tests">
+                <div class="card-head"><div class="s-label">Group tests</div><a class="s-small" href="<?= e(url('student/groups.php')) ?>">All</a></div>
+                <div class="side-list">
+                    <?php foreach ($groupTests as $g): $live = GroupTest::state($g) === 'live'; ?>
+                        <a class="s-row" href="<?= e(url(GroupTest::path($g))) ?>">
+                            <div>
+                                <div class="s-row-title"><?= e($g['title']) ?></div>
+                                <div class="s-row-sub"><?= e(GroupTest::when((string)$g['starts_at'])) ?> · <?= (int)$g['members'] ?> in it</div>
+                            </div>
+                            <span class="s-pill <?= $live ? 'live' : '' ?>"><?= $live ? 'Live now' : 'Upcoming' ?></span>
                         </a>
                     <?php endforeach; ?>
                 </div>

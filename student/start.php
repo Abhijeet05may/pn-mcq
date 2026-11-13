@@ -17,6 +17,45 @@ $category = trim($_POST['category'] ?? '');
 $level = isset($_POST['level']) ? trim($_POST['level']) : null;
 $count = in_array((int)($_POST['count'] ?? 0), Attempt::PRACTICE_COUNTS, true) ? (int)$_POST['count'] : null;
 
+// A group test (lib/GroupTest.php) is decided by its own rules: a member,
+// between its start and its end, once.
+if ($mode === 'group') {
+    $group = GroupTest::byCode((string)($_POST['g'] ?? ''));
+    if (!$group) {
+        redirect('student/groups.php');
+    }
+    $uiMode = in_array($_POST['ui_mode'] ?? '', ExamUi::MODES, true) ? $_POST['ui_mode'] : null;
+    if ($uiMode !== null && !empty($_POST['remember_ui']) && Student::id() !== null) {
+        ExamUi::setPreferred((int)Student::id(), $uiMode);
+    }
+    $gPattern = Pattern::find((int)$group['pattern_id']) ?? [];
+    if ($uiMode === ExamUi::EXAM_CENTER && empty($_POST['ec_ready']) && in_array(ExamUi::EXAM_CENTER, ExamUi::allowed($gPattern), true)) {
+        redirect('student/instructions.php?' . http_build_query(['mode' => 'group', 'g' => $group['code'], 'ui' => ExamUi::EXAM_CENTER]));
+    }
+    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center')) {
+        $uiMode = ExamUi::MODERN;
+    }
+    // Another paper still running in this browser is closed only if its time is up;
+    // otherwise the student goes back to it from the group page.
+    if (!empty($_SESSION['attempt_id'])) {
+        $existing = Attempt::find((int)$_SESSION['attempt_id']);
+        if ($existing && $existing['status'] === 'in_progress' && !Attempt::acceptsAnswers($existing)) {
+            Attempt::submit((int)$existing['id'], true);
+        }
+    }
+    try {
+        $_SESSION['attempt_id'] = GroupTest::start($group, $_SESSION['student'], $uiMode);
+        redirect('student/quiz.php');
+    } catch (RuntimeException $e) {
+        flash(error_text($e), 'error');
+        redirect(GroupTest::path($group));
+    } catch (Throwable $e) {
+        error_log('Could not start group test ' . $group['id'] . ': ' . $e->getMessage());
+        flash('The test could not be started. Please try again in a moment.', 'error');
+        redirect(GroupTest::path($group));
+    }
+}
+
 // Everything below arrives from a form, and a form is only a
 // suggestion. What the student may start is decided here, from the
 // database, not from which hidden fields the page happened to carry.

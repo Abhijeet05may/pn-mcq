@@ -157,6 +157,10 @@ final class Plans
         if ($v('progress')) {
             $out[] = 'Progress map and weak chapters';
         }
+        $g = $v('group_tests');
+        if ($g === null || $g > 0) {
+            $out[] = 'Group tests with friends' . ($g === null ? '' : ': make ' . $g . ' a day');
+        }
         $ai = $v('ai_per_day');
         if ($ai === null || $ai > 0) {
             $out[] = 'AI teacher' . ($ai === null ? '' : ': ' . $ai . ' answers a day');

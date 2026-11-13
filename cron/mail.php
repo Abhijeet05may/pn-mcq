@@ -30,17 +30,20 @@ try {
     $mocks = 0;
     $digest = false;
     $plans = 0;
+    $groups = 0;
     $wait = '';
     if (Notify::canLink()) {
         $mocks = Notify::queueMockOpenings();
         $digest = Notify::queueStaffDigest();
         $plans = Notify::queuePlanReminders();
+        $groups = GroupTest::queueReminders();
     } else {
-        $wait = '. Mock-paper and summary emails wait: save the site address on Sign-in & email';
+        $wait = '. Mock-paper, group-test and summary emails wait: save the site address on Sign-in & email';
     }
     $r = Notify::sendDue();
-    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
-        $mocks ? ", $mocks mock-paper notices queued" : '', $plans ? ", $plans plan reminders queued" : '', $digest ? ', staff summary queued' : '',
+    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+        $mocks ? ", $mocks mock-paper notices queued" : '', $plans ? ", $plans plan reminders queued" : '',
+        $groups ? ", $groups group-test reminders queued" : '', $digest ? ', staff summary queued' : '',
         $r['note'] ? '. ' . $r['note'] : '', $wait);
     exit(0);
 } catch (Throwable $e) {

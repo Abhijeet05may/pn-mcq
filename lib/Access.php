@@ -41,7 +41,8 @@ final class Access
         'doubts_per_day'     => ['Doubts to a teacher a day',                 'number', true],
         'progress'           => ['Progress map and weak chapters',            'bool',   true],
         'daily_set'          => ['Daily revision set (10 questions)',         'bool',   true],
-        'devices'            => ['Devices signed in at once',                 'number', true],
+        'group_tests'        => ['Group tests made a day (sitting one is a test)', 'number', true],
+        'devices'          => ['Devices signed in at once',                 'number', true],
     ];
 
     public const BASE = ['guest' => 'Guest', 'user' => 'Free user', 'student' => 'Institute student'];
@@ -50,13 +51,13 @@ final class Access
     public const DEFAULTS = [
         'guest'   => ['tests' => 1, 'first_chapter_only' => 1, 'multi_chapter' => 0, 'max_questions' => 10, 'mock_papers' => 0,
                       'retry_practice' => 0, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'devices' => null],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'group_tests' => 0, 'devices' => null],
         'user'    => ['tests' => 1, 'first_chapter_only' => 0, 'multi_chapter' => 0, 'max_questions' => 20, 'mock_papers' => 0,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'devices' => 1],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 1],
         'student' => ['tests' => null, 'first_chapter_only' => 0, 'multi_chapter' => 1, 'max_questions' => null, 'mock_papers' => 1,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'devices' => 2],
+                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'group_tests' => null, 'devices' => 2],
     ];
 
     /** @var array<string,array<string,array{value:?int,expires_at:?string}>> per request */

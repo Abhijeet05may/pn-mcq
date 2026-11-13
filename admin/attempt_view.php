@@ -61,9 +61,9 @@ require __DIR__ . '/../includes/header.php';
             <p>
                 <span class="pill"><?= e(ucfirst($attempt['mode'])) ?></span>
                 <span class="cell-sub">
-                    <?= e($attempt['mode'] === 'daily' ? 'Daily revision' : ($attempt['mode'] === 'practice'
+                    <?= e($attempt['mode'] === 'daily' ? 'Daily revision' : ($attempt['mode'] === 'group' ? Attempt::title($attempt) : ($attempt['mode'] === 'practice'
                         ? ($chapterName ?: '—')
-                        : ($patternName ?: '—'))) ?>
+                        : ($patternName ?: '—')))) ?>
                 </span>
             </p>
             <p class="hint">

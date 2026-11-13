@@ -33,6 +33,8 @@ final class Notify
         'doubt_answered' => ['label' => 'A teacher answers my doubt',      'optional' => true,  'student' => true],
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
         'plan_expiry'    => ['label' => 'My plan is about to end',         'optional' => true,  'student' => true],
+        'group_reminder' => ['label' => 'A group test I am in is about to start', 'optional' => true, 'student' => true],
+        'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],

@@ -58,6 +58,9 @@ final class Attempt
         if (($attempt['mode'] ?? '') === 'daily') {
             return 'Daily revision, ' . date('j M', strtotime((string)($attempt['started_at'] ?? 'now')));
         }
+        if (($attempt['mode'] ?? '') === 'group' && !empty($attempt['group_test_id'])) {
+            return (string)(Db::value('SELECT title FROM group_tests WHERE id = ?', [(int)$attempt['group_test_id']]) ?: 'Group test');
+        }
         if (!empty($attempt['chapter_id'])) {
             $first = Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]);
             return self::chapterLabel($first ? (string)$first : null, $attempt['chapter_ids'] ?? null) . ' practice';
@@ -107,6 +110,56 @@ final class Attempt
             : self::minutesFor($pattern, $sections, count($picked));
 
         return self::create($student, $mode, $pattern, $chapterIds, $category, $level, $picked, $minutes, $ui);
+    }
+
+    /**
+     * A paper picked now and sat later (a group test, lib/GroupTest.php):
+     * the same picking start() does, as [question_id, section_id] pairs.
+     *
+     * @param int[] $chapterIds none: every chapter the exam offers
+     */
+    public static function pickPaper(int $patternId, array $chapterIds, string $category, ?string $level, int $count): array
+    {
+        $sections = Pattern::sections($patternId);
+        if (!$sections) {
+            return [];
+        }
+        $picked = self::pickAll(self::scaleSections($sections, $count), $category, self::chapterList($chapterIds), $level);
+        return array_slice($picked, 0, $count);
+    }
+
+    /**
+     * One member's paper of a group test: the group's questions, each section
+     * in its own order for this member (a passage's questions stay together
+     * and in order), ending when the group's test ends.
+     *
+     * @param array $group a group_tests row
+     * @param array $picked [['question_id','section_id'], ...] the group's paper in order
+     */
+    public static function startGroup(array $student, array $group, array $picked, ?string $ui = null): int
+    {
+        $pattern = Pattern::find((int)$group['pattern_id']);
+        if (!$pattern || !$picked) {
+            throw new RuntimeException('That test is not set up yet.');
+        }
+        $bySection = [];
+        foreach ($picked as $p) {
+            $bySection[(int)$p['section_id']][] = $p;
+        }
+        $types = [];
+        foreach (Pattern::sections((int)$pattern['id']) as $s) {
+            $types[(int)$s['id']] = (string)$s['question_type'];
+        }
+        $order = [];
+        foreach ($bySection as $sid => $rows) {
+            if (($types[$sid] ?? '') !== 'passage') {
+                shuffle($rows);
+            }
+            array_push($order, ...$rows);
+        }
+        $endsAt = (int)strtotime((string)$group['ends_at']);
+        return self::create($student, 'group', $pattern, self::chapterList((string)($group['chapter_ids'] ?? '')), (string)$group['category'],
+            $group['level'] ?: null, $order, (int)$group['duration_min'], $ui, $endsAt, ['group_test_id' => (int)$group['id']]);
     }
 
     /** The lengths a student may choose for a practice paper. */
@@ -270,14 +323,17 @@ final class Attempt
         ?string $level,
         array $picked,
         int $durationMin,
-        ?string $ui = null
+        ?string $ui = null,
+        ?int $endsAt = null,
+        array $extra = []
     ): int {
         $patternId = (int)$pattern['id'];
         $studentId = !empty($student['id']) ? (int)$student['id'] : null;
 
         Db::begin();
         try {
-            $ends = time() + ($durationMin * 60);
+            // A group test ends at one time for everyone, however late they start.
+            $ends = $endsAt ?? time() + ($durationMin * 60);
 
             // A scheduled test ends for everyone when it closes, as a
             // real sitting does. Starting ten minutes before the close
@@ -309,7 +365,7 @@ final class Attempt
                 // Fixed for the life of the paper: a resume opens the same screen.
                 'ui_mode'         => ExamUi::choose($pattern, $ui, $studentId),
                 'ip_address'      => client_ip(),
-            ]);
+            ] + $extra);
 
             $order = 0;
             foreach ($picked as $p) {

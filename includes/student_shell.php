@@ -20,7 +20,7 @@ require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 
 /**
- * @param string $active   home | practice | mock | notebook | progress | doubts
+ * @param string $active   home | practice | daily | groups | mock | notebook | progress | doubts
  *                         | results | plans | profile | ''
  * @param array  $opts     'head' => extra markup for <head>,
  *                         'tabbar' => false to leave the phone tab bar off
@@ -34,6 +34,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'home'     => '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
         'daily'    => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/>',
         'practice' => '<path d="M4 5h16M4 12h16M4 19h10"/>',
+        'groups'   => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
         'mock'     => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
@@ -90,6 +91,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             $groups['Learn'][] = ['daily', 'Daily revision', url('student/daily.php'),
                 !$today || $today['status'] === 'in_progress'];
         }
+        $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];
         $groups['Full mock tests'] = 'exams';
         $groups['Study tools'] = [
             ['notebook', 'Notebook', url('student/notebook.php')],

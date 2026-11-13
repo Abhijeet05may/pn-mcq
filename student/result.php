@@ -76,7 +76,7 @@ require_once __DIR__ . '/../includes/mistake_chips.php';
 
 $testTitle = $attempt['mode'] === 'mock'
     ? (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]) ?: 'Mock test')
-    : ($attempt['mode'] === 'daily' ? Attempt::title($attempt)
+    : (in_array($attempt['mode'], ['daily', 'group'], true) ? Attempt::title($attempt)
     : Attempt::chapterLabel((string)(Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: ''), $attempt['chapter_ids'] ?? null) . ' practice');
 // What the student said went wrong with each wrong answer (Notebook::MISTAKE_TYPES).
 $mistakeTypes = Student::id() !== null && $showResult
@@ -157,6 +157,9 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
             <?php endif; ?>
             <?php if ($showResult): ?>
                 <button type="button" class="s-btn outline" onclick="window.print()">Print / PDF</button>
+            <?php endif; ?>
+            <?php if ($attempt['mode'] === 'group' && ($resultGroup = GroupTest::find((int)$attempt['group_test_id']))): ?>
+                <a class="s-btn outline" href="<?= e(url(GroupTest::path($resultGroup))) ?>">Group standings</a>
             <?php endif; ?>
             <a class="s-btn quiet" href="<?= e(url('student/select.php')) ?>">Another test</a>
         </div>

@@ -1005,6 +1005,47 @@ kind and filters by kind. Test: `tools/test_mistake_types.php`.
   call), never from the form, and no second AI reply is asked for.
 - Test: `tools/test_doubt_help.php`.
 
+## Later additions (migration 030)
+
+**Group tests** (`lib/GroupTest.php`, owner's request). One paper sat
+together at a set time. A student makes one on `student/groups.php`
+(exam, chapters or every chapter, level, length, start time) and shares
+its link, `student/group.php?c=<code>`; friends with an account join
+there. Guests never take part (owner's choice): reminders and standings
+need an account.
+- The paper is picked when the test is made (`group_test_questions`,
+  through `Attempt::pickPaper()`), the same for every member. **No
+  question reaches a student before `starts_at`**: the group and
+  instructions pages carry the title, time and members only, and
+  `GroupTest::startBlock()` refuses a start before then. Who may start,
+  join, leave or cancel is decided in `GroupTest` and nowhere else.
+- Each member's paper is `Attempt::startGroup()`: the group's questions,
+  shuffled within each section (a passage's questions stay together),
+  `mode = 'group'`, `group_test_id`, and a deadline of the group's
+  `ends_at` for everyone, so a late start has less time. Options are not
+  shuffled: answers are stored by option number.
+- It goes through `instructions.php` and `start.php` (`mode=group`,
+  `g=<code>`), so the student picks Modern or Exam Center as for any test.
+- A group paper is a test for "tests a day". Making one is the Access
+  feature `group_tests` (guest 0, user 1 a day, institute student and
+  paid plans no limit; migration 030 gives existing plans no limit). A
+  student's test holds at most `GroupTest::MAX_MEMBERS` (50) and starts at
+  least `MIN_LEAD_MIN` (20) minutes after it is made.
+- Reminders: `GroupTest::queueReminders()` from `cron/mail.php`, one at
+  about 30 and one at about 15 minutes before, kind `group_reminder`
+  (optional, a Profile switch); the ref carries the start time.
+- Standings on the group page once the test is over and the grace
+  window has passed, members only, while results are shown and with the
+  Access feature `leaderboard`; papers still open are closed first.
+  Members are shown to each other as first name and initial
+  (`GroupTest::shortName()`), and only to members.
+- A link opened before signing in comes back after it:
+  `$_SESSION['after_signin']`, read once by `student/home.php`, where
+  every sign-in lands; only a group page is accepted.
+- Erasing an account removes its memberships (`MyData::erase()`); the
+  download lists them.
+- Test: `tools/test_group_tests.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
