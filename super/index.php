@@ -46,7 +46,7 @@ $dbBytes = (float)Db::value(
 
 $uploadBytes = 0.0;
 $uploadFiles = 0;
-foreach (['questions', 'solutions', 'options', 'passages', 'branding'] as $sub) {
+foreach (['questions', 'solutions', 'options', 'passages', 'branding', 'posters'] as $sub) {
     foreach (glob(UPLOAD_DIR . '/' . $sub . '/*') ?: [] as $file) {
         if (is_file($file) && basename($file) !== 'index.html') {
             $uploadBytes += (float)filesize($file);

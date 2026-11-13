@@ -197,6 +197,8 @@ $goalPct  = min(100, (int)round(100 * $today / max(1, $goal)));
 $pastShown = 6;
 
 require_once __DIR__ . '/../includes/student_shell.php';
+require_once __DIR__ . '/../includes/poster_carousel.php';
+$posters = poster_carousel();
 student_shell_start('Dashboard', 'home', [
     'head' => '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-home.css')) . '">',
 ]);
@@ -228,6 +230,7 @@ $pastRow = static function (array $a) use ($showResult): void {
 <?php };
 ?>
 <main class="s-main home">
+    <?php if ($posters !== ''): ?><div class="o-poster"><?= $posters ?></div><?php endif; ?>
     <section class="hero o-hero" aria-label="Today">
         <div class="hero-main">
             <p class="hero-hi"><?= e($greeting) ?></p>

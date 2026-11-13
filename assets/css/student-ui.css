@@ -342,6 +342,48 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
 .ai-opt.is-wrong { border-color: var(--s-danger); background: var(--s-danger-soft); }
 .ai-check { font-size: 14px; }
 
+/* ---- posters carousel (includes/poster_carousel.php) ------------------ */
+.pc { position: relative; min-width: 0; }
+.pc-track {
+    display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    border-radius: 16px; background: var(--s-sunken); overscroll-behavior-x: contain;
+}
+.pc-track::-webkit-scrollbar { display: none; }
+.pc-slide { flex: 0 0 100%; scroll-snap-align: start; min-width: 0; }
+.pc-slide a, .pc-slide picture { display: block; }
+.pc-slide img { display: block; width: 100%; aspect-ratio: 4 / 1; object-fit: cover; }
+@media (max-width: 699px) { .pc-slide.has-phone img { aspect-ratio: 2 / 1; } }
+.pc-slide a:focus-visible { outline: 3px solid var(--s-primary); outline-offset: -3px; }
+.pc-arrow {
+    position: absolute; top: calc(50% - 18px); transform: translateY(-50%); z-index: 2;
+    display: none; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink);
+    box-shadow: var(--s-shadow-md); cursor: pointer; opacity: .92;
+}
+.pc-arrow:hover { opacity: 1; }
+.pc-arrow svg { width: 20px; height: 20px; }
+.pc-prev { left: 12px; }
+.pc-next { right: 12px; }
+.pc-ready .pc-arrow { display: grid; }
+.pc-bar { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+.pc-dots { display: flex; gap: 6px; }
+.pc-dot {
+    width: 8px; height: 8px; padding: 0; border: 0; border-radius: 4px; cursor: pointer;
+    background: var(--s-line); transition: width .2s ease, background .2s ease;
+}
+.pc-dot[aria-current="true"] { width: 22px; background: var(--s-primary); }
+.pc-play {
+    display: inline-grid; place-items: center; width: 26px; height: 26px; padding: 0; border-radius: 50%;
+    border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink-dim); cursor: pointer;
+}
+.pc-play svg { width: 12px; height: 12px; }
+.pc-i-play, .pc-stopped .pc-i-pause { display: none; }
+.pc-stopped .pc-i-play { display: block; }
+@media (max-width: 699px) {
+    .pc-track { border-radius: 12px; }
+    .pc-arrow { display: none !important; }
+}
+
 .notice-flash { padding: 10px 14px; border-radius: var(--s-radius); background: var(--s-warn-soft); border-left: 4px solid var(--s-danger); }
 .inline { display: inline; margin: 0; }
 [hidden] { display: none !important; }

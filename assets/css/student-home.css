@@ -8,7 +8,7 @@
    light text as the panel beside the entry forms, day and night. */
 
 .home .col { display: contents; }
-.o-hero { order: 1; } .o-running { order: 2; } .o-notices { order: 3; } .o-assigned { order: 4; }
+.o-poster { order: 0; min-width: 0; } .o-hero { order: 1; } .o-running { order: 2; } .o-notices { order: 3; } .o-assigned { order: 4; }
 .o-stats { order: 5; } .o-tools { order: 6; } .o-plan { order: 7; } .o-trend { order: 8; }
 .o-upcoming { order: 9; } .o-weak { order: 10; } .o-past { order: 11; }
 .home .o-profile { display: none; }
@@ -171,7 +171,7 @@
 
 @media (min-width: 900px) {
     .home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); align-items: start; }
-    .o-hero, .o-running { grid-column: 1 / -1; }
+    .o-poster, .o-hero, .o-running { grid-column: 1 / -1; }
     .home .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; order: 3; }
     .home .o-profile { display: flex; }
 

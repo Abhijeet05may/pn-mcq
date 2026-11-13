@@ -919,6 +919,27 @@ the IIT-JEE Mains chapters by default (`ExamBank::DEFAULT`), changed in
   practice pattern, else that of a bank it offers.
 - Test: `tools/test_exam_banks.php`.
 
+## Later additions (migration 028)
+
+**Posters carousel** (`lib/Posters.php`, `admin/posters.php`,
+`includes/poster_carousel.php`, `assets/js/carousel.js`, owner's
+request). Staff (admin) set pictures that turn at the top of the
+dashboard and the Practice and Mock papers pages.
+- A wide picture (4:1) and an optional phone one (2:1), stored under
+  `uploads/posters/` by the upload rule (our name, type from content,
+  JPG/PNG/WEBP, a minimum width). Replacing or deleting removes the file.
+- The title is the picture's alt text. A link is a site path (kept as a
+  path, drawn with `url()`) or a full http(s) address, which opens apart;
+  `Posters::cleanLink()` refuses anything else.
+- Who sees one: `audience` (student, user, guest; `Posters::viewer()`
+  from the session), between optional first and last days, switched on,
+  at most `Posters::MAX_SHOWN`, in list order. No poster, no band.
+- The carousel is a scroll-snap row that works without JavaScript; the
+  script adds arrows, dots and turning every five seconds, with a pause
+  button, held while hovered or focused, and stopped from the start for
+  reduced motion.
+- Test: `tools/test_posters.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -65,9 +65,11 @@ if ((int)Access::value('first_chapter_only') === 1) {
 }
 $mockBlock = $mode === 'mock' && !Access::allows('mock_papers') ? Access::why('Mock papers are') : null;
 
+require_once __DIR__ . '/../includes/poster_carousel.php';
 student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $mode);
 ?>
 <main class="s-main">
+<?= poster_carousel() ?>
 <?php if ($testsLeft !== null): ?>
     <div class="s-note <?= $testsLeft > 0 ? '' : 'bad' ?>" style="margin-bottom: 12px;">
         <?= $testsLeft > 0

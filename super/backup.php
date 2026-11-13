@@ -28,6 +28,7 @@ const BACKUP_FOLDERS = [
     'options'   => 'Option figures',
     'passages'  => 'Passage figures',
     'branding'  => 'Logo and icon',
+    'posters'   => 'Posters',
 ];
 
 /** @return array{0:int,1:float} file count and total bytes in one uploads folder */

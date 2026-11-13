@@ -531,6 +531,18 @@ final class Help
             ],
         ],
 
+        'admin/posters.php' => [
+            'Pictures that turn at the top of the students\' dashboard and their Practice and Mock papers pages.',
+            [
+                'The wide picture is 1600 × 400 pixels (4 to 1). Keep words away from the edges: a little may be trimmed to fit.',
+                'A phone picture (800 × 400, 2 to 1) is optional. Without one, phones show the wide picture whole, only smaller.',
+                'The title is what a student who cannot see the picture hears. Write what the poster says.',
+                'A tap can open a page of this site (for example student/plans.php) or another site (https://…). Leave it empty for a picture alone.',
+                'Tick who sees it. Dates are optional: a poster appears on its first day and goes after its last.',
+                'Up to eight show at once, in the order of this list; move them with the arrows. Off hides one without deleting it.',
+            ],
+        ],
+
         // ---- super admin ----------------------------------------------
 
         'super/index.php' => [

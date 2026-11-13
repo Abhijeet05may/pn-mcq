@@ -70,6 +70,7 @@ if (Auth::isAdmin()) {
     'guests'    => ['Guests',    'admin/guests.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],
+    'posters'   => ['Posters',   'admin/posters.php'],
   ]];
   $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
     'patterns'  => ['Marking',   'admin/patterns.php'],
