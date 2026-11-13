@@ -935,7 +935,10 @@ Every other student page (dashboard, choosing a test, instructions,
 result) is wrapped by `includes/student_shell.php` and styled by
 `assets/css/student-ui.css`: phone first, a tab bar at the bottom on a
 phone, the same menu in the top bar from 900px, where pages may use two
-columns. The test screen keeps `student.css`; the entry pages (guest
+columns. The dashboard (`student/home.php`) adds `student-home.css`: a
+hero with today's goal ring (`--s-aside-` tokens), icon tiles, and a
+score chart of bars from a zero line, so a negative score shows as one.
+The test screen keeps `student.css`; the entry pages (guest
 form, sign-in, sign-up, code, forgot, reset) use `student-entry.css`
 inside `includes/entry_shell.php`. From 900px an entry page is two
 parts (`entry_open()` / `entry_close()`): a panel about the site, whose

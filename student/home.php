@@ -3,9 +3,10 @@
  * A signed-in student's dashboard: the test they left running, what is
  * open or coming up, how they are doing, and every paper they have sat.
  *
- * Laid out for a phone first, as most students open it on one: cards
- * in a single column and a tab bar at the bottom. On a wide screen the
- * same cards sit in a centred column.
+ * Laid out for a phone first, as most students open it on one: a hero
+ * with today's goal, then cards in a single column and a tab bar at the
+ * bottom. From 900px the hero runs across the top over two columns.
+ * Styles: assets/css/student-home.css.
  *
  * Guests never see it. Their attempts carry no account, and a name
  * typed into a form is not enough to show anybody a history.
@@ -68,13 +69,79 @@ $stats = Db::one(
 $accuracy = (int)$stats['attempted'] > 0
     ? (int)round(100 * (int)$stats['correct'] / (int)$stats['attempted'])
     : null;
+$avgPct = $stats['avg_pct'] !== null ? (int)round((float)$stats['avg_pct']) : null;
 
-// The last six scored tests, oldest first, as percentages.
-$trend = array_reverse(array_values(array_filter(
-    array_map(static fn(array $a): ?int => (float)$a['max_score'] > 0
-        ? (int)round(100 * (float)$a['score'] / (float)$a['max_score']) : null, array_slice($history, 0, 6)),
-    static fn($v) => $v !== null
-)));
+function home_title(array $a): string
+{
+    if ($a['mode'] === 'mock') {
+        return $a['pattern_name'] ?: 'Mock test';
+    }
+    return Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) . ' practice';
+}
+
+function home_pct(array $a): ?int
+{
+    return (float)$a['max_score'] > 0 ? (int)round(100 * (float)$a['score'] / (float)$a['max_score']) : null;
+}
+
+/** The colour a score carries: red below zero, amber below 40%, else green. */
+function home_tone(?int $pct): string
+{
+    if ($pct === null) {
+        return '';
+    }
+    return $pct < 0 ? 'bad' : ($pct < 40 ? 'warn' : 'ok');
+}
+
+/** "1:42:10" for a running clock. */
+function home_clock(int $s): string
+{
+    return sprintf('%d:%02d:%02d', intdiv($s, 3600), intdiv($s % 3600, 60), $s % 60);
+}
+
+/** "4" for 4.0, "-1.5" for -1.5: marks without a trailing ".0". */
+function home_num($v): string
+{
+    return (string)(float)$v;
+}
+
+/** Line icons for this page, drawn in the text colour. */
+function home_icon(string $k): string
+{
+    static $paths = [
+        'play'     => '<path d="M7 4.5v15l12-7.5z"/>',
+        'timer'    => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+        'flame'    => '<path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.6.3 1.6 1.2 2.6 2.2 2.6 0-3.4.8-5.6.8-8z"/>',
+        'id'       => '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="12" r="2.5"/><path d="M14 10h4M14 14h4"/>',
+        'group'    => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-3.5-5.8"/>',
+        'tests'    => '<path d="M9 4h6v3H9z"/><path d="M9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15M9 12l2 2 4-4"/>',
+        'target'   => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',
+        'check'    => '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.8 2.8L16.5 9.5"/>',
+        'notebook' => '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3M9 7h6M9 10.5h4"/>',
+        'chart'    => '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
+        'doubt'    => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
+        'user'     => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        'clock'    => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'bell'     => '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+        'flag'     => '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+        'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+        'layers'   => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+        'book'     => '<path d="M12 6.5C10.5 5 8 4.5 4 4.5v14c4 0 6.5.5 8 2 1.5-1.5 4-2 8-2v-14c-4 0-6.5.5-8 2z"/><path d="M12 6.5v14"/>',
+    ];
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . ($paths[$k] ?? '') . '</svg>';
+}
+
+// The last ten scored tests, oldest first, for the bar chart.
+$trend = [];
+foreach (array_slice($history, 0, 10) as $a) {
+    $p = home_pct($a);
+    if ($p !== null) {
+        $ts = (int)strtotime((string)$a['started_at']);
+        $trend[] = ['pct' => $p, 'title' => home_title($a), 'date' => date('j M', $ts), 'day' => date('j', $ts), 'mon' => date('M', $ts)];
+    }
+}
+$trend = array_reverse($trend);
 
 // The chapters to go back to: lowest share of fully correct answers,
 // among chapters with enough answers to mean something.
@@ -119,295 +186,298 @@ $answeredDoubts = (int)Db::value(
 // What this account includes (lib/Access.php).
 $progressOn = Access::allows('progress');
 $testsLeft  = Access::testsLeft();
+$isUser     = ($me['type'] ?? '') === Student::TYPE_USER;
+$myPlan     = $isUser ? Plans::active($studentId) : null;
+$showPlans  = $isUser && !$myPlan && Plans::all(true);
 
-function home_title(array $a): string
-{
-    if ($a['mode'] === 'mock') {
-        return $a['pattern_name'] ?: 'Mock test';
-    }
-    return Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) . ' practice';
-}
+$hour     = (int)date('G');
+$greeting = $hour < 12 ? 'Good morning,' : ($hour < 17 ? 'Good afternoon,' : 'Good evening,');
+$goalPct  = min(100, (int)round(100 * $today / max(1, $goal)));
 
-function home_pct(array $a): ?int
-{
-    return (float)$a['max_score'] > 0 ? (int)round(100 * (float)$a['score'] / (float)$a['max_score']) : null;
-}
+$pastShown = 6;
 
-/** "1:42:10" for a running clock. */
-function home_clock(int $s): string
-{
-    return sprintf('%d:%02d:%02d', intdiv($s, 3600), intdiv($s % 3600, 60), $s % 60);
-}
-
-/** Points for the trend line in a $w x $h box: 0% on the base line, 100% on the dashed one. */
-function home_trend_points(array $pcts, int $w, int $h): array
-{
-    $n = count($pcts);
-    $base = $h - 14;
-    $span = $base - 10;
-    $pts = [];
-    foreach ($pcts as $i => $p) {
-        $x = $n === 1 ? $w / 2 : 16 + $i * (($w - 32) / ($n - 1));
-        $y = $base - max(0, min(100, $p)) * $span / 100;
-        $pts[] = [round($x, 1), round($y, 1), $p];
-    }
-    return $pts;
-}
 require_once __DIR__ . '/../includes/student_shell.php';
-ob_start(); ?>
-<style>
-    /* Phone: one column in this order. The two column wrappers dissolve
-       (display: contents) so their cards can interleave. */
-    .home .col { display: contents; }
-    .o-hello { order: 1; } .o-notices { order: 2; } .o-running { order: 3; } .o-assigned { order: 4; }
-    .o-goal { order: 5; } .o-stats { order: 6; } .o-trend { order: 7; } .o-links { order: 8; }
-    .o-upcoming { order: 9; } .o-actions { order: 10; } .o-weak { order: 11; } .o-past { order: 12; }
-    .s-card.o-profile { display: none; }
-    .hello-actions { display: none; }
-    .running {
-        background: var(--s-warn-soft); border: 1px solid var(--s-warn);
-        border-radius: var(--s-radius-lg); padding: 14px; display: flex; flex-direction: column; gap: 10px;
-    }
-    .running .s-label { color: var(--s-warn); margin: 0 0 2px; }
-    .trend svg { width: 100%; height: auto; display: block; }
-    .trend svg.trend-wide { display: none; }
-    .trend .axis { stroke: var(--s-line); }
-    .trend .line { fill: none; stroke: var(--s-primary); stroke-width: 2.5; }
-    .trend .dot { fill: var(--s-card); stroke: var(--s-primary); stroke-width: 2; }
-    .trend text { font-size: 10px; fill: var(--s-ink-dim); font-family: var(--font-ui); }
-    .profile { flex-direction: column; align-items: center; text-align: center; gap: 6px; }
-    .profile img { width: 64px; height: 64px; border-radius: 50%; background: var(--s-sunken); }
-    .profile dl { width: 100%; margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 12px;
-                  font-size: 14px; text-align: left; border-top: 1px solid var(--s-line-soft); padding-top: 10px; }
-    .profile dt { color: var(--s-ink-dim); }
-    .profile dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
-    @media (min-width: 900px) {
-        .home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; }
-        .o-hello { grid-column: 1 / -1; }
-        .hello-actions { display: flex; }
-        .o-actions { display: none; }
-        .home .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; order: 2; }
-        .s-card.o-profile { display: flex; }
-        .running { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; padding: 18px; }
-        .running .s-pair { width: 280px; flex: none; }
-        .trend svg.trend-narrow { display: none; }
-        .trend svg.trend-wide { display: block; }
-    }
-</style>
-<?php
-student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
+student_shell_start('Dashboard', 'home', [
+    'head' => '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-home.css')) . '">',
+]);
+
+/** One past test as a list row. */
+$pastRow = static function (array $a) use ($showResult): void {
+    $pct = home_pct($a); ?>
+    <li>
+        <span class="ico" title="<?= $a['mode'] === 'mock' ? 'Mock paper' : 'Practice' ?>"><?= home_icon($a['mode'] === 'mock' ? 'timer' : 'book') ?></span>
+        <div class="t-main">
+            <div class="t-title"><?= e(home_title($a)) ?></div>
+            <div class="s-small">
+                <?= e(date('j M Y', (int)strtotime((string)$a['started_at']))) ?>
+                <?php if ($showResult && (float)$a['max_score'] > 0): ?> · <?= e(home_num($a['score'])) ?>/<?= e(home_num($a['max_score'])) ?> marks<?php endif; ?>
+                <?= $a['status'] === 'expired' ? ' · time ran out' : '' ?>
+            </div>
+        </div>
+        <div class="t-end">
+            <?php if ($showResult && $pct !== null): ?>
+                <span class="s-pill <?= home_tone($pct) ?>"><?= $pct ?>%</span>
+            <?php endif; ?>
+            <form method="post" action="open_attempt.php">
+                <?= csrf_field() ?>
+                <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
+                <button type="submit" class="s-btn quiet sm">View</button>
+            </form>
+        </div>
+    </li>
+<?php };
 ?>
 <main class="s-main home">
-    <div class="s-head-row o-hello">
-        <div class="s-head">
-            <p>Welcome back,</p>
+    <section class="hero o-hero" aria-label="Today">
+        <div class="hero-main">
+            <p class="hero-hi"><?= e($greeting) ?></p>
             <h1><?= e($me['name']) ?></h1>
-            <p class="s-small"><?= !empty($me['batch']) ? 'Batch: ' . e($me['batch']) . ' · ' : '' ?>Roll <?= e($me['roll_no']) ?></p>
+            <div class="hero-meta">
+                <span class="hero-chip"><?= home_icon('id') ?>Roll <?= e($me['roll_no']) ?></span>
+                <?php if (!empty($me['batch'])): ?>
+                    <span class="hero-chip"><?= home_icon('group') ?><?= e($me['batch']) ?></span>
+                <?php endif; ?>
+                <span class="hero-chip"><?= home_icon('flame') ?><?= $streak > 0 ? $streak . '-day streak' : 'No streak yet' ?></span>
+            </div>
         </div>
-        <div class="s-head-actions hello-actions">
-            <a class="s-btn" href="<?= e(url('student/select.php?mode=practice')) ?>">+ Start practice</a>
-            <a class="s-btn outline" href="<?= e(url('student/select.php?mode=mock')) ?>">Mock papers</a>
+        <p class="hero-goal">
+            <?= $today >= $goal
+                ? 'Goal reached for today. Well done.'
+                : e(($goal - $today) . ' more question' . ($goal - $today === 1 ? '' : 's') . ' to reach today\'s goal.') ?>
+            <a href="<?= e(url('student/profile.php')) ?>">Change goal</a>
+        </p>
+        <div class="ring" role="img" aria-label="<?= e($today . ' of ' . $goal . ' questions answered today') ?>">
+            <svg viewBox="0 0 100 100">
+                <circle class="track" cx="50" cy="50" r="42"/>
+                <?php if ($goalPct > 0): ?>
+                    <circle class="fill" cx="50" cy="50" r="42" pathLength="100" stroke-dasharray="<?= $goalPct ?> 100"/>
+                <?php endif; ?>
+            </svg>
+            <div class="ring-txt" aria-hidden="true"><b><?= $today ?>/<?= $goal ?></b><span>today</span></div>
         </div>
-    </div>
+        <div class="hero-actions">
+            <a class="s-btn" href="<?= e(url('student/select.php?mode=practice')) ?>"><?= home_icon('play') ?>Start practice</a>
+            <a class="s-btn ghost" href="<?= e(url('student/select.php?mode=mock')) ?>"><?= home_icon('timer') ?>Mock papers</a>
+        </div>
+    </section>
 
-    <div class="col">
-        <?php if ($notices): ?>
-            <section class="s-card o-notices" aria-label="Notices" style="border-left: 4px solid var(--s-primary);">
-                <div class="s-label">Notices</div>
-                <ul class="s-list">
-                    <?php foreach ($notices as $n): ?>
-                        <li style="display: block;">
-                            <div class="s-row-title"><?= e($n['title']) ?></div>
-                            <?php if ($n['body']): ?><div class="s-small" style="white-space: pre-wrap; color: var(--s-ink);"><?= e($n['body']) ?></div><?php endif; ?>
-                            <div class="s-small"><?= e(fmt_datetime($n['created_at'])) ?></div>
-                        </li>
-                    <?php endforeach; ?>
-                </ul>
-            </section>
-        <?php endif; ?>
-
-        <?php if ($running): ?>
-            <section class="running o-running" aria-label="Test in progress">
-                <div>
+    <?php if ($running):
+        $total = max(1, (int)$running['total_questions']); ?>
+        <section class="running o-running" aria-label="Test in progress">
+            <div class="running-head">
+                <span class="ico"><?= home_icon('clock') ?></span>
+                <div style="min-width: 0;">
                     <div class="s-label">Test in progress</div>
                     <div class="s-row-title"><?= e($running['title']) ?></div>
                     <div class="s-small">
                         <?= e(home_clock(Attempt::secondsLeft($running))) ?> left ·
                         <?= (int)$running['answered'] ?> / <?= (int)$running['total_questions'] ?> answered
                     </div>
+                    <div class="running-bar" aria-hidden="true"><span style="width: <?= min(100, (int)round(100 * (int)$running['answered'] / $total)) ?>%"></span></div>
                 </div>
-                <div class="s-pair">
-                    <form method="post" action="open_attempt.php">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="id" value="<?= (int)$running['id'] ?>">
-                        <button type="submit" class="s-btn">Resume</button>
-                    </form>
-                    <form method="post" action="end_attempt.php"
-                          onsubmit="return confirm('Submit this test as it stands? Unanswered questions score nothing, and it cannot be reopened.');">
-                        <?= csrf_field() ?>
-                        <input type="hidden" name="id" value="<?= (int)$running['id'] ?>">
-                        <button type="submit" class="s-btn quiet">End test</button>
-                    </form>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <?php if ($assigned): ?>
-            <section class="s-card o-assigned" aria-label="Tests set for you" style="display: flex; flex-direction: column; gap: 8px;">
-                <div class="s-label" style="margin: 0;">Set for you</div>
-                <?php foreach ($assigned as $p):
-                    $late = $p['due_at'] && strtotime($p['due_at']) < time(); ?>
-                    <a class="s-row" href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode((string)($p['category'] ?: Db::value('SELECT category FROM chapters WHERE is_visible = 1 LIMIT 1'))))) ?>">
-                        <div>
-                            <div class="s-row-title"><?= e($p['name']) ?></div>
-                            <div class="s-row-sub"><?= (int)$p['duration_min'] ?> min<?= $p['due_at'] ? ' · due ' . e(fmt_datetime($p['due_at'])) : '' ?></div>
-                        </div>
-                        <span class="s-pill <?= $late ? 'bad' : 'live' ?>"><?= $late ? 'Overdue' : 'Start' ?></span>
-                    </a>
-                <?php endforeach; ?>
-            </section>
-        <?php endif; ?>
-
-        <section class="s-card o-goal" aria-label="Daily goal">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 10px;">
-                <div class="s-label" style="margin: 0;">Today</div>
-                <span class="s-small"><?= $streak > 0 ? 'Streak: ' . $streak . ' day' . ($streak === 1 ? '' : 's') . ' in a row' : 'Answer a question today to start a streak' ?></span>
             </div>
-            <div style="display: flex; align-items: center; gap: 12px; margin-top: 8px;">
-                <span class="s-bar" style="flex: 1; height: 10px; border-radius: 5px;" aria-hidden="true"><span style="width: <?= min(100, (int)round(100 * $today / max(1, $goal))) ?>%;<?= $today >= $goal ? ' background: var(--s-ok);' : '' ?>"></span></span>
-                <b style="white-space: nowrap;"><?= $today ?> / <?= $goal ?></b>
+            <div class="s-pair">
+                <form method="post" action="open_attempt.php">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$running['id'] ?>">
+                    <button type="submit" class="s-btn">Resume</button>
+                </form>
+                <form method="post" action="end_attempt.php"
+                      onsubmit="return confirm('Submit this test as it stands? Unanswered questions score nothing, and it cannot be reopened.');">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="id" value="<?= (int)$running['id'] ?>">
+                    <button type="submit" class="s-btn quiet">End test</button>
+                </form>
             </div>
-            <p class="s-small" style="margin: 6px 0 0;"><?= $today >= $goal ? 'Goal reached for today. Well done.' : ($goal - $today) . ' more questions to reach today\'s goal. ' ?><a href="<?= e(url('student/profile.php')) ?>">Change goal</a></p>
         </section>
+    <?php endif; ?>
 
+    <div class="col">
         <?php if ($showResult): ?>
-            <div class="s-stats o-stats">
-                <div class="s-stat"><div class="s-stat-val"><?= (int)$stats['taken'] ?></div><div class="s-stat-lbl">Tests taken</div></div>
-                <div class="s-stat"><div class="s-stat-val"><?= $stats['avg_pct'] !== null ? (int)round((float)$stats['avg_pct']) . '%' : '—' ?></div><div class="s-stat-lbl">Average score</div></div>
-                <div class="s-stat"><div class="s-stat-val"><?= $accuracy !== null ? $accuracy . '%' : '—' ?></div><div class="s-stat-lbl">Accuracy</div></div>
+            <div class="stats o-stats">
+                <div class="stat">
+                    <span class="ico"><?= home_icon('tests') ?></span>
+                    <div><div class="stat-val"><?= (int)$stats['taken'] ?></div><div class="stat-lbl">Tests taken</div></div>
+                </div>
+                <div class="stat">
+                    <span class="ico"><?= home_icon('target') ?></span>
+                    <div><div class="stat-val<?= $avgPct !== null && $avgPct < 0 ? ' bad' : '' ?>"><?= $avgPct !== null ? $avgPct . '%' : '—' ?></div><div class="stat-lbl">Average score</div></div>
+                </div>
+                <div class="stat">
+                    <span class="ico"><?= home_icon('check') ?></span>
+                    <div><div class="stat-val"><?= $accuracy !== null ? $accuracy . '%' : '—' ?></div><div class="stat-lbl">Accuracy</div></div>
+                </div>
             </div>
 
-            <section class="s-card trend o-trend" aria-label="Score trend">
-                <div class="s-label">Score trend<?= count($trend) >= 2 ? ' (last ' . count($trend) . ' tests)' : '' ?></div>
+            <section class="s-card o-trend" aria-label="Score trend">
+                <div class="card-head">
+                    <div class="s-label">Score trend<?= count($trend) >= 2 ? ' · last ' . count($trend) . ' tests' : '' ?></div>
+                </div>
                 <?php if (count($trend) < 2): ?>
-                    <p class="s-muted">Your scores are drawn here as a line once you have finished two tests.</p>
+                    <p class="s-muted">Your scores are drawn here once you have finished two tests.</p>
                 <?php else:
-                    // One drawing per layout: a single SVG scaled up to a
-                    // desktop column turns its labels into headlines.
-                    foreach ([['trend-narrow', 300, 84], ['trend-wide', 640, 120]] as [$cls, $w, $h]):
-                        $pts = home_trend_points($trend, $w, $h); ?>
-                        <svg class="<?= $cls ?>" viewBox="0 0 <?= $w ?> <?= $h ?>" role="img"
-                             aria-label="Scores, oldest first: <?= e(implode('%, ', $trend)) ?>%">
-                            <line class="axis" x1="0" y1="<?= $h - 14 ?>" x2="<?= $w ?>" y2="<?= $h - 14 ?>"/>
-                            <line class="axis" x1="0" y1="10" x2="<?= $w ?>" y2="10" stroke-dasharray="3 4"/>
-                            <polyline class="line" points="<?= e(implode(' ', array_map(static fn($p) => $p[0] . ',' . $p[1], $pts))) ?>"/>
-                            <?php foreach ($pts as $p): ?>
-                                <circle class="dot" cx="<?= $p[0] ?>" cy="<?= $p[1] ?>" r="3.5"/>
-                                <text x="<?= $p[0] ?>" y="<?= max(8, $p[1] - 7) ?>" text-anchor="middle"><?= (int)$p[2] ?>%</text>
-                            <?php endforeach; ?>
-                        </svg>
-                    <?php endforeach; ?>
+                    // The scale fits the scores (at least 0 to 20%), so low
+                    // marks are still visible; the labels say where it ends.
+                    $pcts = array_column($trend, 'pct');
+                    $hi = max(20, (int)ceil(max($pcts) / 10) * 10);
+                    $lo = min(0, (int)floor(min($pcts) / 10) * 10);
+                    $span = $hi - $lo;
+                    $zero = round(100 * $hi / $span, 2);
+                    $n = count($trend); ?>
+                    <div class="chart" style="--n: <?= $n ?>;" role="img"
+                         aria-label="<?= e('Scores, oldest first: ' . implode(', ', array_map(static fn($t) => $t['pct'] . '%', $trend))) ?>">
+                        <div class="chart-vals" aria-hidden="true">
+                            <?php foreach ($trend as $t): ?><span class="<?= $t['pct'] < 0 ? 'neg' : '' ?>"><?= $t['pct'] ?>%</span><?php endforeach; ?>
+                        </div>
+                        <div class="chart-plot" aria-hidden="true">
+                            <span class="grid" style="top: 0;"><em><?= $hi ?>%</em></span>
+                            <span class="grid zero" style="top: <?= $zero ?>%;"><em>0</em></span>
+                            <?php if ($lo < 0): ?><span class="grid" style="top: 100%;"><em><?= $lo ?>%</em></span><?php endif; ?>
+                            <ol class="chart-bars">
+                                <?php foreach ($trend as $t):
+                                    $h = round(100 * abs($t['pct']) / $span, 2);
+                                    $pos = $t['pct'] < 0 ? 'top: ' . $zero . '%' : 'bottom: ' . round(100 - $zero, 2) . '%'; ?>
+                                    <li title="<?= e($t['title'] . ', ' . $t['date'] . ': ' . $t['pct'] . '%') ?>">
+                                        <span class="bar<?= $t['pct'] < 0 ? ' neg' : '' ?>" style="<?= $pos ?>; height: <?= $h ?>%;"></span>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ol>
+                        </div>
+                        <div class="chart-x" aria-hidden="true">
+                            <?php foreach ($trend as $t): ?><span><?= e($t['day']) ?><small><?= e($t['mon']) ?></small></span><?php endforeach; ?>
+                        </div>
+                    </div>
                 <?php endif; ?>
             </section>
         <?php endif; ?>
 
         <section class="s-card o-past" id="results" aria-label="Past tests">
-            <div class="s-label">Past tests</div>
+            <div class="card-head">
+                <div class="s-label">Past tests</div>
+                <?php if ($history): ?><span class="s-small"><?= count($history) ?><?= count($history) === 30 ? '+' : '' ?></span><?php endif; ?>
+            </div>
             <?php if (!$history): ?>
                 <p class="s-muted">No tests yet. Start with a short chapter practice; your score, accuracy and trend fill in from there.</p>
             <?php else: ?>
-                <ul class="s-list">
-                    <?php foreach ($history as $a): $pct = home_pct($a); ?>
-                        <li>
-                            <div style="min-width: 0;">
-                                <div class="s-row-title" style="font-size: 14px;"><?= e(home_title($a)) ?></div>
-                                <div class="s-small">
-                                    <?= e(date('d M Y', (int)strtotime((string)$a['started_at']))) ?>
-                                    <?= $a['status'] === 'expired' ? ' · time ran out' : '' ?>
-                                </div>
-                            </div>
-                            <div style="display: flex; align-items: center; gap: 10px;">
-                                <?php if ($showResult): ?>
-                                    <span style="font-size: 14px; font-weight: 600; white-space: nowrap;"><?= e((string)(float)$a['score']) ?>/<?= e((string)(float)$a['max_score']) ?><?= $pct !== null ? ' · ' . $pct . '%' : '' ?></span>
-                                <?php endif; ?>
-                                <form method="post" action="open_attempt.php" class="inline">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="id" value="<?= (int)$a['id'] ?>">
-                                    <button type="submit" class="s-btn quiet sm">View</button>
-                                </form>
-                            </div>
-                        </li>
-                    <?php endforeach; ?>
+                <ul class="tests">
+                    <?php foreach (array_slice($history, 0, $pastShown) as $a) { $pastRow($a); } ?>
                 </ul>
+                <?php if (count($history) > $pastShown): ?>
+                    <details class="tests-more">
+                        <summary>Show <?= count($history) - $pastShown ?> more</summary>
+                        <ul class="tests">
+                            <?php foreach (array_slice($history, $pastShown) as $a) { $pastRow($a); } ?>
+                        </ul>
+                    </details>
+                <?php endif; ?>
             <?php endif; ?>
         </section>
     </div>
 
     <div class="col">
-        <section class="s-card profile o-profile" aria-label="My details">
-            <img src="<?= e(avatar_url()) ?>" alt="">
-            <div class="s-row-title" style="font-size: 17px;"><?= e($me['name']) ?></div>
-            <dl>
-                <dt>Roll no.</dt><dd><?= e($me['roll_no']) ?></dd>
-                <?php if (!empty($me['batch'])): ?><dt>Batch</dt><dd><?= e($me['batch']) ?></dd><?php endif; ?>
-                <?php if (!empty($me['phone'])): ?><dt>Phone</dt><dd><?= e($me['phone']) ?></dd><?php endif; ?>
-                <?php if (!empty($me['email'])): ?><dt>Email</dt><dd><?= e($me['email']) ?></dd><?php endif; ?>
-            </dl>
-        </section>
+        <?php if ($notices): ?>
+            <section class="s-card o-notices" aria-label="Notices">
+                <div class="card-head"><div class="s-label">Notices</div></div>
+                <?php foreach ($notices as $nt): ?>
+                    <div class="notice">
+                        <div class="s-row-title"><?= e($nt['title']) ?></div>
+                        <?php if ($nt['body']): ?><div class="notice-body"><?= e($nt['body']) ?></div><?php endif; ?>
+                        <div class="s-small"><?= e(fmt_datetime($nt['created_at'])) ?></div>
+                    </div>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
 
-        <nav class="o-links" aria-label="My study tools" style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <?php if ($assigned): ?>
+            <section class="s-card o-assigned" aria-label="Tests set for you">
+                <div class="card-head"><div class="s-label">Set for you</div></div>
+                <div class="side-list">
+                    <?php foreach ($assigned as $p):
+                        $late = $p['due_at'] && strtotime($p['due_at']) < time(); ?>
+                        <a class="s-row" href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode((string)($p['category'] ?: Db::value('SELECT category FROM chapters WHERE is_visible = 1 LIMIT 1'))))) ?>">
+                            <div>
+                                <div class="s-row-title"><?= e($p['name']) ?></div>
+                                <div class="s-row-sub"><?= (int)$p['duration_min'] ?> min<?= $p['due_at'] ? ' · due ' . e(fmt_datetime($p['due_at'])) : '' ?></div>
+                            </div>
+                            <span class="s-pill <?= $late ? 'bad' : 'live' ?>"><?= $late ? 'Overdue' : 'Start' ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <nav class="tools o-tools" aria-label="My study tools">
             <?php if ($showResult): ?>
-                <a class="s-row" href="<?= e(url('student/notebook.php')) ?>"><div><div class="s-row-title">Notebook</div><div class="s-row-sub"><?= $toRevise ?> to revise</div></div></a>
-                <a class="s-row" href="<?= e(url('student/progress.php')) ?>"><div><div class="s-row-title">Progress</div><div class="s-row-sub"><?= $progressOn ? 'Chapter map' : 'Not in your plan' ?></div></div></a>
+                <a class="tool" href="<?= e(url('student/notebook.php')) ?>">
+                    <span class="ico"><?= home_icon('notebook') ?></span>
+                    <span><b>Notebook</b><small><?= $toRevise ?> to revise</small></span>
+                </a>
+                <a class="tool" href="<?= e(url('student/progress.php')) ?>">
+                    <span class="ico"><?= home_icon('chart') ?></span>
+                    <span><b>Progress</b><small><?= $progressOn ? 'Chapter map' : 'Not in your plan' ?></small></span>
+                </a>
             <?php endif; ?>
-            <a class="s-row" href="<?= e(url('student/doubts.php')) ?>"><div><div class="s-row-title">Doubts</div><div class="s-row-sub"><?= $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher' ?></div></div></a>
-            <a class="s-row" href="<?= e(url('student/profile.php')) ?>"><div><div class="s-row-title">Profile</div><div class="s-row-sub">Goal, password</div></div></a>
+            <a class="tool" href="<?= e(url('student/doubts.php')) ?>">
+                <span class="ico"><?= home_icon('doubt') ?></span>
+                <span><b>Doubts</b><small><?= $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher' ?></small></span>
+            </a>
+            <a class="tool" href="<?= e(url('student/profile.php')) ?>">
+                <span class="ico"><?= home_icon('user') ?></span>
+                <span><b>Profile</b><small>Goal, password</small></span>
+            </a>
         </nav>
 
-        <section class="s-card o-upcoming" aria-label="Upcoming tests" style="display: flex; flex-direction: column; gap: 8px;">
-            <div class="s-label" style="margin: 0;">Upcoming</div>
-            <?php if (!$scheduled): ?>
-                <p class="s-muted">No scheduled tests right now. Mock papers are open any time.</p>
-            <?php endif; ?>
-            <?php foreach ($scheduled as $p):
-                $isOpen = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time();
-                $why    = Pattern::closedReason($p, $me['phone'] ?? null, $studentId); ?>
-                <div class="s-row">
-                    <div>
-                        <div class="s-row-title"><?= e($p['name']) ?></div>
-                        <div class="s-row-sub"><?= e((string)Pattern::scheduleLabel($p)) ?> · <?= (int)$p['duration_min'] ?> min</div>
-                        <?php if ($why !== null && $isOpen): ?>
-                            <div class="s-row-sub"><?= e($why) ?></div>
-                        <?php endif; ?>
-                    </div>
-                    <?php if ($isOpen && $why === null): ?>
-                        <a class="s-pill live" href="<?= e(url('student/select.php?mode=mock')) ?>">Open now</a>
-                    <?php else: ?>
-                        <span class="s-pill"><?= $isOpen ? 'Done' : 'Soon' ?></span>
+        <?php if ($testsLeft !== null || $myPlan): ?>
+            <section class="s-card plan-note o-plan" aria-label="My plan">
+                <span class="ico"><?= home_icon('layers') ?></span>
+                <div>
+                    <?php if ($myPlan): ?>
+                        <p>Your plan: <strong><?= e($myPlan['plan_name']) ?></strong> until <?= e(date('j M Y', strtotime((string)$myPlan['ends_at']))) ?>.</p>
+                    <?php endif; ?>
+                    <?php if ($testsLeft !== null): ?>
+                        <p><?= $testsLeft > 0
+                            ? e($testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left today.')
+                            : 'Today\'s tests are used. Come back tomorrow.' ?>
+                            <?php if ($showPlans): ?><a href="<?= e(url('student/plans.php')) ?>">See plans</a><?php endif; ?></p>
                     <?php endif; ?>
                 </div>
-            <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+
+        <section class="s-card o-upcoming" aria-label="Upcoming tests">
+            <div class="card-head"><div class="s-label">Upcoming</div></div>
+            <?php if (!$scheduled): ?>
+                <p class="s-muted">No scheduled tests right now. Mock papers are open any time.</p>
+            <?php else: ?>
+                <div class="side-list">
+                    <?php foreach ($scheduled as $p):
+                        $isOpen = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time();
+                        $why    = Pattern::closedReason($p, $me['phone'] ?? null, $studentId); ?>
+                        <div class="s-row">
+                            <div>
+                                <div class="s-row-title"><?= e($p['name']) ?></div>
+                                <div class="s-row-sub"><?= e((string)Pattern::scheduleLabel($p)) ?> · <?= (int)$p['duration_min'] ?> min</div>
+                                <?php if ($why !== null && $isOpen): ?>
+                                    <div class="s-row-sub"><?= e($why) ?></div>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($isOpen && $why === null): ?>
+                                <a class="s-pill live" href="<?= e(url('student/select.php?mode=mock')) ?>">Open now</a>
+                            <?php else: ?>
+                                <span class="s-pill"><?= $isOpen ? 'Done' : 'Soon' ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </section>
 
-        <?php if ($testsLeft !== null): ?>
-            <p class="s-small" style="margin: 0;"><?= $testsLeft > 0
-                ? e($testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left today.')
-                : 'Today\'s tests are used. Come back tomorrow.' ?>
-                <?php if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)): ?>
-                    <a href="<?= e(url('student/plans.php')) ?>">See plans</a>
-                <?php endif; ?></p>
-        <?php endif; ?>
-        <?php if (($me['type'] ?? '') === Student::TYPE_USER && ($myPlan = Plans::active($studentId))): ?>
-            <p class="s-small" style="margin: 0;">Your plan: <strong><?= e($myPlan['plan_name']) ?></strong> until <?= e(date('j M Y', strtotime((string)$myPlan['ends_at']))) ?>.</p>
-        <?php endif; ?>
-        <div class="s-pair o-actions">
-            <a class="s-btn" href="<?= e(url('student/select.php?mode=practice')) ?>">+ Start practice</a>
-            <a class="s-btn outline" href="<?= e(url('student/select.php?mode=mock')) ?>">Mock papers</a>
-        </div>
-
         <?php if ($showResult && $progressOn): ?>
-            <section class="s-card o-weak" aria-label="Chapters to revise">
-                <div class="s-label">Chapters to revise</div>
+            <section class="s-card weak o-weak" aria-label="Chapters to revise">
+                <div class="card-head">
+                    <div class="s-label">Chapters to revise</div>
+                    <a href="<?= e(url('student/progress.php')) ?>">All chapters</a>
+                </div>
                 <?php if (!$weak): ?>
                     <p class="s-muted">Shown once you have answered at least three questions from a chapter.</p>
                 <?php else: ?>
@@ -416,13 +486,30 @@ student_shell_start('Dashboard', 'home', ['head' => ob_get_clean()]);
                             $acc = (int)round(100 * (int)$w['correct'] / max(1, (int)$w['attempted'])); ?>
                             <li>
                                 <span><?= e($w['name']) ?></span>
-                                <span class="s-acc"><span class="s-bar" aria-hidden="true"><span style="width: <?= $acc ?>%"></span></span><?= $acc ?>%</span>
+                                <span class="s-acc"><span class="s-bar" aria-hidden="true"><span class="<?= $acc < 40 ? 'low' : '' ?>" style="width: <?= $acc ?>%"></span></span><?= $acc ?>%</span>
                             </li>
                         <?php endforeach; ?>
                     </ul>
                 <?php endif; ?>
             </section>
         <?php endif; ?>
+
+        <section class="s-card me o-profile" aria-label="My details">
+            <div class="me-top">
+                <img src="<?= e(avatar_url()) ?>" alt="">
+                <div style="min-width: 0;">
+                    <div class="s-row-title"><?= e($me['name']) ?></div>
+                    <div class="s-small">Roll <?= e($me['roll_no']) ?></div>
+                </div>
+            </div>
+            <?php if (!empty($me['batch']) || !empty($me['phone']) || !empty($me['email'])): ?>
+                <dl>
+                    <?php if (!empty($me['batch'])): ?><dt>Batch</dt><dd><?= e($me['batch']) ?></dd><?php endif; ?>
+                    <?php if (!empty($me['phone'])): ?><dt>Phone</dt><dd><?= e($me['phone']) ?></dd><?php endif; ?>
+                    <?php if (!empty($me['email'])): ?><dt>Email</dt><dd><?= e($me['email']) ?></dd><?php endif; ?>
+                </dl>
+            <?php endif; ?>
+        </section>
     </div>
 </main>
 <?php student_shell_end(); ?>
