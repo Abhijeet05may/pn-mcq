@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
+require_once __DIR__ . '/../includes/mistake_chips.php';
 
 Student::requireStudent();
 $sid = Student::id();
@@ -70,6 +71,7 @@ function daily_options(array $q): array
 }
 
 ob_start(); ?>
+<?= $attempt ? mistake_chips_script() : '' ?>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
@@ -242,6 +244,9 @@ student_shell_start('Daily revision', 'daily', ['head' => ob_get_clean()]);
                         }
                         box.append(sol);
                         maths(sol);
+                    }
+                    if ((r.result === 'wrong' || r.result === 'partial') && window.MistakeType) {
+                        box.append(window.MistakeType.box(ATTEMPT, card.dataset.q, CSRF, r.mistake_type || null));
                     }
                     const dot = dots[cards.indexOf(card)];
                     dot.className = r.result === 'correct' ? 'ok' : (r.result === 'partial' ? 'part' : 'bad');

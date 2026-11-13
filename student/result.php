@@ -72,15 +72,22 @@ function answer_letters(?string $stored): string
     ));
 }
 require_once __DIR__ . '/../includes/student_shell.php';
+require_once __DIR__ . '/../includes/mistake_chips.php';
 
 $testTitle = $attempt['mode'] === 'mock'
     ? (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]) ?: 'Mock test')
-    : Attempt::chapterLabel((string)(Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: ''), $attempt['chapter_ids'] ?? null) . ' practice';
+    : ($attempt['mode'] === 'daily' ? Attempt::title($attempt)
+    : Attempt::chapterLabel((string)(Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: ''), $attempt['chapter_ids'] ?? null) . ' practice');
+// What the student said went wrong with each wrong answer (Notebook::MISTAKE_TYPES).
+$mistakeTypes = Student::id() !== null && $showResult
+    ? array_column(Db::all('SELECT question_id, mistake_type FROM attempt_answers WHERE attempt_id = ?', [$attemptId]), 'mistake_type', 'question_id')
+    : [];
 $skipped = max(0, (int)$attempt['total_questions'] - (int)$attempt['attempted_count']);
 $resultLabel = ['correct' => 'Correct', 'partial' => 'Partly right', 'wrong' => 'Wrong', 'unattempted' => 'Skipped'];
 $resultPill  = ['correct' => 'ok', 'partial' => 'warn', 'wrong' => 'bad', 'unattempted' => ''];
 
 ob_start(); ?>
+<?= Student::id() !== null && $showResult ? mistake_chips_script() : '' ?>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>" onload="if(window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\[', right: '\\]', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}], throwOnError: false });"></script>
@@ -438,6 +445,10 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                             <img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure">
                         <?php endif; ?>
                     </div>
+                <?php endif; ?>
+
+                <?php if (Student::id() !== null && in_array($result, ['wrong', 'partial'], true)): ?>
+                    <?= mistake_chips($attemptId, (int)$q['id'], $mistakeTypes[(int)$q['id']] ?? null) ?>
                 <?php endif; ?>
 
                 <?php if (Student::id() !== null): ?>

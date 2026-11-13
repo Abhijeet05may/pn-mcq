@@ -239,6 +239,7 @@ final class DailySet
             'solution'       => $showSolution && $q['solution'] ? rich((string)$q['solution']) : null,
             'solution_image' => $showSolution && $q['solution_image'] ? image_url((string)$q['solution_image']) : null,
             'done'           => $attempt['status'] !== 'in_progress',
+            'mistake_type'   => Db::value('SELECT mistake_type FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [(int)$attempt['id'], (int)$q['id']]) ?: null,
         ];
     }
 

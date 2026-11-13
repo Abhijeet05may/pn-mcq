@@ -974,6 +974,15 @@ the exam they prepare for, through that exam's practice pattern
   feature `daily_set` (guests off by default).
 - Test: `tools/test_daily_set.php`.
 
+**What went wrong** (`attempt_answers.mistake_type`, `Notebook::MISTAKE_TYPES`).
+Under a wrong or part-right answer (result page, daily set, notebook) the
+student picks careless, the idea, a calculation slip or time
+(`includes/mistake_chips.php`, `assets/js/mistake-type.js`,
+`student/mistake_type.php`). Only on their own closed paper, or a locked
+answer of today's daily set (`Notebook::setMistakeType()`); never read by
+marking. The notebook counts them, gives the advice for the most common
+kind and filters by kind. Test: `tools/test_mistake_types.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

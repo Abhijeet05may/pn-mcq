@@ -8,6 +8,7 @@
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
+require_once __DIR__ . '/../includes/mistake_chips.php';
 
 Student::requireStudent();
 $studentId = Student::id();
@@ -26,6 +27,13 @@ $page = max(1, (int)($_GET['page'] ?? 1));
 $counts   = $showResult ? Notebook::counts($studentId) : [];
 $chapters = $showResult ? Notebook::chapters($studentId, $view) : [];
 $all      = $showResult ? Notebook::items($studentId, $view, $chapterId, 2000) : [];
+// What went wrong, as the student said (Notebook::MISTAKE_TYPES), and the
+// list narrowed to one kind.
+$type = $view === 'mistakes' && isset(Notebook::MISTAKE_TYPES[$_GET['type'] ?? '']) ? (string)$_GET['type'] : '';
+$typeCounts = $view === 'mistakes' ? Notebook::typeCounts($all) : [];
+if ($type !== '') {
+    $all = array_filter($all, static fn(array $r): bool => ($r['last_type'] ?? null) === $type);
+}
 $total    = count($all);
 $items    = array_slice($all, ($page - 1) * $perPage, $perPage, true);
 
@@ -41,9 +49,10 @@ $passages = Attempt::passages(array_values($questions));
 
 $labels = ['mistakes' => 'To revise', 'saved' => 'Bookmarked', 'understood' => 'Understood'];
 $resultLabel = ['wrong' => 'Wrong last time', 'partial' => 'Part right last time', 'unattempted' => 'Skipped last time', 'correct' => 'Right last time'];
-$qs = static fn(array $over): string => '?' . http_build_query(array_filter(array_merge(['view' => $view, 'chapter' => $chapterId], $over), static fn($v) => $v !== null && $v !== ''));
+$qs = static fn(array $over): string => '?' . http_build_query(array_filter(array_merge(['view' => $view, 'chapter' => $chapterId, 'type' => $type], $over), static fn($v) => $v !== null && $v !== ''));
 
 ob_start(); ?>
+<?= $showResult ? mistake_chips_script() : '' ?>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>" onload="if(window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\[', right: '\\]', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}], throwOnError: false });"></script>
@@ -65,6 +74,18 @@ ob_start(); ?>
     .nb-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .nb-actions form { margin: 0; }
     .pager { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .mt-sum { display: grid; gap: 12px; }
+    .mt-rows { display: grid; gap: 8px; }
+    .mt-row { display: grid; grid-template-columns: 170px minmax(0, 1fr) 36px; gap: 10px; align-items: center; font-size: 14px; }
+    .mt-row b { text-align: right; font-variant-numeric: tabular-nums; }
+    .mt-row .s-bar { width: 100%; height: 8px; }
+    .mt-row .s-bar > span { background: var(--s-warn); }
+    .mt-advice { margin: 0; padding: 10px 12px; border-radius: var(--s-radius); background: var(--s-warn-soft); font-size: 14px; }
+    .mt-filter { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mt-filter a { padding: 6px 12px; border-radius: 99px; border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink-dim);
+                   font-size: 13px; font-weight: 600; text-decoration: none; }
+    .mt-filter a[aria-current="page"] { background: var(--s-warn-soft); border-color: var(--s-warn); color: var(--s-warn); }
+    @media (max-width: 560px) { .mt-row { grid-template-columns: 120px minmax(0, 1fr) 30px; } }
 </style>
 <?php
 student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
@@ -107,6 +128,28 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
         </form>
     <?php endif; ?>
 
+    <?php $typed = array_sum($typeCounts);
+    if ($view === 'mistakes' && $typed > 0):
+        $topType = array_search(max($typeCounts), $typeCounts, true); ?>
+        <section class="s-card mt-sum" aria-label="Your mistakes by type">
+            <div class="s-label" style="margin: 0;">Your mistakes by type</div>
+            <div class="mt-rows">
+                <?php foreach (Notebook::MISTAKE_TYPES as $k => [$label]): ?>
+                    <div class="mt-row"><span><?= e($label) ?></span>
+                        <span class="s-bar" aria-hidden="true"><span style="width: <?= (int)round(100 * $typeCounts[$k] / max(1, $typed)) ?>%"></span></span>
+                        <b><?= (int)$typeCounts[$k] ?></b></div>
+                <?php endforeach; ?>
+            </div>
+            <p class="mt-advice"><b>Most of yours: <?= e(Notebook::MISTAKE_TYPES[$topType][0]) ?>.</b> <?= e(Notebook::MISTAKE_TYPES[$topType][1]) ?></p>
+            <nav class="mt-filter" aria-label="Show mistakes of one type">
+                <a href="<?= e($qs(['type' => null, 'page' => null])) ?>" <?= $type === '' ? 'aria-current="page"' : '' ?>>All</a>
+                <?php foreach (Notebook::MISTAKE_TYPES as $k => [$label]): if (!$typeCounts[$k]) continue; ?>
+                    <a href="<?= e($qs(['type' => $k, 'page' => null])) ?>" <?= $type === $k ? 'aria-current="page"' : '' ?>><?= e($label) ?> <?= (int)$typeCounts[$k] ?></a>
+                <?php endforeach; ?>
+            </nav>
+        </section>
+    <?php endif; ?>
+
     <?php if (!$items): ?>
         <div class="s-card">
             <p class="s-muted">
@@ -131,7 +174,10 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
                         <?= e($resultLabel[$it['last_result']] ?? '') ?> · seen <?= (int)$it['seen'] ?>×<?= (int)$it['wrongs'] ? ', wrong ' . (int)$it['wrongs'] . '×' : '' ?>
                     </div>
                 </div>
-                <?php if ((int)$it['bookmarked']): ?><span class="s-pill live">Bookmarked</span><?php endif; ?>
+                <span style="display: flex; gap: 6px; flex-wrap: wrap;">
+                    <?php if (!empty($it['last_type']) && isset(Notebook::MISTAKE_TYPES[$it['last_type']])): ?><span class="s-pill warn"><?= e(Notebook::MISTAKE_TYPES[$it['last_type']][0]) ?></span><?php endif; ?>
+                    <?php if ((int)$it['bookmarked']): ?><span class="s-pill live">Bookmarked</span><?php endif; ?>
+                </span>
             </div>
 
             <?php if (!empty($q['passage_id']) && isset($passages[(int)$q['passage_id']])): ?>
@@ -168,6 +214,10 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
                     <?php if ($q['solution']): ?><div style="margin-top: 8px;"><?= rich($q['solution']) ?></div><?php endif; ?>
                     <?php if ($q['solution_image']): ?><img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure"><?php endif; ?>
                 </details>
+            <?php endif; ?>
+
+            <?php if (in_array($it['last_result'], ['wrong', 'partial'], true) && !empty($it['last_attempt'])): ?>
+                <?= mistake_chips((int)$it['last_attempt'], $qid, $it['last_type'] ?? null) ?>
             <?php endif; ?>
 
             <div class="nb-actions">

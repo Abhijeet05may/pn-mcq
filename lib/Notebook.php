@@ -18,6 +18,56 @@ final class Notebook
     public const VIEWS = ['mistakes', 'saved', 'understood'];
 
     /**
+     * What a student says went wrong with a wrong answer (migration 029),
+     * with the advice the notebook gives for it. Never read by marking.
+     */
+    public const MISTAKE_TYPES = [
+        'careless'    => ['Careless', 'Read the question twice and underline what it asks before you choose.'],
+        'concept'     => ['Did not know the idea', 'Go back to the theory of this chapter, or ask the AI teacher or a teacher.'],
+        'calculation' => ['Calculation slip', 'Write each step, and check signs and units before you choose.'],
+        'time'        => ['Ran out of time', 'Practise against the clock; leave a long one and come back to it.'],
+    ];
+
+    /**
+     * Record (or clear, with null) what went wrong with one answer. Only on
+     * the student's own closed paper (or an answer already locked and marked
+     * in today's daily set), and only where it was wrong or part right.
+     */
+    public static function setMistakeType(int $studentId, int $attemptId, int $questionId, ?string $type): bool
+    {
+        if ($type !== null && !isset(self::MISTAKE_TYPES[$type])) {
+            return false;
+        }
+        $closed = "(a.status <> 'in_progress' OR (a.mode = 'daily' AND aa.answer_value IS NOT NULL))";
+        Db::run(
+            "UPDATE attempt_answers aa
+               JOIN quiz_attempts a ON a.id = aa.attempt_id
+                SET aa.mistake_type = ?
+              WHERE aa.attempt_id = ? AND aa.question_id = ? AND a.student_id = ?
+                AND $closed AND aa.result IN ('wrong','partial')",
+            [$type, $attemptId, $questionId, $studentId]
+        );
+        return (bool)Db::value(
+            "SELECT 1 FROM attempt_answers aa JOIN quiz_attempts a ON a.id = aa.attempt_id
+              WHERE aa.attempt_id = ? AND aa.question_id = ? AND a.student_id = ? AND $closed
+                AND aa.result IN ('wrong','partial') AND aa.mistake_type <=> ?",
+            [$attemptId, $questionId, $studentId, $type]
+        );
+    }
+
+    /** How many of these notebook rows carry each mistake type. @return array<string,int> */
+    public static function typeCounts(array $items): array
+    {
+        $out = array_fill_keys(array_keys(self::MISTAKE_TYPES), 0);
+        foreach ($items as $r) {
+            if (isset($out[$r['last_type'] ?? ''])) {
+                $out[$r['last_type']]++;
+            }
+        }
+        return $out;
+    }
+
+    /**
      * @return array<int,array> rows keyed by question id, newest first
      */
     public static function items(int $studentId, string $view, ?int $chapterId = null, int $limit = 200): array
@@ -37,6 +87,8 @@ final class Notebook
                     SUM(aa.result IN ('wrong','partial')) AS wrongs,
                     SUBSTRING_INDEX(GROUP_CONCAT(aa.result ORDER BY a.id DESC), ',', 1) AS last_result,
                     SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(aa.answer_value, '') ORDER BY a.id DESC SEPARATOR '|'), '|', 1) AS last_answer,
+                    NULLIF(SUBSTRING_INDEX(GROUP_CONCAT(COALESCE(aa.mistake_type, '') ORDER BY a.id DESC SEPARATOR '|'), '|', 1), '') AS last_type,
+                    SUBSTRING_INDEX(GROUP_CONCAT(a.id ORDER BY a.id DESC), ',', 1) AS last_attempt,
                     MAX(a.submitted_at) AS last_at,
                     COALESCE(MAX(sq.bookmarked), 0) AS bookmarked,
                     MAX(sq.understood_at) AS understood_at
