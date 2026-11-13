@@ -197,6 +197,19 @@ html.s-drawer-open body { overflow: hidden; }
 .s-how summary { cursor: pointer; font-weight: 700; }
 .s-how ul { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 6px; }
 
+/* Profile: one section per tab (student/profile.php). Without script every
+   section shows and the tabs are links to them. */
+.pf-tabs a { flex: none; padding: 8px 14px; border-radius: 9px; font-size: 14px; font-weight: 600;
+             color: var(--s-ink-dim); text-decoration: none; white-space: nowrap; }
+.pf-tabs a:hover { color: var(--s-ink); }
+.pf-tabs a[aria-selected="true"] { background: var(--s-card); color: var(--s-primary); box-shadow: var(--s-shadow-sm); }
+.pf-panel { display: grid; gap: 14px; align-items: start; scroll-margin-top: 80px; }
+html.pf-tabbed .pf-panel:not(.is-on) { display: none; }
+@media (min-width: 900px) {
+    .pf-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pf-one { max-width: 760px; }
+}
+
 /* "What went wrong?" under a wrong answer (includes/mistake_chips.php). */
 .mt-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: var(--s-radius);
           background: var(--s-sunken); border: 1px dashed var(--s-line); }

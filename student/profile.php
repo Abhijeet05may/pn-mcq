@@ -22,13 +22,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $goal = max(5, min(200, (int)($_POST['daily_goal'] ?? 20)));
         Db::update('students', ['daily_goal' => $goal], 'id = ?', [$studentId]);
         flash('Daily goal saved.');
-        redirect('student/profile.php');
+        redirect('student/profile.php#study');
     }
 
     if ($action === 'ui') {
         ExamUi::setPreferred($studentId, (string)($_POST['preferred_ui'] ?? ''));
         flash('Default test screen saved.');
-        redirect('student/profile.php');
+        redirect('student/profile.php#study');
     }
 
     if ($action === 'verify_email') {
@@ -49,7 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             MyData::update($studentId, (string)($_POST['name'] ?? ''), (string)($_POST['phone'] ?? ''));
             Student::refresh();
             flash('Your details are saved.');
-            redirect('student/profile.php');
+            redirect('student/profile.php#details');
         } catch (RuntimeException $e) {
             $errors[] = error_text($e);
         }
@@ -78,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'unlink_google') {
         Db::update('students', ['google_sub' => null], 'id = ?', [$studentId]);
         flash('Google is no longer joined to your account. Sign in with your password or an email code.');
-        redirect('student/profile.php');
+        redirect('student/profile.php#details');
     }
 
     // The optional emails, switched by the same stop list the email's own link uses.
@@ -94,14 +94,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             flash('Email choices saved.');
         }
-        redirect('student/profile.php');
+        redirect('student/profile.php#emails');
     }
 
     if ($action === 'ai_language') {
         $lang = (string)($_POST['ai_language'] ?? '');
         Ai::setStudentLanguage($studentId, $lang === '' ? null : $lang);
         flash('AI teacher\'s language saved.');
-        redirect('student/profile.php');
+        redirect('student/profile.php#study');
     }
 
     if ($action === 'password') {
@@ -123,10 +123,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Db::update('students', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [$studentId]);
             Access::regenerate();
             flash('Password changed. Use the new one next time you sign in.');
-            redirect('student/profile.php');
+            redirect('student/profile.php#password');
         }
     }
 }
+
+// The tab to open when a form came back with an error; otherwise the address's #tab, else My details.
+$openTab = match ($_POST['action'] ?? '') { 'password' => 'password', 'erase' => 'data', default => 'details' };
 
 $me   = Db::one('SELECT s.*, b.name AS batch_name FROM students s LEFT JOIN batches b ON b.id = s.batch_id WHERE s.id = ?', [$studentId]);
 $open = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE student_id = ? AND status = 'answered' AND replied_at >= NOW() - INTERVAL 14 DAY", [$studentId]);
@@ -143,7 +146,17 @@ student_shell_start('Profile', 'profile');
         <div class="s-note bad"><?= e($err) ?></div>
     <?php endforeach; ?>
 
-    <div class="s-cols even" style="display: grid; gap: 14px;">
+<?php $isUser = Student::type($me) === Student::TYPE_USER; ?>
+    <nav class="s-tabs pf-tabs" role="tablist" aria-label="Profile sections" id="pf-tabs">
+        <a role="tab" href="#details" data-tab="details">My details</a>
+        <?php if ($isUser): ?><a role="tab" href="#plan" data-tab="plan">My plan</a><?php endif; ?>
+        <a role="tab" href="#study" data-tab="study">Study</a>
+        <?php if ($me['email']): ?><a role="tab" href="#emails" data-tab="emails">Emails</a><?php endif; ?>
+        <a role="tab" href="#password" data-tab="password">Password</a>
+        <a role="tab" href="#data" data-tab="data">My data</a>
+    </nav>
+
+    <section class="pf-panel pf-two" id="pf-details" role="tabpanel" aria-label="My details">
         <section class="s-card">
             <h2>My details</h2>
             <ul class="s-list">
@@ -183,8 +196,27 @@ student_shell_start('Profile', 'profile');
                 <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php')) ?>">My doubts<?= $open ? ' (' . $open . ' answered)' : '' ?></a>
             </div>
         </section>
+            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="details">
+                <h2 style="margin: 0;">Correct my details</h2>
+                <div class="s-field">
+                    <label for="my-name">Name</label>
+                    <input type="text" id="my-name" name="name" class="s-input" required maxlength="<?= Validate::NAME_MAX ?>"
+                           autocomplete="name" data-rule="name" value="<?= e($me['name']) ?>">
+                </div>
+                <div class="s-field">
+                    <label for="my-phone">Mobile number (optional)</label>
+                    <input type="tel" id="my-phone" name="phone" class="s-input" maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}"
+                           autocomplete="tel-national" data-rule="phone" value="<?= e(preg_match('/^\d{10}$/', (string)$me['phone']) ? $me['phone'] : '') ?>">
+                </div>
+                <p class="s-small" style="margin: 0;">Roll number and batch are set by your institute. To change your email, write to them.</p>
+                <button type="submit" class="s-btn">Save</button>
+            </form>
+    </section>
 
-        <div style="display: flex; flex-direction: column; gap: 14px;">
+    <?php if ($isUser): ?>
+    <section class="pf-panel pf-one" id="pf-plan" role="tabpanel" aria-label="My plan">
             <?php if (Student::type($me) === Student::TYPE_USER):
                 $myPlan = Plans::active($studentId);
                 $myHistory = Plans::history($studentId); ?>
@@ -208,7 +240,10 @@ student_shell_start('Profile', 'profile');
                     <?php endif; ?>
                 </section>
             <?php endif; ?>
+    </section>
+    <?php endif; ?>
 
+    <section class="pf-panel pf-two" id="pf-study" role="tabpanel" aria-label="Study">
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="goal">
@@ -219,7 +254,6 @@ student_shell_start('Profile', 'profile');
                 </div>
                 <button type="submit" class="s-btn">Save goal</button>
             </form>
-
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="ui">
@@ -235,24 +269,6 @@ student_shell_start('Profile', 'profile');
                 <p class="s-small" style="margin: 0;">You can still change it on a test's instructions page. Some tests allow only one screen.</p>
                 <button type="submit" class="s-btn">Save</button>
             </form>
-
-            <?php if ($me['email']): ?>
-                <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
-                    <?= csrf_field() ?>
-                    <input type="hidden" name="action" value="emails">
-                    <h2 style="margin: 0;">Emails</h2>
-                    <p class="s-small" style="margin: 0;">Send me an email when:</p>
-                    <?php foreach (Notify::KINDS as $kind => $k): if (!$k['student']) continue; ?>
-                        <label class="s-check" style="background: none; padding: 0;">
-                            <input type="checkbox" name="mail[]" value="<?= e($kind) ?>" <?= Notify::stopped((string)$me['email'], $kind) ? '' : 'checked' ?>>
-                            <span><?= e($k['label']) ?></span>
-                        </label>
-                    <?php endforeach; ?>
-                    <p class="s-small" style="margin: 0;">Sign-in codes and answers to your own requests are always sent.</p>
-                    <button type="submit" class="s-btn">Save</button>
-                </form>
-            <?php endif; ?>
-
             <?php if (Ai::forStudent($studentId)):
                 $myLang = Ai::studentLanguage($studentId);
                 $siteLang = Ai::LANGUAGE_NAMES[Ai::siteLanguage()]; ?>
@@ -273,25 +289,30 @@ student_shell_start('Profile', 'profile');
                     <button type="submit" class="s-btn">Save</button>
                 </form>
             <?php endif; ?>
+    </section>
 
-            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="details">
-                <h2 style="margin: 0;">Correct my details</h2>
-                <div class="s-field">
-                    <label for="my-name">Name</label>
-                    <input type="text" id="my-name" name="name" class="s-input" required maxlength="<?= Validate::NAME_MAX ?>"
-                           autocomplete="name" data-rule="name" value="<?= e($me['name']) ?>">
-                </div>
-                <div class="s-field">
-                    <label for="my-phone">Mobile number (optional)</label>
-                    <input type="tel" id="my-phone" name="phone" class="s-input" maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}"
-                           autocomplete="tel-national" data-rule="phone" value="<?= e(preg_match('/^\d{10}$/', (string)$me['phone']) ? $me['phone'] : '') ?>">
-                </div>
-                <p class="s-small" style="margin: 0;">Roll number and batch are set by your institute. To change your email, write to them.</p>
-                <button type="submit" class="s-btn">Save</button>
-            </form>
+    <?php if ($me['email']): ?>
+    <section class="pf-panel pf-one" id="pf-emails" role="tabpanel" aria-label="Emails">
+            <?php if ($me['email']): ?>
+                <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="emails">
+                    <h2 style="margin: 0;">Emails</h2>
+                    <p class="s-small" style="margin: 0;">Send me an email when:</p>
+                    <?php foreach (Notify::KINDS as $kind => $k): if (!$k['student']) continue; ?>
+                        <label class="s-check" style="background: none; padding: 0;">
+                            <input type="checkbox" name="mail[]" value="<?= e($kind) ?>" <?= Notify::stopped((string)$me['email'], $kind) ? '' : 'checked' ?>>
+                            <span><?= e($k['label']) ?></span>
+                        </label>
+                    <?php endforeach; ?>
+                    <p class="s-small" style="margin: 0;">Sign-in codes and answers to your own requests are always sent.</p>
+                    <button type="submit" class="s-btn">Save</button>
+                </form>
+            <?php endif; ?>
+    </section>
+    <?php endif; ?>
 
+    <section class="pf-panel pf-one" id="pf-password" role="tabpanel" aria-label="Password">
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;" autocomplete="off">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="password">
@@ -310,7 +331,9 @@ student_shell_start('Profile', 'profile');
                 </div>
                 <button type="submit" class="s-btn">Change password</button>
             </form>
+    </section>
 
+    <section class="pf-panel pf-one" id="pf-data" role="tabpanel" aria-label="My data">
             <section class="s-card" id="my-data" style="display: flex; flex-direction: column; gap: 12px;">
                 <h2 style="margin: 0;">My data</h2>
                 <p class="s-small" style="margin: 0;">Your rights under the Digital Personal Data Protection Act. See the
@@ -338,7 +361,39 @@ student_shell_start('Profile', 'profile');
                     </form>
                 </details>
             </section>
-        </div>
-    </div>
+    </section>
+
+    <script>
+        // One section at a time; the address's #name picks it, so a save comes back to its own tab.
+        // Without script every section shows, one under the other, and the tabs jump to them.
+        (function () {
+            var tabs = Array.prototype.slice.call(document.querySelectorAll('#pf-tabs [data-tab]'));
+            var names = tabs.map(function (t) { return t.getAttribute('data-tab'); });
+            var fallback = <?= json_encode($errors ? $openTab : 'details') ?>;
+            function show(name, focus) {
+                if (names.indexOf(name) === -1) name = names.indexOf(fallback) !== -1 ? fallback : names[0];
+                tabs.forEach(function (t) {
+                    var on = t.getAttribute('data-tab') === name;
+                    t.setAttribute('aria-selected', String(on));
+                    document.getElementById('pf-' + t.getAttribute('data-tab')).classList.toggle('is-on', on);
+                    if (on && focus) t.focus();
+                    // On a phone the chosen tab may sit beyond the edge of the row.
+                    if (on && t.parentNode.scrollWidth > t.parentNode.clientWidth) {
+                        t.parentNode.scrollLeft = t.offsetLeft - t.parentNode.offsetLeft - 16;
+                    }
+                });
+                document.documentElement.classList.add('pf-tabbed');
+            }
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function (ev) {
+                    ev.preventDefault();
+                    history.replaceState(null, '', '#' + t.getAttribute('data-tab'));
+                    show(t.getAttribute('data-tab'));
+                });
+            });
+            window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+            show(location.hash.slice(1) || <?= json_encode($errors ? $openTab : '') ?>);
+        })();
+    </script>
 </main>
 <?php student_shell_end(); ?>
