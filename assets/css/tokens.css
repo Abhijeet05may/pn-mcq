@@ -228,8 +228,7 @@
    and so the student side is unaffected by the staff theme switch.
 
    Light here. The entry and dashboard pages (body class "s-themed")
-   also have night, with the homepage's colours, in the block below
-   this one; the test screens never carry that class and stay light,
+   also have night, in the block below this one; the test screens never carry that class and stay light,
    like the real exam.
    ================================================================== */
 
@@ -372,9 +371,10 @@
     --ec-sync-line: #e2c25c;
 }
 
-/* Night for the student pages that have it (body.s-themed): the
-   homepage's night colours (--h- below), under the --s- names those
-   pages already use. Chosen as on the homepage (includes/theme.php).
+/* Night for the student pages that have it (body.s-themed), under the
+   --s- names those pages already use. This is the older teal night; the
+   homepage has its own (--h- below, Midnight Pro). Chosen as on the
+   homepage (includes/theme.php), one pick for the whole site.
    The CBT palette keeps its fixed meanings. Screen only: a printed
    result is always light, whatever the screen shows. */
 @media screen {
@@ -460,114 +460,142 @@
 
 
 /* ==================================================================
-   PUBLIC HOMEPAGE (index.php) — day and night
+   PUBLIC HOMEPAGE (index.php) — Midnight Pro, day and night
 
-   The one student-facing page with a dark mode, at the owner's request.
-   The tests themselves stay light (see STUDENT above), so these are a
-   separate --h- set used by assets/css/home.css alone. The page follows
-   the device until the visitor picks; their pick is written to the
-   <html> element as data-theme, the same attribute the staff side uses.
+   The owner's chosen design: a near-black night with a fine grid glow
+   and gradient-edged cards, and a matching cool white day. Used by
+   assets/css/home.css alone. The page follows the device until the
+   visitor picks; the pick is written to <html> as data-theme
+   (includes/theme.php), the attribute the staff side uses too.
+   The CBT palette keeps its fixed meanings (--cbt- above).
    ================================================================== */
 
 :root {
-    --h-bg: #ffffff;
-    --h-bg-soft: #f4f6f8;          /* alternate bands */
+    --h-bg: #f6f7fb;
+    --h-bg-2: #eceff6;             /* inputs, chips, insets */
     --h-surface: #ffffff;          /* cards */
-    --h-surface-2: #f8fafb;        /* inside a card, table heads */
-    --h-line: #dde2e7;
-    --h-line-soft: #eaeef1;
+    --h-line: rgba(15, 23, 42, 0.09);
+    --h-line-strong: rgba(15, 23, 42, 0.16);
+    --h-tint: rgba(15, 23, 42, 0.035);
+    --h-track: #e3e6ef;            /* the empty part of a bar */
+    --h-row: #f1f3f8;
 
-    --h-ink: #12161b;
-    --h-ink-dim: #4a5361;
-    --h-ink-faint: #6e7886;
+    --h-ink: #0f1222;
+    --h-on-ink: #ffffff;           /* text on an --h-ink button */
+    --h-ink-soft: #3a4157;
+    --h-ink-dim: #5b6478;
+    --h-ink-faint: #8a92a6;
+    --h-title-a: #0f1222;          /* the big headings fade from a to b */
+    --h-title-b: #4c5573;
 
-    --h-primary: #0f6e8c;
-    --h-primary-hover: #0b5a73;
-    --h-primary-soft: #e3f1f6;
-    --h-primary-line: #b7dbe7;
-    --h-on-primary: #ffffff;
+    --h-accent: #5b4bf0;
+    --h-accent-2: #0891b2;
+    --h-accent-3: #db2777;
+    --h-accent-soft: rgba(91, 75, 240, 0.10);
+    --h-glow: rgba(91, 75, 240, 0.16);
+    --h-glow-2: rgba(8, 145, 178, 0.12);
 
-    --h-ok: #1f7a3f;
-    --h-ok-soft: #e7f4ec;
-    --h-warn: #8a5508;
-    --h-warn-soft: #fdf3e2;
-    --h-danger: #b3382f;           /* a field's message on the hero form */
+    --h-ok: #16a34a;
+    --h-ok-soft: rgba(22, 163, 74, 0.10);
+    --h-warn: #b45309;
+    --h-warn-soft: rgba(217, 119, 6, 0.08);
+    --h-warn-line: rgba(217, 119, 6, 0.35);
+    --h-danger: #dc2626;
 
-    /* The contact buttons: green means WhatsApp to everyone, so it is
-       the one colour here that is not ours. */
+    /* Green means WhatsApp to everyone, so it is the one colour here
+       that is not ours. */
     --h-whatsapp: #128c4a;
     --h-whatsapp-ink: #ffffff;
 
-    --h-shadow-sm: 0 1px 2px rgba(16, 24, 32, 0.06);
-    --h-shadow-md: 0 10px 30px rgba(16, 24, 32, 0.10);
-    --h-shadow-float: 0 8px 24px rgba(16, 24, 32, 0.18);
+    --h-head-bg: rgba(255, 255, 255, 0.82);
+    --h-head-solid: #ffffff;
+    --h-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
+    --h-shadow-lg: 0 30px 70px rgba(15, 23, 42, 0.14);
     --h-scrim: rgba(10, 14, 20, 0.5);
 }
 
 :root[data-theme="dark"] {
-    --h-bg: #0e1318;
-    --h-bg-soft: #131a21;
-    --h-surface: #161e26;
-    --h-surface-2: #1b252f;
-    --h-line: #2a3642;
-    --h-line-soft: #222c36;
+    --h-bg: #06070b;
+    --h-bg-2: #0c0e15;
+    --h-surface: #10131c;
+    --h-line: rgba(255, 255, 255, 0.08);
+    --h-line-strong: rgba(255, 255, 255, 0.14);
+    --h-tint: rgba(255, 255, 255, 0.04);
+    --h-track: #1d2130;
+    --h-row: #151926;
 
-    --h-ink: #e8eef3;
-    --h-ink-dim: #aab6c2;
-    --h-ink-faint: #8794a1;
+    --h-ink: #f2f4f8;
+    --h-on-ink: #0b0c10;
+    --h-ink-soft: #c5cbd8;
+    --h-ink-dim: #8b93a7;
+    --h-ink-faint: #5d6578;
+    --h-title-a: #ffffff;
+    --h-title-b: #9aa3b8;
 
-    --h-primary: #5bb8d8;
-    --h-primary-hover: #82cbe4;
-    --h-primary-soft: #14303b;
-    --h-primary-line: #23505f;
-    --h-on-primary: #05202a;
+    --h-accent: #7c6cff;
+    --h-accent-2: #22d3ee;
+    --h-accent-3: #f472b6;
+    --h-accent-soft: rgba(124, 108, 255, 0.15);
+    --h-glow: rgba(124, 108, 255, 0.32);
+    --h-glow-2: rgba(34, 211, 238, 0.22);
 
-    --h-ok: #6fcf92;
-    --h-ok-soft: #15291d;
-    --h-warn: #e0ae55;
-    --h-warn-soft: #2a2217;
-    --h-danger: #f0897e;
+    --h-ok: #22c55e;
+    --h-ok-soft: rgba(34, 197, 94, 0.12);
+    --h-warn: #f5c27a;
+    --h-warn-soft: rgba(245, 158, 11, 0.06);
+    --h-warn-line: rgba(245, 158, 11, 0.35);
+    --h-danger: #ef4444;
 
     --h-whatsapp: #2fbf6c;
     --h-whatsapp-ink: #04210f;
 
-    --h-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --h-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --h-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.55);
+    --h-head-bg: rgba(6, 7, 11, 0.72);
+    --h-head-solid: #06070b;
+    --h-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+    --h-shadow-lg: 0 60px 120px rgba(0, 0, 0, 0.6);
     --h-scrim: rgba(0, 0, 0, 0.6);
 }
 
 @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-        --h-bg: #0e1318;
-        --h-bg-soft: #131a21;
-        --h-surface: #161e26;
-        --h-surface-2: #1b252f;
-        --h-line: #2a3642;
-        --h-line-soft: #222c36;
+        --h-bg: #06070b;
+        --h-bg-2: #0c0e15;
+        --h-surface: #10131c;
+        --h-line: rgba(255, 255, 255, 0.08);
+        --h-line-strong: rgba(255, 255, 255, 0.14);
+        --h-tint: rgba(255, 255, 255, 0.04);
+        --h-track: #1d2130;
+        --h-row: #151926;
 
-        --h-ink: #e8eef3;
-        --h-ink-dim: #aab6c2;
-        --h-ink-faint: #8794a1;
+        --h-ink: #f2f4f8;
+        --h-on-ink: #0b0c10;
+        --h-ink-soft: #c5cbd8;
+        --h-ink-dim: #8b93a7;
+        --h-ink-faint: #5d6578;
+        --h-title-a: #ffffff;
+        --h-title-b: #9aa3b8;
 
-        --h-primary: #5bb8d8;
-        --h-primary-hover: #82cbe4;
-        --h-primary-soft: #14303b;
-        --h-primary-line: #23505f;
-        --h-on-primary: #05202a;
+        --h-accent: #7c6cff;
+        --h-accent-2: #22d3ee;
+        --h-accent-3: #f472b6;
+        --h-accent-soft: rgba(124, 108, 255, 0.15);
+        --h-glow: rgba(124, 108, 255, 0.32);
+        --h-glow-2: rgba(34, 211, 238, 0.22);
 
-        --h-ok: #6fcf92;
-        --h-ok-soft: #15291d;
-        --h-warn: #e0ae55;
-        --h-warn-soft: #2a2217;
-        --h-danger: #f0897e;
+        --h-ok: #22c55e;
+        --h-ok-soft: rgba(34, 197, 94, 0.12);
+        --h-warn: #f5c27a;
+        --h-warn-soft: rgba(245, 158, 11, 0.06);
+        --h-warn-line: rgba(245, 158, 11, 0.35);
+        --h-danger: #ef4444;
 
         --h-whatsapp: #2fbf6c;
         --h-whatsapp-ink: #04210f;
 
-        --h-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-        --h-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
-        --h-shadow-float: 0 8px 24px rgba(0, 0, 0, 0.55);
+        --h-head-bg: rgba(6, 7, 11, 0.72);
+        --h-head-solid: #06070b;
+        --h-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        --h-shadow-lg: 0 60px 120px rgba(0, 0, 0, 0.6);
         --h-scrim: rgba(0, 0, 0, 0.6);
     }
 }

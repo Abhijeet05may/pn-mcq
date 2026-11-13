@@ -659,13 +659,24 @@ sign-in (staff sign in from the footer link, or `login.php`).
   them; `public_url()` builds full addresses from a checked host.
   `llms.txt` is built from the same content file as the page.
 - Day and night, like every student page except the test screens (see
-  Design). Colours are the `--h-` tokens in `tokens.css`, redefined for
-  night; `assets/css/home.css` uses those and the fixed `--cbt-` palette
-  only. The switch and the before-paint script are shared
+  Design). The look is "Midnight Pro" (owner's pick, Nov 2026): the
+  `--h-` tokens in `tokens.css`, light in `:root` and night under
+  `data-theme="dark"` and the device setting; `assets/css/home.css` uses
+  those and the fixed `--cbt-` / `--ec-` palettes (the test screen
+  picture) only. The student pages' `--s-` night is still the older teal
+  one. The switch and the before-paint script are shared
   (`includes/theme.php`, `assets/js/site-theme.js`; `assets/js/theme.js`
-  is the staff side's); `assets/js/home.js` adds
-  the phone menu, the chapter search and the floating buttons; the page
-  must stay usable without it.
+  is the staff side's); `assets/js/home.js` adds the phone menu, the
+  chapter search, the exam tabs and the floating buttons; the page must
+  stay usable without it (without it every exam shows one under another).
+- The dashboard picture in the hero is labelled a sample; its numbers are
+  not anyone's. The group tests band (`group` in the content file) and
+  the badge show only while student accounts are on.
+- The Pricing band shows only when there are active plans
+  (`Plans::all(true)`). Every line on a card comes from `feature_access`
+  (`Plans::features()`, and `Plans::freeFeatures()` for the free
+  account), never from text in the page, so changing a limit in
+  `admin/access.php` changes the card.
 - The hero asks how to start ("How do you want to start?") and only
   links: Continue as a guest (`student/info.php`), Sign in as a student,
   Sign in to my account, Create a new account, Google; each shown only

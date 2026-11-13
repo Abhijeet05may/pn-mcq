@@ -140,7 +140,32 @@ final class Plans
      */
     public static function features(int $planId): array
     {
-        $v = static fn(string $f): ?int => Access::audienceValue('plan:' . $planId, $f);
+        return self::lines(static fn(string $f): ?int => Access::audienceValue('plan:' . $planId, $f));
+    }
+
+    /**
+     * A free account in the same words, for the homepage's pricing: from
+     * the "user" column, with the two limits a free account feels most.
+     *
+     * @return string[]
+     */
+    public static function freeFeatures(): array
+    {
+        $v = static fn(string $f): ?int => Access::audienceValue('user', $f);
+        $out = self::lines($v);
+        $max = $v('max_questions');
+        if ($max !== null) {
+            array_splice($out, 1, 0, ['Up to ' . $max . ' questions in a test']);
+        }
+        if ($v('daily_set')) {
+            $out[] = 'Daily revision set of ten';
+        }
+        return $out;
+    }
+
+    /** @param callable(string): ?int $v one audience's value of a feature */
+    private static function lines(callable $v): array
+    {
         $out = [];
         $tests = $v('tests');
         $out[] = $tests === null ? 'Unlimited tests' : ($tests . ' test' . ($tests === 1 ? '' : 's') . ' a day');

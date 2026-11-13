@@ -470,6 +470,35 @@ return static function (array $ctx): array {
             'items' => $features,
         ],
 
+        // Lines around the hero's picture of the dashboard.
+        'badge'    => $accounts ? 'Group tests: one link, one start time' : '',
+        'showcase' => 'Sample dashboard. Your own numbers appear once you sit papers.',
+        'strip'    => 'One question bank · four exams · {questions} questions · {chapters} chapters',
+
+        // Shown only while accounts are on: a group test needs one.
+        'group' => $accounts ? [
+            'kicker' => 'Group tests',
+            'title'  => 'The same paper as your friends, at the same minute',
+            'lead'   => "Make a test, share its link, and everyone with an account starts together. The same questions, each in their own order, and standings the moment it ends.",
+            'points' => [
+                "No one sees a question before the start time, the one who made it included.",
+                "Every paper ends at the same time; starting late leaves less time.",
+                "An email reminder 30 and 15 minutes before it starts.",
+                "Teachers can set one for a whole batch, and check every question first.",
+            ],
+            'sample' => 'Sample standings',
+        ] : null,
+
+        // Plans and their lines come from the settings (Plans::features()).
+        'pricing' => [
+            'kicker'    => 'Pricing',
+            'title'     => 'Start free. Upgrade when you need more.',
+            'lead'      => "Pay once for the days shown. A plan does not renew by itself. Students of the institute need no plan.",
+            'free'      => 'Free account',
+            'free_sub'  => 'For trying the platform and the daily revision set.',
+            'note'      => "Prices and limits are the institute's current settings. You pay on the payment partner's own secure page; card and bank details never come to this site.",
+        ],
+
         'exams' => [
             'title'  => 'Exams covered: JEE Main, JEE Advanced, NEET and BITSAT',
             'lead'   => "Tests here follow the pattern and the marking of four entrance exams. Physics is one part of each; open an exam to see the whole paper and where physics sits in it.",

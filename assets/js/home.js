@@ -71,10 +71,43 @@
         show(true);
     }
 
-    // A link to an answer inside a folded section opens it.
+    // ---- exam tabs ---------------------------------------------------------
+    // Without this file every exam is shown one under another.
+    var tabs = document.querySelectorAll('[data-exam-tab]');
+    function showExam(id) {
+        var found = false;
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('data-exam-tab') === id;
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+            t.tabIndex = on ? 0 : -1;
+            found = found || on;
+        });
+        if (!found) return false;
+        document.querySelectorAll('.h-xpane').forEach(function (p) { p.classList.toggle('on', p.id === id); });
+        return true;
+    }
+    tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { showExam(t.getAttribute('data-exam-tab')); });
+        t.addEventListener('keydown', function (ev) {
+            var step = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0;
+            if (!step) return;
+            var next = tabs[(i + step + tabs.length) % tabs.length];
+            next.focus();
+            showExam(next.getAttribute('data-exam-tab'));
+        });
+    });
+
+    // A link to an exam opens its tab; one to an answer inside a folded
+    // section opens it.
     function openTarget() {
         if (!location.hash) return;
-        var el = document.getElementById(location.hash.slice(1));
+        var id = location.hash.slice(1);
+        if (showExam(id)) {
+            var pane = document.getElementById(id);
+            if (pane) pane.scrollIntoView({ block: 'start' });
+            return;
+        }
+        var el = document.getElementById(id);
         var d = el && el.closest('details');
         if (d) d.open = true;
     }
