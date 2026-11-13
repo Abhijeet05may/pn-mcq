@@ -312,6 +312,14 @@
     --s-aside-line: rgba(255, 255, 255, 0.18);
     --s-aside-chip: rgba(255, 255, 255, 0.14);
 
+    /* One colour per exam (NEET, JEE Mains, JEE Advanced, BITSAT), used
+     only to tell the four apart in the menu and on their pages. */
+    --s-x-neet: #1f8a5b; --s-x-neet-soft: #e3f4ec;
+    --s-x-jm: #0f6e8c; --s-x-jm-soft: #e4f1f6;
+    --s-x-ja: #6b3fa0; --s-x-ja-soft: #efe8f8;
+    --s-x-bit: #b8590f; --s-x-bit-soft: #fbeee2;
+    --s-x-other: #4d5461; --s-x-other-soft: #eef0f3;
+
     /* Bigger tap targets than the staff side: a student answers on a
      phone, often standing, often in a hurry. */
     --s-tap-min: 46px;
@@ -404,6 +412,9 @@
     --cbt-not-visited-text: #d5dde5;
     --cbt-not-visited-border: #3a4855;
     --cbt-current-ring: #5bb8d8;
+    --s-x-neet: #5fd3a0; --s-x-neet-soft: #13301f; --s-x-jm: #5bb8d8; --s-x-jm-soft: #14303b;
+    --s-x-ja: #b993ec; --s-x-ja-soft: #2a1f3d; --s-x-bit: #f0a35e; --s-x-bit-soft: #33220f;
+    --s-x-other: #aab6c2; --s-x-other-soft: #222c36;
 }
 }
 @media screen and (prefers-color-scheme: dark) {
@@ -441,6 +452,9 @@
         --cbt-not-visited-text: #d5dde5;
         --cbt-not-visited-border: #3a4855;
         --cbt-current-ring: #5bb8d8;
+        --s-x-neet: #5fd3a0; --s-x-neet-soft: #13301f; --s-x-jm: #5bb8d8; --s-x-jm-soft: #14303b;
+        --s-x-ja: #b993ec; --s-x-ja-soft: #2a1f3d; --s-x-bit: #f0a35e; --s-x-bit-soft: #33220f;
+        --s-x-other: #aab6c2; --s-x-other-soft: #222c36;
     }
 }
 

@@ -51,6 +51,31 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         . $icons[$k] . '</svg>';
 
+    // Each exam's full mock tests, as their own group: a badge in the
+    // exam's colour, how many papers it lists, and a dot while one is live.
+    $exams = [];
+    foreach (Exams::offered() as $exam) {
+        $papers = Exams::mockPapers($exam);
+        $exams[] = [
+            'key'   => 'exam:' . $exam,
+            'label' => Exams::label($exam),
+            'badge' => Exams::badge($exam),
+            'x'     => Exams::key($exam),
+            'href'  => url('student/select.php?mode=mock&exam=' . urlencode($exam)),
+            'count' => count($papers),
+            'live'  => (bool)array_filter($papers, [Exams::class, 'isLive']),
+        ];
+    }
+    $mockHref = $exams ? $exams[0]['href'] : url('student/select.php?mode=mock');
+    $examLink = static function (array $x) use ($active): string {
+        return '<a class="s-xlink x-' . e($x['x']) . '" href="' . e($x['href']) . '"' . ($x['key'] === $active ? ' aria-current="page"' : '')
+            . ' title="' . e($x['label'] . ' full mock tests') . '">'
+            . '<span class="s-xb x-' . e($x['x']) . '" aria-hidden="true">' . e($x['badge']) . '</span>'
+            . '<span class="s-tx">' . e($x['label']) . '</span>'
+            . ($x['live'] ? '<span class="s-live" title="A paper is live now"></span>' : '')
+            . '<span class="s-num" aria-label="' . (int)$x['count'] . ' papers">' . (int)$x['count'] . '</span></a>';
+    };
+
     // The sidebar, in groups. The phone tab bar takes the first five
     // places a student goes most; the rest are in the drawer.
     $groups = [];
@@ -58,8 +83,8 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         $groups['Learn'] = [
             ['home', 'Home', url('student/home.php')],
             ['practice', 'Practice', url('student/select.php?mode=practice')],
-            ['mock', 'Mock papers', url('student/select.php?mode=mock')],
         ];
+        $groups['Full mock tests'] = 'exams';
         $groups['Study tools'] = [
             ['notebook', 'Notebook', url('student/notebook.php')],
             ['progress', 'Progress', url('student/progress.php')],
@@ -74,18 +99,18 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         $tabs = [
             ['home', 'Home', url('student/home.php')],
             ['practice', 'Practice', url('student/select.php?mode=practice')],
-            ['mock', 'Mocks', url('student/select.php?mode=mock')],
+            ['mock', 'Mocks', $mockHref],
             ['notebook', 'Notebook', url('student/notebook.php')],
             ['results', 'Results', url('student/home.php') . '#results'],
         ];
     } else {
         $groups['Learn'] = [
             ['practice', 'Practice', url('student/select.php?mode=practice')],
-            ['mock', 'Mock papers', url('student/select.php?mode=mock')],
         ];
+        $groups['Full mock tests'] = 'exams';
         $tabs = [
             ['practice', 'Practice', url('student/select.php?mode=practice')],
-            ['mock', 'Mocks', url('student/select.php?mode=mock')],
+            ['mock', 'Mocks', $mockHref],
         ];
         if (Student::loginMode() === Student::LOGIN_OPTIONAL) {
             $groups['Account'] = [['signin', 'Sign in', url('student/login.php')]];
@@ -93,11 +118,26 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         }
     }
 
+    // An exam page counts as "Mocks" in the phone tab bar.
     $link = static function (array $it) use ($active, $svg): string {
         [$key, $label, $href] = $it;
-        return '<a href="' . e($href) . '"' . ($key === $active ? ' aria-current="page"' : '') . ' title="' . e($label) . '">'
+        $here = $key === $active || ($key === 'mock' && str_starts_with($active, 'exam:'));
+        return '<a href="' . e($href) . '"' . ($here ? ' aria-current="page"' : '') . ' title="' . e($label) . '">'
             . $svg($key) . '<span class="s-tx">' . e($label) . '</span></a>';
     };
+
+    // A user's plan, at the foot of the menu: what it is and how long is left.
+    $planCard = null;
+    if ($signedIn && ($me['type'] ?? '') === Student::TYPE_USER && ($myPlan = Plans::active((int)Student::id()))) {
+        $ends = strtotime((string)$myPlan['ends_at']);
+        $starts = strtotime((string)($myPlan['starts_at'] ?? '')) ?: $ends - 28 * 86400;
+        $daysLeft = max(0, (int)ceil(($ends - time()) / 86400));
+        $planCard = [
+            'name' => (string)$myPlan['plan_name'],
+            'left' => $daysLeft,
+            'pct'  => (int)round(100 * max(0, $ends - time()) / max(1, $ends - $starts)),
+        ];
+    }
 
     $tabbar = ($opts['tabbar'] ?? true) !== false;
     $GLOBALS['__student_shell'] = ['tabbar' => $tabbar, 'items' => $tabs, 'link' => $link];
@@ -106,7 +146,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         . (brand_logo_url()
             ? '<img src="' . e(brand_logo_url()) . '" alt="">'
             : '<span class="s-brand-mark" aria-hidden="true">' . e(brand_short()) . '</span>')
-        . '<span class="s-tx">' . e(brand_name()) . '</span></a>';
+        . '<span class="s-tx">' . e(brand_name()) . '<small>Test portal</small></span></a>';
     ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -137,14 +177,26 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         <button type="button" class="s-icon-btn s-side-close" data-drawer-close aria-label="Close the menu"><?= $svg('close') ?></button>
     </div>
     <nav class="s-side-nav">
-        <?php foreach ($groups as $label => $items): ?>
+        <?php foreach ($groups as $label => $items):
+            if ($items === 'exams' && !$exams) continue; ?>
             <div class="s-side-group">
                 <div class="s-side-label"><?= e($label) ?></div>
-                <?php foreach ($items as $it) echo $link($it); ?>
+                <?php if ($items === 'exams'): ?>
+                    <?php foreach ($exams as $x) echo $examLink($x); ?>
+                <?php else: ?>
+                    <?php foreach ($items as $it) echo $link($it); ?>
+                <?php endif; ?>
             </div>
         <?php endforeach; ?>
     </nav>
     <div class="s-side-foot">
+        <?php if ($planCard): ?>
+            <a class="s-plan" href="<?= e(url('student/plans.php')) ?>" title="<?= e($planCard['name'] . ': ' . $planCard['left'] . ' days left') ?>">
+                <span class="s-tx s-plan-tx"><b><?= e($planCard['name']) ?></b><span><?= $planCard['left'] ?> day<?= $planCard['left'] === 1 ? '' : 's' ?> left</span>
+                    <span class="s-plan-bar" aria-hidden="true"><i style="width: <?= $planCard['pct'] ?>%"></i></span></span>
+                <span class="s-plan-go"><?= $planCard['left'] <= 3 ? 'Renew now' : 'Renew' ?></span>
+            </a>
+        <?php endif; ?>
         <?php if (!empty($me['name'])): ?>
             <?php if ($signedIn): ?>
                 <a class="s-side-user" href="<?= e(url('student/profile.php')) ?>" title="Profile">

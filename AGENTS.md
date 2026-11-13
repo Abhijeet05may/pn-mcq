@@ -919,6 +919,17 @@ the IIT-JEE Mains chapters by default (`ExamBank::DEFAULT`), changed in
   practice pattern, else that of a bank it offers.
 - Test: `tools/test_exam_banks.php`.
 
+**Exams in the student sidebar** (`lib/Exams.php`). The sidebar's "Full
+mock tests" group lists each exam of `Exams::offered()` (an exam with
+chapters of its own or of a bank it offers) with a two-letter badge in
+its colour (`--s-x-` tokens), its number of papers and a dot while one
+is live. Each opens `student/select.php?mode=mock&exam=...`: that exam's
+papers only (`Exams::mockPapers()`, the migration 007 rule), each shown
+as taken (best score), live, open, upcoming or closed. An exam's short
+name and badge come from `Exams` only. A mock paper tied to an exam with
+no chapters of its own needs that exam to offer a bank (setting
+`exam_banks`), or it finds no questions. Test: `tools/test_exam_pages.php`.
+
 ## Later additions (migration 028)
 
 **Posters carousel** (`lib/Posters.php`, `admin/posters.php`,

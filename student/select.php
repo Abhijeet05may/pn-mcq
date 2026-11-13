@@ -44,11 +44,27 @@ if ($mode === 'practice') {
         }
     }
 } else {
-    $patterns = Pattern::active('mock');
-    $banks = array_column(Db::all('SELECT DISTINCT category FROM chapters WHERE is_visible = 1'), 'category');
-    foreach (CATEGORIES as $exam) {
-        if (array_intersect(ExamBank::sources($exam), $banks)) {
-            $categories[] = $exam;
+    // One exam's full mock tests at a time, chosen in the sidebar.
+    $categories = Exams::offered();
+    $exam = (string)($_GET['exam'] ?? '');
+    if (!in_array($exam, $categories, true)) {
+        $exam = $categories[0] ?? '';
+    }
+    $patterns = $exam !== '' ? Exams::mockPapers($exam) : [];
+    $showScores = get_setting('show_result_to_student') === '1';
+
+    // This student's finished sittings of each paper, oldest first.
+    $mine = [];
+    if (Student::id() !== null && $patterns) {
+        $ids = array_map(static fn(array $p): int => (int)$p['id'], $patterns);
+        foreach (Db::all(
+            "SELECT id, pattern_id, score, max_score, started_at FROM quiz_attempts
+              WHERE student_id = ? AND mode = 'mock' AND status <> 'in_progress'
+                AND pattern_id IN (" . implode(',', array_fill(0, count($ids), '?')) . ")
+              ORDER BY started_at",
+            array_merge([Student::id()], $ids)
+        ) as $a) {
+            $mine[(int)$a['pattern_id']][] = $a;
         }
     }
 }
@@ -66,7 +82,10 @@ if ((int)Access::value('first_chapter_only') === 1) {
 $mockBlock = $mode === 'mock' && !Access::allows('mock_papers') ? Access::why('Mock papers are') : null;
 
 require_once __DIR__ . '/../includes/poster_carousel.php';
-student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $mode);
+student_shell_start(
+    $mode === 'practice' ? 'Chapter practice' : ($exam !== '' ? Exams::label($exam) . ' mock tests' : 'Mock papers'),
+    $mode === 'practice' ? 'practice' : ($exam !== '' ? 'exam:' . $exam : 'mock')
+);
 ?>
 <main class="s-main">
 <?= poster_carousel() ?>
@@ -262,59 +281,148 @@ student_shell_start($mode === 'practice' ? 'Chapter practice' : 'Mock papers', $
         </script>
     <?php endif; ?>
 
-<?php else: ?>
-    <div class="s-head">
-        <h1>Mock papers</h1>
-        <p>A full, timed paper. The clock starts when you press Start and cannot be paused. A paper with opening and closing times can be taken only between them.</p>
-    </div>
+<?php else:
+    $x = $exam !== '' ? Exams::key($exam) : 'other';
+    // Each paper with what this student can do with it now.
+    $cards = [];
+    foreach ($patterns as $p) {
+        $why  = Pattern::closedReason($p, $_SESSION['student']['phone'] ?? null, Student::id());
+        $done = $mine[(int)$p['id']] ?? [];
+        $closed = !empty($p['closes_at']) && time() >= strtotime((string)$p['closes_at']);
+        $state = Exams::isSoon($p) ? 'soon' : ($closed ? 'closed' : ($done ? 'done' : (Exams::isLive($p) ? 'live' : 'open')));
+        $best = null;
+        foreach ($done as $a) {
+            if ((float)$a['max_score'] > 0) {
+                $pc = (int)round(100 * (float)$a['score'] / (float)$a['max_score']);
+                if ($best === null || $pc > $best['pct']) {
+                    $best = ['pct' => $pc, 'score' => (float)$a['score'], 'max' => (float)$a['max_score']];
+                }
+            }
+        }
+        $cards[] = [
+            'p' => $p, 'why' => $why, 'done' => $done, 'state' => $state, 'best' => $best,
+            'q' => array_sum(array_map(static fn($s) => (int)$s['question_count'], Pattern::sections((int)$p['id']))),
+            'href' => url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode($exam)),
+        ];
+    }
+    $ready = count(array_filter($cards, static fn($c) => $c['why'] === null));
+    $taken = count(array_filter($cards, static fn($c) => (bool)$c['done']));
+    $bestPct = array_reduce($cards, static fn($b, $c) => $c['best'] !== null && ($b === null || $c['best']['pct'] > $b) ? $c['best']['pct'] : $b, null);
+    $liveNow = count(array_filter($cards, static fn($c) => $c['state'] === 'live'));
+    $tone = static fn(int $pc): string => $pc < 0 ? 'bad' : ($pc < 40 ? 'warn' : 'ok');
+?>
+    <?php if ($exam === ''): ?>
+        <div class="s-card"><p class="s-muted">No exams are open for mock papers yet.</p></div>
+    <?php else: ?>
+    <section class="s-xhero x-<?= e($x) ?>">
+        <span class="s-xb lg x-<?= e($x) ?>" aria-hidden="true"><?= e(Exams::badge($exam)) ?></span>
+        <div class="s-xhero-tx">
+            <h1><?= e(Exams::label($exam)) ?> full mock tests</h1>
+            <p>Full papers in the <?= e(Exams::label($exam)) ?> pattern, timed like the real exam. The clock starts when you press Start and cannot be paused.</p>
+            <div class="s-xfacts">
+                <span class="s-pill"><?= count($cards) ?> paper<?= count($cards) === 1 ? '' : 's' ?></span>
+                <span class="s-pill">Marked as in the real exam</span>
+                <?php if ($liveNow): ?><span class="s-pill warn"><?= $liveNow ?> live now</span><?php endif; ?>
+            </div>
+        </div>
+    </section>
 
     <?php if ($mockBlock !== null): ?>
-        <div class="s-note bad" style="margin-bottom: 12px;"><strong><?= e($mockBlock) ?></strong> The papers below show what is waiting.</div>
-    <?php endif; ?>
-    <?php if (!$patterns): ?>
-        <div class="s-card"><p class="s-muted">No mock papers are available yet.</p></div>
+        <div class="s-note bad"><strong><?= e($mockBlock) ?></strong> The papers below show what is waiting.</div>
     <?php endif; ?>
 
-    <?php foreach ($categories as $cat):
-        // A paper tied to an exam type is listed under that one only;
-        // an untied one under every type, as before.
-        $catPatterns = array_filter($patterns, static fn(array $p): bool =>
-            empty($p['category']) || $p['category'] === $cat);
-        if (!$catPatterns) continue;
-    ?>
-        <section style="display: flex; flex-direction: column; gap: 10px;">
-            <?php if (count($categories) > 1): ?>
-                <div class="s-label" style="margin: 6px 0 0;"><?= e($cat) ?></div>
+    <?php if (!$cards): ?>
+        <div class="s-card s-empty">
+            <span class="s-xb lg x-<?= e($x) ?>" aria-hidden="true"><?= e(Exams::badge($exam)) ?></span>
+            <h2>No <?= e(Exams::label($exam)) ?> papers yet</h2>
+            <p class="s-muted">Your institute adds full mock tests here. Until then, practise chapter by chapter.</p>
+            <a class="s-btn" href="<?= e(url('student/select.php?mode=practice')) ?>">Chapter practice</a>
+        </div>
+    <?php else: ?>
+        <div class="s-xsum">
+            <div><b><?= $ready ?></b><span>Ready to take</span></div>
+            <div><b><?= $taken ?> / <?= count($cards) ?></b><span>Taken</span></div>
+            <?php if ($showScores && Student::id() !== null): ?>
+                <div><b><?= $bestPct !== null ? $bestPct . '%' : '—' ?></b><span>Best score</span></div>
             <?php endif; ?>
-            <div class="s-cards" style="display: grid; gap: 12px;">
-                <?php foreach ($catPatterns as $p):
-                    $schedule = Pattern::scheduleLabel($p);
-                    $why = Pattern::closedReason($p, $_SESSION['student']['phone'] ?? null, Student::id());
-                    $qCount = array_sum(array_map(static fn($s) => (int)$s['question_count'], Pattern::sections((int)$p['id'])));
-                    $href = url('student/instructions.php?mode=mock&pattern_id=' . $p['id'] . '&category=' . urlencode($cat)); ?>
-                    <article class="s-card" style="display: flex; flex-direction: column; gap: 10px;">
-                        <div>
-                            <div class="s-row-title" style="font-size: 16px;"><?= e($p['name']) ?></div>
-                            <?php if ($p['description']): ?>
-                                <div class="s-row-sub"><?= e($p['description']) ?></div>
-                            <?php endif; ?>
-                        </div>
-                        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                            <span class="s-pill"><?= (int)$p['duration_min'] ?> min</span>
-                            <?php if ($qCount > 0): ?><span class="s-pill"><?= $qCount ?> questions</span><?php endif; ?>
-                            <?php if ($schedule !== null): ?><span class="s-pill <?= $why === null ? 'live' : '' ?>"><?= e($schedule) ?></span><?php endif; ?>
-                        </div>
-                        <?php if ($why !== null): ?>
-                            <p class="s-small" style="margin: 0;"><?= e($why) ?></p>
+        </div>
+
+        <div class="s-filters" id="x-filters" role="group" aria-label="Show papers">
+            <button type="button" aria-pressed="true" data-f="all">All <?= count($cards) ?></button>
+            <button type="button" aria-pressed="false" data-f="todo">Not taken</button>
+            <?php if (Student::id() !== null): ?><button type="button" aria-pressed="false" data-f="done">Taken</button><?php endif; ?>
+            <button type="button" aria-pressed="false" data-f="soon">Upcoming</button>
+        </div>
+
+        <div class="s-xgrid x-<?= e($x) ?>" id="x-grid">
+            <?php foreach ($cards as $c):
+                $p = $c['p']; $st = $c['state'];
+                $last = $c['done'] ? end($c['done']) : null; ?>
+                <article class="s-xc<?= $st === 'soon' || $st === 'closed' ? ' is-quiet' : '' ?>" data-st="<?= e($st) ?>">
+                    <?php if ($st === 'done'): ?>
+                        <span class="s-pill ok">Taken<?= count($c['done']) > 1 ? ' ' . count($c['done']) . ' times' : '' ?> · <?= e(date('j M', strtotime((string)$last['started_at']))) ?></span>
+                    <?php elseif ($st === 'live'): ?>
+                        <span class="s-pill warn">Live · closes <?= e(fmt_datetime($p['closes_at'])) ?></span>
+                    <?php elseif ($st === 'soon'): ?>
+                        <span class="s-pill">Opens <?= e(fmt_datetime($p['opens_at'])) ?></span>
+                    <?php elseif ($st === 'closed'): ?>
+                        <span class="s-pill">Closed</span>
+                    <?php else: ?>
+                        <span class="s-pill live">Open any time</span>
+                    <?php endif; ?>
+
+                    <h3><?= e($p['name']) ?></h3>
+                    <p class="s-small" style="margin: 0;">
+                        <?= (int)$p['duration_min'] ?> min<?= $c['q'] > 0 ? ' · ' . $c['q'] . ' questions' : '' ?>
+                        <?= (int)$p['max_attempts'] > 0 ? ' · ' . ((int)$p['max_attempts'] === 1 ? 'one attempt' : (int)$p['max_attempts'] . ' attempts') : '' ?>
+                    </p>
+                    <?php if ($p['description']): ?><p class="s-small" style="margin: 0;"><?= e($p['description']) ?></p><?php endif; ?>
+
+                    <?php if ($c['best'] !== null && $showScores): ?>
+                        <div class="s-xscore"><b><?= e((string)(float)$c['best']['score']) ?></b><span class="s-small">/ <?= e((string)(float)$c['best']['max']) ?></span>
+                            <span class="s-pill <?= $tone($c['best']['pct']) ?>"><?= $c['best']['pct'] ?>%</span><?= count($c['done']) > 1 ? '<span class="s-small">best</span>' : '' ?></div>
+                    <?php endif; ?>
+                    <?php if ($c['why'] !== null && $st !== 'soon' && $st !== 'closed' && !($st === 'done' && count($c['done']) >= (int)$p['max_attempts'] && (int)$p['max_attempts'] > 0)): ?>
+                        <p class="s-small" style="margin: 0;"><?= e($c['why']) ?></p>
+                    <?php endif; ?>
+
+                    <div class="s-xacts">
+                        <?php if ($last): ?>
+                            <form method="post" action="open_attempt.php" class="inline">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="id" value="<?= (int)$last['id'] ?>">
+                                <button type="submit" class="s-btn sm <?= $c['why'] === null ? 'quiet' : '' ?>">See result</button>
+                            </form>
                         <?php endif; ?>
-                        <a class="s-btn <?= $why === null ? '' : 'quiet' ?>" style="margin-top: auto;" href="<?= e($href) ?>">
-                            <?= $why === null ? 'View instructions' : 'Details' ?>
-                        </a>
-                    </article>
-                <?php endforeach; ?>
-            </div>
-        </section>
-    <?php endforeach; ?>
+                        <?php if ($c['why'] === null): ?>
+                            <a class="s-btn sm <?= $st === 'live' || !$last ? '' : 'outline' ?>" href="<?= e($c['href']) ?>"><?= $last ? 'Take again' : 'Start the paper' ?></a>
+                        <?php elseif (!$last && $st !== 'closed'): ?>
+                            <a class="s-btn sm quiet" href="<?= e($c['href']) ?>">Details</a>
+                        <?php endif; ?>
+                    </div>
+                </article>
+            <?php endforeach; ?>
+        </div>
+        <div class="s-card s-empty" id="x-none" hidden><h2>Nothing here</h2><p class="s-muted">No paper matches this filter.</p></div>
+        <script>
+            (function () {
+                var f = document.getElementById('x-filters');
+                f.addEventListener('click', function (ev) {
+                    var b = ev.target.closest('button'); if (!b) return;
+                    var want = b.getAttribute('data-f'), shown = 0;
+                    f.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+                    document.querySelectorAll('#x-grid .s-xc').forEach(function (c) {
+                        var st = c.getAttribute('data-st');
+                        var ok = want === 'all' || (want === 'done' && st === 'done') || (want === 'soon' && st === 'soon')
+                              || (want === 'todo' && (st === 'open' || st === 'live'));
+                        c.hidden = !ok; if (ok) shown++;
+                    });
+                    document.getElementById('x-none').hidden = shown > 0;
+                });
+            })();
+        </script>
+    <?php endif; ?>
+    <?php endif; ?>
 <?php endif; ?>
 </main>
 <?php student_shell_end(); ?>
