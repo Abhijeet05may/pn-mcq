@@ -80,9 +80,12 @@ ob_start(); ?>
 student_shell_start('Daily revision', 'daily', ['head' => ob_get_clean()]);
 ?>
 <main class="s-main daily">
+    <div class="s-head">
+        <h1>Daily revision</h1>
+        <p>Ten questions a day from your own mistakes and weaker chapters, each marked at once with its solution.</p>
+    </div>
     <?php if (!$open): ?>
         <div class="s-card s-empty">
-            <h1>Daily revision</h1>
             <p class="s-muted">
                 <?= $sid === null
                     ? 'Ten questions a day, each answered and explained at once, for students with an account.'
@@ -94,12 +97,15 @@ student_shell_start('Daily revision', 'daily', ['head' => ob_get_clean()]);
                 <a class="s-btn" href="<?= e(url('student/plans.php')) ?>">See plans</a>
             <?php endif; ?>
         </div>
+    <?php else: ?>
+    <div class="s-cols">
+    <div class="s-grid">
 
-    <?php elseif (!$attempt): ?>
+    <?php if (!$attempt): ?>
         <section class="dl-hero">
             <div>
                 <div class="dl-eyebrow">Today's revision</div>
-                <h1><?= Attempt::DAILY_SIZE ?> questions, answers as you go</h1>
+                <h2><?= Attempt::DAILY_SIZE ?> questions, answers as you go</h2>
                 <p>Pick an answer and you see at once whether it is right, with the full solution. About 15 minutes, no clock. It does not count as one of your tests.</p>
                 <form method="post">
                     <?= csrf_field() ?>
@@ -320,7 +326,7 @@ student_shell_start('Daily revision', 'daily', ['head' => ob_get_clean()]);
         <section class="dl-hero is-done">
             <div>
                 <div class="dl-eyebrow">Today's revision · done</div>
-                <h1><?= $right ?> of <?= $total ?> right</h1>
+                <h2><?= $right ?> of <?= $total ?> right</h2>
                 <p><?= $right === $total ? 'Every one right. A new set is ready tomorrow.' : 'The ones you missed come back in a later set. A new set is ready tomorrow.' ?></p>
                 <form method="post" action="open_attempt.php" class="inline">
                     <?= csrf_field() ?>
@@ -334,16 +340,30 @@ student_shell_start('Daily revision', 'daily', ['head' => ob_get_clean()]);
             </ul>
         </section>
     <?php endif; ?>
+    </div>
 
-    <?php if ($open): ?>
+    <aside class="s-side">
         <section class="s-card dl-week" aria-label="This week">
-            <div class="dl-week-head"><span class="s-label">This week</span><span class="s-small"><?= $streak > 0 ? $streak . '-day revision streak' : 'Finish a set to start a streak' ?></span></div>
+            <div class="dl-week-head"><span class="s-label">This week</span>
+                <span class="dl-streak"><b><?= $streak ?></b> day<?= $streak === 1 ? '' : 's' ?> in a row</span></div>
             <ol>
                 <?php foreach ($week as $d => $ok): ?>
                     <li class="<?= $ok ? 'ok' : '' ?><?= $d === date('Y-m-d') ? ' today' : '' ?>"><span><?= e(date('D', strtotime($d))) ?></span><i aria-label="<?= $ok ? 'done' : 'not done' ?>"><?= $ok ? '✓' : '' ?></i></li>
                 <?php endforeach; ?>
             </ol>
+            <p class="s-small dl-week-note"><?= $streak > 0 ? 'Keep it going: finish today\'s set to add a day.' : 'Finish a set to start a streak.' ?></p>
         </section>
+        <section class="s-card dl-how" aria-label="How it works">
+            <span class="s-label">How it works</span>
+            <ol>
+                <li>Up to five questions you got wrong before, oldest first.</li>
+                <li>The rest from your weaker chapters.</li>
+                <li>Pick an answer: it is marked at once, with the full solution.</li>
+                <li>Missed ones come back in a later set. A new set is ready each day.</li>
+            </ol>
+        </section>
+    </aside>
+    </div>
     <?php endif; ?>
 </main>
 <?php student_shell_end(); ?>
