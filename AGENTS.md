@@ -1044,7 +1044,19 @@ need an account.
   every sign-in lands; only a group page is accepted.
 - Erasing an account removes its memberships (`MyData::erase()`); the
   download lists them.
-- Test: `tools/test_group_tests.php`.
+- **Staff tests** (`admin/group_tests.php`, `admin/group_test.php`, admin
+  and super admin): made as a `draft` that no student can see, its
+  questions shown to staff with answers (`GroupTest::paperForStaff()`,
+  never on a student page) and swappable (`GroupTest::swap()`: same
+  chapter, kind and level, never a passage question). Only institute
+  students can be invited (`GroupTest::setInvited()`); the invite form
+  changes only the students it showed, so a filter never drops the rest.
+  Send schedules it and queues `group_invite` (essential) with the link;
+  a new time, or a student added later, is emailed again (the ref
+  carries the start time). Nobody joins a staff test through its link.
+  Changes stop at the start. A student's test is shown to staff, never
+  changed by them.
+- Tests: `tools/test_group_tests.php`, `tools/test_group_staff.php`.
 
 ## Design
 

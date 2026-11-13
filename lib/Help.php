@@ -492,6 +492,28 @@ final class Help
             ],
         ],
 
+        'admin/group_tests.php' => [
+            'Tests your institute students sit together at one time, and the ones students make for their friends.',
+            [
+                'Make one here: name, exam, chapters (none ticked is every chapter), level, how many questions and when it starts. Its questions are picked at once, so you can check them before anyone sees them.',
+                'A new test is a draft: no student sees it until you invite students and press Send on its page.',
+                'Everyone gets the same questions, each in their own order, and every paper ends at the same time; a student who starts late has less time.',
+                'Students get an email with the link when you send it, and reminders 30 and 15 minutes before. The questions open at the start time, not before.',
+                'Tests students made are listed too, for you to look at; only the student who made one can change it.',
+            ],
+        ],
+
+        'admin/group_test.php' => [
+            'One group test: its questions with answers, who is invited, and the results once it is over.',
+            [
+                'Swap replaces a question with another from the same chapter, kind and level. Changes are possible until the start.',
+                'Invite institute students by batch or by name. Only institute students can be invited; users who made their own account join their friends\' tests instead.',
+                'Send emails every invited student the link. Students added after sending get the email when you save.',
+                'Changing the time emails the invited students the new time. Cancel stops the test for everyone.',
+                'Results show each student\'s score once the test is over, best first, with a link to their answers.',
+            ],
+        ],
+
         'admin/student_edit.php' => [
             'One student account.',
             [

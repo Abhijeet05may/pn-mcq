@@ -76,6 +76,7 @@ if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
     'patterns'  => ['Marking',   'admin/patterns.php'],
     'attempts'  => ['Attempts',  'admin/attempts.php'],
+    'group-tests' => ['Group tests', 'admin/group_tests.php'],
     'reports'   => ['Reports',   'admin/reports.php'],
     'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
   ]];
