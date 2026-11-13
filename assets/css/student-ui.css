@@ -112,6 +112,7 @@ html.s-drawer-open body { overflow: hidden; }
                      border-radius: 99px; background: var(--s-sunken); color: var(--s-ink-dim); border: 1px solid var(--s-line-soft); }
 .s-side-nav .s-live { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--s-warn); box-shadow: 0 0 0 3px var(--s-warn-soft); flex: none; }
 .s-side-nav .s-live + .s-num { margin-left: 8px; }
+.s-side-nav .s-live.s-due { background: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
 .s-side-nav .s-xlink.x-neet[aria-current="page"] { background: var(--s-x-neet-soft); color: var(--s-x-neet); }
 .s-side-nav .s-xlink.x-jm[aria-current="page"] { background: var(--s-x-jm-soft); color: var(--s-x-jm); }
 .s-side-nav .s-xlink.x-ja[aria-current="page"] { background: var(--s-x-ja-soft); color: var(--s-x-ja); }

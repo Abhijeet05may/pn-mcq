@@ -22,5 +22,11 @@ if (!$attempt || (int)$attempt['student_id'] !== $studentId) {
     redirect('student/home.php');
 }
 
+// An unfinished daily revision set carries on in its own page, one
+// question at a time, never on the test screen.
+if ($attempt['mode'] === 'daily' && Attempt::acceptsAnswers($attempt)) {
+    redirect('student/daily.php');
+}
+
 $_SESSION['attempt_id'] = (int)$attempt['id'];
 redirect(Attempt::acceptsAnswers($attempt) ? 'student/quiz.php' : 'student/result.php');

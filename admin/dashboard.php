@@ -617,8 +617,8 @@ require __DIR__ . '/../includes/header.php';
                 <td><?= e(fmt_datetime($a['started_at'])) ?></td>
                 <td><span class="cell-main"><?= e($a['student_name']) ?></span></td>
                 <td>
-                  <div><?= e(($a['mode'] === 'practice' ? ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids']) : '') : $a['pattern_name']) ?: '—') ?></div>
-                  <div class="cell-sub"><?= $a['mode'] === 'practice' ? 'Chapter practice' : 'Mock paper' ?></div>
+                  <div><?= e(($a['mode'] === 'daily' ? 'Daily revision' : ($a['mode'] === 'practice' ? ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids']) : '') : $a['pattern_name'])) ?: '—') ?></div>
+                  <div class="cell-sub"><?= match ($a['mode']) { 'practice' => 'Chapter practice', 'daily' => 'Ten questions, answered one by one', default => 'Mock paper' } ?></div>
                 </td>
                 <td class="num">
                   <?php if ($done): ?>

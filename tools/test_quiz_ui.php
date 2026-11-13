@@ -49,6 +49,8 @@ $h = $b->get('student/info.php');
 $b->post('student/info.php', ['_csrf' => Browser::csrf($h), 'name' => $name, 'phone' => '9000000' . random_int(100, 999), 'email' => '']);
 $cat = (string)Db::value('SELECT category FROM chapters WHERE is_visible = 1 ORDER BY id LIMIT 1');
 $patternId = (int)Db::value("SELECT id FROM exam_patterns WHERE code = 'jee_adv_p2_phy'");
+// A paper tied to an exam opens under that exam only (migration 007).
+$cat = (string)(Db::value('SELECT category FROM exam_patterns WHERE id = ?', [$patternId]) ?: $cat);
 
 // --3x3: a JEE Advanced style paper, three subjects of three sections
 // (MCQ +3/-1, MSQ with partial marking, numerical +4/0), built for this

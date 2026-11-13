@@ -27,7 +27,7 @@ Attempt::expireStale();
 
 $running = null;
 foreach (Db::all(
-    "SELECT * FROM quiz_attempts WHERE student_id = ? AND status = 'in_progress' ORDER BY started_at DESC LIMIT 3",
+    "SELECT * FROM quiz_attempts WHERE student_id = ? AND status = 'in_progress' AND mode <> 'daily' ORDER BY started_at DESC LIMIT 3",
     [$studentId]
 ) as $row) {
     if (Attempt::acceptsAnswers($row)) {
@@ -73,6 +73,9 @@ $avgPct = $stats['avg_pct'] !== null ? (int)round((float)$stats['avg_pct']) : nu
 
 function home_title(array $a): string
 {
+    if ($a['mode'] === 'daily') {
+        return 'Daily revision';
+    }
     if ($a['mode'] === 'mock') {
         return $a['pattern_name'] ?: 'Mock test';
     }
@@ -378,6 +381,21 @@ $pastRow = static function (array $a) use ($showResult): void {
     </div>
 
     <div class="col">
+        <?php if (DailySet::available()):
+            $daily = DailySet::today((int)$studentId);
+            $dailyDone = $daily && $daily['status'] !== 'in_progress';
+            $dailyAnswered = $daily && !$dailyDone ? (int)Db::value("SELECT COUNT(*) FROM attempt_answers WHERE attempt_id = ? AND answer_value IS NOT NULL AND answer_value <> ''", [(int)$daily['id']]) : 0; ?>
+            <a class="s-card daily-card o-daily<?= $dailyDone ? ' is-done' : '' ?>" href="<?= e(url('student/daily.php')) ?>">
+                <span class="ico"><?= home_icon($dailyDone ? 'check' : 'calendar') ?></span>
+                <span class="daily-tx">
+                    <b>Today's revision</b>
+                    <span class="s-small"><?= $dailyDone
+                        ? e((int)$daily['correct_count'] . ' of ' . (int)$daily['total_questions'] . ' right · a new set tomorrow')
+                        : ($daily ? e($dailyAnswered . ' of ' . (int)$daily['total_questions'] . ' answered · carry on') : Attempt::DAILY_SIZE . ' questions, answers as you go') ?></span>
+                </span>
+                <span class="daily-go"><?= $dailyDone ? 'Review' : ($daily ? 'Continue' : 'Start') ?> &rsaquo;</span>
+            </a>
+        <?php endif; ?>
         <?php if ($notices): ?>
             <section class="s-card o-notices" aria-label="Notices">
                 <div class="card-head"><div class="s-label">Notices</div></div>

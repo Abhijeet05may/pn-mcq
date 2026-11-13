@@ -269,9 +269,9 @@ require __DIR__ . '/../includes/header.php';
               <td>
                 <span class="pill"><?= e(ucfirst($a['mode'])) ?></span>
                 <div class="cell-sub">
-                  <?= e($a['mode'] === 'practice'
+                  <?= e($a['mode'] === 'daily' ? 'Daily revision' : ($a['mode'] === 'practice'
                     ? ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) : '—')
-                    : ($a['pattern_name'] ?? '—')) ?>
+                    : ($a['pattern_name'] ?? '—'))) ?>
                 </div>
               </td>
 

@@ -26,6 +26,11 @@ $attempt = Attempt::find($attemptId);
 if (!$attempt) {
     redirect('student/info.php');
 }
+// The daily revision set has its own page, which marks each answer as it comes.
+if ($attempt['mode'] === 'daily') {
+    unset($_SESSION['attempt_id']);
+    redirect('student/daily.php');
+}
 
 // Not isOver(): a reload in the seconds after time runs out must still
 // reach this page, because answers saved on the phone but not yet sent

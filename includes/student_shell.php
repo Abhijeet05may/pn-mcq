@@ -32,6 +32,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
 
     $icons = [
         'home'     => '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+        'daily'    => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/>',
         'practice' => '<path d="M4 5h16M4 12h16M4 19h10"/>',
         'mock'     => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
@@ -84,6 +85,11 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             ['home', 'Home', url('student/home.php')],
             ['practice', 'Practice', url('student/select.php?mode=practice')],
         ];
+        if (DailySet::available()) {
+            $today = DailySet::today((int)Student::id());
+            $groups['Learn'][] = ['daily', 'Daily revision', url('student/daily.php'),
+                !$today || $today['status'] === 'in_progress'];
+        }
         $groups['Full mock tests'] = 'exams';
         $groups['Study tools'] = [
             ['notebook', 'Notebook', url('student/notebook.php')],
@@ -119,11 +125,13 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     }
 
     // An exam page counts as "Mocks" in the phone tab bar.
+    // A fourth item, when true, puts a dot beside the link: something waits there.
     $link = static function (array $it) use ($active, $svg): string {
         [$key, $label, $href] = $it;
         $here = $key === $active || ($key === 'mock' && str_starts_with($active, 'exam:'));
         return '<a href="' . e($href) . '"' . ($here ? ' aria-current="page"' : '') . ' title="' . e($label) . '">'
-            . $svg($key) . '<span class="s-tx">' . e($label) . '</span></a>';
+            . $svg($key) . '<span class="s-tx">' . e($label) . '</span>'
+            . (!empty($it[3]) ? '<span class="s-live s-due" title="Waiting for you today"></span>' : '') . '</a>';
     };
 
     // A user's plan, at the foot of the menu: what it is and how long is left.

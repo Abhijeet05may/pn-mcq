@@ -55,6 +55,9 @@ final class Attempt
     /** What a student calls a paper: "Electrostatics + 2 more practice", or the mock's name. */
     public static function title(array $attempt): string
     {
+        if (($attempt['mode'] ?? '') === 'daily') {
+            return 'Daily revision, ' . date('j M', strtotime((string)($attempt['started_at'] ?? 'now')));
+        }
         if (!empty($attempt['chapter_id'])) {
             $first = Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]);
             return self::chapterLabel($first ? (string)$first : null, $attempt['chapter_ids'] ?? null) . ' practice';
@@ -208,6 +211,48 @@ final class Attempt
             throw new RuntimeException('Practice is not set up yet.');
         }
         return self::create($student, 'practice', $pattern, $chapterId ? [$chapterId] : [], $category, null, $picked, max(5, 2 * count($picked)));
+    }
+
+    /** Questions in the day's revision set (lib/DailySet.php). */
+    public const DAILY_SIZE = 10;
+
+    /**
+     * The day's revision set: the mistakes given first, each in the section
+     * it was last marked under, then questions from the chapters given (none:
+     * the whole exam) through the exam's practice pattern. Open until
+     * midnight with no clock; each answer is marked as it comes
+     * (DailySet::answer()). Not a test: Access does not count it.
+     *
+     * @param array $mistakes [['question_id' => int, 'section_id' => int], ...]
+     * @param int[] $chapterIds
+     */
+    public static function startDaily(array $student, string $exam, array $mistakes, array $chapterIds): int
+    {
+        $pattern = Pattern::resolvePracticePattern($exam) ?? Pattern::byCode(Pattern::PRACTICE_CODE);
+        if (!$pattern) {
+            throw new RuntimeException('Practice is not set up yet.');
+        }
+        $picked = array_slice($mistakes, 0, self::DAILY_SIZE);
+        $have = array_map('intval', array_column($picked, 'question_id'));
+        $need = self::DAILY_SIZE - count($picked);
+        if ($need > 0) {
+            // A few more than needed, as some may already be in the set.
+            $sections = self::scaleSections(Pattern::sections((int)$pattern['id']), $need + count($have));
+            foreach (self::pickAll($sections, $exam, $chapterIds, null) as $p) {
+                if (count($picked) >= self::DAILY_SIZE) {
+                    break;
+                }
+                if (!in_array((int)$p['question_id'], $have, true)) {
+                    $picked[] = $p;
+                    $have[] = (int)$p['question_id'];
+                }
+            }
+        }
+        if (!$picked) {
+            throw new RuntimeException('There are no questions to revise yet.');
+        }
+        $untilMidnight = (int)ceil((strtotime('tomorrow') - time()) / 60);
+        return self::create($student, 'daily', $pattern, array_slice($chapterIds, 0, 1), $exam, null, $picked, max(30, $untilMidnight));
     }
 
     /**
@@ -915,7 +960,8 @@ final class Attempt
                 return;
             }
             $a = self::find($id);
-            if (!$a) {
+            // The daily revision set is not a test; it sends nothing.
+            if (!$a || $a['mode'] === 'daily') {
                 return;
             }
             empty($a['student_id']) ? ResultLink::ensure($a) : Notify::testResult($a);

@@ -40,6 +40,7 @@ final class Access
         'ai_per_day'         => ['AI teacher answers a day',                  'number', true],
         'doubts_per_day'     => ['Doubts to a teacher a day',                 'number', true],
         'progress'           => ['Progress map and weak chapters',            'bool',   true],
+        'daily_set'          => ['Daily revision set (10 questions)',         'bool',   true],
         'devices'            => ['Devices signed in at once',                 'number', true],
     ];
 
@@ -49,13 +50,13 @@ final class Access
     public const DEFAULTS = [
         'guest'   => ['tests' => 1, 'first_chapter_only' => 1, 'multi_chapter' => 0, 'max_questions' => 10, 'mock_papers' => 0,
                       'retry_practice' => 0, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'devices' => null],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'devices' => null],
         'user'    => ['tests' => 1, 'first_chapter_only' => 0, 'multi_chapter' => 0, 'max_questions' => 20, 'mock_papers' => 0,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'devices' => 1],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'devices' => 1],
         'student' => ['tests' => null, 'first_chapter_only' => 0, 'multi_chapter' => 1, 'max_questions' => null, 'mock_papers' => 1,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'devices' => 2],
+                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'devices' => 2],
     ];
 
     /** @var array<string,array<string,array{value:?int,expires_at:?string}>> per request */
@@ -195,12 +196,15 @@ final class Access
 
     // ---- tests ---------------------------------------------------------------------------------
 
-    /** Papers counted against "tests": an account's started today, a guest's ever. */
+    /**
+     * Papers counted against "tests": an account's started today, a guest's
+     * ever. The daily revision set is not a test and is never counted.
+     */
     public static function testsUsed(?array $who = null): int
     {
         $who ??= $_SESSION['student'] ?? [];
         if ((int)($who['id'] ?? 0) > 0) {
-            return (int)Db::value('SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE()', [(int)$who['id']]);
+            return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE() AND mode <> 'daily'", [(int)$who['id']]);
         }
         $phone = Pattern::phoneKey($who['phone'] ?? null);
         $email = mb_strtolower(trim((string)($who['email'] ?? '')));
@@ -221,7 +225,7 @@ final class Access
         if (!$or) {
             return 0;
         }
-        return (int)Db::value('SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND (' . implode(' OR ', $or) . ')', $params);
+        return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND mode <> 'daily' AND (" . implode(' OR ', $or) . ')', $params);
     }
 
     /** Tests left (null: no limit). */

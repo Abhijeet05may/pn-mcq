@@ -152,6 +152,17 @@
 .tool b { display: block; font-size: 15px; }
 .tool small { display: block; font-size: 12px; color: var(--s-ink-dim); }
 
+/* ---- Today's revision (student/daily.php) ------------------------------ */
+.o-daily { order: 2; }
+.daily-card { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;
+              border-color: var(--s-primary); background: linear-gradient(135deg, var(--s-primary-soft), var(--s-card)); }
+.daily-card:hover { box-shadow: var(--s-shadow-md); }
+.daily-card.is-done { border-color: var(--s-ok); background: var(--s-ok-soft); }
+.daily-card.is-done .ico { background: var(--s-card); color: var(--s-ok); }
+.daily-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.daily-go { flex: none; font-weight: 700; color: var(--s-primary); }
+.daily-card.is-done .daily-go { color: var(--s-ok); }
+
 /* ---- Small things ------------------------------------------------------ */
 .plan-note { display: flex; align-items: center; gap: 12px; }
 .plan-note p { margin: 0; font-size: 14px; }

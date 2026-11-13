@@ -951,6 +951,29 @@ dashboard and the Practice and Mock papers pages.
   reduced motion.
 - Test: `tools/test_posters.php`.
 
+## Later additions (migration 029)
+
+**Daily revision set** (`lib/DailySet.php`, `student/daily.php`,
+`student/daily_answer.php`, owner's request). Ten questions a day for a
+signed-in student (`Attempt::DAILY_SIZE`): up to five of their own
+mistakes from before today, oldest first, then their weakest chapters of
+the exam they prepare for, through that exam's practice pattern
+(`Attempt::startDaily()`). `quiz_attempts.mode = 'daily'`.
+- The one exception to rule 1, by design: a question's key and solution
+  reach the browser only from `DailySet::answer()`, after that question's
+  answer is stored and locked (a second answer is refused, the first
+  reveal returned again). Unanswered questions carry no key. Never widen
+  this to any other mode.
+- Marked with `Scorer` as each answer comes; the last answer closes the
+  set through `Attempt::submit()`, so it is marked like any paper.
+- Not a test: `Access::testsUsed()` never counts it; no result email
+  (`mailResult()`); one a day; open until midnight, no clock;
+  `open_attempt.php` and `quiz.php` send it to its own page, and the
+  dashboard's "Test in progress" leaves it out.
+- Open only to an account, while results are shown, with the Access
+  feature `daily_set` (guests off by default).
+- Test: `tools/test_daily_set.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
