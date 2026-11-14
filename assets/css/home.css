@@ -562,6 +562,13 @@ main, .h-foot { position: relative; z-index: 1; }
 .h-article-body img { display: block; max-width: 100%; height: auto; margin: 0 auto 18px; border-radius: 12px; background: var(--h-figure-bg); }
 .h-article-body code { padding: 2px 6px; border-radius: 6px; background: var(--h-tint); font-size: .9em; }
 .h-article-body .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.h-article-toc { margin: 0 0 28px; }
+.h-article-body blockquote p:last-child { margin-bottom: 0; }
+.h-article-toc ol { margin: 0; padding-left: 20px; display: grid; gap: 6px; }
+.h-article-toc a:hover { color: var(--h-accent-2); }
+.h-article-body figure { margin: 0 0 22px; }
+.h-article-body figcaption { text-align: center; font-size: 13px; color: var(--h-ink-dim); margin-top: 6px; }
+.h-article-body .h-math { overflow-x: auto; text-align: center; }
 .h-share { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 28px 0 0; padding-top: 20px; border-top: 1px solid var(--h-line); font-size: 14px; color: var(--h-ink-dim); }
 
 /* ---- narrower screens -------------------------------------------------------------- */

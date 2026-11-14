@@ -32,4 +32,11 @@ RedirectMatch 404 "/\.(?!well-known/)[^/]+/"
     # No dot and no trailing slash in the path: "questions/" would make the
     # page's relative links point one folder too deep.
     RewriteRule ^([^.]*[^./])$ $1.php [L]
+
+    # A blog post lives at blog/<slug>; the page that draws it is
+    # blog/post.php (lib/Blog.php keeps "index", "post" and "feed" from
+    # being used as a post's address).
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^blog/([a-z0-9-]+)$ blog/post.php?s=$1 [L,QSA]
 </IfModule>

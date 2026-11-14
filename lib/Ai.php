@@ -705,6 +705,35 @@ final class Ai
             false, 300));
     }
 
+    /**
+     * A first draft of a blog post from the admin's title and notes, in
+     * the blog's own Markdown (lib/Blog.php). It fills the editor; the
+     * admin reads, corrects and presses Save. Nothing about a student is
+     * sent.
+     *
+     * @return array{summary:string, body:string}
+     */
+    public static function blogDraft(int $staffId, string $title, string $notes, string $category): array
+    {
+        $text = self::call('staff:' . $staffId,
+            'You write articles for the blog of an Indian physics coaching institute whose website gives online tests for JEE Main, JEE Advanced, NEET and BITSAT. '
+            . 'Write in clear British-neutral English for class 11 and 12 students and their parents: practical, accurate, calm. No exclamation marks, no emoji, no hype. '
+            . 'Never invent facts about the institute, results, toppers, teachers, years or numbers of students. Exam facts must be ones you are sure of; '
+            . 'where a pattern changes year to year, say so and tell the reader to check the official bulletin. '
+            . 'Format: the first line is "SUMMARY: " followed by one or two sentences (under 280 characters) for search results. Then a blank line, then the article: '
+            . '700 to 1100 words, starting with a short paragraph that answers the title directly, then sections with "## " headings phrased as questions where natural, '
+            . 'short paragraphs, "- " bullet lists, "1. " numbered steps, **bold** for key terms, and maths in LaTeX between single dollar signs like $v = u + at$. '
+            . 'No tables, no HTML, no links, no title line (the title is shown separately). End with a short section "## Key points" as a bullet list.',
+            "Title: $title\nCategory: " . ($category !== '' ? $category : '(none)') . "\nThe admin's notes (follow them):\n" . ($notes !== '' ? $notes : '(none)'),
+            true, 3000);
+        $summary = '';
+        if (preg_match('/^\s*SUMMARY:\s*(.+?)\R/su', $text, $m)) {
+            $summary = trim($m[1]);
+            $text = (string)substr($text, strlen($m[0]));
+        }
+        return ['summary' => mb_substr($summary, 0, Blog::SUMMARY_MAX), 'body' => trim($text)];
+    }
+
     /** Whether a student's report that a question is wrong looks right. */
     public static function reportOpinion(int $staffId, array $q, string $reason, ?string $note): string
     {

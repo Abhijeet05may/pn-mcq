@@ -75,7 +75,8 @@ function pub_t(string $s): string
  *                 (labels after Home, last one this page; [] on the
  *                 homepage), ld (more schema.org nodes), updated (Y-m-d),
  *                 canonical (absolute; defaults to the page's own),
- *                 og_type, image (absolute), head (extra raw tags, ours)
+ *                 og_type, image (absolute), head (extra raw tags, ours),
+ *                 robots (the meta robots value), page_type (schema.org)
  */
 function pub_open(array $p): void
 {
@@ -111,7 +112,7 @@ function pub_open(array $p): void
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title><?= e($title) ?></title>
     <meta name="description" content="<?= e($desc) ?>">
-    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large">
+    <meta name="robots" content="<?= e($p['robots'] ?? 'index, follow, max-snippet:-1, max-image-preview:large') ?>">
     <link rel="canonical" href="<?= e($canonical) ?>">
     <meta property="og:type" content="<?= e($p['og_type'] ?? 'website') ?>">
     <meta property="og:site_name" content="<?= e($brand) ?>">

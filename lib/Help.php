@@ -555,6 +555,26 @@ final class Help
             ],
         ],
 
+        'admin/blog.php' => [
+            'Articles on the public blog (blog/).',
+            [
+                'A published post appears on the blog, on the homepage (the newest three), in the sitemap, in llms.txt and in the RSS feed. A draft is seen only by staff, through Preview.',
+                'A post with a future publish date stays hidden until then.',
+                'Deleting a post removes its cover and the pictures only it uses. It cannot be undone.',
+            ],
+        ],
+
+        'admin/blog_edit.php' => [
+            'Write or edit one blog post.',
+            [
+                'Write the title as the question a student would search for, and make the first paragraph answer it in two or three sentences: search engines and AI assistants quote that part.',
+                'Use ## headings for sections, short paragraphs and lists. "How to format the article" under the box shows every mark the blog understands; nothing else is turned into formatting, and no HTML is ever shown as HTML.',
+                'Insert a picture uploads it and adds its line where the cursor is. Say what it shows; that is read out to readers who cannot see it.',
+                'Write a draft with AI fills the summary and the article from the title and your notes. It saves nothing. Check every exam fact and number before publishing: the post goes out under the institute\x27s name.',
+                'Only true statements: no invented results, toppers or numbers.',
+            ],
+        ],
+
         'admin/messages.php' => [
             'Messages sent from the public Contact page.',
             [
