@@ -46,6 +46,21 @@ final class Guest
                 AND NOT (a.student_name = '" . self::FORGOTTEN_NAME . "' AND a.phone IS NULL AND a.email IS NULL)";
     }
 
+    /**
+     * How many different guests have handed in a paper, each counted once
+     * by the same key the guest list uses. For the public site's figures
+     * (PublicSite::stats()); guests whose details were deleted are not
+     * counted, since they can no longer be told apart.
+     */
+    public static function countPeople(): int
+    {
+        return (int)Db::value(
+            "SELECT COUNT(DISTINCT " . self::keySql() . ")
+               FROM quiz_attempts a
+              WHERE " . self::baseWhere() . " AND a.status IN ('submitted', 'expired')"
+        );
+    }
+
     public static function validKey(string $key): bool
     {
         return (bool)preg_match('/^[pen]:.{1,200}$/su', $key);

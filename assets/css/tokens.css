@@ -512,6 +512,8 @@
     --h-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px rgba(15, 23, 42, 0.06);
     --h-shadow-lg: 0 30px 70px rgba(15, 23, 42, 0.14);
     --h-scrim: rgba(10, 14, 20, 0.5);
+    /* Figures are black lines on a clear ground: always on white, by night too. */
+    --h-figure-bg: #ffffff;
 }
 
 :root[data-theme="dark"] {
