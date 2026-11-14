@@ -652,12 +652,44 @@ sign-in (staff sign in from the footer link, or `login.php`).
   settings (`$ctx`), so switching a feature off never leaves the page
   promising it. Exam patterns there are facts that change: check them
   each year and move `updated`.
-- Only the homepage is meant for search results. `config.php` sends
-  `X-Robots-Tag: noindex` on every other page. `robots.txt`,
-  `sitemap.xml` and `llms.txt` are `robots.php`, `sitemap.php` and
-  `llms.php` (rewritten in `.htaccess`) so no domain is written into
-  them; `public_url()` builds full addresses from a checked host.
-  `llms.txt` is built from the same content file as the page.
+- Only the public pages are meant for search results (see "The public
+  site" below). `config.php` sends `X-Robots-Tag: noindex` on every other
+  page. `robots.txt`, `sitemap.xml` and `llms.txt` are `robots.php`,
+  `sitemap.php` and `llms.php` (rewritten in `.htaccess`) so no domain is
+  written into them; `public_url()` builds full addresses from a checked
+  host. `llms.txt` is built from the same content file as the pages.
+
+**The public site** (`lib/PublicSite.php`, `includes/public_shell.php`,
+owner's request: every page a visitor can read without signing in, made
+for search engines and AI answers). Pages: the homepage, `features`,
+`why-us`, `exams`, `how-it-works`, `group-tests`, `chapters`, `pricing`,
+`guide`, `faq`, `about`, `contact` and `blog/` (all at the app root,
+opened without `.php`).
+- `PublicSite::PAGES` is the one list. The menu, the footer, the sitemap,
+  `llms.txt` and the noindex rule all read it, and a page is offered only
+  while its file exists and the settings allow it (`group-tests` needs
+  accounts, `pricing` a plan on sale; otherwise they answer 404).
+- Each page calls `pub_open()` / `pub_close()` (head, top bar, footer,
+  floating buttons) and draws its own middle from the shared pieces
+  (`pub_page_head`, `pub_figures`, `pub_tiles`, `pub_reasons`, `pub_try`,
+  `pub_calc`, `pub_plans`, `pub_faq_list`, `pub_block`…). Each has its own
+  title, description, canonical, share image (`assets/img/og-default.png`)
+  and schema.org graph with breadcrumb (FAQPage, HowTo, ItemList, Article,
+  BlogPosting, Product offers for plans). Page words are `pages` in the
+  content file; the first sentence of each page answers its question.
+- **Numbers are counted, never typed.** `PublicSite::figures()` reads the
+  bank, accounts and papers (people and papers cached half an hour in
+  `public_stats`) and `approx()` rounds down ("24,000+"), so the site never
+  claims more than it has. The owner asked for "1 lakh+ questions, 500+
+  users, 500+ notes": the counts show the real figures and will say so
+  once they are true; there is no notes feature to count.
+- The sample question (`try`) is written for the page and is in no test,
+  so its answer may be in the page. The marks calculator's marking comes
+  from `calc` in the content file.
+- Pricing lines and the comparison table come from `feature_access`
+  (`Plans::features()`, `Plans::freeFeatures()`, `Access::audienceValue()`),
+  never from text.
+- Test: `tools/test_public_pages.php`.
 - Day and night, like every student page except the test screens (see
   Design). The look is "Midnight Pro" (owner's pick, Nov 2026): the
   `--h-` tokens in `tokens.css`, light in `:root` and night under
@@ -667,8 +699,10 @@ sign-in (staff sign in from the footer link, or `login.php`).
   one. The switch and the before-paint script are shared
   (`includes/theme.php`, `assets/js/site-theme.js`; `assets/js/theme.js`
   is the staff side's); `assets/js/home.js` adds the phone menu, the
-  chapter search, the exam tabs and the floating buttons; the page must
-  stay usable without it (without it every exam shows one under another).
+  chapter search, the exam tabs, the floating buttons, the numbers band
+  counting up, the sample question and the marks calculator; every
+  public page must stay usable without it (without it every exam shows
+  one under another, and the figures and solution are simply there).
 - The dashboard picture in the hero is labelled a sample; its numbers are
   not anyone's. The group tests band (`group` in the content file) and
   the badge show only while student accounts are on.
@@ -1068,6 +1102,37 @@ need an account.
   Changes stop at the start. A student's test is shown to staff, never
   changed by them.
 - Tests: `tools/test_group_tests.php`, `tools/test_group_staff.php`.
+
+## Later additions (migration 031)
+
+**Contact page** (`contact.php`, `lib/ContactMessage.php`,
+`admin/messages.php`). `ContactMessage` is the only reader and writer of
+`contact_messages`.
+- The form posts to itself: CSRF, CAPTCHA (form `contact`), the honeypot,
+  `Validate` for name, email and mobile (one of the two is required), a
+  topic from `ContactMessage::TOPICS`, and at most `PER_HOUR` / `PER_DAY`
+  messages per connection.
+- Staff are emailed (`contact_staff`, to `Notify::staffAddresses()`) and a
+  sender who gave an email gets a copy (`contact_receipt`); both essential
+  kinds. A mail problem never loses the message.
+- Personal data: the inbox is `admin/` only. The notice under the form
+  says what the details are for and that the message is deleted after
+  `Privacy::CONTACT_MONTHS`; `Retention` does it, and erasing an account
+  removes its messages. The Privacy Policy itself does not mention the
+  form yet: adding it means moving `Privacy::VERSION` (owner to decide).
+
+**Blog** (`lib/Blog.php`, `blog/`, `admin/blog.php`, `admin/blog_edit.php`).
+`Blog` is the only reader and writer of `blog_posts`.
+- A body is the blog's own small Markdown. `Blog::render()` escapes
+  everything first and adds only its own tags; links are http(s) or a page
+  of this site, pictures only ours (`uploads/blog/`, stored by our name
+  from the file's content). Never print a body any other way.
+- A post lives at `blog/<slug>` (`.htaccess` → `blog/post.php`). Drafts and
+  future dates answer 404 except to signed-in staff with `?preview=1`
+  (noindex). Search and later pages of the list are noindex.
+- "Write a draft with AI" (`Ai::blogDraft`, `admin/blog_ai.php`) fills the
+  boxes and saves nothing; the admin checks every fact before publishing.
+- Test: `tools/test_blog.php`.
 
 ## Design
 
