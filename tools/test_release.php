@@ -87,7 +87,7 @@ try {
 
     foreach (['install.php', 'index.php', 'lib/Migrator.php', 'config/config.php', 'config/version.php', 'config/.htaccess',
               'config/credentials.sample.php', 'migrations/031_contact_and_blog.sql', 'assets/vendor/katex/katex.min.js',
-              'uploads/.htaccess', 'logs/.htaccess', 'cron/backup.php', 'super/index.php', '.htaccess', 'CHANGELOG.md', 'RELEASE.txt'] as $must) {
+              'uploads/.htaccess', 'logs/.htaccess', 'cron/backup.php', 'super/index.php', '.htaccess', 'CHANGELOG.md', 'RELEASE.md'] as $must) {
         check("zip has $must", $has($must));
     }
     check('zip has every upload folder', $has('uploads/blog/') || $any('#^uploads/blog/#') !== []);
@@ -144,6 +144,9 @@ try {
     $old = http($g, $base . 'login.php');
     $r = http($g, $base . 'login.php', ['_csrf' => token($old['body']), 'username' => 'admin', 'password' => '123456']);
     check('the public seed login does not work', !($r['code'] === 302 && !str_contains($r['loc'], 'login')));
+    foreach (['CHANGELOG.md', 'INSTALL.md', 'RELEASE.md', 'config/credentials.php', 'config/version.php', 'logs/'] as $private) {
+        check("$private is not served", http($g, $base . $private)['code'] === 403);
+    }
 } finally {
     $root->exec("DROP DATABASE IF EXISTS `$db`");
     $root->exec("DROP USER IF EXISTS '$dbUser'@'localhost'");

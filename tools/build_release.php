@@ -146,7 +146,7 @@ foreach ($files as $inZip => $disk) {
 foreach ($emptyDirs as $d) {
     $zip->addEmptyDir($d);
 }
-$zip->addFromString('RELEASE.txt', "Version $version\nBuilt " . date('j M Y, H:i') . "\n" . count($files) . " files\n\n"
+$zip->addFromString('RELEASE.md', "Version $version\nBuilt " . date('j M Y, H:i') . "\n" . count($files) . " files\n\n"
     . "New client: extract here, open install.php in a browser.\nUpdate: extract over the old files, then run pn_db_update.php.\nSee INSTALL.md.\n");
 $zip->close();
 
