@@ -70,6 +70,7 @@ if (Auth::isAdmin()) {
     'users'     => ['Users',     'admin/users.php'],
     'guests'    => ['Guests',    'admin/guests.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
+    'messages'  => ['Messages',  'admin/messages.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],
     'posters'   => ['Posters',   'admin/posters.php'],
   ]];
@@ -98,6 +99,7 @@ try {
   $navBadges['reported'] = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open'");
   if (Auth::isAdmin()) {
     $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'");
+    $navBadges['messages'] = ContactMessage::waiting();
   }
 } catch (PDOException $navErr) {
   error_log('menu counts: ' . $navErr->getMessage());

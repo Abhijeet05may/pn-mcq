@@ -39,6 +39,8 @@ final class Notify
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
         'receipt'        => ['label' => 'A receipt for a payment',         'optional' => false, 'student' => false],
+        'contact_receipt' => ['label' => 'We have your message (Contact page)', 'optional' => false, 'student' => false],
+        'contact_staff'  => ['label' => 'A new Contact page message, for staff', 'optional' => false, 'student' => false],
     ];
 
     /** Every optional kind at once, on the stop list. */

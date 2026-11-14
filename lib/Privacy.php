@@ -31,6 +31,8 @@ final class Privacy
     public const GUEST_MONTHS = 24;
     /** A copy of each email we send (lib/Notify.php's queue). */
     public const MAIL_DAYS = 30;
+    /** A message sent from the Contact page, with the sender's details. */
+    public const CONTACT_MONTHS = 12;
 
     /** The Grievance Officer, as set on super/app.php. Empty strings where not set. */
     public static function officer(): array

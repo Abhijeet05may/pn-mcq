@@ -120,6 +120,7 @@ final class MyData
             Db::run('DELETE FROM student_logins WHERE student_id = ?', [$id]);
             // Out of every group test; their papers stay, unnamed, like any other.
             Db::run('DELETE FROM group_test_members WHERE student_id = ?', [$id]);
+            ContactMessage::forgetStudent($id);
             Consent::withdrawAccount($id);
             $email = mb_strtolower(trim((string)$s['email']));
             if ($email !== '') {

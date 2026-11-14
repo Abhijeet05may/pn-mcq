@@ -524,7 +524,8 @@ main, .h-foot { position: relative; z-index: 1; }
 .h-alert ul { margin: 6px 0 0; padding-left: 18px; }
 .h-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .h-captcha { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: end; }
-.h-captcha img, .h-captcha svg { display: block; height: 46px; border-radius: 10px; background: var(--h-figure-bg); border: 1px solid var(--h-line); }
+.h-captcha > span { color: var(--h-figure-ink); }
+.h-captcha img, .h-captcha svg { display: block; height: 46px; width: auto; border-radius: 10px; background: var(--h-figure-bg); border: 1px solid var(--h-line); }
 
 /* blog */
 .h-blog-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin: 0 0 22px; }

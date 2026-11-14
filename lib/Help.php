@@ -555,6 +555,15 @@ final class Help
             ],
         ],
 
+        'admin/messages.php' => [
+            'Messages sent from the public Contact page.',
+            [
+                'Each message names its sender and gives an email or a mobile to reply on; reply from your own email, phone or WhatsApp, then mark it Replied so the others know.',
+                'The staff note is for the team only and is never sent. New messages also reach the staff email (Sign-in & email, morning summary list, else the contact email).',
+                'Messages are deleted ' . Privacy::CONTACT_MONTHS . ' months after they arrive, as the form tells the sender. Delete one sooner if the sender asks.',
+            ],
+        ],
+
         'admin/announcements.php' => [
             'Notices shown at the top of signed-in students\' dashboards.',
             [

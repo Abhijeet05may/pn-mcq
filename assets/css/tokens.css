@@ -514,6 +514,7 @@
     --h-scrim: rgba(10, 14, 20, 0.5);
     /* Figures are black lines on a clear ground: always on white, by night too. */
     --h-figure-bg: #ffffff;
+    --h-figure-ink: #0f172a;
 }
 
 :root[data-theme="dark"] {
