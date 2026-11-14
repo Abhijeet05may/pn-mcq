@@ -105,7 +105,7 @@ pub_page_head($pg['kicker'], $pg['h1'], $pg['lead']);
 <?php
 pub_related([
     ['guide', 'book', 'How often to sit mocks, negative marking and the last thirty days.'],
-    ['chapters', 'layers', 'Every chapter you can practise, with its question count.'],
+    ['chapters', 'layers', 'Every chapter you can practise.'],
     ['how-it-works', 'screen', 'How a test works here, from start to result.'],
 ]);
 pub_cta('Practise in the pattern of your exam', 'Pick your exam and a chapter, or sit a full mock paper with its own timing and marking.');

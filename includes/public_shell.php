@@ -739,13 +739,13 @@ function pub_block(array $b): void
                     . '<p class="h-search-empty" id="chapter-none" hidden>No chapter matches that. Try a shorter word.</p>';
             }
             foreach ($x['byCategory'] as $cat => $rows) {
-                $sum = array_sum(array_map(static fn($r) => (int)$r['n'], $rows));
                 // The exams that offer these same chapters (ExamBank).
                 $also = ExamBank::sharedWith((string)$cat);
-                echo '<div class="h-chgroup"><h3>' . e($cat . ($also ? ', ' . implode(', ', $also) : '')) . ' <span class="h-count">' . count($rows) . ' chapters · '
-                    . e(PublicSite::indian($sum)) . ' questions</span></h3><ul class="h-chapters">';
+                // Names only: the owner asked for no question counts on the chapters.
+                echo '<div class="h-chgroup"><h3>' . e($cat . ($also ? ', ' . implode(', ', $also) : '')) . ' <span class="h-count">' . count($rows) . ' chapters'
+                    . '</span></h3><ul class="h-chapters">';
                 foreach ($limit > 0 ? array_slice($rows, 0, $limit) : $rows as $r) {
-                    echo '<li><span>' . e($r['name']) . '</span><span class="h-n">' . e(PublicSite::indian((int)$r['n'])) . '</span></li>';
+                    echo '<li><span>' . e($r['name']) . '</span></li>';
                 }
                 echo '</ul></div>';
             }

@@ -260,7 +260,7 @@ return static function (array $ctx): array {
     $sections['chapters'] = [
         'nav'   => 'Chapters',
         'title' => 'Chapters you can practise',
-        'lead'  => "Chapter practice covers {chapters} chapters and {questions} questions at present. Each number is what is available now; the list grows as the teachers add questions.",
+        'lead'  => "Chapter practice covers {chapters} physics chapters for JEE Main, JEE Advanced, NEET and BITSAT, and the list grows as the teachers add more.",
         'blocks' => [
             ['chapters'],
             ['p', "Questions come in four kinds, as they do in the exams: single correct, one or more correct, numerical value, and passage-based questions that share one paragraph or figure. Many physics questions are built round a figure, a graph or a circuit, and where the options themselves are pictures they are shown as pictures on every screen."],
@@ -405,7 +405,7 @@ return static function (array $ctx): array {
     $faq[] = ['What is the Exam Center screen?',
         "A test screen laid out like the computer-based screen of the national entrance exams: a question palette with five colours, section tabs, and the buttons Save & Next, Mark for Review & Next and Clear Response. Practising on it means the real exam's screen is familiar."];
     $faq[] = ['How many questions are there?',
-        "{questions} physics questions in {chapters} chapters at present, and the number grows as the teachers add more. The chapter list on this page shows the count for each chapter."];
+        "{questions} physics questions in {chapters} chapters at present, and the number grows as the teachers add more. The Chapters page lists every chapter you can practise."];
     $faq[] = ['Is it worth guessing when there is negative marking?',
         "Only with some knowledge. At +4 and −1 a blind guess among four options gains a quarter of a mark on average, and more if you can rule options out, but it costs time. At +3 and −1 (BITSAT) a blind guess gains nothing on average. Attempt when you can rule out at least two options."];
     $faq[] = ['How many mock tests should I take before JEE Main?',
@@ -694,10 +694,10 @@ return static function (array $ctx): array {
         ],
         'chapters' => [
             'title'       => 'Physics Chapters for JEE & NEET Practice ({chapters} Chapters) | {brand}',
-            'description' => 'All {chapters} physics chapters you can practise for JEE Main, JEE Advanced, NEET and BITSAT on {brand}, with the number of questions in each.',
+            'description' => 'All {chapters} physics chapters you can practise for JEE Main, JEE Advanced, NEET and BITSAT on {brand}, from mechanics to modern physics.',
             'kicker'      => 'Chapter practice',
             'h1'          => 'Physics chapters you can practise',
-            'lead'        => "{chapters} chapters and {questions} questions at present, from Units and Dimensions to Modern Physics. Each number is what is available today; the list grows as the teachers add questions.",
+            'lead'        => "{chapters} physics chapters for JEE Main, JEE Advanced, NEET and BITSAT, from Units and Dimensions onwards. Find yours below and start practising; the list grows as the teachers add more.",
         ],
         'pricing' => [
             'title'       => 'Pricing: Free and Paid Plans | {brand}',
