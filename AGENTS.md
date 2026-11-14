@@ -1150,6 +1150,24 @@ line to `Migrator::MARKERS`** naming a table or column it creates.
 that a fresh run leaves exactly the tables and columns of this machine's
 database. Files from 002 on must stay safe to run twice.
 
+**Installer** (`install.php`, replaces `setup_check.php`). Standalone:
+it never loads `config.php` (which stops without credentials and
+expects a built database), and is plain PHP 7 syntax up to its PHP 8
+check. Server check, then the database login (tested, an app key made,
+`config/credentials.php` written with `fopen('x')`, or its text shown to
+paste), then the institute and owner: every migration, the seeded
+`admin` / `123456` account becomes the owner's super admin, and
+`institute_name`, `brand_short`, `contact_email`, `site_address`,
+`installed_at`, `installed_version` are saved.
+- It accepts only a database with no tables, so it can never touch a
+  site in use; afterwards it answers 403 "already installed" to everyone
+  but the browser that installed, which gets the next steps and a
+  button that deletes the file.
+- The owner step needs proof of owning the server: the session of the
+  browser that wrote the login, or the database password typed in.
+- Test: `tools/test_install_http.php` (a copy in `htdocs/pn-install-test`,
+  its own database and MariaDB user, all removed after).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
