@@ -57,6 +57,7 @@ final class Migrator
         '029_study_features.sql'         => [['t', 'notifications'], ['c', 'attempt_answers.mistake_type']],
         '030_group_tests.sql'            => [['t', 'group_test_members'], ['c', 'quiz_attempts.group_test_id']],
         '031_contact_and_blog.sql'       => [['t', 'contact_messages'], ['t', 'blog_posts']],
+        '032_courses.sql'                => [['t', 'courses'], ['t', 'course_subjects']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

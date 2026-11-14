@@ -1,0 +1,290 @@
+<?php
+
+/**
+ * Courses: the exams and classes this copy teaches (JEE Mains, NEET,
+ * Class 10, SSC CGL...), kept by the super admin on super/courses.php.
+ * The only reader and writer of `courses` and `course_subjects`.
+ *
+ * A course's name is the value stored in every "category" column
+ * (CATEGORY_TABLES), as it was when the list was the CATEGORIES constant,
+ * so a paper, a chapter or a question still says which course it is in
+ * without a join. Changing a name therefore goes through rename(), which
+ * moves every one of those columns in one transaction.
+ *
+ * Staff pickers list every course (an inactive one marked); students see
+ * active courses only. A course in use is switched off, never deleted.
+ */
+
+declare(strict_types=1);
+
+final class Course
+{
+    /** Colour keys: the --s-x-<key> tokens. Shown to the super admin by name. */
+    public const COLOURS = [
+        'green' => 'Green', 'blue' => 'Blue', 'purple' => 'Purple', 'orange' => 'Orange',
+        'rose' => 'Rose', 'indigo' => 'Indigo', 'gold' => 'Gold', 'grey' => 'Grey',
+    ];
+
+    /** Every column holding a course name. A new one is added here, or rename() leaves it behind. */
+    public const CATEGORY_TABLES = [
+        'chapters', 'questions', 'questions_trash', 'passages', 'exam_patterns',
+        'quiz_attempts', 'group_tests', 'ai_gen_questions', 'import_batches',
+    ];
+
+    /** What the app knew before migration 032, so a copy updated but not yet migrated still runs. */
+    private const LEGACY = [
+        ['NEET', 'NEET', 'NE', 'green', 'Medical'],
+        ['IIT-JEE Mains', 'JEE Mains', 'JM', 'blue', 'Engineering'],
+        ['IIT-JEE Advanced', 'JEE Advanced', 'JA', 'purple', 'Engineering'],
+        ['BITSAT', 'BITSAT', 'BI', 'orange', 'Engineering'],
+    ];
+
+    private static ?array $all = null;
+
+    /** @return list<array> every course, in list order */
+    public static function all(bool $activeOnly = false): array
+    {
+        if (self::$all === null) {
+            try {
+                self::$all = Db::all('SELECT * FROM courses ORDER BY sort_order, name');
+            } catch (PDOException $e) {
+                self::$all = [];
+                foreach (self::LEGACY as $i => [$name, $short, $badge, $colour, $group]) {
+                    self::$all[] = ['id' => 0, 'name' => $name, 'short_name' => $short, 'badge' => $badge, 'colour' => $colour,
+                        'group_label' => $group, 'description' => null, 'sort_order' => $i + 1, 'is_active' => 1];
+                }
+            }
+        }
+        return $activeOnly
+            ? array_values(array_filter(self::$all, static fn(array $c): bool => (int)$c['is_active'] === 1))
+            : self::$all;
+    }
+
+    /** @return list<string> course names: what CATEGORIES used to be */
+    public static function names(bool $activeOnly = false): array
+    {
+        return array_column(self::all($activeOnly), 'name');
+    }
+
+    public static function exists(string $name, bool $activeOnly = false): bool
+    {
+        return in_array($name, self::names($activeOnly), true);
+    }
+
+    public static function find(string $name): ?array
+    {
+        foreach (self::all() as $c) {
+            if ($c['name'] === $name) {
+                return $c;
+            }
+        }
+        return null;
+    }
+
+    public static function byId(int $id): ?array
+    {
+        foreach (self::all() as $c) {
+            if ((int)$c['id'] === $id) {
+                return $c;
+            }
+        }
+        return null;
+    }
+
+    /** The first course, for a page that needs one picked by default. */
+    public static function first(bool $activeOnly = false): string
+    {
+        return self::names($activeOnly)[0] ?? (self::names()[0] ?? '');
+    }
+
+    public static function label(string $name): string
+    {
+        return (string)(self::find($name)['short_name'] ?? $name);
+    }
+
+    public static function badge(string $name): string
+    {
+        $c = self::find($name);
+        return $c ? (string)$c['badge'] : self::makeBadge($name);
+    }
+
+    /** The colour key, for class names such as "x-blue". */
+    public static function colour(string $name): string
+    {
+        $key = (string)(self::find($name)['colour'] ?? 'grey');
+        return isset(self::COLOURS[$key]) ? $key : 'grey';
+    }
+
+    /** "IIT-JEE Mains" for an active course, "Old exam (off)" for one switched off: staff pickers. */
+    public static function pickerLabel(array $c): string
+    {
+        return (string)$c['name'] . ((int)$c['is_active'] === 1 ? '' : ' (off)');
+    }
+
+    /** @return list<array> the subjects a course teaches, in its order */
+    public static function subjects(int $courseId): array
+    {
+        try {
+            return Db::all(
+                'SELECT s.* FROM course_subjects cs JOIN subjects s ON s.id = cs.subject_id
+                  WHERE cs.course_id = ? ORDER BY cs.sort_order, s.sort_order, s.name',
+                [$courseId]
+            );
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    /** @return array<string,int> where a course's name is in use, by table */
+    public static function usage(string $name): array
+    {
+        $out = [];
+        foreach (self::CATEGORY_TABLES as $t) {
+            $out[$t] = (int)Db::value("SELECT COUNT(*) FROM `$t` WHERE category = ?", [$name]);
+        }
+        return $out;
+    }
+
+    /**
+     * Adds a course ($id 0) or changes one. Returns its id. Throws
+     * InvalidArgumentException with words for the page on a bad value.
+     *
+     * @param array{name?:string,short_name?:string,badge?:string,colour?:string,group_label?:string,
+     *              description?:string,sort_order?:int|string,is_active?:int|string|bool,subject_ids?:array} $in
+     */
+    public static function save(array $in, int $id = 0): int
+    {
+        $old = $id > 0 ? Db::one('SELECT * FROM courses WHERE id = ?', [$id]) : null;
+        if ($id > 0 && !$old) {
+            throw new InvalidArgumentException('That course no longer exists.');
+        }
+
+        $name = self::squash((string)($in['name'] ?? ''));
+        $short = self::squash((string)($in['short_name'] ?? ''));
+        $badge = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($in['badge'] ?? '')));
+        $colour = (string)($in['colour'] ?? 'grey');
+        $group = self::squash((string)($in['group_label'] ?? ''));
+        $desc = self::squash((string)($in['description'] ?? ''));
+
+        if ($name === '' || mb_strlen($name) > 60) {
+            throw new InvalidArgumentException('Give the course a name of up to 60 characters.');
+        }
+        if (preg_match('/[<>"\\\\]/', $name)) {
+            throw new InvalidArgumentException('A course name cannot contain < > " or \\.');
+        }
+        $short = $short !== '' ? $short : mb_substr($name, 0, 30);
+        if (mb_strlen($short) > 30) {
+            throw new InvalidArgumentException('The short name can be up to 30 characters.');
+        }
+        $badge = $badge !== '' ? substr($badge, 0, 3) : self::makeBadge($name);
+        if (!isset(self::COLOURS[$colour])) {
+            $colour = 'grey';
+        }
+        if (mb_strlen($group) > 60 || mb_strlen($desc) > 255) {
+            throw new InvalidArgumentException('The group can be up to 60 characters and the description up to 255.');
+        }
+        $clash = Db::value('SELECT id FROM courses WHERE name = ? AND id <> ?', [$name, $id]);
+        if ($clash) {
+            throw new InvalidArgumentException('There is already a course called "' . $name . '".');
+        }
+
+        $row = [
+            'name' => $name, 'short_name' => $short, 'badge' => $badge, 'colour' => $colour,
+            'group_label' => $group !== '' ? $group : null, 'description' => $desc !== '' ? $desc : null,
+            'sort_order' => (int)($in['sort_order'] ?? 0),
+            'is_active' => !empty($in['is_active']) ? 1 : 0,
+        ];
+        $subjects = array_values(array_unique(array_map('intval', (array)($in['subject_ids'] ?? []))));
+
+        $pdo = Db::pdo();
+        $pdo->beginTransaction();
+        try {
+            if ($old) {
+                if ($old['name'] !== $name) {
+                    self::moveName((string)$old['name'], $name);
+                }
+                Db::update('courses', $row, 'id = ?', [$id]);
+            } else {
+                $id = Db::insert('courses', $row);
+            }
+            Db::run('DELETE FROM course_subjects WHERE course_id = ?', [$id]);
+            $known = $subjects ? array_map('intval', array_column(
+                Db::all('SELECT id FROM subjects WHERE id IN (' . implode(',', array_fill(0, count($subjects), '?')) . ')', $subjects), 'id')) : [];
+            foreach ($subjects as $i => $sid) {
+                if (in_array($sid, $known, true)) {
+                    Db::insert('course_subjects', ['course_id' => $id, 'subject_id' => $sid, 'sort_order' => $i + 1]);
+                }
+            }
+            $pdo->commit();
+        } catch (Throwable $e) {
+            $pdo->rollBack();
+            self::forget();
+            throw $e;
+        }
+
+        if ($old && $old['name'] !== $name) {
+            self::renameInBanks((string)$old['name'], $name);
+        }
+        self::forget();
+        return $id;
+    }
+
+    /** Deletes a course used nowhere; one in use must be switched off instead. */
+    public static function delete(int $id): void
+    {
+        $c = Db::one('SELECT * FROM courses WHERE id = ?', [$id]);
+        if (!$c) {
+            return;
+        }
+        if (array_sum(self::usage((string)$c['name'])) > 0) {
+            throw new InvalidArgumentException('"' . $c['name'] . '" has chapters, questions, papers or results, so it cannot be deleted. Switch it off instead: students stop seeing it and nothing is lost.');
+        }
+        Db::run('DELETE FROM courses WHERE id = ?', [$id]);
+        self::forget();
+        ExamBank::save(ExamBank::map());
+    }
+
+    public static function forget(): void
+    {
+        self::$all = null;
+    }
+
+    /** "JM" from "IIT-JEE Mains": first letters of the words, else the first two letters. */
+    public static function makeBadge(string $name): string
+    {
+        $words = preg_split('/[^A-Za-z0-9]+/', $name, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (count($words) >= 2) {
+            $last = end($words);
+            return strtoupper(substr($words[0], 0, 1) . substr($last, 0, 1));
+        }
+        $letters = preg_replace('/[^A-Za-z0-9]/', '', $name);
+        return $letters !== '' ? strtoupper(substr($letters, 0, 2)) : 'C';
+    }
+
+    /** Every category column from the old name to the new; inside save()'s transaction. */
+    private static function moveName(string $from, string $to): void
+    {
+        foreach (self::CATEGORY_TABLES as $t) {
+            Db::run("UPDATE `$t` SET category = ? WHERE category = ?", [$to, $from]);
+        }
+    }
+
+    /** The shared-bank setting names courses too. */
+    private static function renameInBanks(string $from, string $to): void
+    {
+        $raw = get_setting('exam_banks');
+        $map = $raw === null ? ExamBank::DEFAULT : (json_decode($raw, true) ?: []);
+        $out = [];
+        foreach ((array)$map as $exam => $others) {
+            $exam = $exam === $from ? $to : (string)$exam;
+            $out[$exam] = array_map(static fn($o) => $o === $from ? $to : $o, (array)$others);
+        }
+        self::forget();
+        ExamBank::save($out);
+    }
+
+    private static function squash(string $s): string
+    {
+        return trim((string)preg_replace('/\s+/u', ' ', $s));
+    }
+}

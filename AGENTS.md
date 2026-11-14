@@ -983,7 +983,8 @@ its colour (`--s-x-` tokens), its number of papers and a dot while one
 is live. Each opens `student/select.php?mode=mock&exam=...`: that exam's
 papers only (`Exams::mockPapers()`, the migration 007 rule), each shown
 as taken (best score), live, open, upcoming or closed. An exam's short
-name and badge come from `Exams` only. A mock paper tied to an exam with
+name, badge and colour come from its course (migration 032), read
+through `Exams` on the student side. A mock paper tied to an exam with
 no chapters of its own needs that exam to offer a bank (setting
 `exam_banks`), or it finds no questions. Test: `tools/test_exam_pages.php`.
 
@@ -1188,6 +1189,29 @@ decides it: a new account, a disabled one switched on, or a role change
 into a full role is refused; an account already counted can always be
 edited. Lowering a limit switches nobody off.
 Test: `tools/test_staff_limits.php`.
+
+## Later additions (migration 032)
+
+**Courses** (`lib/Course.php`, the only reader and writer of `courses`
+and `course_subjects`). A course is any exam or class a client teaches
+(JEE Mains, Class 10, SSC CGL); the list was the `CATEGORIES` constant
+and is now the super admin's. Read it with `Course::names()` (staff:
+every course) or `Course::names(true)` (students: active only); never
+write a list of exams in code again.
+- `courses.name` is the value every `category` column already holds, so
+  nothing joins on an id. A name changes only through `Course::save()`,
+  which moves every column in `Course::CATEGORY_TABLES` and the
+  `exam_banks` setting in one go: a new table with a `category` column
+  goes into that list.
+- A course in use (any row in those tables) is switched off, never
+  deleted. Short name, badge and colour are the course's; the colour is
+  a key of `Course::COLOURS`, drawn with the `--s-x-<key>` tokens.
+- `course_subjects` says which subjects a course teaches; a subject may
+  be in several courses.
+- Before the migration has run, `Course::all()` falls back to the four
+  exams the app was built with, so updated code on an unmigrated copy
+  still works.
+- Test: `tools/test_courses.php`.
 
 ## Design
 
