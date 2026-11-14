@@ -58,6 +58,9 @@ foreach (['questions', 'solutions', 'options', 'passages', 'branding', 'posters'
 $logBytes   = APP_LOG !== null && is_file(APP_LOG) ? (float)filesize(APP_LOG) : 0.0;
 $lastBackup = get_setting('last_backup_at');
 $maintenance = get_setting('maintenance_mode') === '1';
+// Written by install.php; a copy set up before the installer has neither.
+$installedAt      = (string)get_setting('installed_at');
+$installedVersion = (string)get_setting('installed_version');
 
 $counts = [
     'Questions' => (int)Db::value('SELECT COUNT(*) FROM questions'),
@@ -113,6 +116,16 @@ require __DIR__ . '/../includes/header.php';
     <div class="table-wrap">
         <table class="table">
             <tbody>
+                <tr>
+                    <td>App version</td>
+                    <td class="num"><?= e(APP_VERSION) ?></td>
+                </tr>
+                <?php if ($installedAt): ?>
+                    <tr>
+                        <td>Installed</td>
+                        <td class="num"><?= e(fmt_datetime($installedAt)) ?><?= $installedVersion !== '' ? ', version ' . e($installedVersion) : '' ?></td>
+                    </tr>
+                <?php endif; ?>
                 <?php foreach ($counts as $label => $n): ?>
                     <tr>
                         <td><?= e($label) ?></td>

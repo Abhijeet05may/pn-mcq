@@ -14,6 +14,7 @@ declare(strict_types=1);
 // ---- paths --------------------------------------------------------
 define('APP_ROOT', dirname(__DIR__));
 define('UPLOAD_DIR', APP_ROOT . '/uploads');
+define('APP_VERSION', (string)require __DIR__ . '/version.php');
 
 // ---- environment --------------------------------------------------
 /**

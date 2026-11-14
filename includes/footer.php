@@ -23,7 +23,7 @@
           <span class="footer-contact"><?= e(implode(' · ', $footerContact)) ?></span>
         <?php endif; ?>
         <span class="env-chip <?= $footerLive ? 'is-live' : '' ?>" title="<?= $footerLive ? 'This is the real site students use.' : 'This is the copy on this computer.' ?>">
-          <span class="env-dot" aria-hidden="true"></span><?= $footerLive ? 'Live site' : 'Local copy' ?>
+          <span class="env-dot" aria-hidden="true"></span><?= $footerLive ? 'Live site' : 'Local copy' ?> · v<?= e(APP_VERSION) ?>
         </span>
       </span>
     </footer>
