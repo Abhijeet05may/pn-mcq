@@ -117,6 +117,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // The client's package may cap active admins and editors.
+    if ($role !== ROLE_SUPER) {
+        $limitError = StaffLimit::blocked($role, $isActive === 1, $id);
+        if ($limitError !== null) {
+            $errors[] = $limitError;
+        }
+    }
+
     if ($id === 0 && $password === '') {
         $errors[] = 'A new account needs a password.';
     }
@@ -219,6 +227,12 @@ $isSelf = $form['id'] > 0 && $form['id'] === $currentId;
                         <p class="hint">An editor never sees a student's name, phone number or marks. Only the super admin can create an admin.</p>
                     <?php else: ?>
                         <p class="hint">An editor never sees a student's name, phone number or marks.</p>
+                    <?php endif; ?>
+                    <?php if (!$isSelf): ?>
+                        <p class="hint">
+                            Editors: <?= e(StaffLimit::usage(ROLE_EDITOR)) ?><?= StaffLimit::full(ROLE_EDITOR) ? ' — full' : '' ?>.
+                            <?php if ($isSuper): ?>Admins: <?= e(StaffLimit::usage(ROLE_ADMIN)) ?><?= StaffLimit::full(ROLE_ADMIN) ? ' — full' : '' ?>.<?php endif; ?>
+                        </p>
                     <?php endif; ?>
                 </div>
 

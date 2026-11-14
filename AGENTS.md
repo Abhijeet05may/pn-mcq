@@ -1179,6 +1179,16 @@ Credentials, `tools/`, `.git`, dumps and Word files are refused outright.
 `pn_db_update.php` is never in the zip; it travels by hand.
 Test: `tools/test_release.php` (builds, installs from the zip, signs in).
 
+**Staff limits** (`lib/StaffLimit.php`, set on `super/admins.php`).
+Settings `staff_max_admins` and `staff_max_editors`, empty meaning no
+limit: a client's package ("one admin, three editors"). Only active
+accounts count; super admins never. `StaffLimit::blocked()` is asked by
+`admin/staff.php` and `super/admins.php` before saving, and nowhere else
+decides it: a new account, a disabled one switched on, or a role change
+into a full role is refused; an account already counted can always be
+edited. Lowering a limit switches nobody off.
+Test: `tools/test_staff_limits.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

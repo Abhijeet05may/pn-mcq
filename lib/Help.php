@@ -370,6 +370,7 @@ final class Help
                 'Editors and admins sign in at the staff sign-in page. The super admin has a separate page, super/login.php, and cannot sign in at the staff one.',
                 'Accounts are switched off, not deleted. A disabled account cannot sign in from its very next page.',
                 'Leave the password box empty when editing to keep the current password.',
+                'The super admin may set a limit on active editors and admins. When one is full, disable an account before adding or switching on another.',
             ],
         ],
 
@@ -674,6 +675,7 @@ final class Help
                 'Choose a password of at least 8 characters and give it to the person privately.',
                 'The list shows when each account was added and last used. Edit opens the Staff page, where a password can be reset or an account disabled; accounts are never deleted.',
                 'Editors (question bank only) are added from Staff, under Results.',
+                'Staff limits cap how many admins and editors can be active at once, for a client whose package includes a set number. Empty means no limit; super admins are never counted. Lowering a limit switches nobody off.',
             ],
         ],
 

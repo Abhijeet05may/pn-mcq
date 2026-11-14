@@ -20,7 +20,20 @@ const ADMIN_MIN_PASSWORD = 8;
 $errors = [];
 $form = ['username' => '', 'display_name' => '', 'role' => ROLE_ADMIN];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$limitForm = [
+    'admins'  => (string)get_setting(StaffLimit::ROLES[ROLE_ADMIN]),
+    'editors' => (string)get_setting(StaffLimit::ROLES[ROLE_EDITOR]),
+];
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'limits') {
+    csrf_check();
+    $limitForm = ['admins' => trim((string)($_POST['max_admins'] ?? '')), 'editors' => trim((string)($_POST['max_editors'] ?? ''))];
+    $errors = StaffLimit::save($limitForm['admins'], $limitForm['editors']);
+    if (!$errors) {
+        flash('Staff limits saved.', 'success');
+        redirect('super/admins.php');
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $form = [
         'username'     => trim((string)($_POST['username'] ?? '')),
@@ -40,6 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if ($password !== (string)($_POST['password_again'] ?? '')) {
         $errors[] = 'The two passwords are not the same.';
+    }
+    if ($form['role'] === ROLE_ADMIN && ($limitError = StaffLimit::blocked(ROLE_ADMIN, true)) !== null) {
+        $errors[] = $limitError;
     }
 
     if (!$errors) {
@@ -117,7 +133,34 @@ require __DIR__ . '/../includes/header.php';
                     <input type="password" id="a-pass2" name="password_again" class="form-control" required autocomplete="new-password">
                 </div>
             </div>
+            <p class="hint">Admins: <?= e(StaffLimit::usage(ROLE_ADMIN)) ?><?= StaffLimit::full(ROLE_ADMIN) ? ' — full; a new super admin can still be added' : '' ?>.</p>
             <button type="submit" class="btn btn-primary">Add admin</button>
+        </form>
+    </div>
+</div>
+
+<div class="panel" id="limits">
+    <div class="panel-head">Staff limits</div>
+    <div class="panel-body">
+        <form method="post" action="admins.php">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="limits">
+            <div class="field-row">
+                <div class="form-group">
+                    <label class="form-label" for="l-admins">Most active admins</label>
+                    <input type="number" id="l-admins" name="max_admins" class="form-control" min="0" max="<?= StaffLimit::MAX_VALUE ?>" step="1"
+                           value="<?= e($limitForm['admins']) ?>" placeholder="No limit">
+                    <p class="hint">Now <?= e(StaffLimit::usage(ROLE_ADMIN)) ?>.</p>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="l-editors">Most active editors</label>
+                    <input type="number" id="l-editors" name="max_editors" class="form-control" min="0" max="<?= StaffLimit::MAX_VALUE ?>" step="1"
+                           value="<?= e($limitForm['editors']) ?>" placeholder="No limit">
+                    <p class="hint">Now <?= e(StaffLimit::usage(ROLE_EDITOR)) ?>.</p>
+                </div>
+            </div>
+            <p class="hint">For a client whose package includes a set number of staff. Empty means no limit. Super admins are never counted. Lowering a limit switches nobody off; it only stops new accounts until enough are disabled.</p>
+            <button type="submit" class="btn">Save limits</button>
         </form>
     </div>
 </div>
