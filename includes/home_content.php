@@ -844,6 +844,20 @@ return static function (array $ctx): array {
                 "Teachers can set one for a whole batch, and check every question first.",
             ],
             'sample' => 'Sample standings',
+            // For the Group tests page. {gmax} and {glead} are GroupTest's limits.
+            'steps'  => [
+                ['Make the test', "Signed in, choose the exam, one chapter, several or all of them, the level, the number of questions and a start time at least {glead} minutes away."],
+                ['Share the link', "Send the test's link to your friends on WhatsApp or anywhere else. Each friend opens it, signs in and joins; up to {gmax} people can sit one test."],
+                ['Start together', "At the start time everyone opens the same paper, each with the questions in their own order. Nobody, the one who made it included, sees a question before then."],
+                ['See the standings', "Every paper ends at the same moment. Once the last answers are in, the standings show each member's score, by first name and initial."],
+            ],
+            'faq' => [
+                ['Can a guest join a group test?', "No. A group test needs an account, so the reminders and the standings know who you are. Signing up is free."],
+                ['How many people can sit one group test?', "Up to {gmax}, the person who made it included."],
+                ['What if I start late?', "You can still join until the paper ends, but the end time is the same for everyone, so a late start leaves less time."],
+                ['Can a teacher set a group test for a batch?', "Yes. Teachers make a group test for chosen students of the institute, check every question first, and send the invitation by email."],
+                ['Does a group test count as one of my tests for the day?', "Yes. Sitting a group test counts like any other test against the day's limit. Making one has its own limit, shown on the Pricing page."],
+            ],
         ] : null,
 
         // Plans and their lines come from the settings (Plans::features()).
@@ -888,6 +902,13 @@ return static function (array $ctx): array {
                 'region'   => 'Delhi',
                 'postcode' => '',
                 'country'  => 'IN',
+            ],
+            // How the institute runs the portal: each line true of the code.
+            'principles' => [
+                ['shield', 'Fair to every student', "The answer key stays on the server during a test, and every paper is marked there. A rank here means the same for everyone."],
+                ['target', 'The exam, as it is', "The same question types, timing and marking as the real paper, set per section so a change in the exam is a change of numbers here."],
+                ['users', 'Teachers see what to teach', "Results show the teachers which chapters a batch finds hard, so class time goes where it is needed."],
+                ['lock', 'Students\' details kept apart', "The people who write questions work in a separate part of the site and never see phone numbers or marks."],
             ],
             'hours'    => '',          // e.g. 'Monday to Saturday, 9 am to 7 pm'
             'map_url'  => '',          // a Google Maps link

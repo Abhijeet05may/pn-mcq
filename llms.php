@@ -1,115 +1,129 @@
 <?php
 
 /**
- * llms.txt, served from here (see .htaccess): the homepage's own words
+ * llms.txt, served from here (see .htaccess): the public site's own words
  * as plain Markdown, for AI assistants that read a site before quoting
- * it. Built from includes/home_content.php, so it can never say
- * something the homepage does not.
+ * it. Built from includes/home_content.php through PublicSite, so it can
+ * never say something the pages do not, and it lists every public page
+ * that exists (PublicSite::PAGES) and the latest blog posts.
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/config/config.php';
 
-$brand = brand_name();
-$questions = 0;
-$chapters = 0;
-try {
-    $row = Db::one(
-        "SELECT COUNT(DISTINCT c.id) AS chapters, COUNT(q.id) AS questions
-           FROM chapters c JOIN questions q ON q.chapter_id = c.id AND q.is_active = 1
-          WHERE c.is_visible = 1"
-    );
-    $questions = (int)($row['questions'] ?? 0);
-    $chapters = (int)($row['chapters'] ?? 0);
-} catch (Throwable $e) {
-    error_log('llms.txt counts: ' . $e->getMessage());
-}
-
-$phone = trim((string)get_setting('contact_phone'));
-$email = trim((string)get_setting('contact_email'));
-$build = require __DIR__ . '/includes/home_content.php';
-$c = $build([
-    'brand'         => $brand,
-    'loginMode'     => Student::loginMode(),
-    'guestVerify'   => Student::guestMustVerify(),
-    'showResult'    => get_setting('show_result_to_student') === '1',
-    'showSolutions' => get_setting('show_solutions_after') === '1',
-    'ai'            => Ai::enabled(),
-    'leaderboard'   => StudentStats::leaderboardOn(),
-    'phone'         => $phone,
-    'email'         => $email,
-    'whatsapp'      => preg_replace('/\D+/', '', (string)get_setting('contact_whatsapp')),
-]);
-$fill = static fn(string $s): string => strtr($s, [
-    '{brand}' => $brand, '{questions}' => number_format($questions),
-    '{chapters}' => (string)$chapters, '{mocks}' => '',
-]);
+$x = PublicSite::ctx();
+$c = $x['c'];
+$f = [PublicSite::class, 'fill'];
 
 header('Content-Type: text/plain; charset=utf-8');
 
-$home = public_url('');
 $out = [];
-$out[] = '# ' . $brand;
+$out[] = '# ' . $x['brand'];
 $out[] = '';
-$out[] = '> ' . $fill($c['summary']['text']);
+$out[] = '> ' . $f($c['what']['answer']);
 $out[] = '';
-$out[] = 'Homepage: ' . $home;
 $out[] = 'Last updated: ' . $c['updated'];
 $out[] = '';
-$out[] = '## ' . $fill($c['steps']['title']);
+foreach ($c['what']['cards'] as [$q, $a]) {
+    $out[] = '- ' . $f($q) . ' ' . $f($a);
+}
+$out[] = '';
+
+$out[] = '## Pages';
+$out[] = '';
+foreach (PublicSite::PAGES as $key => $_) {
+    if (!PublicSite::has($key)) {
+        continue;
+    }
+    $desc = $key === 'home' ? $c['meta']['description'] : ($c['pages'][$key]['description'] ?? '');
+    $out[] = '- [' . PublicSite::label($key) . '](' . PublicSite::abs($key) . '): ' . $f($desc);
+}
+$out[] = '';
+
+$out[] = '## In numbers';
+$out[] = '';
+foreach (PublicSite::figures() as [, $shown, $label]) {
+    $out[] = '- ' . $shown . ' ' . $label;
+}
+$out[] = '';
+
+$out[] = '## ' . $f($c['steps']['title']);
 $out[] = '';
 foreach ($c['steps']['items'] as $i => [$title, $text]) {
-    $out[] = ($i + 1) . '. ' . $fill($title) . ': ' . $fill($text);
+    $out[] = ($i + 1) . '. ' . $f($title) . ': ' . $f($text);
 }
 $out[] = '';
-$out[] = '## ' . $fill($c['features']['title']);
+
+$out[] = '## What comes with every paper';
 $out[] = '';
-foreach ($c['features']['items'] as [, $title, $text]) {
-    $out[] = '- ' . $fill($title) . ': ' . $fill($text);
+foreach ($c['offer']['items'] as [, $title, $text]) {
+    $out[] = '- ' . $f($title) . ': ' . $f($text);
 }
 $out[] = '';
-$out[] = '## ' . $fill($c['exams']['title']);
+
+$out[] = '## Why ' . $x['brand'];
+$out[] = '';
+foreach ($c['reasons'] as [$title, $text]) {
+    $out[] = '- ' . $f($title) . ': ' . $f($text);
+}
+$out[] = '';
+
+$out[] = '## ' . $f($c['exams']['title']);
 $out[] = '';
 foreach ($c['exams']['items'] as $ex) {
     $chips = implode(', ', array_map(static fn($ch) => $ch[0] . ' ' . $ch[1], $ex['chips']));
-    $out[] = '- ' . $ex['name'] . ' (' . $fill($ex['tag']) . '; ' . $chips . '): ' . $fill($ex['summary']);
+    $out[] = '- ' . $ex['name'] . ' (' . $f($ex['tag']) . '; ' . $chips . '): ' . $f($ex['summary']);
 }
-$out[] = '- More: ' . $home . '#exams';
 $out[] = '';
-foreach ($c['sections'] as $id => $s) {
-    $out[] = '## ' . $fill($s['title']);
+
+if ($x['plans']) {
+    $out[] = '## Plans';
     $out[] = '';
-    $out[] = $fill($s['lead']);
-    $out[] = '';
-    $out[] = '- More: ' . $home . '#' . $id;
+    $out[] = '- Free account: ' . implode('; ', Plans::freeFeatures());
+    foreach ($x['plans'] as $p) {
+        $out[] = '- ' . $p['name'] . ' (' . Plans::money(Plans::price($p)) . ' for ' . (int)$p['days'] . ' days, paid once, no renewal): '
+            . implode('; ', Plans::features((int)$p['id']));
+    }
     $out[] = '';
 }
-$out[] = '## ' . $fill($c['guide']['title']);
-$out[] = '';
-$out[] = $fill($c['guide']['lead']);
+
+$out[] = '## ' . $f($c['guide']['title']);
 $out[] = '';
 foreach ($c['guide']['items'] as $i => [$title]) {
-    $out[] = ($i + 1) . '. ' . $fill($title);
+    $out[] = ($i + 1) . '. ' . $f($title);
 }
-$out[] = '- More: ' . $home . '#guide';
 $out[] = '';
+
+if (PublicSite::has('blog') && class_exists('Blog')) {
+    $posts = Blog::latest(10);
+    if ($posts) {
+        $out[] = '## Latest articles';
+        $out[] = '';
+        foreach ($posts as $p) {
+            $out[] = '- [' . $p['title'] . '](' . public_url(Blog::path($p)) . '): ' . $p['summary'];
+        }
+        $out[] = '';
+    }
+}
+
 $out[] = '## Frequently asked questions';
 $out[] = '';
 foreach ($c['faq'] as [$q, $a]) {
-    $out[] = '### ' . $fill($q);
+    $out[] = '### ' . $f($q);
     $out[] = '';
-    $out[] = $fill($a);
+    $out[] = $f($a);
     $out[] = '';
 }
+
 $out[] = '## About';
 $out[] = '';
-$out[] = $fill($c['about']['text']);
-if ($phone !== '') {
-    $out[] = '- Phone: ' . $phone;
+$out[] = $f($c['about']['text']);
+if ($x['phone'] !== '') {
+    $out[] = '- Phone: ' . $x['phone'];
 }
-if ($email !== '') {
-    $out[] = '- Email: ' . $email;
+if ($x['email'] !== '') {
+    $out[] = '- Email: ' . $x['email'];
 }
 
 echo implode("\n", $out) . "\n";

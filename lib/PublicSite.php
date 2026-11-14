@@ -228,6 +228,8 @@ final class PublicSite
             '{mocks}'       => (string)$x['mockCount'],
             '{people+}'     => self::approx($x['people']),
             '{papers+}'     => self::approx($x['papers']),
+            '{gmax}'        => (string)GroupTest::MAX_MEMBERS,
+            '{glead}'       => (string)GroupTest::MIN_LEAD_MIN,
         ]);
     }
 
