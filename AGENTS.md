@@ -1134,6 +1134,22 @@ need an account.
   boxes and saves nothing; the admin checks every fact before publishing.
 - Test: `tools/test_blog.php`.
 
+## Installing for a client (no migration)
+
+The owner installs a separate copy of the app on each client's own
+server (a coaching institute, a school, an exam coaching), by hand.
+One super admin, one admin by default (the super admin may add more),
+a few editors, many students: the roles as they already are.
+
+**Migrations** (`lib/Migrator.php`). The one runner, used by
+`install.php` (every file, on an empty database) and `pn_db_update.php`
+(only what is missing). No table records what ran: a migration counts
+as done when what it creates is there, so **every new migration adds a
+line to `Migrator::MARKERS`** naming a table or column it creates.
+`tools/test_migrator.php` fails on a file without a marker, and checks
+that a fresh run leaves exactly the tables and columns of this machine's
+database. Files from 002 on must stay safe to run twice.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
