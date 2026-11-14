@@ -311,13 +311,16 @@
     --s-aside-line: rgba(255, 255, 255, 0.18);
     --s-aside-chip: rgba(255, 255, 255, 0.14);
 
-    /* One colour per exam (NEET, JEE Mains, JEE Advanced, BITSAT), used
-     only to tell the four apart in the menu and on their pages. */
-    --s-x-neet: #1f8a5b; --s-x-neet-soft: #e3f4ec;
-    --s-x-jm: #0f6e8c; --s-x-jm-soft: #e4f1f6;
-    --s-x-ja: #6b3fa0; --s-x-ja-soft: #efe8f8;
-    --s-x-bit: #b8590f; --s-x-bit-soft: #fbeee2;
-    --s-x-other: #4d5461; --s-x-other-soft: #eef0f3;
+    /* A colour per course (super/courses.php picks one; Course::COLOURS),
+     used only to tell courses apart in the menu and on their pages. */
+    --s-x-green: #1f8a5b; --s-x-green-soft: #e3f4ec;
+    --s-x-blue: #0f6e8c; --s-x-blue-soft: #e4f1f6;
+    --s-x-purple: #6b3fa0; --s-x-purple-soft: #efe8f8;
+    --s-x-orange: #b8590f; --s-x-orange-soft: #fbeee2;
+    --s-x-rose: #b4325a; --s-x-rose-soft: #fbe7ee;
+    --s-x-indigo: #3f4fb0; --s-x-indigo-soft: #e8eaf8;
+    --s-x-gold: #876400; --s-x-gold-soft: #f7efd5;
+    --s-x-grey: #4d5461; --s-x-grey-soft: #eef0f3;
 
     /* Bigger tap targets than the staff side: a student answers on a
      phone, often standing, often in a hurry. */
@@ -412,9 +415,10 @@
     --cbt-not-visited-text: #d5dde5;
     --cbt-not-visited-border: #3a4855;
     --cbt-current-ring: #5bb8d8;
-    --s-x-neet: #5fd3a0; --s-x-neet-soft: #13301f; --s-x-jm: #5bb8d8; --s-x-jm-soft: #14303b;
-    --s-x-ja: #b993ec; --s-x-ja-soft: #2a1f3d; --s-x-bit: #f0a35e; --s-x-bit-soft: #33220f;
-    --s-x-other: #aab6c2; --s-x-other-soft: #222c36;
+    --s-x-green: #5fd3a0; --s-x-green-soft: #13301f; --s-x-blue: #5bb8d8; --s-x-blue-soft: #14303b;
+    --s-x-purple: #b993ec; --s-x-purple-soft: #2a1f3d; --s-x-orange: #f0a35e; --s-x-orange-soft: #33220f;
+    --s-x-rose: #f08aa8; --s-x-rose-soft: #3a1a26; --s-x-indigo: #a3acf2; --s-x-indigo-soft: #1d2242;
+    --s-x-gold: #e3c25a; --s-x-gold-soft: #33290c; --s-x-grey: #aab6c2; --s-x-grey-soft: #222c36;
 }
 }
 @media screen and (prefers-color-scheme: dark) {
@@ -452,9 +456,10 @@
         --cbt-not-visited-text: #d5dde5;
         --cbt-not-visited-border: #3a4855;
         --cbt-current-ring: #5bb8d8;
-        --s-x-neet: #5fd3a0; --s-x-neet-soft: #13301f; --s-x-jm: #5bb8d8; --s-x-jm-soft: #14303b;
-        --s-x-ja: #b993ec; --s-x-ja-soft: #2a1f3d; --s-x-bit: #f0a35e; --s-x-bit-soft: #33220f;
-        --s-x-other: #aab6c2; --s-x-other-soft: #222c36;
+        --s-x-green: #5fd3a0; --s-x-green-soft: #13301f; --s-x-blue: #5bb8d8; --s-x-blue-soft: #14303b;
+        --s-x-purple: #b993ec; --s-x-purple-soft: #2a1f3d; --s-x-orange: #f0a35e; --s-x-orange-soft: #33220f;
+        --s-x-rose: #f08aa8; --s-x-rose-soft: #3a1a26; --s-x-indigo: #a3acf2; --s-x-indigo-soft: #1d2242;
+        --s-x-gold: #e3c25a; --s-x-gold-soft: #33290c; --s-x-grey: #aab6c2; --s-x-grey-soft: #222c36;
     }
 }
 

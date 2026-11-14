@@ -34,7 +34,7 @@ if ($mode === 'practice') {
     asort($practiceSubjects);
     // Each exam offers its own chapters and those of the banks it shares
     // (ExamBank): NEET and BITSAT list the JEE Mains chapters.
-    foreach (CATEGORIES as $exam) {
+    foreach (Course::names(true) as $exam) {
         $list = [];
         foreach (ExamBank::sources($exam) as $bank) {
             array_push($list, ...($byBank[$bank] ?? []));
@@ -392,7 +392,7 @@ student_shell_start(
     <?php endif; ?>
 
 <?php else:
-    $x = $exam !== '' ? Exams::key($exam) : 'other';
+    $x = $exam !== '' ? Exams::key($exam) : 'grey';
     // Each paper with what this student can do with it now.
     $cards = [];
     foreach ($patterns as $p) {

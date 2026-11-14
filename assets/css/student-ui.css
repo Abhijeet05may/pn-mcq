@@ -98,33 +98,42 @@ html.s-drawer-open body { overflow: hidden; }
     border-radius: 0 3px 3px 0; background: var(--s-primary);
 }
 .s-side-nav svg { width: 20px; height: 20px; flex: none; }
-/* Exams in the menu: a badge in the exam's colour (--s-x- tokens), the
+/* Courses in the menu: a badge in the course's colour (--s-x- tokens), the
    number of papers, a dot while one is live. */
 .s-brand small { display: block; font-size: 11.5px; font-weight: 500; color: var(--s-ink-faint); }
 .s-topbar .s-brand small { display: none; }
 .s-xb { display: inline-grid; place-items: center; width: 30px; height: 24px; border-radius: 7px; flex: none;
-        font-size: 10.5px; font-weight: 800; letter-spacing: .02em; background: var(--s-x-other-soft); color: var(--s-x-other); }
-.x-neet.s-xb, .s-xb.x-neet { background: var(--s-x-neet-soft); color: var(--s-x-neet); }
-.s-xb.x-jm { background: var(--s-x-jm-soft); color: var(--s-x-jm); }
-.s-xb.x-ja { background: var(--s-x-ja-soft); color: var(--s-x-ja); }
-.s-xb.x-bit { background: var(--s-x-bit-soft); color: var(--s-x-bit); }
+        font-size: 10.5px; font-weight: 800; letter-spacing: .02em; background: var(--s-x-grey-soft); color: var(--s-x-grey); }
+.x-green.s-xb, .s-xb.x-green { background: var(--s-x-green-soft); color: var(--s-x-green); }
+.s-xb.x-blue { background: var(--s-x-blue-soft); color: var(--s-x-blue); }
+.s-xb.x-purple { background: var(--s-x-purple-soft); color: var(--s-x-purple); }
+.s-xb.x-orange { background: var(--s-x-orange-soft); color: var(--s-x-orange); }
+.s-xb.x-rose { background: var(--s-x-rose-soft); color: var(--s-x-rose); }
+.s-xb.x-indigo { background: var(--s-x-indigo-soft); color: var(--s-x-indigo); }
+.s-xb.x-gold { background: var(--s-x-gold-soft); color: var(--s-x-gold); }
 .s-side-nav .s-num { margin-left: auto; min-width: 22px; text-align: center; font-size: 11.5px; font-weight: 700; padding: 1px 7px;
                      border-radius: 99px; background: var(--s-sunken); color: var(--s-ink-dim); border: 1px solid var(--s-line-soft); }
 .s-side-nav .s-live { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--s-warn); box-shadow: 0 0 0 3px var(--s-warn-soft); flex: none; }
 .s-side-nav .s-live + .s-num { margin-left: 8px; }
 .s-side-nav .s-live.s-due { background: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
-.s-side-nav .s-xlink.x-neet[aria-current="page"] { background: var(--s-x-neet-soft); color: var(--s-x-neet); }
-.s-side-nav .s-xlink.x-jm[aria-current="page"] { background: var(--s-x-jm-soft); color: var(--s-x-jm); }
-.s-side-nav .s-xlink.x-ja[aria-current="page"] { background: var(--s-x-ja-soft); color: var(--s-x-ja); }
-.s-side-nav .s-xlink.x-bit[aria-current="page"] { background: var(--s-x-bit-soft); color: var(--s-x-bit); }
-.s-side-nav .s-xlink.x-neet[aria-current="page"]::before { background: var(--s-x-neet); }
-.s-side-nav .s-xlink.x-jm[aria-current="page"]::before { background: var(--s-x-jm); }
-.s-side-nav .s-xlink.x-ja[aria-current="page"]::before { background: var(--s-x-ja); }
-.s-side-nav .s-xlink.x-bit[aria-current="page"]::before { background: var(--s-x-bit); }
+.s-side-nav .s-xlink.x-green[aria-current="page"] { background: var(--s-x-green-soft); color: var(--s-x-green); }
+.s-side-nav .s-xlink.x-blue[aria-current="page"] { background: var(--s-x-blue-soft); color: var(--s-x-blue); }
+.s-side-nav .s-xlink.x-purple[aria-current="page"] { background: var(--s-x-purple-soft); color: var(--s-x-purple); }
+.s-side-nav .s-xlink.x-orange[aria-current="page"] { background: var(--s-x-orange-soft); color: var(--s-x-orange); }
+.s-side-nav .s-xlink.x-rose[aria-current="page"] { background: var(--s-x-rose-soft); color: var(--s-x-rose); }
+.s-side-nav .s-xlink.x-indigo[aria-current="page"] { background: var(--s-x-indigo-soft); color: var(--s-x-indigo); }
+.s-side-nav .s-xlink.x-gold[aria-current="page"] { background: var(--s-x-gold-soft); color: var(--s-x-gold); }
+.s-side-nav .s-xlink.x-green[aria-current="page"]::before { background: var(--s-x-green); }
+.s-side-nav .s-xlink.x-blue[aria-current="page"]::before { background: var(--s-x-blue); }
+.s-side-nav .s-xlink.x-purple[aria-current="page"]::before { background: var(--s-x-purple); }
+.s-side-nav .s-xlink.x-orange[aria-current="page"]::before { background: var(--s-x-orange); }
+.s-side-nav .s-xlink.x-rose[aria-current="page"]::before { background: var(--s-x-rose); }
+.s-side-nav .s-xlink.x-indigo[aria-current="page"]::before { background: var(--s-x-indigo); }
+.s-side-nav .s-xlink.x-gold[aria-current="page"]::before { background: var(--s-x-gold); }
 .s-side-nav .s-xlink[aria-current="page"] .s-xb, .s-side-nav .s-xlink[aria-current="page"] .s-num { background: var(--s-card); }
 
 /* One exam's full mock tests (student/select.php?mode=mock&exam=...). */
-.x-neet { --xc: var(--s-x-neet); } .x-jm { --xc: var(--s-x-jm); } .x-ja { --xc: var(--s-x-ja); } .x-bit { --xc: var(--s-x-bit); } .x-other { --xc: var(--s-x-other); }
+.x-green { --xc: var(--s-x-green); } .x-blue { --xc: var(--s-x-blue); } .x-purple { --xc: var(--s-x-purple); } .x-orange { --xc: var(--s-x-orange); } .x-rose { --xc: var(--s-x-rose); } .x-indigo { --xc: var(--s-x-indigo); } .x-gold { --xc: var(--s-x-gold); } .x-grey { --xc: var(--s-x-grey); }
 .s-xb.lg { width: 60px; height: 48px; border-radius: 14px; font-size: 17px; }
 .s-xhero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px; border-radius: 16px;
            background: var(--s-card); border: 1px solid var(--s-line); border-left: 6px solid var(--xc); }
