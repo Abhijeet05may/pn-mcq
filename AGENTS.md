@@ -1168,6 +1168,17 @@ paste), then the institute and owner: every migration, the seeded
 - Test: `tools/test_install_http.php` (a copy in `htdocs/pn-install-test`,
   its own database and MariaDB user, all removed after).
 
+**Version and release** (`config/version.php`, `CHANGELOG.md`,
+`tools/build_release.php`). The version is shown on the super admin's
+dashboard and the staff footer; move it and add a CHANGELOG entry with
+each release. The builder writes `../pn-mcq-releases/pn-mcq-<version>.zip`
+from an allowlist (`APP_DIRS`, the config files, guard files only from
+`logs/` and `uploads/`, root `.php` except the `pn_*` pages): a new
+top-level folder is left out and reported until it is listed there.
+Credentials, `tools/`, `.git`, dumps and Word files are refused outright.
+`pn_db_update.php` is never in the zip; it travels by hand.
+Test: `tools/test_release.php` (builds, installs from the zip, signs in).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
