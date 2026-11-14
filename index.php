@@ -65,15 +65,16 @@ if (!$studentKnown) {
     }
 }
 
+
 // Plans, for the pricing band: only where people can make their own account.
 $plans = $x['plans'];
-$freeLines = $plans ? Plans::freeFeatures() : [];
-$joinUrl  = url($signupOpen ? 'student/signup.php' : 'student/login.php?as=account');
-$plansUrl = url('student/plans.php');
 $group = $c['group'];
 // The sample breakdown names real chapters; its percentages are labelled a sample.
 $sampleChapters = array_slice(array_column($x['chapterRows'], 'name'), 0, 5);
-$updatedLabel = date('j F Y', strtotime($c['updated']));
+
+// The homepage shows the questions people ask first; the FAQ page has them all.
+$homeFaq = array_slice($c['faq'], 0, 8);
+$posts = PublicSite::has('blog') ? Blog::latest(3) : [];
 
 $howLd = [];
 foreach ($c['steps']['items'] as $i => [$name, $text]) {
@@ -88,7 +89,7 @@ pub_open([
     'updated'     => $c['updated'],
     'ld'          => [
         ['@type' => 'HowTo', '@id' => $home . '#how-it-works', 'name' => 'How to take a test on the ' . $brand . ' portal', 'step' => $howLd],
-        PublicSite::faqNode($home . '#faq', $c['faq']),
+        PublicSite::faqNode($home . '#faq', $homeFaq),
     ],
 ]);
 ?>
@@ -96,15 +97,15 @@ pub_open([
     <section class="h-hero" aria-labelledby="hero-title">
         <div class="h-wrap h-hero-in">
             <?php if ($c['badge'] !== ''): ?>
-                <p class="h-badge"><b>New</b> <?= $t($c['badge']) ?></p>
+                <p class="h-badge"><b>New</b> <?= pub_t($c['badge']) ?></p>
             <?php else: ?>
-                <p class="h-kicker"><?= $t($c['hero']['kicker']) ?></p>
+                <p class="h-kicker"><?= pub_t($c['hero']['kicker']) ?></p>
             <?php endif; ?>
-            <h1 id="hero-title" class="h-title"><?= $t($c['hero']['title']) ?></h1>
-            <p class="h-hero-lead"><?= $t($c['hero']['text']) ?></p>
+            <h1 id="hero-title" class="h-title"><?= pub_t($c['hero']['title']) ?></h1>
+            <p class="h-hero-lead"><?= pub_t($c['hero']['text']) ?></p>
             <ul class="h-points">
                 <?php foreach ($c['hero']['points'] as $pt): ?>
-                    <li><?= $icon('check') ?><?= $t($pt) ?></li>
+                    <li><?= pub_icon('check') ?><?= pub_t($pt) ?></li>
                 <?php endforeach; ?>
             </ul>
 
@@ -120,7 +121,7 @@ pub_open([
                         <?php foreach ($choices as $i => [$href, $title, $sub]): ?>
                             <a class="h-choice<?= $i === 0 ? ' first' : '' ?>" href="<?= e($href) ?>">
                                 <span class="h-choice-text"><b><?= e($title) ?></b><span><?= e($sub) ?></span></span>
-                                <?= $icon('arrow') ?>
+                                <?= pub_icon('arrow') ?>
                             </a>
                         <?php endforeach; ?>
                     </nav>
@@ -130,7 +131,7 @@ pub_open([
                 <?php else: ?>
                     <h2 class="h-start-title">Welcome back<?= $guestName !== '' ? ', ' . e($guestName) : '' ?></h2>
                     <div class="h-start-actions">
-                        <a class="h-btn solid lg" href="<?= e($studentSignedIn ? url('student/home.php') : url('student/select.php')) ?>"><?= $studentSignedIn ? 'Open my dashboard' : 'Choose a test' ?><?= $icon('arrow') ?></a>
+                        <a class="h-btn solid lg" href="<?= e($studentSignedIn ? url('student/home.php') : url('student/select.php')) ?>"><?= $studentSignedIn ? 'Open my dashboard' : 'Choose a test' ?><?= pub_icon('arrow') ?></a>
                         <a class="h-btn ghost lg" href="<?= e($practiceUrl) ?>">Chapter practice</a>
                         <a class="h-btn ghost lg" href="<?= e($mockUrl) ?>">Mock papers</a>
                     </div>
@@ -142,6 +143,9 @@ pub_open([
             <p class="h-hero-more" id="hero-actions">
                 <a href="<?= e($practiceUrl) ?>">Practise a chapter</a>
                 <span aria-hidden="true">·</span> <a href="<?= e($mockUrl) ?>">See the mock papers</a>
+                <?php if (PublicSite::has('features')): ?>
+                    <span aria-hidden="true">·</span> <a href="<?= e(PublicSite::href('features')) ?>">See every feature</a>
+                <?php endif; ?>
             </p>
         </div>
 
@@ -171,49 +175,82 @@ pub_open([
                         </div>
                     </div>
                 </div>
-                <p class="h-shot-note"><?= $t($c['showcase']) ?></p>
+                <p class="h-shot-note"><?= pub_t($c['showcase']) ?></p>
             </div>
         </div>
 
         <?php if ($questionCount > 0): ?>
             <div class="h-wrap h-strip">
-                <p><?= $t($c['strip']) ?></p>
+                <p><?= pub_t($c['strip']) ?></p>
                 <div class="h-strip-exams">
                     <?php foreach ($c['exams']['items'] as $ex): ?>
-                        <a href="#exam-<?= e($ex['id']) ?>"><?= e($ex['name']) ?></a>
+                        <a href="<?= e(PublicSite::has('exams') ? PublicSite::href('exams', $ex['id']) : '#exam-' . $ex['id']) ?>"><?= e($ex['name']) ?></a>
                     <?php endforeach; ?>
                 </div>
-                <dl class="h-stats">
-                    <div><dt>Physics questions</dt><dd><?= e(number_format($questionCount)) ?></dd></div>
-                    <div><dt>Chapters to practise</dt><dd><?= $chapterCount ?></dd></div>
-                    <?php if ($mockCount > 0): ?>
-                        <div><dt>Mock papers</dt><dd><?= $mockCount ?></dd></div>
-                    <?php endif; ?>
-                    <div><dt>Exam patterns</dt><dd>4</dd></div>
-                </dl>
             </div>
         <?php endif; ?>
     </section>
 
-    <!-- ================= in short ================= -->
-    <section class="h-sec h-sec-tight" aria-labelledby="summary-title">
+    <?php pub_figures(); ?>
+
+    <!-- ================= what it is: the answer first ================= -->
+    <section id="what" class="h-sec h-sec-tight" aria-labelledby="what-title">
         <div class="h-wrap">
+            <?php pub_h2('what-title', 'In short', $c['what']['title'], '', true); ?>
             <div class="h-summary">
-                <h2 id="summary-title"><?= $t($c['summary']['title']) ?></h2>
-                <p><?= $t($c['summary']['text']) ?></p>
-                <p class="h-meta"><?= $icon('calendar') ?>Last updated <time datetime="<?= e($c['updated']) ?>"><?= e($updatedLabel) ?></time></p>
+                <p class="h-what-answer"><?= pub_t($c['what']['answer']) ?></p>
+                <p class="h-meta"><?= pub_icon('calendar') ?>Last updated <time datetime="<?= e($c['updated']) ?>"><?= e(date('j F Y', strtotime($c['updated']))) ?></time></p>
             </div>
+            <ul class="h-trio">
+                <?php foreach ($c['what']['cards'] as [$q, $a]): ?>
+                    <li><h3><?= pub_t($q) ?></h3><p><?= pub_t($a) ?></p></li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    </section>
+
+    <!-- ================= more than a test ================= -->
+    <section id="more-than-tests" class="h-sec" aria-labelledby="offer-title">
+        <div class="h-wrap">
+            <?php pub_h2('offer-title', $c['offer']['kicker'], $c['offer']['title'], $c['offer']['lead']); ?>
+            <?php pub_tiles($c['offer']['items']); ?>
+            <?php pub_more('features', 'See every feature', '', true); ?>
+        </div>
+    </section>
+
+    <!-- ================= try it ================= -->
+    <section id="try" class="h-sec" aria-labelledby="play-title">
+        <div class="h-wrap">
+            <?php pub_h2('play-title', 'Try it now', 'See how a question and a score work, before you start', "No sign-in needed for these two. The question is a sample; the calculator uses each exam's own marking.", true); ?>
+            <div class="h-play">
+                <?php pub_try(); ?>
+                <?php pub_calc(); ?>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================= how it works ================= -->
+    <section id="how-it-works" class="h-sec" aria-labelledby="how-title">
+        <div class="h-wrap">
+            <?php pub_h2('how-title', 'How it works', $c['steps']['title'], $c['steps']['lead'], true); ?>
+            <ol class="h-steps">
+                <?php foreach ($c['steps']['items'] as $i => [$title, $text]): ?>
+                    <li>
+                        <span class="h-step-n" aria-hidden="true">0<?= $i + 1 ?></span>
+                        <h3><?= pub_t($title) ?></h3>
+                        <p><?= pub_t($text) ?></p>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+            <p class="h-center h-dim h-small"><?= pub_t($c['steps']['note']) ?></p>
+            <?php pub_more('how-it-works', 'How a test works, step by step', '', true); ?>
         </div>
     </section>
 
     <!-- ================= exams ================= -->
     <section id="exams" class="h-sec" aria-labelledby="exams-title">
         <div class="h-wrap">
-            <div class="h-head">
-                <p class="h-k">The four exams</p>
-                <h2 id="exams-title"><?= $t($c['exams']['title']) ?></h2>
-                <p class="h-lead"><?= $t($c['exams']['lead']) ?></p>
-            </div>
+            <?php pub_h2('exams-title', 'The four exams', $c['exams']['title'], $c['exams']['lead']); ?>
             <?php /* Tabs once the script runs; without it every exam is shown,
                      one under another, so nothing is hidden from a reader or
                      a search engine. */ ?>
@@ -226,300 +263,155 @@ pub_open([
                 <?php foreach ($c['exams']['items'] as $i => $ex): ?>
                     <article class="h-xpane<?= $i === 0 ? ' on' : '' ?>" id="exam-<?= e($ex['id']) ?>" role="tabpanel" aria-labelledby="tab-<?= e($ex['id']) ?>">
                         <div class="h-xpane-l">
-                            <p class="h-exam-tag"><?= $t($ex['tag']) ?></p>
+                            <p class="h-exam-tag"><?= pub_t($ex['tag']) ?></p>
                             <h3><?= e($ex['name']) ?></h3>
-                            <p class="h-xsum"><?= $t($ex['summary']) ?></p>
+                            <p class="h-xsum"><?= pub_t($ex['summary']) ?></p>
                             <dl class="h-chips">
                                 <?php foreach ($ex['chips'] as [$value, $label]): ?>
-                                    <div><dt><?= $t($label) ?></dt><dd><?= $t($value) ?></dd></div>
+                                    <div><dt><?= pub_t($label) ?></dt><dd><?= pub_t($value) ?></dd></div>
                                 <?php endforeach; ?>
                             </dl>
                         </div>
                         <div class="h-xpane-r h-prose">
-                            <?php foreach ($ex['blocks'] as $b) $renderBlock($b); ?>
+                            <?php foreach ($ex['blocks'] as $b) { if ($b[0] === 'table') { pub_block($b); break; } } ?>
+                            <?php pub_more('exams', 'Full ' . $ex['name'] . ' pattern', $ex['id']); ?>
                         </div>
                     </article>
                 <?php endforeach; ?>
             </div>
-            <div class="h-prose h-after-grid">
-                <?php foreach ($c['exams']['intro'] as $b) $renderBlock($b); ?>
-                <?php foreach ($c['exams']['after'] as $b) $renderBlock($b); ?>
-            </div>
         </div>
     </section>
 
-    <!-- ================= how it works ================= -->
-    <section id="how-it-works" class="h-sec" aria-labelledby="how-title">
+    <!-- ================= why us ================= -->
+    <section id="why" class="h-sec" aria-labelledby="why-title">
         <div class="h-wrap">
-            <div class="h-head h-center">
-                <p class="h-k">How it works</p>
-                <h2 id="how-title"><?= $t($c['steps']['title']) ?></h2>
-                <p class="h-lead"><?= $t($c['steps']['lead']) ?></p>
-            </div>
-            <ol class="h-steps">
-                <?php foreach ($c['steps']['items'] as $i => [$title, $text]): ?>
-                    <li>
-                        <span class="h-step-n" aria-hidden="true">0<?= $i + 1 ?></span>
-                        <h3><?= $t($title) ?></h3>
-                        <p><?= $t($text) ?></p>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
-            <p class="h-center h-dim h-small"><?= $t($c['steps']['note']) ?></p>
+            <?php pub_h2('why-title', 'Why ' . $brand, 'Why students trust a score from here', "Six reasons, each one a fact about how the site works.", true); ?>
+            <?php pub_reasons(array_slice($c['reasons'], 0, 6)); ?>
+            <?php pub_more('why-us', 'All the reasons, and what to check in any test portal', '', true); ?>
         </div>
     </section>
 
-    <!-- ================= test screen, results, chapters ================= -->
-    <?php foreach ($c['sections'] as $id => $s): ?>
-        <section id="<?= e($id) ?>" class="h-sec" aria-labelledby="<?= e($id) ?>-title">
-            <div class="h-wrap">
-                <?php if ($id === 'results'): ?>
-                    <div class="h-row">
-                        <div>
-                            <div class="h-head">
-                                <p class="h-k">After every paper</p>
-                                <h2 id="<?= e($id) ?>-title"><?= $t($s['title']) ?></h2>
-                                <p class="h-lead"><?= $t($s['lead']) ?></p>
-                            </div>
-                            <div class="h-prose"><?php foreach ($s['blocks'] as $b) $renderBlock($b); ?></div>
-                        </div>
-                        <?php if ($sampleChapters): ?>
-                            <div class="h-vis" aria-hidden="true"><div>
-                                <p class="h-vis-k">Sample breakdown</p>
-                                <?php foreach ($sampleChapters as $k => $name): $pct = [42, 58, 76, 81, 88][$k]; ?>
-                                    <div class="h-hbar"><span><?= e($name) ?></span><i class="t<?= $k ?>" style="--w: <?= $pct ?>%"></i><b><?= $pct ?>%</b></div>
-                                <?php endforeach; ?>
-                            </div></div>
-                        <?php endif; ?>
+    <!-- ================= a day ================= -->
+    <section id="day" class="h-sec" aria-labelledby="day-title">
+        <div class="h-wrap">
+            <?php pub_h2('day-title', $c['day']['kicker'], $c['day']['title'], $c['day']['lead']); ?>
+            <?php pub_day(); ?>
+        </div>
+    </section>
+
+    <?php if ($group): ?>
+        <!-- ================= group tests ================= -->
+        <section id="group-tests" class="h-sec" aria-labelledby="group-title">
+            <div class="h-wrap h-row rev">
+                <div>
+                    <?php pub_h2('group-title', $group['kicker'], $group['title'], $group['lead']); ?>
+                    <ul class="h-checks">
+                        <?php foreach ($group['points'] as $pt): ?>
+                            <li><?= pub_icon('check') ?><span><?= pub_t($pt) ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                    <?php pub_more('group-tests', 'How group tests work'); ?>
+                </div>
+                <div class="h-vis" aria-hidden="true"><div>
+                    <p class="h-vis-k"><?= pub_t($group['sample']) ?></p>
+                    <div class="h-stand">
+                        <div><b>1</b><span>Student A.</span><span>72 / 80</span></div>
+                        <div class="me"><b>2</b><span>You</span><span>68 / 80</span></div>
+                        <div><b>3</b><span>Student B.</span><span>61 / 80</span></div>
+                        <div><b>4</b><span>Student C.</span><span>55 / 80</span></div>
                     </div>
-                <?php else: ?>
-                    <div class="h-head<?= $id === 'test-screen' ? ' h-center' : '' ?>">
-                        <p class="h-k"><?= $id === 'chapters' ? 'Chapter practice' : 'The exam screen' ?></p>
-                        <h2 id="<?= e($id) ?>-title"><?= $t($s['title']) ?></h2>
-                        <p class="h-lead"><?= $t($s['lead']) ?></p>
-                    </div>
-                    <div class="h-prose h-prose-wide">
-                        <?php foreach ($s['blocks'] as $b) $renderBlock($b); ?>
-                    </div>
-                <?php endif; ?>
+                </div></div>
             </div>
         </section>
-
-        <?php if ($id === 'results' && $group): ?>
-            <!-- ================= group tests ================= -->
-            <section id="group-tests" class="h-sec" aria-labelledby="group-title">
-                <div class="h-wrap h-row rev">
-                    <div>
-                        <div class="h-head">
-                            <p class="h-k"><?= $t($group['kicker']) ?></p>
-                            <h2 id="group-title"><?= $t($group['title']) ?></h2>
-                            <p class="h-lead"><?= $t($group['lead']) ?></p>
-                        </div>
-                        <ul class="h-checks">
-                            <?php foreach ($group['points'] as $pt): ?>
-                                <li><?= $icon('check') ?><span><?= $t($pt) ?></span></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    </div>
-                    <div class="h-vis" aria-hidden="true"><div>
-                        <p class="h-vis-k"><?= $t($group['sample']) ?></p>
-                        <div class="h-stand">
-                            <div><b>1</b><span>Student A.</span><span>72 / 80</span></div>
-                            <div class="me"><b>2</b><span>You</span><span>68 / 80</span></div>
-                            <div><b>3</b><span>Student B.</span><span>61 / 80</span></div>
-                            <div><b>4</b><span>Student C.</span><span>55 / 80</span></div>
-                        </div>
-                    </div></div>
-                </div>
-            </section>
-        <?php endif; ?>
-    <?php endforeach; ?>
-
-    <!-- ================= why ================= -->
-    <section id="features" class="h-sec" aria-labelledby="features-title">
-        <div class="h-wrap">
-            <div class="h-head h-center">
-                <p class="h-k">Built for the exam hall</p>
-                <h2 id="features-title"><?= $t($c['features']['title']) ?></h2>
-                <p class="h-lead"><?= $t($c['features']['lead']) ?></p>
-            </div>
-            <ul class="h-features">
-                <?php foreach ($c['features']['items'] as [$ic, $title, $text]): ?>
-                    <li>
-                        <span class="h-feat-ic"><?= $icon($ic) ?></span>
-                        <h3><?= $t($title) ?></h3>
-                        <p><?= $t($text) ?></p>
-                    </li>
-                <?php endforeach; ?>
-            </ul>
-        </div>
-    </section>
+    <?php endif; ?>
 
     <?php if ($plans): ?>
         <!-- ================= pricing ================= -->
         <section id="pricing" class="h-sec" aria-labelledby="pricing-title">
             <div class="h-wrap">
-                <div class="h-head h-center">
-                    <p class="h-k"><?= $t($c['pricing']['kicker']) ?></p>
-                    <h2 id="pricing-title"><?= $t($c['pricing']['title']) ?></h2>
-                    <p class="h-lead"><?= $t($c['pricing']['lead']) ?></p>
-                </div>
-                <div class="h-plans">
-                    <div class="h-plan">
-                        <h3><?= $t($c['pricing']['free']) ?></h3>
-                        <p class="h-price"><?= e(Plans::money(0)) ?></p>
-                        <p class="h-plan-sub"><?= $t($c['pricing']['free_sub']) ?></p>
-                        <ul class="h-checks"><?php foreach ($freeLines as $line): ?><li><?= $icon('check') ?><span><?= e($line) ?></span></li><?php endforeach; ?></ul>
-                        <a class="h-btn ghost h-block" href="<?= e($joinUrl) ?>"><?= $signupOpen ? 'Create a free account' : 'Sign in to my account' ?></a>
-                    </div>
-                    <?php foreach ($plans as $i => $p): ?>
-                        <div class="h-plan<?= $i === 0 ? ' hot' : '' ?>">
-                            <h3><?= e($p['name']) ?></h3>
-                            <p class="h-price"><?= e(Plans::money(Plans::price($p))) ?> <small>/ <?= (int)$p['days'] ?> days</small>
-                                <?php if (Plans::onSale($p)): ?><s><?= e(Plans::money((int)$p['price_paise'])) ?></s><?php endif; ?></p>
-                            <?php if (trim((string)$p['description']) !== ''): ?><p class="h-plan-sub"><?= e((string)$p['description']) ?></p><?php endif; ?>
-                            <ul class="h-checks"><?php foreach (Plans::features((int)$p['id']) as $line): ?><li><?= $icon('check') ?><span><?= e($line) ?></span></li><?php endforeach; ?></ul>
-                            <a class="h-btn <?= $i === 0 ? 'solid' : 'ghost' ?> h-block" href="<?= e($plansUrl) ?>">Choose <?= e($p['name']) ?></a>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-                <p class="h-center h-dim h-small"><?= $t($c['pricing']['note']) ?></p>
+                <?php pub_h2('pricing-title', $c['pricing']['kicker'], $c['pricing']['title'], $c['pricing']['lead'], true); ?>
+                <?php pub_plans(); ?>
+                <?php pub_more('pricing', 'Compare every plan, line by line', '', true); ?>
             </div>
         </section>
     <?php endif; ?>
 
-    <!-- ================= study guide and FAQ ================= -->
-    <section class="h-sec" aria-label="Study guide and questions">
-        <div class="h-wrap h-gf">
-            <div id="guide">
-                <div class="h-head">
-                    <p class="h-k">Study guide</p>
-                    <h2 id="guide-title"><?= $t($c['guide']['title']) ?></h2>
-                    <p class="h-lead"><?= $t($c['guide']['lead']) ?></p>
-                </div>
-                <div class="h-accordion h-prose">
-                    <?php foreach ($c['guide']['items'] as $i => [$title, $blocks]): ?>
-                        <details class="h-acc"<?= $i === 0 ? ' open' : '' ?>>
-                            <summary><span class="h-acc-n"><?= $i + 1 ?></span><h3><?= $t($title) ?></h3></summary>
-                            <div class="h-acc-body">
-                                <?php foreach ($blocks as $b) $renderBlock($b); ?>
-                            </div>
-                        </details>
-                    <?php endforeach; ?>
-                </div>
+    <!-- ================= chapters ================= -->
+    <section id="chapters" class="h-sec" aria-labelledby="chapters-title">
+        <div class="h-wrap">
+            <?php pub_h2('chapters-title', 'Chapter practice', $c['sections']['chapters']['title'], $c['sections']['chapters']['lead']); ?>
+            <div class="h-prose h-prose-wide">
+                <?php pub_block(PublicSite::has('chapters') ? ['chapters', 8] : ['chapters']); ?>
             </div>
-            <div id="faq">
-                <div class="h-head">
-                    <p class="h-k">Questions</p>
-                    <h2 id="faq-title">Frequently asked questions</h2>
-                    <p class="h-lead">Short answers to what students and parents ask most. Tap a question to open it.</p>
-                </div>
-                <div class="h-accordion h-prose">
-                    <?php foreach ($c['faq'] as [$q, $a]): ?>
-                        <details class="h-acc">
-                            <summary><h3><?= $t($q) ?></h3></summary>
-                            <div class="h-acc-body"><p><?= $t($a) ?></p></div>
-                        </details>
-                    <?php endforeach; ?>
-                </div>
-            </div>
+            <?php pub_more('chapters', 'See all ' . $chapterCount . ' chapters'); ?>
         </div>
     </section>
+
+    <!-- ================= FAQ ================= -->
+    <section id="faq" class="h-sec" aria-labelledby="faq-title">
+        <div class="h-wrap h-narrow">
+            <?php pub_h2('faq-title', 'Questions', 'Frequently asked questions', 'Short answers to what students and parents ask most. Tap a question to open it.', true); ?>
+            <?php pub_faq_list($homeFaq); ?>
+            <?php pub_more('faq', 'All ' . count($c['faq']) . ' questions, by topic', '', true); ?>
+        </div>
+    </section>
+
+    <?php if ($posts): ?>
+        <!-- ================= blog ================= -->
+        <section id="blog" class="h-sec" aria-labelledby="blog-title">
+            <div class="h-wrap">
+                <?php pub_h2('blog-title', 'From the blog', 'Read before your next paper', "Preparation advice from the institute's teachers."); ?>
+                <ul class="h-posts">
+                    <?php foreach ($posts as $p): ?><li><?php pub_post_card($p); ?></li><?php endforeach; ?>
+                </ul>
+                <?php pub_more('blog', 'All articles'); ?>
+            </div>
+        </section>
+    <?php endif; ?>
 
     <!-- ================= parents ================= -->
     <section id="parents" class="h-sec" aria-labelledby="parents-title">
         <div class="h-wrap h-row">
             <div>
-                <div class="h-head">
-                    <p class="h-k">For parents</p>
-                    <h2 id="parents-title">For parents</h2>
-                    <p class="h-lead"><?= $t($c['parents']['lead']) ?></p>
-                </div>
+                <?php pub_h2('parents-title', 'For parents', 'What the portal gives your child', $c['parents']['lead']); ?>
                 <div class="h-prose">
-                    <p><?= $t($c['parents']['text']) ?></p>
-                    <p><?= $t($c['parents']['close']) ?></p>
+                    <p><?= pub_t($c['parents']['text']) ?></p>
+                    <p><?= pub_t($c['parents']['close']) ?></p>
                 </div>
             </div>
             <div class="h-card">
                 <h3>What parents often ask about</h3>
                 <ul class="h-checks">
                     <?php foreach ($c['parents']['points'] as $pt): ?>
-                        <li><?= $icon('check') ?><span><?= $t($pt) ?></span></li>
+                        <li><?= pub_icon('check') ?><span><?= pub_t($pt) ?></span></li>
                     <?php endforeach; ?>
                 </ul>
             </div>
         </div>
     </section>
 
-    <!-- ================= about and contact ================= -->
-    <section id="<?= $hasContact ? 'contact' : 'about' ?>" class="h-sec" aria-labelledby="about-title">
-        <div class="h-wrap">
-            <div class="h-head">
-                <p class="h-k"><?= $hasContact ? 'Contact' : 'About us' ?></p>
-                <h2 id="about-title"><?= $hasContact ? 'Talk to us' : $t($about['title']) ?></h2>
-                <p class="h-lead"><?= $t($about['text']) ?></p>
-            </div>
-
-            <?php if ($hasContact): ?>
-                <ul class="h-contact">
-                    <?php if ($telHref): ?>
-                        <li><a href="<?= e($telHref) ?>"><span class="h-feat-ic"><?= $icon('call') ?></span><span><strong>Call</strong><?= e($phone) ?></span></a></li>
-                    <?php endif; ?>
-                    <?php if ($waHref): ?>
-                        <li><a href="<?= e($waHref) ?>" rel="noopener" target="_blank" class="wa"><span class="h-feat-ic"><?= $icon('whatsapp') ?></span><span><strong>WhatsApp</strong>Send us a message<span class="h-sr"> (opens WhatsApp)</span></span></a></li>
-                    <?php endif; ?>
-                    <?php if ($mailHref): ?>
-                        <li><a href="<?= e($mailHref) ?>"><span class="h-feat-ic"><?= $icon('mail') ?></span><span><strong>Email</strong><?= e($email) ?></span></a></li>
-                    <?php endif; ?>
-                    <?php if (!empty($addr['street']) || $about['map_url'] !== ''): ?>
-                        <li>
-                            <?php $place = implode(', ', array_filter([$addr['street'] ?? '', $addr['locality'] ?? '', $addr['postcode'] ?? ''])); ?>
-                            <?php if ($about['map_url'] !== ''): ?>
-                                <a href="<?= e($about['map_url']) ?>" rel="noopener" target="_blank"><span class="h-feat-ic"><?= $icon('map') ?></span><span><strong>Visit</strong><?= e($place !== '' ? $place : 'Open the map') ?></span></a>
-                            <?php else: ?>
-                                <div><span class="h-feat-ic"><?= $icon('map') ?></span><span><strong>Visit</strong><?= e($place) ?></span></div>
-                            <?php endif; ?>
-                        </li>
-                    <?php endif; ?>
-                </ul>
-                <?php if ($about['hours'] !== ''): ?>
-                    <p class="h-center h-dim"><?= $icon('clock') ?> <?= e($about['hours']) ?></p>
+    <?php if ($hasContact || PublicSite::has('contact')): ?>
+        <!-- ================= contact ================= -->
+        <section id="contact" class="h-sec" aria-labelledby="contact-title">
+            <div class="h-wrap">
+                <?php pub_h2('contact-title', 'Contact', 'Talk to us', $about['text'], true); ?>
+                <?php if ($hasContact): ?>
+                    <ul class="h-contact">
+                        <?php if ($telHref): ?>
+                            <li><a href="<?= e($telHref) ?>"><span class="h-feat-ic"><?= pub_icon('call') ?></span><span><strong>Call</strong><?= e($phone) ?></span></a></li>
+                        <?php endif; ?>
+                        <?php if ($waHref): ?>
+                            <li><a href="<?= e($waHref) ?>" rel="noopener" target="_blank" class="wa"><span class="h-feat-ic"><?= pub_icon('whatsapp') ?></span><span><strong>WhatsApp</strong>Send us a message<span class="h-sr"> (opens WhatsApp)</span></span></a></li>
+                        <?php endif; ?>
+                        <?php if ($mailHref): ?>
+                            <li><a href="<?= e($mailHref) ?>"><span class="h-feat-ic"><?= pub_icon('mail') ?></span><span><strong>Email</strong><?= e($email) ?></span></a></li>
+                        <?php endif; ?>
+                    </ul>
                 <?php endif; ?>
-            <?php endif; ?>
-
-            <?php if ($about['founded'] !== '' || $about['teachers'] || $about['courses'] || $about['social']): ?>
-                <div class="h-prose h-about-more">
-                    <?php if ($about['founded'] !== ''): ?>
-                        <p>Teaching since <?= e($about['founded']) ?>.</p>
-                    <?php endif; ?>
-                    <?php if ($about['teachers']): ?>
-                        <h3>Teachers</h3>
-                        <ul>
-                            <?php foreach ($about['teachers'] as $tch): ?>
-                                <li><strong><?= e($tch['name'] ?? '') ?></strong><?= !empty($tch['about']) ? ' — ' . e($tch['about']) : '' ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                    <?php if ($about['courses']): ?>
-                        <h3>Courses</h3>
-                        <ul>
-                            <?php foreach ($about['courses'] as $course): ?>
-                                <li><?= e($course) ?></li>
-                            <?php endforeach; ?>
-                        </ul>
-                    <?php endif; ?>
-                    <?php if ($about['social']): ?>
-                        <p class="h-links">
-                            <?php foreach ($about['social'] as $label => $href): ?>
-                                <a href="<?= e($href) ?>" rel="noopener me" target="_blank"><?= e($label) ?></a>
-                            <?php endforeach; ?>
-                        </p>
-                    <?php endif; ?>
-                </div>
-            <?php endif; ?>
-        </div>
-    </section>
-
+                <?php pub_more('contact', 'Send us a message', '', true); ?>
+            </div>
+        </section>
+    <?php endif; ?>
 <?php
 pub_cta();
 pub_close();

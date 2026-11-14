@@ -407,6 +407,15 @@ main, .h-foot { position: relative; z-index: 1; }
 .h-foot-contact a { display: inline-flex; align-items: center; gap: 8px; color: var(--h-ink-soft); }
 .h-foot-contact a:hover { color: var(--h-ink); }
 
+.h-narrow { max-width: 860px; }
+.h-what-answer { font-size: 18px; color: var(--h-ink) !important; }
+.h-trio { list-style: none; margin: 16px auto 0; padding: 0; max-width: 860px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.h-trio li { padding: 18px; border-radius: 16px; border: 1px solid var(--h-line); background: var(--h-surface); }
+.h-trio h3 { margin: 0 0 6px; font-size: 15px; }
+.h-trio p { margin: 0; font-size: 14px; color: var(--h-ink-dim); }
+.h-span { grid-column: 1 / -1; }
+.h-fgroup-pic { margin-top: 26px; }
+
 /* tiles: what comes with the tests */
 .h-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .h-tiles li { padding: 22px; border-radius: 18px; border: 1px solid var(--h-line); background: var(--h-surface); box-shadow: var(--h-shadow); transition: border-color .2s, transform .2s; }
@@ -574,7 +583,7 @@ main, .h-foot { position: relative; z-index: 1; }
     .h-dock { display: flex; }
     body.h-page { padding-bottom: 76px; }
     .h-hide-sm { display: none; }
-    .h-play, .h-contact-grid, .h-principles { grid-template-columns: 1fr; }
+    .h-play, .h-contact-grid, .h-principles, .h-trio { grid-template-columns: 1fr; }
     .h-day { grid-template-columns: 1fr 1fr; row-gap: 28px; } .h-day::before { display: none; }
     .h-figs-grid > div { border-right: 0; border-bottom: 1px solid var(--h-line); }
     .h-phero { padding-top: 40px; }

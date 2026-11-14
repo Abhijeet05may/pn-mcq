@@ -24,7 +24,13 @@
  * chapter list).
  *
  * @param array $ctx brand, loginMode, guestVerify, showResult,
- *                   showSolutions, ai, leaderboard, phone, email
+ *                   showSolutions, ai, leaderboard, phone, email,
+ *                   plans (any paid plan on sale), payOnline (a gateway set up)
+ *
+ * The other public pages (features, exams, pricing, FAQ…) read their words
+ * from here too: 'pages' holds each page's title, description and opening
+ * lines, written so the first sentence answers the page's question.
+ * {questions+} and {people+} are live counts rounded down (PublicSite).
  */
 
 declare(strict_types=1);
@@ -425,9 +431,360 @@ return static function (array $ctx): array {
         $faq[] = ['How do I contact {brand}?', 'You can ' . implode(', or ', $how) . '. The contact buttons are at the bottom of this page.'];
     }
 
+    // ---- FAQ topics, for the FAQ page's groups ------------------------------
+    $faqTopic = [
+        'What is the {brand} test portal?' => 'start',
+        'Which exams can I prepare for here?' => 'exams',
+        'Do I need an account to take a test?' => 'start',
+        'Can I take the tests on my phone?' => 'test',
+        'What happens if my internet stops during a test?' => 'test',
+        'Does the timer stop if I close the browser or my phone goes to sleep?' => 'test',
+        'How is my test marked?' => 'marks',
+        'How does partial marking work for JEE Advanced questions?' => 'marks',
+        'Will I see the correct answers and solutions after the test?' => 'marks',
+        'Can I see my rank?' => 'marks',
+        'What is the difference between chapter practice and a mock paper?' => 'start',
+        'Can I take the same test again?' => 'test',
+        'What is a numerical value question?' => 'exams',
+        'What does "marked for review" mean in the question palette?' => 'test',
+        'What is a passage-based question?' => 'exams',
+        'What is the Exam Center screen?' => 'test',
+        'How many questions are there?' => 'start',
+        'Is it worth guessing when there is negative marking?' => 'exams',
+        'How many mock tests should I take before JEE Main?' => 'exams',
+        'Is NEET an online or an offline exam?' => 'exams',
+        'How long is the JEE Main paper and how many questions does it have?' => 'exams',
+        'I think a question is wrong. What should I do?' => 'marks',
+        'What details do you ask for?' => 'privacy',
+        'How do I contact {brand}?' => 'start',
+    ];
+    if ($accounts) {
+        $faq[] = ['What is the daily revision set?',
+            "Ten questions a day for a signed-in student: up to five of your own earlier mistakes, oldest first, then questions from your weakest chapters. Each answer is checked the moment you give it, with the solution, and the set stays open until midnight."];
+        $faq[] = ['What is the mistake notebook?',
+            "A page that gathers every question you got wrong in your finished papers. You can bookmark the ones to keep, tick the ones you have understood, note what went wrong (careless, the idea, a calculation slip or time), and practise them again."];
+        $faq[] = ['What is a group test?',
+            "A paper you sit with friends at the same time. One student makes it, shares the link, and everyone with an account starts together on the same questions. No one sees a question before the start time, and the standings appear when it ends."];
+        $faq[] = ['Can I download or delete my details?',
+            "Yes. Signed in, open your profile: you can download everything held about you, correct your name and mobile, or erase your account. Erasing keeps your marks without your name, so other students' ranks do not change."];
+        $faqTopic += [
+            'What is the daily revision set?' => 'study',
+            'What is the mistake notebook?' => 'study',
+            'What is a group test?' => 'study',
+            'Can I download or delete my details?' => 'privacy',
+        ];
+    }
+    if ($ctx['ai']) {
+        $faq[] = ['Can the AI teacher help during a test?',
+            "No. The AI helpers work only after a paper is finished, and only on questions from your own finished papers. During a test nothing on the screen can reach them."];
+        $faqTopic['Can the AI teacher help during a test?'] = 'study';
+    }
+    if ($accounts && !empty($ctx['plans'])) {
+        $faq[] = ['Is it free?',
+            "You can start free. A free account has its own daily limits and tools, and paid plans add more; the Pricing page lists exactly what each includes, from the institute's current settings. Students of the institute need no plan."];
+        $faq[] = ['Does a paid plan renew by itself?',
+            "No. You pay once for the days shown. When the days are over the account goes back to the free limits; nothing is charged again unless you buy another plan."];
+        if (!empty($ctx['payOnline'])) {
+            $faq[] = ['How do I pay, and is it safe?',
+                "On the payment partner's own secure page. Card and bank details never come to this site. A receipt is emailed once the payment is confirmed."];
+        }
+        $faq[] = ['Can I use an offer code?',
+            "Yes. Type it on the plan page before you pay and the price changes there. A redeem code given by the institute starts a plan without paying."];
+        $faqTopic += [
+            'Is it free?' => 'plans',
+            'Does a paid plan renew by itself?' => 'plans',
+            'How do I pay, and is it safe?' => 'plans',
+            'Can I use an offer code?' => 'plans',
+        ];
+    }
+    foreach ($faq as $i => $f) {
+        $faq[$i][2] = $faqTopic[$f[0]] ?? 'start';
+    }
+
+    // ---- what comes with the tests (homepage tiles) -------------------------
+    $offer = [];
+    if ($ctx['showResult']) {
+        $offer[] = ['chart', 'A result that teaches', "Score, rank, chapter-by-chapter breakdown weakest first, and the time each question took.", true];
+    }
+    if ($ctx['showSolutions']) {
+        $offer[] = ['book', 'Worked solutions', "Every question with the correct answer and the teacher's working, once the paper is closed.", false];
+    }
+    if ($ctx['showResult']) {
+        $offer[] = ['repeat', 'Retry only the wrong ones', "One button makes a short paper from the questions you got wrong.", false];
+    }
+    if ($accounts) {
+        $offer[] = ['target', 'Daily revision set', "Ten questions a day from your own mistakes and weakest chapters, checked as you go.", false];
+        $offer[] = ['layers', 'Mistake notebook', "Every wrong answer in one place, with what went wrong and practice until it sticks.", false];
+        $offer[] = ['chat', 'Doubts answered by teachers', "Ask about any question from your finished papers and read the teacher's reply.", false];
+    }
+    if ($ctx['ai']) {
+        $offer[] = ['spark', 'An AI teacher, after the test', "Explains a wrong answer step by step, reviews a finished paper and plans your week. Never during a test.", true];
+    }
+    if ($accounts) {
+        $offer[] = ['users', 'Group tests with friends', "One link, one start time, the same paper for everyone, and standings at the end.", false];
+    }
+    $offer[] = ['screen', 'Two test screens', "Modern for a phone, Exam Center laid out like the computer-based exam.", false];
+    $offer[] = ['wifi', 'Safe on patchy data', "Answers wait on your phone when the signal drops and are sent the moment it is back.", false];
+    $offer[] = ['pen', 'Free study guide', "How to plan chapter practice and mocks, analyse a paper in thirty minutes and handle negative marking.", false];
+
+    // ---- why it is worth your time (reasons, each one a fact) ---------------
+    $reasons = [
+        ['A fair paper, every time', "The answer key never reaches your device during a test, and the score is worked out only on the server. Nobody can find the answers in the page, so a rank here means something."],
+        ['The real exam screen', "Exam Center copies the computer-based test: the five-colour palette, section tabs, Save & Next, Mark for Review & Next and Clear Response. On the day, nothing on the screen is new."],
+        ["Marked exactly like the exam", "Each section carries its own marking, including negative marks and the JEE Advanced partial-marking ladder. When an exam changes its scheme the teachers change a number and every new paper follows it."],
+        ['Your answers are never lost', "Every change is numbered and kept on your phone until the server confirms it. A dropped signal, a refresh or a closed browser loses nothing, and the clock is kept by the server."],
+        ['Made by a physics institute', "{brand} teaches JEE and NEET physics in Delhi. The questions are loaded by its teaching team, and a question that looks wrong can be reported from the result page straight to them."],
+        ['Built to learn from mistakes', $accounts
+            ? "The notebook, the daily revision set, retrying wrong answers and the progress map all start from your own mistakes, so practice goes where the marks are."
+            : "Retry the questions you got wrong as a short paper, and read the worked solutions, so practice goes where the marks are."],
+        ['Works on any phone', "Nothing to install. The Modern screen runs in the browser you already have, on slow or patchy mobile data, by day or by night."],
+        ['Your details stay yours', $accounts
+            ? "Teachers who write questions cannot see students' phone numbers or marks. Signed in, you can download or erase your details at any time."
+            : "Teachers who write questions cannot see students' phone numbers or marks, and only what a test needs is asked for."],
+        ['Fair, simple pricing', $accounts && !empty($ctx['plans'])
+            ? "Start free. A paid plan is paid once for the days shown and never renews by itself, and payment happens on the payment partner's own secure page."
+            : "Tests are part of the institute's course; there is nothing to buy and nothing to install."],
+    ];
+
+    // ---- what to check in any test portal ------------------------------------
+    $checklist = [
+        ['Is the answer key kept off your device during the test?', "If the key is in the page, anyone can read it with View Source, and every rank is meaningless.", "Yes. Answers reach your screen only after the paper is closed."],
+        ['Who keeps the clock?', "A phone's clock can be wrong or go to sleep, giving some students more time than others.", "The server. The deadline is stored the moment you start."],
+        ['What happens if the internet drops?', "On mobile data it will, usually in the middle of a test.", "Answers wait on your phone and are sent, in order, when it is back."],
+        ["Is the marking the exam's own?", "Practice with the wrong marking teaches the wrong habits about guessing.", "Yes, set for each section, including partial marking."],
+        ['Does the screen look like the real exam?', "The first time you meet the palette should not be in the exam hall.", "Yes. Exam Center follows the computer-based test layout."],
+        ['Can you learn from your mistakes afterwards?', "A score alone does not say what to do next.", $accounts ? "Yes: solutions, retry, a mistake notebook and a daily set." : "Yes: solutions and retrying the wrong ones."],
+        ['Do you have to install anything?', "An app takes space and updates; a phone browser is already there.", "No. Any recent phone browser works."],
+    ];
+    if ($accounts) {
+        $checklist[] = ['Can you see and delete your own data?', "India's Digital Personal Data Protection Act gives you that right.", "Yes, from your profile: download, correct or erase."];
+    }
+    if ($accounts && !empty($ctx['plans'])) {
+        $checklist[] = ['Does a paid plan renew without asking?', "Automatic renewals are easy to forget.", "No. You pay once for the days shown."];
+    }
+
+    // ---- a day with the portal -------------------------------------------------
+    $day = [];
+    $day[] = $accounts
+        ? ['sun', 'Morning', 'Ten questions with breakfast', "The daily revision set: your own earlier mistakes first, then your weakest chapters, checked as you answer."]
+        : ['sun', 'Morning', 'Revise yesterday', "Retry the questions you got wrong yesterday while the solutions are fresh."];
+    $day[] = ['book', 'After class', "Practise today's chapter", "One chapter set within a day of the lesson shows whether the idea landed. Another a week later shows whether it stayed."];
+    $day[] = ['screen', 'Weekend', 'A full mock on the clock', "Sections, the exam's own time and marking, on the Exam Center screen if you sit at a computer."];
+    $day[] = $accounts
+        ? ['repeat', 'Night', 'Fix what went wrong', "Tag each mistake, ask a teacher about the one you still do not get" . ($ctx['ai'] ? ", or have the AI teacher explain it" : "") . "."]
+        : ['repeat', 'Night', 'Read the solutions', "Go through each wrong answer and note the slip, so the same one does not cost marks again."];
+
+    // ---- interactive pieces ---------------------------------------------------
+    // A sample written for this page, not taken from any test.
+    $try = [
+        'title'    => 'Try a question',
+        'lead'     => 'One physics question in the JEE Main style. Pick an answer and check it.',
+        'question' => 'A ball is thrown straight up at 20 m/s. Taking g = 10 m/s², what is the greatest height it reaches?',
+        'options'  => ['10 m', '20 m', '30 m', '40 m'],
+        'answer'   => 1,
+        'solution' => "At the top the ball stops for an instant, so v = 0. From v² = u² − 2gh: 0 = 20² − 2 × 10 × h, so h = 400 ÷ 20 = 20 m. A quick check: the height should grow with the square of the speed, and only h = u²/2g does.",
+    ];
+    $calc = [
+        'title' => 'Marks calculator',
+        'lead'  => "Type how many you got right and wrong; the rest count as left. Uses each exam's own marking.",
+        // id, label, questions, + for right, − for wrong
+        'exams' => [
+            ['jee-main', 'JEE Main Paper 1 (75 questions)', 75, 4, 1],
+            ['jee-main-phy', 'JEE Main, physics only (25)', 25, 4, 1],
+            ['neet', 'NEET (UG) (180 questions)', 180, 4, 1],
+            ['neet-phy', 'NEET, physics only (45)', 45, 4, 1],
+            ['bitsat', 'BITSAT (130 questions)', 130, 3, 1],
+            ['bitsat-phy', 'BITSAT, physics only (30)', 30, 3, 1],
+        ],
+        'note' => "JEE Advanced is left out: its marking changes from year to year and is printed in each paper's own instructions.",
+    ];
+
+    // ---- features, grouped, for the Features page ----------------------------
+    $featureGroups = [];
+    $g = [
+        ['phone', 'Modern screen for phones', "One question at a time, large buttons, the timer always in view and a palette that opens from the bottom. Your answer is saved the moment you pick it."],
+        ['screen', 'Exam Center screen', "For a computer at least 900 pixels wide: the palette on the right with its five colours, section tabs, and Save & Next, Mark for Review & Next and Clear Response."],
+        ['wifi', 'Answers never lost', "Each change is numbered and kept on your device until the server confirms it, then sent in order when the signal returns."],
+        ['clock', 'A clock you cannot fool', "The deadline is stored on the server when you start. Sleep, refresh or a wrong phone clock change nothing, and the paper is handed in at zero."],
+        ['layers', 'Four question types', "Single correct, one or more correct with partial marking, numerical value, and passage-based questions, with figures and picture options shown on every screen."],
+        ['target', 'Mark for review', "Flag a question and come back in a second round; the palette's five colours show at a glance what is answered, left or marked."],
+    ];
+    $featureGroups['screen'] = ['On the test screen', "Practise on the screen you will meet on the day, on a phone or a computer.", $g];
+    if ($ctx['showResult']) {
+        $g = [
+            ['chart', 'Score and breakdown', "Right, wrong and left, and each chapter's score with the weakest first, so the next thing to revise is obvious."],
+            ['clock', 'Time per question', "How long each question took, which shows where the minutes went and which questions to leave next time."],
+        ];
+        if ($ctx['leaderboard']) {
+            $g[] = ['trophy', 'Rank and percentile', "Your place among everyone who sat the same paper. It moves as more students take it."];
+        }
+        $g[] = ['book', $ctx['showSolutions'] ? 'Worked solutions' : 'Correct answers', $ctx['showSolutions']
+            ? "Every question with your answer, the correct one, and the teacher's working where it has been added."
+            : "Every question with your answer and the correct one."];
+        $g[] = ['repeat', 'Retry the wrong ones', "One button makes a short paper from just the questions you got wrong."];
+        $g[] = ['help', 'Report a question', "Think a question is wrong? Say so from the result page and it goes straight to the teachers."];
+        $g[] = ['mail', 'Result in your inbox', "Give an email and the result reaches it when the paper closes, so you can open it again later."];
+        $featureGroups['results'] = ['After you hand in', "A result that says what to do next, not just a number.", $g];
+    }
+    if ($accounts) {
+        $featureGroups['daily'] = ['Every day', "Short, regular practice built from your own mistakes.", [
+            ['target', 'Daily revision set', "Ten questions a day: up to five of your earlier mistakes, then your weakest chapters. Each answer is checked as you give it."],
+            ['layers', 'Mistake notebook', "Every wrong answer from your papers in one place. Bookmark, tick what you have understood, and practise the rest."],
+            ['tag', 'What went wrong', "Tag each mistake as careless, the idea, a calculation slip or time; the notebook counts them and suggests what to change."],
+            ['chart', 'Progress map', "Each chapter's accuracy, and how your speed and accuracy move together over weeks."],
+            ['book', 'Several chapters in one test', "Tick up to a handful of chapters and get one paper with a fair share from each, where your plan includes it."],
+        ]];
+        $g = [
+            ['chat', 'Ask a teacher', "Ask about any question from your finished papers and read the reply in the app. Earlier replies on the same question are shown first."],
+        ];
+        if ($ctx['ai']) {
+            $g[] = ['spark', 'AI teacher', "After the test only: a wrong answer explained step by step, a finished paper reviewed, and a plan for the week. Each student has a daily limit."];
+        }
+        $featureGroups['help'] = ['When you are stuck', "Help that comes after the paper, never during it.", $g];
+        $g = [
+            ['users', 'Group tests', "Make a paper, share its link, and everyone starts at the same minute on the same questions. Standings when it ends."],
+            ['bell', 'Reminders', "An email 30 and 15 minutes before a group test starts, and when a new mock paper opens."],
+        ];
+        $g[] = ['calendar', 'Tests for your batch', "Students of the institute see the tests and notices set for their own batch."];
+        $featureGroups['together'] = ['With friends and your batch', "Sit the same paper together, the way a class test feels.", $g];
+    }
+    $featureGroups['safe'] = ['Safe and fair', "The rules every paper follows, for every student.", [
+        ['shield', 'Answer key stays on the server', "Correct answers and solutions are never sent to your device while a test is running."],
+        ['lock', 'Marked by the server', "Your browser sends only your answers. The score is worked out from the database with the section's own marking."],
+        ['eye', 'The exact paper is kept', "Each paper is recorded when it starts, so a refresh never deals a new one and the paper can be looked at again months later."],
+        ['users', 'Your details are protected', "Teachers who write questions work in a separate part of the site and never see phone numbers or marks."],
+        ['moon', 'Day and night', "Every page outside the test follows your device or your choice. The test screens stay light, like the real exam."],
+    ]];
+
+    $pages = [
+        'features' => [
+            'title'       => 'Features: Online Physics Test Portal for JEE & NEET | {brand}',
+            'description' => 'Every feature of the {brand} test portal: exam-style test screens, answers saved offline, server marking, results with chapter analysis, mistake notebook, daily revision set, doubts and group tests.',
+            'kicker'      => 'Features',
+            'h1'          => 'Everything that comes with a {brand} test',
+            'lead'        => "A test here is more than questions on a timer. It is the exam's own screen and marking, a result that says what to revise, and tools that turn every mistake into practice.",
+        ],
+        'why-us' => [
+            'title'       => 'Why {brand}: A Fair, Exam-Style Physics Test Portal',
+            'description' => 'Why students choose {brand} for JEE and NEET physics practice: answer key kept off your device, the real exam screen, marking exactly like the exam, answers never lost, and tools to learn from mistakes.',
+            'kicker'      => 'Why {brand}',
+            'h1'          => 'Why practise physics on {brand}',
+            'lead'        => "Because a practice test is only useful if it is fair, feels like the exam and shows what to do next. Here is what that means on this site, and what to check in any test portal.",
+        ],
+        'exams' => [
+            'title'       => 'JEE Main, JEE Advanced, NEET & BITSAT Exam Pattern for Physics | {brand}',
+            'description' => 'Exam pattern, marking scheme and time per question for JEE Main, JEE Advanced, NEET (UG) and BITSAT, with what each means for physics and a marks calculator.',
+            'kicker'      => 'The four exams',
+            'h1'          => 'Exam patterns for JEE Main, JEE Advanced, NEET and BITSAT',
+            'lead'        => "JEE Main has 75 questions in 3 hours at +4/−1, NEET has 180 in 3 hours at +4/−1, BITSAT has 130 in 3 hours at +3/−1, and JEE Advanced changes its pattern each year. Here is each paper in detail and what it means for physics.",
+        ],
+        'how-it-works' => [
+            'title'       => 'How the {brand} Online Physics Test Works',
+            'description' => 'How to take an online physics test on {brand}: choose a chapter or mock, answer on the exam-style screen, and read a result with chapter-wise analysis. What happens if the internet drops, and how marking works.',
+            'kicker'      => 'How it works',
+            'h1'          => 'How an online test works on {brand}',
+            'lead'        => "Choose a chapter or a full mock paper, answer on a timer kept by the server, and submit. Your paper is marked with the exam's own scheme the moment you hand it in.",
+        ],
+        'group-tests' => [
+            'title'       => 'Group Tests: Sit the Same Physics Paper With Friends | {brand}',
+            'description' => 'Make a physics test, share one link, and sit the same paper with friends at the same minute. Standings when it ends. How group tests work on {brand}.',
+            'kicker'      => 'Group tests',
+            'h1'          => 'Group tests: the same paper as your friends, at the same minute',
+            'lead'        => "One student makes a test and shares its link. Everyone with an account starts together on the same questions, nobody sees a question before the start, and the standings appear when it ends.",
+        ],
+        'chapters' => [
+            'title'       => 'Physics Chapters for JEE & NEET Practice ({chapters} Chapters) | {brand}',
+            'description' => 'All {chapters} physics chapters you can practise for JEE Main, JEE Advanced, NEET and BITSAT on {brand}, with the number of questions in each.',
+            'kicker'      => 'Chapter practice',
+            'h1'          => 'Physics chapters you can practise',
+            'lead'        => "{chapters} chapters and {questions} questions at present, from Units and Dimensions to Modern Physics. Each number is what is available today; the list grows as the teachers add questions.",
+        ],
+        'pricing' => [
+            'title'       => 'Pricing: Free and Paid Plans | {brand}',
+            'description' => 'Start free on {brand}. Compare the free account and paid plans for JEE and NEET physics tests: tests a day, mock papers, AI teacher and more. Paid once, never renews by itself.',
+            'kicker'      => 'Pricing',
+            'h1'          => 'Start free. Upgrade when you need more.',
+            'lead'        => "A free account gets you started. A paid plan is paid once for the days shown and never renews by itself. Students of the institute need no plan at all.",
+        ],
+        'guide' => [
+            'title'       => 'How to Prepare for Physics With Practice Tests: JEE & NEET Guide | {brand}',
+            'description' => 'A practical guide to JEE and NEET physics preparation: chapter practice, how often to sit mocks, how to analyse a mock in thirty minutes, negative marking, time per question and the last thirty days.',
+            'kicker'      => 'Study guide',
+            'h1'          => 'How to prepare for physics with practice tests',
+            'lead'        => "Practise a chapter as soon as it is taught, sit full mock papers regularly, and spend as long analysing each mock as you spent sitting it. Ten steps, each with what to do and why.",
+        ],
+        'faq' => [
+            'title'       => 'Frequently Asked Questions | {brand}',
+            'description' => 'Answers to what students and parents ask about the {brand} physics test portal: accounts, the test screen, marking, results, the exams, plans and your details.',
+            'kicker'      => 'Questions',
+            'h1'          => 'Frequently asked questions',
+            'lead'        => "Short, direct answers to what students and parents ask most, grouped by topic.",
+        ],
+        'about' => [
+            'title'       => 'About {brand}: Physics Coaching for JEE & NEET in Delhi',
+            'description' => 'About {brand}, a physics coaching institute in Delhi for JEE and NEET, and the online test portal its students use for chapter practice and mock papers.',
+            'kicker'      => 'About us',
+            'h1'          => 'About {brand}',
+            'lead'        => "{brand} is a physics coaching institute in Delhi preparing students for JEE and NEET. This portal is where its students, and anyone preparing, practise physics on an exam-style screen.",
+        ],
+        'contact' => [
+            'title'       => 'Contact {brand}',
+            'description' => 'Contact {brand} about the physics test portal, plans and payment, or classes: call, WhatsApp, email or send a message.',
+            'kicker'      => 'Contact us',
+            'h1'          => 'Contact {brand}',
+            'lead'        => "Questions about the test portal, a plan or a payment, or the institute's classes? Call, send a WhatsApp message or write to us, and we will reply.",
+        ],
+        'blog' => [
+            'title'       => 'Physics Preparation Blog for JEE & NEET | {brand}',
+            'description' => 'Articles on JEE and NEET physics preparation from {brand}: chapter strategies, exam patterns, mock test analysis and study planning.',
+            'kicker'      => 'Blog',
+            'h1'          => 'The {brand} blog',
+            'lead'        => "Articles on preparing for JEE and NEET physics: how to study a chapter, sit and analyse mocks, and plan the year.",
+        ],
+    ];
+
     return [
         // Move this when the exam facts are checked again.
-        'updated' => '2026-11-11',
+        'updated' => '2026-11-14',
+
+        'pages'         => $pages,
+        'what'          => [
+            'title'  => 'What is {brand}?',
+            'answer' => "{brand} is an online physics test portal for JEE Main, JEE Advanced, NEET and BITSAT. You practise physics chapter by chapter or sit full mock papers on an exam-style screen; every paper is timed and marked by the server with the exam's own scheme, and the result shows which chapters cost you marks.",
+            'cards'  => [
+                ['Who is it for?', "Students preparing for JEE Main, JEE Advanced, NEET (UG) or BITSAT physics, in class 11, class 12 or a repeat year, and the institute's own students."],
+                ['What does it cost?', $accounts && !empty($ctx['plans'])
+                    ? "You can start free. Paid plans add more tests and tools, are paid once and never renew by themselves."
+                    : "Tests are part of the institute's course. There is nothing to buy."],
+                ['What do I need?', "A phone or a computer with a browser. Nothing to install, and it works on slow mobile data."],
+            ],
+        ],
+        'offer'         => [
+            'kicker' => 'More than a test',
+            'title'  => 'What comes with every paper',
+            'lead'   => "The questions are only the start. Here is what you get around them.",
+            'items'  => $offer,
+        ],
+        'reasons'       => $reasons,
+        'checklist'     => $checklist,
+        'day'           => [
+            'kicker' => 'A day with {brand}',
+            'title'  => 'Fits round school, coaching and sleep',
+            'lead'   => "A few minutes at a time adds up. This is how students use it through a week.",
+            'items'  => $day,
+        ],
+        'try'           => $try,
+        'calc'          => $calc,
+        'featureGroups' => $featureGroups,
+        'faqTopics'     => [
+            'start'   => 'Getting started',
+            'test'    => 'During a test',
+            'marks'   => 'Marks and results',
+            'exams'   => 'The exams',
+            'study'   => 'Study tools',
+            'plans'   => 'Plans and payment',
+            'privacy' => 'Your details',
+        ],
 
         'meta' => [
             'title'       => 'JEE & NEET Physics Mock Tests Online | {brand}',

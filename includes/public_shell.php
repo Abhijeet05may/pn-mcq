@@ -417,6 +417,200 @@ function pub_close(): void
     <?php
 }
 
+/** A section heading: kicker, h2 (with its id), lead. */
+function pub_h2(string $id, string $kicker, string $title, string $lead = '', bool $center = false): void
+{
+    ?>
+    <div class="h-head<?= $center ? ' h-center' : '' ?>">
+        <?php if ($kicker !== ''): ?><p class="h-k"><?= pub_t($kicker) ?></p><?php endif; ?>
+        <h2 id="<?= e($id) ?>"><?= pub_t($title) ?></h2>
+        <?php if ($lead !== ''): ?><p class="h-lead"><?= pub_t($lead) ?></p><?php endif; ?>
+    </div>
+    <?php
+}
+
+/** "Read more" link to a public page, shown only when that page exists. */
+function pub_more(string $key, string $label, string $hash = '', bool $center = false): void
+{
+    if (!PublicSite::has($key)) {
+        return;
+    }
+    echo '<p class="h-more' . ($center ? ' h-center' : '') . '"><a href="' . e(PublicSite::href($key, $hash)) . '">' . e($label) . pub_icon('arrow') . '</a></p>';
+}
+
+/**
+ * @param array $items [icon, title, text, big?] A tile marked big spans two
+ *                     columns, but only as many are drawn big as it takes
+ *                     to fill the last row of four, so no gap is left.
+ */
+function pub_tiles(array $items): void
+{
+    $spare = (4 - count($items) % 4) % 4;
+    echo '<ul class="h-tiles">';
+    foreach ($items as $it) {
+        $big = !empty($it[3]) && $spare > 0;
+        $spare -= $big ? 1 : 0;
+        echo '<li' . ($big ? ' class="big"' : '') . '><span class="h-feat-ic">' . pub_icon($it[0]) . '</span><h3>'
+            . pub_t($it[1]) . '</h3><p>' . pub_t($it[2]) . '</p></li>';
+    }
+    echo '</ul>';
+}
+
+/** @param array $items [title, text] */
+function pub_reasons(array $items): void
+{
+    echo '<ol class="h-reasons">';
+    foreach ($items as [$title, $text]) {
+        echo '<li><h3>' . pub_t($title) . '</h3><p>' . pub_t($text) . '</p></li>';
+    }
+    echo '</ol>';
+}
+
+function pub_checklist(): void
+{
+    $x = PublicSite::ctx();
+    echo '<div class="h-table h-check-table" role="region" aria-label="What to check in any test portal" tabindex="0"><table>'
+        . '<caption>What to check in any test portal</caption><thead><tr><th scope="col">Ask this</th><th scope="col">Why it matters</th><th scope="col">On '
+        . e($x['brand']) . '</th></tr></thead><tbody>';
+    foreach ($x['c']['checklist'] as [$q, $why, $ours]) {
+        echo '<tr><th scope="row">' . pub_t($q) . '</th><td>' . pub_t($why) . '</td><td class="ok">' . pub_icon('check') . pub_t($ours) . '</td></tr>';
+    }
+    echo '</tbody></table></div>';
+}
+
+function pub_day(): void
+{
+    $d = PublicSite::ctx()['c']['day'];
+    echo '<ol class="h-day">';
+    foreach ($d['items'] as [$ic, $when, $title, $text]) {
+        echo '<li><span class="h-day-dot">' . pub_icon($ic) . '</span><time>' . pub_t($when) . '</time><h3>' . pub_t($title) . '</h3><p>' . pub_t($text) . '</p></li>';
+    }
+    echo '</ol>';
+}
+
+/**
+ * The sample question. Its answer is in the page on purpose: it is
+ * written for this page and appears in no test (rule 1 is about tests).
+ */
+function pub_try(): void
+{
+    $t = PublicSite::ctx()['c']['try'];
+    ?>
+    <form class="h-panel" data-try data-answer="<?= (int)$t['answer'] ?>" aria-labelledby="try-title">
+        <h3 id="try-title"><?= pub_t($t['title']) ?></h3>
+        <p class="h-dim"><?= pub_t($t['lead']) ?></p>
+        <p class="h-try-q"><?= pub_t($t['question']) ?></p>
+        <fieldset class="h-try-opts">
+            <legend class="h-sr">Options</legend>
+            <?php foreach ($t['options'] as $i => $opt): ?>
+                <label><input type="radio" name="try" value="<?= $i ?>"> <span>(<?= chr(65 + $i) ?>) <?= pub_t($opt) ?></span></label>
+            <?php endforeach; ?>
+        </fieldset>
+        <p class="h-try-out" aria-live="polite"></p>
+        <p class="h-js-only"><button type="submit" class="h-btn solid">Check my answer</button></p>
+        <details class="h-try-sol">
+            <summary>See the solution</summary>
+            <p><strong>Answer: (<?= chr(65 + (int)$t['answer']) ?>) <?= pub_t($t['options'][(int)$t['answer']]) ?>.</strong> <?= pub_t($t['solution']) ?></p>
+        </details>
+    </form>
+    <?php
+}
+
+function pub_calc(): void
+{
+    $c = PublicSite::ctx()['c']['calc'];
+    $first = $c['exams'][0];
+    ?>
+    <form class="h-panel" data-calc aria-labelledby="calc-title">
+        <h3 id="calc-title"><?= pub_t($c['title']) ?></h3>
+        <p class="h-dim"><?= pub_t($c['lead']) ?></p>
+        <div class="h-calc-grid">
+            <label class="h-field h-span">Exam
+                <select name="exam">
+                    <?php foreach ($c['exams'] as [$id, $label, $q, $plus, $minus]): ?>
+                        <option value="<?= e($id) ?>" data-q="<?= (int)$q ?>" data-right="<?= (int)$plus ?>" data-wrong="<?= (int)$minus ?>"><?= e($label) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+            <label class="h-field">Right<input type="number" name="right" min="0" max="<?= (int)$first[2] ?>" value="40" inputmode="numeric"></label>
+            <label class="h-field">Wrong<input type="number" name="wrong" min="0" max="<?= (int)$first[2] ?>" value="12" inputmode="numeric"></label>
+        </div>
+        <div class="h-calc-out h-js-only" aria-live="polite">
+            <div class="main"><span>Your score</span><b data-out="score">148</b></div>
+            <div><span>Out of</span><b data-out="max">300</b></div>
+            <div><span>Left</span><b data-out="left">23</b></div>
+        </div>
+        <p class="h-calc-msg h-js-only"></p>
+        <p class="h-calc-msg h-nojs-only">Score = right × marks for a right answer − wrong × marks for a wrong one. For JEE Main and NEET that is 4 × right − wrong; for BITSAT, 3 × right − wrong.</p>
+        <p class="h-dim h-small"><?= pub_t($c['note']) ?></p>
+    </form>
+    <?php
+}
+
+/** The plan cards: the free account, then each plan on sale. */
+function pub_plans(): void
+{
+    $x = PublicSite::ctx();
+    $c = $x['c']['pricing'];
+    $plans = $x['plans'];
+    if (!$plans) {
+        return;
+    }
+    $joinUrl = url($x['signupOpen'] ? 'student/signup.php' : 'student/login.php?as=account');
+    $plansUrl = url('student/plans.php');
+    ?>
+    <div class="h-plans">
+        <div class="h-plan">
+            <h3><?= pub_t($c['free']) ?></h3>
+            <p class="h-price"><?= e(Plans::money(0)) ?></p>
+            <p class="h-plan-sub"><?= pub_t($c['free_sub']) ?></p>
+            <ul class="h-checks"><?php foreach (Plans::freeFeatures() as $line): ?><li><?= pub_icon('check') ?><span><?= e($line) ?></span></li><?php endforeach; ?></ul>
+            <a class="h-btn ghost h-block" href="<?= e($joinUrl) ?>"><?= $x['signupOpen'] ? 'Create a free account' : 'Sign in to my account' ?></a>
+        </div>
+        <?php foreach ($plans as $i => $p): ?>
+            <div class="h-plan<?= $i === 0 ? ' hot' : '' ?>">
+                <h3><?= e($p['name']) ?></h3>
+                <p class="h-price"><?= e(Plans::money(Plans::price($p))) ?> <small>/ <?= (int)$p['days'] ?> days</small>
+                    <?php if (Plans::onSale($p)): ?><s><?= e(Plans::money((int)$p['price_paise'])) ?></s><?php endif; ?></p>
+                <?php if (trim((string)$p['description']) !== ''): ?><p class="h-plan-sub"><?= e((string)$p['description']) ?></p><?php endif; ?>
+                <ul class="h-checks"><?php foreach (Plans::features((int)$p['id']) as $line): ?><li><?= pub_icon('check') ?><span><?= e($line) ?></span></li><?php endforeach; ?></ul>
+                <a class="h-btn <?= $i === 0 ? 'solid' : 'ghost' ?> h-block" href="<?= e($plansUrl) ?>">Choose <?= e($p['name']) ?></a>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <p class="h-center h-dim h-small"><?= pub_t($c['note']) ?></p>
+    <?php
+}
+
+/** Questions and answers, folded. @param array $pairs [question, answer, …] */
+function pub_faq_list(array $pairs, bool $openFirst = false): void
+{
+    echo '<div class="h-accordion h-prose">';
+    foreach (array_values($pairs) as $i => $f) {
+        echo '<details class="h-acc"' . ($openFirst && $i === 0 ? ' open' : '') . '><summary><h3>' . pub_t($f[0]) . '</h3></summary>'
+            . '<div class="h-acc-body"><p>' . pub_t($f[1]) . '</p></div></details>';
+    }
+    echo '</div>';
+}
+
+/** A blog post as a card. */
+function pub_post_card(array $p, string $tag = 'h3'): void
+{
+    $cover = image_url($p['cover_image'] ?? null);
+    $href = Blog::href($p);
+    ?>
+    <a class="h-post-card" href="<?= e($href) ?>">
+        <div class="h-post-cover"><?php if ($cover): ?><img src="<?= e($cover) ?>" alt="" loading="lazy"><?php else: ?><?= pub_icon('pen') ?><?php endif; ?></div>
+        <div class="h-post-body">
+            <?php if (($p['category'] ?? '') !== ''): ?><span class="h-post-cat"><?= e($p['category']) ?></span><?php endif; ?>
+            <<?= $tag ?>><?= e($p['title']) ?></<?= $tag ?>>
+            <p><?= e($p['summary']) ?></p>
+            <span class="h-post-meta"><time datetime="<?= e(substr((string)$p['published_at'], 0, 10)) ?>"><?= e(date('j M Y', strtotime((string)$p['published_at']))) ?></time><span aria-hidden="true">·</span><?= (int)Blog::minutes((string)$p['body']) ?> min read</span>
+        </div>
+    </a>
+    <?php
+}
+
 /** A picture of the test screen, drawn in HTML. Decorative. */
 function pub_mock(): string
 {

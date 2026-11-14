@@ -177,6 +177,8 @@ final class PublicSite
             'phone'         => $phone,
             'email'         => $email,
             'whatsapp'      => $whatsapp,
+            'plans'         => (bool)$plans,
+            'payOnline'     => $plans && Payments::ready(),
         ]);
 
         $stats = self::stats();
