@@ -628,10 +628,21 @@ final class Help
             ],
         ],
 
+        'super/courses.php' => [
+            'The courses this site teaches: exams or classes, such as JEE Mains, Class 10 or SSC CGL.',
+            [
+                'A chapter is filed under a course, a student prepares for one, and each shows in the student menu with its badge and colour.',
+                'Tick the subjects a course teaches. A subject such as Physics can belong to several courses; add new subjects on Subjects first.',
+                'Renaming a course changes the name everywhere it is used, in chapters, questions, papers and old results, at once.',
+                '"Shown" off hides a course from students; staff still see it, marked (off). A course with chapters, papers or results cannot be deleted, only switched off.',
+                'Group is optional, for telling Engineering from Medical or School from Govt exams.',
+            ],
+        ],
+
         'super/subjects.php' => [
             'The subjects the institute teaches.',
             [
-                'Add a subject here, then file chapters under it from Question bank, Chapters.',
+                'Add a subject here, tick it under each course that teaches it on Courses, then file chapters under it from Question bank, Chapters.',
                 'A section of a mock paper can be tied to a subject from Marking, so each section draws from the right chapters.',
                 'Students are asked to choose a subject only when more than one has chapters they can see.',
                 'Switching a subject off hides it from the lists without touching its chapters. A subject holding chapters cannot be deleted.',

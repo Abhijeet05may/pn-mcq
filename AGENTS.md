@@ -1192,7 +1192,7 @@ Test: `tools/test_staff_limits.php`.
 
 ## Later additions (migration 032)
 
-**Courses** (`lib/Course.php`, the only reader and writer of `courses`
+**Courses** (`lib/Course.php`, `super/courses.php`; the only reader and writer of `courses`
 and `course_subjects`). A course is any exam or class a client teaches
 (JEE Mains, Class 10, SSC CGL); the list was the `CATEGORIES` constant
 and is now the super admin's. Read it with `Course::names()` (staff:
