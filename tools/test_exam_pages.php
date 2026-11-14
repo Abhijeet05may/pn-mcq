@@ -46,10 +46,10 @@ try {
     $aid = (int)Db::insert('quiz_attempts', ['student_id' => $sid, 'student_name' => 'ZZ Exam Pages', 'mode' => 'mock', 'pattern_id' => $pid, 'category' => 'NEET',
         'status' => 'submitted', 'score' => 12, 'max_score' => 20, 'total_questions' => 5, 'started_at' => date('Y-m-d H:i:s', time() - 3600), 'submitted_at' => date('Y-m-d H:i:s', time() - 1800)]);
 
-    check('every exam with chapters to draw on is offered', Exams::offered() === array_values(array_filter(CATEGORIES, static fn($x) => in_array($x, Exams::offered(), true))) && in_array('NEET', Exams::offered(), true));
+    check('every exam with chapters to draw on is offered', Exams::offered() === array_values(array_filter(Course::names(true), static fn($x) => in_array($x, Exams::offered(), true))) && in_array('NEET', Exams::offered(), true));
     check('a paper tied to NEET is listed under NEET and no other exam',
         in_array($pid, array_column(Exams::mockPapers('NEET'), 'id'), false) && !in_array($pid, array_column(Exams::mockPapers('IIT-JEE Mains'), 'id'), false));
-    check('names, badges and colour keys', Exams::label('IIT-JEE Mains') === 'JEE Mains' && Exams::badge('IIT-JEE Advanced') === 'JA' && Exams::key('BITSAT') === 'bit');
+    check('names, badges and colour keys', Exams::label('IIT-JEE Mains') === 'JEE Mains' && Exams::badge('IIT-JEE Advanced') === 'JA' && Exams::key('BITSAT') === 'orange');
     foreach (Exams::offered() as $x) {
         foreach (Exams::mockPapers($x) as $p) {
             check('"' . $p['name'] . '" under ' . $x . ' finds questions', Attempt::countAvailable((int)$p['id'], null, $x) > 0);
@@ -62,7 +62,7 @@ try {
     $h = $b->get('student/select.php?mode=mock&exam=NEET');
     check('the NEET page has its heading and the sidebar group', str_contains($h, 'NEET full mock tests') && str_contains($h, 'Full mock tests') && clean($h));
     check('the sidebar lists every offered exam with its count', substr_count($h, 'class="s-xlink') === count(Exams::offered()) && str_contains($h, 'aria-label="' . count(Exams::mockPapers('NEET')) . ' papers"'));
-    check('the NEET link is the current page', (bool)preg_match('/class="s-xlink x-neet"[^>]*aria-current="page"/', $h));
+    check('the NEET link is the current page', (bool)preg_match('/class="s-xlink x-green"[^>]*aria-current="page"/', $h));
     check('the paper shows as taken, with its best score', str_contains($h, e("ZZ NEET Mock $tag")) && str_contains($h, 'data-st="done"') && str_contains($h, '60%'));
     check('a taken paper offers its result and another go', str_contains($h, 'See result') && str_contains($h, 'Take again'));
     $h = $b->get('student/select.php?mode=mock&exam=IIT-JEE+Mains');

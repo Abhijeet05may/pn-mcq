@@ -74,7 +74,7 @@ if ($mode === 'practice') {
     // The posted exam stands only when it offers the first chapter
     // (ExamBank); else the chapter's own exam. Any other chapter must be a
     // visible one that exam offers, or it is dropped.
-    $category = in_array($category, CATEGORIES, true) && ExamBank::offers($category, (string)$chapter['category'])
+    $category = Course::exists($category, true) && ExamBank::offers($category, (string)$chapter['category'])
         ? $category : (string)$chapter['category'];
     $in = implode(',', array_fill(0, count($chapterIds), '?'));
     $params = $chapterIds;

@@ -35,7 +35,7 @@ if ($mode === 'group') {
     if (!$chapter) redirect('student/select.php');
     // The exam chosen, when it offers this chapter (ExamBank: NEET offers
     // the JEE Mains chapters); else the chapter's own exam, as before.
-    $category = in_array($category, CATEGORIES, true) && ExamBank::offers($category, (string)$chapter['category'])
+    $category = Course::exists($category, true) && ExamBank::offers($category, (string)$chapter['category'])
         ? $category : (string)$chapter['category'];
     // Every chapter must be a visible one this exam offers; others are dropped.
     $in = implode(',', array_fill(0, count($chapterIds), '?'));

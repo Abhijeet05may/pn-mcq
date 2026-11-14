@@ -13,36 +13,31 @@ declare(strict_types=1);
 
 final class Exams
 {
-    /** category => [short name, badge, colour key] */
-    private const META = [
-        'NEET'             => ['NEET', 'NE', 'neet'],
-        'IIT-JEE Mains'    => ['JEE Mains', 'JM', 'jm'],
-        'IIT-JEE Advanced' => ['JEE Advanced', 'JA', 'ja'],
-        'BITSAT'           => ['BITSAT', 'BI', 'bit'],
-    ];
-
     private static ?array $offered = null;
     private static ?array $mocks = null;
 
+    // Name, badge and colour are the course's (lib/Course.php, set on
+    // super/courses.php); these stay so the student pages need not change.
+
     public static function label(string $exam): string
     {
-        return self::META[$exam][0] ?? $exam;
+        return Course::label($exam);
     }
 
     public static function badge(string $exam): string
     {
-        return self::META[$exam][1] ?? strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $exam), 0, 2));
+        return Course::badge($exam);
     }
 
-    /** The colour key, for class names such as "x-jm". */
+    /** The colour key, for class names such as "x-blue". */
     public static function key(string $exam): string
     {
-        return self::META[$exam][2] ?? 'other';
+        return Course::colour($exam);
     }
 
     /**
-     * The exams with something to practise: their own visible chapters or
-     * those of a bank they offer (ExamBank), in the order of CATEGORIES.
+     * The active courses with something to practise: their own visible
+     * chapters or those of a bank they offer (ExamBank), in course order.
      *
      * @return list<string>
      */
@@ -50,7 +45,7 @@ final class Exams
     {
         if (self::$offered === null) {
             $banks = array_column(Db::all('SELECT DISTINCT category FROM chapters WHERE is_visible = 1'), 'category');
-            self::$offered = array_values(array_filter(CATEGORIES, static fn(string $exam): bool =>
+            self::$offered = array_values(array_filter(Course::names(true), static fn(string $exam): bool =>
                 (bool)array_intersect(ExamBank::sources($exam), $banks)));
         }
         return self::$offered;

@@ -30,11 +30,11 @@ final class ExamBank
         $map = $raw === null ? self::DEFAULT : (json_decode($raw, true) ?: []);
         $out = [];
         foreach ((array)$map as $exam => $others) {
-            if (!in_array($exam, CATEGORIES, true)) {
+            if (!in_array($exam, Course::names(), true)) {
                 continue;
             }
             $others = array_values(array_unique(array_filter((array)$others,
-                static fn($o): bool => is_string($o) && $o !== $exam && in_array($o, CATEGORIES, true))));
+                static fn($o): bool => is_string($o) && $o !== $exam && in_array($o, Course::names(), true))));
             if ($others) {
                 $out[$exam] = $others;
             }
@@ -47,9 +47,9 @@ final class ExamBank
     {
         $clean = [];
         foreach ($map as $exam => $others) {
-            if (in_array($exam, CATEGORIES, true)) {
+            if (in_array($exam, Course::names(), true)) {
                 $others = array_values(array_unique(array_filter((array)$others,
-                    static fn($o): bool => is_string($o) && $o !== $exam && in_array($o, CATEGORIES, true))));
+                    static fn($o): bool => is_string($o) && $o !== $exam && in_array($o, Course::names(), true))));
                 if ($others) {
                     $clean[$exam] = $others;
                 }
@@ -83,7 +83,7 @@ final class ExamBank
 
     /**
      * "col IN (?, ?)" for an exam's sources, its values added to $params.
-     * Every value comes from CATEGORIES, and still goes in as a parameter.
+     * Every value is a course name, and still goes in as a parameter.
      */
     public static function sqlIn(string $exam, string $col, array &$params): string
     {

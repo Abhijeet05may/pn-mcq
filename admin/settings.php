@@ -193,12 +193,12 @@ foreach (Db::all('SELECT c.category, COUNT(DISTINCT c.id) AS ch, COUNT(q.id) AS 
             <table class="table">
                 <thead><tr><th>Exam</th><th>Its own chapters</th><th>Also offers the chapters of</th></tr></thead>
                 <tbody>
-                <?php foreach (CATEGORIES as $exam): $own = $bankSizes[$exam] ?? null; ?>
+                <?php foreach (Course::names() as $exam): $own = $bankSizes[$exam] ?? null; ?>
                     <tr>
                         <td><strong><?= e($exam) ?></strong></td>
                         <td class="hint"><?= $own ? (int)$own['ch'] . ' chapters, ' . number_format((int)$own['q']) . ' questions' : 'none yet' ?></td>
                         <td>
-                            <?php foreach (CATEGORIES as $other): if ($other === $exam) continue; ?>
+                            <?php foreach (Course::names() as $other): if ($other === $exam) continue; ?>
                                 <label style="display: inline-flex; gap: 6px; align-items: center; margin: 0 14px 4px 0; font-weight: 400;">
                                     <input type="checkbox" name="exam_banks[<?= e($exam) ?>][]" value="<?= e($other) ?>" <?= in_array($other, $bankMap[$exam] ?? [], true) ? 'checked' : '' ?>>
                                     <?= e($other) ?>

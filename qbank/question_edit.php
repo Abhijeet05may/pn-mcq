@@ -303,7 +303,7 @@ require __DIR__ . '/../includes/header.php';
           <label for="f-cat-field" class="form-label">Category</label>
           <select name="category" id="f-cat-field" class="form-control" required>
             <option value="">-- Select --</option>
-            <?php foreach (CATEGORIES as $cat): ?>
+            <?php foreach (Course::names() as $cat): ?>
               <option value="<?= e($cat) ?>" <?= $q['category'] === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
             <?php endforeach; ?>
           </select>

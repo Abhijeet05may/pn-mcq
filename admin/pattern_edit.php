@@ -70,7 +70,7 @@ foreach (Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 O
 }
 // The exams students can choose: those with chapters of their own or
 // offered from another exam's bank (ExamBank). A mock is listed under one.
-$offeredExams = array_values(array_filter(CATEGORIES,
+$offeredExams = array_values(array_filter(Course::names(true),
     static fn(string $x): bool => (bool)array_intersect(ExamBank::sources($x), array_keys($chaptersByCategory))));
 
 $pattern = [

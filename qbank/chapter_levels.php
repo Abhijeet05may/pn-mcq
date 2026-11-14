@@ -15,9 +15,9 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
 
-$activeCategory = $_GET['category'] ?? CATEGORIES[0];
-if (!in_array($activeCategory, CATEGORIES, true)) {
-  $activeCategory = CATEGORIES[0];
+$activeCategory = $_GET['category'] ?? Course::first();
+if (!Course::exists($activeCategory)) {
+  $activeCategory = Course::first();
 }
 
 $levels = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'];
@@ -61,7 +61,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel">
   <div class="panel-body">
     <div class="tab-row">
-      <?php foreach (CATEGORIES as $cat): ?>
+      <?php foreach (Course::names() as $cat): ?>
         <a class="btn <?= $cat === $activeCategory ? 'btn-primary' : '' ?>"
           href="?category=<?= urlencode($cat) ?>"><?= e($cat) ?></a>
       <?php endforeach; ?>

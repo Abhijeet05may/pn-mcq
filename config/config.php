@@ -187,12 +187,8 @@ const ROLE_ADMIN  = 'admin';
 const ROLE_SUPER  = 'superadmin';
 
 // ---- exam defaults ------------------------------------------------
-const CATEGORIES = [
-    'NEET',
-    'IIT-JEE Mains',
-    'IIT-JEE Advanced',
-    'BITSAT',
-];
+// The exams and classes (once the CATEGORIES constant) are courses in the
+// database since migration 032: Course::names(), set on super/courses.php.
 
 /**
  * Most questions have four options. Some multiple-correct ones carry

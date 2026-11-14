@@ -146,7 +146,7 @@ require __DIR__ . '/../includes/header.php';
           <label for="f-cat" class="form-label">Category</label>
           <select name="category" id="f-cat" class="form-control">
             <option value="">-- Optional --</option>
-            <?php foreach (CATEGORIES as $cat): ?>
+            <?php foreach (Course::names() as $cat): ?>
               <option value="<?= e($cat) ?>" <?= $p['category'] === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
             <?php endforeach; ?>
           </select>

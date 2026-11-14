@@ -34,13 +34,13 @@ foreach ($raw as $r) {
 }
 
 echo "\n=== categories the app knows ===\n";
-foreach (CATEGORIES as $c) {
+foreach (Course::names() as $c) {
     echo "  [$c]\n";
 }
 
 echo "\n=== does each stored category match one of those? ===\n";
 foreach ($raw as $r) {
-    $hit = in_array($r['category'], CATEGORIES, true);
+    $hit = in_array($r['category'], Course::names(), true);
     printf("  #%d  %s\n", $r['id'], $hit ? 'yes' : 'NO — this chapter can never appear in a tab');
 }
 
@@ -56,7 +56,7 @@ try {
 }
 
 echo "\n=== Chapter::all() per category ===\n";
-foreach (CATEGORIES as $c) {
+foreach (Course::names() as $c) {
     try {
         $rows = Chapter::all($c);
         printf("  [%s] -> %d row(s)\n", $c, count($rows));
@@ -66,9 +66,9 @@ foreach (CATEGORIES as $c) {
 }
 
 echo "\n=== what the page would use ===\n";
-$activeCategory = $_GET['category'] ?? CATEGORIES[0];
+$activeCategory = $_GET['category'] ?? Course::first();
 echo "activeCategory = [$activeCategory]\n";
-echo "in CATEGORIES  = " . (in_array($activeCategory, CATEGORIES, true) ? 'yes' : 'no') . "\n";
+echo "is a course    = " . (Course::exists($activeCategory) ? 'yes' : 'no') . "\n";
 
 echo "\n=== sql_mode ===\n";
 // ONLY_FULL_GROUP_BY would make the grouped counts query fail rather
