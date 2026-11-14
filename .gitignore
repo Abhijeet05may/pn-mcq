@@ -31,6 +31,8 @@ uploads/options/*
 uploads/passages/*
 uploads/branding/*
 uploads/temp/*
+uploads/posters/*
+uploads/blog/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 
