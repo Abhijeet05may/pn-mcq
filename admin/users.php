@@ -43,6 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $qSearch = trim((string)($_GET['q'] ?? ''));
 $qPlan   = (string)($_GET['plan'] ?? '');
+// Users whose plan running now is for this course (Plans::covers(), in SQL).
+$qCourse = Course::exists((string)($_GET['course'] ?? '')) ? (string)$_GET['course'] : '';
 $qJoined = (string)($_GET['joined'] ?? '');
 $qState  = (string)($_GET['state'] ?? '');
 
@@ -69,6 +71,12 @@ if ($qPlan === 'paid') {
 } elseif ($qPlan === 'free') {
     $where[] = "$planNow IS NULL";
 }
+if ($qCourse !== '') {
+    $where[] = "$planNow IS NOT NULL AND (NOT EXISTS (SELECT 1 FROM plan_courses pc JOIN plan_purchases pq ON pq.plan_id = pc.plan_id WHERE pq.id = $planNow)
+                 OR EXISTS (SELECT 1 FROM plan_courses pc JOIN plan_purchases pq ON pq.plan_id = pc.plan_id JOIN courses c ON c.id = pc.course_id
+                             WHERE pq.id = $planNow AND c.name = ?))";
+    $params[] = $qCourse;
+}
 if (in_array($qJoined, ['self', 'google', 'staff'], true)) {
     $where[]  = 's.signup_source = ?';
     $params[] = $qJoined;
@@ -89,6 +97,7 @@ $users = Db::all(
             (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id AND a.mode <> 'daily') AS tests,
             (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id AND a.mode <> 'daily' AND a.started_at >= CURDATE()) AS today,
             (SELECT p.name FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id WHERE pp.id = $planNow) AS plan_name,
+            (SELECT pp.plan_id FROM plan_purchases pp WHERE pp.id = $planNow) AS plan_id,
             (SELECT pp.ends_at FROM plan_purchases pp WHERE pp.id = $planNow) AS plan_ends
        FROM students s
       WHERE $whereClause
@@ -147,6 +156,17 @@ require __DIR__ . '/../includes/header.php';
                     <option value="free" <?= $qPlan === 'free' ? 'selected' : '' ?>>Free</option>
                 </select>
             </div>
+            <?php if (count(Course::all()) > 1): ?>
+            <div class="form-group">
+                <label class="form-label" for="f-course">Plan is for</label>
+                <select name="course" id="f-course" class="form-control">
+                    <option value="">Any course</option>
+                    <?php foreach (Course::all() as $co): ?>
+                        <option value="<?= e($co['name']) ?>" <?= $qCourse === $co['name'] ? 'selected' : '' ?>><?= e(Course::pickerLabel($co)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
             <div class="form-group">
                 <label class="form-label" for="f-joined">Joined by</label>
                 <select name="joined" id="f-joined" class="form-control">
@@ -210,6 +230,7 @@ require __DIR__ . '/../includes/header.php';
                             <td>
                                 <?php if ($u['plan_name']): ?>
                                     <span class="pill pill-ok"><?= e($u['plan_name']) ?></span>
+                                    <?php if (count(Course::all()) > 1): ?><span class="cell-sub"><?= e(Plans::coverageLine((int)$u['plan_id'])) ?></span><?php endif; ?>
                                     <div class="cell-sub">until <?= e(date('j M Y', strtotime((string)$u['plan_ends']))) ?></div>
                                 <?php else: ?>
                                     <span class="pill">Free</span>

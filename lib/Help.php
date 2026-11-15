@@ -295,7 +295,7 @@ final class Help
         'admin/attempts.php' => [
             'Every test a student has taken or is taking.',
             [
-                'Search by name, phone number or email, or filter by status, kind of test, chapter, test screen and dates.',
+                'Search by name, phone number or email, or filter by status, kind of test, course, chapter, test screen and dates. Course is the course the paper was sat for.',
                 'Click a column heading to sort by it. Click again to reverse the order.',
                 'View opens the paper question by question, with what the student chose and the marks for each.',
                 '"Expired" means the time ran out before the student pressed Submit. The answers saved up to then are still marked, including any the phone sent in the 30 seconds after the deadline.',
@@ -325,6 +325,7 @@ final class Help
                 'Students are grouped by the name and phone number they typed, because there is no student login. A name spelled two ways appears twice.',
                 'Download as CSV gives every test in the period, for opening in Excel.',
                 '"Test screen" narrows everything to papers sat on Modern or on Exam Center, to compare the two.',
+                '"By course" (with more than one course) shows each course\'s papers, students and average in these dates, how many chapters and questions its students can practise now, and how many users hold a plan for it today. "Only this" narrows the whole page to that course; the CSV has a Course column.',
             ],
         ],
 
@@ -486,7 +487,7 @@ final class Help
         'admin/users.php' => [
             'People who made their own account, by signing up or with Google.',
             [
-                'A user lives on the free limits or a paid plan (Feature access and Plans). The Plan column shows the plan running now and when it ends; Free means none.',
+                'A user lives on the free limits or a paid plan (Feature access and Plans). The Plan column shows the plan running now, the courses it is for, and when it ends; Free means none. "Plan is for" finds users whose plan covers a course.',
                 'Make institute student turns a user into a student: no free-plan limits, no plan needed, and they move to the Students list. Their tests, notebook and plans so far stay. Give them a roll number and batch on their Edit page.',
                 'A user signs in with their email, an email code or Google. They are never shown a roll number.',
                 'The Tests number opens their attempts; "today" is what counts against the free daily limit (the daily revision set is not counted).',

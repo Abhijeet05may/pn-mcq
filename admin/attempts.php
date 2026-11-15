@@ -22,6 +22,8 @@ $qSearch    = trim($_GET['q'] ?? '');
 $qStatus    = trim($_GET['status'] ?? '');
 $qMode      = trim($_GET['mode'] ?? '');
 $qChapter   = (int)($_GET['chapter_id'] ?? 0);
+// The course a paper was sat for (quiz_attempts.category), a known name only.
+$qCourse    = Course::exists((string)($_GET['course'] ?? '')) ? (string)$_GET['course'] : '';
 $qDateStart = trim($_GET['date_start'] ?? '');
 $qDateEnd   = trim($_GET['date_end'] ?? '');
 $qUi        = in_array($_GET['ui'] ?? '', ExamUi::MODES, true) ? $_GET['ui'] : '';
@@ -69,6 +71,10 @@ if ($qStatus !== '') {
 if ($qMode !== '') {
   $where[]  = 'a.mode = ?';
   $params[] = $qMode;
+}
+if ($qCourse !== '') {
+  $where[]  = 'a.category = ?';
+  $params[] = $qCourse;
 }
 if ($qChapter > 0) {
   // A paper from several chapters counts under each of them.
@@ -170,6 +176,18 @@ require __DIR__ . '/../includes/header.php';
           <option value="mock" <?= $qMode === 'mock'     ? 'selected' : '' ?>>Mock</option>
         </select>
       </div>
+
+      <?php if (count(Course::all()) > 1): ?>
+      <div class="form-group">
+        <label class="form-label" for="f-course">Course</label>
+        <select name="course" id="f-course" class="form-control">
+          <option value="">Any</option>
+          <?php foreach (Course::all() as $co): ?>
+            <option value="<?= e($co['name']) ?>" <?= $qCourse === $co['name'] ? 'selected' : '' ?>><?= e(Course::pickerLabel($co)) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php endif; ?>
 
       <div class="form-group">
         <label class="form-label" for="f-chapter">Chapter</label>

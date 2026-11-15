@@ -344,6 +344,27 @@ final class Plans
         return $list === [] ? 'Every course' : 'For ' . SiteProfile::listWords(array_map([Course::class, 'label'], $list));
     }
 
+    /**
+     * How many users hold, today, a plan that is for this course: one for
+     * every course or one with this course ticked. For the reports.
+     */
+    public static function holders(string $course): int
+    {
+        try {
+            return (int)Db::value(
+                "SELECT COUNT(DISTINCT pp.student_id)
+                   FROM plan_purchases pp
+                  WHERE pp.starts_at <= NOW() AND pp.ends_at > NOW()
+                    AND (NOT EXISTS (SELECT 1 FROM plan_courses pc WHERE pc.plan_id = pp.plan_id)
+                         OR EXISTS (SELECT 1 FROM plan_courses pc JOIN courses c ON c.id = pc.course_id
+                                     WHERE pc.plan_id = pp.plan_id AND c.name = ?))",
+                [$course]
+            );
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
     /** Sets the courses a plan is for; none ticked means every course. */
     public static function setCourses(int $planId, array $courseIds): void
     {

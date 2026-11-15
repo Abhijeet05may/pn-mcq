@@ -34,6 +34,8 @@ if ($from > $to) {
 
 $mode      = in_array($_GET['mode'] ?? '', ['practice', 'mock'], true) ? $_GET['mode'] : '';
 $chapterId = (int)($_GET['chapter_id'] ?? 0);
+// The course a paper was sat for (quiz_attempts.category), a known name only.
+$course    = Course::exists((string)($_GET['course'] ?? '')) ? (string)$_GET['course'] : '';
 $uiMode    = in_array($_GET['ui'] ?? '', ExamUi::MODES, true) ? $_GET['ui'] : '';
 
 // One WHERE for every query below, so the numbers on the page always
@@ -43,6 +45,10 @@ $params = [$from, $to];
 if ($mode !== '') {
     $where[]  = 'a.mode = ?';
     $params[] = $mode;
+}
+if ($course !== '') {
+    $where[]  = 'a.category = ?';
+    $params[] = $course;
 }
 if ($chapterId > 0) {
     // A paper from several chapters counts under each of them.
@@ -60,7 +66,7 @@ $whereSql = implode(' AND ', $where);
 
 if (($_GET['export'] ?? '') === 'attempts') {
     $rows = Db::all(
-        "SELECT a.id, a.student_name, a.phone, a.email, a.mode,
+        "SELECT a.id, a.student_name, a.phone, a.email, a.mode, a.category,
                 COALESCE(c.name, p.name) AS test, a.difficulty_level,
                 a.started_at, a.submitted_at, a.status, a.ui_mode,
                 a.score, a.max_score, a.correct_count, a.partial_count, a.wrong_count,
@@ -77,11 +83,11 @@ if (($_GET['export'] ?? '') === 'attempts') {
     header('Content-Disposition: attachment; filename="attempts-' . $from . '-to-' . $to . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // so Excel reads the names as UTF-8
-    fputcsv($out, ['Attempt', 'Student', 'Phone', 'Email', 'Mode', 'Test', 'Level', 'Started', 'Submitted', 'Status',
+    fputcsv($out, ['Attempt', 'Student', 'Phone', 'Email', 'Mode', 'Course', 'Test', 'Level', 'Started', 'Submitted', 'Status',
                    'Score', 'Out of', 'Percent', 'Correct', 'Partial', 'Wrong', 'Attempted', 'Questions', 'Test screen']);
     foreach ($rows as $r) {
         $pct = (float)$r['max_score'] > 0 ? round((float)$r['score'] / (float)$r['max_score'] * 100, 1) : '';
-        $line = [$r['id'], $r['student_name'], $r['phone'], $r['email'], $r['mode'], $r['test'], $r['difficulty_level'],
+        $line = [$r['id'], $r['student_name'], $r['phone'], $r['email'], $r['mode'], $r['category'], $r['test'], $r['difficulty_level'],
                  $r['started_at'], $r['submitted_at'], $r['status'], $r['score'], $r['max_score'], $pct,
                  $r['correct_count'], $r['partial_count'], $r['wrong_count'], $r['attempted_count'], $r['total_questions'],
                  ExamUi::label((string)$r['ui_mode'])];
@@ -165,12 +171,45 @@ $students = Db::all(
     $params
 );
 
+// By course: the papers in this set, each course's bank and plan holders.
+$byCourse = [];
+if (count(Course::all()) > 1) {
+    $rows = [];
+    foreach (Db::all(
+        "SELECT COALESCE(a.category, '') AS course, COUNT(*) AS papers,
+                COUNT(DISTINCT LOWER(TRIM(a.student_name)), COALESCE(a.phone, '')) AS students,
+                AVG(CASE WHEN a.max_score > 0 THEN a.score / a.max_score * 100 END) AS avg_pct
+           FROM quiz_attempts a
+          WHERE $whereSql
+          GROUP BY COALESCE(a.category, '')",
+        $params
+    ) as $r) {
+        $rows[(string)$r['course']] = $r;
+    }
+    foreach (Course::all() as $co) {
+        $name = (string)$co['name'];
+        if ($course !== '' && $name !== $course) {
+            continue;
+        }
+        $r = $rows[$name] ?? null;
+        unset($rows[$name]);
+        $stats = CoursePage::stats($name);
+        $byCourse[] = ['name' => $name, 'label' => Course::pickerLabel($co), 'papers' => (int)($r['papers'] ?? 0), 'students' => (int)($r['students'] ?? 0),
+            'avg_pct' => $r['avg_pct'] ?? null, 'chapters' => $stats['chapters'], 'questions' => $stats['questions'], 'holders' => Plans::holders($name)];
+    }
+    // Papers filed under no course, or under a name no longer in the list.
+    foreach ($rows as $name => $r) {
+        $byCourse[] = ['name' => '', 'label' => $name === '' ? 'No course' : $name, 'papers' => (int)$r['papers'], 'students' => (int)$r['students'],
+            'avg_pct' => $r['avg_pct'], 'chapters' => 0, 'questions' => 0, 'holders' => 0];
+    }
+}
+
 $chaptersList = Db::all('SELECT id, name FROM chapters ORDER BY sort_order, name');
 
 $pct = static fn($n, $of): string => (float)$of > 0 ? number_format((float)$n / (float)$of * 100, 0) . '%' : '—';
 $one = static fn($v): string => $v === null ? '—' : number_format((float)$v, 1) . '%';
 
-$qs = array_filter(['from' => $from, 'to' => $to, 'mode' => $mode, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
+$qs = array_filter(['from' => $from, 'to' => $to, 'mode' => $mode, 'course' => $course, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
 
 $pageTitle = 'Reports';
 $area      = AREA_ADMIN;
@@ -197,6 +236,17 @@ require __DIR__ . '/../includes/header.php';
                     <option value="mock" <?= $mode === 'mock' ? 'selected' : '' ?>>Mock papers</option>
                 </select>
             </div>
+            <?php if (count(Course::all()) > 1): ?>
+            <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" for="r-course">Course</label>
+                <select id="r-course" name="course" class="form-control">
+                    <option value="">All</option>
+                    <?php foreach (Course::all() as $co): ?>
+                        <option value="<?= e($co['name']) ?>" <?= $course === $co['name'] ? 'selected' : '' ?>><?= e(Course::pickerLabel($co)) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
             <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" for="r-ch">Practice chapter</label>
                 <select id="r-ch" name="chapter_id" class="form-control">
@@ -249,6 +299,34 @@ require __DIR__ . '/../includes/header.php';
             <div class="stat-label">Best score</div>
         </div>
     </div>
+
+    <?php if ($byCourse): ?>
+        <div class="panel">
+            <div class="panel-head">By course</div>
+            <div class="panel-body">
+                <p class="hint">Finished papers in these dates, by the course they were sat for. Chapters and questions are what each course's students can practise now (its own chapters and any bank it offers); plan holders are users whose plan running today is for that course.</p>
+            </div>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Course</th><th class="num">Papers</th><th class="num">Students</th><th class="num">Average score</th><th class="num">Chapters</th><th class="num">Questions</th><th class="num">Plan holders</th><th></th></tr></thead>
+                    <tbody>
+                        <?php foreach ($byCourse as $bc): ?>
+                            <tr>
+                                <td><?= e($bc['label']) ?></td>
+                                <td class="num"><?= number_format($bc['papers']) ?></td>
+                                <td class="num"><?= number_format($bc['students']) ?></td>
+                                <td class="num"><?= e($one($bc['avg_pct'])) ?></td>
+                                <td class="num"><?= number_format($bc['chapters']) ?></td>
+                                <td class="num"><?= number_format($bc['questions']) ?></td>
+                                <td class="num"><?= number_format($bc['holders']) ?></td>
+                                <td class="actions"><?php if ($bc['name'] !== ''): ?><a class="btn btn-sm" href="reports.php?<?= e(http_build_query(['course' => $bc['name']] + $qs)) ?>">Only this</a><?php endif; ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    <?php endif; ?>
 
     <div class="panel">
         <div class="panel-head">Chapters, weakest first</div>
