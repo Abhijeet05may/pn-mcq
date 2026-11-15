@@ -79,10 +79,20 @@ function entry_aside(): string
         $list .= '<li><span class="ea-tick">' . $tick . '</span><span>' . e($p) . '</span></li>';
     }
 
-    // A fixed figure at the owner's word (12 November 2026), not a count:
-    // the bank here then held about 24,000, the institute's own material
-    // more. Change it here if it stops being true.
-    $stats = '<p class="ea-stat"><b>1 Lakh+</b> questions</p>';
+    // This institute's own copy: a fixed figure at the owner's word (12
+    // November 2026), not a count: the bank here then held about 24,000,
+    // the institute's own material more. Change it here if it stops being
+    // true. Any other client's copy shows its own bank, counted and
+    // rounded down, and nothing while it is small.
+    $stats = '';
+    if (SiteProfile::publicContent() === 'original') {
+        $stats = '<p class="ea-stat"><b>1 Lakh+</b> questions</p>';
+    } else {
+        $n = (int)Db::value('SELECT COUNT(*) FROM questions WHERE is_active = 1');
+        if ($n >= 100) {
+            $stats = '<p class="ea-stat"><b>' . e(PublicSite::approx($n)) . '</b> questions</p>';
+        }
+    }
 
     return '<aside class="entry-aside" aria-label="About ' . e(brand_name()) . '">'
         . '<p class="ea-eyebrow">' . e(brand_name()) . '</p>'
