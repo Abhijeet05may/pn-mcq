@@ -95,7 +95,7 @@ try {
     $b->post('login.php', ['_csrf' => Browser::csrf($h), 'username' => 'zz_ladder', 'password' => $pw]);
     $h = $b->get('admin/pattern_edit.php?id=' . $pid);
     check('the editor shows the part marks', str_contains($h, 'JEE Advanced part marks') && str_contains($h, 'name="s_p3[]"') && clean($h));
-    check('hidden while the section has no partial scheme', (bool)preg_match('/<tr class="ladder-row" data-sidx="0" hidden>/', $h));
+    check('hidden while the section has no partial scheme', (bool)preg_match('/<div class="ladder-row" data-sidx="0" hidden>/', $h));
     $f = form_query($h);
     $f['s_partial'] = ['jee_adv_partial'];
     $f['s_p3'] = ['3.5'];
@@ -106,7 +106,7 @@ try {
     check('the editor saves the numbers', $row['partial_scheme'] === 'jee_adv_partial' && $row['partial_marks_3'] === '3.50' && $row['partial_marks_2'] === '2.25', json_encode($row));
     check('a negative part mark is saved as 0', $row['partial_marks_1'] === '0.00');
     $h = $b->get('admin/pattern_edit.php?id=' . $pid);
-    check('shown again with what was saved', (bool)preg_match('/<tr class="ladder-row" data-sidx="0">/', $h) && str_contains($h, 'name="s_p3[]" class="form-control ladder-num" step="0.25" min="0" value="3.5"'));
+    check('shown again with what was saved', (bool)preg_match('/<div class="ladder-row" data-sidx="0">/', $h) && str_contains($h, 'name="s_p3[]" class="form-control ladder-num" step="0.25" min="0" value="3.5"'));
 
     // ---- a paper carries the section's numbers ----------------------------------
     $qid = (int)Db::value("SELECT id FROM questions WHERE question_type = 'multiple' AND is_active = 1 LIMIT 1");
