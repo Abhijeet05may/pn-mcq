@@ -163,7 +163,7 @@ function mock_question(int $i, string $flag): array
     ];
 }
 
-if (str_contains($system, 'You divide one physics multiple-choice question')) {
+if (str_contains($system, 'You divide one multiple-choice question')) {
     // The option splitter. Splits honestly on (a)-(d); MOCKSPLIT: words in
     // the text make it misbehave: changenum alters a number, drop leaves an
     // option out, none finds no options, keeplabel leaves the labels on.
@@ -179,7 +179,7 @@ if (str_contains($system, 'You divide one physics multiple-choice question')) {
     $text = json_encode(str_contains($text, 'MOCKSPLIT:none')
         ? ['stem' => null, 'options' => [], 'reason' => 'No labelled options.']
         : ['stem' => $stem, 'options' => $opts, 'reason' => '']);
-} elseif (str_contains($system, 'You proofread physics multiple-choice questions')) {
+} elseif (str_contains($system, 'multiple-choice questions for') && str_contains($system, 'You proofread ')) {
     // The fixer. Fields arrive as "QUESTION:\n…\n\nOPTION1:\n…"; seeded
     // mistakes and MOCKFIX: words in the question decide the answer.
     $fields = [];
@@ -246,9 +246,9 @@ if (str_contains($system, 'You divide one physics multiple-choice question')) {
                 . '<line x1="20" y1="100" x2="200" y2="100" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/><text x="120" y="40" font-family="sans-serif" font-size="13">'
                 . (str_contains($user, 'Draw the figure for the solution') ? 'solution' : 'question') . ' 45&deg;</text></svg>']);
     }
-} elseif (str_contains($system, 'You list the topics a physics chapter')) {
+} elseif (str_contains($system, 'You list the topics a ')) {
     $text = json_encode(['topics' => ['Mock topic one', 'Mock topic two', '2. Mock topic three.']]);
-} elseif (str_contains($system, 'original multiple-choice questions for JEE Main and NEET')) {
+} elseif (str_contains($system, 'who writes original multiple-choice questions')) {
     preg_match('/exactly (\d+)/', $user, $m);
     $n = (int)($m[1] ?? 1);
     $kind = match (true) {
@@ -334,7 +334,7 @@ if (str_contains($system, 'You divide one physics multiple-choice question')) {
         }
         $text = json_encode(['passage' => $passage, 'questions' => $items]);
     }
-} elseif (str_contains($system, 'You check physics multiple-choice questions')) {
+} elseif (str_contains($system, 'You are not told the answer key')) {
     $hasFigure = str_contains($user, '<svg') || $images > 0;
     $topicIssue = str_contains($user, 'MOCK:offtopic') && str_contains($user, 'Topic it must be on:')
         ? [['type' => 'topic', 'detail' => 'MOCK: not on the topic']] : [];
@@ -377,7 +377,7 @@ if (str_contains($system, 'You divide one physics multiple-choice question')) {
 } elseif (str_contains($system, 'classify')) {
     preg_match('/^(\d+):/m', substr($user, (int)strpos($user, 'Chapters:')), $m);
     $text = json_encode(['difficulty' => 'medium', 'chapter_id' => (int)($m[1] ?? 0), 'reason' => 'MOCK reason']);
-} elseif (str_contains($system, 'review physics MCQs')) {
+} elseif (str_contains($system, 'MCQs for a question bank')) {
     $text = '- MOCK: option (c) repeats option (a).';
 } elseif (str_contains($system, 'single word OK')) {
     $text = 'OK from ' . $fmt;

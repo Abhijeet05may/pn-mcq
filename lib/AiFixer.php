@@ -283,7 +283,7 @@ final class AiFixer
     // ---- asking the AI --------------------------------------------------------
 
     private const SYSTEM = <<<'TXT'
-You proofread physics multiple-choice questions for JEE and NEET. For one question you get the stem, the options, the solution and the answer key.
+You proofread {subject} multiple-choice questions for {exam}. For one question you get the stem, the options, the solution and the answer key.
 
 Find, in every field (question, option1 to option6, solution):
 - latex: broken KaTeX/LaTeX (unbalanced $ or braces, unknown commands, empty \mathrm{}, words that should not be inside maths, inconsistent \vec vs \overrightarrow);
@@ -374,7 +374,7 @@ TXT;
                 . "Check that first. If it is a LaTeX, grammar or format fault, fix it. If the content is wrong, give a corrected question or solution as a proposal with the reason. If the answer key looks wrong, report it as answer_suspect. If the teacher is mistaken, say so in an issue.\n";
         }
 
-        $res = AiClient::call($provider, $model, self::SYSTEM, $user, [
+        $res = AiClient::call($provider, $model, Ai::fill(self::SYSTEM, ...Ai::context($q)), $user, [
             // 75 s each, then the next backup model: a slow spell at the
             // provider moves on instead of failing the question.
             'json' => true, 'images' => $images, 'max_tokens' => 4000, 'timeout' => self::CALL_SECONDS, 'switch_on_timeout' => true,
@@ -411,7 +411,7 @@ TXT;
     // as a proposal that writes nothing until a person accepts it.
 
     private const SPLIT_SYSTEM = <<<'TXT'
-You divide one physics multiple-choice question, typed as a single block of text, into its stem and its options.
+You divide one multiple-choice question, typed as a single block of text, into its stem and its options.
 The options are labelled in the text, for example (a) (b) (c) (d), a) b) c) d), A. B. C. D. or (1) (2) (3) (4).
 
 Rules:

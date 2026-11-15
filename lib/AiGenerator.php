@@ -227,7 +227,7 @@ final class AiGenerator
             $chapters[(int)$c['id']] = $c;
         }
         $target = static fn(array $c, ?array $t) => ['chapter_id' => (int)$c['id'], 'chapter_name' => (string)$c['name'], 'category' => (string)$c['category'],
-            'subject' => (string)($c['subject'] ?: 'Physics'),
+            'subject' => (string)($c['subject'] ?: Ai::onlySubject()),
             'topic_id' => $t ? (int)$t['id'] : null, 'topic_name' => $t ? (string)$t['name'] : null];
 
         $out = [];
@@ -455,7 +455,7 @@ final class AiGenerator
     // ---- generating ----------------------------------------------------------
 
     private const GEN_SYSTEM = <<<'TXT'
-You are an experienced Indian physics teacher who writes original multiple-choice questions for JEE Main and NEET.
+You are an experienced Indian {subject} teacher who writes original multiple-choice questions for {exam}.
 
 Question types:
 - "single correct": exactly 4 options, exactly one right.
@@ -621,7 +621,8 @@ TXT;
         }
 
         // The figure rules are long; a run without figures does not pay for them.
-        $system = (int)$run['allow_figures'] === self::FIGURES_NONE ? self::GEN_SYSTEM : self::GEN_SYSTEM . "\n\n" . self::FIGURE_RULES;
+        $gen = Ai::fill(self::GEN_SYSTEM, $slot['subject'], Ai::exams($slot['category']));
+        $system = (int)$run['allow_figures'] === self::FIGURES_NONE ? $gen : $gen . "\n\n" . self::FIGURE_RULES;
         $res = AiClient::call($run['gen_provider'], $run['gen_model'], $system, $user, [
             'json'       => true,
             'schema'     => self::genSchema(),
@@ -713,10 +714,11 @@ TXT;
                 }
                 $user .= ($which === 'solution' ? "Solution:\n" . (string)($item['solution'] ?? '') . "\n\nDraw the figure for the solution.\n" : "\nDraw the figure for the question.\n")
                     . ($circuit ? "This figure is a circuit: describe it with {\"circuit\":[...]}, do not draw it in SVG.\n" : '');
-                [$svg, $why, $last] = self::figureAgain($run['gen_provider'], $run['gen_model'], $user, $answer, (string)$why, $circuit, $text);
+                $figureSystem = Ai::fill(self::FIGURE_SYSTEM, $slot['subject'], Ai::exams($slot['category'])) . "\n\n" . self::FIGURE_RULES;
+                [$svg, $why, $last] = self::figureAgain($run['gen_provider'], $run['gen_model'], $figureSystem, $user, $answer, (string)$why, $circuit, $text);
                 // A second correction only while the step still has time.
                 if ($svg === null && microtime(true) - $started < 45) {
-                    [$svg, $why] = self::figureAgain($run['gen_provider'], $run['gen_model'], $user, $last, (string)$why, $circuit, $text);
+                    [$svg, $why] = self::figureAgain($run['gen_provider'], $run['gen_model'], $figureSystem, $user, $last, (string)$why, $circuit, $text);
                 }
             }
             if ($svg !== null) {
@@ -967,7 +969,7 @@ TXT;
     // ---- reviewing -------------------------------------------------------------
 
     private const REVIEW_SYSTEM = <<<'TXT'
-You check physics multiple-choice questions written for JEE Main and NEET. You are not told the answer key.
+You check {subject} multiple-choice questions for {exam}. You are not told the answer key.
 
 1. Solve the question yourself, independently, and give the numbers of the options you find correct in "my_answer" (1-based). For a numerical question, "my_answer" is [the number].
 2. Say whether it can be solved from what is given ("solvable").
@@ -1059,7 +1061,7 @@ TXT;
     {
         [$rp, $rm] = self::reviewerModel();
         [$prompt, $images] = self::reviewPrompt($q, $chapterName, $passage, $svg, $topic);
-        $res = AiClient::call($rp, $rm, self::REVIEW_SYSTEM, $prompt, [
+        $res = AiClient::call($rp, $rm, Ai::fill(self::REVIEW_SYSTEM, ...Ai::context($q)), $prompt, [
             'json' => true, 'images' => $images, 'max_tokens' => 3000, 'timeout' => 60, 'who' => $who . ':' . $rp,
         ]);
         // The model that answered, which is a backup when the chosen one hit its limit.
@@ -1208,7 +1210,7 @@ TXT;
     // ---- drawing a figure again -------------------------------------------------
 
     private const FIGURE_SYSTEM = <<<'TXT'
-You draw figures for science multiple-choice questions written for JEE Main and NEET, as SVG, following the figure rules below.
+You draw figures for science multiple-choice questions for {exam}, as SVG, following the figure rules below.
 Read what you are given and draw the one figure asked for: the diagram the question describes or refers to, or, for a solution, the diagram its working uses (forces on a body, a ray diagram, a circuit, a graph, a structure). Every label, number, unit and angle must match the text exactly; leave out anything the text does not give, and never show the answer in a question's figure.
 Reply with JSON only: {"svg":"<svg ...>...</svg>"}, or for a circuit {"circuit":[...]} as the figure rules describe.
 TXT;
@@ -1286,7 +1288,8 @@ TXT;
         }
 
         $n = 0;
-        $subject = (string)(Db::value('SELECT s.name FROM chapters c JOIN subjects s ON s.id = c.subject_id WHERE c.id = ?', [(int)$g['chapter_id']]) ?: 'Physics');
+        [$subject, $exams] = Ai::context($g);
+        $figureSystem = Ai::fill(self::FIGURE_SYSTEM, $subject, $exams) . "\n\n" . self::FIGURE_RULES;
         $user = 'Subject: ' . $subject . "\nChapter: " . $g['chapter_name'] . ($g['topic_name'] ? "\nTopic: " . $g['topic_name'] : '') . "\n";
         if ($field('passage') !== '') {
             $user .= "Passage:\n" . RichText::forAi($field('passage'), $n) . "\n";
@@ -1317,7 +1320,7 @@ TXT;
         if ($circuit) {
             $user .= "This figure is a circuit: describe it with {\"circuit\":[...]}, do not draw it in SVG.\n";
         }
-        $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM . "\n\n" . self::FIGURE_RULES, $user, [
+        $res = AiClient::call($provider, $model, $figureSystem, $user, [
             'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
         ]);
         if (!$res['ok'] || !is_array($res['json'])) {
@@ -1328,7 +1331,7 @@ TXT;
         // one bad piece. A person is waiting, so it stops there.
         $last = $res['json'];
         for ($round = 0; $svg === null && $round < 2; $round++) {
-            [$svg, $why, $last] = self::figureAgain($provider, $model, $user, $last, (string)$why, $circuit, $known);
+            [$svg, $why, $last] = self::figureAgain($provider, $model, $figureSystem, $user, $last, (string)$why, $circuit, $known);
         }
         if ($svg === null) {
             throw new RuntimeException('The AI\'s figure could not be used (' . $why . '), even after being told what was wrong. Try again.');
@@ -1411,14 +1414,14 @@ TXT;
      *
      * @return array{0:?string,1:?string,2:mixed} figure or null, why not, this answer
      */
-    private static function figureAgain(string $provider, string $model, string $user, mixed $last, string $why, bool $circuit, string $text = ''): array
+    private static function figureAgain(string $provider, string $model, string $system, string $user, mixed $last, string $why, bool $circuit, string $text = ''): array
     {
         // Question content only, never a key: kept short, for finding out why.
         error_log('AI figure sent back: ' . $why . ' — ' . mb_substr((string)json_encode($last, JSON_UNESCAPED_UNICODE), 0, 1500));
         $again = $user . "\nYour last answer could not be used: " . $why . ".\n"
             . ($circuit ? 'Send a corrected {"circuit":[...]} that keeps every rule in the figure rules.' : 'Send the figure again, keeping every rule in the figure rules.')
             . "\nYour last answer was:\n" . mb_substr((string)json_encode($last, JSON_UNESCAPED_UNICODE), 0, 6000) . "\n";
-        $res = AiClient::call($provider, $model, self::FIGURE_SYSTEM . "\n\n" . self::FIGURE_RULES, $again, [
+        $res = AiClient::call($provider, $model, $system, $again, [
             'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
         ]);
         if (!$res['ok'] || !is_array($res['json'])) {

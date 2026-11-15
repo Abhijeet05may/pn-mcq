@@ -197,8 +197,8 @@ final class Ai
         $lang = ($studentId !== null ? self::studentLanguage($studentId) : null) ?? self::siteLanguage();
         return match ($lang) {
             'english' => 'Reply in simple English.',
-            'hindi'   => 'Reply in simple Hindi written in Devanagari, keeping physics terms and symbols in English.',
-            default   => 'Reply in simple Hinglish (Hindi in Roman script mixed with English), the way a friendly Indian physics teacher talks to a JEE/NEET student. Keep physics terms in English.',
+            'hindi'   => 'Reply in simple Hindi written in Devanagari, keeping technical terms and symbols in English.',
+            default   => 'Reply in simple Hinglish (Hindi in Roman script mixed with English), the way a friendly Indian teacher talks to a student. Keep technical terms in English.',
         };
     }
 
@@ -206,6 +206,81 @@ final class Ai
     {
         return $role . ' ' . self::language($studentId)
             . ' Write maths with LaTeX between single dollar signs, like $v = u + at$. Keep it short and clear. Use plain text and simple numbered steps; no markdown headings, no tables.';
+    }
+
+    /**
+     * The subject and the exams a question or chapter belongs to, for the
+     * role line of a prompt: ['Physics', 'JEE Mains, NEET and BITSAT'].
+     * Either is '' when it cannot be known. Every prompt names the
+     * question's own subject and course, so a copy for an SSC institute is
+     * never told it teaches physics for JEE.
+     *
+     * @return array{0:string,1:string}
+     */
+    public static function context(array $q): array
+    {
+        $subject = trim((string)($q['subject'] ?? ''));
+        $course = trim((string)($q['category'] ?? ''));
+        $chapterId = (int)($q['chapter_id'] ?? 0);
+        if ($chapterId > 0 && ($subject === '' || $course === '')) {
+            $row = Db::one('SELECT s.name AS subject, c.category FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id WHERE c.id = ?', [$chapterId]);
+            $subject = $subject !== '' ? $subject : (string)($row['subject'] ?? '');
+            $course = $course !== '' ? $course : (string)($row['category'] ?? '');
+        }
+        return [$subject !== '' ? $subject : self::onlySubject(), $course !== '' ? self::exams($course) : ''];
+    }
+
+    /** The subject when the site teaches only one, else ''. */
+    public static function onlySubject(): string
+    {
+        $all = Subject::options();
+        return count($all) === 1 ? (string)reset($all) : '';
+    }
+
+    /** "JEE Mains, NEET and BITSAT": a course and every course that offers its chapters to its students. */
+    public static function exams(string $course): string
+    {
+        $names = array_values(array_unique(array_merge([$course], ExamBank::sharedWith($course))));
+        return SiteProfile::listWords(array_map([Course::class, 'label'], $names));
+    }
+
+    /** The subjects of a paper's questions and the course it was sat for. @return array{0:string,1:string} */
+    private static function attemptContext(array $attempt): array
+    {
+        $subjects = array_column(Db::all(
+            'SELECT DISTINCT s.name FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id
+               JOIN chapters c ON c.id = q.chapter_id JOIN subjects s ON s.id = c.subject_id
+              WHERE aq.attempt_id = ? ORDER BY s.name', [(int)($attempt['id'] ?? 0)]), 'name');
+        $course = (string)($attempt['category'] ?? '');
+        return [SiteProfile::listWords($subjects) ?: self::onlySubject(), $course !== '' ? Course::label($course) : ''];
+    }
+
+    /** The subjects a student has answered and the course of their latest paper. @return array{0:string,1:string} */
+    private static function studentContext(int $studentId): array
+    {
+        $subjects = array_column(Db::all(
+            "SELECT DISTINCT s.name FROM attempt_answers aa JOIN quiz_attempts a ON a.id = aa.attempt_id
+               JOIN questions q ON q.id = aa.question_id JOIN chapters c ON c.id = q.chapter_id JOIN subjects s ON s.id = c.subject_id
+              WHERE a.student_id = ? AND a.status <> 'in_progress' ORDER BY s.name LIMIT 4", [$studentId]), 'name');
+        $course = (string)Db::value("SELECT category FROM quiz_attempts WHERE student_id = ? AND category IS NOT NULL AND category <> ''
+                                      ORDER BY id DESC LIMIT 1", [$studentId]);
+        return [SiteProfile::listWords($subjects) ?: self::onlySubject(), $course !== '' ? Course::label($course) : ''];
+    }
+
+    /**
+     * Puts a subject and exams into a prompt's role line. "{subject} " and
+     * the clauses " for {exam}" and " preparing for {exam}" drop out when
+     * the value is not known, so the sentence still reads.
+     */
+    public static function fill(string $prompt, string $subject, string $exam): string
+    {
+        return strtr($prompt, [
+            '{subject} '            => $subject !== '' ? $subject . ' ' : '',
+            ' preparing for {exam}' => $exam !== '' ? ' preparing for ' . $exam : '',
+            ' for {exam}'           => $exam !== '' ? ' for ' . $exam : '',
+            '{subject}'             => $subject !== '' ? $subject : 'the subject',
+            '{exam}'                => $exam !== '' ? $exam : 'their exam',
+        ]);
     }
 
     // ---- the call ----------------------------------------------------
@@ -532,7 +607,7 @@ final class Ai
         $given = trim((string)$given);
         return self::cached('explain', $questionId . '|' . $given . '|' . self::language($studentId), $questionId, function () use ($studentId, $q, $given) {
             return self::call('student:' . $studentId, self::system(
-                'You are a patient physics tutor for JEE and NEET students. Explain why the student\'s answer is wrong (or why a blank cost them), the idea they missed, and the steps to the correct answer. Trust the given correct answer and the teacher\'s solution.',
+                self::fill('You are a patient {subject} tutor for students preparing for {exam}.', ...self::context($q)) . ' Explain why the student\'s answer is wrong (or why a blank cost them), the idea they missed, and the steps to the correct answer. Trust the given correct answer and the teacher\'s solution.',
                 $studentId
             ), self::describe($q) . self::given($q, $given), true);
         });
@@ -555,7 +630,7 @@ final class Ai
     {
         $q = self::question($questionId);
         return self::call('student:' . $studentId, self::system(
-            'You are a physics tutor answering a student\'s doubt about a question they have already attempted. Answer the doubt directly. If the doubt cannot be answered without the figure, say so and suggest asking the teacher.',
+            self::fill('You are a {subject} tutor', ...self::context($q)) . ' answering a student\'s doubt about a question they have already attempted. Answer the doubt directly. If the doubt cannot be answered without the figure, say so and suggest asking the teacher.',
             $studentId
         ), self::describe($q) . "\nThe student's doubt: " . mb_substr($doubt, 0, 2000), true);
     }
@@ -577,7 +652,7 @@ final class Ai
                     . (int)$c['skipped'] . ' skipped, ' . (int)round($c['time'] / 60) . ' min.';
             }
             return self::call('student:' . $studentId, self::system(
-                'You are a coach reviewing one test for a JEE/NEET physics student. In at most 6 short lines: what went well, the biggest leak of marks, and two concrete things to do before the next test. Use only the numbers given.',
+                self::fill('You are a coach reviewing one {subject} test for a student preparing for {exam}.', ...self::attemptContext($attempt)) . ' In at most 6 short lines: what went well, the biggest leak of marks, and two concrete things to do before the next test. Use only the numbers given.',
                 $studentId
             ), implode("\n", $lines), false, 500);
         });
@@ -608,7 +683,7 @@ final class Ai
                     . (int)$c['avg_sec'] . ' s a question.';
             }
             return self::call('student:' . $studentId, self::system(
-                'You are a coach making a 7-day physics practice plan for a JEE/NEET student from their accuracy by chapter. Day by day, one line each: which chapters, how many questions, and one tip. Weak chapters first, but keep strong ones warm.',
+                self::fill('You are a coach making a 7-day {subject} practice plan for a student preparing for {exam}.', ...self::studentContext($studentId)) . ' It is made from their accuracy by chapter. Day by day, one line each: which chapters, how many questions, and one tip. Weak chapters first, but keep strong ones warm.',
                 $studentId
             ), implode("\n", $lines), false, 700);
         });
@@ -624,7 +699,7 @@ final class Ai
     {
         $q = self::question($questionId);
         $raw = self::call('student:' . $studentId,
-            'You write physics multiple-choice questions for JEE/NEET practice. Reply with JSON only, no other text: '
+            self::fill('You write {subject} multiple-choice practice questions for students preparing for {exam}.', ...self::context($q)) . ' Reply with JSON only, no other text: '
             . '{"question": "...", "options": ["...","...","...","..."], "correct": 1, "explanation": "..."} '
             . 'where correct is the 1-based index of the single right option. Use LaTeX between single dollar signs for maths. '
             . 'Check your arithmetic carefully; the answer must be exactly right. ' . self::language($studentId) . ' for the explanation only.',
@@ -656,14 +731,14 @@ final class Ai
     public static function solutionDraft(int $staffId, array $q): string
     {
         return self::call('staff:' . $staffId, self::system(
-            'You are an experienced physics teacher writing the worked solution printed under a JEE/NEET question. Numbered steps, final answer on the last line. Use the given correct answer; if you think it is wrong, say so on the first line.'
+            self::fill('You are an experienced {subject} teacher writing the worked solution printed under a question for students preparing for {exam}.', ...self::context($q)) . ' Numbered steps, final answer on the last line. Use the given correct answer; if you think it is wrong, say so on the first line.'
         ), self::describe($q), true, 1200);
     }
 
     /** Problems a careful editor would flag before the question goes live. */
     public static function checkQuestion(int $staffId, array $q): string
     {
-        return self::call('staff:' . $staffId, 'You review physics MCQs for a JEE/NEET question bank. List only real problems, one per line, starting with "- ": wrong or doubtful answer key, missing data, ambiguous wording, broken LaTeX, options that repeat, the wrong question type, a figure that seems needed but is missing. If there is nothing wrong, reply exactly "No problems found." Reply in English.',
+        return self::call('staff:' . $staffId, self::fill('You review {subject} MCQs for a question bank for {exam}.', ...self::context($q)) . ' List only real problems, one per line, starting with "- ": wrong or doubtful answer key, missing data, ambiguous wording, broken LaTeX, options that repeat, the wrong question type, a figure that seems needed but is missing. If there is nothing wrong, reply exactly "No problems found." Reply in English.',
             self::describe($q), true, 700);
     }
 
@@ -680,7 +755,7 @@ final class Ai
             $list .= "$id: $name\n";
         }
         $raw = self::call('staff:' . $staffId,
-            'You classify physics questions for a JEE/NEET bank. Reply with JSON only: {"difficulty":"easy|medium|hard","chapter_id":<id from the list>,"reason":"one short sentence"}.',
+            self::fill('You classify {subject} questions for a question bank for {exam}.', ...self::context($q)) . ' Reply with JSON only: {"difficulty":"easy|medium|hard","chapter_id":<id from the list>,"reason":"one short sentence"}.',
             self::describe($q) . "\nChapters:\n" . $list, false, 300
         );
         $json = json_decode(trim(preg_replace('/^```(?:json)?|```$/m', '', $raw)), true) ?: [];
@@ -697,7 +772,7 @@ final class Ai
     public static function planDescription(int $staffId, string $name, string $draft, array $features, int $days, string $price): string
     {
         return trim(self::call('staff:' . $staffId,
-            'You write the short description shown on a paid plan\'s card on an Indian coaching institute\'s online test website for JEE and NEET students. '
+            'You write the short description shown on a paid plan\'s card on an Indian coaching institute\'s online test website. The institute teaches: ' . SiteProfile::about() . '. '
             . 'Write 2 or 3 plain, friendly sentences in English that a student and a parent understand at once. Say only what the plan includes, from the list given; '
             . 'never promise marks, ranks, results or anything not in the list. No exclamation marks, no emoji, no headings, no price, no quotation marks. Reply with the description only.',
             "Plan: $name\nPrice: $price for $days days\nIncludes:\n- " . implode("\n- ", $features)
@@ -716,8 +791,9 @@ final class Ai
     public static function blogDraft(int $staffId, string $title, string $notes, string $category): array
     {
         $text = self::call('staff:' . $staffId,
-            'You write articles for the blog of an Indian physics coaching institute whose website gives online tests for JEE Main, JEE Advanced, NEET and BITSAT. '
-            . 'Write in clear British-neutral English for class 11 and 12 students and their parents: practical, accurate, calm. No exclamation marks, no emoji, no hype. '
+            'You write articles for the blog of an Indian coaching institute. It teaches: ' . SiteProfile::about() . '. '
+            . 'Its website gives online tests for ' . (SiteProfile::listWords(array_column(Course::all(true), 'short_name')) ?: 'its courses') . '. '
+            . 'Write in clear British-neutral English for its students and their parents: practical, accurate, calm. No exclamation marks, no emoji, no hype. '
             . 'Never invent facts about the institute, results, toppers, teachers, years or numbers of students. Exam facts must be ones you are sure of; '
             . 'where a pattern changes year to year, say so and tell the reader to check the official bulletin. '
             . 'Format: the first line is "SUMMARY: " followed by one or two sentences (under 280 characters) for search results. Then a blank line, then the article: '
@@ -737,7 +813,7 @@ final class Ai
     /** Whether a student's report that a question is wrong looks right. */
     public static function reportOpinion(int $staffId, array $q, string $reason, ?string $note): string
     {
-        return self::call('staff:' . $staffId, 'You help a physics teacher triage a student\'s report that a question in the bank is wrong. Say in 3 lines or fewer whether the report looks right, and what exactly should be fixed. Reply in English.',
+        return self::call('staff:' . $staffId, self::fill('You help a {subject} teacher', ...self::context($q)) . ' triage a student\'s report that a question in the bank is wrong. Say in 3 lines or fewer whether the report looks right, and what exactly should be fixed. Reply in English.',
             self::describe($q) . "\nReport reason: $reason\nStudent's note: " . ($note ?: '(none)'), true, 500);
     }
 
@@ -749,7 +825,7 @@ final class Ai
         foreach ($chapterRows as $c) {
             $lines[] = $c['name'] . ': ' . (int)$c['correct'] . ' of ' . (int)$c['attempted'] . ' answers right.';
         }
-        return self::call('staff:' . $staffId, 'You summarise a coaching batch\'s physics test results for the teacher. In at most 8 short lines: the overall picture, the weakest chapters with numbers, and what to teach or test next. Use only the numbers given. Reply in English.',
+        return self::call('staff:' . $staffId, 'You summarise a coaching batch\'s test results for the teacher. In at most 8 short lines: the overall picture, the weakest chapters with numbers, and what to teach or test next. Use only the numbers given. Reply in English.',
             implode("\n", $lines), false, 600);
     }
 }

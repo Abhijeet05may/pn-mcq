@@ -96,7 +96,7 @@ final class Topic
     }
 
     private const SUGGEST_SYSTEM = <<<'TXT'
-You list the topics a physics chapter is taught in, for teachers preparing JEE Main and NEET questions.
+You list the topics a {subject} chapter is taught in, for teachers writing questions for {exam}.
 Give 6 to 15 topics in the order a teacher would teach them. Each is a short name of 2 to 6 words, such as "Projectile motion" or "Kirchhoff's laws". No numbering, no explanations, no sub-points.
 Leave out topics that are already listed.
 Reply with JSON only: {"topics":["...","..."]}
@@ -120,9 +120,10 @@ TXT;
             throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$provider]['label'] . '. The super admin adds it under AI helpers.');
         }
         $have = array_column(self::forChapter($chapterId), 'name');
-        $user = 'Subject: ' . ($ch['subject'] ?: 'Physics') . "\nExam: " . $ch['category'] . "\nChapter: " . $ch['name'] . "\n"
+        [$subject, $exams] = Ai::context(['chapter_id' => $chapterId] + $ch);
+        $user = 'Subject: ' . ($subject ?: 'not given') . "\nExam: " . $ch['category'] . "\nChapter: " . $ch['name'] . "\n"
               . ($have ? "Already listed:\n- " . implode("\n- ", $have) . "\n" : '');
-        $res = AiClient::call($provider, $model, self::SUGGEST_SYSTEM, $user, [
+        $res = AiClient::call($provider, $model, Ai::fill(self::SUGGEST_SYSTEM, $subject, $exams), $user, [
             'json' => true, 'max_tokens' => 800, 'timeout' => 45, 'who' => 'topics:' . $provider,
         ]);
         if (!$res['ok'] || !is_array($res['json']['topics'] ?? null)) {
