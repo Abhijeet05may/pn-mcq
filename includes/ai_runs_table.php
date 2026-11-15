@@ -51,7 +51,7 @@ $rtShort = static fn(int $n): string => $n >= 1000000 ? round($n / 1000000, 1) .
                     <span class="cell-sub"><b><?= $rtSaved ?></b> of <?= $rtAsked ?> saved<?= (int)$r['duplicate_count'] ? ' · ' . (int)$r['duplicate_count'] . ' duplicate' . ((int)$r['duplicate_count'] === 1 ? '' : 's') : '' ?><?= (int)$r['failed_count'] ? ' · ' . (int)$r['failed_count'] . ' failed' : '' ?></span>
                 </td>
                 <td class="num">
-                    <span class="cell-main">$<?= number_format($rtCost, 3) ?></span>
+                    <span class="cell-main"><?= e(AiGenerator::inr($rtCost)) ?></span>
                     <span class="cell-sub" title="Tokens in / out, writer and reviewer"><?= e($rtShort($rtIn)) ?> in · <?= e($rtShort($rtOut)) ?> out</span>
                 </td>
                 <td><span class="pill <?= $rtStatus === 'done' ? 'pill-ok' : ($rtStatus === 'running' ? 'pill-live' : 'pill-warn') ?>"><?= e(AiGenerator::RUN_STATUSES[$rtStatus] ?? $rtStatus) ?></span></td>

@@ -108,7 +108,8 @@ foreach (Db::all('SELECT q.chapter_id, COUNT(*) n FROM questions q
     $queue[(int)$r['chapter_id']] = (int)$r['n'];
 }
 $chapters = Db::all('SELECT id, name, category FROM chapters ORDER BY category, sort_order, name');
-$perQuestion = (float)(get_setting('aibank_cost_per_question') ?? 0.002);
+// Entered in dollars on AI helpers; shown here in rupees.
+$perQuestion = (float)(get_setting('aibank_cost_per_question') ?? 0.002) * AiGenerator::usdInrRate();
 
 $perPage = 50;
 $page = max(1, (int)($_GET['page'] ?? 1));
@@ -247,7 +248,7 @@ require __DIR__ . '/../includes/header.php';
     }
     function estimate() {
         var n = count();
-        est.textContent = 'Estimated cost: ' + n + ' questions × $' + perQ + ' ≈ $' + (n * perQ).toFixed(2) + '. Each day stops at the daily limit.';
+        est.textContent = 'Estimated cost: ' + n + ' questions × ₹' + perQ.toFixed(2) + ' ≈ ₹' + (n * perQ).toFixed(2) + '. Each day stops at the daily limit.';
     }
     all.addEventListener('change', function () { list.hidden = all.checked; estimate(); });
     boxes.forEach(function (b) { b.addEventListener('change', estimate); });
@@ -287,7 +288,7 @@ require __DIR__ . '/../includes/header.php';
     startBtn.addEventListener('click', function () {
         var n = count();
         if (!n) { text.textContent = 'Nothing to review in that choice.'; return; }
-        if (!confirm('Review ' + n + ' questions, at about $' + (n * perQ).toFixed(2) + '?')) return;
+        if (!confirm('Review ' + n + ' questions, at about ₹' + (n * perQ).toFixed(2) + '?')) return;
         var fd = new FormData();
         fd.append('action', 'start');
         if (!all.checked) boxes.filter(function (b) { return b.checked; }).forEach(function (b) { fd.append('chapters[]', b.value); });

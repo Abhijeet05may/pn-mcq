@@ -124,6 +124,23 @@ final class AiGenerator
         return ($in * self::price($provider, 'in') + $out * self::price($provider, 'out')) / 1_000_000;
     }
 
+    /**
+     * Rupees to one US dollar, set on super/ai.php. Providers price in
+     * dollars, so prices are entered in dollars and every cost on the
+     * staff pages is shown in rupees at this rate.
+     */
+    public static function usdInrRate(): float
+    {
+        $r = (float)(get_setting('usd_inr_rate') ?? 0);
+        return $r >= 1 && $r <= 1000 ? $r : 88.0;
+    }
+
+    /** A cost worked out in dollars, as rupees: "₹11.70". */
+    public static function inr(float $usd, int $decimals = 2): string
+    {
+        return '₹' . number_format($usd * self::usdInrRate(), $decimals);
+    }
+
     public static function generatedToday(): int
     {
         return AiClient::itemsToday('aigen-items');

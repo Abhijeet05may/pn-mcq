@@ -105,7 +105,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="stat-label">Drafts waiting for review</div>
     </a>
     <div class="stat-card">
-        <div class="stat-val">$<?= number_format(AiGenerator::recentCost(30), 2) ?></div>
+        <div class="stat-val"><?= e(AiGenerator::inr(AiGenerator::recentCost(30))) ?></div>
         <div class="stat-label">Cost, last 30 days (approx.)</div>
     </div>
 </div>

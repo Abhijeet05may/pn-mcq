@@ -215,7 +215,7 @@ final class Help
                 'Questions are written one at a time and each is saved as soon as it arrives, so a model hitting its limit loses nothing. A passage is written with its three questions in one go. You can close the page: open the run from the list at the bottom and press Resume to carry on.',
                 'A second AI call, the reviewer, solves each question without being told the answer and checks it, including that it is on the topic asked for. Its verdict shows on the review page.',
                 'Questions that repeat one already in the chapter, or only change its numbers, are skipped and counted as duplicates. A question that breaks a rule (not four options, a key that does not fit, no table when a table was asked for, broken LaTeX) is dropped and counted as failed.',
-                'There is a daily limit on generated questions for the whole institute. The cost of each run is shown in the list, roughly, in US dollars.',
+                'There is a daily limit on generated questions for the whole institute. The cost of each run is shown in the list, roughly, in rupees (at the dollar rate set on AI helpers).',
             ],
         ],
 

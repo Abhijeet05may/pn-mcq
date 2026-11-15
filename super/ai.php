@@ -80,6 +80,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             set_setting('aigen_similarity_warn', (string)min($reject, (int)$num('aigen_similarity_warn', 1, 100, 60)));
             set_setting('aibank_daily_limit', (string)(int)$num('aibank_daily_limit', 0, 1000000, 2000));
             set_setting('aibank_cost_per_question', $num('aibank_cost_per_question', 0, 10, 0.002));
+            set_setting('usd_inr_rate', $num('usd_inr_rate', 1, 1000, 88));
             foreach (array_keys(Ai::PROVIDERS) as $p) {
                 set_setting("aiprice_{$p}_in", $num("aiprice_{$p}_in", 0, 1000, 0));
                 set_setting("aiprice_{$p}_out", $num("aiprice_{$p}_out", 0, 1000, 0));
@@ -430,7 +431,7 @@ require __DIR__ . '/../includes/header.php';
                     <input type="number" id="b-limit" name="aibank_daily_limit" class="form-control" min="0" value="<?= AiGenerator::bankDailyLimit() ?>">
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="b-cost">Bank review: estimated $ per question</label>
+                    <label class="form-label" for="b-cost">Bank review: estimated US $ per question</label>
                     <input type="number" id="b-cost" name="aibank_cost_per_question" class="form-control" min="0" step="0.0001" value="<?= e((string)(get_setting('aibank_cost_per_question') ?? '0.002')) ?>">
                 </div>
             </div>
@@ -438,7 +439,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="field-row">
                 <?php foreach (Ai::PROVIDERS as $p => $info): ?>
                     <div class="form-group">
-                        <label class="form-label"><?= e($info['label']) ?>: $ per million tokens in / out</label>
+                        <label class="form-label"><?= e($info['label']) ?>: US $ per million tokens in / out</label>
                         <div style="display: flex; gap: var(--space-2);">
                             <input type="number" name="aiprice_<?= e($p) ?>_in" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'in')) ?>" aria-label="<?= e($info['label']) ?> input price">
                             <input type="number" name="aiprice_<?= e($p) ?>_out" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'out')) ?>" aria-label="<?= e($info['label']) ?> output price">
@@ -446,7 +447,11 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 <?php endforeach; ?>
             </div>
-            <p class="hint">Prices change; check each provider's price page. They are used only for the cost estimates on these pages.</p>
+            <div class="form-group" style="max-width: 320px;">
+                <label class="form-label" for="g-rate">Rupees to one US dollar</label>
+                <input type="number" id="g-rate" name="usd_inr_rate" class="form-control" min="1" max="1000" step="0.01" value="<?= e((string)AiGenerator::usdInrRate()) ?>">
+            </div>
+            <p class="hint">Providers publish their prices in US dollars, so enter them in dollars. Every cost on the staff pages is shown in rupees at the rate above; check today's rate now and then. Prices change too; check each provider's price page. They are used only for the cost estimates.</p>
             <button type="submit" class="btn btn-primary">Save generator settings</button>
         </form>
 
@@ -463,7 +468,7 @@ require __DIR__ . '/../includes/header.php';
                         <td>
                             <?php if (!$s['providers']): ?>—<?php endif; ?>
                             <?php foreach ($s['providers'] as $p => [$tin, $tout, $cost]): ?>
-                                <div><?= e(Ai::PROVIDERS[$p]['label'] ?? $p) ?>: <?= number_format($tin) ?> / <?= number_format($tout) ?> · about $<?= number_format($cost, 3) ?></div>
+                                <div><?= e(Ai::PROVIDERS[$p]['label'] ?? $p) ?>: <?= number_format($tin) ?> / <?= number_format($tout) ?> · about <?= e(AiGenerator::inr($cost)) ?></div>
                             <?php endforeach; ?>
                         </td>
                     </tr>
@@ -587,7 +592,7 @@ require __DIR__ . '/../includes/header.php';
                 <thead><tr><th></th><th class="num">Questions checked</th><th class="num">Tokens in / out</th><th class="num">Cost (approx., prices above)</th></tr></thead>
                 <tbody>
                 <?php foreach (['today' => 'Today', 'month' => 'This month'] as $span => $label): $s = $fixStats[$span]; ?>
-                    <tr><td><?= e($label) ?></td><td class="num"><?= (int)$s['checked'] ?></td><td class="num"><?= number_format($s['tin']) ?> / <?= number_format($s['tout']) ?></td><td class="num">$<?= number_format($s['cost'], 3) ?></td></tr>
+                    <tr><td><?= e($label) ?></td><td class="num"><?= (int)$s['checked'] ?></td><td class="num"><?= number_format($s['tin']) ?> / <?= number_format($s['tout']) ?></td><td class="num"><?= e(AiGenerator::inr($s['cost'])) ?></td></tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>

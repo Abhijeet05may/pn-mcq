@@ -207,7 +207,7 @@ require __DIR__ . '/../includes/header.php';
                     <td class="num"><?= (int)$r['processed'] ?> / <?= (int)$r['total'] ?></td>
                     <td class="num"><?= (int)$r['with_fixes'] ?></td>
                     <td class="num"><?= number_format((int)$r['input_tokens']) ?> / <?= number_format((int)$r['output_tokens']) ?></td>
-                    <td class="num">$<?= number_format(AiGenerator::cost((string)$r['provider'], (int)$r['input_tokens'], (int)$r['output_tokens']), 3) ?></td>
+                    <td class="num"><?= e(AiGenerator::inr(AiGenerator::cost((string)$r['provider'], (int)$r['input_tokens'], (int)$r['output_tokens']))) ?></td>
                     <td><span class="pill <?= $r['status'] === 'done' ? 'pill-ok' : ($r['status'] === 'running' ? '' : 'pill-warn') ?>"><?= e($r['status']) ?></span></td>
                     <td class="actions">
                         <a class="btn btn-sm" href="<?= e(url('qbank/ai_fixed.php?run=' . (int)$r['id'])) ?>">Review</a>
