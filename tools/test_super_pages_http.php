@@ -55,7 +55,7 @@ $tag = bin2hex(random_bytes(3));
 $pw = 'Sp#' . $tag . 'x1';
 $su = Db::insert('admin_users', ['username' => 'zz_sp_' . $tag, 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ', 'role' => 'superadmin']);
 $keep = [];
-foreach (['institute_name', 'brand_short', 'brand_tagline', 'contact_phone', 'contact_email', 'contact_whatsapp', 'grievance_name', 'grievance_email', 'grievance_phone', 'legal_address'] as $k) {
+foreach (['staff_digest_to', 'site_address', 'institute_name', 'brand_short', 'brand_tagline', 'contact_phone', 'contact_email', 'contact_whatsapp', 'grievance_name', 'grievance_email', 'grievance_phone', 'legal_address'] as $k) {
     $keep[$k] = get_setting($k);
 }
 try {
@@ -74,6 +74,17 @@ try {
     check('app: the details save', get_setting('brand_tagline') === 'ZZ tagline ' . $tag);
     $r = http($j, 'super/app.php', ['_csrf' => csrf($h), 'action' => 'details', 'institute_name' => '', 'brand_tagline' => 'x']);
     check('app: a refused save opens its window again with the reason', win($r['body'], 'details') === true && str_contains($r['body'], 'The institute needs a name.'));
+
+    // ---- Sign-in & email -----------------------------------------------------------------
+    $r = http($j, 'super/signin.php');
+    $h = $r['body'];
+    check('signin: opens clean', $r['code'] === 200 && clean($h) && str_contains($h, 'Outgoing email') && str_contains($h, 'Sign in with Google'));
+    check('signin: its windows are on the page, closed', win($h, 'test') === false && win($h, 'notify') === false && win($h, 'accounts') === false && win($h, 'google') === false && win($h, 'guest') === false);
+    http($j, 'super/signin.php', ['_csrf' => csrf($h), 'action' => 'notify', 'staff_digest_to' => 'zz.office@devices.local', 'site_address' => (string)$keep['site_address']]);
+    settings_cache(true);
+    check('signin: the news settings save', get_setting('staff_digest_to') === 'zz.office@devices.local');
+    $r = http($j, 'super/signin.php', ['_csrf' => csrf($h), 'action' => 'notify', 'staff_digest_to' => 'not-an-email', 'site_address' => '']);
+    check('signin: a refused save opens its window again', win($r['body'], 'notify') === true && str_contains($r['body'], 'does not look like an email address') && str_contains($r['body'], 'value="not-an-email"'));
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {
