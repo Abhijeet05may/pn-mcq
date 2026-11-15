@@ -505,6 +505,7 @@ final class Help
                 'Everyone gets the same questions, each in their own order, and every paper ends at the same time; a student who starts late has less time.',
                 'Students get an email with the link when you send it, and reminders 30 and 15 minutes before. The questions open at the start time, not before.',
                 'Tests students made are listed too, for you to look at; only the student who made one can change it.',
+                'The list puts live and upcoming tests first. Filter it by Live, Upcoming, Drafts, Over or Cancelled, or find a test by its name, chapters or who made it. A draft\'s button is "Check and send".',
             ],
         ],
 
