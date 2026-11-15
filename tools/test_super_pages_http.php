@@ -106,6 +106,13 @@ try {
     check('ai: opens clean', $r['code'] === 200 && clean($h) && str_contains($h, 'Question generator') && str_contains($h, 'Backup models'));
     check('ai: its four windows are on the page, closed', win($h, 'provider') === false && win($h, 'generator') === false && win($h, 'backups') === false && win($h, 'fixer') === false);
     check('ai: no key in the page', !preg_match('/name="api_key"[^>]*value="[^"]+"/', $h));
+
+    // ---- AI fixer --------------------------------------------------------------------------
+    $r = http($j, 'super/ai_fix_run.php');
+    $h = $r['body'];
+    check('fixer: opens clean with the run window closed', $r['code'] === 200 && clean($h) && win($h, 'run') === false && str_contains($h, 'id="fx-run-panel"'));
+    $est = json_decode(http($j, 'super/ai_fix_run.php', ['_csrf' => csrf($h), 'action' => 'estimate', 'mode' => 'errors_only'])['body'], true);
+    check('fixer: the estimate gives the cost in rupees', is_array($est) && ($est['ok'] ?? false) && str_starts_with((string)($est['inr'] ?? ''), '₹'));
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {

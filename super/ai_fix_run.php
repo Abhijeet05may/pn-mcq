@@ -37,7 +37,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'estimate':
                 $n = count(AiFixer::candidates($chapters, $mode));
                 [$p] = AiFixer::model();
-                $reply(['ok' => true, 'count' => $n, 'cost' => round($n * AiGenerator::cost($p, FIX_EST_IN, FIX_EST_OUT), 2),
+                $usd = $n * AiGenerator::cost($p, FIX_EST_IN, FIX_EST_OUT);
+                $reply(['ok' => true, 'count' => $n, 'cost' => round($usd, 2), 'inr' => AiGenerator::inr($usd),
                         'left_today' => max(0, AiFixer::dailyLimit() - AiFixer::usedToday())]);
             case 'start':
                 if (!AiFixer::enabled()) {
@@ -110,103 +111,115 @@ $pageTitle = 'AI fixer';
 $area      = AREA_SUPER;
 $navKey    = 'super-aifix';
 require __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/popup.php';
+$used = AiFixer::usedToday();
+$limit = AiFixer::dailyLimit();
 ?>
+<?= pp_assets() ?>
+<style>
+    .fx-modes { display: grid; gap: var(--space-2); }
+    .fx-mode { position: relative; display: block; margin: 0; cursor: pointer; font-weight: 400; }
+    .fx-mode input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .fx-mode > span { display: block; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); }
+    .fx-mode b { display: block; color: var(--text-primary); font-size: 14px; }
+    .fx-mode small { color: var(--text-muted); font-size: 13px; }
+    .fx-mode input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+    .fx-mode input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #fx-ch { min-height: 220px; }
+    .fx-est { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--surface-sunken); font-size: 14px; color: var(--text-secondary); }
+    .fx-run { padding: var(--space-4); }
+    .fx-run-idle { color: var(--text-muted); font-size: 14px; margin: 0; }
+    .fx-bar { height: 8px; border-radius: 4px; background: var(--surface-sunken); overflow: hidden; min-width: 80px; }
+    .fx-bar i { display: block; height: 100%; background: var(--accent); }
+    .fx-bar i.is-full { background: var(--state-success); }
+    .fx-ch-row td { vertical-align: middle; }
+</style>
 
 <?php if (!AiFixer::enabled()): ?>
-    <div class="notice notice-info">The AI fixer is switched off. Switch it on, and choose its model, under AI helpers.</div>
+    <div class="notice notice-info">The AI fixer is switched off. Switch it on, and choose its model, under <a href="<?= e(url('super/ai.php')) ?>">AI helpers</a>.</div>
 <?php endif; ?>
 
-<div class="panel">
-    <div class="panel-head panel-head-split">
-        <span>Check questions</span>
-        <span class="pill"><?= AiFixer::usedToday() ?> of <?= AiFixer::dailyLimit() ?> today</span>
+<div class="ps-head">
+    <div class="grow">
+        <h2>AI fixer</h2>
+        <p>Check chapters of the bank for grammar, LaTeX and formatting mistakes and incomplete questions. What it finds is reviewed by editors under Question bank → AI fixes<?= AiFixer::autoApplySafe() ? '; safe fixes it is sure of are applied straight away and listed there to verify' : '' ?>.</p>
     </div>
-    <div class="panel-body">
-        <form id="fix-form">
-            <?= csrf_field() ?>
-            <div class="field-row">
-                <div class="form-group grow-2">
-                    <label class="form-label" for="fx-ch">Chapters</label>
-                    <select id="fx-ch" name="chapters[]" class="form-control" multiple size="8">
-                        <?php foreach ($chapterList as $c): ?>
-                            <option value="<?= (int)$c['id'] ?>"><?= e($c['name']) ?> — <?= e($c['category']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <p class="hint">None chosen means every chapter. Ctrl-click to choose several.</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Mode</label>
-                    <label class="check-inline"><input type="radio" name="mode" value="errors_only" checked> <span>Errors only: questions the free checks or the KaTeX scan flagged</span></label>
-                    <label class="check-inline"><input type="radio" name="mode" value="full"> <span>Full check: every question not already checked as it stands</span></label>
-                </div>
-            </div>
-            <p id="fx-est" class="hint">Choose chapters and a mode to see how many questions and roughly what it costs.</p>
-            <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
-                <button type="button" class="btn" id="fx-estimate">Count and estimate</button>
-                <button type="button" class="btn btn-primary" id="fx-start" <?= AiFixer::enabled() ? '' : 'disabled' ?>>Start</button>
-                <button type="button" class="btn" id="fx-cancel" hidden>Cancel</button>
-                <button type="button" class="btn btn-primary" id="fx-continue" hidden>Continue</button>
-            </div>
-            <div class="ai-progress" style="margin-top: var(--space-4);" hidden id="fx-prog"><div class="ai-progress-bar" id="fx-bar" style="width: 0%"></div></div>
-            <p id="fx-text" class="hint"></p>
-            <div id="fx-activity" hidden></div>
-            <p class="hint">Written by <?= e(Ai::PROVIDERS[$fp]['label']) ?> (<?= e($fm) ?>). What it finds is listed under Question bank → AI fixes<?= AiFixer::autoApplySafe() ? '; safe fixes it is sure of are applied straight away and listed there to verify' : '' ?>.</p>
-        </form>
+    <div class="ps-actions">
+        <a class="btn" href="<?= e(url('qbank/ai_fixed.php')) ?>">Review fixes</a>
+        <?= pp_button('run', 'Start a run', 'btn btn-primary' . (AiFixer::enabled() ? '' : ' is-disabled')) ?>
     </div>
 </div>
 
-<div class="panel">
-    <div class="panel-head">One chapter at a time</div>
-    <?php if (!$byChapter): ?>
-        <div class="panel-body"><div class="empty-state"><strong>No questions yet</strong></div></div>
-    <?php else: ?>
-    <div class="table-wrap" style="max-height: 420px; overflow-y: auto;">
-        <table class="table">
-            <thead><tr><th>Chapter</th><th>Exam</th><th class="num">Questions</th><th class="num">Checked</th><th class="actions"></th></tr></thead>
-            <tbody>
-            <?php foreach ($byChapter as $c): ?>
-                <tr>
-                    <td><?= e($c['name']) ?></td>
-                    <td><?= e($c['category']) ?></td>
-                    <td class="num"><?= (int)$c['total'] ?></td>
-                    <td class="num"><?= (int)$c['checked'] ?><?= (int)$c['checked'] >= (int)$c['total'] ? ' <span class="pill pill-ok">all</span>' : '' ?></td>
-                    <td class="actions"><button type="button" class="btn btn-sm fx-chapter" data-ch="<?= (int)$c['id'] ?>" <?= AiFixer::enabled() ? '' : 'disabled' ?>>Check</button></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-    <?php endif; ?>
+<div class="ps-figs">
+    <div class="ps-fig"><b><?= $used ?> <span style="font-size: 15px; color: var(--text-muted); font-weight: 500;">of <?= $limit ?></span></b><span>Questions checked today</span></div>
+    <div class="ps-fig"><b><?= $katexCount ?></b><span>Questions KaTeX cannot draw</span></div>
+    <div class="ps-fig"><b style="font-size: 16px;"><?= e(Ai::PROVIDERS[$fp]['label']) ?></b><span><code><?= e($fm) ?></code> · <a href="<?= e(url('super/ai.php#fixer')) ?>">change</a></span></div>
 </div>
 
-<div class="panel">
-    <div class="panel-head panel-head-split">
-        <span>KaTeX scan</span>
-        <span class="pill"><?= $katexCount ?> questions failing</span>
+<div class="panel" id="fx-run-panel">
+    <div class="panel-head panel-head-split"><span>Run</span><span class="pill" id="fx-run-state">Idle</span></div>
+    <div class="fx-run">
+        <p class="fx-run-idle" id="fx-idle">No run going. Start one, check a single chapter below, or resume an earlier run.</p>
+        <div class="ai-progress" hidden id="fx-prog"><div class="ai-progress-bar" id="fx-bar" style="width: 0%"></div></div>
+        <p id="fx-text" class="hint"></p>
+        <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
+            <button type="button" class="btn" id="fx-cancel" hidden>Cancel</button>
+            <button type="button" class="btn btn-primary" id="fx-continue" hidden>Continue</button>
+        </div>
+        <div id="fx-activity" hidden></div>
     </div>
-    <div class="panel-body">
-        <p style="margin-top: 0;">Draws every $…$ in the chosen chapters (or all) with KaTeX in this browser and keeps a list of the questions it cannot draw. "Errors only" runs then include them. It costs nothing.</p>
-        <button type="button" class="btn" id="kx-start">Scan LaTeX</button>
-        <p id="kx-text" class="hint"></p>
-    </div>
+</div>
+
+<div class="ps-cards" style="grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);">
+    <section class="ps-card">
+        <div class="ps-card-head"><div class="grow"><h3>One chapter at a time</h3><p>Checked means checked as the question now stands.</p></div></div>
+        <?php if (!$byChapter): ?>
+            <div class="ps-card-body"><p class="hint">No questions yet.</p></div>
+        <?php else: ?>
+            <div class="table-wrap" style="max-height: 460px; overflow-y: auto;">
+                <table class="table">
+                    <thead><tr><th>Chapter</th><th class="num">Questions</th><th>Checked</th><th class="actions"></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($byChapter as $c): $pct = (int)$c['total'] ? (int)$c['checked'] / (int)$c['total'] * 100 : 0; ?>
+                        <tr class="fx-ch-row">
+                            <td><?= e($c['name']) ?><div class="cell-sub"><?= e($c['category']) ?></div></td>
+                            <td class="num"><?= (int)$c['total'] ?></td>
+                            <td style="min-width: 140px;"><div class="fx-bar" title="<?= (int)$c['checked'] ?> of <?= (int)$c['total'] ?>"><i class="<?= $pct >= 100 ? 'is-full' : '' ?>" style="width: <?= min(100, $pct) ?>%;"></i></div><span class="cell-sub"><?= (int)$c['checked'] ?> of <?= (int)$c['total'] ?></span></td>
+                            <td class="actions"><button type="button" class="btn btn-sm fx-chapter" data-ch="<?= (int)$c['id'] ?>" <?= AiFixer::enabled() ? '' : 'disabled' ?>>Check</button></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section class="ps-card">
+        <div class="ps-card-head"><div class="grow"><h3>KaTeX scan</h3><p>Free: runs in this browser.</p></div><span class="pill"><?= $katexCount ?> failing</span></div>
+        <div class="ps-card-body">
+            <p style="margin: 0 0 var(--space-3); font-size: 14px; color: var(--text-secondary);">Draws every $…$ in the bank with KaTeX here and keeps a list of the questions it cannot draw. "Errors only" runs then include them.</p>
+            <p id="kx-text" class="hint" style="margin: 0;"></p>
+        </div>
+        <div class="ps-card-foot"><span class="grow"></span><button type="button" class="btn btn-sm btn-primary" id="kx-start">Scan LaTeX</button></div>
+    </section>
 </div>
 
 <div class="panel">
     <div class="panel-head">Runs</div>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>Started</th><th>Chapters</th><th>Mode</th><th class="num">Checked / total</th><th class="num">With fixes</th><th class="num">Tokens in / out</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
+            <thead><tr><th>Started</th><th>Chapters</th><th>Mode</th><th>Progress</th><th class="num">With fixes</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
             <tbody>
-            <?php if (!$runs): ?><tr><td colspan="9"><div class="empty-state"><strong>No runs yet</strong></div></td></tr><?php endif; ?>
+            <?php if (!$runs): ?><tr><td colspan="8"><div class="empty-state"><strong>No runs yet</strong></div></td></tr><?php endif; ?>
             <?php foreach ($runs as $r):
-                $runChapters = array_filter(array_map(static fn($id) => $chapterNames[(int)$id] ?? null, array_filter(explode(',', (string)$r['chapter_ids'])))); ?>
+                $runChapters = array_filter(array_map(static fn($id) => $chapterNames[(int)$id] ?? null, array_filter(explode(',', (string)$r['chapter_ids']))));
+                $rp = (int)$r['total'] ? (int)$r['processed'] / (int)$r['total'] * 100 : 100; ?>
                 <tr>
-                    <td><?= e(fmt_datetime($r['created_at'])) ?></td>
+                    <td style="white-space: nowrap;"><?= e(fmt_datetime($r['created_at'])) ?></td>
                     <td><?= $runChapters ? e(count($runChapters) > 3 ? implode(', ', array_slice($runChapters, 0, 3)) . ' and ' . (count($runChapters) - 3) . ' more' : implode(', ', $runChapters)) : 'All chapters' ?></td>
                     <td><?= $r['mode'] === 'full' ? 'Full check' : 'Errors only' ?></td>
-                    <td class="num"><?= (int)$r['processed'] ?> / <?= (int)$r['total'] ?></td>
+                    <td style="min-width: 130px;"><div class="fx-bar"><i class="<?= $rp >= 100 ? 'is-full' : '' ?>" style="width: <?= min(100, $rp) ?>%;"></i></div><span class="cell-sub"><?= (int)$r['processed'] ?> / <?= (int)$r['total'] ?> · <?= number_format((int)$r['input_tokens']) ?> / <?= number_format((int)$r['output_tokens']) ?> tokens</span></td>
                     <td class="num"><?= (int)$r['with_fixes'] ?></td>
-                    <td class="num"><?= number_format((int)$r['input_tokens']) ?> / <?= number_format((int)$r['output_tokens']) ?></td>
                     <td class="num"><?= e(AiGenerator::inr(AiGenerator::cost((string)$r['provider'], (int)$r['input_tokens'], (int)$r['output_tokens']))) ?></td>
                     <td><span class="pill <?= $r['status'] === 'done' ? 'pill-ok' : ($r['status'] === 'running' ? '' : 'pill-warn') ?>"><?= e($r['status']) ?></span></td>
                     <td class="actions">
@@ -221,6 +234,38 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 </div>
+
+<?= pp_open('run', 'Start a run', 'Choose the chapters and what to check, see the count and cost, then start.', false, 'wide') ?>
+<form id="fix-form" onsubmit="return false;">
+    <?= csrf_field() ?>
+    <div class="pp-body">
+        <div class="pp-grid" style="grid-template-columns: minmax(0, 3fr) minmax(220px, 2fr);">
+            <div class="form-group">
+                <label class="form-label" for="fx-ch">Chapters</label>
+                <select id="fx-ch" name="chapters[]" class="form-control" multiple size="10">
+                    <?php foreach ($chapterList as $c): ?>
+                        <option value="<?= (int)$c['id'] ?>"><?= e($c['name']) ?> — <?= e($c['category']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="pp-sub">None chosen means every chapter. Ctrl-click to choose several.</span>
+            </div>
+            <div>
+                <span class="form-label">What to check</span>
+                <div class="fx-modes" role="radiogroup" aria-label="Mode">
+                    <label class="fx-mode"><input type="radio" name="mode" value="errors_only" checked><span><b>Errors only</b><small>Questions the free checks or the KaTeX scan flagged.</small></span></label>
+                    <label class="fx-mode"><input type="radio" name="mode" value="full"><span><b>Full check</b><small>Every question not already checked as it stands.</small></span></label>
+                </div>
+            </div>
+        </div>
+        <p id="fx-est" class="fx-est">Choose chapters and a mode, then count to see how many questions and roughly what it costs.</p>
+    </div>
+    <div class="pp-foot">
+        <?= pp_cancel() ?>
+        <button type="button" class="btn" id="fx-estimate">Count and estimate</button>
+        <button type="button" class="btn btn-primary" id="fx-start" <?= AiFixer::enabled() ? '' : 'disabled' ?>>Start</button>
+    </div>
+</form>
+<?= pp_close() ?>
 
 <script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/ai-activity.js')) ?>"></script>
@@ -251,7 +296,7 @@ require __DIR__ . '/../includes/header.php';
     document.getElementById('fx-estimate').addEventListener('click', function () {
         est.textContent = 'Counting…';
         form('estimate').then(function (r) {
-            est.textContent = r.ok ? r.count + ' questions to check, about $' + r.cost.toFixed(2) + '. A run checks all of them once started'
+            est.textContent = r.ok ? r.count + ' questions to check, about ' + r.inr + '. A run checks all of them once started'
                 + (r.left_today > 0 ? '.' : '; today\'s limit is used up, so a new run can start tomorrow.') : r.error;
         });
     });
@@ -295,6 +340,7 @@ require __DIR__ . '/../includes/header.php';
                 } else {
                     cancelBtn.hidden = true;
                     text.textContent += '. Done: review them under AI fixes.';
+                    document.getElementById('fx-run-state').textContent = 'Done';
                     act.idle('Finished: ' + p.processed + ' checked, ' + p.with_fixes + ' with something to fix.');
                 }
             });
@@ -302,6 +348,12 @@ require __DIR__ . '/../includes/header.php';
     }
     function go(id, next) {
         runId = id; stopped = false;
+        // The run shows on the page: the window that started it closes.
+        var dlg = document.getElementById('pp-run');
+        if (dlg && dlg.open) dlg.close();
+        document.getElementById('fx-idle').hidden = true;
+        document.getElementById('fx-run-state').textContent = 'Running';
+        document.getElementById('fx-run-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
         document.getElementById('fx-prog').hidden = false;
         cancelBtn.hidden = false; contBtn.hidden = true;
         act = act || AiActivity(document.getElementById('fx-activity'), {
@@ -316,7 +368,7 @@ require __DIR__ . '/../includes/header.php';
             if (!r.count) { est.textContent = 'Nothing to check in that choice.'; return; }
             var names = Array.prototype.map.call(sel.selectedOptions, function (o) { return o.textContent; });
             var where = names.length === 1 ? ' in ' + names[0] : (names.length ? ' in ' + names.length + ' chapters' : ' in every chapter');
-            if (!confirm('Check ' + r.count + ' questions' + where + ', at about $' + r.cost.toFixed(2) + '?')) return;
+            if (!confirm('Check ' + r.count + ' questions' + where + ', at about ' + r.inr + '?')) return;
             form('start').then(function (s) { if (s.ok) go(s.run, s.next); else text.textContent = s.error; });
         });
     });
@@ -324,6 +376,7 @@ require __DIR__ . '/../includes/header.php';
         stopped = true;
         form('cancel', { run: runId }).then(function () {
             text.textContent += ' — cancelled. Resume it from the list below.';
+            document.getElementById('fx-run-state').textContent = 'Cancelled';
             cancelBtn.hidden = true;
             if (act) act.idle('Cancelled. Everything checked so far is kept.');
         });
@@ -335,7 +388,6 @@ require __DIR__ . '/../includes/header.php';
         b.addEventListener('click', function () {
             if (runId && !stopped && contBtn.hidden && !cancelBtn.hidden) { alert('A run is going. Cancel it first, or wait for it to finish.'); return; }
             Array.prototype.forEach.call(sel.options, function (o) { o.selected = o.value === b.dataset.ch; });
-            document.getElementById('fix-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
             startBtn.click();
         });
     });
