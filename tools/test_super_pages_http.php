@@ -99,6 +99,13 @@ try {
     check('courses: opens clean with the form window closed', $r['code'] === 200 && clean($r['body']) && win($r['body'], 'course') === false);
     $cid = (int)Db::value('SELECT id FROM courses ORDER BY id LIMIT 1');
     check('courses: Edit opens the window filled in', win(http($j, 'super/courses.php?edit=' . $cid)['body'], 'course') === true);
+
+    // ---- AI helpers ------------------------------------------------------------------------
+    $r = http($j, 'super/ai.php');
+    $h = $r['body'];
+    check('ai: opens clean', $r['code'] === 200 && clean($h) && str_contains($h, 'Question generator') && str_contains($h, 'Backup models'));
+    check('ai: its four windows are on the page, closed', win($h, 'provider') === false && win($h, 'generator') === false && win($h, 'backups') === false && win($h, 'fixer') === false);
+    check('ai: no key in the page', !preg_match('/name="api_key"[^>]*value="[^"]+"/', $h));
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {

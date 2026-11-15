@@ -239,396 +239,357 @@ $pageTitle = 'AI helpers';
 $area      = AREA_SUPER;
 $navKey    = 'super-ai';
 require __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/popup.php';
+
+$pauses = AiClient::paused();
+$postAction = (string)($_POST['action'] ?? '');
+// A test or a refused save keeps the settings window open, with its answer.
+$openProvider = $testResult !== null && in_array($postAction, ['save', 'test'], true);
+$ico = static fn(string $p): string => '<span class="ps-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $p . '</svg></span>';
+$onPill = static fn(bool $on, string $text = ''): string => '<span class="pill ' . ($on ? 'pill-ok' : '') . '">' . e($on ? ($text !== '' ? $text : 'On') : 'Off') . '</span>';
+$label = static fn(string $p): string => (string)(Ai::PROVIDERS[$p]['label'] ?? $p);
+$keyLine = static function (string $p): string {
+    $src = Ai::keySource($p);
+    return $src === 'file' ? 'In the credentials file (' . e((string)Ai::keyHint($p)) . ')'
+        : ($src ? 'Saved (' . e((string)Ai::keyHint($p)) . ')' : '<span class="is-empty">No key</span>');
+};
+$spend = static function (array $providers): string {
+    $sum = 0.0;
+    foreach ($providers as [$tin, $tout, $cost]) {
+        $sum += $cost;
+    }
+    return AiGenerator::inr($sum);
+};
 ?>
+<?= pp_assets() ?>
+<style>
+    .ai-mini { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+    .ai-mini div { padding: var(--space-2) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+    .ai-mini b { display: block; font-size: 16px; color: var(--text-primary); }
+    .ai-mini span { font-size: 12px; color: var(--text-muted); }
+    .ai-note { margin: var(--space-3) 0 0; font-size: 13px; color: var(--text-muted); }
+    .ai-bk { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13px; }
+    .ai-bk li { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: var(--space-2); }
+    .ai-foot-end { justify-content: flex-end; }
+    .ai-bk b { color: var(--text-primary); font-weight: 600; }
+    .ai-bk span { color: var(--text-secondary); overflow-wrap: anywhere; }
+    .ai-row { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+    .pp .check-inline { display: flex; }
+</style>
 
 <?php if ($testResult): ?>
     <div class="notice notice-<?= $testResult[0] === 'ok' ? 'success' : 'error' ?>"><?= e($testResult[1]) ?></div>
 <?php endif; ?>
 
-<div class="panel">
-    <div class="panel-head panel-head-split">
-        <span>Settings</span>
-        <span class="pill <?= Ai::enabled() ? 'pill-ok' : '' ?>">
-            <?= Ai::enabled() ? 'On · ' . e(Ai::PROVIDERS[Ai::provider()]['label']) : 'Off' ?>
-        </span>
+<div class="ps-head">
+    <div class="grow">
+        <h2>AI helpers</h2>
+        <p>The provider and its key, the question generator and reviewer, the fixer, backup models for when a model hits its limit, and what it all costs. Keys are stored encrypted and never shown again.</p>
     </div>
-    <div class="panel-body">
-        <form method="post" action="ai.php" id="ai-form" autocomplete="off">
-            <?= csrf_field() ?>
-
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="ai-provider">AI provider</label>
-                    <select id="ai-provider" name="ai_provider" class="form-control">
-                        <?php foreach (Ai::PROVIDERS as $p => $info): ?>
-                            <option value="<?= e($p) ?>" <?= $p === $current ? 'selected' : '' ?>><?= e($info['label']) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                    <p class="hint">The key below must come from this provider. Each provider's key is kept separately, so switching back does not lose it.</p>
-                </div>
-                <div class="form-group grow-2">
-                    <label class="form-label" for="ai-key">API key</label>
-                    <input type="password" id="ai-key" name="api_key" class="form-control" spellcheck="false"
-                           autocomplete="new-password" placeholder="Paste the key here">
-                    <p class="hint" id="ai-key-state"></p>
-                    <button type="button" class="btn btn-sm" id="ai-list-btn">Test key and show models</button>
-                    <?php // The label sets its own display, which would beat [hidden]; the wrapper does not. ?>
-                    <div id="ai-remove-wrap" hidden>
-                        <label class="check-inline">
-                            <input type="checkbox" name="remove_key" value="1" id="ai-remove">
-                            <span>Remove the saved key for this provider</span>
-                        </label>
-                    </div>
-                </div>
-            </div>
-
-            <div id="ai-list-out" class="notice" hidden style="margin-bottom: var(--space-4);"></div>
-
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="m-fast">Quick model</label>
-                    <input type="text" id="m-fast" name="model_fast" class="form-control" list="ai-models" spellcheck="false"
-                           value="<?= e($state[$current]['fast']) ?>">
-                    <p class="hint">Test reviews, study plans, tags, batch summaries. Choose from the list or type any model name.</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="m-smart">Careful model</label>
-                    <input type="text" id="m-smart" name="model_smart" class="form-control" list="ai-models" spellcheck="false"
-                           value="<?= e($state[$current]['smart']) ?>">
-                    <p class="hint">Explanations, doubts, solutions, question checks.</p>
-                </div>
-                <datalist id="ai-models">
-                    <?php foreach ($state[$current]['models'] as $m): ?>
-                        <option value="<?= e($m) ?>"></option>
-                    <?php endforeach; ?>
-                </datalist>
-            </div>
-
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="limit">AI answers per student per day</label>
-                    <input type="number" id="limit" name="ai_daily_limit" class="form-control" min="0" max="500" value="<?= (int)(get_setting('ai_daily_limit') ?? 20) ?>">
-                    <p class="hint">Answers already saved from an earlier student do not count. 0 stops students using it.</p>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="lang">Language for students</label>
-                    <?php $lang = get_setting('ai_language') ?? 'hinglish'; ?>
-                    <select id="lang" name="ai_language" class="form-control">
-                        <option value="hinglish" <?= $lang === 'hinglish' ? 'selected' : '' ?>>Hinglish</option>
-                        <option value="english" <?= $lang === 'english' ? 'selected' : '' ?>>English</option>
-                        <option value="hindi" <?= $lang === 'hindi' ? 'selected' : '' ?>>Hindi</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="ai_enabled" value="1" <?= get_setting('ai_enabled') === '1' ? 'checked' : '' ?>>
-                    <span>AI helpers switched on</span>
-                </label>
-            </div>
-
-            <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
-                <button type="submit" name="action" value="save" class="btn btn-primary">Save</button>
-                <button type="submit" name="action" value="test" class="btn">Test the quick model</button>
-            </div>
-            <p class="hint" style="margin-top: var(--space-3);">
-                "Test key and show models" checks the key (the one in the box, or the saved one if the box is empty)
-                and lists every text model it can use; it costs nothing. "Test the quick model" sends one tiny question
-                with that model, a very small real charge. Neither saves the key; press Save for that.
-            </p>
-        </form>
+    <div class="ps-actions">
+        <a class="btn" href="<?= e(url('super/ai_fix_run.php')) ?>">Run the fixer</a>
+        <?= pp_button('provider', 'AI settings', 'btn btn-primary') ?>
     </div>
 </div>
 
-<div class="panel" id="generator">
-    <div class="panel-head panel-head-split">
-        <span>Question generator</span>
-        <span class="pill <?= AiGenerator::enabled() ? 'pill-ok' : '' ?>"><?= AiGenerator::enabled() ? 'On' : 'Off' ?></span>
-    </div>
-    <div class="panel-body">
-        <?php if ($auditRate['rate'] !== null && $auditRate['rate'] > 5): ?>
-            <div class="notice notice-error">
-                Audit: <?= (int)$auditRate['wrong'] ?> of <?= (int)$auditRate['audited'] ?> auto-approved questions checked by a teacher were wrong (<?= e($auditRate['rate']) ?>%).
-                That is above 5%: switch auto-approve off below.
-            </div>
-        <?php endif; ?>
-        <?php if ($genP === $revP): ?>
-            <div class="notice notice-warn">The generator and the reviewer use the same provider. A second company's model catches more of the first one's mistakes; this is allowed, but not recommended.</div>
-        <?php endif; ?>
+<div class="ps-cards">
+    <section class="ps-card">
+        <div class="ps-card-head"><?= $ico('<path d="M12 2a4 4 0 0 1 4 4v1h1a3 3 0 0 1 0 6h-1v1a4 4 0 0 1-8 0v-1H7a3 3 0 0 1 0-6h1V6a4 4 0 0 1 4-4z"/>') ?><div class="grow"><h3>AI helpers</h3><p>Explanations, doubts, study plans and staff tools.</p></div><?= $onPill(Ai::enabled(), 'On · ' . $label(Ai::provider())) ?></div>
+        <div class="ps-card-body">
+            <dl class="ps-dl">
+                <dt>Provider</dt><dd><?= e($label(Ai::provider())) ?></dd>
+                <dt>API key</dt><dd><?= $keyLine(Ai::provider()) ?></dd>
+                <dt>Quick model</dt><dd><code><?= e($state[Ai::provider()]['fast']) ?></code></dd>
+                <dt>Careful model</dt><dd><code><?= e($state[Ai::provider()]['smart']) ?></code></dd>
+                <dt>Per student a day</dt><dd><?= (int)(get_setting('ai_daily_limit') ?? 20) ?> answers</dd>
+                <dt>Language</dt><dd><?= e(ucfirst((string)(get_setting('ai_language') ?? 'hinglish'))) ?></dd>
+            </dl>
+        </div>
+        <div class="ps-card-foot"><span class="grow"><?= number_format($cached) ?> saved answers</span><?= pp_button('provider', 'Edit', 'btn btn-sm btn-primary') ?></div>
+    </section>
 
-        <form method="post" action="ai.php">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="save_gen">
-            <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="aigen_enabled" value="1" <?= AiGenerator::enabled() ? 'checked' : '' ?>>
-                    <span>Question generator switched on (teachers see "AI generator" and "AI review" in the question bank)</span>
-                </label>
+    <section class="ps-card" id="generator">
+        <div class="ps-card-head"><?= $ico('<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>') ?><div class="grow"><h3>Question generator</h3><p>One model writes, a second solves each question without the key.</p></div><?= $onPill(AiGenerator::enabled()) ?></div>
+        <div class="ps-card-body">
+            <?php if ($auditRate['rate'] !== null && $auditRate['rate'] > 5): ?>
+                <p class="pp-danger" style="margin: 0 0 var(--space-3);">Audit: <?= (int)$auditRate['wrong'] ?> of <?= (int)$auditRate['audited'] ?> auto-approved questions were wrong (<?= e($auditRate['rate']) ?>%). Above 5%: switch auto-approve off.</p>
+            <?php endif; ?>
+            <?php if ($genP === $revP): ?>
+                <p class="pp-warn" style="margin: 0 0 var(--space-3);">The generator and the reviewer use the same provider. A second company's model catches more of the first one's mistakes; this is allowed, but not recommended.</p>
+            <?php endif; ?>
+            <dl class="ps-dl">
+                <dt>Writes</dt><dd><?= e($label($genP)) ?> · <code><?= e($genM) ?></code></dd>
+                <dt>Checks</dt><dd><?= e($label($revP)) ?> · <code><?= e($revM) ?></code></dd>
+                <dt>A day / a run</dt><dd><?= AiGenerator::dailyLimit() ?> / <?= AiGenerator::maxPerRun() ?></dd>
+                <dt>Auto-approve</dt><dd><?= AiGenerator::autoApprove() ? 'On' : 'Off' ?><?= AiGenerator::approvedActive() ? ' · go live at once' : ' · arrive hidden' ?></dd>
+            </dl>
+            <div class="ai-mini">
+                <div><b><?= (int)$genStats['today']['generated'] ?> · <?= e($spend($genStats['today']['providers'])) ?></b><span>Written today · cost</span></div>
+                <div><b><?= (int)$genStats['month']['generated'] ?> · <?= e($spend($genStats['month']['providers'])) ?></b><span>This month · cost</span></div>
             </div>
+            <p class="ai-note">Audit so far: <?= (int)$auditRate['audited'] ?> checked, <?= (int)$auditRate['wrong'] ?> wrong<?= $auditRate['rate'] !== null ? ' (' . e($auditRate['rate']) . '%)' : '' ?>. <span id="backfill-out"><?= $noSkeleton ? number_format($noSkeleton) . ' questions still need duplicate-check data.' : 'Every question has duplicate-check data.' ?></span></p>
+        </div>
+        <div class="ps-card-foot ai-foot-end">
+            <button type="button" class="btn btn-sm" id="backfill-btn"<?= $noSkeleton ? '' : ' disabled' ?>>Fill duplicate-check data</button>
+            <form method="post" action="ai.php" style="margin: 0;" data-confirm="Clear the raw AI output of approved and rejected drafts older than 90 days? The drafts stay.">
+                <?= csrf_field() ?><input type="hidden" name="action" value="purge_gen">
+                <button type="submit" class="btn btn-sm">Clear old raw output</button>
+            </form>
+            <?= pp_button('generator', 'Edit', 'btn btn-sm btn-primary') ?>
+        </div>
+    </section>
 
-            <?php foreach (['aigen' => ['Writes the questions', $genP, $genM], 'aireview' => ['Checks them (solves each one without the answer)', $revP, $revM]] as $pre => [$label, $p, $m]): ?>
-                <div class="field-row">
-                    <div class="form-group">
-                        <label class="form-label" for="<?= $pre ?>-p"><?= e($label) ?></label>
-                        <select id="<?= $pre ?>-p" name="<?= $pre ?>_provider" class="form-control gen-provider" data-list="<?= $pre ?>-models">
-                            <?php foreach (Ai::PROVIDERS as $pp => $info): ?>
-                                <option value="<?= e($pp) ?>" <?= $pp === $p ? 'selected' : '' ?>><?= e($info['label']) ?> — key <?= Ai::keySource($pp) ? 'present (' . e((string)Ai::keyHint($pp)) . ')' : 'missing' ?></option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="<?= $pre ?>-m">Model</label>
-                        <input type="text" id="<?= $pre ?>-m" name="<?= $pre ?>_model" class="form-control" list="<?= $pre ?>-models" spellcheck="false" value="<?= e($m) ?>">
-                        <datalist id="<?= $pre ?>-models">
-                            <?php foreach ($genSuggest[$p] as $s): ?><option value="<?= e($s) ?>"></option><?php endforeach; ?>
-                        </datalist>
-                    </div>
-                </div>
-            <?php endforeach; ?>
-            <p class="hint">Keys are the ones saved for each provider in the settings above; add the reviewer's key there too.</p>
-
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="g-limit">Questions generated per day (all staff)</label>
-                    <input type="number" id="g-limit" name="aigen_daily_limit" class="form-control" min="0" value="<?= AiGenerator::dailyLimit() ?>">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="g-run">Most in one run</label>
-                    <input type="number" id="g-run" name="aigen_max_per_run" class="form-control" min="1" max="500" value="<?= AiGenerator::maxPerRun() ?>">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="g-rej">Skip when this similar (%)</label>
-                    <input type="number" id="g-rej" name="aigen_similarity_reject" class="form-control" min="1" max="100" value="<?= AiGenerator::simReject() ?>">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="g-warn">Warn when this similar (%)</label>
-                    <input type="number" id="g-warn" name="aigen_similarity_warn" class="form-control" min="1" max="100" value="<?= AiGenerator::simWarn() ?>">
-                </div>
+    <section class="ps-card" id="fixer">
+        <div class="ps-card-head"><?= $ico('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/>') ?><div class="grow"><h3>AI fixer</h3><p>Finds grammar, LaTeX and formatting mistakes and incomplete questions.</p></div><?= $onPill(AiFixer::enabled()) ?></div>
+        <div class="ps-card-body">
+            <dl class="ps-dl">
+                <dt>Model</dt><dd><?= e($label($fixP)) ?> · <code><?= e($fixM) ?></code></dd>
+                <dt>Checked a day</dt><dd>Up to <?= AiFixer::dailyLimit() ?></dd>
+                <dt>Safe fixes</dt><dd><?= AiFixer::autoApplySafe() ? 'Applied straight away' : 'Proposed for a teacher' ?></dd>
+            </dl>
+            <div class="ai-mini">
+                <div><b><?= (int)$fixStats['today']['checked'] ?> · <?= e(AiGenerator::inr($fixStats['today']['cost'])) ?></b><span>Checked today · cost</span></div>
+                <div><b><?= (int)$fixStats['month']['checked'] ?> · <?= e(AiGenerator::inr($fixStats['month']['cost'])) ?></b><span>This month · cost</span></div>
             </div>
+        </div>
+        <div class="ps-card-foot"><span class="grow"></span><a class="btn btn-sm" href="ai_fix_run.php">Run the fixer</a><?= pp_button('fixer', 'Edit', 'btn btn-sm btn-primary') ?></div>
+    </section>
 
-            <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="aigen_approved_active" value="1" <?= AiGenerator::approvedActive() ? 'checked' : '' ?>>
-                    <span>Approved questions go live straight away (otherwise they arrive hidden and a teacher shows them)</span>
-                </label>
-                <label class="check-inline">
-                    <input type="checkbox" name="aigen_auto_approve" value="1" <?= AiGenerator::autoApprove() ? 'checked' : '' ?>>
-                    <span>Auto-approve questions both AIs agree on</span>
-                </label>
-                <p class="hint">
-                    Careful: two models can agree and both be wrong. Only questions with no figure and no similarity warning are auto-approved,
-                    and a sample of them is shown to teachers each day on the Audit tab. If more than 5% of those turn out wrong, switch this off.
-                </p>
-            </div>
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="g-audit">Audit sample per day</label>
-                    <input type="number" id="g-audit" name="aigen_audit_daily" class="form-control" min="0" max="500" value="<?= AiGenerator::auditDaily() ?>">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="b-limit">Bank review: questions per day</label>
-                    <input type="number" id="b-limit" name="aibank_daily_limit" class="form-control" min="0" value="<?= AiGenerator::bankDailyLimit() ?>">
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="b-cost">Bank review: estimated US $ per question</label>
-                    <input type="number" id="b-cost" name="aibank_cost_per_question" class="form-control" min="0" step="0.0001" value="<?= e((string)(get_setting('aibank_cost_per_question') ?? '0.002')) ?>">
-                </div>
-            </div>
-
-            <div class="field-row">
-                <?php foreach (Ai::PROVIDERS as $p => $info): ?>
-                    <div class="form-group">
-                        <label class="form-label"><?= e($info['label']) ?>: US $ per million tokens in / out</label>
-                        <div style="display: flex; gap: var(--space-2);">
-                            <input type="number" name="aiprice_<?= e($p) ?>_in" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'in')) ?>" aria-label="<?= e($info['label']) ?> input price">
-                            <input type="number" name="aiprice_<?= e($p) ?>_out" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'out')) ?>" aria-label="<?= e($info['label']) ?> output price">
-                        </div>
-                    </div>
+    <section class="ps-card" id="backups">
+        <div class="ps-card-head"><?= $ico('<path d="M4 7h16M4 12h16M4 17h10"/>') ?><div class="grow"><h3>Backup models</h3><p>When a model hits its limit, the work moves to the next one.</p></div><span class="pill <?= $pauses ? 'pill-warn' : 'pill-ok' ?>"><?= $pauses ? count($pauses) . ' resting' : 'All available' ?></span></div>
+        <div class="ps-card-body">
+            <ul class="ai-bk">
+                <?php foreach (Ai::PROVIDERS as $p => $info): $bk = AiClient::backups($p); ?>
+                    <li><b><?= e($info['label']) ?></b><span><?= $bk ? e(implode(', ', $bk)) : 'None' ?></span></li>
                 <?php endforeach; ?>
-            </div>
-            <div class="form-group" style="max-width: 320px;">
-                <label class="form-label" for="g-rate">Rupees to one US dollar</label>
-                <input type="number" id="g-rate" name="usd_inr_rate" class="form-control" min="1" max="1000" step="0.01" value="<?= e((string)AiGenerator::usdInrRate()) ?>">
-            </div>
-            <p class="hint">Providers publish their prices in US dollars, so enter them in dollars. Every cost on the staff pages is shown in rupees at the rate above; check today's rate now and then. Prices change too; check each provider's price page. They are used only for the cost estimates.</p>
-            <button type="submit" class="btn btn-primary">Save generator settings</button>
-        </form>
+            </ul>
+            <?php if ($pauses): ?>
+                <ul class="ai-bk" style="margin-top: var(--space-3);">
+                    <?php foreach ($pauses as $k => $until): [$pp, $mm] = explode('|', $k, 2); ?>
+                        <li><b>Resting</b><span><?= e($label($pp) . ' · ' . $mm) ?> until <?= e(date('d M, H:i', $until)) ?></span></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <p class="ai-note">A daily limit resets at midnight Pacific time (<?= e((new DateTimeImmutable('tomorrow', new DateTimeZone('America/Los_Angeles')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('H:i')) ?> here).</p>
+        </div>
+        <div class="ps-card-foot">
+            <span class="grow"></span>
+            <?php if ($pauses): ?>
+                <form method="post" action="ai.php" style="margin: 0;" data-confirm="Let every model be tried again now? A model still over its limit will just rest again.">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="clear_pauses">
+                    <button type="submit" class="btn btn-sm">Try them all again</button>
+                </form>
+            <?php endif; ?>
+            <?= pp_button('backups', 'Edit', 'btn btn-sm btn-primary') ?>
+        </div>
+    </section>
 
-        <div class="table-wrap" style="margin-top: var(--space-5);">
+    <section class="ps-card is-wide">
+        <div class="ps-card-head"><?= $ico('<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 6-6"/>') ?><div class="grow"><h3>Use, last 30 days</h3><p>Answers for students and staff, and the tokens they took.</p></div>
+            <form method="post" action="ai.php" style="margin: 0;" data-confirm="Clear all saved AI answers? They will be written (and paid for) again when asked.">
+                <?= csrf_field() ?><input type="hidden" name="action" value="clear_cache">
+                <button type="submit" class="btn btn-sm">Clear <?= $cached ?> saved answers</button>
+            </form>
+        </div>
+        <div class="table-wrap">
             <table class="table">
-                <thead><tr><th></th><th class="num">Generated</th><th class="num">Reviewed</th><th class="num">Bank questions reviewed</th><th>Tokens in / out and cost, by provider</th></tr></thead>
+                <thead><tr><th>Day</th><th class="num">Student answers</th><th class="num">Students</th><th class="num">Staff answers</th><th class="num">Tokens in / out</th></tr></thead>
                 <tbody>
-                <?php foreach (['today' => 'Today', 'month' => 'This month'] as $span => $label): $s = $genStats[$span]; ?>
+                <?php if (!$usage): ?>
+                    <tr><td colspan="5"><div class="empty-state"><strong>Nothing yet</strong>Use appears here once the helpers are on.</div></td></tr>
+                <?php endif; ?>
+                <?php foreach ($usage as $u): ?>
                     <tr>
-                        <td><?= e($label) ?></td>
-                        <td class="num"><?= (int)$s['generated'] ?></td>
-                        <td class="num"><?= (int)$s['reviewed'] ?></td>
-                        <td class="num"><?= (int)$s['bank'] ?></td>
-                        <td>
-                            <?php if (!$s['providers']): ?>—<?php endif; ?>
-                            <?php foreach ($s['providers'] as $p => [$tin, $tout, $cost]): ?>
-                                <div><?= e(Ai::PROVIDERS[$p]['label'] ?? $p) ?>: <?= number_format($tin) ?> / <?= number_format($tout) ?> · about <?= e(AiGenerator::inr($cost)) ?></div>
-                            <?php endforeach; ?>
-                        </td>
+                        <td><?= e(date('d M Y', (int)strtotime($u['day']))) ?></td>
+                        <td class="num"><?= (int)$u['student_calls'] ?></td>
+                        <td class="num"><?= (int)$u['students'] ?></td>
+                        <td class="num"><?= (int)$u['staff_calls'] ?></td>
+                        <td class="num"><?= number_format((int)$u['tin']) ?> / <?= number_format((int)$u['tout']) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
-        <p class="hint">
-            Audit so far: <?= (int)$auditRate['audited'] ?> checked, <?= (int)$auditRate['wrong'] ?> wrong<?= $auditRate['rate'] !== null ? ' (' . e($auditRate['rate']) . '%)' : '' ?>.
-        </p>
-
-        <div style="display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-top: var(--space-4);">
-            <button type="button" class="btn" id="backfill-btn" <?= $noSkeleton ? '' : 'disabled' ?>>Fill duplicate-check data for old questions</button>
-            <span class="hint" id="backfill-out"><?= $noSkeleton ? number_format($noSkeleton) . ' questions still need it.' : 'Every question has it.' ?></span>
-            <form method="post" action="ai.php" class="inline-form" style="margin-left: auto;"
-                  onsubmit="return confirm('Clear the raw AI output of approved and rejected drafts older than 90 days? The drafts stay.');">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="purge_gen">
-                <button type="submit" class="btn btn-sm">Clear old raw AI output</button>
-            </form>
-        </div>
-    </div>
+    </section>
 </div>
 
-<?php $pauses = AiClient::paused(); ?>
-<div class="panel" id="backups">
-    <div class="panel-head panel-head-split">
-        <span>Backup models</span>
-        <span class="pill <?= $pauses ? 'pill-warn' : 'pill-ok' ?>"><?= $pauses ? count($pauses) . ' resting' : 'All available' ?></span>
-    </div>
-    <div class="panel-body">
-        <p style="margin-top: 0;">
-            When a model hits its limit (Gemini's free tier allows only so many requests a minute and a day), the same request goes
-            straight to the next model on its list and the work carries on. The tired model rests until its limit resets: a daily
-            limit until midnight Pacific time (<?= e((new DateTimeImmutable('tomorrow', new DateTimeZone('America/Los_Angeles')))->setTimezone(new DateTimeZone(date_default_timezone_get()))->format('H:i')) ?> here), a per-minute one for a minute or so.
-        </p>
-        <form method="post" action="ai.php">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="save_backups">
-            <?php foreach (Ai::PROVIDERS as $p => $info): ?>
-                <div class="form-group">
-                    <label class="form-label" for="bk-<?= e($p) ?>"><?= e($info['label']) ?>: backups, in order</label>
-                    <input type="text" id="bk-<?= e($p) ?>" name="backups_<?= e($p) ?>" class="form-control" spellcheck="false"
-                           value="<?= e(implode(', ', AiClient::backups($p))) ?>" placeholder="None: a limit stops the work until it resets">
-                </div>
-            <?php endforeach; ?>
-            <p class="hint">Model names separated by commas. Each job tries its own chosen model first, then these. The Gemini default is every
-                free-tier text model, best first; a "lite" model is quicker but less careful, so the reviewer and fixer are a little weaker on it.</p>
-            <button type="submit" class="btn btn-primary">Save backup models</button>
-        </form>
-        <?php if ($pauses): ?>
-            <div class="table-wrap" style="margin-top: var(--space-4);">
-                <table class="table">
-                    <thead><tr><th>Resting model</th><th>Free again at</th></tr></thead>
-                    <tbody>
-                    <?php foreach ($pauses as $k => $until): [$pp, $mm] = explode('|', $k, 2); ?>
-                        <tr><td><?= e((Ai::PROVIDERS[$pp]['label'] ?? $pp) . ' · ' . $mm) ?></td><td><?= e(date('d M, H:i', $until)) ?></td></tr>
-                    <?php endforeach; ?>
-                    </tbody>
-                </table>
-            </div>
-            <form method="post" action="ai.php" style="margin-top: var(--space-3);"
-                  onsubmit="return confirm('Let every model be tried again now? A model still over its limit will just rest again.');">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="clear_pauses">
-                <button type="submit" class="btn btn-sm">Try them all again now</button>
-            </form>
+<?= pp_open('provider', 'AI settings', 'The provider, its key and models, and what students may use.', $openProvider, 'wide') ?>
+<form method="post" action="ai.php" id="ai-form" autocomplete="off">
+    <?= csrf_field() ?>
+    <div class="pp-body">
+        <?php if ($testResult && $openProvider): ?>
+            <div class="<?= $testResult[0] === 'ok' ? 'pp-warn' : 'pp-danger' ?>" style="<?= $testResult[0] === 'ok' ? 'background: var(--state-success-soft); color: var(--state-success);' : '' ?>"><?= e($testResult[1]) ?></div>
         <?php endif; ?>
-    </div>
-</div>
-
-<div class="panel" id="fixer">
-    <div class="panel-head panel-head-split">
-        <span>AI fixer</span>
-        <span class="pill <?= AiFixer::enabled() ? 'pill-ok' : '' ?>"><?= AiFixer::enabled() ? 'On' : 'Off' ?></span>
-    </div>
-    <div class="panel-body">
-        <form method="post" action="ai.php">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="save_fix">
+        <div class="pp-grid" style="grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr);">
             <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="aifix_enabled" value="1" <?= AiFixer::enabled() ? 'checked' : '' ?>>
-                    <span>AI fixer switched on (finds grammar, LaTeX and formatting mistakes and incomplete questions)</span>
-                </label>
+                <label class="form-label" for="ai-provider">AI provider</label>
+                <select id="ai-provider" name="ai_provider" class="form-control">
+                    <?php foreach (Ai::PROVIDERS as $p => $info): ?>
+                        <option value="<?= e($p) ?>" <?= $p === $current ? 'selected' : '' ?>><?= e($info['label']) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <span class="pp-sub">Each provider's key is kept separately, so switching back does not lose it.</span>
             </div>
-            <div class="field-row">
+            <div class="form-group">
+                <label class="form-label" for="ai-key">API key</label>
+                <input type="password" id="ai-key" name="api_key" class="form-control" spellcheck="false" autocomplete="new-password" placeholder="Paste the key here">
+                <span class="pp-sub" id="ai-key-state"></span>
+                <div class="ai-row" style="margin-top: 6px;">
+                    <button type="button" class="btn btn-sm" id="ai-list-btn">Test key and show models</button>
+                    <?php // The label sets its own display, which would beat [hidden]; the wrapper does not. ?>
+                    <div id="ai-remove-wrap" hidden>
+                        <label class="check-inline"><input type="checkbox" name="remove_key" value="1" id="ai-remove"><span>Remove the saved key for this provider</span></label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="ai-list-out" class="notice" hidden></div>
+        <div class="pp-grid">
+            <div class="form-group">
+                <label class="form-label" for="m-fast">Quick model</label>
+                <input type="text" id="m-fast" name="model_fast" class="form-control" list="ai-models" spellcheck="false" value="<?= e($state[$current]['fast']) ?>">
+                <span class="pp-sub">Test reviews, study plans, tags, batch summaries.</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="m-smart">Careful model</label>
+                <input type="text" id="m-smart" name="model_smart" class="form-control" list="ai-models" spellcheck="false" value="<?= e($state[$current]['smart']) ?>">
+                <span class="pp-sub">Explanations, doubts, solutions, question checks.</span>
+            </div>
+            <datalist id="ai-models">
+                <?php foreach ($state[$current]['models'] as $m): ?><option value="<?= e($m) ?>"></option><?php endforeach; ?>
+            </datalist>
+        </div>
+        <div class="pp-grid">
+            <div class="form-group">
+                <label class="form-label" for="limit">AI answers per student per day</label>
+                <input type="number" id="limit" name="ai_daily_limit" class="form-control" min="0" max="500" value="<?= (int)(get_setting('ai_daily_limit') ?? 20) ?>">
+                <span class="pp-sub">Answers already saved from an earlier student do not count. 0 stops students using it.</span>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="lang">Language for students</label>
+                <?php $lang = get_setting('ai_language') ?? 'hinglish'; ?>
+                <select id="lang" name="ai_language" class="form-control">
+                    <option value="hinglish" <?= $lang === 'hinglish' ? 'selected' : '' ?>>Hinglish</option>
+                    <option value="english" <?= $lang === 'english' ? 'selected' : '' ?>>English</option>
+                    <option value="hindi" <?= $lang === 'hindi' ? 'selected' : '' ?>>Hindi</option>
+                </select>
+            </div>
+        </div>
+        <label class="check-inline"><input type="checkbox" name="ai_enabled" value="1" <?= get_setting('ai_enabled') === '1' ? 'checked' : '' ?>><span>AI helpers switched on</span></label>
+        <p class="hint" style="margin: 0;">"Test key and show models" checks the key and lists the text models it can use; it costs nothing. "Test the quick model" sends one tiny question, a very small real charge. Neither saves the key; press Save for that.</p>
+    </div>
+    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" name="action" value="test" class="btn">Test the quick model</button><button type="submit" name="action" value="save" class="btn btn-primary">Save</button></div>
+</form>
+<?= pp_close() ?>
+
+<?= pp_open('generator', 'Question generator', 'Who writes, who checks, the limits and the prices used for cost estimates.', false, 'wide') ?>
+<form method="post" action="ai.php">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save_gen">
+    <div class="pp-body">
+        <label class="check-inline"><input type="checkbox" name="aigen_enabled" value="1" <?= AiGenerator::enabled() ? 'checked' : '' ?>><span>Question generator switched on (teachers see "AI generator" and "AI review" in the question bank)</span></label>
+        <?php foreach (['aigen' => ['Writes the questions', $genP, $genM], 'aireview' => ['Checks them (solves each one without the answer)', $revP, $revM]] as $pre => [$lbl, $p, $m]): ?>
+            <div class="pp-grid">
                 <div class="form-group">
-                    <label class="form-label" for="fx-p">Provider</label>
-                    <select id="fx-p" name="aifix_provider" class="form-control gen-provider" data-list="fx-models">
+                    <label class="form-label" for="<?= $pre ?>-p"><?= e($lbl) ?></label>
+                    <select id="<?= $pre ?>-p" name="<?= $pre ?>_provider" class="form-control gen-provider" data-list="<?= $pre ?>-models">
                         <?php foreach (Ai::PROVIDERS as $pp => $info): ?>
-                            <option value="<?= e($pp) ?>" <?= $pp === $fixP ? 'selected' : '' ?>><?= e($info['label']) ?> — key <?= Ai::keySource($pp) ? 'present' : 'missing' ?></option>
+                            <option value="<?= e($pp) ?>" <?= $pp === $p ? 'selected' : '' ?>><?= e($info['label']) ?> — key <?= Ai::keySource($pp) ? 'present (' . e((string)Ai::keyHint($pp)) . ')' : 'missing' ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="fx-m">Model</label>
-                    <input type="text" id="fx-m" name="aifix_model" class="form-control" list="fx-models" spellcheck="false" value="<?= e($fixM) ?>">
-                    <datalist id="fx-models">
-                        <?php foreach ($genSuggest[$fixP] as $s): ?><option value="<?= e($s) ?>"></option><?php endforeach; ?>
-                    </datalist>
+                    <label class="form-label" for="<?= $pre ?>-m">Model</label>
+                    <input type="text" id="<?= $pre ?>-m" name="<?= $pre ?>_model" class="form-control" list="<?= $pre ?>-models" spellcheck="false" value="<?= e($m) ?>">
+                    <datalist id="<?= $pre ?>-models"><?php foreach ($genSuggest[$p] as $sg): ?><option value="<?= e($sg) ?>"></option><?php endforeach; ?></datalist>
                 </div>
+            </div>
+        <?php endforeach; ?>
+        <div class="pp-grid">
+            <div class="form-group"><label class="form-label" for="g-limit">Generated per day (all staff)</label><input type="number" id="g-limit" name="aigen_daily_limit" class="form-control" min="0" value="<?= AiGenerator::dailyLimit() ?>"></div>
+            <div class="form-group"><label class="form-label" for="g-run">Most in one run</label><input type="number" id="g-run" name="aigen_max_per_run" class="form-control" min="1" max="500" value="<?= AiGenerator::maxPerRun() ?>"></div>
+            <div class="form-group"><label class="form-label" for="g-rej">Skip when this similar (%)</label><input type="number" id="g-rej" name="aigen_similarity_reject" class="form-control" min="1" max="100" value="<?= AiGenerator::simReject() ?>"></div>
+            <div class="form-group"><label class="form-label" for="g-warn">Warn when this similar (%)</label><input type="number" id="g-warn" name="aigen_similarity_warn" class="form-control" min="1" max="100" value="<?= AiGenerator::simWarn() ?>"></div>
+        </div>
+        <div>
+            <label class="check-inline"><input type="checkbox" name="aigen_approved_active" value="1" <?= AiGenerator::approvedActive() ? 'checked' : '' ?>><span>Approved questions go live straight away (otherwise they arrive hidden)</span></label>
+            <label class="check-inline"><input type="checkbox" name="aigen_auto_approve" value="1" <?= AiGenerator::autoApprove() ? 'checked' : '' ?>><span>Auto-approve questions both AIs agree on</span></label>
+            <span class="pp-sub">Two models can agree and both be wrong. Only questions with no figure and no similarity warning are auto-approved, and a sample is shown to teachers each day on the Audit tab.</span>
+        </div>
+        <div class="pp-grid">
+            <div class="form-group"><label class="form-label" for="g-audit">Audit sample per day</label><input type="number" id="g-audit" name="aigen_audit_daily" class="form-control" min="0" max="500" value="<?= AiGenerator::auditDaily() ?>"></div>
+            <div class="form-group"><label class="form-label" for="b-limit">Bank review: questions a day</label><input type="number" id="b-limit" name="aibank_daily_limit" class="form-control" min="0" value="<?= AiGenerator::bankDailyLimit() ?>"></div>
+            <div class="form-group"><label class="form-label" for="b-cost">Bank review: US $ a question</label><input type="number" id="b-cost" name="aibank_cost_per_question" class="form-control" min="0" step="0.0001" value="<?= e((string)(get_setting('aibank_cost_per_question') ?? '0.002')) ?>"></div>
+        </div>
+        <div class="pp-grid">
+            <?php foreach (Ai::PROVIDERS as $p => $info): ?>
                 <div class="form-group">
-                    <label class="form-label" for="fx-l">Questions checked per day</label>
-                    <input type="number" id="fx-l" name="aifix_daily_limit" class="form-control" min="0" value="<?= AiFixer::dailyLimit() ?>">
-                    <p class="hint">Once this many are checked in a day, no new run can start until tomorrow. A run already started always checks every question in it.</p>
+                    <label class="form-label"><?= e($info['label']) ?>: US $ per million tokens in / out</label>
+                    <div style="display: flex; gap: var(--space-2);">
+                        <input type="number" name="aiprice_<?= e($p) ?>_in" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'in')) ?>" aria-label="<?= e($info['label']) ?> input price">
+                        <input type="number" name="aiprice_<?= e($p) ?>_out" class="form-control" min="0" step="0.01" value="<?= e((string)AiGenerator::price($p, 'out')) ?>" aria-label="<?= e($info['label']) ?> output price">
+                    </div>
                 </div>
+            <?php endforeach; ?>
+            <div class="form-group"><label class="form-label" for="g-rate">Rupees to one US dollar</label><input type="number" id="g-rate" name="usd_inr_rate" class="form-control" min="1" max="1000" step="0.01" value="<?= e((string)AiGenerator::usdInrRate()) ?>"></div>
+        </div>
+        <p class="hint" style="margin: 0;">Providers publish prices in US dollars; every cost on the staff pages is shown in rupees at the rate above. Check each provider's price page now and then. They are used only for the estimates.</p>
+    </div>
+    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save generator settings</button></div>
+</form>
+<?= pp_close() ?>
+
+<?= pp_open('backups', 'Backup models', 'Each job tries its own chosen model first, then these, in order.') ?>
+<form method="post" action="ai.php">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save_backups">
+    <div class="pp-body">
+        <?php foreach (Ai::PROVIDERS as $p => $info): ?>
+            <div class="form-group">
+                <label class="form-label" for="bk-<?= e($p) ?>"><?= e($info['label']) ?>: backups, in order</label>
+                <input type="text" id="bk-<?= e($p) ?>" name="backups_<?= e($p) ?>" class="form-control" spellcheck="false" value="<?= e(implode(', ', AiClient::backups($p))) ?>" placeholder="None: a limit stops the work until it resets">
+            </div>
+        <?php endforeach; ?>
+        <p class="hint" style="margin: 0;">Model names separated by commas. The Gemini default is every free-tier text model, best first; a "lite" model is quicker but less careful.</p>
+    </div>
+    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save backup models</button></div>
+</form>
+<?= pp_close() ?>
+
+<?= pp_open('fixer', 'AI fixer', 'Proposes fixes for grammar, LaTeX and formatting; a teacher decides.') ?>
+<form method="post" action="ai.php">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save_fix">
+    <div class="pp-body">
+        <label class="check-inline"><input type="checkbox" name="aifix_enabled" value="1" <?= AiFixer::enabled() ? 'checked' : '' ?>><span>AI fixer switched on (finds grammar, LaTeX and formatting mistakes and incomplete questions)</span></label>
+        <div class="pp-grid">
+            <div class="form-group">
+                <label class="form-label" for="fx-p">Provider</label>
+                <select id="fx-p" name="aifix_provider" class="form-control gen-provider" data-list="fx-models">
+                    <?php foreach (Ai::PROVIDERS as $pp => $info): ?>
+                        <option value="<?= e($pp) ?>" <?= $pp === $fixP ? 'selected' : '' ?>><?= e($info['label']) ?> — key <?= Ai::keySource($pp) ? 'present' : 'missing' ?></option>
+                    <?php endforeach; ?>
+                </select>
             </div>
             <div class="form-group">
-                <label class="check-inline">
-                    <input type="checkbox" name="aifix_auto_apply_safe" value="1" <?= AiFixer::autoApplySafe() ? 'checked' : '' ?>>
-                    <span>Apply safe fixes straight away</span>
-                </label>
-                <p class="hint">Only LaTeX, grammar and formatting fixes the AI is highly sure of, that passed every check and that KaTeX can draw. A copy of the question is kept first, and each one is listed under "Auto-fixed: verify" until a teacher ticks it. Incomplete questions and answer doubts are never applied on their own.</p>
+                <label class="form-label" for="fx-m">Model</label>
+                <input type="text" id="fx-m" name="aifix_model" class="form-control" list="fx-models" spellcheck="false" value="<?= e($fixM) ?>">
+                <datalist id="fx-models"><?php foreach ($genSuggest[$fixP] as $sg): ?><option value="<?= e($sg) ?>"></option><?php endforeach; ?></datalist>
             </div>
-            <button type="submit" class="btn btn-primary">Save fixer settings</button>
-            <a class="btn" href="ai_fix_run.php" style="margin-left: var(--space-2);">Run the fixer</a>
-        </form>
-        <div class="table-wrap" style="margin-top: var(--space-4);">
-            <table class="table">
-                <thead><tr><th></th><th class="num">Questions checked</th><th class="num">Tokens in / out</th><th class="num">Cost (approx., prices above)</th></tr></thead>
-                <tbody>
-                <?php foreach (['today' => 'Today', 'month' => 'This month'] as $span => $label): $s = $fixStats[$span]; ?>
-                    <tr><td><?= e($label) ?></td><td class="num"><?= (int)$s['checked'] ?></td><td class="num"><?= number_format($s['tin']) ?> / <?= number_format($s['tout']) ?></td><td class="num"><?= e(AiGenerator::inr($s['cost'])) ?></td></tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="fx-l">Questions checked per day</label>
+            <input type="number" id="fx-l" name="aifix_daily_limit" class="form-control" min="0" value="<?= AiFixer::dailyLimit() ?>">
+            <span class="pp-sub">Once this many are checked in a day, no new run starts until tomorrow. A run already started always finishes.</span>
+        </div>
+        <div>
+            <label class="check-inline"><input type="checkbox" name="aifix_auto_apply_safe" value="1" <?= AiFixer::autoApplySafe() ? 'checked' : '' ?>><span>Apply safe fixes straight away</span></label>
+            <span class="pp-sub">Only LaTeX, grammar and formatting fixes the AI is highly sure of, that passed every check and that KaTeX can draw. A copy is kept first and each is listed under "Auto-fixed: verify". Incomplete questions and answer doubts are never applied on their own.</span>
         </div>
     </div>
-</div>
-
-<div class="panel">
-    <div class="panel-head panel-head-split">
-        <span>Use, last 30 days</span>
-        <form method="post" action="ai.php" class="inline-form" onsubmit="return confirm('Clear all saved AI answers? They will be written (and paid for) again when asked.');">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="clear_cache">
-            <button type="submit" class="btn btn-sm">Clear <?= $cached ?> saved answers</button>
-        </form>
-    </div>
-    <div class="table-wrap">
-        <table class="table">
-            <thead><tr><th>Day</th><th class="num">Student answers</th><th class="num">Students</th><th class="num">Staff answers</th><th class="num">Tokens in / out</th></tr></thead>
-            <tbody>
-            <?php if (!$usage): ?>
-                <tr><td colspan="5"><div class="empty-state"><strong>Nothing yet</strong>Use appears here once the helpers are on.</div></td></tr>
-            <?php endif; ?>
-            <?php foreach ($usage as $u): ?>
-                <tr>
-                    <td><?= e(date('d M Y', (int)strtotime($u['day']))) ?></td>
-                    <td class="num"><?= (int)$u['student_calls'] ?></td>
-                    <td class="num"><?= (int)$u['students'] ?></td>
-                    <td class="num"><?= (int)$u['staff_calls'] ?></td>
-                    <td class="num"><?= number_format((int)$u['tin']) ?> / <?= number_format((int)$u['tout']) ?></td>
-                </tr>
-            <?php endforeach; ?>
-            </tbody>
-        </table>
-    </div>
-</div>
+    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save fixer settings</button></div>
+</form>
+<?= pp_close() ?>
 
 <script>
 (function () {
