@@ -70,7 +70,7 @@ foreach ($questions as $q) {
     }
 }
 
-$instituteName = get_setting('institute_name') ?? 'Physics Navigator';
+$instituteName = brand_name();
 
 $pageTitle = 'Report: ' . $attempt['student_name'];
 $area = AREA_ADMIN;

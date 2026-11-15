@@ -41,7 +41,7 @@ $demoNotice = $demoNotice ?? null;
     <div class="quiz-layout">
         <!-- Header -->
         <div class="quiz-header">
-            <div><?= e(get_setting('institute_name') ?? 'Physics Navigator') ?></div>
+            <div><?= e(brand_name()) ?></div>
             <div class="text-size" role="group" aria-label="Text size">
                 <button type="button" data-size="-1" aria-label="Smaller text">A&minus;</button>
                 <button type="button" data-size="0" aria-label="Normal text">A</button>

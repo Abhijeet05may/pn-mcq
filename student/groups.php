@@ -139,7 +139,7 @@ student_shell_start('Group tests', 'groups', ['head' => ob_get_clean()]);
                         <?= csrf_field() ?>
                         <div class="s-field">
                             <label for="gt-title">Name</label>
-                            <input class="s-input" id="gt-title" name="title" required minlength="3" maxlength="120" value="<?= e((string)($old['title'] ?? '')) ?>" placeholder="Sunday physics battle">
+                            <input class="s-input" id="gt-title" name="title" required minlength="3" maxlength="120" value="<?= e((string)($old['title'] ?? '')) ?>" placeholder="Sunday revision battle">
                         </div>
                         <div class="s-field">
                             <label for="gt-exam">Exam (sets the marking)</label>

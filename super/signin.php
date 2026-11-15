@@ -273,7 +273,7 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" for="n-site">Site address for links in emails</label>
                 <input type="url" id="n-site" name="site_address" class="form-control" autocomplete="off"
                     placeholder="<?= e(rtrim(public_url(''), '/')) ?>" value="<?= e($s['site_address'] ?? '') ?>">
-                <p class="hint">The address of the homepage on the live site, such as https://www.physicsnavigator.com. The cron job has no address of its own, so emails it sends need this.</p>
+                <p class="hint">The address of the homepage on the live site, such as https://www.example.com. The cron job has no address of its own, so emails it sends need this.</p>
             </div>
             <div class="row">
                 <button type="submit" class="btn btn-primary">Save</button>

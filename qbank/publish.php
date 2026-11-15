@@ -21,7 +21,7 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="panel">
     <div class="panel-body">
-        <h2><?= e($chapter['name']) ?> &rarr; physicsnavigator.com</h2>
+        <h2><?= e($chapter['name']) ?> &rarr; <?= e(SYNC_URL ? (string)parse_url(SYNC_URL, PHP_URL_HOST) : 'the live site') ?></h2>
         <p class="hint">Category: <?= e($chapter['category']) ?></p>
 
         <div id="publish-status" class="publish-status">

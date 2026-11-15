@@ -564,18 +564,21 @@ function set_setting(string $key, string $value): void
 
 // ---- branding -----------------------------------------------------
 
-/** The institute's name, as the super admin set it. */
+/**
+ * The institute's name, as the super admin set it (App details, or the
+ * installer). A neutral stand-in until then, never another client's name.
+ */
 function brand_name(): string
 {
     $name = trim((string)get_setting('institute_name'));
-    return $name !== '' ? $name : 'Physics Navigator';
+    return $name !== '' ? $name : 'Test portal';
 }
 
 /** Two or three letters for the collapsed sidebar. */
 function brand_short(): string
 {
     $short = trim((string)get_setting('brand_short'));
-    return $short !== '' ? $short : 'PN';
+    return $short !== '' ? $short : Course::makeBadge(brand_name());
 }
 
 /** Uploaded logo, or null when there is none and the name stands in. */

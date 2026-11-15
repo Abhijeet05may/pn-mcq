@@ -5,7 +5,7 @@
  *
  * Nothing here is tied to one domain or one folder. The same copy of
  * the app runs from http://localhost/pn-quiz and from
- * https://physicsnavigator.in/quiz without editing a line — the base
+ * https://example.com/quiz without editing a line — the base
  * URL and the environment are both worked out at runtime.
  */
 

@@ -43,7 +43,7 @@ return [
     //   'mail' => [
     //       'host' => 'smtp.hostinger.com', 'port' => 465, 'secure' => 'ssl',
     //       'user' => 'noreply@example.com', 'pass' => '...',
-    //       'from' => 'noreply@example.com', 'from_name' => 'Physics Navigator',
+    //       'from' => 'noreply@example.com', 'from_name' => 'Your Institute',
     //   ],
 
     // Optional. Sign in with Google; the super admin can instead paste
