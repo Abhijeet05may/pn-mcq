@@ -296,9 +296,13 @@ student_shell_start(
                         title.className = 's-chc-name';
                         const nm = document.createElement('b');
                         nm.textContent = chap.name;
-                        const size = document.createElement('small');
-                        size.textContent = n === 0 ? 'No questions yet' : (locked ? 'With an account' : n + ' questions');
-                        title.append(nm, size);
+                        title.append(nm);
+                        // The bank's size is not shown to students (owner's request); only why a card is closed.
+                        if (n === 0 || locked) {
+                            const size = document.createElement('small');
+                            size.textContent = n === 0 ? 'No questions yet' : 'With an account';
+                            title.append(size);
+                        }
                         top.append(ring(s), title);
                         const meta = document.createElement('span');
                         meta.className = 's-chc-meta';
