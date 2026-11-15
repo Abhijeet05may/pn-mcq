@@ -212,6 +212,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $sP1      = (array)($_POST['s_p1'] ?? []);
             $sPassage = (array)($_POST['s_passage'] ?? []);
             $sSubject = (array)($_POST['s_subject'] ?? []);
+            // Each section's rules are named by its key on the screen, which
+            // stops matching its position once a section is added or removed.
+            $sKeys    = (array)($_POST['s_key'] ?? []);
 
             $keepIds = [];
             $secNo   = 1;
@@ -267,9 +270,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($pData['mode'] === 'mock') {
                     Db::run('DELETE FROM pattern_chapter_rules WHERE section_id = ?', [$sid]);
                     
-                    $rChaps = (array)($_POST["rule_chapter_$i"] ?? []);
-                    $rDiffs = (array)($_POST["rule_difficulty_$i"] ?? []);
-                    $rCounts = (array)($_POST["rule_count_$i"] ?? []);
+                    $rKey = isset($sKeys[$i]) ? (int)$sKeys[$i] : (int)$i;
+                    $rChaps = (array)($_POST["rule_chapter_$rKey"] ?? []);
+                    $rDiffs = (array)($_POST["rule_difficulty_$rKey"] ?? []);
+                    $rCounts = (array)($_POST["rule_count_$rKey"] ?? []);
                     
                     $ruleSum = 0;
                     $rSort = 1;
@@ -618,6 +622,7 @@ require __DIR__ . '/../includes/header.php';
                         <tr class="section-row" data-sidx="<?= $i ?>">
                             <td>
                                 <input type="hidden" name="s_id[]" value="<?= $sid ?>">
+                                <input type="hidden" name="s_key[]" value="<?= $i ?>">
                                 <input type="text" name="s_name[]" class="form-control"
                                     value="<?= e($s['name']) ?>" required>
                                 <?php if ($locked): ?>
@@ -749,6 +754,7 @@ require __DIR__ . '/../includes/header.php';
     <tr class="section-row" data-sidx="0">
         <td>
             <input type="hidden" name="s_id[]" value="0">
+            <input type="hidden" name="s_key[]" value="0" class="js-sec-key">
             <input type="text" name="s_name[]" class="form-control" required>
         </td>
         <td>
@@ -899,6 +905,7 @@ require __DIR__ . '/../includes/header.php';
         var sidx = nextSidx++;
         
         clone.querySelectorAll('[data-sidx="0"]').forEach(el => el.setAttribute('data-sidx', sidx));
+        clone.querySelector('.js-sec-key').value = sidx;
         
         document.getElementById('sections-body').appendChild(clone);
     });
