@@ -128,7 +128,7 @@ final class Help
             [
                 'Upload notes: choose the chapter, then the file. PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and JPG, PNG or WEBP pictures are taken, up to the size shown in the window. The type is read from the file itself, not its name.',
                 'The eye opens a PDF or picture in a window; other files download. Students read PDFs on the site and download the rest.',
-                '"Students may download a PDF" is off by default, so a PDF can only be read on the site. Nothing can stop a screenshot, but a file is never at an address anyone can share: every file is checked against who is asking.',
+                '"Students may download a PDF or picture" is off by default, so it can only be read on the site, with the student\'s name faintly across each page. Nothing can stop a screenshot, but a file is never at an address anyone can share: every file is checked against who is asking.',
                 'A picture is optional. Without one the note shows a cover in its section\'s colour with its title.',
                 'Hide keeps a note but takes it away from students; Delete removes it and its file for good. Opened counts how many times students opened it.',
                 'Students see a note only while it, its chapter, category and section are all shown, and while the super admin has notes switched on.',

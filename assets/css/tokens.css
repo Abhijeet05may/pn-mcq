@@ -301,6 +301,9 @@
     /* Behind a question's figure, by night as by day: the figures are
        black lines on a transparent ground and vanish on a dark page. */
     --s-figure-bg: #ffffff;
+    /* The reader's name across a note's page (student/note.php): the page
+       is white by night too, so the mark stays dark. */
+    --s-note-mark: #1f2933;
 
     /* The panel beside the entry forms (includes/entry_shell.php): the
      accent, deepened, with light text on it. */

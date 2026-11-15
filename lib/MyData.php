@@ -74,6 +74,7 @@ final class MyData
             'doubts'         => Db::all('SELECT question_id, body AS your_question, reply AS teacher_reply, status, created_at, replied_at FROM doubts WHERE student_id = ? ORDER BY id', [$id]),
             'notebook'       => Db::all('SELECT question_id, bookmarked, understood_at FROM student_questions WHERE student_id = ? ORDER BY question_id', [$id]),
             'plans'          => Db::all('SELECT p.name AS plan, pp.starts_at, pp.ends_at, pp.source, pp.amount_paise FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id WHERE pp.student_id = ? ORDER BY pp.id', [$id]),
+            'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
             'group_tests'    => Db::all("SELECT g.title, g.starts_at, g.ends_at, m.role, m.added_at FROM group_test_members m JOIN group_tests g ON g.id = m.group_test_id WHERE m.student_id = ? AND g.status <> 'draft' ORDER BY g.starts_at", [$id]),
         ];
     }
@@ -118,6 +119,7 @@ final class MyData
             Db::run('DELETE FROM doubts WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);
+            Db::run('DELETE FROM note_views WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_logins WHERE student_id = ?', [$id]);
             // Out of every group test; their papers stay, unnamed, like any other.
             Db::run('DELETE FROM group_test_members WHERE student_id = ?', [$id]);

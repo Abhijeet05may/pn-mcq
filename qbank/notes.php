@@ -180,7 +180,7 @@ require_once __DIR__ . '/../includes/popup.php';
                         </div>
                     </td>
                     <td class="nt-where"><?= e($n['section_name']) ?> › <?= e($n['category_name']) ?><div class="cell-sub"><?= e($n['chapter_name']) ?></div></td>
-                    <td><span class="nt-type"><?= e(Notes::typeLabel((string)$n['file_ext'])) ?></span><span class="cell-sub"><?= e(Notes::size((float)$n['file_bytes'])) ?><?= $n['file_ext'] === 'pdf' ? ($n['allow_download'] ? ' · can download' : ' · view only') : '' ?></span></td>
+                    <td><span class="nt-type"><?= e(Notes::typeLabel((string)$n['file_ext'])) ?></span><span class="cell-sub"><?= e(Notes::size((float)$n['file_bytes'])) ?><?= $viewable($n) ? ($n['allow_download'] ? ' · can download' : ' · view only') : '' ?></span></td>
                     <td class="num"><?= number_format((int)$n['views']) ?></td>
                     <td><span class="pill <?= $n['is_active'] ? 'pill-ok' : 'pill-warn' ?>"><?= $n['is_active'] ? 'Shown' : 'Hidden' ?></span></td>
                     <td class="actions">
@@ -268,7 +268,7 @@ require_once __DIR__ . '/../includes/popup.php';
                 <input type="number" id="nn-sort" name="sort_order" class="form-control" value="<?= (int)($form['sort_order'] ?? 0) ?>">
             </div>
         </div>
-        <label class="check-inline"><input type="checkbox" name="allow_download" value="1"<?= !empty($form['allow_download']) ? ' checked' : '' ?>> <span>Students may download a PDF (off: they can only read it on the site). Other files always download.</span></label>
+        <label class="check-inline"><input type="checkbox" name="allow_download" value="1"<?= !empty($form['allow_download']) ? ' checked' : '' ?>> <span>Students may download a PDF or picture (off: they can only read it on the site). Word, PowerPoint and Excel files always download.</span></label>
         <label class="check-inline"><input type="checkbox" name="is_active" value="1"<?= !empty($form['is_active']) ? ' checked' : '' ?>> <span>Shown to students</span></label>
     </div>
     <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary" id="nn-save"><?= $formId ? 'Save' : 'Upload' ?></button></div>

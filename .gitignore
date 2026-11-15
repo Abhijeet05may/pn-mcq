@@ -41,6 +41,9 @@ uploads/notes_thumbs/*
 # Self-hosted KaTeX — about 300 KB of vendor files that never change.
 # Remove this line if you would rather have it in the repo.
 assets/vendor/katex/
+# Self-hosted PDF.js 3.11.174 (pdf.min.js, pdf.worker.min.js, LICENSE), the
+# notes reader; about 1.4 MB, from cdnjs.cloudflare.com/ajax/libs/pdf.js/.
+assets/vendor/pdfjs/
 
 # Editor and OS noise
 .vscode/

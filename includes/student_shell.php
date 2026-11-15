@@ -20,7 +20,7 @@ require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 
 /**
- * @param string $active   home | practice | daily | groups | mock | notebook | progress | doubts
+ * @param string $active   home | practice | daily | groups | mock | notebook | notes | progress | doubts
  *                         | results | plans | profile | ''
  * @param array  $opts     'head' => extra markup for <head>,
  *                         'tabbar' => false to leave the phone tab bar off
@@ -39,6 +39,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
         'progress' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+        'notes'    => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
         'profile'  => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
@@ -95,10 +96,16 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         $groups['Full mock tests'] = 'exams';
         $groups['Study tools'] = [
             ['notebook', 'Notebook', url('student/notebook.php')],
-            ['progress', 'Progress', url('student/progress.php')],
-            ['doubts', 'Doubts', url('student/doubts.php')],
         ];
-        $account = [['results', 'Results', url('student/home.php') . '#results']];
+        // Shown whenever notes are on, to those without them too: the page says how to get them.
+        if (Notes::enabled()) {
+            $groups['Study tools'][] = ['notes', 'Notes', url('student/notes.php')];
+        }
+        array_push($groups['Study tools'],
+            ['progress', 'Progress', url('student/progress.php')],
+            ['doubts', 'Doubts', url('student/doubts.php')]
+        );
+        $account =[['results', 'Results', url('student/home.php') . '#results']];
         if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)) {
             $account[] = ['plans', 'Plans', url('student/plans.php')];
         }

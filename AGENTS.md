@@ -1402,11 +1402,32 @@ for "Practise this chapter". Notes carry no student data, so `qbank/`.
   through `Notes::send()` after a check (`qbank/note_file.php` for staff).
   Never link to a note's file path. A replaced file or picture is deleted
   at once; notes keep no history.
-- A PDF is view-only unless `allow_download`; other files download.
+- A PDF or picture is view-only unless `allow_download` (`Notes::canDownload()`); Word, PowerPoint and Excel files download.
 - A note without a picture is drawn a cover in its section's colour
   (`includes/note_thumb.php`, `--s-x-` tokens), not stored.
 - A plan card says "Study notes" only while notes are on
   (`Plans::lines()`).
+- **Students** (`student/notes.php`, `student/note.php`,
+  `student/note_file.php`; Notes in the menu while notes are on): the
+  library lists only open notes (`Notes::library()`, `inChapter()`,
+  `openSearch()`, `recent()`). Without the access value the page shows
+  the chapters locked and the way to a plan; nothing opens.
+- **The reader** draws a PDF with PDF.js 3.11.174, self-hosted in
+  `assets/vendor/pdfjs/` (not in Git, like KaTeX; `build_release.php`
+  refuses to build without it), from `assets/js/note-viewer.js`. Keep
+  `isEvalSupported: false`: it is the fix for CVE-2024-4367 in 3.x. Each
+  page carries the reader's name and roll number (or the end of their
+  mobile) faintly across it (`--s-note-mark`). Pictures show; other
+  files download.
+- `student/note_file.php` sends a read-only file only to the reader's
+  own request: opened as a page (`Sec-Fetch-Dest` document, frame,
+  embed, object) it goes to the reader, and `&dl=1` is refused unless
+  `Notes::canDownload()`. This stops the browser's own Save button, not a
+  determined copier; the mark is the rest.
+- `note_views` (one row per student and note) feeds "Opened lately" and
+  the staff count (`Notes::recordView()`, once an hour); it is in the
+  student's data download and erased with the account. The Privacy
+  Policy does not mention it yet (owner to decide; moves `Privacy::VERSION`).
 - Test: `tools/test_notes.php`.
 
 ## Design

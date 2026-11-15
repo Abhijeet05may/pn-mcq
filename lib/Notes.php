@@ -385,6 +385,114 @@ final class Notes
         Db::update('notes', ['is_active' => $on ? 1 : 0, 'updated_by' => mb_substr($by, 0, 120)], 'id = ?', [$id]);
     }
 
+    // ---- the student side -----------------------------------------------------------------
+
+    /** Every condition for a note a student may see, as SQL on n, h, c, s. */
+    private const OPEN_SQL = 'n.is_active = 1 AND h.is_active = 1 AND c.is_active = 1 AND s.is_active = 1';
+    private const JOIN_SQL = ' FROM notes n
+                  JOIN note_chapters h ON h.id = n.note_chapter_id
+                  JOIN note_categories c ON c.id = h.category_id
+                  JOIN note_sections s ON s.id = c.section_id ';
+    private const COLS_SQL = 'n.id, n.title, n.description, n.file_ext, n.file_bytes, n.thumb_path, n.allow_download, n.note_chapter_id,
+                    h.name AS chapter_name, c.name AS category_name, s.name AS section_name, s.colour';
+
+    /**
+     * What a student can browse: sections > categories > chapters that
+     * hold at least one open note, with their counts.
+     */
+    public static function library(): array
+    {
+        $out = [];
+        foreach (Db::all(
+            'SELECT s.id AS sid, s.name AS sname, s.colour, c.id AS cid, c.name AS cname, h.id AS hid, h.name AS hname, h.chapter_id,
+                    COUNT(n.id) AS notes' . self::JOIN_SQL . '
+              WHERE ' . self::OPEN_SQL . '
+              GROUP BY s.id, c.id, h.id
+              ORDER BY s.sort_order, s.name, c.sort_order, c.name, h.sort_order, h.name'
+        ) as $r) {
+            $sid = (int)$r['sid'];
+            $cid = (int)$r['cid'];
+            $out[$sid] ??= ['id' => $sid, 'name' => $r['sname'], 'colour' => $r['colour'], 'notes' => 0, 'categories' => []];
+            $out[$sid]['categories'][$cid] ??= ['id' => $cid, 'name' => $r['cname'], 'notes' => 0, 'chapters' => []];
+            $out[$sid]['categories'][$cid]['chapters'][(int)$r['hid']] = ['id' => (int)$r['hid'], 'name' => $r['hname'], 'notes' => (int)$r['notes'], 'bank' => (int)$r['chapter_id']];
+            $out[$sid]['categories'][$cid]['notes'] += (int)$r['notes'];
+            $out[$sid]['notes'] += (int)$r['notes'];
+        }
+        return $out;
+    }
+
+    /** One open chapter with its section and category, or null. */
+    public static function openChapter(int $id): ?array
+    {
+        return Db::one(
+            'SELECT h.id, h.name, h.chapter_id, c.id AS category_id, c.name AS category_name, s.id AS section_id, s.name AS section_name, s.colour
+               FROM note_chapters h JOIN note_categories c ON c.id = h.category_id JOIN note_sections s ON s.id = c.section_id
+              WHERE h.id = ? AND h.is_active = 1 AND c.is_active = 1 AND s.is_active = 1',
+            [$id]
+        ) ?: null;
+    }
+
+    /** The open notes of one chapter, in their order. */
+    public static function inChapter(int $chapterId): array
+    {
+        return Db::all('SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::OPEN_SQL . ' AND h.id = ? ORDER BY n.sort_order, n.title', [$chapterId]);
+    }
+
+    /** Open notes whose title, description or chapter has the words, at most 60. */
+    public static function openSearch(string $q): array
+    {
+        $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
+        return Db::all(
+            'SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::OPEN_SQL . '
+                AND (n.title LIKE ? OR n.description LIKE ? OR h.name LIKE ?)
+              ORDER BY s.sort_order, c.sort_order, h.sort_order, n.sort_order, n.title LIMIT 60',
+            [$like, $like, $like]
+        );
+    }
+
+    /** The notes a student opened last, newest first, still open. */
+    public static function recent(int $studentId, int $limit = 4): array
+    {
+        return Db::all(
+            'SELECT ' . self::COLS_SQL . ', v.viewed_at' . self::JOIN_SQL . ' JOIN note_views v ON v.note_id = n.id
+              WHERE ' . self::OPEN_SQL . ' AND v.student_id = ?
+              ORDER BY v.viewed_at DESC LIMIT ' . max(1, $limit),
+            [$studentId]
+        );
+    }
+
+    /** How many notes a student may open now, for the dashboard and public pages. */
+    public static function openCount(): int
+    {
+        return (int)Db::value('SELECT COUNT(*)' . self::JOIN_SQL . ' WHERE ' . self::OPEN_SQL);
+    }
+
+    /**
+     * A student opened a note. Counted once an hour per student, so a
+     * reload does not inflate the number staff see.
+     */
+    public static function recordView(int $noteId, ?int $studentId): void
+    {
+        if (!$studentId) {
+            return;
+        }
+        $last = Db::value('SELECT viewed_at FROM note_views WHERE note_id = ? AND student_id = ?', [$noteId, $studentId]);
+        if ($last === null || strtotime((string)$last) < time() - 3600) {
+            Db::run('UPDATE notes SET views = views + 1, updated_at = updated_at WHERE id = ?', [$noteId]);
+        }
+        Db::run(
+            'INSERT INTO note_views (note_id, student_id, viewed_at) VALUES (?, ?, NOW())
+             ON DUPLICATE KEY UPDATE viewed_at = NOW()',
+            [$noteId, $studentId]
+        );
+    }
+
+    /** Whether a student may take the file away (not only read it here). */
+    public static function canDownload(array $note): bool
+    {
+        return !in_array($note['file_ext'], ['pdf', 'jpg', 'png', 'webp'], true) || (int)$note['allow_download'] === 1;
+    }
+
     // ---- files ----------------------------------------------------------------------------
 
     /** The largest file this server takes: ours, or PHP's limits if lower. */

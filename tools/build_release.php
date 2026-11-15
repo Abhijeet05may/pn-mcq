@@ -56,6 +56,10 @@ if (!is_file($root . '/assets/vendor/katex/katex.min.js')) {
     fwrite(STDERR, "assets/vendor/katex is missing (it is not in Git). Copy it in before building.\n");
     exit(1);
 }
+if (!is_file($root . '/assets/vendor/pdfjs/pdf.min.js') || !is_file($root . '/assets/vendor/pdfjs/pdf.worker.min.js')) {
+    fwrite(STDERR, "assets/vendor/pdfjs is missing (it is not in Git): pdf.min.js and pdf.worker.min.js of PDF.js 3.11.174. Copy them in before building.\n");
+    exit(1);
+}
 
 $files = [];   // path in zip => path on disk
 $emptyDirs = [];

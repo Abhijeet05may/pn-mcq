@@ -3,7 +3,10 @@
 // values, the file type read from content, the folder tree and its
 // guards, the import from the question bank, saving, replacing and
 // deleting a note with its file, the staff pages over HTTP, the file
-// never served from uploads/, and the super admin's switch.
+// never served from uploads/, the super admin's switch, and the student
+// side: the menu, the library, the reader and its mark, files only to
+// those allowed (read-only never downloaded), a free user locked out,
+// views counted, and the student's own data.
 //     php tools/test_notes.php
 require __DIR__ . '/../config/config.php';
 require __DIR__ . '/captcha_helper.php';
@@ -18,12 +21,13 @@ final class Browser
     public string $location = '';
     public string $headers = '';
     public function __construct() { $this->jar = tempnam(sys_get_temp_dir(), 'jar'); }
-    public function get(string $p): string { return $this->go($p, null, false); }
-    public function post(string $p, array $f, bool $multipart = false): string { return $this->go($p, $f, $multipart); }
-    private function go(string $p, ?array $f, bool $multipart): string
+    public function get(string $p, array $headers = []): string { return $this->go($p, null, false, false, $headers); }
+    public function post(string $p, array $f, bool $multipart = false, bool $captcha = false): string { return $this->go($p, $f, $multipart, $captcha); }
+    private function go(string $p, ?array $f, bool $multipart, bool $captcha = false, array $headers = []): string
     {
+        if ($f !== null && $captcha) { $f = captcha_add($this->jar, $p, $f); }
         $c = curl_init(BASE . $p);
-        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_HEADER => true]);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_COOKIEJAR => $this->jar, CURLOPT_COOKIEFILE => $this->jar, CURLOPT_HEADER => true, CURLOPT_HTTPHEADER => $headers]);
         if ($f !== null) { curl_setopt($c, CURLOPT_POST, true); curl_setopt($c, CURLOPT_POSTFIELDS, $multipart ? $f : http_build_query($f)); }
         $raw = (string)curl_exec($c);
         $hs = (int)curl_getinfo($c, CURLINFO_HEADER_SIZE);
@@ -75,6 +79,7 @@ foreach (['note_sections', 'note_categories', 'note_chapters', 'notes'] as $t) {
 }
 $wasOn = get_setting('notes_enabled');
 $staff = [];
+$people = [];
 
 try {
     // ---- who may read ---------------------------------------------------------------
@@ -218,12 +223,90 @@ try {
     check('switched off', get_setting('notes_enabled') === '0');
     $line = $plans ? Plans::features((int)$plans[0]['id'], false) : [];
     check('and the card no longer says it', !in_array('Study notes for every chapter', $line, true));
+
+    // ---- the student side ------------------------------------------------------------
+    Notes::setEnabled(true);
+    settings_cache(true);
+    $ro = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Read only", 'is_active' => 1, 'allow_download' => 0, 'sort_order' => 2], ['file' => upload(pdf('ro'), 'n.pdf')], 'test');
+    $ok = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Downloadable", 'is_active' => 1, 'allow_download' => 1, 'sort_order' => 1], ['file' => upload(pdf('ok'), 'n.pdf')], 'test');
+    $px = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Slides", 'is_active' => 1], ['file' => upload(office('ppt/presentation.xml'), 'Slides.pptx')], 'test');
+    $hidden = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Hidden"], ['file' => upload(pdf(), 'h.pdf')], 'test');
+    $lib = Notes::library();
+    check('the library holds the open chapter with its open notes only', ($lib[$sec]['categories'][$cat]['chapters'][$ch]['notes'] ?? 0) === 3, json_encode($lib[$sec]['categories'][$cat]['chapters'][$ch] ?? null));
+    check('search finds an open note and never a hidden one', count(Notes::openSearch("$tag Read")) === 1 && !Notes::openSearch("$tag Hidden"));
+    check('a Word, PowerPoint or Excel file always downloads; a PDF only when allowed',
+        Notes::canDownload(Notes::find($px)) && !Notes::canDownload(Notes::find($ro)) && Notes::canDownload(Notes::find($ok)));
+
+    foreach (['inst' => 'staff', 'free' => 'self'] as $k => $src) {
+        $people[$k] = Student::save(0, ['roll_no' => 'ZZNT' . strtoupper($k) . substr($tag, 2), 'name' => 'Zz ' . $k, 'is_active' => 1, 'phone' => '98765' . random_int(10000, 99999)], 'secret12');
+        Db::run('UPDATE students SET signup_source = ? WHERE id = ?', [$src, $people[$k]]);
+        consent_ok($people[$k]);
+    }
+    $login = static function (int $id): Browser {
+        $b = new Browser();
+        $h = $b->get('student/login.php');
+        $b->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => Student::find($id)['roll_no'], 'password' => 'secret12'], false, true);
+        return $b;
+    };
+    $in = $login($people['inst']);
+    $h = $in->get('student/home.php');
+    check('an institute student has Notes in the menu', str_contains($h, 'student/notes.php') && clean($h));
+    $h = $in->get('student/notes.php?chapter=' . $ch);
+    check('the chapter page lists its open notes, not the hidden one', $in->status === 200 && str_contains($h, "$tag Read only") && !str_contains($h, "$tag Hidden") && clean($h));
+    check('a chapter joined to the bank offers practice', str_contains($h, 'chapter_id=' . $bank));
+    $h = $in->get('student/note.php?id=' . $ro);
+    check('a read-only PDF opens in the reader with the student\'s mark and no download',
+        $in->status === 200 && str_contains($h, 'pdf.min.js') && str_contains($h, 'data-mark="Zz inst') && !str_contains($h, 'dl=1') && clean($h));
+    check('the reader never links to the stored file', !str_contains($h, (string)Notes::find($ro)['file_path']));
+    check('opening counts once and is remembered', (int)Db::value('SELECT views FROM notes WHERE id = ?', [$ro]) === 1
+        && (int)Db::value('SELECT COUNT(*) FROM note_views WHERE note_id = ? AND student_id = ?', [$ro, $people['inst']]) === 1);
+    $in->get('student/note.php?id=' . $ro);
+    check('a reload within the hour does not count again', (int)Db::value('SELECT views FROM notes WHERE id = ?', [$ro]) === 1);
+    $b = $in->get('student/note_file.php?id=' . $ro, ['Sec-Fetch-Dest: empty']);
+    check('the reader gets the PDF', $in->status === 200 && str_starts_with($b, '%PDF'));
+    $in->get('student/note_file.php?id=' . $ro, ['Sec-Fetch-Dest: document']);
+    check('opened as a page, a read-only PDF goes to the reader', $in->status === 302 && str_contains($in->location, 'note.php?id=' . $ro), $in->location);
+    $in->get('student/note_file.php?id=' . $ro . '&dl=1');
+    check('a read-only PDF is never downloaded', $in->status === 403);
+    $in->get('student/note_file.php?id=' . $ok . '&dl=1');
+    check('a downloadable PDF downloads', $in->status === 200 && stripos($in->headers, 'attachment') !== false);
+    $h = $in->get('student/note.php?id=' . $px);
+    check('a PowerPoint offers its download', str_contains($h, 'note_file.php?id=' . $px . '&amp;dl=1') && !str_contains($h, 'pdf.min.js'));
+    $in->get('student/note_file.php?id=' . $hidden, ['Sec-Fetch-Dest: empty']);
+    check('a hidden note is refused', $in->status === 404);
+    $h = $in->get('student/notes.php');
+    check('the library shows what was opened lately', str_contains($h, 'Opened lately'));
+
+    $fr = $login($people['free']);
+    $h = $fr->get('student/notes.php');
+    check('a free user sees the notes locked, with the way to a plan', $fr->status === 200 && str_contains($h, 'Notes come with a plan') && !str_contains($h, 'note.php?id=') && clean($h));
+    $fr->get('student/note.php?id=' . $ro);
+    check('a free user cannot open a note', $fr->status === 302 && str_contains($fr->location, 'notes.php'));
+    $fr->get('student/note_file.php?id=' . $ok . '&dl=1');
+    check('nor fetch its file', $fr->status === 404);
+
+    $export = MyData::export($people['inst']);
+    check('the student\'s data download lists the notes opened', count($export['notes_opened'] ?? []) >= 1);
+    Notes::setEnabled(false);
+    settings_cache(true);
+    $in->get('student/note_file.php?id=' . $ok . '&dl=1');
+    check('with notes switched off, no file reaches a student', $in->status === 404);
+    $h = $in->get('student/home.php');
+    check('and Notes leaves the menu', !str_contains($h, 'student/notes.php'));
+    MyData::erase($people['inst']);
+    check('erasing the account deletes what it opened', !Db::value('SELECT 1 FROM note_views WHERE student_id = ?', [$people['inst']]));
 } finally {
     foreach (Db::all('SELECT id FROM notes WHERE id > ?', [$max['notes']]) as $r) {
         Notes::delete((int)$r['id']);
     }
     foreach (['note_chapters', 'note_categories', 'note_sections'] as $t) {
         Db::run("DELETE FROM $t WHERE id > ?", [$max[$t]]);
+    }
+    foreach ($people as $id) {
+        foreach (['student_sessions', 'student_logins', 'consents', 'note_views'] as $t) {
+            Db::run("DELETE FROM $t WHERE student_id = ?", [$id]);
+        }
+        Db::run('DELETE FROM students WHERE id = ?', [$id]);
     }
     foreach ($staff as $id) {
         Db::run('DELETE FROM admin_users WHERE id = ?', [$id]);
