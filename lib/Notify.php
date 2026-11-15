@@ -33,6 +33,7 @@ final class Notify
         'doubt_answered' => ['label' => 'A teacher answers my doubt',      'optional' => true,  'student' => true],
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
         'plan_expiry'    => ['label' => 'My plan is about to end',         'optional' => true,  'student' => true],
+        'new_notes'      => ['label' => 'New study notes are added (once a day)', 'optional' => true, 'student' => true],
         'group_reminder' => ['label' => 'A group test I am in is about to start', 'optional' => true, 'student' => true],
         'new_device'     => ['label' => 'My account is signed in on a new device', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
@@ -330,6 +331,55 @@ final class Notify
                 ], ['See mock papers', self::siteUrl('student/select.php?mode=mock')], 'mock:' . (int)$p['id'])) {
                     $n++;
                 }
+            }
+        }
+        return $n;
+    }
+
+    /** The hour the day's new notes are sent (an evening's reading). */
+    public const NOTES_HOUR = 18;
+
+    /**
+     * Once a day, from NOTES_HOUR: the study notes shown to students in
+     * the day before (from yesterday's NOTES_HOUR to today's), to every
+     * account with an email that may read notes (Notes::canRead() for that
+     * account). One email a day, whatever the number of notes; none on a
+     * day without new notes, or while notes are switched off. Safe to run
+     * every few minutes: the ref is the day.
+     *
+     * @return int emails queued
+     */
+    public static function queueNewNotes(?int $now = null): int
+    {
+        $now ??= time();
+        if (!Notes::enabled() || (int)date('G', $now) < self::NOTES_HOUR) {
+            return 0;
+        }
+        $until = date('Y-m-d', $now) . sprintf(' %02d:00:00', self::NOTES_HOUR);
+        $from = date('Y-m-d H:i:s', strtotime($until) - 86400);
+        $fresh = Notes::addedBetween($from, $until);
+        if (!$fresh) {
+            return 0;
+        }
+        $lines = [];
+        foreach (array_slice($fresh, 0, 8) as $f) {
+            $lines[] = '• ' . $f['title'] . ' (' . $f['chapter_name'] . ')';
+        }
+        if (count($fresh) > 8) {
+            $lines[] = 'and ' . (count($fresh) - 8) . ' more.';
+        }
+        $count = count($fresh);
+        $subject = $count === 1 ? 'New study notes: ' . $fresh[0]['title'] : $count . ' new study notes';
+        $n = 0;
+        foreach (Db::all("SELECT id, name, email FROM students WHERE is_active = 1 AND deleted_at IS NULL AND email IS NOT NULL AND email <> ''") as $s) {
+            if (!Access::allows('notes', ['id' => (int)$s['id']])) {
+                continue;
+            }
+            if (self::queue((string)$s['email'], 'new_notes', $subject, array_merge(
+                ['Hello ' . $s['name'] . ',', ($count === 1 ? 'A new note was' : $count . ' new notes were') . ' added for you today:'],
+                [implode("\n", $lines)]
+            ), ['Read the notes', self::siteUrl('student/notes.php')], 'notes:' . date('Y-m-d', $now))) {
+                $n++;
             }
         }
         return $n;

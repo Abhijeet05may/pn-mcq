@@ -327,6 +327,34 @@ try {
     check('and Notes leaves the menu', !str_contains($h, 'student/notes.php'));
     MyData::erase($people['inst']);
     check('erasing the account deletes what it opened', !Db::value('SELECT 1 FROM note_views WHERE student_id = ?', [$people['inst']]));
+
+    // ---- the day's email, and the result page -----------------------------------------
+    Notes::setEnabled(true);
+    settings_cache(true);
+    Notify::$allowExampleDomains = true;
+    $people['mail'] = Student::save(0, ['roll_no' => 'ZZNTMAIL' . substr($tag, 2), 'name' => 'Zz mail', 'is_active' => 1, 'email' => 'zz-notes-' . strtolower($tag) . '@example.com'], 'secret12');
+    Db::run("UPDATE students SET signup_source = 'staff' WHERE id = ?", [$people['mail']]);
+    Db::run('UPDATE students SET email = ? WHERE id = ?', ['zz-notes-free-' . strtolower($tag) . '@example.com', $people['free']]);
+    $today = date('Y-m-d');
+    Db::run('UPDATE notes SET created_at = ? WHERE id > ?', [date('Y-m-d H:i:s', strtotime("$today 12:00") - 3 * 86400), $max['notes']]);
+    Db::run('UPDATE notes SET created_at = ? WHERE id IN (?, ?)', ["$today 12:00:00", $ro, $ok]);
+    check('before the evening, no notes email', Notify::queueNewNotes(strtotime("$today 17:59")) === 0);
+    $n = Notify::queueNewNotes(strtotime("$today 19:00"));
+    $mine = Db::one("SELECT * FROM mail_queue WHERE kind = 'new_notes' AND to_email = ?", ['zz-notes-' . strtolower($tag) . '@example.com']);
+    check('in the evening a student with notes gets one email listing the day\'s notes', $n >= 1 && $mine && str_contains($mine['body_text'], "$tag Read only") && str_contains($mine['body_text'], "$tag Downloadable")
+        && str_contains($mine['subject'], '2 new study notes') && $mine['ref'] === 'notes:' . $today, json_encode($mine));
+    check('a note uploaded days ago or hidden is not in it', !str_contains((string)$mine['body_text'], "$tag Slides") && !str_contains((string)$mine['body_text'], "$tag Hidden"));
+    check('a free user without notes gets none', !Db::value("SELECT 1 FROM mail_queue WHERE kind = 'new_notes' AND to_email = ?", ['zz-notes-free-' . strtolower($tag) . '@example.com']));
+    check('it is sent once a day', Notify::queueNewNotes(strtotime("$today 19:05")) === 0);
+    check('Profile offers the switch for it', isset(Notify::KINDS['new_notes']) && Notify::KINDS['new_notes']['optional'] && Notify::KINDS['new_notes']['student']);
+    Notes::setEnabled(false);
+    check('with notes switched off, no notes email', Notify::queueNewNotes(strtotime('+1 day', strtotime("$today 19:00"))) === 0);
+    Notes::setEnabled(true);
+
+    $links = Notes::forBankChapters([$bank, 999999999]);
+    check('a bank chapter with open notes leads to its notes chapter', ($links[$bank]['id'] ?? 0) === $ch && $links[$bank]['notes'] === 3 && !isset($links[999999999]), json_encode($links));
+    Notes::setEnabled(false);
+    check('with notes off, the result page offers none', Notes::forBankChapters([$bank]) === []);
 } finally {
     foreach (Db::all('SELECT id FROM notes WHERE id > ?', [$max['notes']]) as $r) {
         Notes::delete((int)$r['id']);
@@ -334,6 +362,7 @@ try {
     foreach (['note_chapters', 'note_categories', 'note_sections'] as $t) {
         Db::run("DELETE FROM $t WHERE id > ?", [$max[$t]]);
     }
+    Db::run("DELETE FROM mail_queue WHERE kind = 'new_notes' AND to_email LIKE 'zz-notes-%@example.com'");
     foreach ($people as $id) {
         foreach (['student_sessions', 'student_logins', 'consents', 'note_views'] as $t) {
             Db::run("DELETE FROM $t WHERE student_id = ?", [$id]);

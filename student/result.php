@@ -345,7 +345,28 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
     <?php endif; ?>
 
     <?php
-    $byResult = ['wrong' => 0, 'partial' => 0, 'unattempted' => 0, 'correct' => 0];
+    // Study notes for this paper's chapters, weakest first (lib/Notes.php).
+    // A student without notes is shown the links too: the notes page says how to get them.
+    $noteLinks = Student::id() ? Notes::forBankChapters(array_column($questions, 'chapter_id')) : [];
+    if ($noteLinks):
+        $bankNames = array_column($questions, 'chapter_name', 'chapter_id');
+        $weak = array_flip(array_column($report['chapters'], 'name'));
+        uksort($noteLinks, static fn($a, $b) => ($weak[$bankNames[$a] ?? ''] ?? 999) <=> ($weak[$bankNames[$b] ?? ''] ?? 999));
+        $noteLinks = array_slice($noteLinks, 0, 4, true);
+        $canNotes = Notes::canRead(); ?>
+        <section class="s-card no-print">
+            <h2>Read the notes</h2>
+            <p class="s-small" style="margin: -4px 0 8px;"><?= $canNotes ? 'Your teachers\' notes for the chapters in this paper, weakest first.' : 'Notes for these chapters come with a plan.' ?></p>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <?php foreach ($noteLinks as $nl): ?>
+                    <a class="s-btn quiet sm" href="<?= e(url('student/notes.php?chapter=' . (int)$nl['id'])) ?>"><?= e($nl['name']) ?> · <?= (int)$nl['notes'] ?> <?= (int)$nl['notes'] === 1 ? 'note' : 'notes' ?></a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php
+    $byResult =['wrong' => 0, 'partial' => 0, 'unattempted' => 0, 'correct' => 0];
     foreach ($questions as $q) {
         $r = $answers[(int)$q['id']]['result'] ?? 'unattempted';
         if (isset($byResult[$r])) $byResult[$r]++;

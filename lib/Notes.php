@@ -520,6 +520,32 @@ final class Notes
         ) ?: null;
     }
 
+    /**
+     * The notes chapters joined to these question-bank chapters that hold
+     * open notes, for the result page's "Read the notes".
+     *
+     * @param int[] $bankIds
+     * @return array<int, array{id:int, name:string, notes:int}> by bank chapter id
+     */
+    public static function forBankChapters(array $bankIds): array
+    {
+        $bankIds = array_values(array_unique(array_filter(array_map('intval', $bankIds))));
+        if (!$bankIds || !self::enabled()) {
+            return [];
+        }
+        $out = [];
+        foreach (Db::all(
+            'SELECT h.chapter_id AS bank, h.id, h.name, COUNT(n.id) AS notes' . self::JOIN_SQL . '
+              WHERE ' . self::OPEN_SQL . ' AND h.chapter_id IN (' . implode(',', array_fill(0, count($bankIds), '?')) . ')
+              GROUP BY h.id ORDER BY s.sort_order, c.sort_order, h.sort_order',
+            $bankIds
+        ) as $r) {
+            // A bank chapter filed under two categories: the first is enough.
+            $out[(int)$r['bank']] ??= ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'notes' => (int)$r['notes']];
+        }
+        return $out;
+    }
+
     /** The open notes of one chapter, in their order. */
     public static function inChapter(int $chapterId): array
     {
@@ -536,6 +562,14 @@ final class Notes
               ORDER BY s.sort_order, c.sort_order, h.sort_order, n.sort_order, n.title LIMIT 60',
             [$like, $like, $like]
         );
+    }
+
+    /** Open notes uploaded in [$from, $until), oldest first, for the day's email. */
+    public static function addedBetween(string $from, string $until): array
+    {
+        return Db::all('SELECT ' . self::COLS_SQL . ', n.created_at' . self::JOIN_SQL . '
+                         WHERE ' . self::OPEN_SQL . ' AND n.created_at >= ? AND n.created_at < ?
+                         ORDER BY n.created_at, n.id', [$from, $until]);
     }
 
     /** The notes a student opened last, newest first, still open. */
