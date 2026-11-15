@@ -143,12 +143,18 @@ final class Plans
     /**
      * What a plan includes, in words, for its card: from its column on
      * Feature access, so the card never says more than the plan gives.
+     * First, where the site has more than one course, the courses it is
+     * for (migration 034), so every card and receipt page says so.
      *
      * @return string[]
      */
-    public static function features(int $planId): array
+    public static function features(int $planId, bool $withCourses = true): array
     {
-        return self::lines(static fn(string $f): ?int => Access::audienceValue('plan:' . $planId, $f));
+        $lines = self::lines(static fn(string $f): ?int => Access::audienceValue('plan:' . $planId, $f));
+        if ($withCourses && count(Course::all(true)) > 1) {
+            array_unshift($lines, self::coverageLine($planId));
+        }
+        return $lines;
     }
 
     /**

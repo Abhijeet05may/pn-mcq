@@ -133,6 +133,17 @@ $crumbs = $GLOBALS['pub_page']['crumbs'] ?? [];
         </section>
     <?php endif; ?>
 
+    <?php
+    $forCourse = array_values(array_filter($x['plans'], static fn($pl) => Plans::covers((int)$pl['id'], $course)));
+    if ($forCourse): ?>
+        <section id="plans" class="h-sec" aria-labelledby="plans-title">
+            <div class="h-wrap">
+                <?php pub_h2('plans-title', 'Plans', 'Plans for ' . $page['short_name'], 'Start free. A plan is paid once for the days shown and never renews by itself.', true); ?>
+                <?php pub_plans($forCourse, false); ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <?php if ($page['faq']): ?>
         <section id="faq" class="h-sec" aria-labelledby="faq-title">
             <div class="h-wrap">

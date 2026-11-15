@@ -13,6 +13,17 @@ $plans = Plans::all(true);
 $isUser = $studentId !== null && ($_SESSION['student']['type'] ?? '') === Student::TYPE_USER;
 $current = $studentId !== null ? Plans::active($studentId) : null;
 $canPay = class_exists('Payments') && Payments::ready();
+// The course this student works in (the one they set, else their latest
+// paper's): plans for it come first. PHP 8 keeps the admin's order otherwise.
+$myCourse = '';
+if ($isUser && count(Course::all(true)) > 1) {
+    $myCourse = (string)(Db::value('SELECT course FROM students WHERE id = ?', [$studentId])
+        ?: Db::value("SELECT category FROM quiz_attempts WHERE student_id = ? AND category IS NOT NULL AND category <> '' ORDER BY id DESC LIMIT 1", [$studentId])
+        ?: '');
+    if ($myCourse !== '') {
+        usort($plans, static fn($x, $y) => (int)Plans::covers((int)$y['id'], $myCourse) <=> (int)Plans::covers((int)$x['id'], $myCourse));
+    }
+}
 // An offer code from the redeem page: each plan's price with it, or why not.
 $offer = $isUser ? Coupons::normalise((string)($_GET['offer'] ?? '')) : '';
 $offerPrice = [];
@@ -43,7 +54,7 @@ student_shell_start('Plans', 'plans');
     <?php elseif (!$isUser): ?>
         <div class="s-note">You are an institute student, so everything your institute has opened for you is already yours. You do not need a plan.</div>
     <?php elseif ($current): ?>
-        <div class="s-note">You are on <strong><?= e($current['plan_name']) ?></strong> until <?= e(fmt_datetime($current['ends_at'])) ?>.
+        <div class="s-note">You are on <strong><?= e($current['plan_name']) ?></strong><?= count(Course::all(true)) > 1 ? ' (' . e(lcfirst(Plans::coverageLine((int)$current['plan_id']))) . ')' : '' ?> until <?= e(fmt_datetime($current['ends_at'])) ?>.
             Buying a plan now starts it at once, and the days you have left are added to it.</div>
     <?php endif; ?>
 
@@ -56,6 +67,7 @@ student_shell_start('Plans', 'plans');
         <div class="s-note bad"><?= e($offerWhy ?? 'That code is not for any plan on sale now.') ?></div>
     <?php endif; ?>
     <?php if ($isUser): ?>
+        <?php if ($myCourse !== ''): ?><p class="s-small" style="margin: 0 0 6px;">Plans for <?= e(Course::label($myCourse)) ?> are shown first.</p><?php endif; ?>
         <p class="s-small" style="margin: 0 0 12px;">Have a code from the institute? <a href="<?= e(url('student/redeem.php')) ?>">Redeem it</a>. An offer code is typed at checkout.</p>
     <?php endif; ?>
 

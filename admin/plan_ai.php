@@ -29,7 +29,7 @@ try {
     $paise = Plans::paise((string)($_POST['price'] ?? '')) ?? 0;
     // What the plan includes, as the student's card will say it; a new
     // plan has what an institute student has until its column is set.
-    $features = $id > 0 ? Plans::features($id) : ['Everything an institute student has, until the plan\'s column on Feature access is set'];
+    $features = $id > 0 ? Plans::features($id, false) : ['Everything an institute student has, until the plan\'s column on Feature access is set'];
     // The courses ticked on the form, so the text never claims more of them.
     $ticked = array_map('intval', (array)($_POST['course_ids'] ?? []));
     $names = array_values(array_filter(array_map(static fn($c) => in_array((int)$c['id'], $ticked, true) ? (string)$c['short_name'] : null, Course::all())));

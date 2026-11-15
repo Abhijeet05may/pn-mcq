@@ -557,11 +557,11 @@ function pub_calc(): void
 }
 
 /** The plan cards: the free account, then each plan on sale. */
-function pub_plans(): void
+function pub_plans(?array $plans = null, bool $withFree = true): void
 {
     $x = PublicSite::ctx();
     $c = $x['c']['pricing'];
-    $plans = $x['plans'];
+    $plans ??= $x['plans'];
     if (!$plans) {
         return;
     }
@@ -569,6 +569,7 @@ function pub_plans(): void
     $plansUrl = url('student/plans.php');
     ?>
     <div class="h-plans">
+        <?php if ($withFree): ?>
         <div class="h-plan">
             <h3><?= pub_t($c['free']) ?></h3>
             <p class="h-price"><?= e(Plans::money(0)) ?></p>
@@ -576,6 +577,7 @@ function pub_plans(): void
             <ul class="h-checks"><?php foreach (Plans::freeFeatures() as $line): ?><li><?= pub_icon('check') ?><span><?= e($line) ?></span></li><?php endforeach; ?></ul>
             <a class="h-btn ghost h-block" href="<?= e($joinUrl) ?>"><?= $x['signupOpen'] ? 'Create a free account' : 'Sign in to my account' ?></a>
         </div>
+        <?php endif; ?>
         <?php foreach ($plans as $i => $p): ?>
             <div class="h-plan<?= $i === 0 ? ' hot' : '' ?>">
                 <h3><?= e($p['name']) ?></h3>
