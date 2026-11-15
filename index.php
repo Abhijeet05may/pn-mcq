@@ -288,6 +288,19 @@ pub_open([
     </section>
     <?php endif; ?>
 
+    <?php if (!$c['exams']['items'] && PublicSite::has('courses')): ?>
+    <!-- ================= courses (written by the institute) ================= -->
+    <section id="courses" class="h-sec" aria-labelledby="courses-title">
+        <div class="h-wrap">
+            <?php pub_h2('courses-title', 'Courses', 'Courses you can practise', 'Chapter practice and full mock papers for each. Open a course to see what it covers.', true); ?>
+            <ul class="h-courses">
+                <?php foreach (array_slice($x['coursePages'], 0, 6) as $cp): ?><li><?php pub_course_card($cp); ?></li><?php endforeach; ?>
+            </ul>
+            <?php pub_more('courses', 'See every course', '', true); ?>
+        </div>
+    </section>
+    <?php endif; ?>
+
     <!-- ================= why us ================= -->
     <section id="why" class="h-sec" aria-labelledby="why-title">
         <div class="h-wrap">

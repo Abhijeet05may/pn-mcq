@@ -26,6 +26,10 @@ if (PublicSite::has('blog') && class_exists('Blog')) {
     }
 }
 
+foreach ($x['coursePages'] as $p) {
+    $urls[] = [public_url(CoursePage::path($p)), substr((string)($p['updated_at'] ?: $p['created_at']), 0, 10)];
+}
+
 header('Content-Type: application/xml; charset=utf-8');
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";

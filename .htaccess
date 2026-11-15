@@ -39,4 +39,10 @@ RedirectMatch 404 "/\.(?!well-known/)[^/]+/"
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteRule ^blog/([a-z0-9-]+)$ blog/post.php?s=$1 [L,QSA]
+
+    # A course page lives at courses/<slug>, drawn by courses/page.php
+    # (lib/CoursePage.php keeps "index" and "page" from being an address).
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule ^courses/([a-z0-9-]+)$ courses/page.php?s=$1 [L,QSA]
 </IfModule>

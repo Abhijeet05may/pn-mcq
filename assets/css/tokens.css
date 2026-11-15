@@ -607,3 +607,21 @@
         --h-scrim: rgba(0, 0, 0, 0.6);
     }
 }
+
+/* Course colours on the public pages at night (course badges). */
+@media screen {
+:root[data-theme="dark"] body.h-page {
+    --s-x-green: #5fd3a0; --s-x-green-soft: #13301f; --s-x-blue: #5bb8d8; --s-x-blue-soft: #14303b;
+    --s-x-purple: #b993ec; --s-x-purple-soft: #2a1f3d; --s-x-orange: #f0a35e; --s-x-orange-soft: #33220f;
+    --s-x-rose: #f08aa8; --s-x-rose-soft: #3a1a26; --s-x-indigo: #a3acf2; --s-x-indigo-soft: #1d2242;
+    --s-x-gold: #e3c25a; --s-x-gold-soft: #33290c; --s-x-grey: #aab6c2; --s-x-grey-soft: #222c36;
+}
+}
+@media screen and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body.h-page {
+        --s-x-green: #5fd3a0; --s-x-green-soft: #13301f; --s-x-blue: #5bb8d8; --s-x-blue-soft: #14303b;
+        --s-x-purple: #b993ec; --s-x-purple-soft: #2a1f3d; --s-x-orange: #f0a35e; --s-x-orange-soft: #33220f;
+        --s-x-rose: #f08aa8; --s-x-rose-soft: #3a1a26; --s-x-indigo: #a3acf2; --s-x-indigo-soft: #1d2242;
+        --s-x-gold: #e3c25a; --s-x-gold-soft: #33290c; --s-x-grey: #aab6c2; --s-x-grey-soft: #222c36;
+    }
+}

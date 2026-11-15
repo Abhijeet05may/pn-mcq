@@ -28,6 +28,7 @@ final class PublicSite
         'features'     => ['features',     'features.php',     'Features'],
         'why-us'       => ['why-us',       'why-us.php',       'Why us'],
         'exams'        => ['exams',        'exams.php',        'Exams'],
+        'courses'      => ['courses/',     'courses/index.php', 'Courses'],
         'how-it-works' => ['how-it-works', 'how-it-works.php', 'How it works'],
         'group-tests'  => ['group-tests',  'group-tests.php',  'Group tests'],
         'chapters'     => ['chapters',     'chapters.php',     'Chapters'],
@@ -40,10 +41,10 @@ final class PublicSite
     ];
 
     /** The top bar; the rest are in the footer. */
-    private const TOP_NAV = ['features', 'exams', 'pricing', 'blog', 'about', 'contact'];
+    private const TOP_NAV = ['features', 'exams', 'courses', 'pricing', 'blog', 'about', 'contact'];
 
     /** Files outside PAGES that also belong in search results. */
-    private const ALSO_INDEXED = ['robots.php', 'sitemap.php', 'llms.php', 'blog/post.php'];
+    private const ALSO_INDEXED = ['robots.php', 'sitemap.php', 'llms.php', 'blog/post.php', 'courses/page.php'];
 
     /** How long the counted people and papers are kept before counting again. */
     private const STATS_TTL = 1800;
@@ -80,6 +81,8 @@ final class PublicSite
             // for the exams; the generic words leave them out.
             'exams'       => !empty($x['c']['exams']['items']),
             'guide'       => !empty($x['c']['guide']['items']),
+            // Written by the institute (admin/course_pages.php); none published, no page.
+            'courses'     => $x['coursePages'] !== [],
             default       => true,
         };
     }
@@ -222,6 +225,7 @@ final class PublicSite
             'practiceUrl'    => url('student/select.php?mode=practice'),
             'mockUrl'        => url('student/select.php?mode=mock'),
             'staffHome'      => Auth::check() ? url(Auth::homeFor(Auth::role())) : null,
+            'coursePages'    => CoursePage::published(),
         ];
         return self::$ctx;
     }

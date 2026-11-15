@@ -99,6 +99,15 @@ if ($c['guide']['items']) {
     $out[] = '';
 }
 
+if ($x['coursePages']) {
+    $out[] = '## Courses';
+    $out[] = '';
+    foreach ($x['coursePages'] as $p) {
+        $out[] = '- [' . $p['headline'] . '](' . public_url(CoursePage::path($p)) . '): ' . $p['summary'];
+    }
+    $out[] = '';
+}
+
 if (PublicSite::has('blog') && class_exists('Blog')) {
     $posts = Blog::latest(10);
     if ($posts) {

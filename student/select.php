@@ -120,6 +120,8 @@ student_shell_start(
 <?php endif; ?>
 <?php if ($mode === 'practice'):
     $examNames = array_keys($categories);
+    // A course page's "Practise" button names its course.
+    $examPick = in_array((string)($_GET['exam'] ?? ''), $examNames, true) ? (string)$_GET['exam'] : ($examNames[0] ?? '');
     $quickCount = in_array(10, Attempt::PRACTICE_COUNTS, true) && ($maxQ === null || $maxQ >= 10) ? 10 : null;
     $firstMocks = Exams::offered() ? url('student/select.php?mode=mock&exam=' . urlencode(Exams::offered()[0])) : url('student/select.php?mode=mock'); ?>
     <div class="s-head">
@@ -136,13 +138,13 @@ student_shell_start(
         <form action="instructions.php" method="GET" id="practice-form" class="s-cols s-pr">
             <input type="hidden" name="mode" value="practice">
             <?php // Sent on: the exam the student chose decides the marking and where the paper is counted. ?>
-            <input type="hidden" id="exam-type" name="category" value="<?= e($examNames[0]) ?>">
+            <input type="hidden" id="exam-type" name="category" value="<?= e($examPick) ?>">
 
             <div class="s-grid">
                 <?php if (count($examNames) > 1): ?>
                     <div class="s-tabs" role="tablist" aria-label="Exam" id="exam-tabs">
                         <?php foreach ($examNames as $i => $cat): ?>
-                            <button type="button" role="tab" aria-selected="<?= $i === 0 ? 'true' : 'false' ?>" data-exam="<?= e($cat) ?>">
+                            <button type="button" role="tab" aria-selected="<?= $cat === $examPick ? 'true' : 'false' ?>" data-exam="<?= e($cat) ?>">
                                 <span class="s-xb x-<?= e(Exams::key($cat)) ?>" aria-hidden="true"><?= e(Exams::badge($cat)) ?></span><?= e(Exams::label($cat)) ?>
                             </button>
                         <?php endforeach; ?>

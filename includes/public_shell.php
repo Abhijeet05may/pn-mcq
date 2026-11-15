@@ -620,6 +620,33 @@ function pub_post_card(array $p, string $tag = 'h3'): void
     <?php
 }
 
+/** A course's badge in its colour (the --s-x-<key> tokens). */
+function pub_course_badge(array $p): string
+{
+    $key = isset(Course::COLOURS[$p['colour'] ?? '']) ? (string)$p['colour'] : 'grey';
+    return '<span class="h-cbadge" style="background: var(--s-x-' . e($key) . '-soft); color: var(--s-x-' . e($key) . ');" aria-hidden="true">'
+        . e((string)$p['badge']) . '</span>';
+}
+
+/** A published course page as a card: badge, heading, summary, its first facts. */
+function pub_course_card(array $p, string $tag = 'h3'): void
+{
+    ?>
+    <a class="h-course-card" href="<?= e(CoursePage::href($p)) ?>">
+        <span class="h-course-head"><?= pub_course_badge($p) ?><span class="h-k"><?= e($p['short_name']) ?></span></span>
+        <<?= $tag ?>><?= e($p['headline']) ?></<?= $tag ?>>
+        <?php if ($p['summary'] !== ''): ?><p><?= e($p['summary']) ?></p><?php endif; ?>
+        <?php if ($p['facts']): ?>
+            <dl class="h-chips">
+                <?php foreach (array_slice($p['facts'], 0, 4) as [$label, $value]): ?>
+                    <div><dt><?= e($label) ?></dt><dd><?= e($value) ?></dd></div>
+                <?php endforeach; ?>
+            </dl>
+        <?php endif; ?>
+    </a>
+    <?php
+}
+
 /** A picture of the test screen, drawn in HTML. Decorative. */
 function pub_mock(): string
 {
