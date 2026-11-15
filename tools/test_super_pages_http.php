@@ -113,6 +113,13 @@ try {
     check('fixer: opens clean with the run window closed', $r['code'] === 200 && clean($h) && win($h, 'run') === false && str_contains($h, 'id="fx-run-panel"'));
     $est = json_decode(http($j, 'super/ai_fix_run.php', ['_csrf' => csrf($h), 'action' => 'estimate', 'mode' => 'errors_only'])['body'], true);
     check('fixer: the estimate gives the cost in rupees', is_array($est) && ($est['ok'] ?? false) && str_starts_with((string)($est['inr'] ?? ''), '₹'));
+
+    // ---- Error log -------------------------------------------------------------------------
+    error_log('ZZ log probe ' . $tag);
+    $r = http($j, 'super/logs.php?q=' . urlencode('ZZ log probe ' . $tag));
+    $h = $r['body'];
+    check('logs: opens clean and finds an entry', $r['code'] === 200 && clean($h) && str_contains($h, 'class="lg-item"') && str_contains($h, $tag));
+    check('logs: emptying it asks in a window first', win($h, 'clear') === false);
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {
