@@ -59,6 +59,7 @@ try {
     // In use: a chapter, a paper pattern and an old attempt carry the name.
     $chapterId = Db::insert('chapters', ['name' => 'ZZ Course chapter', 'category' => 'ZZ Class 10', 'subject_id' => $physics]);
     $patternId = Db::insert('exam_patterns', ['name' => 'ZZ Course paper', 'code' => 'zz_course_' . bin2hex(random_bytes(3)), 'mode' => 'mock', 'duration_min' => 60, 'category' => 'ZZ Class 10']);
+    $studentId = Db::insert('students', ['roll_no' => 'ZZC' . random_int(10000, 99999), 'name' => 'ZZ Course Student', 'password_hash' => 'x', 'course' => 'ZZ Class 10']);
     $attemptId = Db::insert('quiz_attempts', ['student_name' => 'ZZ Course', 'status' => 'submitted', 'category' => 'ZZ Class 10', 'started_at' => date('Y-m-d H:i:s')]);
     set_setting('exam_banks', json_encode(['ZZ Class 10' => ['IIT-JEE Mains'], 'NEET' => ['ZZ Class 10']]));
     $use = Course::usage('ZZ Class 10');
@@ -67,6 +68,7 @@ try {
 
     Course::save(['name' => 'ZZ Class Ten', 'short_name' => 'Class 10', 'badge' => 'c10', 'colour' => 'indigo', 'is_active' => 1, 'subject_ids' => [$physics]], $id);
     check('renaming moves the chapter', Db::value('SELECT category FROM chapters WHERE id = ?', [$chapterId]) === 'ZZ Class Ten');
+    check('renaming moves the exam a student prepares for', Db::value('SELECT course FROM students WHERE id = ?', [$studentId]) === 'ZZ Class Ten');
     check('renaming moves the paper and the old attempt', Db::value('SELECT category FROM exam_patterns WHERE id = ?', [$patternId]) === 'ZZ Class Ten'
         && Db::value('SELECT category FROM quiz_attempts WHERE id = ?', [$attemptId]) === 'ZZ Class Ten');
     settings_cache(true);
@@ -96,6 +98,7 @@ try {
         Db::run('DELETE FROM exam_patterns WHERE id = ?', [$patternId]);
     }
     Db::run("DELETE FROM quiz_attempts WHERE student_name = 'ZZ Course'");
+    Db::run("DELETE FROM students WHERE name = 'ZZ Course Student'");
     Db::run("DELETE FROM courses WHERE name LIKE 'ZZ %'");
     if ($banksBefore === null) {
         Db::run("DELETE FROM app_settings WHERE setting_key = 'exam_banks'");

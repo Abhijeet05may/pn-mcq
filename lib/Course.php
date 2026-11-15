@@ -267,6 +267,8 @@ final class Course
         foreach (self::CATEGORY_TABLES as $t) {
             Db::run("UPDATE `$t` SET category = ? WHERE category = ?", [$to, $from]);
         }
+        // The exam a student prepares for (migration 029) names a course too.
+        Db::run('UPDATE students SET course = ? WHERE course = ?', [$to, $from]);
     }
 
     /** The shared-bank setting names courses too. */
