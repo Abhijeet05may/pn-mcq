@@ -93,6 +93,12 @@ try {
     check('admins: the add and limits windows are on the page, closed', win($h, 'add') === false && win($h, 'limits') === false);
     $r = http($j, 'super/admins.php', ['_csrf' => csrf($h), 'username' => 'zz_sp_new_' . $tag, 'role' => 'admin', 'password' => 'short', 'password_again' => 'short']);
     check('admins: a refused new admin reopens the add window with the username', win($r['body'], 'add') === true && str_contains($r['body'], 'value="zz_sp_new_' . $tag . '"'));
+
+    // ---- Courses ---------------------------------------------------------------------------
+    $r = http($j, 'super/courses.php');
+    check('courses: opens clean with the form window closed', $r['code'] === 200 && clean($r['body']) && win($r['body'], 'course') === false);
+    $cid = (int)Db::value('SELECT id FROM courses ORDER BY id LIMIT 1');
+    check('courses: Edit opens the window filled in', win(http($j, 'super/courses.php?edit=' . $cid)['body'], 'course') === true);
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {
