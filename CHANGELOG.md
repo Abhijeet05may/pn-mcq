@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.3.0 — 15 November 2026
+
+**Migration 033** (run `pn_db_update.php`).
+
+- Course pages (Students, Course pages): one public page per course at
+  `courses/<slug>`, written by an admin or the super admin: heading,
+  summary, text, facts, questions and the official website. A page is
+  published only with the date its facts were checked, which it shows.
+  The site adds the live counts, the course's chapters and buttons to
+  practise that course and sit its mock papers.
+- A course with no page starts from a draft made from what the site
+  knows; "Write a draft with AI" fills the form and saves nothing.
+- `courses/` lists every published page; it joins the menu, the sitemap
+  and `llms.txt` once a page is published. A new install's homepage shows
+  the course cards where the exam tabs were.
+- The practice page opens on the course named in its link.
+
 ## 1.2.0 — 15 November 2026
 
 No migration.

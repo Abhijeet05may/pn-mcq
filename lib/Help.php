@@ -581,6 +581,7 @@ final class Help
                 'Check every fact against the official notice, then enter the date you checked them. A page is not published without that date, and the page shows it.',
                 'The live counts (chapters, questions, mock papers), the chapter list and the buttons to practise are added by the site; do not type them.',
                 'The text is formatted like a blog post. Insert a picture works as in the blog editor.',
+                'Write a draft with AI fills the heading, summary, text, facts and questions from the course and your notes. It saves nothing, clears the date the facts were checked and sets the page back to a draft: check every fact before publishing.',
                 'Only true statements: no invented results, toppers or numbers.',
             ],
         ],

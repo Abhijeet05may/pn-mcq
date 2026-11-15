@@ -77,6 +77,9 @@ stops if it is not.
    - **AI** (optional): provider and key;
    - as admin: exam patterns and marking, feature access, plans and
      payment settings, if the client sells plans.
+   - as admin: **Course pages**, one public page per course (check its
+     facts against the official notice; a page is published only with
+     the date they were checked).
 8. **Check it end to end**: make a chapter and one question, sit a
    test as a student, compare the result with `admin/attempt_view.php`,
    import a small `.docx`, and open the site on a phone on mobile data.

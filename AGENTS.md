@@ -665,7 +665,7 @@ sign-in (staff sign in from the footer link, or `login.php`).
 owner's request: every page a visitor can read without signing in, made
 for search engines and AI answers). Pages: the homepage, `features`,
 `why-us`, `exams`, `how-it-works`, `group-tests`, `chapters`, `pricing`,
-`guide`, `faq`, `about`, `contact` and `blog/` (all at the app root,
+`guide`, `faq`, `about`, `contact`, `blog/` and `courses/` (all at the app root,
 opened without `.php`).
 - `PublicSite::PAGES` is the one list. The menu, the footer, the sitemap,
   `llms.txt` and the noindex rule all read it, and a page is offered only
@@ -1257,6 +1257,34 @@ or custom. Settings `site_type`, `site_city`, `site_about`,
   `words` in the content file (`PublicSite::word()`), never typed in a page.
 - Tests: `tools/test_site_profile.php` (its own database),
   `test_setup_http.php`, `test_ai_context.php`, `test_public_generic.php`.
+
+## Later additions (migration 033)
+
+**Course pages** (`lib/CoursePage.php`, the only reader and writer of
+`course_pages`; `admin/course_pages.php`, `admin/course_page_edit.php`,
+`courses/`). One public page per course, written by an admin or the super
+admin (not editors: it is the site's public face, like the blog).
+- Joined to the course by id, so a rename keeps it; shown only while the
+  course is active. The body is the blog's Markdown, printed only through
+  `Blog::render()`; facts and FAQ are plain text pairs.
+- **Published only with `checked_on`**: whoever publishes says the exam
+  facts were checked that day, and the page prints it. The starter draft
+  (`CoursePage::starter()`, from what the site knows) cannot be published
+  until its instruction paragraph is replaced. "Write a draft with AI"
+  (`Ai::coursePageDraft()`, `admin/course_page_ai.php`) fills the form,
+  clears the date and sets it back to a draft; it saves nothing.
+- `courses/<slug>` is `courses/page.php` (`.htaccess`); drafts are a
+  noindex preview for signed-in staff. The page adds the live counts
+  (`CoursePage::stats()`, banks included), the course's chapters, buttons
+  to practise (`student/select.php?mode=practice&exam=`, which opens on
+  that course) and to its mock papers, and Course and FAQPage schema.
+- `courses` is in `PublicSite::PAGES` and the top menu, offered only while
+  a page is published (`PublicSite::has()`); the sitemap and `llms.txt`
+  list each page; a generic homepage shows the cards where the exam tabs
+  were. Course badges use the `--s-x-` tokens, with night values for
+  `body.h-page` in `tokens.css`.
+- Tests: `tools/test_course_pages.php`, `test_course_pages_http.php`,
+  `test_course_page_ai_http.php` (through the mock).
 
 ## Design
 
