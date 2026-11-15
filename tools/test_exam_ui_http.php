@@ -136,7 +136,7 @@ try {
     check('a value not on the list is not stored', get_setting('exam_ui_show_confidence') === ($settingsBefore['exam_ui_show_confidence'] ?? '0'));
     check('strict save off is read as off', ExamUi::strictSave() === false && ExamUi::keypadOnly() === true);
     $h = $b->get('admin/settings.php');
-    check('the page shows what was saved', (bool)preg_match('/value="exam_center" selected/', $h));
+    check('the page shows what was saved', (bool)preg_match('/value="exam_center" (selected|checked)/', $h));
 
     // --- pattern editor ---------------------------------------------
     $h = $b->get('admin/pattern_edit.php?id=' . $pid);
