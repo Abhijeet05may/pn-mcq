@@ -33,7 +33,8 @@
 .nt-card-body .go { margin-top: auto; padding-top: 6px; font-size: 13px; font-weight: 600; color: var(--s-primary); }
 
 .s-nt-thumb { display: block; width: 100%; background: var(--s-sunken); border-bottom: 1px solid var(--s-line); overflow: hidden; }
-.s-nt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* A PDF's first page is taller than the card: show its top, where the title is. */
+.s-nt-thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
 .nt-cover { width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 12px 14px; text-align: left; font-weight: 700; font-size: 15px; line-height: 1.25; overflow: hidden; }
 .nt-cover em { font-style: normal; font-size: 11px; font-weight: 700; opacity: .8; text-transform: uppercase; letter-spacing: .06em; }
 
