@@ -1,0 +1,57 @@
+/*
+ * Forms in a window (includes/popup.php, assets/js/popups.js), and the
+ * setting cards the super admin's pages show them from. Staff tokens only.
+ */
+.pp { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-md, var(--shadow-sm)); }
+.pp.pp-wide { width: min(860px, calc(100vw - 32px)); }
+.pp.pp-small { width: min(440px, calc(100vw - 32px)); }
+.pp::backdrop { background: var(--overlay-scrim); }
+.pp:not([open]) { display: none; }
+/* Open without script: in its place on the page. */
+.pp[open]:not(:modal) { position: relative; display: block; width: 100%; max-width: 860px; margin: 0 0 var(--space-4); max-height: none; }
+.pp-head { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); background: var(--surface-raised); }
+.pp-head h2 { margin: 0; font-size: 18px; }
+.pp-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+.pp-x { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: var(--radius); color: var(--text-secondary); text-decoration: none; font-size: 22px; line-height: 1; }
+.pp-x:hover { background: var(--surface-sunken); color: var(--text-primary); }
+.pp-body { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-4); }
+.pp-body > .form-group, .pp-body .form-group { margin: 0; }
+.pp-foot { position: sticky; bottom: 0; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); background: var(--surface-sunken); }
+.pp-foot .grow { flex: 1; }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3) var(--space-4); }
+.pp-danger { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--state-danger-soft); color: var(--state-danger); font-size: 14px; }
+.pp-warn { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--state-warning-soft); color: var(--state-warning); font-size: 14px; }
+.pp-sub { display: block; font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+/* The page: a head with actions, figures, and setting cards. */
+.ps-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+.ps-head .grow { flex: 1; min-width: 220px; }
+.ps-head h2 { margin: 0; font-size: 20px; }
+.ps-head p { margin: 4px 0 0; color: var(--text-secondary); font-size: 14px; max-width: 760px; }
+.ps-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+.ps-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); align-items: start; }
+@media (max-width: 420px) { .ps-cards { grid-template-columns: minmax(0, 1fr); } }
+.ps-card { border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-sm); overflow: hidden; display: flex; flex-direction: column; }
+.ps-card.is-wide { grid-column: 1 / -1; }
+.ps-card-head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); }
+.ps-icon { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.ps-icon svg { width: 18px; height: 18px; }
+.ps-card-head h3 { margin: 0; font-size: 15px; }
+.ps-card-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+.ps-card-head .grow { flex: 1; min-width: 0; }
+.ps-card-body { padding: 0 var(--space-4) var(--space-4); flex: 1; }
+.ps-card-foot { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--border); background: var(--surface-sunken); }
+.ps-card-foot .grow { flex: 1; font-size: 13px; color: var(--text-muted); }
+.ps-dl { display: grid; grid-template-columns: minmax(110px, 40%) minmax(0, 1fr); gap: 6px var(--space-3); margin: 0; font-size: 14px; }
+.ps-dl dt { color: var(--text-muted); }
+.ps-dl dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.ps-dl dd.is-empty, .ps-dl .is-empty { color: var(--text-faint); }
+.ps-state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+.ps-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
+.ps-state.is-ok i { background: var(--state-success); }
+.ps-state.is-warn i { background: var(--state-warning); }
+.ps-state.is-bad i { background: var(--state-danger); }
+.ps-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4); }
+.ps-fig { padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); }
+.ps-fig b { display: block; font-size: 24px; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+.ps-fig span { font-size: 13px; color: var(--text-muted); }
