@@ -93,16 +93,23 @@ if ($logFile !== null && is_file($logFile)) {
             continue;
         }
         if (preg_match('/^\[([^\]]+)\]\s?(.*)$/', $line, $m) && ($ts = strtotime(preg_replace('/\s+[A-Za-z_]+\/[A-Za-z_\/]+$/', '', $m[1]))) !== false) {
-            $entries[] = ['at' => $ts, 'msg' => $m[2], 'more' => []];
+            // The same message again within a minute (a loop, a page drawing a
+            // warning per row) is one entry, counted, not a screenful of copies.
+            $last = $entries ? $entries[count($entries) - 1] : null;
+            if ($last && $last['msg'] === $m[2] && !$last['more'] && $last['at'] !== null && $ts - $last['at'] <= 60) {
+                $entries[count($entries) - 1]['times']++;
+                continue;
+            }
+            $entries[] = ['at' => $ts, 'msg' => $m[2], 'more' => [], 'times' => 1];
         } elseif ($entries) {
             $entries[count($entries) - 1]['more'][] = $line;
         } else {
-            $entries[] = ['at' => null, 'msg' => $line, 'more' => []];
+            $entries[] = ['at' => null, 'msg' => $line, 'more' => [], 'times' => 1];
         }
     }
     foreach ($entries as $en) {
         if ($en['at'] !== null && $en['at'] >= time() - 86400) {
-            $recent++;
+            $recent += $en['times'];
         }
     }
     $lastAt = $entries ? end($entries)['at'] : null;
@@ -164,6 +171,7 @@ require_once __DIR__ . '/../includes/popup.php';
     .lg-msg { font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--text-primary); white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
     .lg-msg details summary { cursor: pointer; color: var(--text-muted); font-family: var(--font-ui); font-size: 12px; margin-top: 4px; }
     .lg-msg mark { background: var(--state-warning-soft); color: inherit; border-radius: 2px; }
+    .lg-times { display: inline-block; font-family: var(--font-ui); font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-secondary); }
     .lg-empty { padding: var(--space-6) var(--space-4); text-align: center; color: var(--text-muted); }
 </style>
 
@@ -230,7 +238,7 @@ require_once __DIR__ . '/../includes/popup.php';
                 <li class="lg-item" data-level="<?= e($en['level']) ?>">
                     <span class="lg-when"><?php if ($en['at'] !== null): ?><b><?= e($ago($en['at'])) ?></b><?= e(date('d M, H:i:s', $en['at'])) ?><?php endif; ?></span>
                     <span class="lg-lv is-<?= e($en['level']) ?>"><?= e($levelLabel[$en['level']]) ?></span>
-                    <div class="lg-msg"><?= $msg ?><?php if ($en['more']): ?><details><summary><?= count($en['more']) ?> more <?= count($en['more']) === 1 ? 'line' : 'lines' ?></summary><?= e(implode("\n", $en['more'])) ?></details><?php endif; ?></div>
+                    <div class="lg-msg"><?php if ($en['times'] > 1): ?><span class="lg-times" title="The same line <?= (int)$en['times'] ?> times within a minute">×<?= (int)$en['times'] ?></span> <?php endif; ?><?= $msg ?><?php if ($en['more']): ?><details><summary><?= count($en['more']) ?> more <?= count($en['more']) === 1 ? 'line' : 'lines' ?></summary><?= e(implode("\n", $en['more'])) ?></details><?php endif; ?></div>
                 </li>
             <?php endforeach; ?>
         </ul>
