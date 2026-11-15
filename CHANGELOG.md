@@ -7,6 +7,33 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.6.0 — 16 November 2026
+
+**Migration 036** (run `pn_db_update.php`).
+
+- Signed-in devices: a student or user can be signed in on two devices
+  at most (Feature access, Devices). A third sign-in asks which device
+  to sign out; nothing is signed out without asking. Each device keeps
+  the IP it signed in from and the one it was last seen from, and a
+  sign-in without a valid IP is refused.
+- Profile > Devices lists the student's own devices and signs one out;
+  a new password signs out every other device. A sign-in from a new
+  browser can send the optional "new device" email.
+- Staff: an eye button on Students and Users opens the account's
+  details, its devices with their IPs and its recent sign-ins, and can
+  sign a device or all of them out.
+- Revenue (super admin): paying users, income, the best-selling plan,
+  new users and who paid, for a period of your choice, with charts.
+- Super admin overview: a health check (backups, errors, email,
+  payments, setup files left on the server) and the work waiting for
+  someone.
+- Redesigned: every super admin page (forms open in windows), Staff
+  accounts (a paged table), Reports overview (charts), Settings, Exam
+  patterns and the pattern editor, Group tests, Posters, the blog list
+  and editor, and the AI generator (a paged list of runs).
+- AI costs are shown in rupees. The Duplicates page's pager fits and
+  stays on its page. The blog's pictures can be downloaded on Backup.
+
 ## 1.5.0 — 15 November 2026
 
 **Migration 035** (run `pn_db_update.php`).
