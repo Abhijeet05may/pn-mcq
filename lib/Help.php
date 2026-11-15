@@ -318,11 +318,12 @@ final class Help
         'admin/reports.php' => [
             'How tests are going across all students, for the dates you choose.',
             [
-                'Set the dates and press Show. "Last 30 days" resets them.',
-                'Chapters are listed weakest first, by the share of answered questions that were right.',
+                'Pick a period (Last 7, 30 or 90 days, This year) or set the dates and filters and press Show. Every figure, chart and table below then describes the same papers.',
+                'The charts: tests finished each day (each week or month over a longer period), how the scores spread in tenths of the full marks, and the average score over time, with gaps where nothing was sat. Point at a bar or the line, or move to it with Tab, for its numbers; "Show as a table" lists them all.',
+                'Chapters are drawn weakest first, by the share of answered questions that were right (the 12 weakest; the table under it has every chapter).',
                 'A question most students get wrong is either hard or has the wrong answer on record. Open it to check which. "Answers chosen" shows which options they picked; the key is ticked.',
                 '"Answer key worth checking" lists questions where more students chose one other option than chose the key. That is the usual sign of a wrong key, so check these first.',
-                'Students are grouped by the name and phone number they typed, because there is no student login. A name spelled two ways appears twice.',
+                'Students are grouped by the name and phone number on their papers. A name spelled two ways appears twice. "Find a student" filters the table.',
                 'Download as CSV gives every test in the period, for opening in Excel.',
                 '"Test screen" narrows everything to papers sat on Modern or on Exam Center, to compare the two.',
                 '"By course" (with more than one course) shows each course\'s papers, students and average in these dates, how many chapters and questions its students can practise now, and how many users hold a plan for it today. "Only this" narrows the whole page to that course; the CSV has a Course column.',
