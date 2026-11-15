@@ -565,6 +565,26 @@ final class Help
             ],
         ],
 
+        'admin/course_pages.php' => [
+            'One public page for each course, at courses/ on the site.',
+            [
+                'A published page appears on the course list (courses/), in the site\'s menu, on the homepage of a newly installed site, in the sitemap and in llms.txt. A draft is seen only by staff, through Preview.',
+                'A course that is switched off takes its page off the site, even when it is published.',
+                'Deleting a page leaves the course, its chapters and its tests as they are.',
+            ],
+        ],
+
+        'admin/course_page_edit.php' => [
+            'Write or edit one course\'s public page.',
+            [
+                'A course with no page opens with a starting draft from its name, subjects and practice marking. Add the exam\'s own facts: questions, time, marking, who conducts it.',
+                'Check every fact against the official notice, then enter the date you checked them. A page is not published without that date, and the page shows it.',
+                'The live counts (chapters, questions, mock papers), the chapter list and the buttons to practise are added by the site; do not type them.',
+                'The text is formatted like a blog post. Insert a picture works as in the blog editor.',
+                'Only true statements: no invented results, toppers or numbers.',
+            ],
+        ],
+
         'admin/blog_edit.php' => [
             'Write or edit one blog post.',
             [

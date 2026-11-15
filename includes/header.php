@@ -74,6 +74,7 @@ if (Auth::isAdmin()) {
     'announcements' => ['Notices', 'admin/announcements.php'],
     'posters'   => ['Posters',   'admin/posters.php'],
     'blog'      => ['Blog',      'admin/blog.php'],
+    'course-pages' => ['Course pages', 'admin/course_pages.php'],
   ]];
   $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
     'patterns'  => ['Marking',   'admin/patterns.php'],

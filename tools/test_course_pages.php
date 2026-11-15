@@ -73,6 +73,8 @@ try {
     $s = CoursePage::starter($other);
     check('the starter draft names the course and is a draft', $s['headline'] === 'ZZ Other Course online tests: chapter practice and mock papers' && $s['status'] === 'draft' && $s['checked_on'] === '');
     check('its facts are what the site knows', in_array('Practice marking here', array_column($s['facts'], 0), true));
+    check('the starter cannot be published unchanged', refused(fn() => CoursePage::save($other, ['facts_label' => array_column($s['facts'], 0), 'facts_value' => array_column($s['facts'], 1),
+        'status' => 'published', 'checked_on' => date('Y-m-d')] + $s, 't'), 'starting draft'));
     $st = CoursePage::stats('IIT-JEE Mains');
     check('stats count chapters and questions', $st['chapters'] >= 0 && $st['questions'] >= $st['chapters']);
 

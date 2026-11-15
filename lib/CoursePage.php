@@ -23,6 +23,8 @@ final class CoursePage
     public const FACTS_MAX = 8;
     public const FAQ_MAX = 10;
     private const RESERVED = ['index', 'page'];
+    /** The starter's instruction to the writer, which must never reach the site. */
+    private const STARTER_HINT = 'Write here what the exam is';
 
     /** The page of a course, facts and FAQ decoded; null when it has none. */
     public static function find(int $courseId): ?array
@@ -160,6 +162,9 @@ final class CoursePage
             }
             if (mb_strlen($body) < 50) {
                 $errors[] = 'Write the page text before publishing (at least a few sentences).';
+            }
+            if (str_contains($body, self::STARTER_HINT)) {
+                $errors[] = 'Replace the starting draft\'s "Write here what the exam is…" paragraph with the exam\'s own facts before publishing.';
             }
             if ($checkedOn === null) {
                 $errors[] = 'Give the date you checked the exam facts on this page. It is printed on the page, and a page is not published without it.';
