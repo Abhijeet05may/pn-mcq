@@ -7,6 +7,34 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.7.0 — 16 November 2026
+
+**Migration 037** (run `pn_db_update.php`). Upload the folder
+`assets/vendor/pdfjs/` too (PDF.js, the notes reader; it is not in Git).
+
+- Study notes. Editors and admins upload notes (PDF, Word, PowerPoint,
+  Excel or pictures, up to 25 MB) under Notes, filed by section, category
+  and chapter; "Import from the question bank" makes the folders in one
+  go. The eye opens a PDF or picture in a window.
+- The super admin switches notes on for students (App details, Features;
+  off until then). Institute students and every plan get them (Feature
+  access, Study notes); free users see the chapters locked, with the way
+  to a plan.
+- Students read PDFs on the site, on a phone too, with their name and roll
+  number faintly across each page. A PDF or picture is read-only unless
+  staff allow downloads; other files download. Files are never at an
+  address anyone can share.
+- Covers: a PDF's first page, made in the browser at upload or with
+  "Covers from PDFs"; "AI cover" draws one with the title (looked at first,
+  kept only on "Use this cover"); otherwise a cover in the section's colour.
+- The result page links the notes for the paper's chapters, weakest first;
+  a notes chapter joined to the bank offers "Practise this chapter".
+- A daily email of new notes (from 6 in the evening), with a Profile switch.
+- The Privacy Policy now names the notes a student opens and the Contact
+  page; every account is asked to agree to it again at its next visit.
+- Feature access shows Daily revision set and Group tests: saving the page
+  had quietly switched the daily set off and lifted the group-test limit.
+
 ## 1.6.0 — 16 November 2026
 
 **Migration 036** (run `pn_db_update.php`).

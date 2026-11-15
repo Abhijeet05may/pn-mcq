@@ -1121,8 +1121,8 @@ need an account.
 - Personal data: the inbox is `admin/` only. The notice under the form
   says what the details are for and that the message is deleted after
   `Privacy::CONTACT_MONTHS`; `Retention` does it, and erasing an account
-  removes its messages. The Privacy Policy itself does not mention the
-  form yet: adding it means moving `Privacy::VERSION` (owner to decide).
+  removes its messages. The Privacy Policy names the form and its period
+  (since `Privacy::VERSION` 2026-11-16).
 
 **Blog** (`lib/Blog.php`, `blog/`, `admin/blog.php`, `admin/blog_edit.php`).
 `Blog` is the only reader and writer of `blog_posts`.
@@ -1437,7 +1437,16 @@ for "Practise this chapter". Notes carry no student data, so `qbank/`.
 - `note_views` (one row per student and note) feeds "Opened lately" and
   the staff count (`Notes::recordView()`, once an hour); it is in the
   student's data download and erased with the account. The Privacy
-  Policy does not mention it yet (owner to decide; moves `Privacy::VERSION`).
+  Policy says so (`Privacy::VERSION` 2026-11-16, owner's choice).
+- **Result page**: "Read the notes" links the paper's chapters that have
+  open notes, weakest first (`Notes::forBankChapters()`, through the
+  chapter's `chapter_id`); a student without notes gets the locked page.
+- **Email**: the optional kind `new_notes`, once a day from
+  `Notify::NOTES_HOUR` (18:00), the open notes uploaded from yesterday's
+  18:00 to today's, to every account with an email that may read notes
+  (`Notify::queueNewNotes()`, from `cron/mail.php`; ref `notes:<day>`).
+  It counts uploads (`created_at`): a note uploaded hidden and shown later
+  is not announced.
 - Test: `tools/test_notes.php`.
 
 ## Design
