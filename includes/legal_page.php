@@ -15,6 +15,8 @@ function legal_page(string $which): void
         'address' => Privacy::address(),
         'google'  => Google::enabled(),
         'ai'      => Privacy::aiInUse(),
+        // Where the institute is, for the courts named in the Terms.
+        'city'    => SiteProfile::city() ?: PublicSite::word('city'),
     ]);
     $title = $which === 'terms' ? 'Terms & Conditions' : 'Privacy Policy';
     $other = $which === 'terms' ? ['privacy.php', 'Privacy Policy'] : ['terms.php', 'Terms & Conditions'];

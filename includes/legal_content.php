@@ -12,7 +12,8 @@
  * when printed.
  *
  * @param array $ctx brand, officer (name, email, phone), address, google,
- *                   ai, signup, mail
+ *                   ai, signup, mail, city (for the courts in the Terms;
+ *                   the Site profile's, else the public content's)
  */
 
 return static function (array $ctx): array {
@@ -125,7 +126,9 @@ return static function (array $ctx): array {
         ['h2', 'Responsibility'],
         ['p', 'The site is a practice tool. We do our best to keep it accurate and available, but we are not responsible for loss caused by a wrong question, an interruption, or a device or connection problem, beyond what the law does not let us exclude.'],
         ['h2', 'Law and contact'],
-        ['p', 'These terms are governed by the laws of India, and the courts at Delhi have jurisdiction. Questions about these terms: ' . $officer . '. Version: ' . Privacy::VERSION . '.'],
+        ['p', 'These terms are governed by the laws of India, and the courts '
+            . (($ctx['city'] ?? '') !== '' ? 'at ' . $ctx['city'] : 'of the place where ' . $b . ' has its office')
+            . ' have jurisdiction. Questions about these terms: ' . $officer . '. Version: ' . Privacy::VERSION . '.'],
     ];
 
     return ['privacy' => $privacy, 'terms' => $terms];
