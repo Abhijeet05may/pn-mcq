@@ -645,8 +645,10 @@ with `ImageExtractor::$useImagick`).
 for students and search engines; it no longer redirects to the staff
 sign-in (staff sign in from the footer link, or `login.php`).
 - Every word is in `includes/home_content.php`, as data; `index.php` only
-  reads the live counts and draws. A copy for another institute changes
-  that one file. Content is plain text, escaped on output.
+  reads the live counts and draws. That file is this institute's own
+  words; a copy installed for another institute reads
+  `includes/home_content_generic.php` instead (see "Site profile").
+  Content is plain text, escaped on output.
 - Nothing untrue: no invented results, years or teachers. Empty fields
   in `about` hide their part. What the site does is worded from the
   settings (`$ctx`), so switching a feature off never leaves the page
@@ -1212,6 +1214,49 @@ write a list of exams in code again.
   exams the app was built with, so updated code on an unmigrated copy
   still works.
 - Test: `tools/test_courses.php`.
+
+## Later additions (no migration)
+
+**Site profile** (`lib/SiteProfile.php`, `super/setup.php`). What kind of
+institute a copy is for: JEE/NEET, school, government exams, one subject,
+or custom. Settings `site_type`, `site_city`, `site_about`,
+`site_setup_at`; a copy that never ran the page is a JEE/NEET copy.
+- A preset is a starting list of subjects and courses (`TYPES`,
+  `COURSES`). `plan()` works out the changes and changes nothing;
+  `apply()` adds what is missing, switches off what was not ticked, and
+  deletes only a course nobody used (with its own practice pattern if no
+  paper was sat on it). Safe to run again. The migration's empty
+  "Physics" (subject 1) is renamed rather than left beside new subjects.
+- The page plans on "Review changes" and keeps the checked input in the
+  session; "Apply" applies exactly what was shown. A copy made by
+  `install.php` shows a banner on the super admin's dashboard until it
+  has run (`needsSetup()`); an older copy is never asked.
+- Each course a preset adds gets a practice pattern filed under it
+  (`exam_patterns.category`) at that exam's marking and pace. The exam
+  facts in `COURSES` are shown to students as marking: keep them true.
+  `Pattern::resolvePracticePattern()` takes a pattern filed under the
+  course before the old JEE/NEET name rules.
+- **AI prompts never say physics or JEE/NEET.** Each names the
+  question's own subject and the exams that use its chapters
+  (`Ai::context()`, `Ai::exams()`, `Ai::fill()`: "{subject} " and
+  " for {exam}" drop out when unknown); student helpers use the paper's
+  subjects and course; plan and blog prompts use `SiteProfile::about()`.
+  The generator's and figure rules are unchanged apart from their first
+  line. `tools/test_ai_context.php` fails on a prompt that names physics
+  or JEE/NEET outright.
+- `brand_name()` falls back to "Test portal", never another client's name.
+- **Public pages.** `SiteProfile::publicContent()`: `original`
+  (`includes/home_content.php`, this institute's own words, its exams and
+  city) for a copy older than the installer, `generic` for one made by
+  `install.php`; the setting `public_content` overrides. The generic file
+  builds on the original and replaces only what is the original
+  institute's, so a feature or general answer is still written once.
+  It leaves out the exam patterns, study guide, sample question and marks
+  calculator (their pages answer 404 through `PublicSite::has()`), and the
+  share picture becomes the logo. Words the page code needs come from
+  `words` in the content file (`PublicSite::word()`), never typed in a page.
+- Tests: `tools/test_site_profile.php` (its own database),
+  `test_setup_http.php`, `test_ai_context.php`, `test_public_generic.php`.
 
 ## Design
 

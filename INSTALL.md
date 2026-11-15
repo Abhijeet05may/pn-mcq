@@ -63,6 +63,11 @@ stops if it is not.
    - every night: `php /home/.../cron/backup.php`
    - every five minutes: `php /home/.../cron/mail.php`
 7. **Sign in** at `https://their-domain/super/login.php` and set up:
+   - **Site profile** first: the kind of institute (JEE/NEET, school,
+     government exams, one subject, other). It sets up the subjects and
+     courses, a practice pattern for each course, and the institute's
+     name and one line about it, which the AI helpers and the public
+     pages use. Review the changes before applying; it can be run again;
    - **App details**: logo, phone, WhatsApp, email, address, Grievance
      Officer;
    - **Sign-in & email**: outgoing email (SMTP), student sign-in mode,

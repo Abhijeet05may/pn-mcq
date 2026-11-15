@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.2.0 — 15 November 2026
+
+No migration.
+
+- Site profile (Super admin, Site profile): choose the kind of institute
+  (JEE/NEET, school, government exams, one subject, other) and it sets up
+  the subjects and courses, each course with its own practice marking
+  (SSC CGL +2/−0.5, IBPS PO +1/−0.25, RRB NTPC +1/−0.33, classes +1/0).
+  Lists exactly what will change before applying; safe to run again;
+  never deletes anything a student has used.
+- A practice paper for a course uses the practice pattern filed under
+  that course.
+- AI helpers name the question's own subject and course instead of
+  "physics for JEE/NEET". Cached student explanations are made again
+  once.
+- A new install's public pages are worded from its own subjects and
+  courses; the exam-pattern pages, study guide, sample question and
+  marks calculator are left out there. An existing site keeps its pages.
+- No other institute's name as a fallback anywhere.
+
 ## 1.1.0 — 15 November 2026
 
 **Migration 032** (run `pn_db_update.php`).
