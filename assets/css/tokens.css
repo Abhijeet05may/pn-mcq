@@ -377,47 +377,71 @@
     --ec-sync-line: #e2c25c;
 }
 
-/* Night for the student pages that have it (body.s-themed), under the
-   --s- names those pages already use. This is the older teal night; the
-   homepage has its own (--h- below, Midnight Pro). Chosen as on the
-   homepage (includes/theme.php), one pick for the whole site.
-   The CBT palette keeps its fixed meanings. Screen only: a printed
-   result is always light, whatever the screen shows. */
+/* The student pages outside the test screens (body.s-themed) wear the
+   homepage's Midnight Pro look (owner's word, Nov 2026), under the --s-
+   names those pages already use: a cool white day with the violet accent
+   here, a near-black night below. The test screens never carry the class
+   and keep the :root values above, light, like the real exam; the CBT
+   palette keeps its fixed meanings. Night is screen only: a printed
+   result is always light. One pick for the whole site
+   (includes/theme.php). */
+body.s-themed {
+    --s-page: #f6f7fb;
+    --s-card: #ffffff;
+    --s-sunken: #f1f3f8;
+    --s-line: #dcdfe8;
+    --s-line-soft: #eaecf2;
+    --s-ink: #0f1222;
+    --s-ink-dim: #4f586d;
+    --s-ink-faint: #747c90;
+    --s-primary: #5b4bf0;
+    --s-primary-hover: #4a3ade;
+    --s-primary-soft: #eceafe;
+    --s-on-primary: #ffffff;
+    --s-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+    --s-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --s-chrome-bg: #ffffff;
+    --s-chrome-border: #dcdfe8;
+    --s-aside-from: #5b4bf0;
+    --s-aside-to: #2f2591;
+    --cbt-current-ring: #5b4bf0;
+}
+
 @media screen {
 :root[data-theme="dark"] body.s-themed {
-    --s-page: #0e1318;
-    --s-card: #161e26;
-    --s-sunken: #131a21;
-    --s-line: #2a3642;
-    --s-line-soft: #222c36;
-    --s-ink: #e8eef3;
-    --s-ink-dim: #aab6c2;
-    --s-ink-faint: #8794a1;
-    --s-primary: #5bb8d8;
-    --s-primary-hover: #82cbe4;
-    --s-primary-soft: #14303b;
-    --s-on-primary: #05202a;
-    --s-ok: #6fcf92;
-    --s-ok-soft: #15291d;
-    --s-warn: #e0ae55;
-    --s-warn-soft: #2a2217;
-    --s-danger: #f0897e;
-    --s-danger-soft: #2e1a18;
+    --s-page: #06070b;
+    --s-card: #10131c;
+    --s-sunken: #0c0e15;
+    --s-line: #31343c;
+    --s-line-soft: #23262e;
+    --s-ink: #f2f4f8;
+    --s-ink-dim: #aeb5c5;
+    --s-ink-faint: #8b93a7;
+    --s-primary: #7c6cff;
+    --s-primary-hover: #9b8fff;
+    --s-primary-soft: #20203e;
+    --s-on-primary: #0b0c10;
+    --s-ok: #22c55e;
+    --s-ok-soft: #11261a;
+    --s-warn: #f5c27a;
+    --s-warn-soft: #2a2215;
+    --s-danger: #f87171;
+    --s-danger-soft: #2e1717;
     --s-overlay: rgba(0, 0, 0, 0.6);
-    --s-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-    --s-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
-    --s-chrome-bg: #161e26;
-    --s-chrome-border: #2a3642;
-    --s-aside-from: #173b4c;
-    --s-aside-to: #10222d;
-    --s-aside-ink: #e8eef3;
-    --s-aside-dim: #b4c3cf;
+    --s-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.2);
+    --s-shadow-md: 0 20px 50px rgba(0, 0, 0, 0.55);
+    --s-chrome-bg: #10131c;
+    --s-chrome-border: #31343c;
+    --s-aside-from: #2a2366;
+    --s-aside-to: #0c0e15;
+    --s-aside-ink: #f2f4f8;
+    --s-aside-dim: #c5cbd8;
     --s-aside-line: rgba(255, 255, 255, 0.10);
     --s-aside-chip: rgba(255, 255, 255, 0.07);
-    --cbt-not-visited-bg: #1d2731;
+    --cbt-not-visited-bg: #151926;
     --cbt-not-visited-text: #d5dde5;
-    --cbt-not-visited-border: #3a4855;
-    --cbt-current-ring: #5bb8d8;
+    --cbt-not-visited-border: #31343c;
+    --cbt-current-ring: #7c6cff;
     --s-x-green: #5fd3a0; --s-x-green-soft: #13301f; --s-x-blue: #5bb8d8; --s-x-blue-soft: #14303b;
     --s-x-purple: #b993ec; --s-x-purple-soft: #2a1f3d; --s-x-orange: #f0a35e; --s-x-orange-soft: #33220f;
     --s-x-rose: #f08aa8; --s-x-rose-soft: #3a1a26; --s-x-indigo: #a3acf2; --s-x-indigo-soft: #1d2242;
@@ -426,39 +450,39 @@
 }
 @media screen and (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) body.s-themed {
-        --s-page: #0e1318;
-        --s-card: #161e26;
-        --s-sunken: #131a21;
-        --s-line: #2a3642;
-        --s-line-soft: #222c36;
-        --s-ink: #e8eef3;
-        --s-ink-dim: #aab6c2;
-        --s-ink-faint: #8794a1;
-        --s-primary: #5bb8d8;
-        --s-primary-hover: #82cbe4;
-        --s-primary-soft: #14303b;
-        --s-on-primary: #05202a;
-        --s-ok: #6fcf92;
-        --s-ok-soft: #15291d;
-        --s-warn: #e0ae55;
-        --s-warn-soft: #2a2217;
-        --s-danger: #f0897e;
-        --s-danger-soft: #2e1a18;
+        --s-page: #06070b;
+        --s-card: #10131c;
+        --s-sunken: #0c0e15;
+        --s-line: #31343c;
+        --s-line-soft: #23262e;
+        --s-ink: #f2f4f8;
+        --s-ink-dim: #aeb5c5;
+        --s-ink-faint: #8b93a7;
+        --s-primary: #7c6cff;
+        --s-primary-hover: #9b8fff;
+        --s-primary-soft: #20203e;
+        --s-on-primary: #0b0c10;
+        --s-ok: #22c55e;
+        --s-ok-soft: #11261a;
+        --s-warn: #f5c27a;
+        --s-warn-soft: #2a2215;
+        --s-danger: #f87171;
+        --s-danger-soft: #2e1717;
         --s-overlay: rgba(0, 0, 0, 0.6);
-        --s-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
-        --s-shadow-md: 0 10px 30px rgba(0, 0, 0, 0.45);
-        --s-chrome-bg: #161e26;
-        --s-chrome-border: #2a3642;
-        --s-aside-from: #173b4c;
-        --s-aside-to: #10222d;
-        --s-aside-ink: #e8eef3;
-        --s-aside-dim: #b4c3cf;
+        --s-shadow-sm: 0 1px 0 rgba(0, 0, 0, 0.2);
+        --s-shadow-md: 0 20px 50px rgba(0, 0, 0, 0.55);
+        --s-chrome-bg: #10131c;
+        --s-chrome-border: #31343c;
+        --s-aside-from: #2a2366;
+        --s-aside-to: #0c0e15;
+        --s-aside-ink: #f2f4f8;
+        --s-aside-dim: #c5cbd8;
         --s-aside-line: rgba(255, 255, 255, 0.10);
         --s-aside-chip: rgba(255, 255, 255, 0.07);
-        --cbt-not-visited-bg: #1d2731;
+        --cbt-not-visited-bg: #151926;
         --cbt-not-visited-text: #d5dde5;
-        --cbt-not-visited-border: #3a4855;
-        --cbt-current-ring: #5bb8d8;
+        --cbt-not-visited-border: #31343c;
+        --cbt-current-ring: #7c6cff;
         --s-x-green: #5fd3a0; --s-x-green-soft: #13301f; --s-x-blue: #5bb8d8; --s-x-blue-soft: #14303b;
         --s-x-purple: #b993ec; --s-x-purple-soft: #2a1f3d; --s-x-orange: #f0a35e; --s-x-orange-soft: #33220f;
         --s-x-rose: #f08aa8; --s-x-rose-soft: #3a1a26; --s-x-indigo: #a3acf2; --s-x-indigo-soft: #1d2242;
