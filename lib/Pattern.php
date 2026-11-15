@@ -28,32 +28,47 @@ final class Pattern
      */
     public static function resolvePracticePattern(string $category): ?array
     {
+        return self::practiceFor($category)['pattern'];
+    }
+
+    /**
+     * The practice pattern for a course and why it was chosen, for the
+     * patterns list: how is "own" (filed under the course), "name" (an
+     * older pattern whose name matches), "bank" (that of an exam whose
+     * chapters the course offers; via names it), "fallback" (the first
+     * active practice pattern) or "none" (no active practice pattern).
+     *
+     * @return array{pattern: ?array, how: string, via: string}
+     */
+    public static function practiceFor(string $category): array
+    {
         $patterns = self::active('practice');
         if (!$patterns) {
-            return null;
+            return ['pattern' => null, 'how' => 'none', 'via' => ''];
         }
 
         // The exam's own pattern; else that of a bank it shares (BITSAT,
         // which has none, marks like the JEE Mains chapters it offers).
         foreach (ExamBank::sources($category) as $source) {
-            $match = self::practiceByName($patterns, $source);
+            [$match, $how] = self::practiceByName($patterns, $source);
             if ($match !== null) {
-                return $match;
+                return ['pattern' => $match, 'how' => $source === $category ? $how : 'bank', 'via' => $source];
             }
         }
 
         // Fallback to the first active practice pattern
-        return $patterns[0];
+        return ['pattern' => $patterns[0], 'how' => 'fallback', 'via' => ''];
     }
 
-    private static function practiceByName(array $patterns, string $category): ?array
+    /** @return array{0: ?array, 1: string} the pattern and "own" or "name" */
+    private static function practiceByName(array $patterns, string $category): array
     {
         // A pattern filed under the course is that course's own (the setup
         // wizard files one under each course it adds). The name rules
         // below are for the JEE/NEET patterns made before courses existed.
         foreach ($patterns as $p) {
             if ((string)($p['category'] ?? '') === $category) {
-                return $p;
+                return [$p, 'own'];
             }
         }
 
@@ -61,19 +76,19 @@ final class Pattern
         foreach ($patterns as $p) {
             $nameLower = strtolower($p['name']);
             if (str_contains($catLower, 'neet') && str_contains($nameLower, 'neet')) {
-                return $p;
+                return [$p, 'name'];
             }
             if (str_contains($catLower, 'bitsat') && str_contains($nameLower, 'bitsat')) {
-                return $p;
+                return [$p, 'name'];
             }
             if (str_contains($catLower, 'main') && str_contains($nameLower, 'main')) {
-                return $p;
+                return [$p, 'name'];
             }
             if (str_contains($catLower, 'adv') && str_contains($nameLower, 'adv')) {
-                return $p;
+                return [$p, 'name'];
             }
         }
-        return null;
+        return [null, ''];
     }
 
     /** @return array<int,array> patterns a student may pick */

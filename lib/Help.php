@@ -340,9 +340,10 @@ final class Help
         'admin/patterns.php' => [
             'Patterns are the blueprints for tests: how many questions, of which type, and what each is worth.',
             [
-                'A practice pattern is used when a student practises a chapter. A mock pattern is a full paper the student picks from the list.',
-                'Only active patterns are offered to students.',
-                'For chapter practice, the pattern whose name matches the exam type (NEET, Main, Advanced) is used.',
+                'A practice pattern is used when a student practises chapters. A mock paper is a full paper the student picks from the list.',
+                '"How each course is marked in practice" shows which practice pattern each course uses and why: a pattern listed under the course comes first, then an older pattern whose name matches (NEET, Main, Advanced), then that of an exam whose chapters the course offers. A course left to the fallback pattern is marked amber: give it a pattern of its own.',
+                'Each card shows the questions, minutes, full marks and the marks of every section (correct / wrong), so a scheme can be checked without opening it. "Part marks" is the JEE Advanced ladder.',
+                'Mock papers can be filtered by what students find now (open, upcoming, closed, hidden), by course and by name. Only patterns that are on are offered to students.',
             ],
         ],
 
