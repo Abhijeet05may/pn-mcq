@@ -136,6 +136,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
 
+        if ($action === 'notes') {
+            $on = !empty($_POST['notes_enabled']);
+            Notes::setEnabled($on);
+            flash($on
+                ? 'Notes are on. Institute students and paid plans see them under Notes.'
+                : 'Notes are off. Students no longer see them; nothing uploaded is lost.', $on ? 'success' : 'warn');
+            redirect('super/app.php#features');
+        }
+
         if ($action === 'maintenance') {
             $on = !empty($_POST['maintenance_mode']) ? '1' : '0';
             set_setting('maintenance_mode', $on);
@@ -169,6 +178,8 @@ $v = static fn(string $k): string => (string)($_POST[$k] ?? ($s[$k] ?? ''));
 $show = static fn(string $val, string $empty = 'Not set'): string => $val !== '' ? e($val) : '<span class="is-empty">' . e($empty) . '</span>';
 $favicon = get_setting('brand_favicon') ? image_url(get_setting('brand_favicon')) : url('assets/img/favicon.svg');
 $officerMissing = ($s['grievance_name'] ?? '') === '';
+$notesOn = Notes::enabled();
+$notesTotals = Notes::totals();
 $icon = static fn(string $p): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
 $pen = $icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>');
 $upload = $icon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>');
@@ -218,7 +229,7 @@ require_once __DIR__ . '/../includes/popup.php';
 
     <div class="ui-tabs" id="ad-tabs" data-open="<?= e($openTab) ?>">
         <div class="ui-tabs-list" role="tablist" aria-label="App details">
-            <?php foreach (['general' => 'General', 'branding' => 'Branding', 'contact' => 'Contact', 'privacy' => 'Privacy', 'maintenance' => 'Maintenance'] as $k => $label): ?>
+            <?php foreach (['general' => 'General', 'branding' => 'Branding', 'contact' => 'Contact', 'privacy' => 'Privacy', 'features' => 'Features', 'maintenance' => 'Maintenance'] as $k => $label): ?>
                 <a class="ui-tab" role="tab" id="t-<?= $k ?>" href="#<?= $k ?>" aria-controls="p-<?= $k ?>" aria-selected="<?= $k === $openTab ? 'true' : 'false' ?>"><?= e($label) ?><?= $k === 'privacy' && $officerMissing ? ' <span class="ui-badge ui-badge-warning" style="height: 18px; margin-left: 6px; padding: 0 6px;">!</span>' : '' ?></a>
             <?php endforeach; ?>
         </div>
@@ -305,6 +316,24 @@ require_once __DIR__ . '/../includes/popup.php';
             </div>
         </section>
 
+        <section class="ui-tab-panel" id="p-features" role="tabpanel" aria-labelledby="t-features">
+            <div class="ui-card">
+                <div class="ui-card-header"><div><h2 class="ui-card-title">Study notes</h2><p class="ui-card-desc">Notes that editors and admins upload under Notes. PDFs open on the site; other files download.</p></div></div>
+                <div class="ui-card-content">
+                    <div class="ad-status">
+                        <div><b><?= $notesOn ? 'Students see notes' : 'Students do not see notes' ?></b><small><?= $notesOn ? 'Institute students and paid plans, as set on Feature access.' : 'Staff can still upload and arrange them.' ?></small></div>
+                        <span class="ui-badge <?= $notesOn ? 'ui-badge-success' : 'ui-badge-secondary' ?>"><span class="dot"></span><?= $notesOn ? 'On' : 'Off' ?></span>
+                    </div>
+                    <dl class="ui-rows" style="margin-top: 12px;">
+                        <div class="ui-row"><dt>Notes uploaded</dt><dd><?= number_format($notesTotals['notes']) ?> (<?= number_format($notesTotals['on']) ?> shown)</dd></div>
+                        <div class="ui-row"><dt>Space used</dt><dd><?= e(Notes::size($notesTotals['bytes'])) ?></dd></div>
+                        <div class="ui-row"><dt>Largest file</dt><dd><?= e(Notes::size(Notes::maxBytes())) ?><p class="ui-hint">The smaller of the app's 25 MB and this server's upload limit.</p></dd></div>
+                    </dl>
+                </div>
+                <div class="ui-card-footer"><p class="ui-hint">Who sees them: <a href="<?= e(url('admin/access.php')) ?>">Feature access</a>, the Study notes line.</p><?= pp_button('notes', $notesOn ? 'Switch off' : 'Switch on', 'ui-btn ui-btn-sm' . ($notesOn ? ' ui-btn-outline' : '')) ?></div>
+            </div>
+        </section>
+
         <section class="ui-tab-panel" id="p-maintenance" role="tabpanel" aria-labelledby="t-maintenance">
             <div class="ui-card">
                 <div class="ui-card-header"><div><h2 class="ui-card-title">Maintenance mode</h2><p class="ui-card-desc">Close the app to everyone except super admins, for example during an update.</p></div></div>
@@ -367,6 +396,20 @@ require_once __DIR__ . '/../includes/popup.php';
         <input type="hidden" name="action" value="favicon">
         <div class="pp-body ui-fields"><div class="ui-field"><label class="ui-label" for="a-icon">Picture</label><input type="file" id="a-icon" name="image" class="ui-input" accept=".png,.ico" required><p class="ui-hint">Browsers keep the old one for a while; a hard refresh shows the new one.</p></div></div>
         <div class="pp-foot"><a class="ui-btn ui-btn-outline pp-close" href="app.php">Cancel</a><button type="submit" class="ui-btn">Save icon</button></div>
+    </form>
+    <?= pp_close() ?>
+
+    <?= pp_open('notes', 'Study notes', 'Whether students see the notes staff upload.', false, 'small') ?>
+    <form method="post" action="app.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="notes">
+        <div class="pp-body ui-fields">
+            <label class="ui-switch-row">
+                <span><b>Show notes to students</b><small>Off hides the Notes page and every file from students. Nothing uploaded is deleted.</small></span>
+                <span class="ui-switch"><input type="checkbox" name="notes_enabled" value="1"<?= $notesOn ? ' checked' : '' ?>><span class="track" aria-hidden="true"></span></span>
+            </label>
+        </div>
+        <div class="pp-foot"><a class="ui-btn ui-btn-outline pp-close" href="app.php#features">Cancel</a><button type="submit" class="ui-btn">Save</button></div>
     </form>
     <?= pp_close() ?>
 

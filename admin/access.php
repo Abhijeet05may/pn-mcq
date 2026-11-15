@@ -74,6 +74,9 @@ $groups = [
         'progress'           => 'The chapter map and "Chapters to revise" on the dashboard.',
         'daily_set'          => 'Ten questions a day from their mistakes and weak chapters.',
     ],
+    'Study' => [
+        'notes'              => 'Notes uploaded by staff, read on the site. Only while the super admin has notes switched on.',
+    ],
     'Together' => [
         'group_tests'        => 'Group tests they may make a day. Sitting one counts as a test.',
     ],

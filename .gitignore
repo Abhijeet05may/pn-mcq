@@ -33,6 +33,8 @@ uploads/branding/*
 uploads/temp/*
 uploads/posters/*
 uploads/blog/*
+uploads/notes/*
+uploads/notes_thumbs/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

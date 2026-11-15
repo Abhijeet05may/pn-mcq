@@ -196,6 +196,10 @@ final class Plans
         if ($v('progress')) {
             $out[] = 'Progress map and weak chapters';
         }
+        // Only while notes are on: a card never promises what is switched off.
+        if ($v('notes') && Notes::enabled()) {
+            $out[] = 'Study notes for every chapter';
+        }
         $g = $v('group_tests');
         if ($g === null || $g > 0) {
             $out[] = 'Group tests with friends' . ($g === null ? '' : ': make ' . $g . ' a day');

@@ -167,7 +167,7 @@ function writable_folders()
 {
     $out = array();
     $list = array('logs', 'uploads', 'uploads/questions', 'uploads/solutions', 'uploads/options', 'uploads/passages',
-        'uploads/branding', 'uploads/temp', 'uploads/posters', 'uploads/blog');
+        'uploads/branding', 'uploads/temp', 'uploads/posters', 'uploads/blog', 'uploads/notes', 'uploads/notes_thumbs');
     foreach ($list as $rel) {
         $path = INSTALL_ROOT . '/' . $rel;
         if (!is_dir($path) && is_writable(dirname($path))) {

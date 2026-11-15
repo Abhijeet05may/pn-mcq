@@ -40,6 +40,14 @@ $navGroups[] = [
     'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
   ],
 ];
+// Notes are written by the same people as questions; no student data here.
+$navGroups[] = [
+  'key' => 'notes', 'label' => 'Notes',
+  'items' => [
+    'notes'        => ['Notes',               'qbank/notes.php'],
+    'note-folders' => ['Sections & chapters', 'qbank/note_folders.php'],
+  ],
+];
 $navGroups[] = [
   'key' => 'quality', 'label' => 'Quality check',
   'items' => [

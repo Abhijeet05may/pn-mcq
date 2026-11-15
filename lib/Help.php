@@ -123,6 +123,29 @@ final class Help
             ],
         ],
 
+        'qbank/notes.php' => [
+            'Study notes for students: upload, arrange and check them.',
+            [
+                'Upload notes: choose the chapter, then the file. PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and JPG, PNG or WEBP pictures are taken, up to the size shown in the window. The type is read from the file itself, not its name.',
+                'The eye opens a PDF or picture in a window; other files download. Students read PDFs on the site and download the rest.',
+                '"Students may download a PDF" is off by default, so a PDF can only be read on the site. Nothing can stop a screenshot, but a file is never at an address anyone can share: every file is checked against who is asking.',
+                'A picture is optional. Without one the note shows a cover in its section\'s colour with its title.',
+                'Hide keeps a note but takes it away from students; Delete removes it and its file for good. Opened counts how many times students opened it.',
+                'Students see a note only while it, its chapter, category and section are all shown, and while the super admin has notes switched on.',
+            ],
+        ],
+
+        'qbank/note_folders.php' => [
+            'Where notes are filed: sections, their categories, and chapters.',
+            [
+                'A section is a subject (Physics), a category an exam or class inside it (NEET, Class 11), and notes are uploaded into a chapter. Students browse in the same order, by the Order numbers.',
+                '"Import from the question bank" adds a section for each subject, a category for each course and a chapter for each bank chapter, joined to it. It only adds what is missing, so it is safe to press again.',
+                'Practice from the question bank: a chapter joined to a bank chapter gives its notes a "Practise this chapter" button for students.',
+                'Switching something off hides it, and everything under it, from students. Only an empty section, category or chapter can be deleted.',
+                'The section\'s colour is used on its badge and on the covers of notes without a picture.',
+            ],
+        ],
+
         'qbank/topics.php' => [
             'The topics inside a chapter. The AI question generator writes questions on the topics chosen here.',
             [
@@ -487,6 +510,7 @@ final class Help
                 'For one student only (a week of mock papers, say), open them under Students: their page has their own feature access, with an end date.',
                 '"Devices signed in at once" (2 unless changed): signing in on one more device asks the student which device to sign out; nothing is signed out until they choose. A device unused for 30 days frees its place by itself.',
                 'The AI number cannot go above the site\'s own daily limit set by the super admin.',
+                'Study notes: on for institute students and every plan, off for free users and guests, until you change it. Students see notes only while the super admin has them switched on.',
             ],
         ],
 
@@ -671,6 +695,7 @@ final class Help
                 'The icon is the small picture in the browser tab. Browsers keep the old one for a while after a change.',
                 'Contact details are shown on the homepage as Call, WhatsApp and Email buttons, and phone and email on the student welcome page. A box left empty hides its button. Write the WhatsApp number with its country code.',
                 'Grievance Officer and address: the law (DPDP Act) asks for a named person students can write to about their data, and the Privacy Policy prints these. Fill them before the site is used by students; until then the policy points to the contact email.',
+                'Features: Study notes. Switched on, institute students and paid plans see the notes staff upload (who exactly is the Study notes line on Feature access). Switched off, students see nothing and every file is refused; staff keep uploading.',
                 'Maintenance mode shows your message to everyone except super admins. Students in the middle of a test are stopped, so use it at a quiet time.',
             ],
         ],

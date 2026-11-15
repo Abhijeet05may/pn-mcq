@@ -1377,6 +1377,38 @@ was last seen from (`last_ip`) and how it signed in (`method`); only
   recent sign-ins, and may sign a device or all out. `admin/` only.
 - Test: `tools/test_devices.php`.
 
+## Later additions (migration 037)
+
+**Study notes** (`lib/Notes.php`, the only reader and writer of
+`note_sections`, `note_categories`, `note_chapters`, `notes` and
+`note_views`; owner's request). Editors and admins upload notes on
+`qbank/notes.php` and shape the tree on `qbank/note_folders.php`:
+section (Physics) > category (NEET, Class 11) > chapter > note. The tree
+is the notes' own, not the bank's subjects and courses, because staff
+shape it; "Import from the question bank" fills it (adds only what is
+missing), and a notes chapter may point at a bank chapter (`chapter_id`)
+for "Practise this chapter". Notes carry no student data, so `qbank/`.
+- Students see notes only while the super admin has them on (setting
+  `notes_enabled`, App details > Features, off until switched on;
+  `Notes::enabled()`) and the Feature access value `notes` allows it
+  (institute students and every plan; free users and guests off). Ask
+  `Notes::canRead()`, nowhere else. A note is open to students only while
+  it and every folder above it are on (`Notes::isOpen()`).
+- Files: the type comes from the content (`Notes::detect()`: PDF, JPG,
+  PNG, WEBP, and .docx/.pptx/.xlsx by the part inside the zip, with or
+  without the zip extension), never the name; our own file name; at most
+  `Notes::maxBytes()` (25 MB or the server's limit). They live in
+  `uploads/notes/`, whose `.htaccess` denies everything: every read goes
+  through `Notes::send()` after a check (`qbank/note_file.php` for staff).
+  Never link to a note's file path. A replaced file or picture is deleted
+  at once; notes keep no history.
+- A PDF is view-only unless `allow_download`; other files download.
+- A note without a picture is drawn a cover in its section's colour
+  (`includes/note_thumb.php`, `--s-x-` tokens), not stored.
+- A plan card says "Study notes" only while notes are on
+  (`Plans::lines()`).
+- Test: `tools/test_notes.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
