@@ -448,6 +448,7 @@ $phpBin = PHP_BINDIR . DIRECTORY_SEPARATOR . 'php';
             <ol class="todo">
                 <li><strong>Delete this installer.</strong> The button below does it; if it cannot, delete <code>install.php</code> in File Manager.</li>
                 <li>Sign in at <a href="super/login.php">super/login.php</a> (the super admin's own door; admins and editors use <code>login.php</code>).</li>
+                <li>In <strong>Site profile</strong>: choose what kind of institute this is (JEE/NEET, school, government exams...). It sets up the subjects and courses.</li>
                 <li>In <strong>App details</strong>: logo, phone, WhatsApp, address and the Grievance Officer. In <strong>Sign-in &amp; email</strong>: outgoing email.</li>
                 <li>Add the client's admin under <strong>Admins</strong>, and set staff limits if the package has them.</li>
                 <li>Add two cron jobs in the hosting panel (Advanced, Cron Jobs):

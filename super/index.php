@@ -85,6 +85,13 @@ $navKey    = 'super-home';
 require __DIR__ . '/../includes/header.php';
 ?>
 
+<?php if (SiteProfile::needsSetup()): ?>
+    <div class="notice notice-info">
+        This site is newly installed. Tell it what kind of institute it is for, and it sets up the subjects and courses.
+        <a href="<?= e(url('super/setup.php')) ?>">Open Site profile</a>
+    </div>
+<?php endif; ?>
+
 <?php if ($maintenance): ?>
     <div class="notice notice-warn">
         Maintenance mode is on. Students and other staff see a "come back later" page.

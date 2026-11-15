@@ -628,6 +628,17 @@ final class Help
             ],
         ],
 
+        'super/setup.php' => [
+            'What kind of institute this site is for, and the subjects and courses that go with it.',
+            [
+                'Choose a kind (JEE/NEET, school, government exams, one subject or something else). Its usual subjects and courses are ticked for you; untick what the institute does not teach and type anything missing.',
+                '"Review changes" lists exactly what will happen. Nothing changes until "Apply these changes".',
+                'Each course added gets its own practice pattern at that exam\'s marking (SSC CGL +2 and −0.5, for example). Change it afterwards on Marking.',
+                'Nothing a student has used is deleted. A course or subject in use is only switched off; one nobody has used is removed.',
+                'The one line about the institute is told to the AI helpers, so they write for your students. Run the page again whenever the institute adds or drops a course.',
+            ],
+        ],
+
         'super/courses.php' => [
             'The courses this site teaches: exams or classes, such as JEE Mains, Class 10 or SSC CGL.',
             [
