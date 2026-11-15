@@ -641,7 +641,10 @@ final class Help
         'super/index.php' => [
             'The state of this installation at a glance.',
             [
-                'The table shows what the server is running and whether Word import and the error log are available.',
+                'The health check puts what needs fixing first (red), then what is worth checking (amber): backups older than three days, errors in the last day, email not set up or failing, emails waiting while the mail job has not run, payment off while plans are on sale or still in test mode, and setup files (install.php, pn_db_update.php, the tools folder) left on a live server.',
+                '"Waiting for someone" counts open doubts, question reports, new messages, staff group tests not yet sent and failed emails; each opens its page.',
+                'The figures are today\'s: tests finished, new users and this month\'s income (live payments only, as on Revenue). Staff shows who signed in when.',
+                '"System details" under Storage shows what the server is running and whether Word import and the error log are available.',
                 'Five wrong passwords lock a sign-in for fifteen minutes. If a colleague is locked out, clear the failed sign-ins here.',
             ],
         ],
