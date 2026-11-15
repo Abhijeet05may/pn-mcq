@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.5.0 — 15 November 2026
+
+**Migration 035** (run `pn_db_update.php`).
+
+- Time for each section (Marking, Minutes): give every section of a
+  pattern its own minutes and the paper is sat section by section, as in
+  IBPS PO prelims. When a section's time is up the next opens at once and
+  the last cannot be opened again; the server keeps the clock, so a
+  phone that sleeps or loses signal cannot stretch a section.
+- Optionally, a student may end a section early with Next section.
+- Both test screens show the section's time, lock the other sections,
+  and hand the paper in from the last section. The instructions page
+  lists each section's minutes.
+- Patterns without section minutes, practice papers of another length
+  and group tests keep one clock, as before.
+
 ## 1.4.0 — 15 November 2026
 
 **Migration 034** (run `pn_db_update.php`).

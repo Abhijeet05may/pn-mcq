@@ -1315,6 +1315,39 @@ decides whether a plan applies to a course.
 - Tests: `tools/test_plan_courses.php`, `test_plan_courses_http.php`,
   `test_course_reports_http.php`.
 
+## Later additions (migration 035)
+
+**Time for each section** (`lib/SectionClock.php`, the only reader and
+writer of `attempt_sections`). A pattern whose every section has
+`exam_sections.time_limit_min` is sat section by section, in the
+pattern's order (`sort_order`, `section_no`), as the test screen lists
+them. Minutes on some sections but not all are refused in the editor; with
+all set, `duration_min` is their total.
+- Only the paper as the pattern sets it out (`Attempt::start()` with no
+  length): a practice paper of another length, a group test, a retry and
+  the daily set keep one clock. `SectionClock::create()` runs inside
+  `Attempt::create()`'s transaction.
+- **The server keeps the clock.** A section ends at its deadline whether
+  or not the phone is awake, and the next opens at that same moment
+  (`state()` works it out on every read, under `FOR UPDATE`); a closed
+  section never opens again. `quiz_attempts.deadline_at` stays the end of
+  the whole paper, so everything that reads it is unchanged.
+- `Attempt::saveAnswer()` takes an answer only in the open section, or
+  one closed less than `GRACE_SECONDS` ago (`accepts()`). Do not add a
+  save path around it.
+- `exam_patterns.section_early_next` allows "Next section"
+  (`student/next_section.php`, POST with the token, naming the section
+  left so a second tap ends nothing more). It only ever shortens the paper.
+- The engine (`quiz_engine.js`) keeps the open section's deadline like the
+  paper's and resyncs it from each save reply (`section`), so a phone that
+  slept catches up; Save & Next stops at a section's last question; the
+  paper is handed in from its last section only. Screens draw what the
+  engine says (`timed`, `sectionLocked()`, `isLastSection()`,
+  `canEndSection()`, `ui.sectionChanged`); never time a section in a screen.
+- Tests: `tools/test_section_clock.php`, `test_section_time_http.php`,
+  `test_section_time_admin_http.php`, and the screens in a browser with
+  `tools/test_quiz_ui.php modern --timed` / `exam_center --timed`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
