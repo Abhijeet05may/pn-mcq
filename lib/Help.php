@@ -462,7 +462,8 @@ final class Help
             [
                 'What a plan includes is its column on Feature access, so its card on the student\'s Plans page always says what it really gives.',
                 '"Write it better with AI" rewrites your description from your draft and what the plan includes. It only fills the box; read it and press Save.',
-                'A plan does not renew by itself. Buying a plan while one runs starts the new one at once and adds the days left (the owner\'s rule). No refund once a plan has started; the Terms say so.',
+                'Courses it is for: tick some to make a course plan (an SSC plan for SSC CGL and SSC CHSL); tick none for every course. In a course the plan is not for, the user gets the free account\'s limits and is told why. The card says which courses.',
+                'A plan does not renew by itself. Buying a plan while one runs starts the new one at once and adds the days left (the owner\'s rule). A student holds one plan at a time, so for two courses make one plan with both ticked. No refund once a plan has started; the Terms say so.',
                 'A plan someone has held is switched off, not deleted, so their receipts still name it.',
                 'To give a plan by hand (paid at the office, a scholarship), open the student under Students.',
                 'An institute student needs no plan and is never limited by one.',

@@ -73,7 +73,7 @@ $state = GroupTest::state($g);
 $members = GroupTest::members($g);
 $attempt = $member && !empty($member['attempt_id']) ? Attempt::find((int)$member['attempt_id']) : null;
 $finished = GroupTest::finished($g);
-$showStandings = $finished && $member && get_setting('show_result_to_student') === '1' && Access::allows('leaderboard');
+$showStandings = $finished && $member && get_setting('show_result_to_student') === '1' && Access::allows('leaderboard', null, (string)$g['category']);
 $standings = $showStandings ? GroupTest::standings($g) : [];
 $joinBlock = $sid !== null && !$member ? GroupTest::joinBlock($g, $sid) : null;
 // What stops this member starting, said before the start too (tests a day).

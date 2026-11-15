@@ -66,7 +66,7 @@ if (!$pattern) {
 $patternSections = Pattern::sections((int)$pattern['id']);
 // A practice paper no longer than this person's limit (lib/Access.php).
 if ($mode === 'practice') {
-    $count = Access::clampCount($count, array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], $patternSections)));
+    $count = Access::clampCount($count, array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], $patternSections)), null, (string)$category);
 }
 // A group test's sections are its own paper's, picked when it was made.
 $sections = $group ? GroupTest::sections($group) : Attempt::scaleSections($patternSections, $count);
@@ -114,9 +114,9 @@ $levelNames = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mixed'
 
 // The test screen: a choice when the pattern allows both. Exam Center
 // has its own two instruction pages, shown before the paper starts.
-$uiAllowed = Access::allows('exam_center') ? ExamUi::allowed($pattern) : [ExamUi::MODERN];
+$uiAllowed = Access::allows('exam_center', null, (string)$category) ? ExamUi::allowed($pattern) : [ExamUi::MODERN];
 // ?ui=modern is the way back from the Exam Center pages on a phone.
-$uiPick    = ExamUi::choose($pattern, ($_GET['ui'] ?? '') === ExamUi::MODERN ? ExamUi::MODERN : null, Student::id());
+$uiPick    = ExamUi::choose($pattern, ($_GET['ui'] ?? '') === ExamUi::MODERN ? ExamUi::MODERN : null, Student::id(), (string)$category);
 $startFields = $group ? ['mode' => 'group', 'g' => (string)$group['code']] : ($mode === 'practice'
     ? array_filter(['mode' => $mode, 'chapters' => implode(',', $chapterIds), 'level' => $level, 'count' => $count, 'category' => $category],
         static fn($v): bool => $v !== null && $v !== '')

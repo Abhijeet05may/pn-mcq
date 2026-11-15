@@ -53,13 +53,13 @@ final class ExamUi
      *
      * @param string|null $picked what the student chose on the instructions page
      */
-    public static function choose(array $pattern, ?string $picked, ?int $studentId): string
+    public static function choose(array $pattern, ?string $picked, ?int $studentId, string $course = ''): string
     {
         $allowed = self::allowed($pattern);
         // Exam Center may be switched off for this kind of student
-        // (Access, feature exam_center); a pattern allowing it alone then
-        // still opens, on Modern.
-        if (!Access::allows('exam_center', $studentId ? ['id' => $studentId] : null)) {
+        // (Access, feature exam_center, for this course's test); a pattern
+        // allowing it alone then still opens, on Modern.
+        if (!Access::allows('exam_center', $studentId ? ['id' => $studentId] : null, $course)) {
             return self::MODERN;
         }
         foreach ([$picked, self::preferred($studentId), $pattern['ui_default'] ?? null, self::globalDefault()] as $mode) {

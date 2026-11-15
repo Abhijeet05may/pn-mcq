@@ -101,7 +101,7 @@ if ($mode === 'practice' && (int)Access::value('first_chapter_only') === 1) {
         $firstOnly[$foExam] = Access::firstChapter((string)$foExam);
     }
 }
-$mockBlock = $mode === 'mock' && !Access::allows('mock_papers') ? Access::why('Mock papers are') : null;
+$mockBlock = $mode === 'mock' && !Access::allows('mock_papers', null, (string)($exam ?? '')) ? Access::why('Mock papers are', null, (string)($exam ?? '')) : null;
 
 require_once __DIR__ . '/../includes/poster_carousel.php';
 student_shell_start(

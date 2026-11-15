@@ -32,7 +32,7 @@ if ($mode === 'group') {
     if ($uiMode === ExamUi::EXAM_CENTER && empty($_POST['ec_ready']) && in_array(ExamUi::EXAM_CENTER, ExamUi::allowed($gPattern), true)) {
         redirect('student/instructions.php?' . http_build_query(['mode' => 'group', 'g' => $group['code'], 'ui' => ExamUi::EXAM_CENTER]));
     }
-    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center')) {
+    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center', null, (string)$group['category'])) {
         $uiMode = ExamUi::MODERN;
     }
     // Another paper still running in this browser is closed only if its time is up;
@@ -195,9 +195,9 @@ try {
     }
     if ($mode === 'practice') {
         $patternTotal = array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], Pattern::sections($patternId)));
-        $count = Access::clampCount($count, $patternTotal);
+        $count = Access::clampCount($count, $patternTotal, null, $category);
     }
-    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center')) {
+    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center', null, $category)) {
         $uiMode = ExamUi::MODERN;
     }
 

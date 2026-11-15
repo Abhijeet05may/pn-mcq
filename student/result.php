@@ -27,8 +27,9 @@ if ($attempt['status'] === 'in_progress') {
 
 $showResult = get_setting('show_result_to_student') === '1';
 // The institute's setting, and then what this person's account or plan includes.
-$showSolutions = get_setting('show_solutions_after') === '1' && Access::allows('solutions');
-$showRank = Access::allows('leaderboard');
+// Solutions and rank as the student's plan gives them for this paper's course.
+$showSolutions = get_setting('show_solutions_after') === '1' && Access::allows('solutions', null, (string)($attempt['category'] ?? ''));
+$showRank = Access::allows('leaderboard', null, (string)($attempt['category'] ?? ''));
 
 $questions = [];
 $answers = [];
@@ -44,7 +45,7 @@ if ($showResult) {
 }
 $retryable = $showResult
     && (int)$attempt['total_questions'] > (int)$attempt['correct_count']
-    && Access::allows('retry_practice');
+    && Access::allows('retry_practice', null, (string)($attempt['category'] ?? ''));
 
 // Which questions this student has already reported, so the form is
 // offered once and then replaced by a thank-you.

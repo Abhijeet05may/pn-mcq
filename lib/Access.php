@@ -71,9 +71,12 @@ final class Access
      *
      * @param array|null $who a student row or session ("id" for an account);
      *                        null: the person on this request
+     * @param string $course the course of the test in hand (migration 034): a
+     *                       user's plan counts only where Plans::covers() it;
+     *                       '' (not about one course) always counts it
      * @return string[]
      */
-    public static function audiences(?array $who = null): array
+    public static function audiences(?array $who = null, string $course = ''): array
     {
         $who ??= $_SESSION['student'] ?? [];
         $id = (int)($who['id'] ?? 0);
@@ -85,6 +88,9 @@ final class Access
         // A user's paid plan comes before their type. An institute student
         // needs no plan, and is never limited by one (owner's rule).
         $plan = $type === Student::TYPE_USER ? Plans::active($id) : null;
+        if ($plan && !Plans::covers((int)$plan['plan_id'], $course)) {
+            $plan = null;
+        }
         return $plan ? ['person:' . $id, 'plan:' . (int)$plan['plan_id'], $type] : ['person:' . $id, $type];
     }
 
@@ -104,12 +110,12 @@ final class Access
     }
 
     /** A feature's value for someone: an int, or null for no limit. */
-    public static function value(string $feature, ?array $who = null): ?int
+    public static function value(string $feature, ?array $who = null, string $course = ''): ?int
     {
         if (!isset(self::FEATURES[$feature])) {
             throw new InvalidArgumentException("Unknown feature $feature");
         }
-        $list = self::audiences($who);
+        $list = self::audiences($who, $course);
         foreach ($list as $aud) {
             $row = self::row($aud, $feature);
             if ($row !== false) {
@@ -120,9 +126,9 @@ final class Access
         return array_key_exists($feature, self::DEFAULTS[$base] ?? []) ? self::DEFAULTS[$base][$feature] : null;
     }
 
-    public static function allows(string $feature, ?array $who = null): bool
+    public static function allows(string $feature, ?array $who = null, string $course = ''): bool
     {
-        $v = self::value($feature, $who);
+        $v = self::value($feature, $who, $course);
         return $v === null || $v > 0;
     }
 
@@ -230,9 +236,9 @@ final class Access
     }
 
     /** Tests left (null: no limit). */
-    public static function testsLeft(?array $who = null): ?int
+    public static function testsLeft(?array $who = null, string $course = ''): ?int
     {
-        $limit = self::value('tests', $who);
+        $limit = self::value('tests', $who, $course);
         return $limit === null ? null : max(0, $limit - self::testsUsed($who));
     }
 
@@ -265,26 +271,26 @@ final class Access
     public static function startBlock(string $mode, array $chapterIds, string $exam, string $kind = 'test', ?array $who = null): ?string
     {
         $who ??= $_SESSION['student'] ?? [];
-        if ($kind !== 'test' && !self::allows('retry_practice', $who)) {
-            return self::why('Retrying wrong answers and notebook practice are', $who);
+        if ($kind !== 'test' && !self::allows('retry_practice', $who, $exam)) {
+            return self::why('Retrying wrong answers and notebook practice are', $who, $exam);
         }
-        if ($mode === 'mock' && !self::allows('mock_papers', $who)) {
-            return self::why('Mock papers are', $who);
+        if ($mode === 'mock' && !self::allows('mock_papers', $who, $exam)) {
+            return self::why('Mock papers are', $who, $exam);
         }
         if ($kind === 'test' && $mode === 'practice') {
-            if (count($chapterIds) > 1 && !self::allows('multi_chapter', $who)) {
-                return self::why('A test from several chapters is', $who);
+            if (count($chapterIds) > 1 && !self::allows('multi_chapter', $who, $exam)) {
+                return self::why('A test from several chapters is', $who, $exam);
             }
-            if ((int)self::value('first_chapter_only', $who) === 1) {
+            if ((int)self::value('first_chapter_only', $who, $exam) === 1) {
                 $first = self::firstChapter($exam);
                 if ($first !== null && $chapterIds !== [$first]) {
                     return self::firstChapterNote($exam, $who);
                 }
             }
         }
-        $left = self::testsLeft($who);
+        $left = self::testsLeft($who, $exam);
         if ($left !== null && $left <= 0) {
-            return self::noTestsNote($who);
+            return self::noTestsNote($who, $exam);
         }
         return null;
     }
@@ -300,13 +306,13 @@ final class Access
     }
 
     /** Said when the tests are used up, worded for who is asking. */
-    public static function noTestsNote(?array $who = null): string
+    public static function noTestsNote(?array $who = null, string $course = ''): string
     {
         $who ??= $_SESSION['student'] ?? [];
-        $n = (int)self::value('tests', $who);
+        $n = (int)self::value('tests', $who, $course);
         if ((int)($who['id'] ?? 0) > 0) {
             return 'You have used today\'s ' . $n . ' test' . ($n === 1 ? '' : 's') . '. Come back tomorrow'
-                . (self::type($who) === 'user' ? ', or upgrade your plan for more.' : '.');
+                . (self::type($who, $course) === 'user' ? ', or upgrade your plan for more.' : '.') . self::notCovered($who, $course);
         }
         return 'You have taken the free test' . ($n === 1 ? '' : 's') . ' a guest can take. '
             . (Student::signupOpen() ? 'Create a free account for a test every day.' : 'Sign in to take more tests.');
@@ -316,9 +322,9 @@ final class Access
      * A practice paper's length within the limit: null (the pattern's own)
      * becomes the limit when the pattern is longer.
      */
-    public static function clampCount(?int $count, int $patternTotal, ?array $who = null): ?int
+    public static function clampCount(?int $count, int $patternTotal, ?array $who = null, string $course = ''): ?int
     {
-        $max = self::value('max_questions', $who);
+        $max = self::value('max_questions', $who, $course);
         if ($max === null) {
             return $count;
         }
@@ -327,20 +333,41 @@ final class Access
     }
 
     /** "Mock papers are not in your plan." worded for who is asking. */
-    public static function why(string $what, ?array $who = null): string
+    public static function why(string $what, ?array $who = null, string $course = ''): string
     {
         $who ??= $_SESSION['student'] ?? [];
-        return match (self::type($who)) {
+        $elsewhere = self::notCovered($who, $course);
+        return match (self::type($who, $course)) {
             'guest'   => $what . ' for students with an account. ' . (Student::signupOpen() ? 'Create a free account, or sign in.' : 'Sign in to use them.'),
-            'user'    => $what . ' not in your plan.' . (Plans::all(true) ? ' See Plans on your Profile or dashboard.' : ''),
+            'user'    => $elsewhere !== ''
+                ? $what . ' not in the free account.' . $elsewhere
+                : $what . ' not in your plan.' . (Plans::all(true) ? ' See Plans on your Profile or dashboard.' : ''),
             default   => $what . ' not open on your account. Ask your teacher.',
         };
     }
 
-    private static function type(array $who): string
+    private static function type(array $who, string $course = ''): string
     {
-        $list = self::audiences($who);
+        $list = self::audiences($who, $course);
         return end($list);
+    }
+
+    /**
+     * " Your plan is for SSC CGL, so in IBPS PO tests the free account's
+     * limits apply." when a user holds a plan that is not for this course;
+     * '' otherwise.
+     */
+    private static function notCovered(array $who, string $course): string
+    {
+        $id = (int)($who['id'] ?? 0);
+        if ($course === '' || $id <= 0) {
+            return '';
+        }
+        $plan = Plans::active($id);
+        if (!$plan || Plans::covers((int)$plan['plan_id'], $course) || !in_array('user', self::audiences($who), true)) {
+            return '';
+        }
+        return ' Your plan is ' . lcfirst(Plans::coverageLine((int)$plan['plan_id'])) . ', so in ' . Course::label($course) . ' tests the free account\'s limits apply.';
     }
 
     // ---- devices ---------------------------------------------------------------------------------

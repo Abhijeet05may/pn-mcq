@@ -363,7 +363,7 @@ final class Attempt
                 'deadline_at'     => $deadline,
                 'status'          => 'in_progress',
                 // Fixed for the life of the paper: a resume opens the same screen.
-                'ui_mode'         => ExamUi::choose($pattern, $ui, $studentId),
+                'ui_mode'         => ExamUi::choose($pattern, $ui, $studentId, (string)$category),
                 'ip_address'      => client_ip(),
             ] + $extra);
 
