@@ -128,3 +128,59 @@
 .ui-alert b { display: block; font-weight: 600; margin-bottom: 2px; }
 .ui-alert-warning { border-color: color-mix(in srgb, var(--state-warning) 35%, var(--border)); color: var(--state-warning); background: var(--state-warning-soft); }
 .ui-alert-destructive { border-color: color-mix(in srgb, var(--state-danger) 35%, var(--border)); color: var(--state-danger); background: var(--state-danger-soft); }
+
+/* ===========================================================================
+ * Bridge: the staff side's own components (admin.css, popups.css,
+ * charts.css) drawn in the same shadcn shape inside .ui, so a page wrapped
+ * in it (every super admin page: includes/header.php) matches without
+ * rewriting its markup.
+ * ======================================================================== */
+.ui .btn { height: 36px; padding: 0 16px; border-radius: var(--ui-radius-sm); border-color: var(--border); box-shadow: var(--shadow-sm); font-weight: 500; transition: background .15s, opacity .15s; }
+.ui .btn:active { transform: none; }
+.ui .btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.ui .btn-primary { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-raised); }
+.ui .btn-primary:hover { background: var(--text-primary); border-color: var(--text-primary); color: var(--surface-raised); opacity: .9; }
+.ui .btn-danger { color: var(--state-danger); }
+.ui .btn-danger:hover { background: var(--state-danger-soft); border-color: var(--border); }
+.ui .btn[disabled], .ui .btn:disabled { opacity: .5; cursor: default; }
+.ui .btn:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 2px; }
+
+.ui .form-label { color: var(--text-primary); font-weight: 500; }
+.ui .form-control { min-height: 36px; padding: 6px 12px; border-radius: var(--ui-radius-sm); background: transparent; box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s; }
+.ui textarea.form-control { padding: 8px 12px; }
+.ui select.form-control { background: var(--surface-raised); }
+.ui .form-control:focus { border-color: var(--ui-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ring) 30%, transparent); }
+.ui .hint { font-size: 13px; }
+
+.ui .panel { border-radius: var(--ui-radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.ui .panel-head { padding: 18px 24px; font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.ui .panel-body { padding: 20px 24px; }
+
+.ui .table th { background: var(--surface-raised); color: var(--text-muted); font-size: 13px; font-weight: 500; height: 40px; border-bottom: 1px solid var(--border); }
+.ui .table td { border-bottom: 1px solid var(--border); }
+.ui .table tbody tr:hover td { background: color-mix(in srgb, var(--surface-sunken) 60%, transparent); }
+
+.ui .pill { height: 22px; display: inline-flex; align-items: center; padding: 0 10px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--text-primary); font-size: 12px; font-weight: 600; }
+.ui .pill-ok { background: var(--state-success-soft); border-color: transparent; color: var(--state-success); }
+.ui .pill-warn { background: var(--state-warning-soft); border-color: transparent; color: var(--state-warning); }
+.ui .pill-danger { background: var(--state-danger-soft); border-color: transparent; color: var(--state-danger); }
+.ui .pill-live { background: var(--surface-sunken); border-color: transparent; color: var(--text-primary); }
+
+.ui .notice { border-radius: var(--ui-radius-sm); border-color: color-mix(in srgb, currentColor 30%, var(--border)); padding: 14px 16px; }
+.ui .page-help { border-left: 1px solid var(--border); border-radius: var(--ui-radius); box-shadow: var(--shadow-sm); }
+.ui .page-help summary { color: var(--text-primary); }
+
+/* Figures and cards from popups.css, charts.css and the overview. */
+.ui .stat-card, .ui .ps-fig, .ui .rp-tile { border-radius: var(--ui-radius); box-shadow: var(--shadow-sm); }
+.ui .stat-val, .ui .ps-fig b, .ui .rp-tile .val { letter-spacing: -.02em; }
+.ui .stat-label { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+.ui .ps-card { border-radius: var(--ui-radius); }
+.ui .ps-icon { border-radius: 8px; background: var(--surface-sunken); color: var(--text-primary); border: 1px solid var(--border); }
+.ui .ps-head h2 { font-size: 28px; font-weight: 700; letter-spacing: -.025em; }
+.ui .ps-head p { font-size: 15px; color: var(--text-muted); }
+.ui .ps-card-head h3 { font-size: 16px; letter-spacing: -.01em; }
+.ui .ps-card-foot, .ui .pp-foot { background: var(--surface-sunken); }
+.ui .pp-foot { background: transparent; }
+.ui .check-inline input[type=checkbox], .ui input[type=checkbox], .ui input[type=radio] { accent-color: var(--text-primary); }
+.ui .pager .btn-primary { background: var(--text-primary); }
+.ui .rc-col i, .ui .rb-track i, .ui .rl-dot, .ui .rp-meter i { border-radius: 4px; }

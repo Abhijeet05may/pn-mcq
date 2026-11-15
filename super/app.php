@@ -180,7 +180,6 @@ require __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/popup.php';
 ?>
 <?= pp_assets() ?>
-<link rel="stylesheet" href="<?= e(asset_url('assets/css/shadcn.css')) ?>">
 <style>
     .ad-brand { display: flex; align-items: center; gap: 16px; }
     .ad-mark { display: grid; place-items: center; min-width: 56px; height: 56px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-sunken); font-weight: 800; font-size: 20px; }
