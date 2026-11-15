@@ -114,6 +114,7 @@ if (Auth::isSuper()) {
     'label' => 'Super admin',
     'items' => [
       'super-home'   => ['Overview',    'super/index.php'],
+      'super-revenue' => ['Revenue',    'super/revenue.php'],
       'super-app'    => ['App details', 'super/app.php'],
       'super-signin' => ['Sign-in & email', 'super/signin.php'],
       'super-admins' => ['Admins',      'super/admins.php'],

@@ -646,6 +646,17 @@ final class Help
             ],
         ],
 
+        'super/revenue.php' => [
+            'Who paid for a plan, how much, and which plan sells most, for the period you choose.',
+            [
+                'Paying users are accounts that paid in the period; total income is what they paid, after offer codes. A refunded payment is not counted in the income and is shown apart.',
+                'The best-selling plan is the one paid for most often (more income wins a tie). Plans given by a redeem code or by staff are not sales and are counted on their own.',
+                'New users are accounts made by sign-up or Google in the period. "Of the new users paid" counts those who also paid in it.',
+                'Payments made while the gateway is in test mode are not real money and are left out. Tick "Include test payments" to see them, for example while trying the gateway out.',
+                'Point at a bar, or move to it with Tab, for its numbers; "Show as a table" lists them. "Who paid" lists every payment in the period, newest first, and can be searched by name, email, phone, plan or order.',
+            ],
+        ],
+
         'super/app.php' => [
             'The name, logo and icon everyone sees, and the switch that closes the app.',
             [
