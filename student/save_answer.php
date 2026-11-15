@@ -79,6 +79,8 @@ try {
         'success'      => true,
         'saved'        => $saved,
         'seconds_left' => Attempt::secondsLeft($attempt),
+        // Timed by section: the open section and its time left (SectionClock).
+        'section'      => SectionClock::reply($sessAttemptId),
     ]);
 } catch (Throwable $e) {
     error_log('Could not save answers for attempt ' . $sessAttemptId . ': ' . $e->getMessage());

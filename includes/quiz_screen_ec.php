@@ -199,6 +199,7 @@ $legend = [
 <?php endif; ?>
             sections: <?= json_encode($sections, JSON_HEX_TAG | JSON_HEX_AMP) ?>,
             answers: <?= json_encode($quizData['answers'], JSON_HEX_TAG | JSON_HEX_AMP) ?>,
+            timing: <?= json_encode($quizData['timing'] ?? null) ?>,
             csrfToken: <?= json_encode(csrf_token()) ?>,
             uploadUrl: <?= json_encode(url('')) ?>
         };

@@ -50,6 +50,8 @@ $quizData = [
     'secondsLeft' => $secondsLeft,
     'tabSwitches' => (int)($attempt['tab_switches'] ?? 0),
     'answers'     => $answers,
+    // Each section on its own clock, or null for one clock (SectionClock).
+    'timing'      => SectionClock::payload($attemptId),
 ];
 $candidateName = $_SESSION['student']['name'];
 $submitAction = 'submit.php';

@@ -109,7 +109,11 @@ final class Attempt
             ? (int)$pattern['duration_min']
             : self::minutesFor($pattern, $sections, count($picked));
 
-        return self::create($student, $mode, $pattern, $chapterIds, $category, $level, $picked, $minutes, $ui);
+        // Section by section only for the paper as the pattern sets it out;
+        // a practice paper of another length keeps one clock (migration 035).
+        $bySection = $count === null && SectionClock::timed($patternId);
+
+        return self::create($student, $mode, $pattern, $chapterIds, $category, $level, $picked, $minutes, $ui, null, [], $bySection);
     }
 
     /**
@@ -325,7 +329,8 @@ final class Attempt
         int $durationMin,
         ?string $ui = null,
         ?int $endsAt = null,
-        array $extra = []
+        array $extra = [],
+        bool $bySection = false
     ): int {
         $patternId = (int)$pattern['id'];
         $studentId = !empty($student['id']) ? (int)$student['id'] : null;
@@ -386,6 +391,13 @@ final class Attempt
                 [$attemptId]
             );
             Db::update('quiz_attempts', ['max_score' => $max], 'id = ?', [$attemptId]);
+
+            // Each section on its own clock: the paper ends when the last does.
+            if ($bySection) {
+                $cap = !empty($pattern['closes_at']) ? (int)strtotime((string)$pattern['closes_at']) : null;
+                $end = SectionClock::create($attemptId, time(), $cap);
+                Db::update('quiz_attempts', ['deadline_at' => date('Y-m-d H:i:s', $end)], 'id = ?', [$attemptId]);
+            }
 
             Db::commit();
             return $attemptId;
@@ -865,12 +877,16 @@ final class Attempt
             return false;
         }
 
-        $belongs = Db::value(
-            'SELECT 1 FROM attempt_questions
+        $sectionId = Db::value(
+            'SELECT COALESCE(section_id, 0) FROM attempt_questions
               WHERE attempt_id = ? AND question_id = ?',
             [$id, $questionId]
         );
-        if (!$belongs) {
+        if ($sectionId === null || $sectionId === false) {
+            return false;
+        }
+        // Timed by section: only the open section, or one just closed.
+        if (!SectionClock::accepts($id, (int)$sectionId)) {
             return false;
         }
 
