@@ -47,10 +47,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $runId = (int)($_GET['run'] ?? 0);
 $run = $runId ? AiGenerator::run($runId) : null;
 
-$runs = Db::all(
-    'SELECT r.*, c.name AS chapter_name, c.category FROM ai_generation_runs r JOIN chapters c ON c.id = r.chapter_id
-      ORDER BY r.id DESC LIMIT 30'
-);
+// The runs list: 20 a page, filtered by status (?rs=), paged with ?p=.
+$runsStatus = isset(AiGenerator::RUN_STATUSES[(string)($_GET['rs'] ?? '')]) ? (string)$_GET['rs'] : '';
+$runsData = AiGenerator::runsPage((int)($_GET['p'] ?? 1), 20, $runsStatus);
+$runs = $runsData['rows'];
+$runCounts = AiGenerator::runCounts();
+$runsPager = $runsData + ['status' => $runsStatus, 'counts' => $runCounts, 'link' => static function (int $p, string $st) use ($runId): string {
+    return 'ai_generate.php?' . http_build_query(array_filter(['run' => $runId ?: null, 'rs' => $st ?: null, 'p' => $p > 1 ? $p : null])) . '#runs';
+}];
+$waiting = (int)Db::value("SELECT COUNT(*) FROM ai_gen_questions WHERE status IN ('draft', 'needs_attention')");
+$todayUsed = AiGenerator::generatedToday();
+$todayLimit = AiGenerator::dailyLimit();
 $typeLabel = static fn(string $t) => $t === 'mix' ? 'Mix of types' : (AiGenerator::RUN_TYPES[$t] ?? $t);
 
 $pageTitle = 'AI question generator';
@@ -84,9 +91,28 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
+<div class="stat-grid">
+    <div class="stat-card">
+        <div class="stat-val"><?= number_format($todayUsed) ?> <span class="stat-of">/ <?= number_format($todayLimit) ?></span></div>
+        <div class="stat-label">Generated today</div>
+    </div>
+    <a class="stat-card stat-link" href="ai_generate.php?rs=running#runs">
+        <div class="stat-val"><?= (int)$runCounts['running'] ?></div>
+        <div class="stat-label">Runs not finished</div>
+    </a>
+    <a class="stat-card stat-link" href="ai_review.php?tab=drafts">
+        <div class="stat-val"><?= number_format($waiting) ?></div>
+        <div class="stat-label">Drafts waiting for review</div>
+    </a>
+    <div class="stat-card">
+        <div class="stat-val">$<?= number_format(AiGenerator::recentCost(30), 2) ?></div>
+        <div class="stat-label">Cost, last 30 days (approx.)</div>
+    </div>
+</div>
+
 <?php require __DIR__ . '/../includes/ai_gen_form.php'; ?>
 
-<div class="panel">
+<div class="panel" id="runs">
     <div class="panel-head">Runs</div>
     <?php require __DIR__ . '/../includes/ai_runs_table.php'; ?>
 </div>

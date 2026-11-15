@@ -77,9 +77,16 @@ if ($tabs[$tab][1] !== null) {
 }
 $rate = AiGenerator::auditRate();
 
-$runs = $tab === 'runs'
-    ? Db::all('SELECT r.*, c.name AS chapter_name FROM ai_generation_runs r JOIN chapters c ON c.id = r.chapter_id ORDER BY r.id DESC LIMIT 50')
-    : [];
+$runs = [];
+$runsPager = null;
+if ($tab === 'runs') {
+    // 20 a page, filtered by status (?rs=), as on the generator.
+    $runsStatus = isset(AiGenerator::RUN_STATUSES[(string)($_GET['rs'] ?? '')]) ? (string)$_GET['rs'] : '';
+    $runsData = AiGenerator::runsPage((int)($_GET['p'] ?? 1), 20, $runsStatus);
+    $runs = $runsData['rows'];
+    $runsPager = $runsData + ['status' => $runsStatus, 'counts' => AiGenerator::runCounts(), 'link' => static fn(int $p, string $st): string =>
+        'ai_review.php?' . http_build_query(array_filter(['tab' => 'runs', 'rs' => $st ?: null, 'p' => $p > 1 ? $p : null]))];
+}
 $chapters = Db::all('SELECT DISTINCT c.id, c.name, c.category FROM chapters c JOIN ai_gen_questions g ON g.chapter_id = c.id ORDER BY c.category, c.name');
 
 $return = http_build_query(array_filter(['tab' => $tab] + $f + ['page' => $page > 1 ? $page : null]));

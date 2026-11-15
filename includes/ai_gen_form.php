@@ -8,6 +8,9 @@
  * and topics again. Posts action=start to the page it sits on; a page
  * that wants to send it another way listens for the form's submit event
  * and checks defaultPrevented first (no chapter ticked).
+ *
+ * Laid out in three steps with a summary beside them; every field is
+ * inside the one form (#gen-form), so FormData(form) still sends it all.
  */
 
 $gfChapters = Db::all('SELECT id, name, category, subject_id FROM chapters ORDER BY category, sort_order, name');
@@ -24,138 +27,218 @@ foreach (Db::all('SELECT chapter_id, difficulty, COUNT(*) n FROM questions WHERE
 }
 $gfUsed = AiGenerator::generatedToday();
 $gfLimit = AiGenerator::dailyLimit();
+$gfMax = AiGenerator::maxPerRun();
 [$gfGp, $gfGm] = AiGenerator::generatorModel();
 [$gfRp, $gfRm] = AiGenerator::reviewerModel();
+$gfLevels = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mix' => 'Mix'];
+$gfLevelPick = $gfRun ? (string)$gfRun['difficulty'] : '';
+$gfOff = !AiGenerator::enabled() || $gfUsed >= $gfLimit;
 ?>
-<div class="panel">
-    <div class="panel-head panel-head-split">
-        <span>Generate questions</span>
-        <span class="pill <?= $gfUsed >= $gfLimit ? 'pill-warn' : '' ?>" id="gen-today"><?= (int)$gfUsed ?> of <?= (int)$gfLimit ?> today</span>
-    </div>
-    <div class="panel-body">
-        <form method="post" id="gen-form">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="start">
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="g-cat">Exam</label>
-                    <select id="g-cat" class="form-control">
-                        <?php foreach (array_unique(array_column($gfChapters, 'category')) as $gfCat): ?>
-                            <option value="<?= e($gfCat) ?>" <?= $gfRun && $gfRun['category'] === $gfCat ? 'selected' : '' ?>><?= e($gfCat) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <?php if (count($gfSubjects) > 1): ?>
+<form method="post" id="gen-form" class="gen-layout">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="start">
+
+    <div class="gen-steps">
+        <div class="panel">
+            <div class="panel-head gen-step-head"><span class="gen-step-no">1</span><span>What to cover</span></div>
+            <div class="panel-body">
+                <div class="field-row">
                     <div class="form-group">
-                        <label class="form-label" for="g-subject">Subject</label>
-                        <select id="g-subject" class="form-control">
-                            <option value="">Every subject</option>
-                            <?php foreach ($gfSubjects as $gfSid => $gfSname): ?>
-                                <option value="<?= (int)$gfSid ?>"><?= e($gfSname) ?></option>
+                        <label class="form-label" for="g-cat">Exam</label>
+                        <select id="g-cat" class="form-control">
+                            <?php foreach (array_unique(array_column($gfChapters, 'category')) as $gfCat): ?>
+                                <option value="<?= e($gfCat) ?>" <?= $gfRun && $gfRun['category'] === $gfCat ? 'selected' : '' ?>><?= e($gfCat) ?></option>
                             <?php endforeach; ?>
                         </select>
                     </div>
-                <?php endif; ?>
-            </div>
-
-            <div class="field-row" style="align-items: flex-start;">
-                <div class="form-group grow-2">
-                    <span class="form-label" id="g-ch-label">Chapters</span>
-                    <div class="pick-list" id="g-chapters" role="group" aria-labelledby="g-ch-label">
-                        <?php foreach ($gfChapters as $gfC):
-                            $gfB = $gfCounts[(int)$gfC['id']] ?? []; ?>
-                            <label class="check-inline" data-category="<?= e($gfC['category']) ?>" data-subject="<?= (int)$gfC['subject_id'] ?>">
-                                <input type="checkbox" name="chapter_ids[]" value="<?= (int)$gfC['id'] ?>" <?= in_array((int)$gfC['id'], $gfRunChapters, true) ? 'checked' : '' ?>>
-                                <span><?= e($gfC['name']) ?></span>
-                                <span class="hint">easy <?= (int)($gfB['easy'] ?? 0) ?> · medium <?= (int)($gfB['medium'] ?? 0) ?> · hard <?= (int)($gfB['hard'] ?? 0) ?></span>
-                            </label>
-                        <?php endforeach; ?>
+                    <?php if (count($gfSubjects) > 1): ?>
+                        <div class="form-group">
+                            <label class="form-label" for="g-subject">Subject</label>
+                            <select id="g-subject" class="form-control">
+                                <option value="">Every subject</option>
+                                <?php foreach ($gfSubjects as $gfSid => $gfSname): ?>
+                                    <option value="<?= (int)$gfSid ?>"><?= e($gfSname) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                    <?php endif; ?>
+                    <div class="form-group grow-2">
+                        <label class="form-label" for="g-ch-search">Find a chapter</label>
+                        <input type="search" id="g-ch-search" class="form-control" placeholder="Type part of a chapter's name" autocomplete="off">
                     </div>
-                    <p class="hint">Tick one or more. The counts are the bank's questions at each level, so the gaps show first.</p>
                 </div>
-                <div class="form-group grow-2">
-                    <span class="form-label" id="g-tp-label">Topics</span>
-                    <div class="pick-list" id="g-topics" role="group" aria-labelledby="g-tp-label"></div>
-                    <p class="hint">Tick topics to keep to them. None ticked means a mix of every topic of the chosen chapters.
-                        Topics are kept under <a href="topics.php">Question bank → Topics</a>.</p>
-                </div>
-            </div>
 
-            <div class="field-row" style="align-items: flex-start;">
-                <div class="form-group">
-                    <label class="form-label" for="g-level">Level</label>
-                    <select id="g-level" name="difficulty" class="form-control" required>
-                        <option value="">Choose…</option>
-                        <?php foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mix' => 'Mix (easy, medium, hard in turn)'] as $gfL => $gfLabel): ?>
-                            <option value="<?= e($gfL) ?>" <?= $gfRun && $gfRun['difficulty'] === $gfL ? 'selected' : '' ?>><?= e($gfLabel) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="g-type">Question type</label>
-                    <select id="g-type" name="question_type" class="form-control">
-                        <?php foreach (AiGenerator::RUN_TYPES + ['mix' => 'Mix (every type in turn)'] as $gfT => $gfLabel): ?>
-                            <option value="<?= e($gfT) ?>" <?= $gfRun && $gfRun['question_type'] === $gfT ? 'selected' : '' ?>><?= e($gfLabel) ?></option>
-                        <?php endforeach; ?>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="g-count">Number of questions</label>
-                    <input type="number" id="g-count" name="count" class="form-control" min="1" max="<?= AiGenerator::maxPerRun() ?>" value="10" required>
-                    <p class="hint">Up to <?= AiGenerator::maxPerRun() ?> in one run. A passage counts as its <?= AiGenerator::PASSAGE_SIZE ?> questions.</p>
+                <div class="gen-pickers">
+                    <div class="form-group">
+                        <div class="gen-pick-head">
+                            <span class="form-label" id="g-ch-label">Chapters</span>
+                            <span class="hint" id="g-ch-count" aria-live="polite"></span>
+                        </div>
+                        <div class="pick-list gen-pick" id="g-chapters" role="group" aria-labelledby="g-ch-label">
+                            <?php foreach ($gfChapters as $gfC):
+                                $gfB = $gfCounts[(int)$gfC['id']] ?? []; ?>
+                                <label class="check-inline" data-category="<?= e($gfC['category']) ?>" data-subject="<?= (int)$gfC['subject_id'] ?>">
+                                    <input type="checkbox" name="chapter_ids[]" value="<?= (int)$gfC['id'] ?>" <?= in_array((int)$gfC['id'], $gfRunChapters, true) ? 'checked' : '' ?>>
+                                    <span><?= e($gfC['name']) ?></span>
+                                    <span class="gen-levels" title="Questions in the bank: easy, medium, hard">
+                                        <?php foreach (['easy' => 'E', 'medium' => 'M', 'hard' => 'H'] as $gfLk => $gfLs): $gfN = (int)($gfB[$gfLk] ?? 0); ?>
+                                            <i class="<?= $gfN === 0 ? 'is-gap' : '' ?>"><?= $gfLs ?> <?= $gfN ?></i>
+                                        <?php endforeach; ?>
+                                    </span>
+                                </label>
+                            <?php endforeach; ?>
+                            <p class="pick-list-empty" id="g-ch-none" hidden>No chapter matches that.</p>
+                        </div>
+                        <p class="hint">Tick one or more. E, M and H are the bank's easy, medium and hard questions; a gap shows in amber.</p>
+                    </div>
+                    <div class="form-group">
+                        <div class="gen-pick-head">
+                            <span class="form-label" id="g-tp-label">Topics</span>
+                            <span class="hint" id="g-tp-count" aria-live="polite"></span>
+                        </div>
+                        <div class="pick-list gen-pick" id="g-topics" role="group" aria-labelledby="g-tp-label"></div>
+                        <p class="hint">None ticked means a mix of every topic of the chosen chapters. Topics are kept under <a href="topics.php">Question bank → Topics</a>.</p>
+                    </div>
                 </div>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="g-extra">Extra instruction <span class="hint">(optional)</span></label>
-                <input type="text" id="g-extra" name="extra" class="form-control" maxlength="500"
-                       placeholder="For example: JEE Main style, or take g = 9.8">
+        </div>
+
+        <div class="panel">
+            <div class="panel-head gen-step-head"><span class="gen-step-no">2</span><span>What kind of questions</span></div>
+            <div class="panel-body">
+                <div class="form-group">
+                    <span class="form-label" id="g-level-label">Level</span>
+                    <div class="gen-seg" role="radiogroup" aria-labelledby="g-level-label" id="g-level">
+                        <?php $gfFirst = true; foreach ($gfLevels as $gfL => $gfLabel): ?>
+                            <label class="gen-seg-opt">
+                                <input type="radio" name="difficulty" value="<?= e($gfL) ?>" <?= $gfLevelPick === $gfL ? 'checked' : '' ?> <?= $gfFirst ? 'required' : '' ?>>
+                                <span><?= e($gfLabel) ?></span>
+                            </label>
+                        <?php $gfFirst = false; endforeach; ?>
+                    </div>
+                    <p class="hint">Mix takes easy, medium and hard in turn.</p>
+                </div>
+                <div class="field-row" style="align-items: flex-start;">
+                    <div class="form-group grow-2">
+                        <label class="form-label" for="g-type">Question type</label>
+                        <select id="g-type" name="question_type" class="form-control">
+                            <?php foreach (AiGenerator::RUN_TYPES + ['mix' => 'Mix (every type in turn)'] as $gfT => $gfLabel): ?>
+                                <option value="<?= e($gfT) ?>" <?= $gfRun && $gfRun['question_type'] === $gfT ? 'selected' : '' ?>><?= e($gfLabel) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group grow-2">
+                        <label class="form-label" for="g-count">Number of questions</label>
+                        <div class="gen-count">
+                            <input type="number" id="g-count" name="count" class="form-control" min="1" max="<?= $gfMax ?>" value="10" required>
+                            <?php foreach (array_values(array_unique(array_filter([5, 10, 20, $gfMax], static fn($n) => $n <= $gfMax))) as $gfQ): ?>
+                                <button type="button" class="btn btn-sm gen-quick" data-count="<?= (int)$gfQ ?>"><?= (int)$gfQ ?></button>
+                            <?php endforeach; ?>
+                        </div>
+                        <p class="hint">Up to <?= $gfMax ?> in one run. A passage counts as its <?= AiGenerator::PASSAGE_SIZE ?> questions.</p>
+                    </div>
+                </div>
             </div>
-            <div class="form-group">
-                <label class="form-label" for="g-figures">Figures</label>
-                <select id="g-figures" name="figures" class="form-control" style="max-width: 360px;">
-                    <?php foreach (AiGenerator::FIGURE_CHOICES as $gfF => $gfLabel): ?>
-                        <option value="<?= e($gfF) ?>" <?= $gfRun && AiGenerator::figureMode($gfF) === (int)$gfRun['allow_figures'] ? 'selected' : '' ?>><?= e($gfLabel) ?></option>
-                    <?php endforeach; ?>
-                </select>
-                <p class="hint">Figures are drawn by the AI as line drawings (SVG). "Every question has a figure" drops a question whose figure does not come out usable. A wrong figure can be drawn again on the review card.</p>
+        </div>
+
+        <div class="panel">
+            <div class="panel-head gen-step-head"><span class="gen-step-no">3</span><span>Extras</span><span class="hint" style="margin: 0 0 0 auto;">Optional</span></div>
+            <div class="panel-body">
+                <div class="field-row" style="align-items: flex-start;">
+                    <div class="form-group grow-2">
+                        <label class="form-label" for="g-extra">Extra instruction</label>
+                        <input type="text" id="g-extra" name="extra" class="form-control" maxlength="500"
+                               placeholder="For example: JEE Main style, or take g = 9.8">
+                    </div>
+                    <div class="form-group grow-2">
+                        <label class="form-label" for="g-figures">Figures</label>
+                        <select id="g-figures" name="figures" class="form-control">
+                            <?php foreach (AiGenerator::FIGURE_CHOICES as $gfF => $gfLabel): ?>
+                                <option value="<?= e($gfF) ?>" <?= $gfRun && AiGenerator::figureMode($gfF) === (int)$gfRun['allow_figures'] ? 'selected' : '' ?>><?= e($gfLabel) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                </div>
+                <p class="hint" style="margin-top: 0;">Figures are drawn by the AI as line drawings. "Every question has a figure" drops a question whose figure does not come out usable; a wrong figure can be drawn again on the review card.</p>
             </div>
-            <button type="submit" class="btn btn-primary" id="gen-submit" <?= !AiGenerator::enabled() || $gfUsed >= $gfLimit ? 'disabled' : '' ?>>Generate</button>
-            <p class="hint" style="margin-top: var(--space-3);">
-                Written by <?= e(Ai::PROVIDERS[$gfGp]['label']) ?> (<?= e($gfGm) ?>), checked by <?= e(Ai::PROVIDERS[$gfRp]['label']) ?> (<?= e($gfRm) ?>).
-                Questions, options and solutions are written one question at a time and each is saved at once.
-                Nothing reaches students until it is approved.
-            </p>
-        </form>
+        </div>
     </div>
-</div>
+
+    <aside class="gen-aside">
+        <div class="panel gen-summary">
+            <div class="panel-head">Your run</div>
+            <div class="panel-body">
+                <dl class="gen-sum">
+                    <div><dt>Chapters</dt><dd id="s-chapters">None ticked</dd></div>
+                    <div><dt>Topics</dt><dd id="s-topics">Every topic</dd></div>
+                    <div><dt>Level</dt><dd id="s-level">Not chosen</dd></div>
+                    <div><dt>Type</dt><dd id="s-type">—</dd></div>
+                    <div><dt>Questions</dt><dd id="s-count">10</dd></div>
+                </dl>
+                <button type="submit" class="btn btn-primary gen-go" id="gen-submit" <?= $gfOff ? 'disabled' : '' ?>>Generate questions</button>
+                <div class="gen-today">
+                    <div class="gen-today-row"><span>Today</span><span class="pill <?= $gfUsed >= $gfLimit ? 'pill-warn' : '' ?>" id="gen-today"><?= (int)$gfUsed ?> of <?= (int)$gfLimit ?></span></div>
+                    <div class="ai-progress ai-progress-sm" aria-hidden="true"><div class="ai-progress-bar<?= $gfUsed >= $gfLimit ? ' is-full' : '' ?>" style="width: <?= $gfLimit > 0 ? min(100, (int)round(100 * $gfUsed / $gfLimit)) : 100 ?>%"></div></div>
+                </div>
+                <p class="hint gen-models">
+                    Written by <b><?= e(Ai::PROVIDERS[$gfGp]['label']) ?></b> (<?= e($gfGm) ?>), checked by <b><?= e(Ai::PROVIDERS[$gfRp]['label']) ?></b> (<?= e($gfRm) ?>), one question at a time, each saved at once.
+                    Nothing reaches students until it is approved.
+                </p>
+            </div>
+        </div>
+    </aside>
+</form>
 <script>
 (function () {
-    // Chapters follow the exam and subject; topics follow the ticked chapters.
+    // Chapters follow the exam, subject and search; topics follow the ticked
+    // chapters; the summary follows everything.
     var topics = <?= json_encode((object)$gfTopics, JSON_HEX_TAG | JSON_HEX_AMP) ?>;
     var ticked = <?= json_encode($gfRunTopics) ?>;
+    var form = document.getElementById('gen-form');
     var cat = document.getElementById('g-cat');
     var subject = document.getElementById('g-subject');
+    var search = document.getElementById('g-ch-search');
     var chBox = document.getElementById('g-chapters');
     var tpBox = document.getElementById('g-topics');
     var rows = Array.from(chBox.querySelectorAll('label'));
+    var count = document.getElementById('g-count');
+    var type = document.getElementById('g-type');
 
+    function inScope(row) {
+        return row.getAttribute('data-category') === cat.value
+            && (!subject || !subject.value || row.getAttribute('data-subject') === subject.value);
+    }
     function filterChapters() {
         rows.forEach(function (row) {
-            var ok = row.getAttribute('data-category') === cat.value
-                && (!subject || !subject.value || row.getAttribute('data-subject') === subject.value);
-            row.hidden = !ok;
-            // A hidden chapter is never sent, so the form means what it shows.
+            var ok = inScope(row);
+            // A chapter of another exam or subject is never sent, so the form means what it shows.
             if (!ok) row.querySelector('input').checked = false;
         });
+        applySearch();
         fillTopics();
+    }
+    // The search only hides rows; a ticked chapter stays ticked.
+    function applySearch() {
+        var q = search.value.trim().toLowerCase();
+        var shown = 0;
+        rows.forEach(function (row) {
+            var ok = inScope(row) && (q === '' || row.querySelector('span').textContent.toLowerCase().indexOf(q) !== -1 || row.querySelector('input').checked);
+            row.hidden = !ok;
+            if (ok) shown++;
+        });
+        document.getElementById('g-ch-none').hidden = shown > 0;
+    }
+    function chosenRows() {
+        return rows.filter(function (r) { return inScope(r) && r.querySelector('input').checked; });
     }
     function fillTopics() {
         var keep = Array.from(tpBox.querySelectorAll('input:checked')).map(function (i) { return +i.value; }).concat(ticked);
         ticked = [];
         tpBox.innerHTML = '';
-        var chosen = rows.filter(function (r) { return !r.hidden && r.querySelector('input').checked; });
+        var chosen = chosenRows();
         if (!chosen.length) {
             tpBox.innerHTML = '<p class="pick-list-empty">Tick a chapter to see its topics.</p>';
+            summary();
             return;
         }
         chosen.forEach(function (row) {
@@ -186,11 +269,35 @@ $gfLimit = AiGenerator::dailyLimit();
                 tpBox.appendChild(label);
             });
         });
+        summary();
+    }
+    function summary() {
+        var ch = chosenRows().map(function (r) { return r.querySelector('span').textContent; });
+        var tp = tpBox.querySelectorAll('input:checked').length;
+        var level = form.querySelector('input[name="difficulty"]:checked');
+        document.getElementById('s-chapters').textContent = ch.length === 0 ? 'None ticked'
+            : (ch.length <= 2 ? ch.join(', ') : ch.slice(0, 2).join(', ') + ' and ' + (ch.length - 2) + ' more');
+        document.getElementById('s-topics').textContent = tp === 0 ? 'Every topic' : tp + (tp === 1 ? ' topic' : ' topics');
+        document.getElementById('s-level').textContent = level ? level.parentNode.textContent.trim() : 'Not chosen';
+        document.getElementById('s-type').textContent = type.options[type.selectedIndex].textContent;
+        document.getElementById('s-count').textContent = count.value || '—';
+        document.getElementById('g-ch-count').textContent = ch.length ? ch.length + ' ticked' : '';
+        document.getElementById('g-tp-count').textContent = tp ? tp + ' ticked' : '';
+        Array.from(document.querySelectorAll('.gen-quick')).forEach(function (b) {
+            b.classList.toggle('btn-primary', b.getAttribute('data-count') === count.value);
+        });
     }
     cat.addEventListener('change', filterChapters);
     if (subject) subject.addEventListener('change', filterChapters);
+    search.addEventListener('input', applySearch);
     chBox.addEventListener('change', fillTopics);
-    document.getElementById('gen-form').addEventListener('submit', function (ev) {
+    tpBox.addEventListener('change', summary);
+    form.addEventListener('change', summary);
+    count.addEventListener('input', summary);
+    Array.from(document.querySelectorAll('.gen-quick')).forEach(function (b) {
+        b.addEventListener('click', function () { count.value = b.getAttribute('data-count'); summary(); });
+    });
+    form.addEventListener('submit', function (ev) {
         if (!chBox.querySelector('input:checked')) {
             ev.preventDefault();
             alert('Tick at least one chapter.');

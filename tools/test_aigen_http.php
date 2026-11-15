@@ -218,7 +218,7 @@ try {
     $html = $ed->get('qbank/ai_review.php?tab=audit');
     check('audit tab lists them', $ed->status === 200 && str_contains($html, 'name="result" value="wrong"') && clean($html));
     $html = $ed->get('qbank/ai_review.php?tab=runs');
-    check('runs tab', str_contains($html, 'Asked / saved') && clean($html));
+    check('runs tab', str_contains($html, '<th>Progress</th>') && str_contains($html, ' saved') && str_contains($html, 'class="runs-tabs"') && clean($html));
     $html = $ed->get('qbank/ai_review.php?tab=approved');
     check('approved tab links to the bank question', str_contains($html, 'question_edit.php?id=') && clean($html));
 

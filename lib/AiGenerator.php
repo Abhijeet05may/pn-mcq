@@ -129,6 +129,51 @@ final class AiGenerator
         return AiClient::itemsToday('aigen-items');
     }
 
+    /** The statuses a run can have, for the list's filter. */
+    public const RUN_STATUSES = ['running' => 'Running', 'done' => 'Done', 'failed' => 'Failed', 'cancelled' => 'Cancelled'];
+
+    /**
+     * One page of the runs list, newest first, optionally one status only.
+     *
+     * @return array{rows:list<array>,total:int,page:int,pages:int}
+     */
+    public static function runsPage(int $page, int $perPage = 20, string $status = ''): array
+    {
+        $where = isset(self::RUN_STATUSES[$status]) ? 'WHERE r.status = ?' : '';
+        $params = $where !== '' ? [$status] : [];
+        $total = (int)Db::value("SELECT COUNT(*) FROM ai_generation_runs r $where", $params);
+        $pages = max(1, (int)ceil($total / $perPage));
+        $page = min(max(1, $page), $pages);
+        $rows = Db::all(
+            "SELECT r.*, c.name AS chapter_name, c.category FROM ai_generation_runs r JOIN chapters c ON c.id = r.chapter_id
+              $where ORDER BY r.id DESC LIMIT " . (int)$perPage . ' OFFSET ' . (int)(($page - 1) * $perPage),
+            $params
+        );
+        return ['rows' => $rows, 'total' => $total, 'page' => $page, 'pages' => $pages];
+    }
+
+    /** @return array<string,int> runs by status, every status present */
+    public static function runCounts(): array
+    {
+        $out = array_fill_keys(array_keys(self::RUN_STATUSES), 0);
+        foreach (Db::all('SELECT status, COUNT(*) n FROM ai_generation_runs GROUP BY status') as $r) {
+            $out[(string)$r['status']] = (int)$r['n'];
+        }
+        return $out;
+    }
+
+    /** What every run in the last $days days cost, writer and reviewer, in US dollars (approximate). */
+    public static function recentCost(int $days = 30): float
+    {
+        $sum = 0.0;
+        foreach (Db::all('SELECT gen_provider, review_provider, input_tokens, output_tokens, review_input_tokens, review_output_tokens
+                            FROM ai_generation_runs WHERE created_at >= NOW() - INTERVAL ? DAY', [$days]) as $r) {
+            $sum += self::cost((string)$r['gen_provider'], (int)$r['input_tokens'], (int)$r['output_tokens'])
+                  + self::cost((string)$r['review_provider'], (int)$r['review_input_tokens'], (int)$r['review_output_tokens']);
+        }
+        return $sum;
+    }
+
     // ---- runs -------------------------------------------------------------
 
     /**
