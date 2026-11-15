@@ -160,14 +160,18 @@ $inProgress  = (int)Db::value(
     "SELECT COUNT(*) FROM quiz_attempts
       WHERE status = 'in_progress' AND (deadline_at IS NULL OR deadline_at > NOW())"
 );
-// The window a refused form came from opens again with what was typed.
+// The window a refused form came from opens again with what was typed, on its own tab.
 $failed = $errors ? match ((string)($_POST['action'] ?? '')) {
     'details' => 'details', 'logo' => 'logo', 'favicon' => 'icon', 'maintenance' => 'maintenance', default => '',
 } : '';
+$openTab = match ($failed) { 'logo', 'icon' => 'branding', 'maintenance' => 'maintenance', default => 'general' };
 $v = static fn(string $k): string => (string)($_POST[$k] ?? ($s[$k] ?? ''));
-$show = static fn(string $val): string => $val !== '' ? e($val) : '<span class="is-empty">Not set</span>';
+$show = static fn(string $val, string $empty = 'Not set'): string => $val !== '' ? e($val) : '<span class="is-empty">' . e($empty) . '</span>';
 $favicon = get_setting('brand_favicon') ? image_url(get_setting('brand_favicon')) : url('assets/img/favicon.svg');
-$ico = static fn(string $p): string => '<span class="ps-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $p . '</svg></span>';
+$officerMissing = ($s['grievance_name'] ?? '') === '';
+$icon = static fn(string $p): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
+$pen = $icon('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>');
+$upload = $icon('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>');
 
 $pageTitle = 'App details';
 $area      = AREA_SUPER;
@@ -176,215 +180,241 @@ require __DIR__ . '/../includes/header.php';
 require_once __DIR__ . '/../includes/popup.php';
 ?>
 <?= pp_assets() ?>
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/shadcn.css')) ?>">
 <style>
-    .ap-brand { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-5); margin-bottom: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
-    .ap-mark { display: grid; place-items: center; min-width: 64px; height: 64px; padding: 0 12px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); font-weight: 800; font-size: 22px; }
-    .ap-mark img { max-height: 48px; max-width: 220px; display: block; }
-    .ap-brand .grow { flex: 1; min-width: 220px; }
-    .ap-brand h2 { margin: 0; font-size: 22px; }
-    .ap-brand p { margin: 4px 0 0; color: var(--text-secondary); }
-    .ap-tab { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 10px 10px 0 0; background: var(--surface-sunken); font-size: 13px; color: var(--text-secondary); max-width: 260px; }
-    .ap-tab img { width: 16px; height: 16px; }
-    .ap-tab span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ap-pic { display: grid; place-items: center; height: 96px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--surface-sunken); margin-bottom: var(--space-2); }
-    .ap-pic img { max-height: 64px; max-width: 90%; }
-    .ap-pic.is-icon img { width: 48px; height: 48px; }
-    .ap-status { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius); margin-bottom: var(--space-3); }
-    .ap-status.is-open { background: var(--state-success-soft); color: var(--state-success); }
-    .ap-status.is-closed { background: var(--state-warning-soft); color: var(--state-warning); }
-    .ap-status b { font-size: 18px; }
-    .ap-switch { display: flex; align-items: flex-start; gap: var(--space-3); cursor: pointer; margin: 0; font-weight: 400; }
-    .ap-switch input { margin-top: 4px; width: 18px; height: 18px; }
-    .ap-switch b { display: block; color: var(--text-primary); }
-    .ap-switch small { display: block; color: var(--text-muted); font-size: 13px; }
-    .ap-sec { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
+    .ad-brand { display: flex; align-items: center; gap: 16px; }
+    .ad-mark { display: grid; place-items: center; min-width: 56px; height: 56px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-sunken); font-weight: 800; font-size: 20px; }
+    .ad-mark img { max-height: 40px; max-width: 200px; display: block; }
+    .ad-tabchip { display: inline-flex; align-items: center; gap: 8px; height: 32px; padding: 0 12px; border: 1px solid var(--border); border-bottom: 0; border-radius: 8px 8px 0 0; background: var(--surface-sunken); font-size: 13px; color: var(--text-secondary); max-width: 260px; }
+    .ad-tabchip img { width: 16px; height: 16px; }
+    .ad-tabchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ad-pic { display: grid; place-items: center; height: 140px; border: 1px dashed var(--border); border-radius: 8px; background: var(--surface-sunken); }
+    .ad-pic img { max-height: 72px; max-width: 80%; }
+    .ad-pic.is-icon img { width: 56px; height: 56px; }
+    .ad-pic span { font-size: 13px; color: var(--text-muted); }
+    .ad-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: 8px; }
+    .ad-status b { display: block; font-size: 15px; font-weight: 600; }
+    .ad-status small { display: block; font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+    .ad-quote { margin: 16px 0 0; padding: 12px 16px; border-left: 2px solid var(--border); color: var(--text-secondary); font-size: 14px; font-style: italic; }
 </style>
 
-<?php foreach ($errors as $err): ?>
-    <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
-
-<div class="ap-brand">
-    <span class="ap-mark"><?php if (brand_logo_url()): ?><img src="<?= e(brand_logo_url()) ?>" alt="Logo"><?php else: ?><?= e(brand_short()) ?><?php endif; ?></span>
-    <div class="grow">
-        <h2><?= e(brand_name()) ?></h2>
-        <p><?= ($s['brand_tagline'] ?? '') !== '' ? e((string)$s['brand_tagline']) : 'No tagline yet.' ?></p>
-    </div>
-    <span class="ap-tab" title="How the browser tab looks"><img src="<?= e($favicon) ?>" alt=""><span><?= e(brand_name()) ?></span></span>
-    <?= pp_button('details', 'Edit details', 'btn btn-primary') ?>
-</div>
-
-<div class="ps-cards">
-    <section class="ps-card">
-        <div class="ps-card-head"><?= $ico('<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-6h6v6"/>') ?><div class="grow"><h3>Institute</h3><p>Shown on every page, the browser tab and printed reports.</p></div></div>
-        <div class="ps-card-body"><dl class="ps-dl">
-            <dt>Name</dt><dd><?= e(brand_name()) ?></dd>
-            <dt>Short form</dt><dd><?= $show(brand_short()) ?></dd>
-            <dt>Tagline</dt><dd><?= $show((string)($s['brand_tagline'] ?? '')) ?></dd>
-        </dl></div>
-        <div class="ps-card-foot"><span class="grow"></span><?= pp_button('details', 'Edit', 'btn btn-sm') ?></div>
-    </section>
-
-    <section class="ps-card">
-        <div class="ps-card-head"><?= $ico('<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>') ?><div class="grow"><h3>Contact</h3><p>The Call, WhatsApp and Email buttons on the homepage. An empty one hides its button.</p></div></div>
-        <div class="ps-card-body"><dl class="ps-dl">
-            <dt>Phone</dt><dd><?= $show((string)($s['contact_phone'] ?? '')) ?></dd>
-            <dt>Email</dt><dd><?= $show((string)($s['contact_email'] ?? '')) ?></dd>
-            <dt>WhatsApp</dt><dd><?= ($s['contact_whatsapp'] ?? '') !== '' ? '+' . e((string)$s['contact_whatsapp']) : '<span class="is-empty">Not set</span>' ?></dd>
-        </dl></div>
-        <div class="ps-card-foot"><span class="grow"></span><?= pp_button('details', 'Edit', 'btn btn-sm') ?></div>
-    </section>
-
-    <section class="ps-card">
-        <div class="ps-card-head"><?= $ico('<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>') ?><div class="grow"><h3>Privacy (DPDP Act)</h3><p>Named in the <a href="<?= e(url('privacy.php')) ?>" target="_blank" rel="noopener">Privacy Policy</a> and Terms.</p></div></div>
-        <div class="ps-card-body"><dl class="ps-dl">
-            <dt>Grievance Officer</dt><dd><?= $show((string)($s['grievance_name'] ?? '')) ?></dd>
-            <dt>Their email</dt><dd><?= ($s['grievance_email'] ?? '') !== '' ? e((string)$s['grievance_email']) : '<span class="is-empty">The contact email</span>' ?></dd>
-            <dt>Their phone</dt><dd><?= ($s['grievance_phone'] ?? '') !== '' ? e((string)$s['grievance_phone']) : '<span class="is-empty">The contact phone</span>' ?></dd>
-            <dt>Postal address</dt><dd><?= $show((string)($s['legal_address'] ?? '')) ?></dd>
-        </dl></div>
-        <div class="ps-card-foot"><?php if (($s['grievance_name'] ?? '') === ''): ?><span class="grow ps-state is-warn"><i></i>The law asks for a named officer</span><?php else: ?><span class="grow"></span><?php endif; ?><?= pp_button('details', 'Edit', 'btn btn-sm') ?></div>
-    </section>
-
-    <section class="ps-card">
-        <div class="ps-card-head"><?= $ico('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/>') ?><div class="grow"><h3>Logo</h3><p>Shown about 40 pixels tall. Without one, the name is shown.</p></div></div>
-        <div class="ps-card-body">
-            <div class="ap-pic"><?php if (brand_logo_url()): ?><img src="<?= e(brand_logo_url()) ?>" alt="Current logo"><?php else: ?><span class="hint">No logo yet</span><?php endif; ?></div>
-        </div>
-        <div class="ps-card-foot">
-            <span class="grow"></span>
-            <?php if (brand_logo_url()): ?>
-                <form method="post" action="app.php" data-confirm="Remove the logo? The name is shown in its place." style="margin: 0;">
-                    <?= csrf_field() ?><input type="hidden" name="action" value="logo"><input type="hidden" name="remove" value="1">
-                    <button type="submit" class="btn btn-sm">Remove</button>
-                </form>
-            <?php endif; ?>
-            <?= pp_button('logo', brand_logo_url() ? 'Replace' : 'Upload', 'btn btn-sm btn-primary') ?>
-        </div>
-    </section>
-
-    <section class="ps-card">
-        <div class="ps-card-head"><?= $ico('<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/>') ?><div class="grow"><h3>Browser tab icon</h3><p>The small picture in the browser tab and bookmarks.</p></div></div>
-        <div class="ps-card-body">
-            <div class="ap-pic is-icon"><img src="<?= e($favicon) ?>" alt="Current icon"></div>
-            <span class="hint"><?= get_setting('brand_favicon') ? 'Your icon.' : 'The default icon.' ?></span>
-        </div>
-        <div class="ps-card-foot">
-            <span class="grow"></span>
-            <?php if (get_setting('brand_favicon')): ?>
-                <form method="post" action="app.php" data-confirm="Go back to the default icon?" style="margin: 0;">
-                    <?= csrf_field() ?><input type="hidden" name="action" value="favicon"><input type="hidden" name="remove" value="1">
-                    <button type="submit" class="btn btn-sm">Remove</button>
-                </form>
-            <?php endif; ?>
-            <?= pp_button('icon', get_setting('brand_favicon') ? 'Replace' : 'Upload', 'btn btn-sm btn-primary') ?>
-        </div>
-    </section>
-
-    <section class="ps-card" id="maintenance">
-        <div class="ps-card-head"><?= $ico('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.8-.7-.7-2.8z"/>') ?><div class="grow"><h3>Maintenance mode</h3><p>Close the app to everyone except super admins.</p></div></div>
-        <div class="ps-card-body">
-            <div class="ap-status <?= $maintenance ? 'is-closed' : 'is-open' ?>"><b><?= $maintenance ? 'Closed' : 'Open' ?></b><span><?= $maintenance ? 'Only a super admin can use the app.' : 'Everyone can use the app.' ?></span></div>
-            <?php if (!$maintenance && $inProgress > 0): ?><p class="hint" style="margin: 0;"><?= $inProgress ?> <?= $inProgress === 1 ? 'student is' : 'students are' ?> in a test now.</p><?php endif; ?>
-            <?php if ($maintenance && ($s['maintenance_message'] ?? '') !== ''): ?><p class="hint" style="margin: 0;">"<?= e((string)$s['maintenance_message']) ?>"</p><?php endif; ?>
-        </div>
-        <div class="ps-card-foot"><span class="grow"></span><?= pp_button('maintenance', $maintenance ? 'Open the site' : 'Close the site', 'btn btn-sm' . ($maintenance ? ' btn-primary' : '')) ?></div>
-    </section>
-</div>
-
-<?= pp_open('details', 'App details', 'The name, contact and privacy details every visitor sees.', $failed === 'details', 'wide') ?>
-<form method="post" action="app.php">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="details">
-    <div class="pp-body">
-        <p class="ap-sec">Institute</p>
-        <div class="pp-grid" style="grid-template-columns: minmax(0, 3fr) minmax(120px, 1fr);">
-            <div class="form-group">
-                <label class="form-label" for="a-name">Institute name</label>
-                <input type="text" id="a-name" name="institute_name" class="form-control" maxlength="120" required value="<?= e($_POST['institute_name'] ?? brand_name()) ?>">
-            </div>
-            <div class="form-group">
-                <label class="form-label" for="a-short">Short form</label>
-                <input type="text" id="a-short" name="brand_short" class="form-control" maxlength="4" value="<?= e($_POST['brand_short'] ?? brand_short()) ?>">
-                <span class="pp-sub">Up to four letters.</span>
+<div class="ui">
+    <div class="ui-head">
+        <div class="ad-brand">
+            <span class="ad-mark"><?php if (brand_logo_url()): ?><img src="<?= e(brand_logo_url()) ?>" alt="Logo"><?php else: ?><?= e(brand_short()) ?><?php endif; ?></span>
+            <div>
+                <h1><?= e(brand_name()) ?></h1>
+                <p><?= ($s['brand_tagline'] ?? '') !== '' ? e((string)$s['brand_tagline']) : 'The name, look and contact details every visitor sees.' ?></p>
             </div>
         </div>
-        <div class="form-group">
-            <label class="form-label" for="a-tag">Tagline</label>
-            <input type="text" id="a-tag" name="brand_tagline" class="form-control" maxlength="160" value="<?= e($v('brand_tagline')) ?>">
-            <span class="pp-sub">Optional. One line under the name on the welcome and sign-in pages.</span>
-        </div>
-        <p class="ap-sec">Contact</p>
-        <div class="pp-grid">
-            <div class="form-group"><label class="form-label" for="a-phone">Phone</label><input type="text" id="a-phone" name="contact_phone" class="form-control" maxlength="40" value="<?= e($v('contact_phone')) ?>"></div>
-            <div class="form-group"><label class="form-label" for="a-email">Email</label><input type="email" id="a-email" name="contact_email" class="form-control" maxlength="160" value="<?= e($v('contact_email')) ?>"></div>
-            <div class="form-group"><label class="form-label" for="a-wa">WhatsApp</label><input type="tel" id="a-wa" name="contact_whatsapp" class="form-control" maxlength="20" placeholder="91 98765 43210" value="<?= e($v('contact_whatsapp')) ?>"><span class="pp-sub">With the country code; ten digits are taken as Indian.</span></div>
-        </div>
-        <p class="ap-sec">Privacy (DPDP Act)</p>
-        <div class="pp-grid">
-            <div class="form-group"><label class="form-label" for="a-gname">Grievance Officer's name</label><input type="text" id="a-gname" name="grievance_name" class="form-control" maxlength="120" value="<?= e($v('grievance_name')) ?>"></div>
-            <div class="form-group"><label class="form-label" for="a-gemail">Their email</label><input type="email" id="a-gemail" name="grievance_email" class="form-control" maxlength="160" value="<?= e($v('grievance_email')) ?>"></div>
-            <div class="form-group"><label class="form-label" for="a-gphone">Their phone</label><input type="text" id="a-gphone" name="grievance_phone" class="form-control" maxlength="40" value="<?= e($v('grievance_phone')) ?>"></div>
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="a-addr">Institute's postal address</label>
-            <input type="text" id="a-addr" name="legal_address" class="form-control" maxlength="300" value="<?= e($v('legal_address')) ?>">
-            <span class="pp-sub">Where the officer's email or phone is empty, the contact email and phone are used.</span>
+        <div class="ui-head-actions">
+            <span class="ui-badge <?= $maintenance ? 'ui-badge-warning' : 'ui-badge-success' ?>"><span class="dot"></span><?= $maintenance ? 'Closed for maintenance' : 'Site open' ?></span>
+            <a class="ui-btn ui-btn-outline" href="<?= e(url('')) ?>" target="_blank" rel="noopener">View site</a>
         </div>
     </div>
-    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save details</button></div>
-</form>
-<?= pp_close() ?>
 
-<?= pp_open('logo', brand_logo_url() ? 'Replace the logo' : 'Upload a logo', 'PNG, JPG, GIF or WEBP, up to 1 MB.', $failed === 'logo', 'small') ?>
-<form method="post" action="app.php" enctype="multipart/form-data">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="logo">
-    <div class="pp-body">
-        <div class="form-group">
-            <label class="form-label" for="a-logo">Logo</label>
-            <input type="file" id="a-logo" name="image" class="form-control" accept=".png,.jpg,.jpeg,.gif,.webp" required>
-            <span class="pp-sub">A wide image with a transparent background works best.</span>
-        </div>
-    </div>
-    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save logo</button></div>
-</form>
-<?= pp_close() ?>
+    <?php foreach ($errors as $err): ?>
+        <div class="ui-alert ui-alert-destructive" style="margin-bottom: 20px;" role="alert"><?= $icon('<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>') ?><div><b>Not saved</b><?= e($err) ?></div></div>
+    <?php endforeach; ?>
 
-<?= pp_open('icon', get_setting('brand_favicon') ? 'Replace the icon' : 'Upload an icon', 'A square PNG or ICO, up to 1 MB, 64 by 64 pixels or larger.', $failed === 'icon', 'small') ?>
-<form method="post" action="app.php" enctype="multipart/form-data">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="favicon">
-    <div class="pp-body">
-        <div class="form-group">
-            <label class="form-label" for="a-icon">Icon</label>
-            <input type="file" id="a-icon" name="image" class="form-control" accept=".png,.ico" required>
-            <span class="pp-sub">Browsers keep the old one for a while; a hard refresh shows the new one.</span>
+    <div class="ui-tabs" id="ad-tabs" data-open="<?= e($openTab) ?>">
+        <div class="ui-tabs-list" role="tablist" aria-label="App details">
+            <?php foreach (['general' => 'General', 'branding' => 'Branding', 'contact' => 'Contact', 'privacy' => 'Privacy', 'maintenance' => 'Maintenance'] as $k => $label): ?>
+                <a class="ui-tab" role="tab" id="t-<?= $k ?>" href="#<?= $k ?>" aria-controls="p-<?= $k ?>" aria-selected="<?= $k === $openTab ? 'true' : 'false' ?>"><?= e($label) ?><?= $k === 'privacy' && $officerMissing ? ' <span class="ui-badge ui-badge-warning" style="height: 18px; margin-left: 6px; padding: 0 6px;">!</span>' : '' ?></a>
+            <?php endforeach; ?>
         </div>
-    </div>
-    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save icon</button></div>
-</form>
-<?= pp_close() ?>
 
-<?= pp_open('maintenance', 'Maintenance mode', 'Students and other staff see your message instead of the app.', $failed === 'maintenance') ?>
-<form method="post" action="app.php">
-    <?= csrf_field() ?>
-    <input type="hidden" name="action" value="maintenance">
-    <div class="pp-body">
-        <?php if (!$maintenance && $inProgress > 0): ?>
-            <div class="pp-warn"><?= $inProgress ?> <?= $inProgress === 1 ? 'student is' : 'students are' ?> in the middle of a test right now. Closing the site stops their answers being saved, and their clock keeps running.</div>
-        <?php endif; ?>
-        <label class="ap-switch">
-            <input type="checkbox" name="maintenance_mode" value="1"<?= $maintenance ? ' checked' : '' ?>>
-            <span><b>Close the app to everyone except super admins</b><small>The super admin sign-in stays open so you can get back in, and publishing to this server keeps working.</small></span>
-        </label>
-        <div class="form-group">
-            <label class="form-label" for="a-msg">Message shown while closed</label>
-            <textarea id="a-msg" name="maintenance_message" class="form-control" rows="3" maxlength="500" placeholder="We are making some changes. Please come back in a little while."><?= e((string)($s['maintenance_message'] ?? '')) ?></textarea>
-        </div>
+        <section class="ui-tab-panel" id="p-general" role="tabpanel" aria-labelledby="t-general">
+            <div class="ui-card">
+                <div class="ui-card-header"><div><h2 class="ui-card-title">Institute</h2><p class="ui-card-desc">Shown on every page, in the browser tab and on printed reports.</p></div></div>
+                <div class="ui-card-content">
+                    <dl class="ui-rows">
+                        <div class="ui-row"><dt>Name</dt><dd><?= e(brand_name()) ?></dd></div>
+                        <div class="ui-row"><dt>Short form</dt><dd><?= $show(brand_short()) ?><p class="ui-hint">For the collapsed sidebar.</p></dd></div>
+                        <div class="ui-row"><dt>Tagline</dt><dd><?= $show((string)($s['brand_tagline'] ?? '')) ?><p class="ui-hint">One line under the name on the welcome and sign-in pages.</p></dd></div>
+                    </dl>
+                </div>
+                <div class="ui-card-footer"><p class="ui-hint">The same window edits the contact and privacy details.</p><?= pp_button('details', 'Edit details', 'ui-btn ui-btn-sm', $pen) ?></div>
+            </div>
+        </section>
+
+        <section class="ui-tab-panel" id="p-branding" role="tabpanel" aria-labelledby="t-branding">
+            <div class="ui-grid-2">
+                <div class="ui-card">
+                    <div class="ui-card-header"><div><h2 class="ui-card-title">Logo</h2><p class="ui-card-desc">Shown about 40 pixels tall. Without one, the name is shown.</p></div></div>
+                    <div class="ui-card-content"><div class="ad-pic"><?php if (brand_logo_url()): ?><img src="<?= e(brand_logo_url()) ?>" alt="Current logo"><?php else: ?><span>No logo yet</span><?php endif; ?></div></div>
+                    <div class="ui-card-footer">
+                        <?php if (brand_logo_url()): ?>
+                            <form method="post" action="app.php" data-confirm="Remove the logo? The name is shown in its place." style="margin: 0;">
+                                <?= csrf_field() ?><input type="hidden" name="action" value="logo"><input type="hidden" name="remove" value="1">
+                                <button type="submit" class="ui-btn ui-btn-sm ui-btn-destructive-outline">Remove</button>
+                            </form>
+                        <?php else: ?><span></span><?php endif; ?>
+                        <?= pp_button('logo', brand_logo_url() ? 'Replace' : 'Upload logo', 'ui-btn ui-btn-sm', $upload) ?>
+                    </div>
+                </div>
+                <div class="ui-card">
+                    <div class="ui-card-header"><div><h2 class="ui-card-title">Browser tab icon</h2><p class="ui-card-desc">The small picture in the browser tab and bookmarks.</p></div><span class="ui-badge ui-badge-secondary"><?= get_setting('brand_favicon') ? 'Yours' : 'Default' ?></span></div>
+                    <div class="ui-card-content">
+                        <div class="ad-pic is-icon"><img src="<?= e($favicon) ?>" alt="Current icon"></div>
+                        <div style="margin-top: 12px;"><span class="ad-tabchip"><img src="<?= e($favicon) ?>" alt=""><span><?= e(brand_name()) ?></span></span></div>
+                    </div>
+                    <div class="ui-card-footer">
+                        <?php if (get_setting('brand_favicon')): ?>
+                            <form method="post" action="app.php" data-confirm="Go back to the default icon?" style="margin: 0;">
+                                <?= csrf_field() ?><input type="hidden" name="action" value="favicon"><input type="hidden" name="remove" value="1">
+                                <button type="submit" class="ui-btn ui-btn-sm ui-btn-destructive-outline">Remove</button>
+                            </form>
+                        <?php else: ?><span></span><?php endif; ?>
+                        <?= pp_button('icon', get_setting('brand_favicon') ? 'Replace' : 'Upload icon', 'ui-btn ui-btn-sm', $upload) ?>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ui-tab-panel" id="p-contact" role="tabpanel" aria-labelledby="t-contact">
+            <div class="ui-card">
+                <div class="ui-card-header"><div><h2 class="ui-card-title">Contact</h2><p class="ui-card-desc">The Call, WhatsApp and Email buttons on the homepage. An empty one hides its button.</p></div></div>
+                <div class="ui-card-content">
+                    <dl class="ui-rows">
+                        <div class="ui-row"><dt>Phone</dt><dd><?= $show((string)($s['contact_phone'] ?? '')) ?></dd></div>
+                        <div class="ui-row"><dt>Email</dt><dd><?= $show((string)($s['contact_email'] ?? '')) ?></dd></div>
+                        <div class="ui-row"><dt>WhatsApp</dt><dd><?= ($s['contact_whatsapp'] ?? '') !== '' ? '+' . e((string)$s['contact_whatsapp']) : '<span class="is-empty">Not set</span>' ?></dd></div>
+                    </dl>
+                </div>
+                <div class="ui-card-footer"><p class="ui-hint">Phone and email also appear on the student welcome page.</p><?= pp_button('details', 'Edit details', 'ui-btn ui-btn-sm', $pen) ?></div>
+            </div>
+        </section>
+
+        <section class="ui-tab-panel" id="p-privacy" role="tabpanel" aria-labelledby="t-privacy">
+            <div class="ui-grid">
+                <?php if ($officerMissing): ?>
+                    <div class="ui-alert ui-alert-warning"><?= $icon('<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>') ?><div><b>No Grievance Officer named</b>The DPDP Act asks for a person students and parents can complain to about their data.</div></div>
+                <?php endif; ?>
+                <div class="ui-card">
+                    <div class="ui-card-header"><div><h2 class="ui-card-title">Privacy (DPDP Act)</h2><p class="ui-card-desc">Named in the <a href="<?= e(url('privacy.php')) ?>" target="_blank" rel="noopener">Privacy Policy</a> and the Terms.</p></div></div>
+                    <div class="ui-card-content">
+                        <dl class="ui-rows">
+                            <div class="ui-row"><dt>Grievance Officer</dt><dd><?= $show((string)($s['grievance_name'] ?? '')) ?></dd></div>
+                            <div class="ui-row"><dt>Their email</dt><dd><?= $show((string)($s['grievance_email'] ?? ''), 'The contact email') ?></dd></div>
+                            <div class="ui-row"><dt>Their phone</dt><dd><?= $show((string)($s['grievance_phone'] ?? ''), 'The contact phone') ?></dd></div>
+                            <div class="ui-row"><dt>Postal address</dt><dd><?= $show((string)($s['legal_address'] ?? '')) ?></dd></div>
+                        </dl>
+                    </div>
+                    <div class="ui-card-footer"><p class="ui-hint">Where the officer's email or phone is empty, the contact ones are used.</p><?= pp_button('details', 'Edit details', 'ui-btn ui-btn-sm', $pen) ?></div>
+                </div>
+            </div>
+        </section>
+
+        <section class="ui-tab-panel" id="p-maintenance" role="tabpanel" aria-labelledby="t-maintenance">
+            <div class="ui-card">
+                <div class="ui-card-header"><div><h2 class="ui-card-title">Maintenance mode</h2><p class="ui-card-desc">Close the app to everyone except super admins, for example during an update.</p></div></div>
+                <div class="ui-card-content">
+                    <div class="ad-status">
+                        <div><b><?= $maintenance ? 'The site is closed' : 'The site is open' ?></b><small><?= $maintenance ? 'Students and other staff see your message.' : 'Everyone can use the app.' ?></small></div>
+                        <span class="ui-badge <?= $maintenance ? 'ui-badge-warning' : 'ui-badge-success' ?>"><span class="dot"></span><?= $maintenance ? 'Closed' : 'Open' ?></span>
+                    </div>
+                    <?php if (!$maintenance && $inProgress > 0): ?><p class="ui-hint" style="margin-top: 12px;"><?= $inProgress ?> <?= $inProgress === 1 ? 'student is' : 'students are' ?> in the middle of a test now.</p><?php endif; ?>
+                    <?php if (($s['maintenance_message'] ?? '') !== ''): ?><p class="ad-quote">"<?= e((string)$s['maintenance_message']) ?>"</p><?php endif; ?>
+                </div>
+                <div class="ui-card-footer"><p class="ui-hint">The super admin sign-in stays open while closed.</p><?= pp_button('maintenance', $maintenance ? 'Open the site' : 'Close the site', 'ui-btn ui-btn-sm' . ($maintenance ? '' : ' ui-btn-outline')) ?></div>
+            </div>
+        </section>
     </div>
-    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save</button></div>
-</form>
-<?= pp_close() ?>
+
+    <?= pp_open('details', 'Edit details', 'The name, contact and privacy details every visitor sees.', $failed === 'details', 'wide') ?>
+    <form method="post" action="app.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="details">
+        <div class="pp-body ui-fields">
+            <p class="ui-legend">Institute</p>
+            <div class="ui-fields-2" style="grid-template-columns: minmax(0, 3fr) minmax(120px, 1fr);">
+                <div class="ui-field"><label class="ui-label" for="a-name">Institute name</label><input type="text" id="a-name" name="institute_name" class="ui-input" maxlength="120" required value="<?= e($_POST['institute_name'] ?? brand_name()) ?>"></div>
+                <div class="ui-field"><label class="ui-label" for="a-short">Short form</label><input type="text" id="a-short" name="brand_short" class="ui-input" maxlength="4" value="<?= e($_POST['brand_short'] ?? brand_short()) ?>"><p class="ui-hint">Up to four letters.</p></div>
+            </div>
+            <div class="ui-field"><label class="ui-label" for="a-tag">Tagline</label><input type="text" id="a-tag" name="brand_tagline" class="ui-input" maxlength="160" value="<?= e($v('brand_tagline')) ?>" placeholder="Optional"></div>
+            <hr class="ui-separator">
+            <p class="ui-legend">Contact</p>
+            <div class="ui-fields-2">
+                <div class="ui-field"><label class="ui-label" for="a-phone">Phone</label><input type="text" id="a-phone" name="contact_phone" class="ui-input" maxlength="40" value="<?= e($v('contact_phone')) ?>"></div>
+                <div class="ui-field"><label class="ui-label" for="a-email">Email</label><input type="email" id="a-email" name="contact_email" class="ui-input" maxlength="160" value="<?= e($v('contact_email')) ?>"></div>
+                <div class="ui-field"><label class="ui-label" for="a-wa">WhatsApp</label><input type="tel" id="a-wa" name="contact_whatsapp" class="ui-input" maxlength="20" placeholder="91 98765 43210" value="<?= e($v('contact_whatsapp')) ?>"><p class="ui-hint">With the country code.</p></div>
+            </div>
+            <hr class="ui-separator">
+            <p class="ui-legend">Privacy (DPDP Act)</p>
+            <div class="ui-fields-2">
+                <div class="ui-field"><label class="ui-label" for="a-gname">Grievance Officer</label><input type="text" id="a-gname" name="grievance_name" class="ui-input" maxlength="120" value="<?= e($v('grievance_name')) ?>"></div>
+                <div class="ui-field"><label class="ui-label" for="a-gemail">Their email</label><input type="email" id="a-gemail" name="grievance_email" class="ui-input" maxlength="160" value="<?= e($v('grievance_email')) ?>"></div>
+                <div class="ui-field"><label class="ui-label" for="a-gphone">Their phone</label><input type="text" id="a-gphone" name="grievance_phone" class="ui-input" maxlength="40" value="<?= e($v('grievance_phone')) ?>"></div>
+            </div>
+            <div class="ui-field"><label class="ui-label" for="a-addr">Institute's postal address</label><input type="text" id="a-addr" name="legal_address" class="ui-input" maxlength="300" value="<?= e($v('legal_address')) ?>"></div>
+        </div>
+        <div class="pp-foot"><a class="ui-btn ui-btn-outline pp-close" href="app.php">Cancel</a><button type="submit" class="ui-btn">Save changes</button></div>
+    </form>
+    <?= pp_close() ?>
+
+    <?= pp_open('logo', brand_logo_url() ? 'Replace the logo' : 'Upload a logo', 'PNG, JPG, GIF or WEBP, up to 1 MB. A wide image with a transparent background works best.', $failed === 'logo', 'small') ?>
+    <form method="post" action="app.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="logo">
+        <div class="pp-body ui-fields"><div class="ui-field"><label class="ui-label" for="a-logo">Picture</label><input type="file" id="a-logo" name="image" class="ui-input" accept=".png,.jpg,.jpeg,.gif,.webp" required></div></div>
+        <div class="pp-foot"><a class="ui-btn ui-btn-outline pp-close" href="app.php">Cancel</a><button type="submit" class="ui-btn">Save logo</button></div>
+    </form>
+    <?= pp_close() ?>
+
+    <?= pp_open('icon', get_setting('brand_favicon') ? 'Replace the icon' : 'Upload an icon', 'A square PNG or ICO, up to 1 MB, 64 by 64 pixels or larger.', $failed === 'icon', 'small') ?>
+    <form method="post" action="app.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="favicon">
+        <div class="pp-body ui-fields"><div class="ui-field"><label class="ui-label" for="a-icon">Picture</label><input type="file" id="a-icon" name="image" class="ui-input" accept=".png,.ico" required><p class="ui-hint">Browsers keep the old one for a while; a hard refresh shows the new one.</p></div></div>
+        <div class="pp-foot"><a class="ui-btn ui-btn-outline pp-close" href="app.php">Cancel</a><button type="submit" class="ui-btn">Save icon</button></div>
+    </form>
+    <?= pp_close() ?>
+
+    <?= pp_open('maintenance', 'Maintenance mode', 'Students and other staff see your message instead of the app.', $failed === 'maintenance') ?>
+    <form method="post" action="app.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="maintenance">
+        <div class="pp-body ui-fields">
+            <?php if (!$maintenance && $inProgress > 0): ?>
+                <div class="ui-alert ui-alert-warning"><?= $icon('<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>') ?><div><b><?= $inProgress ?> <?= $inProgress === 1 ? 'student is' : 'students are' ?> in a test</b>Closing the site stops their answers being saved, and their clock keeps running.</div></div>
+            <?php endif; ?>
+            <label class="ui-switch-row">
+                <span><b>Close the app</b><small>To everyone except super admins. Publishing to this server keeps working.</small></span>
+                <span class="ui-switch"><input type="checkbox" name="maintenance_mode" value="1"<?= $maintenance ? ' checked' : '' ?>><span class="track" aria-hidden="true"></span></span>
+            </label>
+            <div class="ui-field"><label class="ui-label" for="a-msg">Message shown while closed</label><textarea id="a-msg" name="maintenance_message" class="ui-textarea" rows="3" maxlength="500" placeholder="We are making some changes. Please come back in a little while."><?= e((string)($s['maintenance_message'] ?? '')) ?></textarea></div>
+        </div>
+        <div class="pp-foot"><a class="ui-btn ui-btn-outline pp-close" href="app.php">Cancel</a><button type="submit" class="ui-btn">Save</button></div>
+    </form>
+    <?= pp_close() ?>
+</div>
+
+<script>
+(function () {
+    // Tabs: one panel at a time; the address's #name picks it. Without script every panel shows.
+    var box = document.getElementById('ad-tabs');
+    if (!box) return;
+    var tabs = [].slice.call(box.querySelectorAll('.ui-tab'));
+    function show(name) {
+        var hit = tabs.some(function (t) { return t.getAttribute('href') === '#' + name; });
+        if (!hit) name = box.getAttribute('data-open') || 'general';
+        tabs.forEach(function (t) {
+            var on = t.getAttribute('href') === '#' + name;
+            t.setAttribute('aria-selected', String(on));
+            document.getElementById(t.getAttribute('aria-controls')).classList.toggle('is-on', on);
+        });
+    }
+    box.classList.add('ui-tabs-js');
+    tabs.forEach(function (t) {
+        t.addEventListener('click', function (e) {
+            e.preventDefault();
+            history.replaceState(null, '', t.getAttribute('href'));
+            show(t.getAttribute('href').slice(1));
+        });
+    });
+    show(location.hash.slice(1) || box.getAttribute('data-open'));
+})();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

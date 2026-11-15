@@ -1,0 +1,130 @@
+/*
+ * shadcn/ui's look, in plain CSS for the staff pages (no React, no
+ * Tailwind, no build step: AGENTS.md). Scoped to .ui so it never touches
+ * a page that has not asked for it. Colours are the staff tokens, so
+ * light and dark both follow the theme switch; the "primary" button is
+ * ink on paper, as in shadcn, and turns over in dark mode by itself.
+ *
+ * Components: ui-card, ui-btn (+ -outline, -ghost, -secondary,
+ * -destructive, -sm, -icon), ui-input / ui-textarea, ui-label, ui-switch,
+ * ui-tabs, ui-badge, ui-separator, ui-row, and dialogs (dialog.pp inside .ui).
+ */
+.ui {
+    --ui-radius: 10px;
+    --ui-radius-sm: 8px;
+    --ui-ring: var(--text-faint);
+    font-family: var(--font-ui);
+    color: var(--text-primary);
+}
+
+/* ---- page head ---------------------------------------------------------------- */
+.ui-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+.ui-head h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+.ui-head p { margin: 6px 0 0; font-size: 15px; color: var(--text-muted); max-width: 640px; }
+.ui-head-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ui-separator { height: 1px; background: var(--border); border: 0; margin: 0; }
+
+/* ---- card --------------------------------------------------------------------- */
+.ui-card { display: flex; flex-direction: column; background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--ui-radius); box-shadow: var(--shadow-sm); overflow: hidden; }
+.ui-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 24px 0; }
+.ui-card-title { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: -.01em; line-height: 1.3; }
+.ui-card-desc { margin: 4px 0 0; font-size: 14px; color: var(--text-muted); line-height: 1.5; }
+.ui-card-content { flex: 1; padding: 20px 24px; }
+.ui-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 24px; border-top: 1px solid var(--border); background: var(--surface-sunken); }
+.ui-card-footer .ui-hint { margin: 0; }
+.ui-grid { display: grid; gap: 20px; }
+.ui-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+
+/* ---- rows of label and value --------------------------------------------------------- */
+.ui-rows { display: grid; }
+.ui-row { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 4px 24px; padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.ui-row:first-child { border-top: 0; padding-top: 0; }
+.ui-row:last-child { padding-bottom: 0; }
+.ui-row dt, .ui-row .k { color: var(--text-muted); font-weight: 500; }
+.ui-row dd, .ui-row .v { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+.ui-row .is-empty { color: var(--text-faint); }
+@media (max-width: 560px) { .ui-row { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---- buttons ----------------------------------------------------------------------- */
+.ui-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 16px; border-radius: var(--ui-radius-sm); border: 1px solid transparent; background: var(--text-primary); color: var(--surface-raised); font: inherit; font-size: 14px; font-weight: 500; line-height: 1; white-space: nowrap; text-decoration: none; cursor: pointer; transition: background .15s, opacity .15s, border-color .15s; box-shadow: var(--shadow-sm); }
+.ui-btn:hover { opacity: .9; color: var(--surface-raised); }
+.ui-btn:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 2px; }
+.ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: .5; pointer-events: none; }
+.ui-btn svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.ui-btn-outline { background: var(--surface-raised); color: var(--text-primary); border-color: var(--border); }
+.ui-btn-outline:hover { background: var(--surface-sunken); color: var(--text-primary); opacity: 1; }
+.ui-btn-secondary { background: var(--surface-sunken); color: var(--text-primary); box-shadow: none; }
+.ui-btn-secondary:hover { opacity: .85; color: var(--text-primary); }
+.ui-btn-ghost { background: transparent; color: var(--text-primary); box-shadow: none; }
+.ui-btn-ghost:hover { background: var(--surface-sunken); color: var(--text-primary); opacity: 1; }
+.ui-btn-destructive { background: var(--state-danger); color: var(--text-on-accent); }
+.ui-btn-destructive:hover { color: var(--text-on-accent); }
+.ui-btn-destructive-outline { background: var(--surface-raised); color: var(--state-danger); border-color: var(--border); box-shadow: none; }
+.ui-btn-destructive-outline:hover { background: var(--state-danger-soft); color: var(--state-danger); opacity: 1; }
+.ui-btn-sm { height: 32px; padding: 0 12px; font-size: 13px; }
+.ui-btn-icon { width: 36px; padding: 0; }
+
+/* ---- form controls ------------------------------------------------------------------ */
+.ui-label { display: block; font-size: 14px; font-weight: 500; line-height: 1; margin-bottom: 8px; color: var(--text-primary); }
+.ui-input, .ui-textarea, .ui-select { display: block; width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--ui-radius-sm); background: transparent; color: var(--text-primary); font: inherit; font-size: 14px; transition: border-color .15s, box-shadow .15s; }
+.ui-textarea { height: auto; min-height: 80px; padding: 8px 12px; resize: vertical; line-height: 1.5; }
+.ui-input::placeholder, .ui-textarea::placeholder { color: var(--text-faint); }
+.ui-input:focus, .ui-textarea:focus, .ui-select:focus { outline: none; border-color: var(--ui-ring); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-ring) 30%, transparent); }
+.ui-input[type=file] { height: auto; padding: 8px 12px; }
+.ui-input[type=file]::file-selector-button { margin-right: 12px; padding: 4px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface-sunken); color: var(--text-primary); font: inherit; font-size: 13px; cursor: pointer; }
+.ui-field { display: grid; gap: 0; }
+.ui-hint { margin: 6px 0 0; font-size: 13px; color: var(--text-muted); line-height: 1.45; }
+.ui-fields { display: grid; gap: 18px; }
+.ui-fields-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 18px; }
+.ui-legend { margin: 4px 0 -4px; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+
+/* ---- switch (a checkbox that looks like one) ---------------------------------------------- */
+.ui-switch { position: relative; display: inline-flex; align-items: center; gap: 12px; cursor: pointer; margin: 0; font-weight: 400; }
+.ui-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ui-switch .track { position: relative; flex: 0 0 auto; width: 36px; height: 20px; border-radius: 999px; background: var(--border); transition: background .15s; }
+.ui-switch .track::after { content: ''; position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface-raised); box-shadow: var(--shadow-sm); transition: transform .15s; }
+.ui-switch input:checked + .track { background: var(--text-primary); }
+.ui-switch input:checked + .track::after { transform: translateX(16px); }
+.ui-switch input:focus-visible + .track { outline: 2px solid var(--ui-ring); outline-offset: 2px; }
+.ui-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--ui-radius-sm); }
+.ui-switch-row b { display: block; font-size: 14px; font-weight: 500; }
+.ui-switch-row small { display: block; font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+
+/* ---- badge ------------------------------------------------------------------------- */
+.ui-badge { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 10px; border-radius: 999px; border: 1px solid transparent; background: var(--text-primary); color: var(--surface-raised); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.ui-badge-secondary { background: var(--surface-sunken); color: var(--text-primary); }
+.ui-badge-outline { background: transparent; color: var(--text-primary); border-color: var(--border); }
+.ui-badge-success { background: var(--state-success-soft); color: var(--state-success); }
+.ui-badge-warning { background: var(--state-warning-soft); color: var(--state-warning); }
+.ui-badge .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+/* ---- tabs -------------------------------------------------------------------------- */
+.ui-tabs-list { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 4px; margin-bottom: 20px; border-radius: var(--ui-radius); background: var(--surface-sunken); }
+.ui-tab { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border-radius: 7px; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 14px; font-weight: 500; text-decoration: none; cursor: pointer; white-space: nowrap; }
+.ui-tab:hover { color: var(--text-primary); }
+.ui-tab[aria-selected="true"] { background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-sm); }
+.ui-tab:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 1px; }
+.ui-tabs-js .ui-tab-panel:not(.is-on) { display: none; }
+.ui-tab-panel + .ui-tab-panel { margin-top: 20px; }
+.ui-tabs-js .ui-tab-panel + .ui-tab-panel { margin-top: 0; }
+
+/* ---- dialog: the shared windows (includes/popup.php) in shadcn's shape ------------------- */
+.ui .pp, .ui-dialog { border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow-md); }
+.ui .pp::backdrop { background: var(--overlay-scrim); }
+.ui .pp-head { border-bottom: 0; padding: 24px 24px 4px; }
+.ui .pp-head h2 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.ui .pp-head p { font-size: 14px; margin-top: 6px; }
+.ui .pp-x { width: 28px; height: 28px; border-radius: 6px; font-size: 20px; color: var(--text-muted); opacity: .8; }
+.ui .pp-x:hover { opacity: 1; background: var(--surface-sunken); }
+.ui .pp-body { padding: 16px 24px; }
+.ui .pp-foot { border-top: 0; background: transparent; padding: 8px 24px 24px; }
+.ui .pp[open] { animation: ui-in .16s ease-out; }
+@keyframes ui-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ui .pp[open] { animation: none; } }
+
+/* ---- alerts ------------------------------------------------------------------------ */
+.ui-alert { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--ui-radius-sm); font-size: 14px; line-height: 1.5; background: var(--surface-raised); }
+.ui-alert svg { flex: 0 0 auto; width: 16px; height: 16px; margin-top: 2px; }
+.ui-alert b { display: block; font-weight: 600; margin-bottom: 2px; }
+.ui-alert-warning { border-color: color-mix(in srgb, var(--state-warning) 35%, var(--border)); color: var(--state-warning); background: var(--state-warning-soft); }
+.ui-alert-destructive { border-color: color-mix(in srgb, var(--state-danger) 35%, var(--border)); color: var(--state-danger); background: var(--state-danger-soft); }
