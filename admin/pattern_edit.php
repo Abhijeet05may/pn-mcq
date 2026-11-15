@@ -135,6 +135,9 @@ if ($id > 0) {
           WHERE s.pattern_id = ?',
         [$id]
     ), 'id'));
+} elseif (($_GET['mode'] ?? '') === 'mock') {
+    // "New mock paper" on the patterns list opens the form already set to Mock.
+    $pattern['mode'] = 'mock';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
