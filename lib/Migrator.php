@@ -58,6 +58,7 @@ final class Migrator
         '030_group_tests.sql'            => [['t', 'group_test_members'], ['c', 'quiz_attempts.group_test_id']],
         '031_contact_and_blog.sql'       => [['t', 'contact_messages'], ['t', 'blog_posts']],
         '032_courses.sql'                => [['t', 'courses'], ['t', 'course_subjects']],
+        '033_course_pages.sql'           => [['t', 'course_pages']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
