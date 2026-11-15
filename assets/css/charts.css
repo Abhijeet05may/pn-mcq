@@ -1,0 +1,103 @@
+/*
+ * Charts and figures for staff reports (admin/reports_overview.php,
+ * super/revenue.php): the filter row, figure tiles, column, line and
+ * ranked-bar charts drawn in HTML so text keeps its size at any width,
+ * the tooltip, and the grow-in animation (only without reduced motion,
+ * and only once the page has added .rc-js). Script: assets/js/report-charts.js.
+ */
+/* Filters: one row above everything they scope. */
+.rp-filters { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.rp-presets { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.rp-preset { padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); color: var(--text-secondary); text-decoration: none; font-size: 13px; background: var(--surface-raised); }
+.rp-preset:hover { border-color: var(--accent); color: var(--text-primary); }
+.rp-preset.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.rp-form { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: flex-end; }
+.rp-form .form-group { margin: 0; }
+.rp-form .form-control { min-width: 130px; }
+.rp-form .grow { flex: 1; }
+.rp-lede { margin: var(--space-2) 0 var(--space-4); font-size: 15px; color: var(--text-secondary); }
+.rp-lede b { color: var(--text-primary); }
+
+.rp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-4); margin-bottom: var(--space-4); }
+.rp-tile { padding: var(--space-4) var(--space-5); background: var(--surface-raised); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
+.rp-tile .lbl { font-size: 13px; color: var(--text-muted); }
+.rp-tile .val { font-size: 30px; font-weight: 600; color: var(--text-primary); line-height: 1.2; margin-top: 4px; }
+.rp-tile .sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+.rp-row { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-4); margin-bottom: var(--space-4); }
+@media (max-width: 1100px) { .rp-row { grid-template-columns: minmax(0, 1fr); } }
+.rp-row > .panel, .rp-card { margin: 0; }
+.rp-card { margin-bottom: var(--space-4); }
+.rp-chart-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); flex-wrap: wrap; padding: var(--space-4) var(--space-4) 0; }
+.rp-chart-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.rp-chart-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+.rp-chart-body { padding: var(--space-4); }
+.rp-table-toggle { padding: 0 var(--space-4) var(--space-4); }
+.rp-table-toggle summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+.rp-table-toggle .table-wrap { margin-top: var(--space-2); max-height: 280px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius); }
+
+/* Column charts: HTML, so they fit any width and the text stays its size. */
+.rc-plot { position: relative; height: 200px; margin: 18px 0 0 34px; }
+.rc-grid span { position: absolute; left: 0; right: 0; border-top: 1px solid var(--border); }
+.rc-grid em { position: absolute; right: calc(100% + 6px); top: -8px; font-style: normal; font-size: 11px; color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.rc-cols { position: absolute; inset: 0; display: flex; align-items: flex-end; gap: 2px; }
+.rc-col { position: relative; flex: 1 1 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; outline: none; cursor: default; }
+.rc-col i { display: block; width: 70%; max-width: 24px; min-width: 2px; border-radius: 4px 4px 0 0; background: var(--accent); transform-origin: bottom; }
+.rc-col i.is-zero { height: 0 !important; }
+.rc-col:hover i, .rc-col:focus-visible i { filter: brightness(1.15); }
+.rc-col:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); border-radius: 4px; }
+.rc-cap { position: absolute; left: 50%; transform: translateX(-50%); font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; pointer-events: none; }
+.rc-x { position: relative; height: 22px; margin-left: 34px; }
+.rc-x span { position: absolute; top: 6px; transform: translateX(-50%); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+.rc-x.is-cats { display: flex; gap: 2px; }
+.rc-x.is-cats span { position: static; transform: none; flex: 1 1 0; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+
+/* The line chart: the plot stretches; text and dots are HTML. */
+.rl-wrap { position: relative; height: 200px; margin: 18px 0 0 34px; }
+.rl-wrap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.rl-line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.rl-area { fill: var(--accent); opacity: .1; stroke: none; }
+.rl-dot { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface-raised); pointer-events: none; }
+.rl-end.is-left { transform: translate(calc(-100% - 10px), -50%); }
+.rl-end { position: absolute; transform: translate(10px, -50%); font-size: 11px; font-weight: 600; color: var(--text-primary); white-space: nowrap; pointer-events: none; }
+.rl-hits { position: absolute; inset: 0; display: flex; }
+.rl-hits span { flex: 1 1 0; height: 100%; outline: none; }
+.rl-hair { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--text-faint); opacity: .6; pointer-events: none; }
+.rl-hair[hidden], .rl-dot[hidden] { display: none; }
+
+/* Chapters: ranked bars. */
+.rb-list { display: grid; gap: 10px; }
+.rb-row { display: grid; grid-template-columns: minmax(120px, 220px) minmax(0, 1fr) 54px; gap: var(--space-3); align-items: center; outline: none; border-radius: var(--radius); padding: 2px 4px; }
+.rb-row:hover, .rb-row:focus-visible { background: var(--surface-sunken); }
+.rb-name { font-size: 14px; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-name small { display: block; font-size: 12px; color: var(--text-muted); }
+.rb-track { position: relative; height: 14px; }
+.rb-track::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; border-top: 1px solid var(--border); }
+.rb-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 0 4px 4px 0; background: var(--accent); transform-origin: left; }
+.rb-val { font-size: 14px; font-weight: 600; color: var(--text-primary); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .rb-row { grid-template-columns: minmax(0, 1fr) 48px; } .rb-track { grid-column: 1 / -1; grid-row: 2; } }
+
+.rp-meter { display: inline-block; width: 70px; height: 6px; border-radius: 3px; background: var(--surface-sunken); vertical-align: middle; margin-right: 8px; overflow: hidden; }
+.rp-meter i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+.rp-find { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.rp-find .form-control { width: auto; min-width: 200px; }
+
+/* The tooltip: value first, label after. */
+.rc-tip { position: fixed; z-index: 50; pointer-events: none; padding: 8px 10px; border-radius: var(--radius); background: var(--surface-raised); border: 1px solid var(--border); box-shadow: var(--shadow-md, var(--shadow-sm)); font-size: 12px; color: var(--text-secondary); max-width: 260px; }
+.rc-tip b { display: block; font-size: 14px; color: var(--text-primary); }
+.rc-tip[hidden] { display: none; }
+
+/* Animation, only for those who have not asked for less motion, and only once the script is there. */
+@media (prefers-reduced-motion: no-preference) {
+    .rc-js .rc-anim .rc-col i { transform: scaleY(0); transition: transform .7s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i, 0) * 12ms); }
+    .rc-js .rc-anim.is-in .rc-col i { transform: scaleY(1); }
+    .rc-js .rc-anim .rc-cap, .rc-js .rc-anim .rl-end, .rc-js .rc-anim .rl-dot.is-end { opacity: 0; transition: opacity .4s ease .6s; }
+    .rc-js .rc-anim.is-in .rc-cap, .rc-js .rc-anim.is-in .rl-end, .rc-js .rc-anim.is-in .rl-dot.is-end { opacity: 1; }
+    .rc-js .rc-anim .rl-wrap svg { clip-path: inset(0 100% 0 0); transition: clip-path 1.2s ease; }
+    .rc-js .rc-anim.is-in .rl-wrap svg { clip-path: inset(-10px -10px -10px -10px); }
+    .rc-js .rc-anim .rb-track i { transform: scaleX(0); transition: transform .8s cubic-bezier(.2, .7, .2, 1); transition-delay: calc(var(--i, 0) * 50ms); }
+    .rc-js .rc-anim.is-in .rb-track i { transform: scaleX(1); }
+    .rc-js .rc-anim .rp-meter i { transform: scaleX(0); transform-origin: left; transition: transform .8s ease; }
+    .rc-js .rc-anim.is-in .rp-meter i { transform: scaleX(1); }
+}
+@media print { .rc-tip, .rp-filters { display: none; } .rp-table-toggle details { display: block; } }

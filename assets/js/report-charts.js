@@ -8,7 +8,6 @@
 (function () {
     'use strict';
     var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    document.documentElement.classList.add('rc-js');
 
     /* ---- Charts grow in when seen ---- */
     var charts = document.querySelectorAll('.rc-anim');
@@ -27,8 +26,9 @@
     document.querySelectorAll('[data-count]').forEach(function (el) {
         var to = parseFloat(el.getAttribute('data-count'));
         var dec = parseInt(el.getAttribute('data-dec') || '0', 10);
-        var suffix = el.getAttribute('data-suffix') || '';
-        var fmt = function (v) { return v.toLocaleString(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suffix; };
+        var suffix = el.getAttribute('data-suffix') || '', prefix = el.getAttribute('data-prefix') || '';
+        // en-US grouping, as the page's own PHP number_format writes it.
+        var fmt = function (v) { return prefix + v.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + suffix; };
         if (calm || isNaN(to)) return;
         var start = null, dur = 900;
         el.textContent = fmt(0);
