@@ -90,15 +90,14 @@ $find = static function (string $kind, int $id) use ($tree): ?array {
     return null;
 };
 $form = static function (string $kind) use ($failed, $open, $editId, $parent, $find): array {
+    $blank = ['id' => 0, 'name' => '', 'colour' => 'blue', 'sort_order' => 0, 'is_active' => 1,
+              'section_id' => $kind === 'category' ? $parent : 0, 'category_id' => $kind === 'chapter' ? $parent : 0, 'chapter_id' => 0];
+    // A refused form shows what was sent; an unticked box is not sent at all.
     if ($failed === $kind) {
-        return $_POST + ['id' => 0, 'is_active' => 0];
+        return array_intersect_key($_POST, $blank) + ['is_active' => 0] + $blank;
     }
     $row = ($open === $kind && $editId) ? $find($kind, $editId) : null;
-    if ($row) {
-        return $row;
-    }
-    return ['id' => 0, 'name' => '', 'colour' => 'blue', 'sort_order' => 0, 'is_active' => 1,
-            'section_id' => $kind === 'category' ? $parent : 0, 'category_id' => $kind === 'chapter' ? $parent : 0, 'chapter_id' => 0];
+    return $row ? $row + $blank : $blank;
 };
 $fs = $form('section');
 $fc = $form('category');
