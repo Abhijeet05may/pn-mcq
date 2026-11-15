@@ -50,6 +50,55 @@
     });
 
     var body = document.getElementById('cp-body');
+
+    // "Write a draft with AI" (admin/course_page_ai.php) fills the form;
+    // the date the facts were checked is cleared and the page set back to
+    // a draft, so nothing the model wrote is published unchecked.
+    function fillRows(name, pairs) {
+        var box = form.querySelector('.cp-rows[data-rows="' + name + '"]');
+        var rows = box.querySelectorAll('.cp-row');
+        Array.prototype.forEach.call(rows, function (row, i) {
+            var f = row.querySelectorAll('input, textarea');
+            var p = pairs[i] || ['', ''];
+            f[0].value = p[0];
+            f[1].value = p[1];
+            row.hidden = i > pairs.length;
+        });
+        var add = form.querySelector('.cp-add[data-for="' + name + '"]');
+        add.hidden = !box.querySelector('.cp-row[hidden]');
+    }
+    var aiBtn = document.getElementById('cp-ai');
+    var aiBox = document.getElementById('cp-ai-box');
+    if (aiBtn && aiBox) {
+        aiBtn.addEventListener('click', function () { aiBox.hidden = !aiBox.hidden; });
+        var go = document.getElementById('cp-ai-go');
+        var st = document.getElementById('cp-ai-status');
+        go.addEventListener('click', function () {
+            if (body.value.trim() !== '' && !window.confirm('Replace the heading, summary, text, facts and questions with the AI draft?')) return;
+            var fd = new FormData();
+            fd.append('_csrf', csrf);
+            fd.append('course', form.querySelector('input[name="course"]').value);
+            fd.append('notes', document.getElementById('cp-notes').value);
+            go.disabled = true;
+            st.textContent = 'Writing… this can take up to a minute.';
+            fetch(form.getAttribute('data-ai'), { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    if (!j.ok) { st.textContent = j.error; return; }
+                    if (j.headline) document.getElementById('cp-headline').value = j.headline;
+                    if (j.summary) { summary.value = j.summary; showCount(); }
+                    body.value = j.body;
+                    fillRows('facts', j.facts || []);
+                    fillRows('faq', j.faq || []);
+                    document.getElementById('cp-checked').value = '';
+                    document.getElementById('cp-status').value = 'draft';
+                    st.textContent = 'Draft written. Check every fact against the official notice, enter the date you checked them, then Save.';
+                })
+                .catch(function () { st.textContent = 'The AI did not answer. Try again.'; })
+                .then(function () { go.disabled = false; });
+        });
+    }
+
     function insertLine(text) {
         var at = body.selectionStart || body.value.length;
         var before = body.value.slice(0, at), after = body.value.slice(at);

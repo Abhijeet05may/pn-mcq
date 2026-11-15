@@ -810,6 +810,64 @@ final class Ai
         return ['summary' => mb_substr($summary, 0, Blog::SUMMARY_MAX), 'body' => trim($text)];
     }
 
+    /**
+     * A first draft of a course's public page (lib/CoursePage.php): heading,
+     * summary, the blog's Markdown body, facts and FAQ. Only the course's
+     * names, subjects, this site's practice marking and the admin's notes
+     * are sent; nothing about a student. It fills the form and saves
+     * nothing; the admin checks every fact and enters the date before the
+     * page can be published.
+     *
+     * @return array{headline:string,summary:string,body:string,facts:list<array{0:string,1:string}>,faq:list<array{0:string,1:string}>}
+     */
+    public static function coursePageDraft(int $staffId, int $courseId, string $notes): array
+    {
+        $c = Course::byId($courseId);
+        if (!$c) {
+            throw new RuntimeException('That course is no longer here.');
+        }
+        $subjects = array_column(Course::subjects($courseId), 'name');
+        $known = '';
+        foreach (CoursePage::starter($courseId)['facts'] ?? [] as [$label, $value]) {
+            $known .= "- $label: $value\n";
+        }
+        $raw = self::call('staff:' . $staffId,
+            'You write the public page for one course on the online test website of an Indian coaching institute. The institute teaches: ' . SiteProfile::about() . '. '
+            . 'Students practise chapter by chapter and sit full mock papers on an exam-style screen, timed and marked by the server. '
+            . 'Write in clear British-neutral English for students and their parents: practical, accurate, calm. No exclamation marks, no emoji, no hype. '
+            . 'Never invent facts about the institute, results, toppers, teachers or numbers of students. State an exam fact (who conducts it, number of questions, time, marking, mode) only when you are sure of it for the most recent exam; '
+            . 'where it changes from year to year, say so and tell the reader to check the official notice. Leave out anything you are unsure of. '
+            . 'Reply with JSON only, no other text: {"headline": "...", "summary": "...", "body": "...", "facts": [["Label", "Value"]], "faq": [["Question", "Answer"]]}. '
+            . 'headline: under 90 characters, what a student would search for. summary: one or two sentences under 280 characters. '
+            . 'body: 400 to 800 words in Markdown: a first paragraph that says what the exam or class is, then sections with "## " headings, short paragraphs, "- " lists; no tables, no HTML, no links, no title line. '
+            . 'facts: up to 6 short label and value pairs about the exam itself (label under 30 characters, value under 60). faq: 3 to 6 questions students ask, each answered in two or three sentences.',
+            'Course: ' . $c['name'] . "\nShort name: " . $c['short_name'] . "\nGroup: " . ($c['group_label'] ?: '(none)')
+            . "\nSubjects taught here: " . ($subjects ? implode(', ', $subjects) : '(not given)')
+            . ($known !== '' ? "\nTrue of this site:\n" . $known : '')
+            . "\nThe admin's notes (follow them):\n" . ($notes !== '' ? $notes : '(none)'),
+            true, 3500);
+        $json = json_decode(trim((string)preg_replace('/^```(?:json)?|```$/m', '', $raw)), true);
+        if (!is_array($json) || empty($json['body']) || !is_string($json['body'])) {
+            throw new RuntimeException('The AI did not write a usable draft this time. Try again, or add notes.');
+        }
+        $pairs = static function ($list, int $max, int $a, int $b): array {
+            $out = [];
+            foreach (is_array($list) ? $list : [] as $p) {
+                if (is_array($p) && count($p) >= 2 && is_scalar($p[0]) && is_scalar($p[1]) && trim((string)$p[0]) !== '' && trim((string)$p[1]) !== '') {
+                    $out[] = [mb_substr(trim((string)$p[0]), 0, $a), mb_substr(trim((string)$p[1]), 0, $b)];
+                }
+            }
+            return array_slice($out, 0, $max);
+        };
+        return [
+            'headline' => mb_substr(trim((string)($json['headline'] ?? '')), 0, CoursePage::HEADLINE_MAX),
+            'summary'  => mb_substr(trim((string)($json['summary'] ?? '')), 0, CoursePage::SUMMARY_MAX),
+            'body'     => trim((string)$json['body']),
+            'facts'    => $pairs($json['facts'] ?? [], CoursePage::FACTS_MAX, 40, 80),
+            'faq'      => $pairs($json['faq'] ?? [], CoursePage::FAQ_MAX, 200, 1500),
+        ];
+    }
+
     /** Whether a student's report that a question is wrong looks right. */
     public static function reportOpinion(int $staffId, array $q, string $reason, ?string $note): string
     {

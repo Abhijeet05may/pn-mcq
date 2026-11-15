@@ -69,7 +69,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="notice notice-warn">This course is switched off, so its page is not shown on the site, even when published.</div>
 <?php endif; ?>
 
-<form method="post" action="course_page_edit.php?course=<?= $courseId ?>" id="course-page-form" data-upload="<?= e(url('admin/blog_upload.php')) ?>">
+<form method="post" action="course_page_edit.php?course=<?= $courseId ?>" id="course-page-form" data-upload="<?= e(url('admin/blog_upload.php')) ?>" data-ai="<?= e(url('admin/course_page_ai.php')) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="course" value="<?= $courseId ?>">
 
@@ -116,10 +116,20 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel">
         <div class="panel-head panel-head-split">
             <span>The page</span>
-            <span><label class="btn btn-sm" for="cp-pic">Insert a picture</label>
-                <input type="file" id="cp-pic" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden"></span>
+            <span style="display: flex; gap: 8px; flex-wrap: wrap;"><label class="btn btn-sm" for="cp-pic">Insert a picture</label>
+                <input type="file" id="cp-pic" accept="image/jpeg,image/png,image/webp,image/gif" class="visually-hidden">
+                <?php if (Ai::enabled()): ?><button type="button" class="btn btn-sm" id="cp-ai">Write a draft with AI</button><?php endif; ?></span>
         </div>
         <div class="panel-body">
+            <?php if (Ai::enabled()): ?>
+                <div class="form-group" id="cp-ai-box" hidden>
+                    <label class="form-label" for="cp-notes">Notes for the AI (optional): what to cover, the level, the year of the pattern</label>
+                    <textarea id="cp-notes" class="form-control" rows="3" maxlength="2000"></textarea>
+                    <p class="hint">The draft replaces the heading, summary, text, facts and questions, and clears the date the facts were checked. Check every exam fact and number against the official notice before publishing.</p>
+                    <button type="button" class="btn btn-primary btn-sm" id="cp-ai-go">Write the draft</button>
+                    <span class="hint" id="cp-ai-status" role="status"></span>
+                </div>
+            <?php endif; ?>
             <div class="form-group">
                 <label class="form-label" for="cp-body">Text</label>
                 <textarea id="cp-body" name="body" class="form-control" rows="18" style="font-family: var(--font-mono, monospace); font-size: 14px;"><?= e($vals['body']) ?></textarea>

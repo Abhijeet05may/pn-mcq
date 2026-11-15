@@ -372,6 +372,16 @@ if (str_contains($system, 'You divide one multiple-choice question')) {
         $text = json_encode(['my_answer' => [1], 'solvable' => true, 'issues' => [], 'cosmetic_fixes' => null,
             'suggested_difficulty' => 'medium', 'figure_matches_text' => $hasFigure ? true : null]);
     }
+} elseif (str_contains($system, 'public page for one course')) {
+    preg_match('/^Short name: (.+)$/m', $user, $m);
+    $short = trim($m[1] ?? 'the course');
+    $text = "```json\n" . json_encode([
+        'headline' => 'MOCK ' . $short . ' mock tests and chapter practice',
+        'summary' => 'MOCK: practise ' . $short . ' online.',
+        'body' => "MOCK first paragraph about $short.\n\n## What the exam asks\n\n" . str_repeat('MOCK sentence about the pattern. ', 12) . "\n\n- MOCK point",
+        'facts' => [['Questions', '100'], ['Time', '60 minutes'], ['bad'], ['', 'empty label']],
+        'faq' => [['MOCK question?', 'MOCK answer.']],
+    ]) . "\n```";
 } elseif (str_contains($system, 'multiple-choice') && str_contains($system, 'JSON')) {
     $text = json_encode(['question' => 'MOCK: A body moves at $2\,m/s$ for $3\,s$. Distance?', 'options' => ['5 m', '6 m', '7 m', '8 m'], 'correct' => 2, 'explanation' => 'MOCK: $d = vt = 6\,m$.']);
 } elseif (str_contains($system, 'classify')) {
