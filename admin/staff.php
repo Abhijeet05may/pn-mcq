@@ -166,7 +166,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$users = Db::all('SELECT * FROM admin_users ORDER BY role DESC, username ASC');
+// ---- the list: search, role, status, a page at a time ---------------------------------
+$q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
+$fRole = in_array($_GET['role'] ?? '', [ROLE_SUPER, ROLE_ADMIN, ROLE_EDITOR], true) ? (string)$_GET['role'] : '';
+$fStatus = in_array($_GET['status'] ?? '', ['active', 'off'], true) ? (string)$_GET['status'] : '';
+$where = ['1=1'];
+$params = [];
+if ($q !== '') {
+    $where[] = '(username LIKE ? OR display_name LIKE ?)';
+    $like = '%' . addcslashes($q, '%_\\') . '%';
+    array_push($params, $like, $like);
+}
+if ($fRole !== '') {
+    $where[] = 'role = ?';
+    $params[] = $fRole;
+}
+if ($fStatus !== '') {
+    $where[] = 'is_active = ?';
+    $params[] = $fStatus === 'active' ? 1 : 0;
+}
+$whereSql = implode(' AND ', $where);
+$perPage = 10;
+$total = (int)Db::value("SELECT COUNT(*) FROM admin_users WHERE $whereSql", $params);
+$pages = max(1, (int)ceil($total / $perPage));
+$page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
+$users = Db::all(
+    "SELECT * FROM admin_users WHERE $whereSql
+      ORDER BY is_active DESC, FIELD(role, 'superadmin', 'admin', 'editor'), username ASC
+      LIMIT $perPage OFFSET " . (($page - 1) * $perPage),
+    $params
+);
+$counts = ['all' => 0, ROLE_SUPER => 0, ROLE_ADMIN => 0, ROLE_EDITOR => 0, 'active' => 0];
+foreach (Db::all('SELECT role, is_active, COUNT(*) AS n FROM admin_users GROUP BY role, is_active') as $r) {
+    $counts['all'] += (int)$r['n'];
+    $counts[(string)$r['role']] = ($counts[(string)$r['role']] ?? 0) + (int)$r['n'];
+    if ((int)$r['is_active']) {
+        $counts['active'] += (int)$r['n'];
+    }
+}
+$query = array_filter(['q' => $q, 'role' => $fRole, 'status' => $fStatus]);
+$link = static fn(array $change): string => 'staff.php' . (($qs = http_build_query(array_filter($change + $query))) !== '' ? '?' . $qs : '');
+
+/** "3 hours ago", "2 days ago". */
+$ago = static function (string $at): string {
+    $s = max(0, time() - (int)strtotime($at));
+    return match (true) {
+        $s < 90    => 'just now',
+        $s < 3600  => round($s / 60) . ' min ago',
+        $s < 86400 => ($h = (int)round($s / 3600)) . ($h === 1 ? ' hour ago' : ' hours ago'),
+        default    => ($d = (int)round($s / 86400)) . ($d === 1 ? ' day ago' : ' days ago'),
+    };
+};
+
+// The form opens by itself: to edit, after a refusal, or from the button without script.
+$formOpen = $form['id'] > 0 || $errors !== [] || isset($_GET['new']);
 
 $pageTitle = 'Staff accounts';
 $area      = AREA_ADMIN;
@@ -174,162 +227,269 @@ $navKey    = 'staff';
 require __DIR__ . '/../includes/header.php';
 
 $isSelf = $form['id'] > 0 && $form['id'] === $currentId;
+$roleHelp = [
+    ROLE_EDITOR => ['Editor', 'Question bank only. Never sees a student\'s name, phone number or marks.'],
+    ROLE_ADMIN  => ['Admin', 'Results, marking, students and their details.'],
+    ROLE_SUPER  => ['Super admin', 'Everything, including app details, backups and other admins.'],
+];
+// Your own role is shown but fixed; otherwise only the roles you may hand out are offered.
+$offered = $isSelf ? [$form['role']] : $grantable;
 ?>
+<style>
+    .sf-top { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }
+    .sf-top .stat-grid { flex: 1; margin-bottom: 0; min-width: 300px; }
+    .stat-of { font-size: 15px; font-weight: 500; color: var(--text-muted); }
+    .stat-card.is-full { border-color: var(--state-warning); }
+    .sf-bar { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+    .sf-tabs { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+    .sf-tab { padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); color: var(--text-secondary); text-decoration: none; font-size: 13px; background: var(--surface-raised); }
+    .sf-tab b { font-weight: 600; color: var(--text-muted); margin-left: 4px; }
+    .sf-tab:hover { border-color: var(--accent); color: var(--text-primary); }
+    .sf-tab.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .sf-tab.is-on b { color: var(--accent); }
+    .sf-find { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+    .sf-find .form-control { width: auto; min-width: 150px; }
+    .sf-who { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+    .sf-av { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; }
+    .sf-who b { display: block; color: var(--text-primary); font-weight: 600; }
+    .sf-who small { display: block; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
+    .sf-off td { opacity: .6; }
+    .sf-off td.actions { opacity: 1; }
+    .sf-empty { text-align: center; padding: var(--space-6) var(--space-4); color: var(--text-muted); }
+
+    .sf-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-md, var(--shadow-sm)); }
+    .sf-dialog::backdrop { background: var(--overlay-scrim); }
+    .sf-dialog:not([open]) { display: none; }
+    .sf-dialog[open]:not(:modal) { position: relative; margin: 0 auto var(--space-4); width: 100%; max-width: 760px; }
+    .sf-dialog-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-bottom: 1px solid var(--border); }
+    .sf-dialog-head h2 { margin: 0; font-size: 18px; }
+    .sf-dialog-head p { margin: 2px 0 0; font-size: 13px; color: var(--text-muted); }
+    .sf-dialog-body { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-4); }
+    .sf-dialog-foot { display: flex; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); background: var(--surface-sunken); }
+    .sf-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-3) var(--space-4); }
+    .sf-roles { display: grid; gap: var(--space-2); }
+    .sf-role { position: relative; display: block; margin: 0; cursor: pointer; font-weight: 400; }
+    .sf-role input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .sf-role > span { display: block; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); }
+    .sf-role b { display: block; color: var(--text-primary); font-size: 14px; }
+    .sf-role small { display: block; color: var(--text-muted); font-size: 13px; }
+    .sf-role input:checked + span { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); background: var(--accent-soft); }
+    .sf-role input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sf-role input:disabled + span { opacity: .6; cursor: default; }
+    .sf-pass { display: flex; gap: var(--space-2); }
+    .sf-pass .form-control { flex: 1; min-width: 0; }
+    .sf-limits { margin: 0; font-size: 13px; color: var(--text-muted); }
+</style>
 
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
 <?php endforeach; ?>
 
-<div class="panel">
-    <div class="panel-head"><?= $form['id'] > 0 ? 'Edit account' : 'Add an account' ?></div>
-    <div class="panel-body">
-        <form method="post" action="staff.php">
-            <?= csrf_field() ?>
-            <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
+<div class="sf-top">
+    <div class="stat-grid">
+        <a class="stat-card stat-link" href="<?= e($link(['status' => null, 'role' => null, 'page' => null])) ?>"><div class="stat-val"><?= $counts['active'] ?> <span class="stat-of">of <?= $counts['all'] ?></span></div><div class="stat-label">Active accounts</div></a>
+        <?php if ($isSuper): ?>
+            <a class="stat-card stat-link<?= StaffLimit::full(ROLE_ADMIN) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_ADMIN, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_ADMIN) ?><?= StaffLimit::max(ROLE_ADMIN) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_ADMIN) . '</span>' : '' ?></div><div class="stat-label">Active admins<?= StaffLimit::max(ROLE_ADMIN) === null ? ' · no limit' : (StaffLimit::full(ROLE_ADMIN) ? ' · full' : '') ?></div></a>
+        <?php endif; ?>
+        <a class="stat-card stat-link<?= StaffLimit::full(ROLE_EDITOR) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_EDITOR, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_EDITOR) ?><?= StaffLimit::max(ROLE_EDITOR) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_EDITOR) . '</span>' : '' ?></div><div class="stat-label">Active editors<?= StaffLimit::max(ROLE_EDITOR) === null ? ' · no limit' : (StaffLimit::full(ROLE_EDITOR) ? ' · full' : '') ?></div></a>
+    </div>
+    <a class="btn btn-primary" href="<?= e($link(['new' => 1, 'page' => null])) ?>" id="sf-new">+ Assign staff</a>
+</div>
 
-            <div class="field-row">
-                <div class="form-group">
+<dialog class="sf-dialog" id="sf-dialog" aria-labelledby="sf-dialog-title"<?= $formOpen ? ' open' : '' ?>>
+    <form method="post" action="staff.php" id="sf-form">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
+        <div class="sf-dialog-head">
+            <div>
+                <h2 id="sf-dialog-title"><?= $form['id'] > 0 ? 'Edit account' : 'Add an account' ?></h2>
+                <p><?= $form['id'] > 0 ? 'Change the details, role or password of ' . e($form['username']) . '.' : 'A new staff account. Tell them the username and password yourself.' ?></p>
+            </div>
+            <a class="btn btn-sm sf-close" href="staff.php" aria-label="Close">Close</a>
+        </div>
+        <div class="sf-dialog-body">
+            <div class="sf-grid2">
+                <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="s-user">Username</label>
-                    <input type="text" id="s-user" name="username" class="form-control"
-                        value="<?= e($form['username']) ?>" required autocomplete="off">
+                    <input type="text" id="s-user" name="username" class="form-control" value="<?= e($form['username']) ?>" required autocomplete="off" maxlength="60" placeholder="e.g. priya">
+                    <span class="hint">What they type to sign in.</span>
                 </div>
-                <div class="form-group">
+                <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="s-name">Display name</label>
-                    <input type="text" id="s-name" name="display_name" class="form-control"
-                        value="<?= e($form['display_name']) ?>">
-                    <p class="hint">Optional. Shown in the header.</p>
+                    <input type="text" id="s-name" name="display_name" class="form-control" value="<?= e($form['display_name']) ?>" maxlength="120" placeholder="e.g. Priya Verma">
+                    <span class="hint">Optional. Shown in the header.</span>
                 </div>
             </div>
 
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="s-role">Role</label>
-                    <?php
-                    $roleHelp = [
-                        ROLE_EDITOR => 'Editor — question bank only',
-                        ROLE_ADMIN  => 'Admin — results, marking and student details',
-                        ROLE_SUPER  => 'Super admin — everything, including app details, backups and other admins',
-                    ];
-                    // Your own role is shown but fixed; otherwise only
-                    // the roles you may hand out are offered.
-                    $offered = $isSelf ? [$form['role']] : $grantable;
-                    ?>
-                    <select id="s-role" name="role" class="form-control" <?= $isSelf ? 'disabled' : '' ?>>
-                        <?php foreach ($offered as $roleKey): ?>
-                            <option value="<?= e($roleKey) ?>" <?= $form['role'] === $roleKey ? 'selected' : '' ?>>
-                                <?= e($roleHelp[$roleKey] ?? $roleKey) ?>
-                            </option>
-                        <?php endforeach; ?>
-                    </select>
-                    <?php if ($isSelf): ?>
-                        <p class="hint">You cannot change your own role.</p>
-                    <?php elseif (!$isSuper): ?>
-                        <p class="hint">An editor never sees a student's name, phone number or marks. Only the super admin can create an admin.</p>
-                    <?php else: ?>
-                        <p class="hint">An editor never sees a student's name, phone number or marks.</p>
-                    <?php endif; ?>
-                    <?php if (!$isSelf): ?>
-                        <p class="hint">
-                            Editors: <?= e(StaffLimit::usage(ROLE_EDITOR)) ?><?= StaffLimit::full(ROLE_EDITOR) ? ' — full' : '' ?>.
-                            <?php if ($isSuper): ?>Admins: <?= e(StaffLimit::usage(ROLE_ADMIN)) ?><?= StaffLimit::full(ROLE_ADMIN) ? ' — full' : '' ?>.<?php endif; ?>
-                        </p>
-                    <?php endif; ?>
+            <div>
+                <span class="form-label">Role</span>
+                <div class="sf-roles" role="radiogroup" aria-label="Role">
+                    <?php foreach ($offered as $roleKey): [$rl, $rh] = $roleHelp[$roleKey] ?? [$roleKey, '']; ?>
+                        <label class="sf-role"><input type="radio" name="role" value="<?= e($roleKey) ?>"<?= $form['role'] === $roleKey ? ' checked' : '' ?><?= $isSelf ? ' disabled' : '' ?>><span><b><?= e($rl) ?></b><small><?= e($rh) ?></small></span></label>
+                    <?php endforeach; ?>
                 </div>
-
-                <div class="form-group">
-                    <label class="form-label" for="s-active">Status</label>
-                    <select id="s-active" name="is_active" class="form-control" <?= $isSelf ? 'disabled' : '' ?>>
-                        <option value="1" <?= $form['is_active'] === 1 ? 'selected' : '' ?>>Active</option>
-                        <option value="0" <?= $form['is_active'] === 0 ? 'selected' : '' ?>>Disabled</option>
-                    </select>
-                    <?php if ($isSelf): ?>
-                        <input type="hidden" name="is_active" value="1">
-                        <p class="hint">You cannot disable your own account.</p>
-                    <?php endif; ?>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label class="form-label" for="s-pass">
-                    Password<?= $form['id'] > 0 ? ' — leave blank to keep the current one' : '' ?>
-                </label>
-                <input type="password" id="s-pass" name="password" class="form-control"
-                    autocomplete="new-password" <?= $form['id'] > 0 ? '' : 'required' ?>>
-                <p class="hint">At least <?= MIN_PASSWORD_LEN ?> characters.</p>
-            </div>
-
-            <div class="row">
-                <button type="submit" class="btn btn-primary">
-                    <?= $form['id'] > 0 ? 'Update account' : 'Create account' ?>
-                </button>
-                <?php if ($form['id'] > 0): ?>
-                    <a class="btn" href="staff.php">Cancel</a>
+                <?php if ($isSelf): ?>
+                    <p class="hint">You cannot change your own role.</p>
+                <?php elseif (!$isSuper): ?>
+                    <p class="hint">Only the super admin can create an admin.</p>
+                <?php endif; ?>
+                <?php if (!$isSelf): ?>
+                    <p class="sf-limits">
+                        Editors: <?= e(StaffLimit::usage(ROLE_EDITOR)) ?><?= StaffLimit::full(ROLE_EDITOR) ? ' — full' : '' ?>.
+                        <?php if ($isSuper): ?>Admins: <?= e(StaffLimit::usage(ROLE_ADMIN)) ?><?= StaffLimit::full(ROLE_ADMIN) ? ' — full' : '' ?>.<?php endif; ?>
+                    </p>
                 <?php endif; ?>
             </div>
 
-            <p class="hint">
-                Disabling an account takes effect on that person's next page load —
-                the role is re-read from the database on every request, not taken
-                from whatever their session was given at sign-in.
-            </p>
-        </form>
-    </div>
-</div>
+            <div class="sf-grid2">
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-pass">Password<?= $form['id'] > 0 ? ' (blank keeps the current one)' : '' ?></label>
+                    <div class="sf-pass">
+                        <input type="password" id="s-pass" name="password" class="form-control" autocomplete="new-password" minlength="<?= MIN_PASSWORD_LEN ?>"<?= $form['id'] > 0 ? '' : ' required' ?>>
+                        <button type="button" class="btn btn-sm" id="sf-show" aria-pressed="false">Show</button>
+                    </div>
+                    <span class="hint">At least <?= MIN_PASSWORD_LEN ?> characters. <button type="button" class="btn btn-sm" id="sf-suggest" style="margin-left: 4px;">Suggest one</button></span>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-active">Status</label>
+                    <select id="s-active" name="is_active" class="form-control"<?= $isSelf ? ' disabled' : '' ?>>
+                        <option value="1"<?= $form['is_active'] === 1 ? ' selected' : '' ?>>Active</option>
+                        <option value="0"<?= $form['is_active'] === 0 ? ' selected' : '' ?>>Disabled</option>
+                    </select>
+                    <?php if ($isSelf): ?>
+                        <input type="hidden" name="is_active" value="1">
+                        <span class="hint">You cannot disable your own account.</span>
+                    <?php else: ?>
+                        <span class="hint">Disabled takes effect on their next page.</span>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        <div class="sf-dialog-foot">
+            <a class="btn sf-close" href="staff.php">Cancel</a>
+            <button type="submit" class="btn btn-primary"><?= $form['id'] > 0 ? 'Update account' : 'Create account' ?></button>
+        </div>
+    </form>
+</dialog>
 
 <div class="panel">
-    <div class="table-wrap">
-        <table class="table">
-            <thead>
-                <tr>
-                    <th>Username</th>
-                    <th>Display name</th>
-                    <th>Role</th>
-                    <th>Status</th>
-                    <th>Last signed in</th>
-                    <th class="actions">Actions</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($users as $u): ?>
-                    <tr>
-                        <td>
-                            <span class="cell-main"><?= e($u['username']) ?></span>
-                            <?php if ((int)$u['id'] === $currentId): ?>
-                                <span class="pill">You</span>
-                            <?php endif; ?>
-                        </td>
-                        <td><?= e($u['display_name'] ?: '—') ?></td>
-                        <td>
-                            <span class="pill <?= $u['role'] !== ROLE_EDITOR ? 'pill-live' : '' ?>">
-                                <?= e(ROLE_LABELS[$u['role']] ?? $u['role']) ?>
-                            </span>
-                        </td>
-                        <td>
-                            <?php if ($u['is_active']): ?>
-                                <span class="pill pill-ok">Active</span>
-                            <?php else: ?>
-                                <span class="pill pill-warn">Disabled</span>
-                            <?php endif; ?>
-                        </td>
-                        <td>
-                            <?php if ($u['last_login_at']): ?>
-                                <?= e(fmt_datetime($u['last_login_at'])) ?>
-                            <?php else: ?>
-                                <span class="cell-sub">Never</span>
-                            <?php endif; ?>
-                        </td>
-                        <td class="actions">
-                            <?php if ($mayEdit($u)): ?>
-                                <a class="btn btn-sm" href="?edit=<?= (int)$u['id'] ?>">Edit</a>
-                            <?php else: ?>
-                                <span class="cell-sub">Super admin only</span>
-                            <?php endif; ?>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
+    <div class="sf-bar">
+        <div class="sf-tabs" aria-label="Role">
+            <a class="sf-tab<?= $fRole === '' ? ' is-on' : '' ?>" href="<?= e($link(['role' => null, 'page' => null])) ?>">All<b><?= $counts['all'] ?></b></a>
+            <?php foreach ([ROLE_SUPER => 'Super admins', ROLE_ADMIN => 'Admins', ROLE_EDITOR => 'Editors'] as $rk => $rl): if (!($counts[$rk] ?? 0)) continue; ?>
+                <a class="sf-tab<?= $fRole === $rk ? ' is-on' : '' ?>" href="<?= e($link(['role' => $rk, 'page' => null])) ?>"><?= e($rl) ?><b><?= (int)$counts[$rk] ?></b></a>
+            <?php endforeach; ?>
+        </div>
+        <form method="get" action="staff.php" class="sf-find">
+            <?php if ($fRole !== ''): ?><input type="hidden" name="role" value="<?= e($fRole) ?>"><?php endif; ?>
+            <select name="status" class="form-control" aria-label="Status">
+                <option value="">Any status</option>
+                <option value="active"<?= $fStatus === 'active' ? ' selected' : '' ?>>Active</option>
+                <option value="off"<?= $fStatus === 'off' ? ' selected' : '' ?>>Disabled</option>
+            </select>
+            <input type="search" name="q" class="form-control" value="<?= e($q) ?>" placeholder="Username or name" aria-label="Find staff">
+            <button type="submit" class="btn">Find</button>
+            <?php if ($query): ?><a class="btn" href="staff.php">Clear</a><?php endif; ?>
+        </form>
     </div>
+    <?php if (!$users): ?>
+        <div class="sf-empty"><?= $query ? 'No account matches.' : 'No staff accounts yet.' ?></div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>Staff</th><th>Role</th><th>Status</th><th>Last signed in</th><th class="actions">Actions</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($users as $u): $name = (string)($u['display_name'] ?: $u['username']); ?>
+                        <tr class="<?= $u['is_active'] ? '' : 'sf-off' ?>">
+                            <td>
+                                <div class="sf-who">
+                                    <span class="sf-av" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
+                                    <span><b><?= e($name) ?><?php if ((int)$u['id'] === $currentId): ?> <span class="pill">You</span><?php endif; ?></b><small><?= e((string)$u['username']) ?></small></span>
+                                </div>
+                            </td>
+                            <td><span class="pill <?= $u['role'] !== ROLE_EDITOR ? 'pill-live' : '' ?>"><?= e(ROLE_LABELS[$u['role']] ?? $u['role']) ?></span></td>
+                            <td><?= $u['is_active'] ? '<span class="pill pill-ok">Active</span>' : '<span class="pill pill-warn">Disabled</span>' ?></td>
+                            <td>
+                                <?php if ($u['last_login_at']): ?>
+                                    <span title="<?= e(fmt_datetime($u['last_login_at'])) ?>"><?= e($ago((string)$u['last_login_at'])) ?></span>
+                                    <div class="cell-sub"><?= e(fmt_datetime($u['last_login_at'])) ?></div>
+                                <?php else: ?>
+                                    <span class="cell-sub">Never</span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="actions">
+                                <?php if ($mayEdit($u)): ?>
+                                    <a class="btn btn-sm sf-edit" href="<?= e($link(['edit' => (int)$u['id'], 'page' => $page > 1 ? $page : null])) ?>">Edit</a>
+                                <?php else: ?>
+                                    <span class="cell-sub">Super admin only</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($pages > 1): ?>
+            <div class="pager">
+                <?php if ($page > 1): ?><a class="btn btn-sm" href="<?= e($link(['page' => $page - 1])) ?>">&lsaquo; Previous</a><?php endif;
+                $prev = null;
+                foreach (page_window($page, $pages) as $p):
+                    if ($prev !== null && $p > $prev + 1): ?><span class="pager-gap">…</span><?php endif; ?>
+                    <a class="btn btn-sm <?= $p === $page ? 'btn-primary' : '' ?>" href="<?= e($link(['page' => $p > 1 ? $p : null])) ?>"<?= $p === $page ? ' aria-current="page"' : '' ?>><?= $p ?></a>
+                <?php $prev = $p; endforeach;
+                if ($page < $pages): ?><a class="btn btn-sm" href="<?= e($link(['page' => $page + 1])) ?>">Next &rsaquo;</a><?php endif; ?>
+                <span class="pager-count">Page <?= $page ?> of <?= $pages ?> · <?= number_format($total) ?> <?= $total === 1 ? 'account' : 'accounts' ?></span>
+            </div>
+        <?php endif; ?>
+    <?php endif; ?>
 </div>
+<p class="hint">Accounts are disabled, never deleted: the username and last sign-in are the record of who had access and when. A role is read again on every page, so a change applies at once.</p>
+
+<script>
+(function () {
+    'use strict';
+    var dialog = document.getElementById('sf-dialog');
+    if (!dialog || typeof dialog.showModal !== 'function') return;
+    // Opened by the page (edit, a refusal): make it a proper window.
+    if (dialog.hasAttribute('open')) { dialog.close(); dialog.showModal(); }
+    var fresh = <?= $form['id'] > 0 || $errors !== [] ? 'false' : 'true' ?>;
+    document.getElementById('sf-new').addEventListener('click', function (e) {
+        if (!fresh) return; // an edit form is on the page: follow the link to a blank one
+        e.preventDefault();
+        dialog.showModal();
+        document.getElementById('s-user').focus();
+    });
+    dialog.querySelectorAll('.sf-close').forEach(function (c) {
+        c.addEventListener('click', function (e) {
+            if (!fresh) return; // leaving an edit: the link clears ?edit=
+            e.preventDefault();
+            dialog.close();
+        });
+    });
+    dialog.addEventListener('click', function (e) { if (e.target === dialog && fresh) dialog.close(); });
+    var pass = document.getElementById('s-pass'), show = document.getElementById('sf-show');
+    show.addEventListener('click', function () {
+        var on = pass.type === 'password';
+        pass.type = on ? 'text' : 'password';
+        show.textContent = on ? 'Hide' : 'Show';
+        show.setAttribute('aria-pressed', String(on));
+    });
+    document.getElementById('sf-suggest').addEventListener('click', function () {
+        // Letters and digits that cannot be mistaken for each other when read out.
+        var chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789', out = '';
+        var bytes = new Uint32Array(14);
+        crypto.getRandomValues(bytes);
+        bytes.forEach(function (b) { out += chars[b % chars.length]; });
+        pass.value = out;
+        pass.type = 'text';
+        show.textContent = 'Hide';
+        show.setAttribute('aria-pressed', 'true');
+        pass.focus();
+        pass.select();
+    });
+})();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
