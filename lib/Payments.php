@@ -22,6 +22,13 @@ declare(strict_types=1);
 final class Payments
 {
     public const GATEWAYS = ['razorpay' => 'Razorpay', 'payu' => 'PayU'];
+    /**
+     * Our order references: OR + yymmdd + 8 hex, the same on every
+     * client's copy. Payments made before 1.7.1 began "PN" (this
+     * institute's initials) and are still found.
+     */
+    public const REF_PREFIX = 'OR';
+    private const REF_PATTERN = '/^(OR|PN)\d{6}[0-9A-F]{8}$/';
     private const RAZORPAY_API = 'https://api.razorpay.com/v1';
     private const PAYU_URL = ['test' => 'https://test.payu.in/_payment', 'live' => 'https://secure.payu.in/_payment'];
 
@@ -113,7 +120,7 @@ final class Payments
         if ($g === null || !self::ready()) {
             throw new RuntimeException('Online payment is not open yet. Please ask the institute.');
         }
-        $ref = 'PN' . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
+        $ref = self::REF_PREFIX . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
         $id = Db::insert('payments', [
             'order_ref' => $ref, 'student_id' => $studentId, 'plan_id' => $planId,
             'list_paise' => (int)$plan['price_paise'], 'amount_paise' => $amount,
@@ -296,7 +303,7 @@ final class Payments
 
     public static function byRef(string $ref): ?array
     {
-        if (!preg_match('/^PN\d{6}[0-9A-F]{8}$/', $ref)) {
+        if (!preg_match(self::REF_PATTERN, $ref)) {
             return null;
         }
         return Db::one('SELECT pay.*, p.name AS plan_name FROM payments pay JOIN plans p ON p.id = pay.plan_id WHERE pay.order_ref = ?', [$ref]);

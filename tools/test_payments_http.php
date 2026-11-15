@@ -101,6 +101,11 @@ try {
     // ---- the webhook --------------------------------------------------------------------------
     $go = Payments::start($user, $p2);
     $ref = (string)Db::value('SELECT order_ref FROM payments WHERE id = ?', [$go['payment']]);
+    check('an order reference is generic (OR…), never one institute\'s initials', preg_match('/^OR\d{6}[0-9A-F]{8}$/', $ref) === 1, $ref);
+    $oldRef = 'PN' . substr($ref, 2);
+    Db::run('UPDATE payments SET order_ref = ? WHERE id = ?', [$oldRef, $go['payment']]);
+    check('a payment made before (PN…) is still found', (Payments::byRef($oldRef)['id'] ?? 0) == $go['payment'] && Payments::byRef('XX' . substr($ref, 2)) === null);
+    Db::run('UPDATE payments SET order_ref = ? WHERE id = ?', [$ref, $go['payment']]);
     $body = json_encode(['event' => 'payment_link.paid', 'payload' => [
         'payment_link' => ['entity' => ['id' => 'plink_x', 'reference_id' => $ref]],
         'payment' => ['entity' => ['id' => 'pay_WEBHOOK' . $tag, 'amount' => 30000]]]]);
