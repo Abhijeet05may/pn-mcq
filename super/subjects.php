@@ -80,65 +80,58 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $subjects = Subject::all();
+// The form: a subject to edit (?edit=), what a refused save sent, or a new one.
+$editId = (int)($_GET['edit'] ?? 0);
+$editing = null;
+foreach ($subjects as $sb) {
+    if ((int)$sb['id'] === $editId) {
+        $editing = $sb;
+    }
+}
+$isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
+$form = $isPost && $errors ? [
+    'id' => (int)($_POST['id'] ?? 0), 'name' => (string)($_POST['name'] ?? ''),
+    'sort_order' => (int)($_POST['sort_order'] ?? 0), 'is_active' => !empty($_POST['is_active']) ? 1 : 0,
+] : ($editing ? ['id' => (int)$editing['id'], 'name' => (string)$editing['name'], 'sort_order' => (int)$editing['sort_order'], 'is_active' => (int)$editing['is_active']]
+    : ['id' => 0, 'name' => '', 'sort_order' => count($subjects) + 1, 'is_active' => 1]);
+$formOpen = ($isPost && $errors && ($_POST['action'] ?? '') === 'save') || $editing !== null;
+$active = count(array_filter($subjects, static fn($sb) => (int)$sb['is_active'] === 1));
+$chapters = array_sum(array_map(static fn($sb) => (int)$sb['chapter_count'], $subjects));
 
 $pageTitle = 'Subjects';
 $area      = AREA_SUPER;
 $navKey    = 'super-subjects';
 require __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/popup.php';
 ?>
+<?= pp_assets() ?>
 
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
 <?php endforeach; ?>
 
-<div class="panel">
-    <div class="panel-head">Add a subject</div>
-    <div class="panel-body">
-        <form method="post" action="subjects.php" class="field-row" id="subject-form">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="save">
-            <input type="hidden" name="id" id="sub-id" value="">
-
-            <div class="form-group grow-2">
-                <label class="form-label" for="sub-name">Name</label>
-                <input type="text" id="sub-name" name="name" class="form-control" maxlength="80" required placeholder="Chemistry">
-            </div>
-            <div class="form-group col-narrow">
-                <label class="form-label" for="sub-sort">Order</label>
-                <input type="number" id="sub-sort" name="sort_order" class="form-control" value="<?= count($subjects) + 1 ?>">
-            </div>
-            <div class="form-group col-auto">
-                <label class="form-label">In use</label>
-                <label class="check-inline">
-                    <input type="checkbox" id="sub-active" name="is_active" value="1" checked>
-                    <span>Active</span>
-                </label>
-            </div>
-            <div class="form-group col-auto">
-                <button type="submit" class="btn btn-primary" id="sub-save">Add subject</button>
-                <button type="button" class="btn is-hidden" id="sub-cancel">Cancel</button>
-            </div>
-        </form>
-        <p class="hint">
-            A chapter is filed under a subject from Question bank → Chapters. A section of a mock paper can be
-            tied to a subject from Marking. Students are asked to pick a subject only once more than one has
-            chapters they can see. Switching a subject off takes it out of the lists staff and students choose
-            from; its chapters and questions are kept, and a mock section set to "any subject" still draws from them.
-        </p>
+<div class="ps-head">
+    <div class="grow">
+        <h2>Subjects</h2>
+        <p>What the institute teaches. A chapter is filed under a subject, a mock section can draw from one, and students pick a subject once more than one has chapters they can see.</p>
     </div>
+    <div class="ps-actions">
+        <a class="btn" href="<?= e(url('super/courses.php')) ?>">Courses</a>
+        <a class="btn btn-primary" href="subjects.php?open=subject#pp-subject" data-pp="pp-subject" id="sub-add">+ Add a subject</a>
+    </div>
+</div>
+
+<div class="ps-figs">
+    <div class="ps-fig"><b><?= count($subjects) ?></b><span><?= count($subjects) === 1 ? 'Subject' : 'Subjects' ?></span></div>
+    <div class="ps-fig"><b><?= $active ?></b><span>In use</span></div>
+    <div class="ps-fig"><b><?= number_format($chapters) ?></b><span>Chapters filed under them</span></div>
 </div>
 
 <div class="panel">
     <div class="table-wrap">
         <table class="table">
             <thead>
-                <tr>
-                    <th class="col-narrow">Order</th>
-                    <th>Subject</th>
-                    <th class="num">Chapters</th>
-                    <th>Status</th>
-                    <th class="actions">Actions</th>
-                </tr>
+                <tr><th class="col-narrow">Order</th><th>Subject</th><th class="num">Chapters</th><th>Status</th><th class="actions"></th></tr>
             </thead>
             <tbody>
                 <?php foreach ($subjects as $sub):
@@ -147,27 +140,17 @@ require __DIR__ . '/../includes/header.php';
                         <td class="num"><?= (int)$sub['sort_order'] ?></td>
                         <td>
                             <span class="cell-main"><?= e($sub['name']) ?></span>
-                            <?php if ($isFirst): ?>
-                                <span class="cell-sub">Where a chapter goes when no subject is chosen</span>
-                            <?php endif; ?>
+                            <?php if ($isFirst): ?><div class="cell-sub">Where a chapter goes when no subject is chosen</div><?php endif; ?>
                         </td>
                         <td class="num"><?= (int)$sub['chapter_count'] ?></td>
-                        <td>
-                            <?php if ($sub['is_active']): ?>
-                                <span class="pill pill-ok">Active</span>
-                            <?php else: ?>
-                                <span class="pill pill-warn">Switched off</span>
-                            <?php endif; ?>
-                        </td>
+                        <td><span class="pill <?= $sub['is_active'] ? 'pill-ok' : 'pill-warn' ?>"><?= $sub['is_active'] ? 'Active' : 'Switched off' ?></span></td>
                         <td class="actions">
                             <div class="actions-wrap">
-                                <button type="button" class="btn btn-sm js-sub-edit"
-                                    data-id="<?= (int)$sub['id'] ?>"
-                                    data-name="<?= e($sub['name']) ?>"
-                                    data-sort="<?= (int)$sub['sort_order'] ?>"
-                                    data-active="<?= (int)$sub['is_active'] ?>">Edit</button>
+                                <a class="btn btn-sm js-sub-edit" href="subjects.php?edit=<?= (int)$sub['id'] ?>"
+                                   data-id="<?= (int)$sub['id'] ?>" data-name="<?= e($sub['name']) ?>"
+                                   data-sort="<?= (int)$sub['sort_order'] ?>" data-active="<?= (int)$sub['is_active'] ?>">Edit</a>
                                 <?php if (!$isFirst && (int)$sub['chapter_count'] === 0): ?>
-                                    <form method="post" action="subjects.php" class="inline-form" onsubmit="return confirm('Delete this subject?');">
+                                    <form method="post" action="subjects.php" class="inline-form" data-confirm="Delete this subject? No chapter uses it.">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="id" value="<?= (int)$sub['id'] ?>">
@@ -182,29 +165,56 @@ require __DIR__ . '/../includes/header.php';
         </table>
     </div>
 </div>
+<p class="hint">Switching a subject off takes it out of the lists staff and students choose from; its chapters and questions are kept, and a mock section set to "any subject" still draws from them.</p>
+
+<?= pp_open('subject', $form['id'] > 0 ? 'Edit subject' : 'Add a subject', 'Chapters are filed under it from Question bank → Chapters.', $formOpen, 'small') ?>
+<form method="post" action="subjects.php" id="subject-form">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="save">
+    <input type="hidden" name="id" id="sub-id" value="<?= $form['id'] ?: '' ?>">
+    <div class="pp-body">
+        <div class="pp-grid" style="grid-template-columns: minmax(0, 3fr) 100px;">
+            <div class="form-group">
+                <label class="form-label" for="sub-name">Name</label>
+                <input type="text" id="sub-name" name="name" class="form-control" maxlength="80" required placeholder="Chemistry" value="<?= e($form['name']) ?>">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="sub-sort">Order</label>
+                <input type="number" id="sub-sort" name="sort_order" class="form-control" value="<?= (int)$form['sort_order'] ?>">
+            </div>
+        </div>
+        <label class="ui-switch-row">
+            <span><b>In use</b><small>Off takes it out of the lists; nothing is lost.</small></span>
+            <span class="ui-switch"><input type="checkbox" id="sub-active" name="is_active" value="1"<?= $form['is_active'] ? ' checked' : '' ?>><span class="track" aria-hidden="true"></span></span>
+        </label>
+    </div>
+    <div class="pp-foot"><a class="btn pp-close" href="subjects.php">Cancel</a><button type="submit" class="btn btn-primary" id="sub-save"><?= $form['id'] > 0 ? 'Save changes' : 'Add subject' ?></button></div>
+</form>
+<?= pp_close() ?>
 
 <script>
 (function () {
-    var save = document.getElementById('sub-save');
-    var cancel = document.getElementById('sub-cancel');
-    document.querySelectorAll('.js-sub-edit').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            var d = btn.dataset;
-            document.getElementById('sub-id').value = d.id;
-            document.getElementById('sub-name').value = d.name;
-            document.getElementById('sub-sort').value = d.sort;
-            document.getElementById('sub-active').checked = d.active === '1';
-            save.textContent = 'Save changes';
-            cancel.classList.remove('is-hidden');
+    // Edit fills the window from the row; Add empties it. Without script both are links.
+    var dlg = document.getElementById('pp-subject');
+    if (!dlg || typeof dlg.showModal !== 'function') return;
+    var title = document.getElementById('pp-subject-title'), save = document.getElementById('sub-save');
+    function fill(d) {
+        document.getElementById('sub-id').value = d.id || '';
+        document.getElementById('sub-name').value = d.name || '';
+        document.getElementById('sub-sort').value = d.sort || <?= count($subjects) + 1 ?>;
+        document.getElementById('sub-active').checked = d.active !== '0';
+        title.textContent = d.id ? 'Edit subject' : 'Add a subject';
+        save.textContent = d.id ? 'Save changes' : 'Add subject';
+    }
+    document.querySelectorAll('.js-sub-edit').forEach(function (a) {
+        a.addEventListener('click', function (e) {
+            e.preventDefault();
+            fill(a.dataset);
+            dlg.showModal();
             document.getElementById('sub-name').focus();
         });
     });
-    cancel.addEventListener('click', function () {
-        document.getElementById('subject-form').reset();
-        document.getElementById('sub-id').value = '';
-        save.textContent = 'Add subject';
-        cancel.classList.add('is-hidden');
-    });
+    document.getElementById('sub-add').addEventListener('click', function () { fill({}); }, true);
 })();
 </script>
 

@@ -99,7 +99,9 @@ $pageTitle = 'Site profile';
 $area      = AREA_SUPER;
 $navKey    = 'super-setup';
 require __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/popup.php';
 ?>
+<?= pp_assets() ?>
 <style>
     .profile-types { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--space-3); }
     .profile-type { display: block; padding: var(--space-3) var(--space-4); border: 1px solid var(--border); border-radius: var(--radius);
@@ -118,6 +120,27 @@ require __DIR__ . '/../includes/header.php';
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
 <?php endforeach; ?>
+
+<?php
+$activeSubjects = count(array_filter(Subject::all(), static fn($s) => (int)$s['is_active'] === 1));
+$activeCourses = count(Course::names(true));
+?>
+<div class="ps-head">
+    <div class="grow">
+        <h2>Site profile</h2>
+        <p>What kind of institute this copy is for. Choose a kind, tick its subjects and courses, name the institute, read what will change, then apply. Safe to run again.</p>
+    </div>
+    <div class="ps-actions">
+        <a class="btn" href="<?= e(url('super/subjects.php')) ?>">Subjects</a>
+        <a class="btn" href="<?= e(url('super/courses.php')) ?>">Courses</a>
+    </div>
+</div>
+
+<div class="ps-figs">
+    <div class="ps-fig"><b><?= e($setUp ? SiteProfile::label() : 'Not set up') ?></b><span><?= $setUp ? 'Applied ' . e(fmt_datetime((string)get_setting('site_setup_at'))) : 'A copy that never ran this page counts as JEE/NEET' ?></span></div>
+    <div class="ps-fig"><b><?= $activeSubjects ?></b><span>Subjects in use</span></div>
+    <div class="ps-fig"><b><?= $activeCourses ?></b><span>Courses open to students</span></div>
+</div>
 
 <?php if ($plan): ?>
     <div class="panel">
