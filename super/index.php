@@ -399,6 +399,8 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
                 <div class="table-wrap">
                     <table class="table">
                         <tbody>
+                            <tr><td>App version</td><td class="num"><?= e(APP_VERSION) ?></td></tr>
+                            <?php if ($installedAt): ?><tr><td>Installed</td><td class="num"><?= e(fmt_datetime($installedAt)) ?><?= $installedVersion !== '' ? ', version ' . e($installedVersion) : '' ?></td></tr><?php endif; ?>
                             <?php foreach ($counts as $label => $n): ?><tr><td><?= e($label) ?></td><td class="num"><?= number_format($n) ?></td></tr><?php endforeach; ?>
                             <tr><td>Last backup downloaded</td><td class="num"><?= $lastDownload ? e(fmt_datetime($lastDownload)) : 'Never' ?></td></tr>
                             <tr><td>Mode</td><td class="num"><?= e(APP_ENV) ?></td></tr>
