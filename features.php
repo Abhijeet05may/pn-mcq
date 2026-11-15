@@ -79,12 +79,14 @@ pub_page_head($pg['kicker'], $pg['h1'], $pg['lead'], $c['hero']['points']);
 
     <?php pub_figures('The site in numbers'); ?>
 
+    <?php if (PublicSite::hasPlay()): ?>
     <section id="try" class="h-sec" aria-labelledby="play-title">
         <div class="h-wrap">
             <?php pub_h2('play-title', 'Try it now', 'A sample question and the marks calculator', "No sign-in needed for these two.", true); ?>
             <div class="h-play"><?php pub_try(); ?><?php pub_calc(); ?></div>
         </div>
     </section>
+    <?php endif; ?>
 
     <?php if ($faq): ?>
         <section id="faq" class="h-sec" aria-labelledby="faq-title">

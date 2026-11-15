@@ -37,16 +37,16 @@ pub_page_head($pg['kicker'], $pg['h1'], $pg['lead']);
                 <?php pub_h2('story-title', 'The portal', 'Why the institute built it', ''); ?>
                 <div class="h-prose">
                     <p><?= pub_t($about['text']) ?></p>
-                    <p><?= pub_t("Regular tests matter most in the months before an entrance exam, and only when they feel like the exam. So the portal gives every paper the exam's own screen, clock and marking, and gives the teachers a clear picture of which chapters a batch finds hard.") ?></p>
+                    <p><?= pub_t("Regular tests matter most in the months before " . PublicSite::word('anExam') . ", and only when they feel like the exam. So the portal gives every paper the exam's own screen, clock and marking, and gives the teachers a clear picture of which chapters a batch finds hard.") ?></p>
                     <?php if ($about['founded'] !== ''): ?><p>Teaching since <?= e($about['founded']) ?>.</p><?php endif; ?>
                 </div>
             </div>
             <div class="h-card">
                 <h3>At a glance</h3>
                 <ul class="h-checks">
-                    <li><?= pub_icon('check') ?><span><?= pub_t('Physics for JEE Main, JEE Advanced, NEET (UG) and BITSAT') ?></span></li>
+                    <li><?= pub_icon('check') ?><span><?= pub_t(PublicSite::word('teaches')) ?></span></li>
                     <?php if ($x['questionCount'] > 0): ?><li><?= pub_icon('check') ?><span><?= pub_t('{questions+} questions in {chapters} chapters') ?></span></li><?php endif; ?>
-                    <li><?= pub_icon('check') ?><span><?= pub_t('Based in Delhi') ?></span></li>
+                    <?php if (PublicSite::word('city') !== ''): ?><li><?= pub_icon('check') ?><span><?= pub_t('Based in ' . PublicSite::word('city')) ?></span></li><?php endif; ?>
                     <li><?= pub_icon('check') ?><span><?= pub_t('Works on any phone, nothing to install') ?></span></li>
                 </ul>
             </div>

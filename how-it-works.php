@@ -30,7 +30,7 @@ pub_open([
     'crumbs'      => ['How it works'],
     'updated'     => $c['updated'],
     'ld'          => [
-        ['@type' => 'HowTo', '@id' => $self . '#howto', 'name' => 'How to take an online physics test on ' . $brand, 'totalTime' => 'PT3H', 'step' => $howLd],
+        ['@type' => 'HowTo', '@id' => $self . '#howto', 'name' => 'How to take ' . PublicSite::word('aTest') . ' on ' . $brand, 'totalTime' => 'PT3H', 'step' => $howLd],
         PublicSite::faqNode($self . '#faq', $faq),
     ],
 ]);
@@ -75,12 +75,14 @@ pub_page_head($pg['kicker'], $pg['h1'], $pg['lead']);
         </div>
     </section>
 
+    <?php if (PublicSite::hasPlay()): ?>
     <section id="try" class="h-sec" aria-labelledby="play-title">
         <div class="h-wrap">
             <?php pub_h2('play-title', 'Try it now', 'Answer one question the way a test works', '', true); ?>
             <div class="h-play"><?php pub_try(); ?><?php pub_calc(); ?></div>
         </div>
     </section>
+    <?php endif; ?>
 
     <?php if ($faq): ?>
         <section id="faq" class="h-sec" aria-labelledby="faq-title">

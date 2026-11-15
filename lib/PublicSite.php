@@ -76,6 +76,10 @@ final class PublicSite
         return match ($key) {
             'group-tests' => $x['accounts'],
             'pricing'     => (bool)$x['plans'],
+            // Exam facts and the study guide exist only in the words written
+            // for the exams; the generic words leave them out.
+            'exams'       => !empty($x['c']['exams']['items']),
+            'guide'       => !empty($x['c']['guide']['items']),
             default       => true,
         };
     }
@@ -165,7 +169,8 @@ final class PublicSite
             error_log('public plans: ' . $e->getMessage());
         }
 
-        $build = require APP_ROOT . '/includes/home_content.php';
+        $file = SiteProfile::publicContent() === 'generic' ? 'home_content_generic.php' : 'home_content.php';
+        $build = require APP_ROOT . '/includes/' . $file;
         $c = $build([
             'brand'         => $brand,
             'loginMode'     => $loginMode,
@@ -179,6 +184,11 @@ final class PublicSite
             'whatsapp'      => $whatsapp,
             'plans'         => (bool)$plans,
             'payOnline'     => $plans && Payments::ready(),
+            // For the generic words: what this copy teaches, from the database.
+            'subjects'      => self::subjectNames(),
+            'courses'       => array_column(Course::all(true), 'short_name'),
+            'about'         => SiteProfile::about(),
+            'city'          => SiteProfile::city(),
         ]);
 
         $stats = self::stats();
@@ -317,12 +327,15 @@ final class PublicSite
         $x = self::ctx();
         $out = [];
         if ($x['questionCount'] > 0) {
-            $out[] = [$x['questionCount'], self::approx($x['questionCount']), 'physics questions'];
+            $out[] = [$x['questionCount'], self::approx($x['questionCount']), self::word('questions')];
         }
         if ($x['chapterCount'] > 0) {
             $out[] = [$x['chapterCount'], (string)$x['chapterCount'], 'chapters to practise'];
         }
-        $out[] = [4, '4', 'exam patterns'];
+        $courses = count(Course::all(true));
+        if ($courses > 0) {
+            $out[] = [$courses, (string)$courses, self::word('patterns')];
+        }
         if ($x['people'] >= 50) {
             $out[] = [$x['people'], self::approx($x['people']), 'students have practised'];
         }
@@ -401,7 +414,42 @@ final class PublicSite
     /** The picture a shared link shows: the logo's big brother, made once. */
     public static function shareImage(): string
     {
-        return public_url('assets/img/og-default.png');
+        // The picture that ships names the original institute and its exams.
+        if (SiteProfile::publicContent() === 'original') {
+            return public_url('assets/img/og-default.png');
+        }
+        return self::logoAbs() ?? '';
+    }
+
+    /**
+     * A word the page code needs that differs between the original and
+     * the generic words ('words' in the content file), such as what the
+     * questions are called in the numbers band.
+     */
+    public static function word(string $key): string
+    {
+        return (string)(self::ctx()['c']['words'][$key] ?? '');
+    }
+
+    /** The sample question or the marks calculator, when the words have them. */
+    public static function hasPlay(): bool
+    {
+        $c = self::ctx()['c'];
+        return !empty($c['try']) || !empty($c['calc']);
+    }
+
+    /** @return list<string> active subjects that hold visible chapters, else every active subject */
+    private static function subjectNames(): array
+    {
+        try {
+            $names = array_column(Db::all(
+                'SELECT DISTINCT s.name, s.sort_order FROM subjects s JOIN chapters c ON c.subject_id = s.id
+                  WHERE s.is_active = 1 AND c.is_visible = 1 ORDER BY s.sort_order, s.name'
+            ), 'name');
+            return $names ?: array_values(Subject::options());
+        } catch (Throwable $e) {
+            return [];
+        }
     }
 
     /**
@@ -423,8 +471,11 @@ final class PublicSite
             '@type' => $page['type'] ?? 'WebPage', '@id' => $page['url'] . '#webpage', 'url' => $page['url'],
             'name' => $page['title'], 'description' => $page['description'],
             'isPartOf' => ['@id' => $home . '#website'], 'about' => ['@id' => $home . '#organization'],
-            'inLanguage' => 'en-IN', 'primaryImageOfPage' => self::shareImage(),
+            'inLanguage' => 'en-IN',
         ];
+        if (self::shareImage() !== '') {
+            $webPage['primaryImageOfPage'] = self::shareImage();
+        }
         if (!empty($page['updated'])) {
             $webPage['dateModified'] = $page['updated'];
         }

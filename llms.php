@@ -69,13 +69,15 @@ foreach ($c['reasons'] as [$title, $text]) {
 }
 $out[] = '';
 
-$out[] = '## ' . $f($c['exams']['title']);
-$out[] = '';
-foreach ($c['exams']['items'] as $ex) {
-    $chips = implode(', ', array_map(static fn($ch) => $ch[0] . ' ' . $ch[1], $ex['chips']));
-    $out[] = '- ' . $ex['name'] . ' (' . $f($ex['tag']) . '; ' . $chips . '): ' . $f($ex['summary']);
+if ($c['exams']['items']) {
+    $out[] = '## ' . $f($c['exams']['title']);
+    $out[] = '';
+    foreach ($c['exams']['items'] as $ex) {
+        $chips = implode(', ', array_map(static fn($ch) => $ch[0] . ' ' . $ch[1], $ex['chips']));
+        $out[] = '- ' . $ex['name'] . ' (' . $f($ex['tag']) . '; ' . $chips . '): ' . $f($ex['summary']);
+    }
+    $out[] = '';
 }
-$out[] = '';
 
 if ($x['plans']) {
     $out[] = '## Plans';
@@ -88,12 +90,14 @@ if ($x['plans']) {
     $out[] = '';
 }
 
-$out[] = '## ' . $f($c['guide']['title']);
-$out[] = '';
-foreach ($c['guide']['items'] as $i => [$title]) {
-    $out[] = ($i + 1) . '. ' . $f($title);
+if ($c['guide']['items']) {
+    $out[] = '## ' . $f($c['guide']['title']);
+    $out[] = '';
+    foreach ($c['guide']['items'] as $i => [$title]) {
+        $out[] = ($i + 1) . '. ' . $f($title);
+    }
+    $out[] = '';
 }
-$out[] = '';
 
 if (PublicSite::has('blog') && class_exists('Blog')) {
     $posts = Blog::latest(10);

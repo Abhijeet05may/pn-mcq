@@ -51,8 +51,12 @@ try {
 
     check('a fresh copy is a JEE/NEET copy, not yet set up', SiteProfile::type() === 'jee_neet' && !SiteProfile::isSetUp());
     check('a copy older than the installer is never asked to set up', !SiteProfile::needsSetup());
+    check('and keeps the original public pages', SiteProfile::publicContent() === 'original');
     set_setting('installed_at', date('Y-m-d H:i:s'));
     check('a copy made by the installer is asked', SiteProfile::needsSetup());
+    check('and gets the generic public pages', SiteProfile::publicContent() === 'generic');
+    set_setting('public_content', 'original');
+    check('unless the setting says otherwise', SiteProfile::publicContent() === 'original');
     check('JEE/NEET starts from the one subject the copy has', SiteProfile::defaults('jee_neet')['subjects'] === ['Physics']);
     check('the line about the site is built from what it holds', SiteProfile::about() === 'Physics for NEET, JEE Mains, JEE Advanced and BITSAT', SiteProfile::about());
 

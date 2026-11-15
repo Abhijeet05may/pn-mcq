@@ -28,7 +28,7 @@ pub_open([
     'description' => $pg['description'],
     'crumbs'      => ['Chapters'],
     'updated'     => date('Y-m-d'),
-    'ld'          => $items ? [['@type' => 'ItemList', '@id' => $self . '#chapters', 'name' => 'Physics chapters', 'numberOfItems' => count($items), 'itemListElement' => $items]] : [],
+    'ld'          => $items ? [['@type' => 'ItemList', '@id' => $self . '#chapters', 'name' => PublicSite::word('chapterList'), 'numberOfItems' => count($items), 'itemListElement' => $items]] : [],
 ]);
 pub_page_head($pg['kicker'], $pg['h1'], $pg['lead']);
 ?>

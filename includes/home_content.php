@@ -748,6 +748,19 @@ return static function (array $ctx): array {
         'updated' => '2026-11-14',
 
         'pages'         => $pages,
+        // Words the page code itself needs (PublicSite::word()).
+        'words'         => [
+            'questions'   => 'physics questions',
+            'patterns'    => 'exam patterns',
+            'tagline'     => 'Physics practice and mock tests for JEE Main, JEE Advanced, NEET and BITSAT.',
+            'mockSection' => 'Physics · Section A',
+            'aTest'       => 'an online physics test',
+            'chapterList' => 'Physics chapters',
+            'teaches'     => 'Physics for JEE Main, JEE Advanced, NEET (UG) and BITSAT',
+            'city'        => 'Delhi',
+            'anExam'      => 'an entrance exam',
+            'prep'        => 'JEE and NEET physics',
+        ],
         'what'          => [
             'title'  => 'What is {brand}?',
             'answer' => "{brand} is an online physics test portal for JEE Main, JEE Advanced, NEET and BITSAT. You practise physics chapter by chapter or sit full mock papers on an exam-style screen; every paper is timed and marked by the server with the exam's own scheme, and the result shows which chapters cost you marks.",

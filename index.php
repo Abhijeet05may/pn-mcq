@@ -159,7 +159,7 @@ pub_open([
                         <div class="h-app-side">
                             <small>Learn</small><span class="on">Home</span><span>Practice</span><span>Daily revision</span><span>Group tests</span>
                             <small>Mock tests</small>
-                            <?php foreach ($c['exams']['items'] as $ex): ?><span><?= e($ex['name']) ?></span><?php endforeach; ?>
+                            <?php foreach ($c['exams']['items'] ? array_column($c['exams']['items'], 'name') : array_slice(array_column(Course::all(true), 'short_name'), 0, 5) as $exName): ?><span><?= e($exName) ?></span><?php endforeach; ?>
                         </div>
                         <div class="h-app-main">
                             <div class="h-app-stats"><div><b>18</b><span>tests taken</span></div><div><b>71%</b><span>accuracy</span></div><div><b>6</b><span>day streak</span></div></div>
@@ -182,11 +182,13 @@ pub_open([
         <?php if ($questionCount > 0): ?>
             <div class="h-wrap h-strip">
                 <p><?= pub_t($c['strip']) ?></p>
+                <?php if ($c['exams']['items']): ?>
                 <div class="h-strip-exams">
                     <?php foreach ($c['exams']['items'] as $ex): ?>
                         <a href="<?= e(PublicSite::has('exams') ? PublicSite::href('exams', $ex['id']) : '#exam-' . $ex['id']) ?>"><?= e($ex['name']) ?></a>
                     <?php endforeach; ?>
                 </div>
+                <?php endif; ?>
             </div>
         <?php endif; ?>
     </section>
@@ -218,6 +220,7 @@ pub_open([
         </div>
     </section>
 
+    <?php if (PublicSite::hasPlay()): ?>
     <!-- ================= try it ================= -->
     <section id="try" class="h-sec" aria-labelledby="play-title">
         <div class="h-wrap">
@@ -228,6 +231,7 @@ pub_open([
             </div>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- ================= how it works ================= -->
     <section id="how-it-works" class="h-sec" aria-labelledby="how-title">
@@ -247,6 +251,7 @@ pub_open([
         </div>
     </section>
 
+    <?php if ($c['exams']['items']): ?>
     <!-- ================= exams ================= -->
     <section id="exams" class="h-sec" aria-labelledby="exams-title">
         <div class="h-wrap">
@@ -281,6 +286,7 @@ pub_open([
             </div>
         </div>
     </section>
+    <?php endif; ?>
 
     <!-- ================= why us ================= -->
     <section id="why" class="h-sec" aria-labelledby="why-title">

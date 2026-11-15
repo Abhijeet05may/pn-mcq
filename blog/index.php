@@ -41,7 +41,7 @@ foreach ($res['rows'] as $i => $p) {
 pub_open([
     'key'         => 'blog',
     'title'       => $cat !== '' ? $cat . ' articles | {brand} blog' : $pg['title'],
-    'description' => $cat !== '' ? "Articles on $cat from the {brand} blog, for JEE and NEET physics preparation." : $pg['description'],
+    'description' => $cat !== '' ? "Articles on $cat from the {brand} blog, for " . PublicSite::word('prep') . " preparation." : $pg['description'],
     'crumbs'      => $cat !== '' ? [['Blog', PublicSite::abs('blog')], $cat] : ['Blog'],
     'canonical'   => $canonical,
     'robots'      => ($q !== '' || $page > 1) ? 'noindex, follow' : null,

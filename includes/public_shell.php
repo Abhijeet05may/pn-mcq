@@ -120,12 +120,14 @@ function pub_open(array $p): void
     <meta property="og:description" content="<?= e($desc) ?>">
     <meta property="og:url" content="<?= e($canonical) ?>">
     <meta property="og:locale" content="en_IN">
-    <meta property="og:image" content="<?= e($image) ?>">
-    <meta property="og:image:alt" content="<?= e($brand) ?>">
-    <meta name="twitter:card" content="summary_large_image">
+    <?php if ($image !== ''): ?>
+        <meta property="og:image" content="<?= e($image) ?>">
+        <meta property="og:image:alt" content="<?= e($brand) ?>">
+    <?php endif; ?>
+    <meta name="twitter:card" content="<?= $image !== '' ? 'summary_large_image' : 'summary' ?>">
     <meta name="twitter:title" content="<?= e($title) ?>">
     <meta name="twitter:description" content="<?= e($desc) ?>">
-    <meta name="twitter:image" content="<?= e($image) ?>">
+    <?php if ($image !== ''): ?><meta name="twitter:image" content="<?= e($image) ?>"><?php endif; ?>
     <?php /* Before the stylesheet, so a visitor who chose night never
              sees a flash of day. */ ?>
     <?= theme_head() ?>
@@ -342,7 +344,7 @@ function pub_close(): void
             <?php if (trim((string)get_setting('brand_tagline')) !== ''): ?>
                 <p class="h-dim"><?= e(get_setting('brand_tagline')) ?></p>
             <?php endif; ?>
-            <p class="h-dim">Physics practice and mock tests for JEE Main, JEE Advanced, NEET and BITSAT.</p>
+            <?php if (PublicSite::word('tagline') !== ''): ?><p class="h-dim"><?= pub_t(PublicSite::word('tagline')) ?></p><?php endif; ?>
             <?php if ($x['telHref'] || $x['waHref'] || $x['mailHref']): ?>
                 <p class="h-foot-contact">
                     <?php if ($x['telHref']): ?><a href="<?= e($x['telHref']) ?>"><?= pub_icon('call') ?><?= e($x['phone']) ?></a><?php endif; ?>
@@ -496,6 +498,9 @@ function pub_day(): void
 function pub_try(): void
 {
     $t = PublicSite::ctx()['c']['try'];
+    if (!$t) {
+        return;
+    }
     ?>
     <form class="h-panel" data-try data-answer="<?= (int)$t['answer'] ?>" aria-labelledby="try-title">
         <h3 id="try-title"><?= pub_t($t['title']) ?></h3>
@@ -520,6 +525,9 @@ function pub_try(): void
 function pub_calc(): void
 {
     $c = PublicSite::ctx()['c']['calc'];
+    if (!$c) {
+        return;
+    }
     $first = $c['exams'][0];
     ?>
     <form class="h-panel" data-calc aria-labelledby="calc-title">
@@ -620,7 +628,7 @@ function pub_mock(): string
         $pal .= '<span class="h-pal p-' . $s . '">' . ($i + 1) . '</span>';
     }
     return '<div class="h-mock" aria-hidden="true">'
-        . '<div class="h-mock-bar"><span>Physics · Section A</span><span class="h-mock-time">02:41:16</span></div>'
+        . '<div class="h-mock-bar"><span>' . e(PublicSite::word('mockSection') ?: 'Section A') . '</span><span class="h-mock-time">02:41:16</span></div>'
         . '<div class="h-mock-q"><p class="h-mock-qn">Question 7 <span>+4 / −1</span></p>'
         . '<div class="h-mock-line w90"></div><div class="h-mock-line w70"></div>'
         . '<div class="h-mock-opt on"><b>A</b><span class="h-mock-line w50"></span></div>'

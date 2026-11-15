@@ -126,6 +126,24 @@ final class SiteProfile
         return !self::isSetUp() && (string)get_setting('installed_at') !== '';
     }
 
+    /**
+     * Which words the public pages use. 'original' is includes/home_content.php
+     * as written for the institute the app was built for (its exams, its
+     * subject, its city); 'generic' is includes/home_content_generic.php,
+     * worded from this copy's own subjects, courses and settings, with the
+     * exam-pattern pages left out. A copy made by the installer is generic;
+     * one older than the installer keeps its original pages. The setting
+     * public_content overrides either.
+     */
+    public static function publicContent(): string
+    {
+        $set = (string)get_setting('public_content');
+        if ($set === 'original' || $set === 'generic') {
+            return $set;
+        }
+        return (string)get_setting('installed_at') !== '' ? 'generic' : 'original';
+    }
+
     public static function city(): string
     {
         return trim((string)get_setting('site_city'));

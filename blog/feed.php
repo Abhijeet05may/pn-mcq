@@ -20,7 +20,7 @@ echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
   <title><?= e($brand) ?> blog</title>
   <link><?= e(public_url('blog/')) ?></link>
   <atom:link href="<?= e(public_url('blog/feed.php')) ?>" rel="self" type="application/rss+xml"/>
-  <description>Articles on preparing for JEE and NEET physics.</description>
+  <description>Articles on preparing for <?= e(PublicSite::word('prep')) ?>.</description>
   <language>en-in</language>
 <?php foreach ($posts as $p): ?>
   <item>

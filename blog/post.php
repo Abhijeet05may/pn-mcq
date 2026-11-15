@@ -75,7 +75,7 @@ pub_open([
         'datePublished' => date('c', strtotime($published ?: 'now')), 'dateModified' => date('c', strtotime($modified ?: 'now')),
         'author' => $author !== '' ? ['@type' => 'Person', 'name' => $author] : ['@id' => public_url('') . '#organization'],
         'publisher' => ['@id' => public_url('') . '#organization'],
-        'image' => $cover ?? PublicSite::shareImage(),
+        'image' => $cover ?? (PublicSite::shareImage() ?: null),
         'wordCount' => str_word_count(strip_tags((string)$post['body'])),
         'articleSection' => (string)$post['category'],
     ]],
