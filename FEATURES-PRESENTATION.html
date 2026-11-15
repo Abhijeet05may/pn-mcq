@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Online Test Platform: Features</title>
+<meta name="description" content="Every feature of the online test platform for coaching institutes, schools and government-exam classes, as a presentation.">
+<!--
+  A self-contained presentation: no internet needed, no outside fonts or
+  scripts. Open it in any browser.
+    Arrow keys, Space, Page Up/Down  move between slides
+    Home / End                        first / last slide
+    F                                 full screen
+    T                                 light or dark
+    Print (Ctrl+P, landscape)         one slide per page, for a PDF
+  Put the client's name on the cover with ?brand=Their%20Name in the address.
+-->
+<style>
+:root {
+    --bg: #0b0f1a;
+    --stage: #0f1424;
+    --surface: #161c30;
+    --surface-2: #1c2440;
+    --line: rgba(255, 255, 255, 0.09);
+    --ink: #eef1f8;
+    --ink-dim: #a3abc2;
+    --ink-faint: #6f7895;
+    --accent: #7c6cff;
+    --accent-2: #22c3e6;
+    --accent-soft: rgba(124, 108, 255, 0.16);
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --pal-ans: #16a34a;
+    --pal-not: #dc2626;
+    --pal-mark: #7c3aed;
+    --pal-vis: #f3f4f6;
+    --pal-vis-ink: #111827;
+    --shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+:root[data-theme="light"] {
+    --bg: #e9ecf4;
+    --stage: #ffffff;
+    --surface: #f5f6fb;
+    --surface-2: #eceffa;
+    --line: rgba(15, 23, 42, 0.10);
+    --ink: #121828;
+    --ink-dim: #4b5470;
+    --ink-faint: #7a829b;
+    --accent: #5b4bf0;
+    --accent-2: #0891b2;
+    --accent-soft: rgba(91, 75, 240, 0.10);
+    --shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    overflow: hidden;
+}
+
+/* A 1600 x 900 stage, scaled to fit the window. */
+.deck { position: fixed; inset: 0; display: grid; place-items: center; }
+.stage { width: 1600px; height: 900px; position: relative; transform-origin: center center; }
+.slide {
+    position: absolute; inset: 0;
+    background: var(--stage);
+    border-radius: 22px;
+    box-shadow: var(--shadow);
+    padding: 64px 76px 70px;
+    display: flex; flex-direction: column;
+    opacity: 0; visibility: hidden;
+    transition: opacity .35s ease, transform .35s ease;
+    transform: translateY(14px);
+    overflow: hidden;
+}
+.slide.on { opacity: 1; visibility: visible; transform: none; }
+.slide::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(900px 420px at 100% 0%, var(--accent-soft), transparent 60%);
+}
+.slide > * { position: relative; z-index: 1; }
+
+.kicker { color: var(--accent-2); font-weight: 700; font-size: 17px; letter-spacing: .14em; text-transform: uppercase; margin: 0 0 10px; }
+h1 { font-size: 76px; line-height: 1.04; letter-spacing: -.03em; margin: 0; }
+h2 { font-size: 50px; line-height: 1.08; letter-spacing: -.025em; margin: 0; }
+.lead { font-size: 23px; line-height: 1.45; color: var(--ink-dim); margin: 16px 0 0; max-width: 1180px; }
+.grad { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+.body { flex: 1; min-height: 0; margin-top: 34px; }
+
+.cards { display: grid; gap: 18px; grid-template-columns: repeat(4, 1fr); }
+.cards.c3 { grid-template-columns: repeat(3, 1fr); }
+.cards.c2 { grid-template-columns: repeat(2, 1fr); }
+.card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+    padding: 20px 20px 18px;
+}
+.card h3 { margin: 12px 0 6px; font-size: 20px; letter-spacing: -.01em; }
+.card p { margin: 0; color: var(--ink-dim); font-size: 16px; line-height: 1.45; }
+.card.big { padding: 28px; }
+.card.big h3 { font-size: 26px; }
+.card.big p { font-size: 18px; }
+.ic {
+    width: 42px; height: 42px; border-radius: 11px; display: grid; place-items: center;
+    background: var(--accent-soft); color: var(--accent);
+}
+.ic svg { width: 22px; height: 22px; }
+.ic.cy { background: rgba(34, 195, 230, 0.14); color: var(--accent-2); }
+.ic.gr { background: rgba(52, 211, 153, 0.14); color: var(--ok); }
+.ic.am { background: rgba(251, 191, 36, 0.16); color: var(--warn); }
+svg.i { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 10px; }
+.chip {
+    font-size: 16px; padding: 9px 14px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--line); color: var(--ink);
+    display: inline-flex; align-items: center; gap: 8px;
+}
+.chip svg { width: 15px; height: 15px; color: var(--ok); }
+
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 34px; align-items: start; }
+.cols.w { grid-template-columns: 1.15fr .85fr; }
+.list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; align-content: start; }
+.list li { display: flex; gap: 12px; font-size: 19px; line-height: 1.4; color: var(--ink); }
+.list li svg { flex: none; width: 22px; height: 22px; color: var(--ok); margin-top: 2px; }
+.list li span b { color: var(--ink); }
+.list li span { color: var(--ink-dim); }
+.list li span b + br + * { color: var(--ink-dim); }
+.sub { font-size: 15px; color: var(--ink-faint); margin: 10px 0 0; }
+.tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-left: 10px; vertical-align: middle; }
+.panel-title { font-size: 15px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-faint); margin: 0 0 12px; }
+
+/* Cover */
+.cover { justify-content: center; }
+.cover h1 { font-size: 92px; max-width: 1200px; }
+.cover .lead { font-size: 28px; max-width: 1100px; }
+.cover .chips { margin-top: 40px; }
+.cover .chip { font-size: 18px; padding: 12px 18px; }
+.brand-mark { display: inline-flex; align-items: center; gap: 14px; margin-bottom: 34px; font-weight: 700; font-size: 22px; }
+.brand-mark i { width: 54px; height: 54px; border-radius: 15px; display: grid; place-items: center; font-style: normal; font-size: 22px; color: #fff; background: linear-gradient(135deg, var(--accent), var(--accent-2)); }
+
+/* Drawn test screen */
+.mock { background: #fff; color: #111827; border-radius: 14px; overflow: hidden; border: 1px solid #d1d5db; box-shadow: var(--shadow); font-size: 14px; }
+.mock-bar { background: #1e3a8a; color: #fff; display: flex; justify-content: space-between; padding: 10px 16px; font-weight: 600; }
+.mock-tabs { display: flex; gap: 6px; padding: 8px 12px; background: #eef2ff; border-bottom: 1px solid #c7d2fe; }
+.mock-tabs span { padding: 5px 10px; border-radius: 6px; background: #fff; border: 1px solid #c7d2fe; font-size: 12px; }
+.mock-tabs span.on { background: #2563eb; color: #fff; border-color: #2563eb; }
+.mock-tabs span.lock { opacity: .45; }
+.mock-main { display: grid; grid-template-columns: 1fr 210px; }
+.mock-q { padding: 16px; border-right: 1px solid #e5e7eb; }
+.mock-q .qn { font-weight: 700; margin-bottom: 8px; display: flex; justify-content: space-between; }
+.mock-q .qn small { color: #16a34a; font-weight: 600; }
+.line { height: 9px; border-radius: 5px; background: #e5e7eb; margin: 7px 0; }
+.opt { display: flex; gap: 9px; align-items: center; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px 10px; margin-top: 8px; }
+.opt b { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #9ca3af; display: grid; place-items: center; font-size: 11px; }
+.opt.on { border-color: #2563eb; background: #eff6ff; }
+.opt.on b { border-color: #2563eb; background: #2563eb; color: #fff; }
+.opt .line { flex: 1; margin: 0; }
+.mock-btns { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+.mock-btns span { padding: 7px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; border: 1px solid #d1d5db; }
+.mock-btns .g { background: #16a34a; color: #fff; border-color: #16a34a; }
+.mock-btns .p { background: #7c3aed; color: #fff; border-color: #7c3aed; }
+.mock-pal { padding: 12px; }
+.mock-pal .who { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; font-weight: 600; font-size: 12px; }
+.mock-pal .who i { width: 30px; height: 30px; border-radius: 50%; background: #e5e7eb; }
+.pal { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.pal span { height: 30px; display: grid; place-items: center; font-size: 12px; font-weight: 700; border-radius: 6px; background: var(--pal-vis); color: var(--pal-vis-ink); border: 1px solid #d1d5db; }
+.pal .a { background: var(--pal-ans); color: #fff; border-color: var(--pal-ans); border-radius: 6px 6px 14px 14px; }
+.pal .n { background: var(--pal-not); color: #fff; border-color: var(--pal-not); border-radius: 14px 14px 6px 6px; }
+.pal .m { background: var(--pal-mark); color: #fff; border-color: var(--pal-mark); border-radius: 50%; }
+.pal .ma { background: var(--pal-mark); color: #fff; border-color: var(--pal-mark); border-radius: 50%; position: relative; }
+.pal .ma::after { content: ""; position: absolute; right: 2px; bottom: 2px; width: 8px; height: 8px; border-radius: 50%; background: var(--pal-ans); border: 1px solid #fff; }
+.legend { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 12px; font-size: 11px; }
+.legend div { display: flex; align-items: center; gap: 6px; }
+.legend i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; }
+.timer { font-variant-numeric: tabular-nums; }
+
+/* Phone */
+.phone { width: 300px; border-radius: 38px; padding: 12px; background: #0b0f1a; border: 1px solid var(--line); box-shadow: var(--shadow); margin: 0 auto; }
+.phone-in { background: #f8fafc; color: #111827; border-radius: 28px; overflow: hidden; height: 560px; display: flex; flex-direction: column; font-size: 13px; }
+.phone-top { background: #0f766e; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; font-weight: 600; }
+.phone-body { padding: 14px; flex: 1; }
+.phone-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border-top: 1px solid #e5e7eb; }
+.phone-foot span { text-align: center; padding: 9px; border-radius: 9px; font-weight: 600; font-size: 12px; background: #e5e7eb; }
+.phone-foot span.g { background: #16a34a; color: #fff; }
+
+/* Small tables */
+.mini { width: 100%; border-collapse: collapse; font-size: 16px; }
+.mini th, .mini td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.mini th { color: var(--ink-faint); font-size: 13px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; }
+.mini td.c, .mini th.c { text-align: center; }
+.yes { color: var(--ok); font-weight: 700; }
+.no { color: var(--ink-faint); }
+
+.flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: s; }
+.flow .card { position: relative; padding-top: 26px; }
+.flow .card::before { counter-increment: s; content: "0" counter(s); position: absolute; top: 14px; right: 18px; font-size: 34px; font-weight: 800; color: var(--accent-soft); }
+
+.big-num { font-size: 64px; font-weight: 800; letter-spacing: -.03em; line-height: 1; }
+.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.stat-row .card p { margin-top: 8px; }
+
+/* Controls */
+.bar { position: fixed; left: 0; right: 0; bottom: 0; height: 4px; background: transparent; z-index: 5; }
+.bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .3s ease; }
+.ctrl { position: fixed; right: 18px; bottom: 16px; display: flex; gap: 8px; align-items: center; z-index: 6; color: var(--ink-dim); font-size: 14px; }
+.ctrl button {
+    width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface);
+    color: var(--ink); cursor: pointer; display: grid; place-items: center; font-size: 18px;
+}
+.ctrl button:hover, .ctrl button:focus-visible { border-color: var(--accent); outline: none; }
+.ctrl .count { min-width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+.hint-keys { position: fixed; left: 18px; bottom: 20px; font-size: 13px; color: var(--ink-faint); z-index: 6; }
+
+@media print {
+    @page { size: 1600px 900px; margin: 0; }
+    body { overflow: visible; background: #fff; }
+    .deck { position: static; display: block; }
+    .stage { transform: none !important; width: 1600px; height: auto; }
+    .slide { position: relative; opacity: 1; visibility: visible; transform: none; height: 900px; border-radius: 0; box-shadow: none; page-break-after: always; break-after: page; }
+    .ctrl, .bar, .hint-keys { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .slide { transition: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+        <symbol id="i-phone" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+        <symbol id="i-screen" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+        <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1"/></symbol>
+        <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4zM20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/></symbol>
+        <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></symbol>
+        <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.4.6 4 2.8 4 6"/></symbol>
+        <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3 12V3h9l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+        <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></symbol>
+        <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+        <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 12V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4"/><path d="M21 12v3a3 3 0 0 1-3 3H3"/></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v5h5M9 13h6M9 17h6"/></symbol>
+        <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/></symbol>
+        <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1A2 2 0 1 1 4.3 17l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1A2 2 0 1 1 7 4.3l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1A2 2 0 1 1 19.7 7l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+        <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 .9-9.9A6 6 0 0 1 19 10a4 4 0 0 1 0 8z"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+        <symbol id="i-rupee" viewBox="0 0 24 24"><path d="M6 4h12M6 9h12M9 4a5 5 0 0 1 0 10H6l8 7"/></symbol>
+        <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></symbol>
+        <symbol id="i-sigma" viewBox="0 0 24 24"><path d="M18 5H6l6 7-6 7h12"/></symbol>
+        <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/></symbol>
+        <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 9.5V21h14V9.5"/></symbol>
+        <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+        <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></symbol>
+        <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></symbol>
+        <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.8 5.8 6.2.9-4.5 4.4 1 6.3L12 17.5 6.5 20.4l1-6.3L3 9.7l6.2-.9z"/></symbol>
+        <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z"/></symbol>
+        <symbol id="i-server" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="7" rx="1.5"/><rect x="3" y="14" width="18" height="7" rx="1.5"/><path d="M7 6.5h.01M7 17.5h.01"/></symbol>
+    </defs>
+</svg>
+
+<div class="deck">
+<div class="stage" id="stage">
+
+<!-- 1 Cover -->
+<section class="slide cover" aria-label="Cover">
+    <div class="brand-mark"><i id="brand-letters">OT</i><span id="brand-name">Your Institute</span></div>
+    <h1>The online test platform <span class="grad">built for Indian exams</span></h1>
+    <p class="lead">Chapter practice, full mock papers on the real exam screen, results that show what to revise, and everything your teachers need to run it. On your own website, with your name on it.</p>
+    <div class="chips">
+        <span class="chip"><svg class="i"><use href="#i-check"/></svg>Works on any phone</span>
+        <span class="chip"><svg class="i"><use href="#i-check"/></svg>Real computer-based exam screen</span>
+        <span class="chip"><svg class="i"><use href="#i-check"/></svg>Marked by the server, fair for all</span>
+        <span class="chip"><svg class="i"><use href="#i-check"/></svg>Answers never lost on weak data</span>
+        <span class="chip"><svg class="i"><use href="#i-check"/></svg>Your server, your data</span>
+    </div>
+</section>
+
+<!-- 2 Who it is for -->
+<section class="slide" aria-label="Who it is for">
+    <p class="kicker">Who it is for</p>
+    <h2>One platform for every kind of institute</h2>
+    <p class="lead">A short setup wizard asks what kind of institute you are and fills in the subjects, courses and marking for you. Everything can be changed later.</p>
+    <div class="body">
+        <div class="cards">
+            <div class="card big"><div class="ic"><svg class="i"><use href="#i-target"/></svg></div><h3>Entrance coaching</h3><p>JEE Main, JEE Advanced, NEET, BITSAT. Each test uses that exam's question types and marking, including JEE Advanced partial marks.</p></div>
+            <div class="card big"><div class="ic cy"><svg class="i"><use href="#i-book"/></svg></div><h3>Schools and tuition</h3><p>Class 6 to Class 12, subject by subject, chapter by chapter, with simple +1 marking for practice.</p></div>
+            <div class="card big"><div class="ic gr"><svg class="i"><use href="#i-users"/></svg></div><h3>Government exams</h3><p>SSC CGL, SSC CHSL, IBPS PO, RRB NTPC, each with its own practice marking and, where the exam does it, a separate time for each section.</p></div>
+            <div class="card big"><div class="ic am"><svg class="i"><use href="#i-pen"/></svg></div><h3>One-subject teachers</h3><p>A single teacher with one subject, any exams or classes. Add your own courses in your own words.</p></div>
+        </div>
+        <p class="sub" style="margin-top:22px">Courses, subjects, badges and colours are all yours to name. Rename a course and every chapter, paper and old result follows.</p>
+    </div>
+</section>
+
+<!-- 3 Big picture -->
+<section class="slide" aria-label="The big picture">
+    <p class="kicker">The big picture</p>
+    <h2>Five parts, one website</h2>
+    <p class="lead">Each person sees only their own part. Teachers who write questions never see a student's phone number or marks.</p>
+    <div class="body">
+        <div class="cards c3" style="grid-template-columns:repeat(5,1fr)">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h3>Public website</h3><p>Homepage, courses, pricing, blog and contact, made to be found on Google.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-phone"/></svg></div><h3>Student site</h3><p>Tests, results, notebook, daily revision, doubts, AI teacher, plans.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-file"/></svg></div><h3>Question bank</h3><p>For teachers and editors: questions, Word import, AI tools, quality checks.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-chart"/></svg></div><h3>Admin</h3><p>Students, batches, papers, results, reports, plans, payments, website content.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-gear"/></svg></div><h3>Owner's panel</h3><p>Site profile, courses, staff, sign-in, AI keys, backups, maintenance.</p></div>
+        </div>
+        <div class="stat-row" style="margin-top:22px">
+            <div class="card"><div class="big-num grad">4</div><p>question types, with pictures and maths</p></div>
+            <div class="card"><div class="big-num grad">2</div><p>test screens: Modern for phones, Exam Center for computers</p></div>
+            <div class="card"><div class="big-num grad">3</div><p>AI providers to choose from: Claude, ChatGPT, Gemini</p></div>
+            <div class="card"><div class="big-num grad">15</div><p>features you can switch on or limit for each kind of student</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 4 Two test screens -->
+<section class="slide" aria-label="Two test screens">
+    <p class="kicker">Taking a test</p>
+    <h2>Two test screens, one engine</h2>
+    <p class="lead">The same paper, saved, timed and marked in exactly the same way on both.</p>
+    <div class="body">
+        <div class="cols w">
+            <div>
+                <div class="mock">
+                    <div class="mock-bar"><span>Mock Paper 1 · Exam Center</span><span class="timer">Time Left : 142:16</span></div>
+                    <div class="mock-tabs"><span class="on">Physics</span><span>Chemistry</span><span>Mathematics</span></div>
+                    <div class="mock-main">
+                        <div class="mock-q">
+                            <div class="qn">Question 7 <small>Marks +4 | Negative 1.0</small></div>
+                            <div class="line" style="width:92%"></div><div class="line" style="width:70%"></div>
+                            <div class="opt on"><b>A</b><div class="line" style="width:50%"></div></div>
+                            <div class="opt"><b>B</b><div class="line" style="width:62%"></div></div>
+                            <div class="opt"><b>C</b><div class="line" style="width:40%"></div></div>
+                            <div class="opt"><b>D</b><div class="line" style="width:55%"></div></div>
+                            <div class="mock-btns"><span class="g">Save &amp; Next</span><span>Clear Response</span><span class="p">Mark for Review &amp; Next</span></div>
+                        </div>
+                        <div class="mock-pal">
+                            <div class="who"><i></i>Candidate</div>
+                            <div class="pal"><span class="a">1</span><span class="a">2</span><span class="n">3</span><span class="a">4</span><span class="m">5</span><span class="ma">6</span><span>7</span><span>8</span><span>9</span><span>10</span></div>
+                            <div class="legend"><div><i style="background:var(--pal-ans)"></i>Answered</div><div><i style="background:var(--pal-not)"></i>Not answered</div><div><i style="background:var(--pal-mark)"></i>Marked</div><div><i style="background:var(--pal-vis);border:1px solid #ccc"></i>Not visited</div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <ul class="list">
+                    <li><svg class="i"><use href="#i-check"/></svg><span><b>Modern</b>: built for phones. One question at a time, big buttons, the timer always in view, palette from the bottom. Every choice saved the moment it is made.</span></li>
+                    <li><svg class="i"><use href="#i-check"/></svg><span><b>Exam Center</b>: the computer-based exam's layout. Five-colour palette, section tabs, Save &amp; Next, Mark for Review &amp; Next, Clear Response.</span></li>
+                    <li><svg class="i"><use href="#i-check"/></svg><span>Choose per test: let students pick, or fix one screen. Students can remember their choice.</span></li>
+                    <li><svg class="i"><use href="#i-check"/></svg><span>A paper started on Exam Center can move to Modern on a phone, answers kept.</span></li>
+                    <li><svg class="i"><use href="#i-check"/></svg><span>Test screens stay light, like the real exam. Everything else has day and night.</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 5 Exam Center details -->
+<section class="slide" aria-label="Exam Center details">
+    <p class="kicker">Exam Center screen</p>
+    <h2>So the exam hall holds no surprises</h2>
+    <p class="lead">Practice on the same screen and rules students meet on the day.</p>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-file"/></svg></div><h3>Instructions pages</h3><p>General instructions, then the test's own, then a declaration to tick before the clock starts.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-layers"/></svg></div><h3>Section box</h3><p>Above every question: how many questions, the type, and the exact marking of that section.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-check"/></svg></div><h3>Strict save</h3><p>A choice counts only after Save &amp; Next or Mark for Review, as in the exam. Can be switched off.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-sigma"/></svg></div><h3>On-screen keypad</h3><p>Numerical answers typed on the keypad, with cursor arrows. Can be made the only way to type.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-eye"/></svg></div><h3>Question paper window</h3><p>Read every question of the section at once, without answering.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-target"/></svg></div><h3>Section tabs</h3><p>Hover a tab to see its answered, not answered and marked counts.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-chart"/></svg></div><h3>Summary before submit</h3><p>Counts per section in all five states, so no unopened question is missed.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-star"/></svg></div><h3>Confidence tags</h3><p>Optional Sure / 50-50 / Guess on each answer, used later to find lucky guesses.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 6 Question types -->
+<section class="slide" aria-label="Question types">
+    <p class="kicker">Questions</p>
+    <h2>Every kind of question the exams use</h2>
+    <p class="lead">Physics, maths and chemistry are full of figures and formulas. They show properly on every screen, even offline.</p>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-check"/></svg></div><h3>Single correct</h3><p>Four or more options, exactly one right.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-layers"/></svg></div><h3>One or more correct</h3><p>With the JEE Advanced partial-marking ladder. The part marks are numbers you set per section.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-sigma"/></svg></div><h3>Numerical value</h3><p>Typed on a number pad, with an allowed margin for decimals.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-book"/></svg></div><h3>Passage based</h3><p>Several questions on one paragraph or figure, shown above each question.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-image"/></svg></div><h3>Pictures as options</h3><p>Four graphs, four circuits: each option can be its own picture.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-image"/></svg></div><h3>Options in one figure</h3><p>A single figure labelled (a) to (d); the student picks the label.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-file"/></svg></div><h3>Pictures and tables in text</h3><p>Text, picture, text, in the order the Word file had them. Tables kept as tables.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-sigma"/></svg></div><h3>Proper maths</h3><p>Formulas drawn with KaTeX, kept on your own server, so they work on patchy data.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 7 Never lose an answer -->
+<section class="slide" aria-label="Never lose an answer">
+    <p class="kicker">Reliability</p>
+    <h2>Built for patchy mobile data</h2>
+    <p class="lead">Students sit tests on phones, on the bus, between towers. Nothing they answer is lost.</p>
+    <div class="body">
+        <div class="cols">
+            <ul class="list">
+                <li><svg class="i"><use href="#i-wifi"/></svg><span><b>Saved instantly.</b> Every choice goes to the server as it is made.</span></li>
+                <li><svg class="i"><use href="#i-phone"/></svg><span><b>Kept on the phone.</b> If the signal drops, answers wait on the device and are sent in order when it is back.</span></li>
+                <li><svg class="i"><use href="#i-repeat"/></svg><span><b>Never overwritten.</b> Every change is numbered, so an old copy arriving late cannot replace a newer answer.</span></li>
+                <li><svg class="i"><use href="#i-bell"/></svg><span><b>Honest banner.</b> "You are offline, 3 answers kept on this device" instead of silent failure.</span></li>
+                <li><svg class="i"><use href="#i-zap"/></svg><span><b>Closing the tab</b> hands the last answers to the browser to send.</span></li>
+            </ul>
+            <ul class="list">
+                <li><svg class="i"><use href="#i-clock"/></svg><span><b>The server keeps the clock.</b> A sleeping phone or a wrong phone clock neither adds nor takes away time.</span></li>
+                <li><svg class="i"><use href="#i-repeat"/></svg><span><b>Carry on where you left.</b> Open the paper again, same questions, same time left. A refresh never deals a new paper.</span></li>
+                <li><svg class="i"><use href="#i-timer"/></svg><span><b>The last second counts.</b> A 30-second grace window catches the answer picked as time ran out.</span></li>
+                <li><svg class="i"><use href="#i-check"/></svg><span><b>Handed in at zero</b> automatically, with every saved answer.</span></li>
+                <li><svg class="i"><use href="#i-file"/></svg><span><b>Exact paper on record.</b> The questions served are stored when the test starts, for checking months later.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 8 Fair and secure -->
+<section class="slide" aria-label="Fair and secure">
+    <p class="kicker">Fairness</p>
+    <h2>A rank here means something</h2>
+    <p class="lead">Many test websites send the answer key to the browser. Anyone can read it. Here, nobody can.</p>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-shield"/></svg></div><h3>Key stays on the server</h3><p>Correct answers and solutions never reach the device while a test is running.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-lock"/></svg></div><h3>Marked by the server</h3><p>The browser sends only answers. The score is worked out from the database.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-target"/></svg></div><h3>Marking per section</h3><p>+4 / −1, +3 / −1, +2 / −0.5, part marks: all set per section, changeable in a minute.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-eye"/></svg></div><h3>Leaving the screen</h3><p>Each time the test went out of view is counted for teachers to see.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-clock"/></svg></div><h3>Time per question</h3><p>Recorded for every question, for the student's result and the teacher.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-users"/></svg></div><h3>Separate roles</h3><p>Editors, admins and the owner each see only their part of the site.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-key"/></svg></div><h3>Safe by design</h3><p>Protected forms, checked uploads, encrypted keys, no SQL tricks possible.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-shield"/></svg></div><h3>CAPTCHA, no outside service</h3><p>On every student form, with a hidden trap for bots.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 9 Section time -->
+<section class="slide" aria-label="Time for each section">
+    <p class="kicker">New in 1.5</p>
+    <h2>A separate time for each section</h2>
+    <p class="lead">For exams like IBPS PO prelims: English, Quant and Reasoning, 20 minutes each. Set the minutes per section and the paper runs section by section.</p>
+    <div class="body">
+        <div class="cols w">
+            <div>
+                <div class="mock">
+                    <div class="mock-bar"><span>IBPS PO Prelims Mock</span><span class="timer">Section Time Left : 12:41</span></div>
+                    <div class="mock-tabs"><span class="lock">English</span><span class="on">Quantitative Aptitude</span><span class="lock">Reasoning</span></div>
+                    <div class="mock-main">
+                        <div class="mock-q">
+                            <div class="qn">Question 4 <small>Marks +1 | Negative 0.25</small></div>
+                            <div class="line" style="width:88%"></div><div class="line" style="width:60%"></div>
+                            <div class="opt"><b>A</b><div class="line" style="width:40%"></div></div>
+                            <div class="opt on"><b>B</b><div class="line" style="width:52%"></div></div>
+                            <div class="opt"><b>C</b><div class="line" style="width:46%"></div></div>
+                            <div class="mock-btns"><span class="g">Save &amp; Next</span><span>Next Section</span></div>
+                        </div>
+                        <div class="mock-pal"><div class="pal"><span class="a">1</span><span class="a">2</span><span class="n">3</span><span>4</span><span>5</span></div></div>
+                    </div>
+                </div>
+            </div>
+            <ul class="list">
+                <li><svg class="i"><use href="#i-timer"/></svg><span>The clock shows the section's own time.</span></li>
+                <li><svg class="i"><use href="#i-lock"/></svg><span>Other sections are locked. When time is up the next opens at once, and the last one cannot be opened again.</span></li>
+                <li><svg class="i"><use href="#i-server"/></svg><span>The server keeps each section's clock, so no phone trick can stretch a section.</span></li>
+                <li><svg class="i"><use href="#i-zap"/></svg><span>Optional: let students finish a section early with "Next section".</span></li>
+                <li><svg class="i"><use href="#i-check"/></svg><span>The instructions page lists every section's minutes.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 10 Ways to practise -->
+<section class="slide" aria-label="Ways to practise">
+    <p class="kicker">Ways to practise</p>
+    <h2>From one chapter to a full mock</h2>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-book"/></svg></div><h3>Chapter practice</h3><p>One chapter or several in one test, a level (easy, medium, hard, mixed) and a length.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-file"/></svg></div><h3>Full mock papers</h3><p>Sections, a fixed time and the exam's marking. Chapter rules decide exactly what each section draws.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-calendar"/></svg></div><h3>Scheduled tests</h3><p>Open and close at set times like a class test, with an attempt limit if you want one.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-users"/></svg></div><h3>Tests for a batch</h3><p>Set a test for chosen batches with a due date; it shows on their dashboard.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-target"/></svg></div><h3>Daily revision set</h3><p>Ten questions a day: the student's own past mistakes first, then weakest chapters. Checked as they answer.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-repeat"/></svg></div><h3>Retry the wrong ones</h3><p>One button makes a short paper from the questions a student got wrong.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-users"/></svg></div><h3>Group tests</h3><p>Students make a test, share a link and start together. Teachers can set one for a batch and check every question first.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-eye"/></svg></div><h3>Demo test for staff</h3><p>Teachers sit any paper exactly as a student would, without anything being saved.</p></div>
+        </div>
+        <p class="sub" style="margin-top:20px">One question bank can serve several exams: NEET and BITSAT students can practise the JEE Main chapters without anything being copied.</p>
+    </div>
+</section>
+
+<!-- 11 Results -->
+<section class="slide" aria-label="Results">
+    <p class="kicker">After the test</p>
+    <h2>Results that say what to revise</h2>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-chart"/></svg></div><h3>Score and breakdown</h3><p>Right, wrong and left, and each chapter's score with the weakest first.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-star"/></svg></div><h3>Rank and percentile</h3><p>Among everyone who sat the paper. A leaderboard for students who agree to be shown.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-clock"/></svg></div><h3>Time per question</h3><p>Shows where the minutes went and which questions to leave next time.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-book"/></svg></div><h3>Worked solutions</h3><p>Every question with the student's answer, the correct one and the teacher's working.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-tag"/></svg></div><h3>What went wrong</h3><p>Tag each mistake: careless, the idea, a calculation slip or time. The notebook counts them.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-chat"/></svg></div><h3>Report a question</h3><p>A student thinks a question is wrong: it goes straight to the teachers.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-mail"/></svg></div><h3>Result by email</h3><p>Sent when the paper closes, so it can be opened again later.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-key"/></svg></div><h3>Guest result link</h3><p>A guest gets a private link, opened with their name and phone or email.</p></div>
+        </div>
+        <p class="sub" style="margin-top:20px">You decide whether results and solutions are shown straight away or released later.</p>
+    </div>
+</section>
+
+<!-- 12 Study tools -->
+<section class="slide" aria-label="Study tools">
+    <p class="kicker">For students with an account</p>
+    <h2>A study companion, not just tests</h2>
+    <div class="body">
+        <div class="cols w">
+            <div class="cards c2">
+                <div class="card"><div class="ic"><svg class="i"><use href="#i-home"/></svg></div><h3>Dashboard</h3><p>Today's goal ring, a score chart of recent tests, the paper left running, tests set for them.</p></div>
+                <div class="card"><div class="ic cy"><svg class="i"><use href="#i-layers"/></svg></div><h3>Mistake notebook</h3><p>Every wrong answer in one place: bookmark, tick "understood", filter by kind, practise again.</p></div>
+                <div class="card"><div class="ic gr"><svg class="i"><use href="#i-chart"/></svg></div><h3>Progress map</h3><p>Each chapter's accuracy, and speed against accuracy over weeks.</p></div>
+                <div class="card"><div class="ic am"><svg class="i"><use href="#i-chat"/></svg></div><h3>Ask a teacher</h3><p>Doubts on any question from finished papers. Earlier teacher replies on it are shown first.</p></div>
+                <div class="card"><div class="ic"><svg class="i"><use href="#i-bell"/></svg></div><h3>Notices</h3><p>News from the institute, with a bell for what is new.</p></div>
+                <div class="card"><div class="ic cy"><svg class="i"><use href="#i-image"/></svg></div><h3>Posters</h3><p>Your banners turning at the top of the dashboard, for offers and news.</p></div>
+            </div>
+            <div class="phone">
+                <div class="phone-in">
+                    <div class="phone-top"><span>Daily revision</span><span>7 / 10</span></div>
+                    <div class="phone-body">
+                        <div style="font-weight:700;margin-bottom:8px">Question 8 · from your mistakes</div>
+                        <div class="line" style="width:95%"></div><div class="line" style="width:75%"></div>
+                        <div class="opt"><b>A</b><div class="line" style="width:45%"></div></div>
+                        <div class="opt on"><b>B</b><div class="line" style="width:55%"></div></div>
+                        <div class="opt"><b>C</b><div class="line" style="width:35%"></div></div>
+                        <div class="opt"><b>D</b><div class="line" style="width:50%"></div></div>
+                        <div style="margin-top:14px;padding:10px;border-radius:10px;background:#dcfce7;color:#166534;font-weight:600">Correct. See the solution below.</div>
+                    </div>
+                    <div class="phone-foot"><span>Ask a teacher</span><span class="g">Next</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 13 AI teacher -->
+<section class="slide" aria-label="AI teacher">
+    <p class="kicker">AI teacher for students</p>
+    <h2>Help after the test, never during it</h2>
+    <p class="lead">Works only on questions from a student's own finished papers. Nothing about the student is sent to the AI, only the question.</p>
+    <div class="body">
+        <div class="cards c3">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Why was I wrong?</h3><p>A wrong answer explained step by step, using the teacher's solution.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-chart"/></svg></div><h3>Review my paper</h3><p>What went well, the biggest leak of marks, two things to do next.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-calendar"/></svg></div><h3>Plan my week</h3><p>A 7-day practice plan from the student's own chapter accuracy.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-repeat"/></svg></div><h3>A similar question</h3><p>A fresh practice question on the same idea. Its answer stays hidden until they pick.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-chat"/></svg></div><h3>First reply to a doubt</h3><p>An instant answer, and "Still not clear? Ask a teacher" passes it on.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-globe"/></svg></div><h3>Their language</h3><p>English, Hinglish or Hindi, chosen by each student.</p></div>
+        </div>
+        <p class="sub" style="margin-top:20px">Choose Claude, ChatGPT or Gemini. A daily limit per student keeps costs in check; answers are reused, so the same question is not paid for twice.</p>
+    </div>
+</section>
+
+<!-- 14 Sign-in -->
+<section class="slide" aria-label="Sign-in options">
+    <p class="kicker">Getting in</p>
+    <h2>Every way a student might sign in</h2>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><h3>As a guest</h3><p>Just a name, phone or email optional. Or require an email code first.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-key"/></svg></div><h3>Roll number</h3><p>Your institute's students sign in with the roll number and password you give them.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-mail"/></svg></div><h3>Email code</h3><p>A six-digit code instead of a password, limited and locked after wrong tries.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-globe"/></svg></div><h3>Sign in with Google</h3><p>One tap, with no Google script on your pages.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-pen"/></svg></div><h3>Self sign-up</h3><p>Open it when you want new students to join on their own.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-repeat"/></svg></div><h3>Guest papers kept</h3><p>Tests sat as a guest join the account later, matched by phone or email.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-phone"/></svg></div><h3>Device limit</h3><p>Set how many phones one account may use at once, so accounts are not shared.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-lock"/></svg></div><h3>Forgot password</h3><p>Reset with an email code. Block a misbehaving guest by phone or email.</p></div>
+        </div>
+        <p class="sub" style="margin-top:20px">Sign-in can be off (guests only), optional, or required. Changing it takes effect at once.</p>
+    </div>
+</section>
+
+<!-- 15 Students and batches -->
+<section class="slide" aria-label="Students and batches">
+    <p class="kicker">Admin: students</p>
+    <h2>Your students and the public, kept apart</h2>
+    <div class="body">
+        <div class="cols">
+            <ul class="list">
+                <li><svg class="i"><use href="#i-users"/></svg><span><b>Institute students</b>: added by you, one by one or from a CSV file, in batches. No limits, no plan needed.</span></li>
+                <li><svg class="i"><use href="#i-globe"/></svg><span><b>Users</b>: people who signed up themselves. Free limits or a paid plan. One click makes a user an institute student.</span></li>
+                <li><svg class="i"><use href="#i-calendar"/></svg><span><b>Batches</b>: set tests and notices for a batch, compare batch results.</span></li>
+                <li><svg class="i"><use href="#i-key"/></svg><span><b>Per student</b>: edit, switch off, reset a password, give a plan by hand, open a feature for one student until a date.</span></li>
+                <li><svg class="i"><use href="#i-eye"/></svg><span><b>Guests list</b>: every guest's papers grouped by phone or email, with "Delete details" and "Block".</span></li>
+            </ul>
+            <div class="card">
+                <p class="panel-title">Who gets what: you decide</p>
+                <table class="mini">
+                    <tr><th>Feature</th><th class="c">Guest</th><th class="c">Free user</th><th class="c">Student</th></tr>
+                    <tr><td>Tests a day</td><td class="c">1 in all</td><td class="c">1</td><td class="c yes">No limit</td></tr>
+                    <tr><td>Mock papers</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+                    <tr><td>Several chapters in a test</td><td class="c no">No</td><td class="c no">No</td><td class="c yes">Yes</td></tr>
+                    <tr><td>Daily revision set</td><td class="c no">No</td><td class="c yes">Yes</td><td class="c yes">Yes</td></tr>
+                    <tr><td>AI teacher answers a day</td><td class="c no">0</td><td class="c no">0</td><td class="c yes">20</td></tr>
+                    <tr><td>Doubts to a teacher a day</td><td class="c no">0</td><td class="c no">0</td><td class="c yes">5</td></tr>
+                </table>
+                <p class="sub">The starting values. 15 features, each set for guests, free users, institute students, each paid plan and even one person, until a date.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 16 Plans and payments -->
+<section class="slide" aria-label="Plans and payments">
+    <p class="kicker">Earning from it</p>
+    <h2>Paid plans, online payment, offer codes</h2>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-rupee"/></svg></div><h3>Your plans</h3><p>Name, price, days, a sale price with an end date. What each plan includes is set in the feature table.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-layers"/></svg></div><h3>Course plans</h3><p>A plan for chosen courses only, like an SSC plan. Elsewhere the free limits apply, and the student is told why.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-repeat"/></svg></div><h3>Fair upgrades</h3><p>A new plan starts at once and the days left on the old one are added. Never renews by itself.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-shield"/></svg></div><h3>Razorpay and PayU</h3><p>Payment on the partner's own secure page; card details never touch your site.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-mail"/></svg></div><h3>Receipts</h3><p>Emailed once the payment is confirmed. Payments list for the admin.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-tag"/></svg></div><h3>Offer codes</h3><p>Percent or amount off, for chosen plans, with limits. A 100% code needs no payment at all.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-key"/></svg></div><h3>Redeem codes</h3><p>Make a batch of one-time codes that start a plan, download them as a CSV, hand them out.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-spark"/></svg></div><h3>AI plan text</h3><p>"Write it better with AI" words the plan card from what it really includes.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 17 Question bank -->
+<section class="slide" aria-label="Question bank">
+    <p class="kicker">For teachers</p>
+    <h2>A question bank that keeps itself clean</h2>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-pen"/></svg></div><h3>Question editor</h3><p>Text with maths, pictures and tables in place, options as text or pictures, solution and figure.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-layers"/></svg></div><h3>Organised</h3><p>Subjects, courses, chapters, levels, topics and passages. Bulk actions on many questions.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-repeat"/></svg></div><h3>Full history</h3><p>Every change saved as a revision. Restore any earlier version in one click.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-trash"/></svg></div><h3>Recycle bin</h3><p>Deleted questions can be brought back; nothing is lost by accident.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-eye"/></svg></div><h3>Duplicates</h3><p>The same question twice, even with different numbers, is found and shown.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-chat"/></svg></div><h3>Student reports</h3><p>Questions students flagged as wrong, without showing who sent them.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-sigma"/></svg></div><h3>Maths check</h3><p>Finds any formula that would show broken on a student's screen.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-cloud"/></svg></div><h3>Publish to live</h3><p>Prepare chapters on a computer at the institute and publish them to the live site.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 18 Word import -->
+<section class="slide" aria-label="Word import">
+    <p class="kicker">Bulk upload</p>
+    <h2>Your Word files in, ready to test</h2>
+    <p class="lead">Upload the question paper and its answer key as .docx files. Hundreds of questions arrive at once, with their maths and figures.</p>
+    <div class="body">
+        <div class="flow">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-upload"/></svg></div><h3>Upload</h3><p>The paper and the answer key, or the solutions, as Word files.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-sigma"/></svg></div><h3>Read</h3><p>Word equations become proper maths. Pictures, tables and options are found, even old drawing formats.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-eye"/></svg></div><h3>Preview</h3><p>Every question shown as students will see it, with any problem marked: a missing answer, unreadable options, a picture to replace.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-check"/></svg></div><h3>Add to the bank</h3><p>Only what you confirm is saved, under the chapter you choose.</p></div>
+        </div>
+        <div class="chips" style="margin-top:26px">
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Numbered questions</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>DPP papers laid out as one big table</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Answer grids ("Q. 1 2 3 / A. D B C")</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Answers matched by question number</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Options given in a table</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>"Split options with AI" for stuck questions</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Replace a picture before saving</span>
+        </div>
+    </div>
+</section>
+
+<!-- 19 AI for teachers -->
+<section class="slide" aria-label="AI for teachers">
+    <p class="kicker">AI for teachers</p>
+    <h2>Write, check and fix questions with AI</h2>
+    <p class="lead">Nothing an AI writes reaches students until a person approves it.</p>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-spark"/></svg></div><h3>Question generator</h3><p>By chapter, topic, level and type, passages and tables included. One AI writes, a second solves it without the key.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-image"/></svg></div><h3>Figures and circuits</h3><p>Diagrams drawn as clean pictures; circuits with the standard textbook symbols, checked before use.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-eye"/></svg></div><h3>Review queue</h3><p>Drafts checked for duplicates and disagreements, then approved one by one or by safe rules.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-pen"/></svg></div><h3>AI fixer</h3><p>Finds broken maths, spelling and format slips in the bank and proposes fixes. Answers and numbers are never changed.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-book"/></svg></div><h3>Solution drafts</h3><p>A worked solution for a teacher to check and edit.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-shield"/></svg></div><h3>Question check</h3><p>Flags a doubtful answer key, missing data or a repeated option before it goes live.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-tag"/></svg></div><h3>Level and chapter</h3><p>Suggests difficulty and chapter, and the topics of a chapter.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-chart"/></svg></div><h3>For admins</h3><p>An opinion on a reported question, a batch result summary, blog and course page drafts.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 20 Reports -->
+<section class="slide" aria-label="Reports for staff">
+    <p class="kicker">Reports</p>
+    <h2>See where every batch stands</h2>
+    <div class="body">
+        <div class="cols">
+            <ul class="list">
+                <li><svg class="i"><use href="#i-home"/></svg><span><b>Dashboard</b>: tests this week, average score, students, questions live, a 14-day chart, what needs attention, weakest chapters and scheduled tests.</span></li>
+                <li><svg class="i"><use href="#i-file"/></svg><span><b>Every attempt</b>, filtered by course, chapter, kind of test, screen, status and dates.</span></li>
+                <li><svg class="i"><use href="#i-eye"/></svg><span><b>One student's paper</b>, question by question, with marks adding up to the total, and a printable report.</span></li>
+                <li><svg class="i"><use href="#i-users"/></svg><span><b>Batch result sheets</b>: one mock paper's results for a batch, ranked, to print, save as PDF or open in Excel. No phone numbers on it, so it can go to parents.</span></li>
+            </ul>
+            <ul class="list">
+                <li><svg class="i"><use href="#i-chart"/></svg><span><b>Weakest chapters first</b> across all students, and the hardest questions.</span></li>
+                <li><svg class="i"><use href="#i-shield"/></svg><span><b>Answer key worth checking</b>: where more students chose another option than the key, the usual sign of a wrong key.</span></li>
+                <li><svg class="i"><use href="#i-layers"/></svg><span><b>By course</b>: papers, students, average, chapters, questions and plan holders for each course.</span></li>
+                <li><svg class="i"><use href="#i-upload"/></svg><span><b>Download as CSV</b> for Excel, any filter applied.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 21 Communication -->
+<section class="slide" aria-label="Emails and messages">
+    <p class="kicker">Staying in touch</p>
+    <h2>Emails that go out by themselves</h2>
+    <p class="lead">Sent from your own email address. Every optional email has a one-click stop link, and students choose which ones they get.</p>
+    <div class="body">
+        <div class="cols">
+            <div class="card">
+                <p class="panel-title">To students</p>
+                <div class="chips">
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Their result</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>A teacher answered their doubt</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>A new mock paper is open</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Their plan is about to end</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Group test in 30 and 15 minutes</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Invited to a group test</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Welcome</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Payment receipt</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Guest result link</span>
+                </div>
+            </div>
+            <div class="card">
+                <p class="panel-title">To staff, and in the app</p>
+                <div class="chips">
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Morning summary for staff</span>
+                    <span class="chip"><svg class="i"><use href="#i-mail"/></svg>New contact form message</span>
+                    <span class="chip"><svg class="i"><use href="#i-chat"/></svg>Doubts inbox</span>
+                    <span class="chip"><svg class="i"><use href="#i-chat"/></svg>Contact messages inbox</span>
+                    <span class="chip"><svg class="i"><use href="#i-bell"/></svg>Notices to all or a batch</span>
+                    <span class="chip"><svg class="i"><use href="#i-image"/></svg>Posters on the dashboard</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- 22 Public website -->
+<section class="slide" aria-label="Public website">
+    <p class="kicker">Your website</p>
+    <h2>A full website, made to be found</h2>
+    <p class="lead">Your address opens a proper website for students, parents and search engines, worded from your own subjects, courses and settings.</p>
+    <div class="body">
+        <div class="cols w">
+            <div class="chips">
+                <span class="chip"><svg class="i"><use href="#i-home"/></svg>Homepage with "How do you want to start?"</span>
+                <span class="chip"><svg class="i"><use href="#i-star"/></svg>Features</span>
+                <span class="chip"><svg class="i"><use href="#i-shield"/></svg>Why us</span>
+                <span class="chip"><svg class="i"><use href="#i-layers"/></svg>Course pages you write</span>
+                <span class="chip"><svg class="i"><use href="#i-file"/></svg>How it works</span>
+                <span class="chip"><svg class="i"><use href="#i-book"/></svg>Chapters list with search</span>
+                <span class="chip"><svg class="i"><use href="#i-users"/></svg>Group tests</span>
+                <span class="chip"><svg class="i"><use href="#i-rupee"/></svg>Pricing from your plans</span>
+                <span class="chip"><svg class="i"><use href="#i-chat"/></svg>FAQ</span>
+                <span class="chip"><svg class="i"><use href="#i-home"/></svg>About</span>
+                <span class="chip"><svg class="i"><use href="#i-mail"/></svg>Contact form</span>
+                <span class="chip"><svg class="i"><use href="#i-pen"/></svg>Blog with AI drafts</span>
+                <span class="chip"><svg class="i"><use href="#i-file"/></svg>Privacy Policy and Terms</span>
+            </div>
+            <ul class="list">
+                <li><svg class="i"><use href="#i-globe"/></svg><span>Search-ready: page titles, descriptions, rich results, sitemap and a guide file for AI assistants.</span></li>
+                <li><svg class="i"><use href="#i-chart"/></svg><span>Live numbers counted from your bank, rounded down, never invented.</span></li>
+                <li><svg class="i"><use href="#i-phone"/></svg><span>Call, WhatsApp and email buttons on every page.</span></li>
+                <li><svg class="i"><use href="#i-moon"/></svg><span>Day and night, fast on any phone.</span></li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<!-- 23 Owner's panel -->
+<section class="slide" aria-label="Owner's panel">
+    <p class="kicker">Owner's panel</p>
+    <h2>Everything that runs the site, in one place</h2>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-zap"/></svg></div><h3>Site profile</h3><p>Pick your kind of institute; subjects, courses and marking are set up for you.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-layers"/></svg></div><h3>Courses and subjects</h3><p>Names, badges, colours, which subjects each course teaches.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-image"/></svg></div><h3>Your brand</h3><p>Logo, browser icon, institute name, contact details, Grievance Officer.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-users"/></svg></div><h3>Staff and limits</h3><p>Admins and editors, with a cap on how many, matched to your package.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-mail"/></svg></div><h3>Sign-in and email</h3><p>Who may sign in and how, email codes, Google, your outgoing email.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-spark"/></svg></div><h3>AI settings</h3><p>Provider, models, daily limits. Keys stored encrypted; what the AI costs is shown.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-server"/></svg></div><h3>Backups</h3><p>Download a backup any time, plus a nightly copy kept outside the website folder.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-gear"/></svg></div><h3>Maintenance and logs</h3><p>Close the site with your own message, read the error log, clear sign-in lockouts.</p></div>
+        </div>
+        <p class="sub" style="margin-top:20px">Staff pages have a light and a dark theme, a searchable menu, and a "How this page works" box on every page.</p>
+    </div>
+</section>
+
+<!-- 24 Privacy -->
+<section class="slide" aria-label="Privacy">
+    <p class="kicker">Personal data</p>
+    <h2>Ready for India's data protection law</h2>
+    <p class="lead">Built with the Digital Personal Data Protection Act in mind. A lawyer should still read your own policy wording.</p>
+    <div class="body">
+        <div class="cards">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-file"/></svg></div><h3>Notice and consent</h3><p>Every student agrees to the current Privacy Policy; change it and they are asked again.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-users"/></svg></div><h3>Under 18</h3><p>A parent's agreement, with the parent's email or phone; a copy goes to the parent.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-upload"/></svg></div><h3>Download my data</h3><p>Students download everything held about them in one file.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-trash"/></svg></div><h3>Correct or erase</h3><p>Erasing keeps marks without the name, so nobody else's rank changes.</p></div>
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-clock"/></svg></div><h3>Automatic clean-up</h3><p>Old sign-in records, codes and silent guests' details removed on a schedule.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-lock"/></svg></div><h3>Need to know</h3><p>Question writers never see students' phone numbers or marks.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-shield"/></svg></div><h3>No location tracking</h3><p>No GPS is asked for; a test does not need it.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-mail"/></svg></div><h3>Grievance Officer</h3><p>A named person for data questions, printed in the policy.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 25 Your own copy -->
+<section class="slide" aria-label="Your own copy">
+    <p class="kicker">How you get it</p>
+    <h2>Your own copy, on your own server</h2>
+    <div class="body">
+        <div class="flow">
+            <div class="card"><div class="ic"><svg class="i"><use href="#i-server"/></svg></div><h3>Installed for you</h3><p>On your hosting, at your web address, with your own database. Your data is never shared with another institute.</p></div>
+            <div class="card"><div class="ic cy"><svg class="i"><use href="#i-zap"/></svg></div><h3>Set up in minutes</h3><p>An installer checks the server and creates everything; the setup wizard does the rest.</p></div>
+            <div class="card"><div class="ic gr"><svg class="i"><use href="#i-image"/></svg></div><h3>Your name on it</h3><p>Your logo, colours, contact details and words, on every page and email.</p></div>
+            <div class="card"><div class="ic am"><svg class="i"><use href="#i-repeat"/></svg></div><h3>Kept up to date</h3><p>Numbered versions with a list of what changed, and a one-step database update.</p></div>
+        </div>
+        <div class="chips" style="margin-top:26px">
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Runs on ordinary shared hosting</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>No app to install for students</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Nothing loaded from outside servers</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Phone first, works on slow data</span>
+            <span class="chip"><svg class="i"><use href="#i-check"/></svg>Daily backups</span>
+        </div>
+    </div>
+</section>
+
+<!-- 26 Coming next -->
+<section class="slide" aria-label="Coming next">
+    <p class="kicker">On the way</p>
+    <h2>Coming next</h2>
+    <p class="lead">Built when a client needs them, on the same engine and the same rules.</p>
+    <div class="body">
+        <div class="cards c2">
+            <div class="card big"><div class="ic cy"><svg class="i"><use href="#i-globe"/></svg></div><h3>Questions in two languages</h3><p>English and Hindi side by side, with a language switch on the test screen like the real exam. AI translation as a draft for teachers to check.</p></div>
+            <div class="card big"><div class="ic am"><svg class="i"><use href="#i-pen"/></svg></div><h3>Written answers</h3><p>Descriptive questions answered in a text box, marked by teachers against a model answer, with the result released once marking is done.</p></div>
+        </div>
+    </div>
+</section>
+
+<!-- 27 Thank you -->
+<section class="slide cover" aria-label="Thank you">
+    <div class="brand-mark"><i class="brand-letters-copy">OT</i><span class="brand-name-copy">Your Institute</span></div>
+    <h1>Thank you</h1>
+    <p class="lead">Ask for a live demo: sit a test as a student, then see the same paper from the teacher's side.</p>
+    <div class="chips">
+        <span class="chip"><svg class="i"><use href="#i-phone"/></svg>Student site</span>
+        <span class="chip"><svg class="i"><use href="#i-file"/></svg>Question bank</span>
+        <span class="chip"><svg class="i"><use href="#i-chart"/></svg>Reports</span>
+        <span class="chip"><svg class="i"><use href="#i-globe"/></svg>Public website</span>
+    </div>
+</section>
+
+</div>
+</div>
+
+<div class="bar"><i id="bar"></i></div>
+<div class="hint-keys">← → to move · F full screen · T light / dark</div>
+<div class="ctrl">
+    <button type="button" id="prev" aria-label="Previous slide">‹</button>
+    <span class="count" id="count">1 / 1</span>
+    <button type="button" id="next" aria-label="Next slide">›</button>
+    <button type="button" id="full" aria-label="Full screen">⤢</button>
+    <button type="button" id="theme" aria-label="Light or dark">◐</button>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    var stage = document.getElementById('stage');
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var i = 0;
+
+    // The client's name on the cover: ?brand=Their%20Name
+    var brand = new URLSearchParams(location.search).get('brand');
+    if (brand) {
+        brand = brand.slice(0, 60);
+        var letters = brand.split(/\s+/).filter(Boolean).map(function (w) { return w.charAt(0); }).join('').slice(0, 2).toUpperCase() || 'OT';
+        document.querySelectorAll('#brand-name, .brand-name-copy').forEach(function (el) { el.textContent = brand; });
+        document.querySelectorAll('#brand-letters, .brand-letters-copy').forEach(function (el) { el.textContent = letters; });
+        document.title = brand + ': Online Test Platform';
+    }
+
+    try {
+        var saved = localStorage.getItem('deck-theme');
+        if (saved === 'light') document.documentElement.setAttribute('data-theme', 'light');
+    } catch (e) {}
+
+    function fit() {
+        var s = Math.min(window.innerWidth / 1640, window.innerHeight / 940);
+        stage.style.transform = 'scale(' + s + ')';
+    }
+    function show(n) {
+        i = Math.max(0, Math.min(slides.length - 1, n));
+        slides.forEach(function (sl, k) { sl.classList.toggle('on', k === i); sl.setAttribute('aria-hidden', k === i ? 'false' : 'true'); });
+        document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+        document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+        if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
+    }
+    function toggleTheme() {
+        var light = document.documentElement.getAttribute('data-theme') === 'light';
+        if (light) document.documentElement.removeAttribute('data-theme');
+        else document.documentElement.setAttribute('data-theme', 'light');
+        try { localStorage.setItem('deck-theme', light ? 'dark' : 'light'); } catch (e) {}
+    }
+    function toggleFull() {
+        if (!document.fullscreenElement) { if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+        else if (document.exitFullscreen) document.exitFullscreen();
+    }
+
+    document.addEventListener('keydown', function (ev) {
+        var k = ev.key;
+        if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'Enter') { ev.preventDefault(); show(i + 1); }
+        else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { ev.preventDefault(); show(i - 1); }
+        else if (k === 'Home') show(0);
+        else if (k === 'End') show(slides.length - 1);
+        else if (k === 'f' || k === 'F') toggleFull();
+        else if (k === 't' || k === 'T') toggleTheme();
+    });
+    document.getElementById('prev').addEventListener('click', function () { show(i - 1); });
+    document.getElementById('next').addEventListener('click', function () { show(i + 1); });
+    document.getElementById('full').addEventListener('click', toggleFull);
+    document.getElementById('theme').addEventListener('click', toggleTheme);
+
+    // Swipe on a phone or tablet.
+    var x0 = null;
+    document.addEventListener('touchstart', function (ev) { x0 = ev.touches[0].clientX; }, { passive: true });
+    document.addEventListener('touchend', function (ev) {
+        if (x0 === null) return;
+        var dx = ev.changedTouches[0].clientX - x0;
+        if (Math.abs(dx) > 50) show(i + (dx < 0 ? 1 : -1));
+        x0 = null;
+    });
+
+    window.addEventListener('resize', fit);
+    fit();
+    var start = parseInt((location.hash || '').replace('#', ''), 10);
+    show(isNaN(start) ? 0 : start - 1);
+})();
+</script>
+</body>
+</html>
