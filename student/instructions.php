@@ -77,6 +77,9 @@ foreach ($sections as $s) {
 if ($count !== null) {
     $totalQ = min($totalQ, $count);
 }
+// Sat section by section (migration 035): only the paper as the pattern
+// sets it out, never a practice paper of another length or a group test.
+$bySection = !$group && $count === null && SectionClock::timed((int)$pattern['id']);
 
 if ($group) {
     $category = (string)$group['category'];
@@ -256,6 +259,9 @@ student_shell_start('Instructions', $group ? 'groups' : ($mode === 'practice' ? 
 
             <section class="s-card">
                 <h2>Marking</h2>
+                <?php if ($bySection): ?>
+                    <p class="s-muted" style="margin-bottom: 12px;">Each section has its own time. They open one after another in this order: when a section's time is up the next one opens, and you cannot go back to it.<?= !empty($pattern['section_early_next']) ? ' You may also end a section early with Next section.' : '' ?> The paper is submitted from the last section.</p>
+                <?php endif; ?>
                 <ul class="s-list">
                     <?php foreach ($sections as $s): ?>
                         <li>
@@ -263,7 +269,7 @@ student_shell_start('Instructions', $group ? 'groups' : ($mode === 'practice' ? 
                                 <div class="s-row-title"><?= e($s['name']) ?></div>
                                 <div class="s-row-sub"><?= e(Scorer::describe($s)) ?></div>
                             </div>
-                            <span class="s-pill"><?= (int)$s['question_count'] ?> Q</span>
+                            <span class="s-pill"><?= (int)$s['question_count'] ?> Q<?= $bySection ? ' · ' . (int)$s['time_limit_min'] . ' min' : '' ?></span>
                         </li>
                     <?php endforeach; ?>
                 </ul>

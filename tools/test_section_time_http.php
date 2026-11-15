@@ -68,7 +68,7 @@ function startPaper(int $pid, string $cat): array
     $h = $b->get('student/instructions.php?mode=mock&pattern_id=' . $pid . '&category=' . urlencode($cat));
     $quiz = $b->post('student/start.php', ['_csrf' => csrfOf($h), 'mode' => 'mock', 'pattern_id' => $pid, 'category' => $cat]);
     $aid = (int)Db::value('SELECT id FROM quiz_attempts WHERE pattern_id = ? ORDER BY id DESC LIMIT 1', [$pid]);
-    return [$b, $quiz, $aid];
+    return [$b, $quiz, $aid, $h];
 }
 
 $guestVerifyBefore = get_setting('guest_verify');
@@ -78,7 +78,8 @@ try {
     $cat = (string)Db::value("SELECT c.category FROM chapters c JOIN questions q ON q.chapter_id = c.id AND q.question_type = 'single' AND q.is_active = 1 WHERE c.is_visible = 1 GROUP BY c.category ORDER BY COUNT(*) DESC LIMIT 1");
     [$pid, [$s1, $s2]] = makePattern($cat, 1);
     $patterns[] = $pid;
-    [$b, $quiz, $aid] = startPaper($pid, $cat);
+    [$b, $quiz, $aid, $instr] = startPaper($pid, $cat);
+    check('the instructions say each section has its own time', str_contains($instr, 'Each section has its own time') && str_contains($instr, '2 Q · 5 min') && str_contains($instr, 'end a section early'));
     check('the test screen opens with each section\'s clock', $aid > 0 && str_contains($quiz, 'timing: {"current":' . $s1) && str_contains($quiz, '"state":"later"'));
     check('and no answer key', !str_contains($quiz, 'correct_options') && !str_contains($quiz, 'numerical_answer'));
     $tok = quizToken($quiz);

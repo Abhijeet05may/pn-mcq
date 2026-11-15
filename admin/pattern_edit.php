@@ -88,6 +88,7 @@ $pattern = [
     'max_attempts' => 0,
     'ui_allowed'   => 'both',
     'ui_default'   => ExamUi::MODERN,
+    'section_early_next' => 0,
 ];
 $sections     = [];
 
@@ -158,6 +159,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'max_attempts' => max(0, (int)($_POST['max_attempts'] ?? 0)),
         'ui_allowed'   => in_array($_POST['ui_allowed'] ?? '', ExamUi::MODES, true) ? $_POST['ui_allowed'] : 'both',
         'ui_default'   => in_array($_POST['ui_default'] ?? '', ExamUi::MODES, true) ? $_POST['ui_default'] : ExamUi::MODERN,
+        'section_early_next' => !empty($_POST['section_early_next']) ? 1 : 0,
     ];
 
     if ($pData['opens_at'] !== null && $pData['closes_at'] !== null
@@ -172,6 +174,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!array_filter($sNames, static fn($n): bool => trim((string)$n) !== '')) {
         $errors[] = 'A pattern needs at least one section.';
+    }
+
+    // Time for each section (migration 035): minutes on every section, or
+    // on none. With every section timed, the paper's length is their total.
+    $sMinutes = (array)($_POST['s_minutes'] ?? []);
+    $named = array_keys(array_filter($sNames, static fn($n): bool => trim((string)$n) !== ''));
+    $timedCount = count(array_filter($named, static fn($i): bool => (int)($sMinutes[$i] ?? 0) > 0));
+    if ($timedCount > 0 && $timedCount < count($named)) {
+        $errors[] = 'Give every section its minutes, or leave them all empty for one clock for the whole paper.';
+    } elseif ($timedCount > 0) {
+        $pData['duration_min'] = array_sum(array_map(static fn($i): int => min(600, (int)$sMinutes[$i]), $named));
     }
 
     if ($errors === []) {
@@ -228,6 +241,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'partial_marks_2'       => max(0, (float)($sP2[$i] ?? Scorer::PARTIAL_LADDER['two'])),
                     'partial_marks_1'       => max(0, (float)($sP1[$i] ?? Scorer::PARTIAL_LADDER['one'])),
                     'questions_per_passage' => max(0, (int)($sPassage[$i] ?? 0)),
+                    'time_limit_min'        => (int)($sMinutes[$i] ?? 0) > 0 ? min(600, (int)$sMinutes[$i]) : null,
                     'sort_order'            => $secNo,
                 ];
                 // Written only when the form carried the field. 0 is
@@ -534,6 +548,13 @@ require __DIR__ . '/../includes/header.php';
             <span>Sections</span>
             <button type="button" class="btn btn-sm" id="add-section">Add section</button>
         </div>
+        <div class="panel-body" style="padding-bottom: 0;">
+            <p class="hint" style="margin-top: 0;">Minutes: give every section its own time and the paper is sat section by section, in this order; when a section's time is up the next opens and the last cannot be opened again. With minutes on every section, the duration above becomes their total. Leave Minutes empty on every section for one clock for the whole paper.</p>
+            <label class="check-inline">
+                <input type="checkbox" name="section_early_next" value="1" <?= !empty($pattern['section_early_next']) ? 'checked' : '' ?>>
+                <span>With minutes on every section, a student may end a section early and go to the next</span>
+            </label>
+        </div>
 
         <div class="table-wrap">
             <table class="table">
@@ -542,6 +563,7 @@ require __DIR__ . '/../includes/header.php';
                         <th>Name</th>
                         <th>Type</th>
                         <th>Count</th>
+                        <th>Minutes</th>
                         <th>Correct</th>
                         <th>Wrong</th>
                         <th>Blank</th>
@@ -575,7 +597,7 @@ require __DIR__ . '/../includes/header.php';
                         $line = static fn(string $input, string $text): string =>
                             '<label class="ladder-line"><span class="ladder-plus">+</span>' . $input . '<span>' . $text . '</span></label>';
                         return '<tr class="ladder-row" data-sidx="' . $sidx . '"' . ($on ? '' : ' hidden') . '>'
-                            . '<td colspan="9"><div class="ladder-box">'
+                            . '<td colspan="10"><div class="ladder-box">'
                             . '<strong>JEE Advanced part marks</strong>'
                             . '<p class="hint">When the student picks only right options but not all of them. All right gets the Correct mark; any wrong pick gets the Wrong mark.</p>'
                             . $line($num('s_p3', $l['three_of_four']), 'Four options are right; the student picked three of them')
@@ -631,6 +653,7 @@ require __DIR__ . '/../includes/header.php';
                                     endif; ?>
                                 </p>
                             </td>
+                            <td><input type="number" name="s_minutes[]" class="form-control" min="0" max="600" value="<?= (int)($s['time_limit_min'] ?? 0) ?: '' ?>" placeholder="—" aria-label="Minutes for this section" style="width: 80px;"></td>
                             <td><input type="number" name="s_marks_c[]" class="form-control" step="0.01" value="<?= (float)$s['marks_correct'] ?>" required></td>
                             <td><input type="number" name="s_marks_w[]" class="form-control" step="0.01" value="<?= (float)$s['marks_wrong'] ?>" required></td>
                             <td><input type="number" name="s_marks_u[]" class="form-control" step="0.01" value="<?= (float)$s['marks_unattempted'] ?>" required></td>
@@ -652,7 +675,7 @@ require __DIR__ . '/../includes/header.php';
                         <?= $ladderRow($i, $s) ?>
                         <?php if ($pattern['mode'] === 'mock'): ?>
                         <tr class="rules-row" data-sidx="<?= $i ?>">
-                            <td colspan="9" style="padding: 15px; background: var(--s-line-soft);">
+                            <td colspan="10" style="padding: 15px; background: var(--s-line-soft);">
                                 <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 8px;">
                                     <strong>Rules</strong>
                                     <span class="hint">Total from rules: <span class="js-rule-total">0</span></span>
@@ -744,6 +767,7 @@ require __DIR__ . '/../includes/header.php';
             <input type="number" name="s_count[]" class="form-control js-sec-count" value="10" min="1" required>
             <p class="hint js-sec-hint"></p>
         </td>
+        <td><input type="number" name="s_minutes[]" class="form-control" min="0" max="600" value="" placeholder="—" aria-label="Minutes for this section" style="width: 80px;"></td>
         <td><input type="number" name="s_marks_c[]" class="form-control" step="0.01" value="4" required></td>
         <td><input type="number" name="s_marks_w[]" class="form-control" step="0.01" value="-1" required></td>
         <td><input type="number" name="s_marks_u[]" class="form-control" step="0.01" value="0" required></td>
@@ -761,7 +785,7 @@ require __DIR__ . '/../includes/header.php';
     <?= $ladderRow(0, ['partial_scheme' => 'none']) ?>
     <?php if ($pattern['mode'] === 'mock'): ?>
     <tr class="rules-row" data-sidx="0">
-        <td colspan="9" style="padding: 15px; background: var(--s-line-soft);">
+        <td colspan="10" style="padding: 15px; background: var(--s-line-soft);">
             <div style="display: flex; gap: 15px; align-items: center; margin-bottom: 8px;">
                 <strong>Rules</strong>
                 <span class="hint">Total from rules: <span class="js-rule-total">0</span></span>
