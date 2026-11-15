@@ -48,6 +48,15 @@ final class Pattern
 
     private static function practiceByName(array $patterns, string $category): ?array
     {
+        // A pattern filed under the course is that course's own (the setup
+        // wizard files one under each course it adds). The name rules
+        // below are for the JEE/NEET patterns made before courses existed.
+        foreach ($patterns as $p) {
+            if ((string)($p['category'] ?? '') === $category) {
+                return $p;
+            }
+        }
+
         $catLower = strtolower($category);
         foreach ($patterns as $p) {
             $nameLower = strtolower($p['name']);
