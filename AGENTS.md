@@ -1286,6 +1286,35 @@ admin (not editors: it is the site's public face, like the blog).
 - Tests: `tools/test_course_pages.php`, `test_course_pages_http.php`,
   `test_course_page_ai_http.php` (through the mock).
 
+## Later additions (migration 034)
+
+**Plans for chosen courses** (`plan_courses`, read and written only
+through `lib/Plans.php`). A plan with no rows is for every course, as
+every plan made before 034 is. `Plans::covers()` is the one place that
+decides whether a plan applies to a course.
+- Still one plan at a time (owner's rule kept): `Plans::grant()` is
+  unchanged; a plan for two courses is one plan with both ticked.
+- `Access::audiences()`, `value()`, `allows()`, `testsLeft()`,
+  `clampCount()`, `why()` and `noTestsNote()` take the course of the test
+  in hand. A user whose plan is not for it gets the free account's limits
+  there, and the message says so. A check with no course (the AI teacher,
+  doubts, devices, daily set) keeps the plan. Pass the course wherever a
+  page knows it: `startBlock()` does, as do `ExamUi::choose()`, the
+  instructions, start, result and group pages. Institute students are
+  never limited by a plan.
+- Where the site has more than one course, `Plans::features()` starts
+  with the plan's courses (`coverageLine()`), so every card, checkout,
+  pricing and `llms.txt` say it; `features($id, false)` leaves it out (the
+  AI description, which is told the form's ticked courses). The student's
+  Plans page shows plans for their course first; a course page lists the
+  plans for its course.
+- Reports: the attempts list and the overview filter by
+  `quiz_attempts.category`; the overview's "By course" table and the CSV's
+  Course column; `Plans::holders()`; the users list's "Plan is for".
+  Revenue stays per plan (a plan may cover several courses).
+- Tests: `tools/test_plan_courses.php`, `test_plan_courses_http.php`,
+  `test_course_reports_http.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.4.0 — 15 November 2026
+
+**Migration 034** (run `pn_db_update.php`).
+
+- Course plans (Plans): tick the courses a plan is for, or none for
+  every course. Existing plans are for every course, as before. A user
+  whose plan is not for a course gets the free account's limits in that
+  course's tests, and is told why. Still one plan at a time.
+- Plan cards, checkout, pricing and the course pages say which courses a
+  plan is for; the student's Plans page shows plans for their course
+  first.
+- Reports by course: a course filter on Attempts and Reports, a
+  "By course" table (papers, students, average, chapters, questions,
+  plan holders) and a Course column in the CSV; Users can be filtered by
+  the course their plan is for.
+- Renaming a course now also moves the course a student prepares for.
+
 ## 1.3.0 — 15 November 2026
 
 **Migration 033** (run `pn_db_update.php`).
