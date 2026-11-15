@@ -150,6 +150,10 @@ define('AI_API_URL', !empty($__cred['ai']['api_url']) ? (string)$__cred['ai']['a
 // Where cron/backup.php keeps its nightly copies; unset means a folder
 // beside the app's own (outside public_html on the host). See lib/Backup.php.
 define('BACKUP_DIR', !empty($__cred['backup']['dir']) ? (string)$__cred['backup']['dir'] : null);
+// Proxies in front of the site whose X-Forwarded-For may be believed
+// ('trusted_proxies' => ['10.0.0.1', ...]). Empty: the connection's own
+// address is the client's, and the header, which anyone can send, is ignored.
+define('TRUSTED_PROXIES', array_values(array_filter((array)($__cred['trusted_proxies'] ?? []), 'is_string')));
 // Outgoing email. Set here, it wins over super/signin.php and cannot be
 // changed from the page. See lib/Mailer.php for the keys.
 define('MAIL_CRED', is_array($__cred['mail'] ?? null) ? $__cred['mail'] : null);

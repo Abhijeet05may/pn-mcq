@@ -1,0 +1,43 @@
+/*
+ * One account's details for staff (admin/student_view.php), on its own page
+ * and in the window the eye button opens on Students and Users
+ * (includes/student_view_dialog.php, assets/js/student-view.js).
+ */
+.sv-eye { display: inline-grid; place-items: center; width: 32px; padding: 0; }
+.sv-eye svg { width: 16px; height: 16px; }
+
+.sv-dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-md, var(--shadow-sm)); }
+.sv-dialog::backdrop { background: var(--overlay-scrim); }
+.sv-dialog-bar { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); background: var(--surface-raised); }
+.sv-dialog-bar span { font-size: 13px; color: var(--text-muted); }
+.sv-dialog-body { padding: var(--space-4) var(--space-5) var(--space-5); overflow: auto; }
+.sv-dialog-body.is-busy { opacity: .55; }
+
+.sv-top { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.sv-av { flex: 0 0 auto; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 20px; font-weight: 700; }
+.sv-who { flex: 1; min-width: 0; }
+.sv-who h2 { margin: 0; font-size: 20px; overflow-wrap: anywhere; }
+.sv-who p { margin: 4px 0 0; display: flex; gap: 6px; flex-wrap: wrap; }
+
+.sv-figs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-bottom: var(--space-4); }
+@media (max-width: 560px) { .sv-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.sv-figs div { padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); text-align: center; }
+.sv-figs b { display: block; font-size: 18px; color: var(--text-primary); }
+.sv-figs span { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--text-muted); }
+
+.sv-h { margin: var(--space-4) 0 var(--space-2); font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.sv-h .hint { font-weight: 400; margin-left: 6px; }
+.sv-hrow { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
+.sv-dl { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 6px var(--space-3); margin: 0; font-size: 14px; }
+.sv-dl dt { color: var(--text-muted); }
+.sv-dl dd { margin: 0; color: var(--text-primary); overflow-wrap: anywhere; }
+@media (max-width: 480px) { .sv-dl { grid-template-columns: minmax(0, 1fr); } .sv-dl dd { margin-bottom: 6px; } }
+.sv-ok { font-size: 12px; color: var(--state-success); }
+
+.sv-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.sv-devices li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); }
+.sv-devices b { display: block; color: var(--text-primary); }
+.sv-devices span { display: block; font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.sv-devices strong { font-family: var(--font-mono); color: var(--text-primary); font-weight: 600; }
+.sv-form { margin: 0; }
+.sv-links { margin: var(--space-4) 0 0; font-size: 14px; }

@@ -1348,6 +1348,35 @@ all set, `duration_min` is their total.
   `test_section_time_admin_http.php`, and the screens in a browser with
   `tools/test_quiz_ui.php modern --timed` / `exam_center --timed`.
 
+## Later additions (migration 036)
+
+**Signed-in devices with their IP; two at most** (owner's request).
+`student_sessions` keeps each device's sign-in IP (`ip_address`), the IP it
+was last seen from (`last_ip`) and how it signed in (`method`); only
+`lib/Access.php` writes it.
+- `client_ip()` is the one reader of the visitor's address: the
+  connection's own, or the nearest untrusted hop of X-Forwarded-For only
+  behind a proxy listed in `TRUSTED_PROXIES` (`'trusted_proxies'` in the
+  credentials); '' when there is no valid IP. `Student::signIn()` refuses
+  a sign-in without one.
+- The limit is the Feature access value `devices` (2 for users,
+  institute students and plans since 036; `Access::deviceLimit()`).
+  Past it, `Student::signIn()` does not sign anything out: it leaves only
+  the account, the way in and the time in `$_SESSION['device_pick']` for
+  `Student::DEVICE_PICK_SECONDS` and sends the student to
+  `student/devices_choose.php`, which signs the chosen device out and calls
+  `Student::completeSignIn()`, or cancels. Never sign a device out without
+  asking. A device unseen for `Access::DEVICE_IDLE_DAYS` frees its place.
+- The student sees and signs out only their own devices (Profile >
+  Devices, `includes/profile_devices.php`); a new password signs out every
+  other device. A sign-in from a browser the account has not used queues
+  the optional `new_device` email.
+- Staff: the eye button on Students and Users (`sv_eye_button()`,
+  `includes/student_view_dialog.php`) opens `admin/student_view.php`
+  (`?part=1` is the window's inside), with the devices and their IPs and
+  recent sign-ins, and may sign a device or all out. `admin/` only.
+- Test: `tools/test_devices.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

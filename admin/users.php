@@ -130,6 +130,7 @@ $area      = AREA_ADMIN;
 $navKey    = 'users';
 require __DIR__ . '/../includes/header.php';
 ?>
+<?php require __DIR__ . '/../includes/student_view_dialog.php'; ?>
 
 <div class="stat-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4);">
     <div class="panel" style="margin: 0;"><div class="panel-body"><div class="hint">Users</div><div style="font-size: 26px; font-weight: 700;"><?= $all ?></div></div></div>
@@ -252,6 +253,7 @@ require __DIR__ . '/../includes/header.php';
                             </td>
                             <td class="actions">
                                 <div class="actions-wrap">
+                                    <?= sv_eye_button((int)$u['id'], (string)$u['name']) ?>
                                     <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$u['id'])) ?>">Edit</a>
                                     <form method="post" action="users.php" class="inline-form"
                                           onsubmit="return confirm('Make this person an institute student? They move to the Students list, have no free-plan limits and need no plan.');">

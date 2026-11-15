@@ -102,6 +102,7 @@ $area      = AREA_ADMIN;
 $navKey    = 'students';
 require __DIR__ . '/../includes/header.php';
 ?>
+<?php require __DIR__ . '/../includes/student_view_dialog.php'; ?>
 
 <?php if ($loginMode === Student::LOGIN_OFF): ?>
     <div class="notice notice-warn">
@@ -203,6 +204,7 @@ require __DIR__ . '/../includes/header.php';
                             </td>
                             <td class="actions">
                                 <div class="actions-wrap">
+                                    <?= sv_eye_button((int)$s['id'], (string)$s['name']) ?>
                                     <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$s['id'])) ?>">Edit</a>
                                     <form method="post" action="students.php" class="inline-form">
                                         <?= csrf_field() ?>

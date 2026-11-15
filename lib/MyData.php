@@ -69,6 +69,7 @@ final class MyData
             ],
             'agreements'     => Db::all('SELECT context, version, age_basis, guardian_contact, ip_address, created_at, withdrawn_at FROM consents WHERE student_id = ? ORDER BY id', [$id]),
             'sign_ins'       => Db::all('SELECT method, ip_address, user_agent, created_at FROM student_logins WHERE student_id = ? ORDER BY id', [$id]),
+            'devices'        => Db::all('SELECT device, ip_address, last_ip, method, created_at, last_seen_at FROM student_sessions WHERE student_id = ? ORDER BY id', [$id]),
             'tests'          => $tests,
             'doubts'         => Db::all('SELECT question_id, body AS your_question, reply AS teacher_reply, status, created_at, replied_at FROM doubts WHERE student_id = ? ORDER BY id', [$id]),
             'notebook'       => Db::all('SELECT question_id, bookmarked, understood_at FROM student_questions WHERE student_id = ? ORDER BY question_id', [$id]),

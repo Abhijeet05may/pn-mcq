@@ -34,6 +34,7 @@ final class Notify
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
         'plan_expiry'    => ['label' => 'My plan is about to end',         'optional' => true,  'student' => true],
         'group_reminder' => ['label' => 'A group test I am in is about to start', 'optional' => true, 'student' => true],
+        'new_device'     => ['label' => 'My account is signed in on a new device', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
@@ -276,6 +277,23 @@ final class Notify
                 : 'Your account is ready. Sign in with this email and your password, a code sent to this email, or Google.',
             'Every test you take, its result and the questions you got wrong are kept in your account, on your dashboard and in your notebook.',
         ], ['Go to my dashboard', self::siteUrl('student/home.php')], 'welcome:' . $studentId);
+    }
+
+    /**
+     * A sign-in from a browser this account has not used before: its
+     * owner hears, with the device and IP, and where to sign it out.
+     */
+    public static function newDevice(int $studentId, string $device, string $ip): bool
+    {
+        $s = Db::one('SELECT id, name, email FROM students WHERE id = ? AND deleted_at IS NULL', [$studentId]);
+        if (!$s || trim((string)$s['email']) === '') {
+            return false;
+        }
+        return self::queue((string)$s['email'], 'new_device', 'New sign-in to your ' . brand_name() . ' account', [
+            'Hello ' . $s['name'] . ',',
+            'Your account was just signed in on ' . $device . ($ip !== '' ? ' (IP address ' . $ip . ')' : '') . ', on ' . date('j M Y \a\t g:i a') . '.',
+            'If this was you, there is nothing to do. If it was not, open Devices on your profile, sign that device out and change your password.',
+        ], ['See my devices', self::siteUrl('student/profile.php#devices')], 'device:' . $studentId . ':' . date('YmdHis'));
     }
 
     /**

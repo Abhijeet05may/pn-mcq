@@ -122,9 +122,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             Db::update('students', ['password_hash' => password_hash($new, PASSWORD_DEFAULT)], 'id = ?', [$studentId]);
             Access::regenerate();
-            flash('Password changed. Use the new one next time you sign in.');
+            // A new password is often a sign the old one leaked: every other device signs in again.
+            $out = Access::revokeAll($studentId, true);
+            flash('Password changed. Use the new one next time you sign in.' . ($out ? ' Your other ' . ($out === 1 ? 'device was' : $out . ' devices were') . ' signed out.' : ''));
             redirect('student/profile.php#password');
         }
+    }
+
+    // Devices: only this account's, and never the browser asking (it has Sign out).
+    if ($action === 'device_out') {
+        $dev = (int)($_POST['device'] ?? 0);
+        $mine = array_column(array_filter(Access::devices($studentId), static fn($d) => !$d['this']), 'id');
+        flash(in_array($dev, array_map('intval', $mine), true) && Access::revoke($studentId, $dev)
+            ? 'That device is signed out. It finds out on its next page.'
+            : 'That device was already signed out.');
+        redirect('student/profile.php#devices');
+    }
+    if ($action === 'devices_others') {
+        $out = Access::revokeAll($studentId, true);
+        flash($out ? 'Signed out of ' . $out . ' other ' . ($out === 1 ? 'device' : 'devices') . '.' : 'No other device was signed in.');
+        redirect('student/profile.php#devices');
     }
 }
 
@@ -153,6 +170,7 @@ student_shell_start('Profile', 'profile');
         <a role="tab" href="#study" data-tab="study">Study</a>
         <?php if ($me['email']): ?><a role="tab" href="#emails" data-tab="emails">Emails</a><?php endif; ?>
         <a role="tab" href="#password" data-tab="password">Password</a>
+        <a role="tab" href="#devices" data-tab="devices">Devices</a>
         <a role="tab" href="#data" data-tab="data">My data</a>
     </nav>
 
@@ -336,6 +354,8 @@ student_shell_start('Profile', 'profile');
                 <button type="submit" class="s-btn">Change password</button>
             </form>
     </section>
+
+<?php require __DIR__ . '/../includes/profile_devices.php'; ?>
 
     <section class="pf-panel pf-one" id="pf-data" role="tabpanel" aria-label="My data">
             <section class="s-card" id="my-data" style="display: flex; flex-direction: column; gap: 12px;">

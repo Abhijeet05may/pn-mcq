@@ -105,7 +105,43 @@ final class Student
      */
     public static function signIn(array $row, string $method = 'password'): void
     {
+        // Every sign-in is recorded with the address it came from; without
+        // one there is nothing to show the student or staff, so no sign-in.
+        if (client_ip() === '') {
+            flash('We could not read your connection\'s address, so you cannot sign in from here. Try another network, or turn off a VPN or proxy, and sign in again.', 'error');
+            redirect('student/login.php');
+        }
+        // On as many devices as the account allows already: the student
+        // chooses one to sign out first (student/devices_choose.php), and
+        // nothing about this sign-in is kept until they do.
+        if (Access::deviceFull((int)$row['id'])) {
+            session_regenerate_id(true);
+            $_SESSION['device_pick'] = ['id' => (int)$row['id'], 'method' => $method, 'at' => time()];
+            redirect('student/devices_choose.php');
+        }
+        self::completeSignIn($row, $method);
+    }
+
+    /** How long a sign-in waits for the student to pick a device to sign out. */
+    public const DEVICE_PICK_SECONDS = 600;
+
+    /**
+     * The sign-in itself, once there is room for this device. Called by
+     * signIn() and, after a device is signed out, by devices_choose.php.
+     */
+    public static function completeSignIn(array $row, string $method = 'password'): void
+    {
+        unset($_SESSION['device_pick']);
         Db::update('students', ['last_login_at' => date('Y-m-d H:i:s')], 'id = ?', [(int)$row['id']]);
+        $newDevice = false;
+        try {
+            // A browser never seen on this account before, on an account
+            // that has signed in before: worth telling its owner.
+            $ua = mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255);
+            $newDevice = (bool)Db::value('SELECT 1 FROM student_logins WHERE student_id = ? LIMIT 1', [(int)$row['id']])
+                && !Db::value('SELECT 1 FROM student_logins WHERE student_id = ? AND user_agent <=> ? LIMIT 1', [(int)$row['id'], $ua ?: null]);
+        } catch (PDOException) {
+        }
         // The security record the Terms describe; kept Privacy::LOGIN_RECORD_DAYS.
         try {
             Db::insert('student_logins', [
@@ -123,8 +159,26 @@ final class Student
         unset($_SESSION['attempt_id']);
         $_SESSION['student'] = self::sessionData($row);
         // This device, within the number the account allows (lib/Access.php).
-        Access::signedIn((int)$row['id']);
+        Access::signedIn((int)$row['id'], $method);
         self::claimGuestAttempts($row);
+        if ($newDevice) {
+            try {
+                Notify::newDevice((int)$row['id'], Access::deviceLabel((string)($_SERVER['HTTP_USER_AGENT'] ?? '')), client_ip());
+            } catch (Throwable $e) {
+                error_log('new device email: ' . $e->getMessage());
+            }
+        }
+    }
+
+    /** The sign-in waiting for a device to be signed out, while it is fresh. */
+    public static function pendingDevicePick(): ?array
+    {
+        $p = $_SESSION['device_pick'] ?? null;
+        if (!is_array($p) || empty($p['id']) || time() - (int)($p['at'] ?? 0) > self::DEVICE_PICK_SECONDS) {
+            unset($_SESSION['device_pick']);
+            return null;
+        }
+        return $p;
     }
 
     /** Active accounts with this email (normally none or one). */
@@ -317,12 +371,14 @@ final class Student
             self::logout();
             return false;
         }
-        // Signed in on more devices than the account allows: the oldest go.
+        // This device was signed out: from another of the account's devices
+        // (Profile, or the question at a sign-in past the limit) or by staff.
         if (!Access::stillSignedIn($id)) {
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             session_regenerate_id(true);
-            flash('You were signed out here because your account was signed in on another device. '
-                . 'Your account can be signed in on ' . (int)Access::value('devices', ['id' => $id]) . ' at a time.', 'error');
+            $max = Access::deviceLimit($id);
+            flash('This device was signed out of your account, from another device or by the institute.'
+                . ($max !== null ? ' Your account can be signed in on ' . $max . ($max === 1 ? ' device' : ' devices') . ' at a time.' : ''), 'error');
             return false;
         }
         $_SESSION['student'] = self::sessionData($row);

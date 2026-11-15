@@ -405,6 +405,7 @@ final class Help
                 'A user you make an institute student (on the Users page, or Type on their Edit page) moves here with a number starting with S; give them a roll number and batch on their Edit page.',
                 'With email set up, a student with an email on their account can sign in with a code and reset a forgotten password without asking you. Give two students different emails: one email shared by two accounts cannot be used to sign in.',
                 'At first sign-in a student must agree to the Privacy Policy and Terms (a parent agrees for a student under 18). A student can correct their name and mobile, download their data, or delete their account from My profile; a deleted account keeps its marks under "Deleted student".',
+                'The eye button opens everything about the account in a window: details, plan and payments, tests, the devices it is signed in on with their IP addresses, and its recent sign-ins. Sign out one device, or every device (for example when a password may have leaked).',
             ],
         ],
 
@@ -483,7 +484,7 @@ final class Help
                 '"Only the first chapter" lets them practise the first chapter of the exam (the first under Chapters) and no other.',
                 'Changes apply at once, on the server: a feature switched off cannot be reached by typing its address. A test already running carries on.',
                 'For one student only (a week of mock papers, say), open them under Students: their page has their own feature access, with an end date.',
-                '"Devices signed in at once": signing in on one more device signs out the oldest, which is told why.',
+                '"Devices signed in at once" (2 unless changed): signing in on one more device asks the student which device to sign out; nothing is signed out until they choose. A device unused for 30 days frees its place by itself.',
                 'The AI number cannot go above the site\'s own daily limit set by the super admin.',
             ],
         ],
@@ -496,6 +497,7 @@ final class Help
                 'A user signs in with their email, an email code or Google. They are never shown a roll number.',
                 'The Tests number opens their attempts; "today" is what counts against the free daily limit (the daily revision set is not counted).',
                 'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results.',
+                'The eye button opens everything about the account in a window: details, plan and payments, tests, the devices it is signed in on with their IP addresses, and its recent sign-ins. Sign out one device, or every device (for example when a password may have leaked).',
             ],
         ],
 

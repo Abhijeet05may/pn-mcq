@@ -421,9 +421,23 @@ function flash_take(): array
 
 // ---- misc ---------------------------------------------------------
 
+/**
+ * The visitor's IP address, or '' when there is no valid one. Behind a
+ * proxy listed in TRUSTED_PROXIES, the nearest address in X-Forwarded-For
+ * that is not one of those proxies; otherwise the connection's own.
+ */
 function client_ip(): string
 {
-    return substr((string)($_SERVER['REMOTE_ADDR'] ?? ''), 0, 45);
+    $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+    if ($ip !== '' && TRUSTED_PROXIES && in_array($ip, TRUSTED_PROXIES, true) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+        foreach (array_reverse(array_map('trim', explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR']))) as $hop) {
+            if (!in_array($hop, TRUSTED_PROXIES, true)) {
+                $ip = $hop;
+                break;
+            }
+        }
+    }
+    return filter_var($ip, FILTER_VALIDATE_IP) !== false ? substr($ip, 0, 45) : '';
 }
 
 /** Guard an ORDER BY against injection by whitelisting. */

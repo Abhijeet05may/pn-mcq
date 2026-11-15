@@ -61,6 +61,7 @@ final class Migrator
         '033_course_pages.sql'           => [['t', 'course_pages']],
         '034_plan_courses.sql'           => [['t', 'plan_courses']],
         '035_section_time.sql'           => [['t', 'attempt_sections'], ['c', 'exam_sections.time_limit_min'], ['c', 'exam_patterns.section_early_next']],
+        '036_device_ips.sql'             => [['c', 'student_sessions.ip_address'], ['c', 'student_sessions.last_ip'], ['c', 'student_sessions.method']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

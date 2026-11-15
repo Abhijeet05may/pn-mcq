@@ -148,12 +148,21 @@ try {
     // ---- devices ----------------------------------------------------------------------------------
     $v = new Browser();
     $h = $v->get('student/login.php');
+    // Past the limit (one device for this user) a sign-in asks which device to sign out (migration 036).
+    Db::insert('feature_access', ['audience' => 'person:' . $user, 'feature' => 'devices', 'value' => 1, 'updated_by' => 'test']);
     $v->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => Student::find($user)['roll_no'], 'password' => 'secret12']);
-    check('signing in on a second device keeps one (the limit is 1)', (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ?', [$user]) === 1);
+    check('a sign-in past the limit asks which device to sign out', str_contains($v->location, 'devices_choose.php'), $v->location);
+    check('and nothing is signed out yet', (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ?', [$user]) === 1
+        && !str_contains($u->get('student/home.php') . $u->location, 'login.php'));
+    $h = $v->get('student/devices_choose.php');
+    $dev = (int)Db::value('SELECT id FROM student_sessions WHERE student_id = ?', [$user]);
+    check('the question lists the device with its IP', str_contains($h, 'name="device" value="' . $dev . '"') && (bool)preg_match('/IP (127\.0\.0\.1|::1)/', $h) && clean($h));
+    $v->post('student/devices_choose.php', ['_csrf' => Browser::csrf($h), 'action' => 'revoke', 'device' => $dev]);
+    check('choosing it signs this one in', str_contains($v->location, 'home.php') && (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ? AND id <> ?', [$user, $dev]) === 1);
     $h = $u->get('student/home.php');
     check('the first device is signed out on its next page', str_contains($u->location, 'login.php'), $u->location);
     $h = $u->get('student/login.php');
-    check('and told why', str_contains($h, 'signed in on another device'));
+    check('and told why', str_contains($h, 'This device was signed out of your account'));
     check('the second device carries on', !str_contains($v->get('student/home.php') . $v->location, 'login.php'));
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());

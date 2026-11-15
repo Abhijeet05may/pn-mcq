@@ -54,7 +54,7 @@ final class Access
                       'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'group_tests' => 0, 'devices' => null],
         'user'    => ['tests' => 1, 'first_chapter_only' => 0, 'multi_chapter' => 0, 'max_questions' => 20, 'mock_papers' => 0,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 1],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 2],
         'student' => ['tests' => null, 'first_chapter_only' => 0, 'multi_chapter' => 1, 'max_questions' => null, 'mock_papers' => 1,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
                       'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'group_tests' => null, 'devices' => 2],
@@ -372,40 +372,95 @@ final class Access
 
     // ---- devices ---------------------------------------------------------------------------------
 
-    /**
-     * Note this sign-in's device; past the account's limit, the oldest
-     * devices are signed out (they find out on their next page).
-     */
-    public static function signedIn(int $studentId): void
+    /** A device not seen for this long frees its place by itself (a lost phone, a cleared browser). */
+    public const DEVICE_IDLE_DAYS = 30;
+
+    /** How many devices the account may be signed in on at once; null is no limit. */
+    public static function deviceLimit(int $studentId): ?int
     {
+        $max = self::value('devices', ['id' => $studentId]);
+        return $max === null ? null : max(1, $max);
+    }
+
+    /**
+     * The account's signed-in devices, newest sign-in first, each with a
+     * readable name and whether it is the browser asking.
+     */
+    public static function devices(int $studentId): array
+    {
+        self::pruneIdle($studentId);
+        $mine = hash('sha256', (string)session_id());
+        $rows = [];
         try {
-            $hash = hash('sha256', session_id());
-            Db::run('INSERT IGNORE INTO student_sessions (student_id, session_hash, device) VALUES (?, ?, ?)',
-                [$studentId, $hash, mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160)]);
-            $max = self::value('devices', ['id' => $studentId]);
-            if ($max !== null) {
-                $keep = array_column(Db::all('SELECT id FROM student_sessions WHERE student_id = ? ORDER BY last_seen_at DESC, id DESC LIMIT ' . max(1, $max), [$studentId]), 'id');
-                if ($keep) {
-                    Db::run('DELETE FROM student_sessions WHERE student_id = ? AND id NOT IN (' . implode(',', array_map('intval', $keep)) . ')', [$studentId]);
-                }
-            }
+            $rows = Db::all('SELECT id, device, ip_address, last_ip, method, created_at, last_seen_at, session_hash
+                               FROM student_sessions WHERE student_id = ? ORDER BY created_at DESC, id DESC', [$studentId]);
         } catch (PDOException $e) {
             error_log('student sessions: ' . $e->getMessage());
+        }
+        foreach ($rows as &$r) {
+            $r['label'] = self::deviceLabel((string)$r['device']);
+            $r['this'] = hash_equals((string)$r['session_hash'], $mine);
+            unset($r['session_hash']);
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /** Would one more device go past the limit? (This browser, if already listed, never does.) */
+    public static function deviceFull(int $studentId): bool
+    {
+        $max = self::deviceLimit($studentId);
+        if ($max === null) {
+            return false;
+        }
+        self::pruneIdle($studentId);
+        try {
+            if (Db::value('SELECT 1 FROM student_sessions WHERE student_id = ? AND session_hash = ?', [$studentId, hash('sha256', (string)session_id())])) {
+                return false;
+            }
+            return (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ?', [$studentId]) >= $max;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    /**
+     * Note this sign-in's device, with its IP and how it signed in.
+     * Nothing is signed out here: past the limit, Student::signIn() asks
+     * which device to sign out first (student/devices_choose.php).
+     *
+     * @return int the device's row, 0 when it could not be written
+     */
+    public static function signedIn(int $studentId, string $method = 'password'): int
+    {
+        try {
+            $hash = hash('sha256', (string)session_id());
+            $ip = client_ip() ?: null;
+            Db::run('INSERT INTO student_sessions (student_id, session_hash, device, ip_address, last_ip, method) VALUES (?, ?, ?, ?, ?, ?)
+                     ON DUPLICATE KEY UPDATE student_id = VALUES(student_id), device = VALUES(device), ip_address = VALUES(ip_address),
+                                             last_ip = VALUES(last_ip), method = VALUES(method), created_at = NOW(), last_seen_at = NOW()',
+                [$studentId, $hash, mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 160), $ip, $ip, mb_substr($method, 0, 12)]);
+            return (int)Db::value('SELECT id FROM student_sessions WHERE session_hash = ?', [$hash]);
+        } catch (PDOException $e) {
+            error_log('student sessions: ' . $e->getMessage());
+            return 0;
         }
     }
 
     /**
      * Is this browser still one of the account's devices? An account with
      * none on record (signed in before 024) is let through and recorded.
+     * Keeps the device's last IP and when it was last seen.
      */
     public static function stillSignedIn(int $studentId): bool
     {
         try {
-            $hash = hash('sha256', session_id());
-            $row = Db::one('SELECT id, last_seen_at FROM student_sessions WHERE session_hash = ? AND student_id = ?', [$hash, $studentId]);
+            $hash = hash('sha256', (string)session_id());
+            $row = Db::one('SELECT id, last_seen_at, last_ip FROM student_sessions WHERE session_hash = ? AND student_id = ?', [$hash, $studentId]);
             if ($row) {
-                if (strtotime((string)$row['last_seen_at']) < time() - 300) {
-                    Db::run('UPDATE student_sessions SET last_seen_at = NOW() WHERE id = ?', [(int)$row['id']]);
+                $ip = client_ip() ?: null;
+                if (strtotime((string)$row['last_seen_at']) < time() - 300 || ($ip !== null && $ip !== $row['last_ip'])) {
+                    Db::run('UPDATE student_sessions SET last_seen_at = NOW(), last_ip = COALESCE(?, last_ip) WHERE id = ?', [$ip, (int)$row['id']]);
                 }
                 return true;
             }
@@ -418,6 +473,65 @@ final class Access
             error_log('student sessions: ' . $e->getMessage());
             return true;
         }
+    }
+
+    /** Sign one device of this account out; it finds out on its next page. */
+    public static function revoke(int $studentId, int $deviceId): bool
+    {
+        try {
+            return Db::run('DELETE FROM student_sessions WHERE id = ? AND student_id = ?', [$deviceId, $studentId])->rowCount() > 0;
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    /** Sign out every device of the account, or every one but the browser asking. */
+    public static function revokeAll(int $studentId, bool $keepThis = false): int
+    {
+        try {
+            return $keepThis
+                ? Db::run('DELETE FROM student_sessions WHERE student_id = ? AND session_hash <> ?', [$studentId, hash('sha256', (string)session_id())])->rowCount()
+                : Db::run('DELETE FROM student_sessions WHERE student_id = ?', [$studentId])->rowCount();
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
+    /** Devices not seen for DEVICE_IDLE_DAYS give their place back. */
+    private static function pruneIdle(int $studentId): void
+    {
+        try {
+            Db::run('DELETE FROM student_sessions WHERE student_id = ? AND last_seen_at < NOW() - INTERVAL ' . self::DEVICE_IDLE_DAYS . ' DAY', [$studentId]);
+        } catch (PDOException) {
+        }
+    }
+
+    /** "Chrome on Android phone", "Safari on iPhone", "Edge on Windows": a browser's name for people. */
+    public static function deviceLabel(string $ua): string
+    {
+        if (trim($ua) === '') {
+            return 'Unknown device';
+        }
+        $browser = match (true) {
+            str_contains($ua, 'Edg/') || str_contains($ua, 'EdgA/') || str_contains($ua, 'EdgiOS/') => 'Edge',
+            str_contains($ua, 'OPR/') || str_contains($ua, 'Opera') => 'Opera',
+            str_contains($ua, 'SamsungBrowser/') => 'Samsung Internet',
+            str_contains($ua, 'Firefox/') || str_contains($ua, 'FxiOS/') => 'Firefox',
+            str_contains($ua, 'Chrome/') || str_contains($ua, 'CriOS/') => 'Chrome',
+            str_contains($ua, 'Safari/') => 'Safari',
+            default => 'A browser',
+        };
+        $os = match (true) {
+            str_contains($ua, 'iPhone') => 'iPhone',
+            str_contains($ua, 'iPad') => 'iPad',
+            str_contains($ua, 'Android') => str_contains($ua, 'Mobile') ? 'Android phone' : 'Android tablet',
+            str_contains($ua, 'Windows') => 'Windows',
+            str_contains($ua, 'Mac OS X') || str_contains($ua, 'Macintosh') => 'Mac',
+            str_contains($ua, 'CrOS') => 'Chromebook',
+            str_contains($ua, 'Linux') => 'Linux',
+            default => '',
+        };
+        return $browser . ($os !== '' ? ' on ' . $os : '');
     }
 
     /** A new session id for a signed-in account (a password change), keeping its device record. */
