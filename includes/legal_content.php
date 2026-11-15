@@ -35,6 +35,8 @@ return static function (array $ctx): array {
     if ($ctx['google']) {
         $collect[] = 'If you choose "Continue with Google": your name, email address and Google\'s account number for you. We never see your Google password.';
     }
+    $collect[] = 'If you read study notes on the site: which notes you opened and when, to show you the ones you opened lately and to count how often each note is read.';
+    $collect[] = 'If you write to us on the Contact page: your name, the email address or mobile number you give, the topic and your message.';
     $collect[] = 'If you buy a plan: which plan, when, the amount and the payment provider\'s reference for it. Never your card, UPI or bank details.';
     $collect[] = 'In your browser only: a session cookie that keeps you signed in, and your choice of day or night mode.';
 
@@ -62,8 +64,8 @@ return static function (array $ctx): array {
             'To run your tests and show your results, rank and mistakes. A guest who gives an email or mobile number gets a link to come back to their result, opened only with those details.',
             'To sign you in and keep your account safe, including sending you one-time codes.',
             'To prevent cheating, misuse and attacks on the site, which is why sign-ins and test starts record the IP address and device.',
-            'To answer your doubts and fix questions you report.',
-            'To email you your result after each test, and when a teacher answers your doubt, a new mock paper opens or your plan is about to end. Every such email has a link that stops them, and your Profile has the same switches.',
+            'To answer your doubts, your messages from the Contact page, and fix questions you report.',
+            'To email you your result after each test, and when a teacher answers your doubt, a new mock paper opens, new study notes are added (once a day) or your plan is about to end. Every such email has a link that stops them, and your Profile has the same switches.',
             'To improve our questions from totals and averages, never by singling you out.',
         ]],
         ['p', 'We use your data only with your consent, given when you tick the box on our forms, or where the law allows it without consent (for example to meet a legal duty). We do not sell your data, show you advertising, or build a profile of you for anyone else.'],
@@ -77,6 +79,8 @@ return static function (array $ctx): array {
             'Your account and its tests: while the account is in use. If you delete your account, your name, email and mobile are removed at once; your marks stay without your name, so that other students\' ranks do not change.',
             'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name. A guest who was given a link to their result keeps it, with those details, until they delete them ("Delete my details" on the result page) or ask us.',
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
+            'Which study notes you opened: while your account is in use; removed with it.',
+            'Messages sent on the Contact page: ' . Privacy::CONTACT_MONTHS . ' months.',
             'Records of plans bought and payments: as long as the law on accounts and tax requires, even after an account is deleted, without being used for anything else.',
             'One-time codes: a day. Copies of the emails we send you: ' . Privacy::MAIL_DAYS . ' days. Backups of the database: 14 days.',
         ]],
