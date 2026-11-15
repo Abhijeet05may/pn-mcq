@@ -104,8 +104,13 @@ final class Plans
             'is_active'        => !empty($in['is_active']) ? 1 : 0,
             'sort_order'       => max(0, min(999, (int)($in['sort_order'] ?? 0))),
         ];
+        // Only a form that showed the course boxes changes them.
+        $courses = isset($in['courses_sent']) ? (array)($in['course_ids'] ?? []) : null;
         if ($id > 0) {
             Db::update('plans', $data, 'id = ?', [$id]);
+            if ($courses !== null) {
+                self::setCourses($id, $courses);
+            }
             return $id;
         }
         $id = Db::insert('plans', $data);
@@ -117,6 +122,9 @@ final class Plans
             $start[$f] = $kind === 'bool' ? ($v ? '1' : '0') : ($v === null ? '' : (string)$v);
         }
         Access::save('plan:' . $id, $start, $by);
+        if ($courses !== null) {
+            self::setCourses($id, $courses);
+        }
         return $id;
     }
 
@@ -286,8 +294,73 @@ final class Plans
         Access::forget();
     }
 
+    // ---- which courses a plan is for (migration 034) -----------------------------------
+
+    /** @var array<int,list<string>>|null plan id => course names, per request */
+    private static ?array $courseMap = null;
+
+    /**
+     * The course names a plan is for; [] means every course (no rows, as
+     * every plan made before 034 is).
+     *
+     * @return list<string>
+     */
+    public static function courses(int $planId): array
+    {
+        if (self::$courseMap === null) {
+            self::$courseMap = [];
+            try {
+                foreach (Db::all('SELECT pc.plan_id, c.name FROM plan_courses pc JOIN courses c ON c.id = pc.course_id ORDER BY c.sort_order, c.name') as $r) {
+                    self::$courseMap[(int)$r['plan_id']][] = (string)$r['name'];
+                }
+            } catch (PDOException $e) {
+                // Before 034: every plan is for every course.
+            }
+        }
+        return self::$courseMap[$planId] ?? [];
+    }
+
+    /**
+     * Whether a plan applies to a test in this course. Decided here and
+     * nowhere else. An empty course (not known, or not about a course,
+     * such as the AI teacher) is always covered.
+     */
+    public static function covers(int $planId, string $course): bool
+    {
+        $list = self::courses($planId);
+        return $course === '' || $list === [] || in_array($course, $list, true);
+    }
+
+    /** "For SSC CGL and SSC CHSL" or "Every course", for a plan's card. */
+    public static function coverageLine(int $planId): string
+    {
+        $list = self::courses($planId);
+        return $list === [] ? 'Every course' : 'For ' . SiteProfile::listWords(array_map([Course::class, 'label'], $list));
+    }
+
+    /** Sets the courses a plan is for; none ticked means every course. */
+    public static function setCourses(int $planId, array $courseIds): void
+    {
+        $known = array_map('intval', array_column(Course::all(), 'id'));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $courseIds), static fn($i) => in_array($i, $known, true))));
+        Db::begin();
+        try {
+            Db::run('DELETE FROM plan_courses WHERE plan_id = ?', [$planId]);
+            foreach ($ids as $cid) {
+                Db::insert('plan_courses', ['plan_id' => $planId, 'course_id' => $cid]);
+            }
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        self::$courseMap = null;
+        Access::forget();
+    }
+
     public static function forget(): void
     {
         self::$active = [];
+        self::$courseMap = null;
     }
 }

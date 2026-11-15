@@ -59,6 +59,7 @@ final class Migrator
         '031_contact_and_blog.sql'       => [['t', 'contact_messages'], ['t', 'blog_posts']],
         '032_courses.sql'                => [['t', 'courses'], ['t', 'course_subjects']],
         '033_course_pages.sql'           => [['t', 'course_pages']],
+        '034_plan_courses.sql'           => [['t', 'plan_courses']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

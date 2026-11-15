@@ -42,6 +42,11 @@ $form = $_SERVER['REQUEST_METHOD'] === 'POST' ? $_POST : ($plan ? [
     'sale_ends' => $plan['sale_ends_at'] ? substr((string)$plan['sale_ends_at'], 0, 10) : '', 'days' => $plan['days'],
     'is_active' => $plan['is_active'], 'sort_order' => $plan['sort_order'],
 ] : ['name' => '', 'description' => '', 'price' => '', 'sale_price' => '', 'sale_ends' => '', 'days' => 28, 'is_active' => 1, 'sort_order' => count($plans) + 1]);
+$allCourses = Course::all();
+$byName = array_column($allCourses, 'id', 'name');
+$formCourses = $_SERVER['REQUEST_METHOD'] === 'POST'
+    ? array_map('intval', (array)($_POST['course_ids'] ?? []))
+    : ($plan ? array_values(array_map(static fn($n) => (int)($byName[$n] ?? 0), Plans::courses((int)$plan['id']))) : []);
 $holders = [];
 foreach (Db::all('SELECT plan_id, COUNT(DISTINCT student_id) n FROM plan_purchases WHERE ends_at > NOW() GROUP BY plan_id') as $r) {
     $holders[(int)$r['plan_id']] = (int)$r['n'];
@@ -61,14 +66,15 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel-head">Paid plans</div>
     <div class="table-wrap">
         <table class="table">
-            <thead><tr><th>Plan</th><th>Price</th><th>Days</th><th class="num">Holding it now</th><th>Status</th><th class="actions"></th></tr></thead>
+            <thead><tr><th>Plan</th><th>Courses</th><th>Price</th><th>Days</th><th class="num">Holding it now</th><th>Status</th><th class="actions"></th></tr></thead>
             <tbody>
             <?php if (!$plans): ?>
-                <tr><td colspan="6"><div class="empty-state"><strong>No plans yet</strong>Add one below.</div></td></tr>
+                <tr><td colspan="7"><div class="empty-state"><strong>No plans yet</strong>Add one below.</div></td></tr>
             <?php endif; ?>
             <?php foreach ($plans as $p): ?>
                 <tr>
                     <td><div class="cell-main"><?= e($p['name']) ?></div><div class="cell-sub"><?= e(mb_strimwidth((string)$p['description'], 0, 90, '…')) ?></div></td>
+                    <td><?= e(Plans::coverageLine((int)$p['id'])) ?></td>
                     <td class="num-strong">
                         <?php if (Plans::onSale($p)): ?>
                             <?= e(Plans::money(Plans::price($p))) ?> <s class="hint"><?= e(Plans::money((int)$p['price_paise'])) ?></s>
@@ -128,6 +134,18 @@ require __DIR__ . '/../includes/header.php';
                     <span class="hint" id="pl-ai-note">The AI writes from your draft and what the plan includes. Nothing is saved until you press Save.</span>
                 </div>
             </div>
+            <?php if (count($allCourses) > 1): ?>
+                <div class="form-group">
+                    <input type="hidden" name="courses_sent" value="1">
+                    <span class="form-label">Courses it is for</span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px 18px;">
+                        <?php foreach ($allCourses as $co): ?>
+                            <label class="check-inline"><input type="checkbox" name="course_ids[]" value="<?= (int)$co['id'] ?>" <?= in_array((int)$co['id'], $formCourses, true) ? 'checked' : '' ?>> <span><?= e(Course::pickerLabel($co)) ?></span></label>
+                        <?php endforeach; ?>
+                    </div>
+                    <p class="hint">None ticked: every course. A user whose plan is not for a course gets the free account's limits in that course's tests. A student holds one plan at a time, so for two courses make one plan with both ticked.</p>
+                </div>
+            <?php endif; ?>
             <div class="field-row">
                 <div class="form-group">
                     <label class="form-label" for="pl-sale">Sale price (₹, optional)</label>

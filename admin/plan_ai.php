@@ -30,6 +30,12 @@ try {
     // What the plan includes, as the student's card will say it; a new
     // plan has what an institute student has until its column is set.
     $features = $id > 0 ? Plans::features($id) : ['Everything an institute student has, until the plan\'s column on Feature access is set'];
+    // The courses ticked on the form, so the text never claims more of them.
+    $ticked = array_map('intval', (array)($_POST['course_ids'] ?? []));
+    $names = array_values(array_filter(array_map(static fn($c) => in_array((int)$c['id'], $ticked, true) ? (string)$c['short_name'] : null, Course::all())));
+    if (count(Course::all()) > 1) {
+        $features[] = $names ? 'For these courses only: ' . SiteProfile::listWords($names) : 'For every course';
+    }
     $text = Ai::planDescription((int)Auth::user()['id'], $name, mb_substr(trim((string)($_POST['description'] ?? '')), 0, 2000),
         $features, $days, Plans::money($paise));
     echo json_encode(['ok' => true, 'text' => mb_substr($text, 0, 2000)]);
