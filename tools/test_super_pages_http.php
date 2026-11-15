@@ -85,6 +85,14 @@ try {
     check('signin: the news settings save', get_setting('staff_digest_to') === 'zz.office@devices.local');
     $r = http($j, 'super/signin.php', ['_csrf' => csrf($h), 'action' => 'notify', 'staff_digest_to' => 'not-an-email', 'site_address' => '']);
     check('signin: a refused save opens its window again', win($r['body'], 'notify') === true && str_contains($r['body'], 'does not look like an email address') && str_contains($r['body'], 'value="not-an-email"'));
+
+    // ---- Admins ----------------------------------------------------------------------------
+    $r = http($j, 'super/admins.php');
+    $h = $r['body'];
+    check('admins: opens clean', $r['code'] === 200 && clean($h) && str_contains($h, 'Admins and super admins'));
+    check('admins: the add and limits windows are on the page, closed', win($h, 'add') === false && win($h, 'limits') === false);
+    $r = http($j, 'super/admins.php', ['_csrf' => csrf($h), 'username' => 'zz_sp_new_' . $tag, 'role' => 'admin', 'password' => 'short', 'password_again' => 'short']);
+    check('admins: a refused new admin reopens the add window with the username', win($r['body'], 'add') === true && str_contains($r['body'], 'value="zz_sp_new_' . $tag . '"'));
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {
