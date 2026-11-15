@@ -216,12 +216,30 @@
         });
     }
 
+    // Timed by section: Submit only in the last section; before it the
+    // button ends the section early where the pattern allows that.
+    function updateSubmit() {
+        const btn = $('btn-submit-test');
+        if (!E.timed || E.isLastSection()) {
+            btn.hidden = false;
+            btn.textContent = T.submit;
+            btn.dataset.next = '';
+            return;
+        }
+        btn.hidden = !E.canEndSection();
+        btn.textContent = T.next_section;
+        btn.dataset.next = '1';
+    }
+
     function render() {
         document.querySelectorAll('.ec-tab').forEach((tab, i) => {
             const on = i === E.currentSection();
             tab.classList.toggle('active', on);
             tab.setAttribute('aria-selected', on ? 'true' : 'false');
+            tab.classList.toggle('locked', E.sectionLocked(i));
+            tab.disabled = E.sectionLocked(i);
         });
+        updateSubmit();
         $('ec-last-note').hidden = true;
         renderQuestion();
         renderPalette();
@@ -245,7 +263,9 @@
     // The three buttons
     // ---------------------------------------------------------------
     function showLast() {
-        if (!E.isTimeUp()) $('ec-last-note').hidden = false;
+        if (E.isTimeUp()) return;
+        $('ec-last-note').textContent = E.timed && !E.isLastSection() ? T.last_in_section : T.last;
+        $('ec-last-note').hidden = false;
     }
     $('btn-save-next').addEventListener('click', () => { if (!E.isTimeUp() && !E.saveAndNext()) showLast(); });
     $('btn-mark-next').addEventListener('click', () => { if (!E.isTimeUp() && !E.markAndNext()) showLast(); });
@@ -428,7 +448,20 @@
         openModal('submit-summary');
         $('summary-confirm').focus();
     }
-    $('btn-submit-test').addEventListener('click', () => { if (!E.isTimeUp()) showSummary(); });
+    $('btn-submit-test').addEventListener('click', () => {
+        if (E.isTimeUp()) return;
+        const btn = $('btn-submit-test');
+        if (btn.dataset.next === '1') {
+            if (!window.confirm(T.next_section_ask)) return;
+            btn.disabled = true;
+            E.nextSection().then(ok => {
+                btn.disabled = false;
+                if (!ok) window.alert(T.next_section_fail);
+            });
+            return;
+        }
+        showSummary();
+    });
     $('summary-cancel').addEventListener('click', () => closeModal('submit-summary'));
     $('summary-confirm').addEventListener('click', () => {
         if (E.isTimeUp()) return;
@@ -451,8 +484,14 @@
         refresh: renderPalette,
         readAnswer: readAnswer,
         // MMM:SS, as the exam's own clock shows it.
-        tick: (text, secs) => {
+        tick: (text, secs, info) => {
             $('timer-display').textContent = Math.floor(secs / 60) + ':' + String(secs % 60).padStart(2, '0');
+            $('timer-label').textContent = info && info.section ? T.section_time : T.time_left;
+        },
+        sectionChanged: (from, to) => {
+            ['ec-instr-modal', 'ec-paper-modal', 'submit-summary'].forEach(id => { $(id).hidden = true; });
+            showOverlay(T.section_over_title, t('section_over', { from: from, to: to }));
+            setTimeout(() => { if (!E.isTimeUp()) $('timeup-overlay').hidden = true; }, 2500);
         },
         sync: msg => {
             const el = $('sync-banner');

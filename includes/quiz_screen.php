@@ -48,7 +48,7 @@ $demoNotice = $demoNotice ?? null;
                 <button type="button" data-size="1" aria-label="Larger text">A+</button>
             </div>
             <div class="time-left">
-                <span>Time Left</span>
+                <span id="timer-label">Time Left</span>
                 <span id="timer-display" class="timer-digits">--:--:--</span>
             </div>
         </div>

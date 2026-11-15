@@ -70,6 +70,13 @@ body {
     transition: all 0.2s ease;
 }
 
+/* A section that is over, or not yet open, on a paper timed by section. */
+.section-tab:disabled,
+.section-tab.locked {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
 .section-tab:hover {
     color: var(--s-ink);
     background: var(--s-line-soft);

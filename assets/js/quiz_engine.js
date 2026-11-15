@@ -42,6 +42,43 @@ const QuizEngine = (function () {
     let questionShown = false;
     let clockTimer = null;
 
+    // Each section on its own clock (SectionClock on the server, migration
+    // 035), or null for one clock. A section is 'done', 'open' or 'later';
+    // only the open one can be seen or answered. Its deadline is kept like
+    // the paper's: a moment on this device's clock, reset from the server
+    // on every save. When it passes, the next section opens at once, as the
+    // server will have opened it at that same moment.
+    const TIMING = DEMO ? null : (QUIZ_DATA.timing || null);
+    const secState = sections.map(() => 'open');
+    let openSection = null;
+    let sectionDeadlineMs = 0;
+    if (TIMING) {
+        const byId = {};
+        TIMING.sections.forEach(s => { byId[s.id] = s; });
+        sections.forEach((sec, i) => {
+            const t = byId[parseInt(sec.id)];
+            secState[i] = t ? t.state : 'done';
+        });
+        openSection = sections.findIndex(sec => parseInt(sec.id) === TIMING.current);
+        if (openSection < 0) openSection = null;
+        sectionDeadlineMs = Date.now() + TIMING.left * 1000;
+    }
+
+    function sectionSeconds(sIdx) {
+        const t = TIMING ? TIMING.sections.find(s => s.id === parseInt(sections[sIdx].id)) : null;
+        return t ? t.seconds : 0;
+    }
+    function sectionLocked(sIdx) {
+        return !!TIMING && secState[sIdx] !== 'open';
+    }
+    function nextLaterSection() {
+        if (!TIMING || openSection === null) return -1;
+        return secState.findIndex((s, i) => i > openSection && s === 'later');
+    }
+    function isLastSection() {
+        return nextLaterSection() < 0;
+    }
+
     // Build flat array of all questions and initialize answers state
     const allQuestions = [];
     sections.forEach((sec, sIdx) => {
@@ -262,6 +299,7 @@ const QuizEngine = (function () {
                 lastProblem = '';
                 retryDelay = 0;
                 if (typeof data.seconds_left === 'number') resyncClock(data.seconds_left);
+                if (TIMING && data.section) syncSection(data.section);
                 if (pendingCount() > 0) scheduleFlush(300);
             } else if (data.code === 'ended') {
                 // Closed on the server (time and grace both over, or handed
@@ -345,6 +383,8 @@ const QuizEngine = (function () {
 
     function loadQuestion(globalIdx) {
         if (timeUp) return;
+        // A section that is over, or not yet open, cannot be visited.
+        if (!allQuestions[globalIdx] || sectionLocked(allQuestions[globalIdx].sectionIdx)) return;
 
         // Save current before switching. Done even when nothing changed, so
         // the time spent on it is recorded.
@@ -378,13 +418,97 @@ const QuizEngine = (function () {
         qObj.isMarked = marked;
         queueSave(qObj);
 
-        if (currentQuestionIdx < allQuestions.length - 1) {
+        const next = allQuestions[currentQuestionIdx + 1];
+        // Timed by section, the last question of a section is as far as it goes.
+        if (next && !sectionLocked(next.sectionIdx)) {
             loadQuestion(currentQuestionIdx + 1);
             return true;
         }
         flush();
         ui.refresh();
         return false;
+    }
+
+    // ---------------------------------------------------------------
+    // Sections on their own clocks
+    // ---------------------------------------------------------------
+
+    /** The first question of a section not yet opened, else its first. */
+    function entryOf(sIdx) {
+        return allQuestions.find(q => q.sectionIdx === sIdx && !q.isVisited)
+            || allQuestions.find(q => q.sectionIdx === sIdx);
+    }
+
+    // The open section is over: the answer on screen counts, as at the end
+    // of the paper, then the next section opens. leftSecs comes from the
+    // server; without it the next section starts where this one ended.
+    function advanceSection(leftSecs, toIdx) {
+        if (!TIMING || openSection === null || timeUp) return;
+        const from = openSection;
+        const to = toIdx !== undefined ? toIdx : nextLaterSection();
+        if (to < 0) return;
+        if (questionShown) {
+            readCurrentAnswer();
+            queueSave(allQuestions[currentQuestionIdx]);
+        }
+        for (let i = 0; i < to; i++) secState[i] = 'done';
+        secState[to] = 'open';
+        openSection = to;
+        sectionDeadlineMs = typeof leftSecs === 'number'
+            ? Date.now() + leftSecs * 1000
+            : sectionDeadlineMs + sectionSeconds(to) * 1000;
+        const entry = entryOf(to);
+        // The old section's question is already saved; nothing to read now.
+        questionShown = false;
+        if (entry) loadQuestion(entry.globalIdx);
+        // Called from inside a save's reply too, while that request is still
+        // out: sent just after it rather than with the next heartbeat.
+        scheduleFlush(300);
+        if (ui.sectionChanged) ui.sectionChanged(sections[from].name, sections[to].name);
+    }
+
+    // The server's word on which section is open wins: a phone that slept
+    // through a section's end catches up on its next save.
+    function syncSection(sec) {
+        if (!TIMING || sec.id === null || sec.id === undefined) return;
+        const idx = sections.findIndex(s => parseInt(s.id) === sec.id);
+        if (idx < 0 || openSection === null) return;
+        if (idx === openSection) {
+            sectionDeadlineMs = Date.now() + sec.left * 1000;
+        } else if (idx > openSection) {
+            advanceSection(sec.left, idx);
+        }
+    }
+
+    // "Next section", where the pattern allows it: the open answer is saved
+    // first, then the server closes the section and opens the next.
+    let movingOn = false;
+    function nextSection() {
+        if (!TIMING || !TIMING.early || timeUp || movingOn || isLastSection()) return Promise.resolve(false);
+        if (!navigator.onLine) return Promise.resolve(false);
+        movingOn = true;
+        readCurrentAnswer();
+        queueSave(allQuestions[currentQuestionIdx]);
+        const fromId = parseInt(sections[openSection].id);
+        return flush().then(() => {
+            const fd = new FormData();
+            fd.append('csrf_token', csrfToken);
+            fd.append('attempt_id', attemptId);
+            fd.append('section_id', fromId);
+            return fetch('next_section.php', { method: 'POST', body: fd, credentials: 'same-origin' });
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (!data.success) {
+                if (data.code === 'ended') window.location.href = 'result.php';
+                return false;
+            }
+            if (typeof data.seconds_left === 'number') resyncClock(data.seconds_left);
+            if (data.section) syncSection(data.section);
+            return true;
+        })
+        .catch(() => false)
+        .finally(() => { movingOn = false; });
     }
 
     function clearResponse() {
@@ -478,7 +602,8 @@ const QuizEngine = (function () {
     }
 
     function submit() {
-        if (timeUp) return false;
+        // Timed by section, the paper is handed in from its last section.
+        if (timeUp || (TIMING && !isLastSection())) return false;
         readCurrentAnswer();
         queueSave(allQuestions[currentQuestionIdx]);
         finalSubmit();
@@ -506,7 +631,17 @@ const QuizEngine = (function () {
 
     function updateTimer() {
         const left = secondsLeftNow();
-        ui.tick(formatTime(left), left);
+        if (TIMING && openSection !== null && !timeUp) {
+            // The screen shows the open section's time, as the exam does.
+            const sLeft = Math.min(left, Math.max(0, Math.ceil((sectionDeadlineMs - Date.now()) / 1000)));
+            ui.tick(formatTime(sLeft), sLeft, { section: true, paperLeft: left });
+            if (sLeft <= 0 && !isLastSection()) {
+                advanceSection();
+                return;
+            }
+        } else {
+            ui.tick(formatTime(left), left, { section: false, paperLeft: left });
+        }
         if (left <= 0 && !timeUp) onTimeUp();
     }
 
@@ -562,9 +697,12 @@ const QuizEngine = (function () {
         updateSyncBanner();
         if (pendingCount() > 0) flush();
 
-        // Initial load
-        if (allQuestions.length > 0) {
-            // Find first not-visited, or just 0
+        // Initial load: the first question not yet opened (in the open
+        // section, when timed by section), or the first.
+        if (TIMING) {
+            const entry = openSection !== null ? entryOf(openSection) : null;
+            if (entry) loadQuestion(entry.globalIdx);
+        } else if (allQuestions.length > 0) {
             let startIdx = 0;
             for (let i = 0; i < allQuestions.length; i++) {
                 if (!allQuestions[i].isVisited) {
@@ -595,6 +733,12 @@ const QuizEngine = (function () {
         toggleConfidence: toggleConfidence,
         summary: summary,
         submit: submit,
+        // Timed by section (all false or no-ops on one clock).
+        timed: !!TIMING,
+        sectionLocked: sectionLocked,
+        isLastSection: isLastSection,
+        canEndSection: () => !!TIMING && !!TIMING.early && !timeUp && !isLastSection(),
+        nextSection: nextSection,
         cleanNumber: cleanNumber,
         esc: esc,
         storeGet: storeGet,

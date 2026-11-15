@@ -165,9 +165,30 @@
         }
     }
 
+    // Timed by section: the button hands in only from the last section;
+    // before it, it ends the section early where the pattern allows that.
+    const submitBtn = document.getElementById('btn-submit-test');
+    const submitText = submitBtn.textContent;
+    function updateSubmit() {
+        if (!E.timed || E.isLastSection()) {
+            submitBtn.hidden = false;
+            submitBtn.textContent = submitText;
+            submitBtn.dataset.next = '';
+            return;
+        }
+        submitBtn.hidden = !E.canEndSection();
+        submitBtn.textContent = 'Next section';
+        submitBtn.dataset.next = '1';
+    }
+
     function render() {
         const tabs = document.querySelectorAll('.section-tab');
-        tabs.forEach((t, i) => t.classList.toggle('active', i === E.currentSection()));
+        tabs.forEach((t, i) => {
+            t.classList.toggle('active', i === E.currentSection());
+            t.classList.toggle('locked', E.sectionLocked(i));
+            t.disabled = E.sectionLocked(i);
+        });
+        updateSubmit();
         renderQuestionArea();
         updateCounts();
         renderPaletteGrid();
@@ -276,6 +297,15 @@
 
     document.getElementById('btn-submit-test').onclick = () => {
         if (E.isTimeUp()) return;
+        if (submitBtn.dataset.next === '1') {
+            if (!window.confirm('Leave this section now? You cannot come back to it.')) return;
+            submitBtn.disabled = true;
+            E.nextSection().then(ok => {
+                submitBtn.disabled = false;
+                if (!ok) window.alert('Could not move to the next section. Check the connection and try again.');
+            });
+            return;
+        }
         showSubmitSummary();
     };
     document.getElementById('summary-cancel').onclick = hideSubmitSummary;
@@ -390,7 +420,18 @@
         render: render,
         refresh: refresh,
         readAnswer: readAnswer,
-        tick: text => { document.getElementById('timer-display').textContent = text; },
+        tick: (text, secs, info) => {
+            document.getElementById('timer-display').textContent = text;
+            const label = document.getElementById('timer-label');
+            if (label) label.textContent = info && info.section ? 'Section Time Left' : 'Time Left';
+        },
+        sectionChanged: (from, to) => {
+            showOverlay('Section over', from + ' is over. ' + to + ' has started.');
+            setTimeout(() => {
+                const el = document.getElementById('timeup-overlay');
+                if (el && !E.isTimeUp()) el.hidden = true;
+            }, 2500);
+        },
         sync: msg => {
             const el = document.getElementById('sync-banner');
             if (!el) return;

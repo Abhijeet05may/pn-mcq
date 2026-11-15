@@ -193,6 +193,7 @@
     min-height: 32px; padding: 3px 6px; border: 1px solid var(--ec-line); border-radius: 2px;
     background: var(--ec-page); color: var(--ec-link); font-size: 13px; font-weight: 700; cursor: pointer;
 }
+.ec-tab.locked, .ec-tab:disabled { opacity: .45; cursor: not-allowed; }
 .ec-tab.active { background: var(--ec-blue); border-color: var(--ec-blue-dark); color: var(--ec-on-bar); }
 .ec-tab.active .ec-ico { background: var(--ec-on-bar); color: var(--ec-blue); }
 .ec-tip {

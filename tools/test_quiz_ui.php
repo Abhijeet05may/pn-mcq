@@ -2,7 +2,7 @@
 // The student test screen in a real browser (headless Edge), driven through
 // its own buttons. A guest starts a mock, the page is saved with fetch and
 // the hand-in form stubbed, and a probe clicks through it.
-//     php tools/test_quiz_ui.php [modern|exam_center|exam_center_open] [fingerprint-file] [paper-file] [--3x3]
+//     php tools/test_quiz_ui.php [modern|exam_center|exam_center_open] [fingerprint-file] [paper-file] [--3x3] [--timed]
 // The fingerprint file gets every question's rendered HTML, so a refactor
 // can be shown to change nothing on screen (diff two runs).
 require __DIR__ . '/../config/config.php';
@@ -86,6 +86,27 @@ if (in_array('--3x3', $argv, true)) {
         Db::run('DELETE FROM chapters WHERE id = ?', [$fixture['chapter']]);
     });
 }
+// --timed: a paper of three sections on their own clocks (migration 035),
+// a minute each, ending a section early allowed; built for this run and
+// removed afterwards. Driven by quiz_ui_probe_timed.js on either screen.
+$timed = in_array('--timed', $argv, true);
+if ($timed) {
+    $argv = array_values(array_diff($argv, ['--timed']));
+    $ui = $argv[1] ?? 'modern';
+    $printTo = $argv[2] ?? null;
+    $cat = (string)Db::value("SELECT c.category FROM chapters c JOIN questions q ON q.chapter_id = c.id AND q.question_type = 'single' AND q.is_active = 1 WHERE c.is_visible = 1 GROUP BY c.category ORDER BY COUNT(*) DESC LIMIT 1");
+    $patternId = Db::insert('exam_patterns', ['name' => 'ZZ Timed sections', 'code' => 'zz_timed_ui_' . bin2hex(random_bytes(2)), 'mode' => 'mock',
+        'category' => $cat, 'duration_min' => 3, 'description' => '', 'instructions' => '', 'is_active' => 1, 'section_early_next' => 1]);
+    foreach (['ZZ Part A', 'ZZ Part B', 'ZZ Part C'] as $k => $secName) {
+        Db::insert('exam_sections', ['pattern_id' => $patternId, 'section_no' => $k + 1, 'name' => $secName, 'question_type' => 'single',
+            'question_count' => 2, 'time_limit_min' => 1, 'marks_correct' => 4, 'marks_wrong' => -1, 'marks_unattempted' => 0, 'sort_order' => $k + 1]);
+    }
+    register_shutdown_function(static function () use ($patternId): void {
+        Db::run('DELETE FROM quiz_attempts WHERE pattern_id = ?', [$patternId]);
+        Db::run('DELETE FROM exam_sections WHERE pattern_id = ?', [$patternId]);
+        Db::run('DELETE FROM exam_patterns WHERE id = ?', [$patternId]);
+    });
+}
 $h = $b->get('student/instructions.php?mode=mock&pattern_id=' . $patternId . '&category=' . urlencode($cat));
 $post = ['_csrf' => Browser::csrf($h), 'mode' => 'mock', 'pattern_id' => $patternId, 'category' => $cat];
 // exam_center_open: the Exam Center screen with strict save off and the
@@ -133,6 +154,10 @@ window.__net = 'ok';
 window.__serverLeft = 600;
 window.__fetch = window.fetch;
 window.fetch = function (url, opts) {
+    if (/next_section/.test(url)) {
+        window.__log.push({url: url, items: [], sectionId: opts.body.get('section_id'), net: window.__net});
+        return Promise.resolve({json: function () { return Promise.resolve({success: true, moved: true, section: {id: window.__nextId, left: 60}, seconds_left: window.__serverLeft}); }});
+    }
     var items = JSON.parse(opts.body.get('items'));
     window.__log.push({url: url, items: items, net: window.__net});
     if (window.__net === 'down') return Promise.reject(new TypeError('Failed to fetch'));
@@ -144,7 +169,7 @@ try { localStorage.clear(); } catch (e) {}
 </script>
 JS;
 $html = preg_replace('/<script>\s*const QUIZ_DATA/', $mock . "\n<script>\nconst QUIZ_DATA", $html, 1);
-$probe = file_get_contents(__DIR__ . '/fixtures/quiz_ui_probe_' . $ui . '.js');
+$probe = file_get_contents(__DIR__ . '/fixtures/quiz_ui_probe_' . ($timed ? 'timed' : $ui) . '.js');
 $html = str_replace('</body>', "<script>\n$probe\n</script>\n</body>", $html);
 @mkdir(__DIR__ . '/scratch');
 $file = __DIR__ . '/scratch/quiz_ui_harness.html';

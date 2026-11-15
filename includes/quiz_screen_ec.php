@@ -62,7 +62,7 @@ $legend = [
             </div>
             <div class="ec-sections-row">
                 <span><?= e($S['sections']) ?></span>
-                <span class="ec-time"><?= e($S['time_left']) ?> : <span id="timer-display">--:--</span></span>
+                <span class="ec-time"><span id="timer-label"><?= e($S['time_left']) ?></span> : <span id="timer-display">--:--</span></span>
             </div>
             <div class="ec-tabs" id="ec-tabs" role="tablist" aria-label="<?= e($S['sections']) ?>">
                 <?php foreach ($sections as $i => $s): ?>
