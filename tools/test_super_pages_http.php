@@ -120,6 +120,12 @@ try {
     $h = $r['body'];
     check('logs: opens clean and finds an entry', $r['code'] === 200 && clean($h) && str_contains($h, 'class="lg-item"') && str_contains($h, $tag));
     check('logs: emptying it asks in a window first', win($h, 'clear') === false);
+
+    // ---- Backup ----------------------------------------------------------------------------
+    $r = http($j, 'super/backup.php');
+    $h = $r['body'];
+    check('backup: opens clean, the download asks in a window', $r['code'] === 200 && clean($h) && win($h, 'database') === false);
+    check('backup: the blog pictures folder is offered', str_contains($h, 'uploads/blog/'));
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {

@@ -172,95 +172,111 @@ $pageTitle = 'Backup';
 $area      = AREA_SUPER;
 $navKey    = 'super-backup';
 require __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/popup.php';
+
+$folders = [];
+$imgFiles = 0;
+$imgBytes = 0.0;
+foreach (BACKUP_FOLDERS as $sub => $label) {
+    [$n, $bytes] = folder_size($sub);
+    $folders[$sub] = ['label' => $label, 'n' => $n, 'bytes' => $bytes];
+    $imgFiles += $n;
+    $imgBytes += $bytes;
+}
+$maxFolder = max(array_column($folders, 'bytes') ?: [1]) ?: 1;
+$lastRetention = get_setting('last_retention_at');
+$downloadOld = !$lastBackup || strtotime((string)$lastBackup) < time() - 30 * 86400;
+$ico = static fn(string $p): string => '<span class="ps-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $p . '</svg></span>';
+$mb = static fn(float $b): string => number_format($b / 1048576, 1) . ' MB';
 ?>
+<?= pp_assets() ?>
+<style>
+    .bk-state { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius); margin-bottom: var(--space-3); }
+    .bk-state.is-ok { background: var(--state-success-soft); color: var(--state-success); }
+    .bk-state.is-warn { background: var(--state-warning-soft); color: var(--state-warning); }
+    .bk-state b { font-size: 16px; }
+    .bk-code { margin: var(--space-2) 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface-sunken); font-family: var(--font-mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .bk-copies { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+    .bk-copies li { display: flex; justify-content: space-between; gap: var(--space-2); padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); }
+    .bk-copies span { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); overflow-wrap: anywhere; }
+    .bk-copies b { white-space: nowrap; color: var(--text-primary); font-weight: 600; }
+    .bk-bar { height: 6px; border-radius: 3px; background: var(--surface-sunken); overflow: hidden; margin-top: 4px; min-width: 80px; }
+    .bk-bar i { display: block; height: 100%; background: var(--accent); }
+    .bk-steps { margin: 0; padding-left: var(--space-5); line-height: 1.8; font-size: 14px; color: var(--text-secondary); }
+    .bk-text { margin: 0 0 var(--space-3); font-size: 14px; color: var(--text-secondary); line-height: 1.5; }
+</style>
 
-<div class="panel">
-    <div class="panel-head">Database</div>
-    <div class="panel-body">
-        <p>
-            Every question, chapter, pattern, attempt, setting and staff account, as one <code>.sql</code> file.
-            About <?= number_format($dbBytes / 1048576, 1) ?> MB.
-        </p>
-        <p class="hint">
-            Last downloaded: <?= $lastBackup ? e(fmt_datetime($lastBackup)) : 'never' ?>.
-            The file holds students' names and phone numbers and the staff password hashes. Keep it somewhere private.
-        </p>
-        <form method="post" action="backup.php">
-            <?= csrf_field() ?>
-            <input type="hidden" name="action" value="database">
-            <button type="submit" class="btn btn-primary">Download the database</button>
-        </form>
+<div class="ps-head">
+    <div class="grow">
+        <h2>Backup</h2>
+        <p>The app keeps its data in two places: the database, and the picture files it only holds paths to. Keep both; one without the other restores to questions with missing figures.</p>
+    </div>
+    <div class="ps-actions">
+        <?= pp_button('database', 'Download the database', 'btn btn-primary') ?>
     </div>
 </div>
 
-<div class="panel">
-    <div class="panel-head">Nightly backup</div>
-    <div class="panel-body">
-        <?php if ($autoStale): ?>
-            <div class="notice notice-warn">
-                <?= $lastAuto ? 'The last nightly backup was ' . e(fmt_datetime($lastAuto)) . ', more than two days ago. Check the cron job.' : 'No nightly backup has run yet. Set up the cron job below.' ?>
-            </div>
-        <?php else: ?>
-            <p>Last nightly backup: <strong><?= e(fmt_datetime($lastAuto)) ?></strong>.</p>
-        <?php endif; ?>
-        <p class="hint">
-            Every night the host can run <code>cron/backup.php</code>, which writes a compressed copy of the database to
-            <code><?= e($autoDir) ?></code>, outside the website, and keeps the newest <?= Backup::KEEP ?>.
+<div class="ps-figs">
+    <div class="ps-fig"><b><?= e($mb($dbBytes)) ?></b><span>Database · last downloaded <?= $lastBackup ? e(fmt_datetime($lastBackup)) : 'never' ?></span></div>
+    <div class="ps-fig"><b><?= $lastAuto ? e(date('d M, H:i', (int)strtotime((string)$lastAuto))) : 'Never' ?></b><span>Last nightly copy · <?= count($autoFiles) ?> kept</span></div>
+    <div class="ps-fig"><b><?= number_format($imgFiles) ?></b><span>Pictures · <?= e($mb($imgBytes)) ?> in <?= count($folders) ?> folders</span></div>
+</div>
+
+<div class="ps-cards">
+    <section class="ps-card">
+        <div class="ps-card-head"><?= $ico('<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>') ?><div class="grow"><h3>Database</h3><p>Everything but the pictures, as one .sql file.</p></div></div>
+        <div class="ps-card-body">
+            <div class="bk-state <?= $downloadOld ? 'is-warn' : 'is-ok' ?>"><b><?= $lastBackup ? 'Downloaded' : 'Never downloaded' ?></b><span><?= $lastBackup ? e(fmt_datetime($lastBackup)) : 'Download one to your own computer.' ?></span></div>
+            <p class="bk-text">Every question, chapter, pattern, attempt, setting and account. About <?= e($mb($dbBytes)) ?>. It holds students' names and phone numbers and the staff password hashes: keep it somewhere private.</p>
+        </div>
+        <div class="ps-card-foot"><span class="grow"></span><?= pp_button('database', 'Download', 'btn btn-sm btn-primary') ?></div>
+    </section>
+
+    <section class="ps-card">
+        <div class="ps-card-head"><?= $ico('<path d="M12 8v4l3 2"/><circle cx="12" cy="12" r="9"/>') ?><div class="grow"><h3>Nightly backup</h3><p>A compressed copy of the database every night, outside the website.</p></div></div>
+        <div class="ps-card-body">
+            <div class="bk-state <?= $autoStale ? 'is-warn' : 'is-ok' ?>"><b><?= $autoStale ? ($lastAuto ? 'Late' : 'Not set up') : 'Running' ?></b><span><?= $lastAuto ? 'Last ' . e(fmt_datetime($lastAuto)) . ($autoStale ? ', more than two days ago. Check the cron job.' : '') : 'Set up the cron job below.' ?></span></div>
+            <p class="bk-text">Kept in <code><?= e($autoDir) ?></code>, the newest <?= Backup::KEEP ?>. The same run removes personal data the Privacy Policy no longer lets us keep (last run: <?= $lastRetention ? e(fmt_datetime($lastRetention)) : 'not yet' ?>).</p>
             <?php if ($autoFiles): ?>
-                There <?= count($autoFiles) === 1 ? 'is 1 copy' : 'are ' . count($autoFiles) . ' copies' ?> now; the newest is
-                <?= e($autoFiles[0]['name']) ?> (<?= number_format($autoFiles[0]['bytes'] / 1048576, 1) ?> MB).
+                <ul class="bk-copies">
+                    <?php foreach (array_slice($autoFiles, 0, 4) as $f): ?><li><span><?= e($f['name']) ?></span><b><?= e($mb((float)$f['bytes'])) ?></b></li><?php endforeach; ?>
+                </ul>
             <?php endif; ?>
-            Images are not in it; download them below now and then.
-        </p>
-        <p class="hint">
-            The same run then removes personal data the Privacy Policy no longer lets us keep: sign-in records after
-            <?= Privacy::LOGIN_RECORD_DAYS ?> days, a test's IP address after <?= Privacy::ATTEMPT_IP_DAYS ?> days, and a
-            guest's name, mobile and email <?= Privacy::GUEST_MONTHS ?> months after their last test (their marks stay).
-            <?php $lastRetention = get_setting('last_retention_at'); ?>
-            Last run: <strong><?= $lastRetention ? e(fmt_datetime($lastRetention)) : 'not yet' ?></strong>.
-        </p>
-        <p style="margin-bottom: var(--space-2);"><strong>To set it up on Hostinger:</strong> hPanel → Advanced → Cron Jobs → Custom, once a day (for example 02:30), with this command:</p>
-        <pre style="white-space: pre-wrap; overflow-wrap: anywhere; background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); margin: 0;"><?= e($cronLine) ?></pre>
-        <p class="hint" style="margin-top: var(--space-2);">The copies are files on the same server. Download one to your computer from time to time too: a backup on the same server does not survive the server.</p>
-    </div>
+            <p class="hint" style="margin: var(--space-3) 0 0;">hPanel → Advanced → Cron Jobs → Custom, once a day (for example 02:30):</p>
+            <pre class="bk-code"><?= e($cronLine) ?></pre>
+        </div>
+    </section>
+
+    <section class="ps-card">
+        <div class="ps-card-head"><?= $ico('<path d="M3 7l9-4 9 4-9 4z"/><path d="M3 12l9 4 9-4M3 17l9 4 9-4"/>') ?><div class="grow"><h3>Restoring</h3><p>By hand, on purpose.</p></div></div>
+        <div class="ps-card-body">
+            <ol class="bk-steps">
+                <li>Create an empty database and import the <code>.sql</code> file with phpMyAdmin (Import).</li>
+                <li>Unzip each picture archive into the app folder; they already hold the <code>uploads/…</code> path.</li>
+                <li>Point <code>config/credentials.php</code> at that database.</li>
+            </ol>
+            <p class="hint" style="margin: var(--space-3) 0 0;">A button that overwrote the live database would be one click from losing everything since the backup. A copy on the same server does not survive the server: download one now and then.</p>
+        </div>
+    </section>
 </div>
 
 <div class="panel">
-    <div class="panel-head">Images</div>
+    <div class="panel-head panel-head-split"><span>Pictures</span><span class="cell-sub">One download per folder, so a large bank does not time out</span></div>
     <?php if (!$zipReady): ?>
-        <div class="panel-body">
-            <div class="notice notice-warn">The zip extension is not available on this server, so images cannot be packed here. Copy the <code>uploads/</code> folder with your hosting file manager instead.</div>
-        </div>
+        <div class="panel-body"><div class="notice notice-warn" style="margin: 0;">The zip extension is not available on this server, so pictures cannot be packed here. Copy the <code>uploads/</code> folder with your hosting file manager instead.</div></div>
     <?php else: ?>
-        <div class="panel-body">
-            <p class="hint">
-                The database stores only the path to each figure; the files themselves are here. One download per
-                folder, so a large bank does not time out. Unzip each over the app folder to put the files back.
-            </p>
-        </div>
         <div class="table-wrap">
             <table class="table">
-                <thead>
-                    <tr>
-                        <th>Folder</th>
-                        <th class="num">Files</th>
-                        <th class="num">Size</th>
-                        <th class="actions"></th>
-                    </tr>
-                </thead>
+                <thead><tr><th>Folder</th><th class="num">Files</th><th>Size</th><th class="actions"></th></tr></thead>
                 <tbody>
-                    <?php foreach (BACKUP_FOLDERS as $sub => $label):
-                        [$n, $bytes] = folder_size($sub); ?>
+                    <?php foreach ($folders as $sub => $f): ?>
                         <tr>
-                            <td>
-                                <span class="cell-main"><?= e($label) ?></span>
-                                <span class="cell-sub">uploads/<?= e($sub) ?>/</span>
-                            </td>
-                            <td class="num"><?= number_format($n) ?></td>
-                            <td class="num"><?= number_format($bytes / 1048576, 1) ?> MB</td>
+                            <td><span class="cell-main"><?= e($f['label']) ?></span><div class="cell-sub">uploads/<?= e($sub) ?>/</div></td>
+                            <td class="num"><?= number_format($f['n']) ?></td>
+                            <td style="min-width: 140px;"><?= e($mb($f['bytes'])) ?><div class="bk-bar"><i style="width: <?= $f['bytes'] / $maxFolder * 100 ?>%;"></i></div></td>
                             <td class="actions">
-                                <?php if ($n > 0): ?>
-                                    <form method="post" action="backup.php">
+                                <?php if ($f['n'] > 0): ?>
+                                    <form method="post" action="backup.php" style="margin: 0;">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="images">
                                         <input type="hidden" name="folder" value="<?= e($sub) ?>">
@@ -278,16 +294,16 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
-<div class="panel">
-    <div class="panel-head">Restoring</div>
-    <div class="panel-body">
-        <ol style="margin: 0; padding-left: var(--space-5); line-height: 1.7;">
-            <li>Create an empty database and import the <code>.sql</code> file with phpMyAdmin (Import).</li>
-            <li>Unzip each image archive into the app folder. They already contain the <code>uploads/…</code> path.</li>
-            <li>Point <code>config/credentials.php</code> at that database.</li>
-        </ol>
-        <p class="hint">Restoring is done by hand on purpose: a button that overwrites the live database is one click away from losing everything since the backup.</p>
+<?= pp_open('database', 'Download the database', 'One .sql file of about ' . $mb($dbBytes) . '.', false, 'small') ?>
+<form method="post" action="backup.php">
+    <?= csrf_field() ?>
+    <input type="hidden" name="action" value="database">
+    <div class="pp-body">
+        <p class="pp-warn" style="margin: 0;">The file holds every student's name and phone number and the staff password hashes. Keep it on your own computer or a private drive, never in a shared folder or an email.</p>
+        <p class="hint" style="margin: 0;">The download starts at once; a large database takes a minute.</p>
     </div>
-</div>
+    <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Download</button></div>
+</form>
+<?= pp_close() ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
