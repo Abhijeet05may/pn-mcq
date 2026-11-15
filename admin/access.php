@@ -72,6 +72,10 @@ $groups = [
         'leaderboard'        => 'Rank and percentile on the result, and the batch leaderboard.',
         'retry_practice'     => '"Retry the ones I missed", and practice from the notebook.',
         'progress'           => 'The chapter map and "Chapters to revise" on the dashboard.',
+        'daily_set'          => 'Ten questions a day from their mistakes and weak chapters.',
+    ],
+    'Together' => [
+        'group_tests'        => 'Group tests they may make a day. Sitting one counts as a test.',
     ],
     'Teacher and AI' => [
         'ai_per_day'         => 'Answers from the AI teacher a day, never above the site\'s own limit.',
