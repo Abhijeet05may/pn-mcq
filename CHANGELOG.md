@@ -34,6 +34,13 @@ When updating a client's copy: upload the new files, then open
   page; every account is asked to agree to it again at its next visit.
 - Feature access shows Daily revision set and Group tests: saving the page
   had quietly switched the daily set off and lifted the group-test limit.
+- The student pages (dashboard, practice, notes, result, profile, sign-in)
+  wear the homepage's Midnight Pro look, day and night. The test screens
+  keep their light exam look.
+- For other institutes' copies: the Terms name the courts of the
+  institute's own city (Site profile), not Delhi; payment references start
+  "OR", not "PN"; the sign-in panel counts the copy's own questions.
+- The Error log shows a line repeated within a minute once, with its count.
 
 ## 1.6.0 — 16 November 2026
 

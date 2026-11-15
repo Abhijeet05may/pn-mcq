@@ -697,8 +697,9 @@ opened without `.php`).
   `--h-` tokens in `tokens.css`, light in `:root` and night under
   `data-theme="dark"` and the device setting; `assets/css/home.css` uses
   those and the fixed `--cbt-` / `--ec-` palettes (the test screen
-  picture) only. The student pages' `--s-` night is still the older teal
-  one. The switch and the before-paint script are shared
+  picture) only. The student pages outside the test screens wear the same
+  palette, day and night, through their own `--s-` names redefined for
+  `body.s-themed` (1.7.0); the test screens keep the `:root` light. The switch and the before-paint script are shared
   (`includes/theme.php`, `assets/js/site-theme.js`; `assets/js/theme.js`
   is the staff side's); `assets/js/home.js` adds the phone menu, the
   chapter search, the exam tabs, the floating buttons, the numbers band
@@ -773,6 +774,9 @@ what a lawyer must still read.
   through `Guest::forget()` (marks kept), 500 a night. Accounts are
   never touched by it.
 - The Grievance Officer and postal address are set in `super/app.php`.
+  The courts named in the Terms are those of the Site profile's city,
+  else the public content's (`includes/legal_page.php`), never a city
+  typed into the wording.
 - Tests: `tools/test_validate.php`, `test_captcha.php`,
   `test_consent_http.php`, `test_mydata_http.php`, `test_retention.php`.
   Any HTTP test that posts an entry form uses `captcha_add()`, and one
@@ -943,6 +947,9 @@ may only point the gateway addresses at `tools/pay_mock.php` for tests.
 - `pay/return.php` needs no session: PayU's cross-site POST arrives
   without our cookie.
 - Receipts are the essential `receipt` email.
+- Our order references are `OR` + date + 8 hex (`Payments::REF_PREFIX`),
+  the same on every client's copy; `byRef()` still finds the `PN` ones
+  made before 1.7.0.
 - Test: `tools/test_payments_http.php`, through
   `tools/scratch/run_with_mock.php`.
 

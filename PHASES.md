@@ -1,9 +1,10 @@
-# Making the app ready for any client: Phases 0 to 5A
+# Making the app ready for any client: Phases 0 to 5A, and 1.6 to 1.7
 
 This file records what was built to turn the Physics Navigator test
 portal into one app that can be installed for any institute: a physics
-teacher, a school, or a government-exam coaching. It covers November 2026,
-versions 1.0.0 to 1.5.0, and migrations 032 to 035.
+teacher, a school, or a government-exam coaching, and what came after.
+It covers November 2026, versions 1.0.0 to 1.7.0, and migrations 032 to
+037.
 
 The detailed rules for each feature are in `AGENTS.md`, the per-version
 notes are in `CHANGELOG.md`, and installing and updating a client copy is
@@ -40,6 +41,8 @@ together.
 | 1.3.0 | 3 | 033 | Course pages written by the institute |
 | 1.4.0 | 4 | 034 | Plans for chosen courses; reports by course |
 | 1.5.0 | 5A | 035 | Time for each section |
+| 1.6.0 | — | 036 | Signed-in devices with their IP; Revenue; super admin health check; staff pages redesigned |
+| 1.7.0 | — | 037 | Study notes; Midnight Pro student pages; the small items made generic |
 
 Every phase was planned first and built only after the owner approved it.
 Every schema change was approved before it was made. Each task went into
@@ -364,9 +367,70 @@ with `test_quiz_ui.php modern --timed` and `exam_center --timed`.
 
 ---
 
+## 1.6.0: devices, revenue and the staff pages (migration 036)
+
+**Why.** The owner asked for the IP of every sign-in, at most two devices
+per account, a page of who paid, and a cleaner staff side.
+
+- **Signed-in devices** (`student_sessions` gains the sign-in IP, the last
+  IP and the way in):
+  - a sign-in without a valid IP is refused (`client_ip()`, proxies only
+    when listed in the credentials);
+  - two devices at most (Feature access, Devices); a third sign-in asks
+    which device to sign out, and nothing is signed out without asking;
+  - the student sees and signs out their own devices (Profile, Devices);
+    a sign-in from a new browser can send an email;
+  - staff: an eye button on Students and Users opens the account's
+    details, devices with IPs and recent sign-ins.
+- **Revenue** (super admin): paying users, income, the best-selling plan,
+  new users and who paid, for any period, with charts.
+- **Super admin overview:** a health check (backups, errors, email,
+  payments, setup files left on the server) and the work waiting.
+- **Redesigned:** every super admin page (shadcn look, forms in windows),
+  Staff accounts, Reports overview (charts), Settings, Exam patterns and
+  the pattern editor, Group tests, Posters, the blog, the AI generator.
+  AI costs shown in rupees.
+
+**Tests:** `test_devices.php`, `test_revenue.php`, `test_super_home.php`,
+`test_super_pages_http.php`.
+
+---
+
+## 1.7.0: study notes (migration 037)
+
+**Why.** The owner asked for notes that staff upload and only institute
+students and paid users read, switched on by the super admin.
+
+- **Staff** (Question bank menu, Notes; editors and admins):
+  - their own tree: section (Physics) > category (NEET, Class 11) >
+    chapter > note; "Import from the question bank" makes it in one go,
+    and a notes chapter can point at a bank chapter;
+  - upload PDF, Word, PowerPoint, Excel or pictures (type read from the
+    file, at most 25 MB); the eye opens a PDF or picture in a window;
+  - covers: a PDF's first page (made in the browser), "AI cover" (looked
+    at first, kept only on "Use this cover"), else the section's colour.
+- **Who reads:** the super admin's switch (App details, Features; off
+  until switched on) and Feature access, Study notes (institute students
+  and every plan). Free users see the chapters locked with the way to a
+  plan.
+- **Students:** Notes in the menu; PDFs read on the site by a self-hosted
+  PDF.js (phones too) with their name and roll number faintly across each
+  page; read-only unless staff allow downloads; files never at an address
+  anyone can share; "Practise this chapter"; "Read the notes" on the
+  result page; a daily email of new notes (from 6 in the evening).
+- **Privacy Policy** (version 2026-11-16) names the notes a student opens
+  and the Contact page; every account agrees once more.
+- **Also in 1.7.0:** the student pages wear Midnight Pro day and night
+  (the test screens stay light); Feature access shows Daily revision and
+  Group tests (saving it had changed both); the small items below.
+
+**Tests:** `test_notes.php`, `test_note_covers_ai_http.php` (mock).
+
+---
+
 ## Still to come
 
-### 5B: questions in two languages (migration 036, not yet approved)
+### 5B: questions in two languages (migration 038, not yet approved)
 
 - **Database:** `questions` gains `question_alt`, `option1_alt` to
   `option6_alt` and `solution_alt`. `passages` gains `passage_alt`. The
@@ -378,7 +442,7 @@ with `test_quiz_ui.php modern --timed` and `exam_center --timed`.
 - **Results:** the result page opens in the chosen language.
 - **Word import:** a Word import in two languages comes later.
 
-### 5C: written answers (migration 037, not yet approved)
+### 5C: written answers (migration 039, not yet approved)
 
 - A new question type, `subjective`, answered in a text box and saved by
   the same engine as other answers.
@@ -387,81 +451,53 @@ with `test_quiz_ui.php modern --timed` and `exam_center --timed`.
   ranked while it waits.
 - Not used in the daily set or in group tests.
 
-### Open items reported, not changed
+### Open items: all fixed in 1.7.0
 
-- **Terms and jurisdiction.** The Terms say "the courts at Delhi have
-  jurisdiction". That is wrong for a client in another city. Changing the
-  legal text means moving `Privacy::VERSION`, which asks every account to
-  agree again, and a lawyer should read it first.
-- **Payment references** start with "PN". This is internal, but could be
-  made generic.
-- **Privacy Policy.** It does not yet mention the contact form; adding it
-  also means moving `Privacy::VERSION`.
-- **Student pages.** Moving them to the Midnight Pro look waits for the
-  owner's word.
+- **Terms and jurisdiction.** The Terms name the courts of the institute's
+  own city (Site profile, else the public content: Delhi for this site),
+  or of the place where it has its office. Part of Privacy version
+  2026-11-16, so accounts agree only once. A lawyer should still read the
+  legal text once.
+- **Payment references** start with "OR"; the earlier "PN" ones are still
+  found.
+- **Privacy Policy** names the Contact page and its period.
+- **Student pages** wear Midnight Pro.
+- **"Every log line written twice"** was not so: the repeats were real
+  repeated events (a warning per row, test runs). The Error log now shows
+  such a run once, with its count; the warning behind most of them (a
+  refused form on Sections & chapters) is fixed.
+- **The sign-in panel's "1 Lakh+"** stays on this site (the owner's word);
+  another client's copy counts its own questions.
+- **The leftover test plan** "ZZ Course plan" was deleted from this
+  machine's database (it never reached the live site).
 
 ---
 
-## Updating the live site to 1.5.0
+## Updating the live site to 1.7.0
 
-The live site was last updated at an earlier migration. One run of
-`pn_db_update.php` applies every migration still missing (032 to 035, and
-any before them).
+The live site was last updated at migration 014. One run of
+`pn_db_update.php` applies every migration still missing, 015 to 037 (23),
+tested on a copy of the live database on 16 Nov 2026.
 
-1. **Upload the files below.** If the live `.htaccess` was ever edited by
-   hand, add the new `courses/<slug>` rule under the blog rule instead of
-   replacing the whole file.
-2. **Update the database.** Upload `pn_db_update.php` (it travels by hand),
-   open it with `&dry=1`, then open it again without, then delete it.
-3. **Clean up.** Delete `setup_check.php` from the server. Do not upload
-   `install.php` or `tools/` to the live site.
-4. **Check the institute name.** In App details, make sure the institute's
-   name is filled in; if it is empty, the fallback "Test portal" is shown.
-5. **Leave the Site profile.** This site does not need the wizard. If it
-   is ever run, choose JEE/NEET and keep only Physics ticked, and only
-   the settings change.
-
-### New files
-
-- `config/version.php`
-- `lib/Migrator.php`, `lib/StaffLimit.php`, `lib/Course.php`,
-  `lib/SiteProfile.php`, `lib/CoursePage.php`, `lib/SectionClock.php`
-- `migrations/032_courses.sql`, `033_course_pages.sql`,
-  `034_plan_courses.sql`, `035_section_time.sql`
-- `super/courses.php`, `super/setup.php`
-- `admin/course_pages.php`, `admin/course_page_edit.php`,
-  `admin/course_page_ai.php`
-- `courses/index.php`, `courses/page.php`
-- `includes/home_content_generic.php`
-- `student/next_section.php`
-- `assets/js/course-page-editor.js`
-- `uploads/blog/index.html`
-
-### Changed files
-
-- **Root:** `.htaccess`, `index.php`, `about.php`, `chapters.php`,
-  `exams.php`, `features.php`, `guide.php`, `how-it-works.php`,
-  `llms.php`, `sitemap.php`
-- **config:** `config.php`
-- **lib:** `Access.php`, `Ai.php`, `AiFixer.php`, `AiGenerator.php`,
-  `Attempt.php`, `ExamBank.php`, `ExamCenterText.php`, `ExamUi.php`,
-  `Exams.php`, `Help.php`, `Helpers.php`, `Pattern.php`, `Plans.php`,
-  `PublicSite.php`, `Topic.php`
-- **includes:** `footer.php`, `header.php`, `home_content.php`,
-  `nav_icons.php`, `public_shell.php`, `quiz_screen.php`,
-  `quiz_screen_ec.php`
-- **admin:** `attempts.php`, `pattern_edit.php`, `plan_ai.php`,
-  `plans.php`, `reports.php`, `reports_overview.php`, `settings.php`,
-  `staff.php`, `users.php`
-- **super:** `admins.php`, `index.php`, `signin.php`
-- **qbank:** `chapter_levels.php`, `chapter_probe.php`, `chapters.php`,
-  `passage_edit.php`, `publish.php`, `question_edit.php`, `questions.php`
-- **student:** `group.php`, `groups.php`, `instructions.php`, `plans.php`,
-  `quiz.php`, `result.php`, `save_answer.php`, `select.php`, `start.php`
-- **blog:** `feed.php`, `index.php`, `post.php`
-- **assets/css:** `exam_center.css`, `home.css`, `student-ui.css`,
-  `student.css`, `tokens.css`
-- **assets/js:** `quiz_engine.js`, `ui_exam_center.js`, `ui_modern.js`
+1. **Back up** the database (phpMyAdmin, Export) and the `uploads/` folder.
+2. **Upload the whole app** of 1.7.0: so much has changed since 014 that a
+   list of files would miss one. Upload `assets/vendor/pdfjs/` as well
+   (`pdf.min.js`, `pdf.worker.min.js`, `LICENSE`): it is not in Git. If the
+   live `.htaccess` was ever edited by hand, merge the new rules instead
+   of replacing it. Keep the live `config/credentials.php`.
+3. **Update the database.** Upload `pn_db_update.php` (it travels by hand),
+   open it with `&dry=1` (it should say 23 migrations), then without, then
+   delete it.
+4. **Clean up.** Do not upload `install.php`, `tools/` or any `.sql` dump.
+   Delete `setup_check.php` if it is still there.
+5. **Settings.** In App details, check the institute's name; under
+   Features, switch Notes on when the staff have uploaded some. On
+   Sign-in & email, save the site address, or the emails with links
+   (mock papers, new notes, the staff summary) wait.
+6. **Leave the Site profile.** This site does not need the wizard. If it
+   is ever run, choose JEE/NEET and keep only Physics ticked.
+7. **Students** are asked to agree to the new Privacy Policy once, at
+   their next visit.
 
 ---
 
@@ -484,6 +520,8 @@ php tools/scratch/run_with_mock.php tools/test_<name>.php
 | 3 | `course_pages`, `course_pages_http`, `course_page_ai_http` (mock) |
 | 4 | `plan_courses`, `plan_courses_http`, `course_reports_http` |
 | 5A | `section_clock`, `section_time_http`, `section_time_admin_http`, `quiz_ui --timed` |
+| 1.6 | `devices`, `revenue`, `super_home`, `super_pages_http` |
+| 1.7 | `notes`, `note_covers_ai_http` (mock) |
 
 **Before a release**, also run these:
 
