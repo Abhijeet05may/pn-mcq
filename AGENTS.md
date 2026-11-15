@@ -1405,6 +1405,16 @@ for "Practise this chapter". Notes carry no student data, so `qbank/`.
 - A PDF or picture is view-only unless `allow_download` (`Notes::canDownload()`); Word, PowerPoint and Excel files download.
 - A note without a picture is drawn a cover in its section's colour
   (`includes/note_thumb.php`, `--s-x-` tokens), not stored.
+- **Covers** (`thumb_source`): `upload` (a person's picture) always wins;
+  `pdf` is the first page drawn in the staff browser by PDF.js
+  (`assets/js/note-covers.js`: in the upload window into the hidden
+  `pdf_thumb` input, or "Covers from PDFs" through `qbank/note_cover.php`)
+  and never replaces an `upload` or `ai` one (`Notes::setPdfCover()`);
+  `ai` is an SVG from `Ai::noteCover()`, cleaned by `SvgSanitizer`, shown
+  first and kept only on "Use this cover", from the session, never from
+  the browser (`Notes::useAiCover()`). The cover prompt was tuned against
+  the real model (Gemini, Nov 2026); look at a few after changing it.
+  Tests: `tools/test_notes.php`, `tools/test_note_covers_ai_http.php` (mock).
 - A plan card says "Study notes" only while notes are on
   (`Plans::lines()`).
 - **Students** (`student/notes.php`, `student/note.php`,

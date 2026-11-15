@@ -331,8 +331,16 @@ final class Notes
             throw new RuntimeException('Choose the file to upload.');
         }
         $newThumb = null;
+        $thumbSource = 'upload';
         try {
             $newThumb = self::storeThumb($files['thumb'] ?? null);
+            // No picture chosen: the cover the browser drew from a PDF's first
+            // page, kept only when the note's file is a PDF.
+            $isPdf = ($newFile['file_ext'] ?? ($old['file_ext'] ?? '')) === 'pdf';
+            if (!$newThumb && $isPdf && ($newFile || empty($old['thumb_path']) || ($old['thumb_source'] ?? '') === 'pdf')) {
+                $newThumb = self::storeThumb($files['pdf_thumb'] ?? null);
+                $thumbSource = 'pdf';
+            }
         } catch (RuntimeException $e) {
             self::remove($newFile['file_path'] ?? null);
             throw $e;
@@ -342,7 +350,7 @@ final class Notes
         }
         if ($newThumb) {
             $data['thumb_path'] = $newThumb;
-            $data['thumb_source'] = 'upload';
+            $data['thumb_source'] = $thumbSource;
         } elseif (!empty($in['remove_thumb']) && $old) {
             $data['thumb_path'] = null;
             $data['thumb_source'] = null;
@@ -378,6 +386,86 @@ final class Notes
         Db::run('DELETE FROM notes WHERE id = ?', [$id]);
         self::remove($n['file_path']);
         self::remove($n['thumb_path']);
+    }
+
+    // ---- covers ---------------------------------------------------------------------------
+
+    /** PDF notes without a picture, for "Covers from PDFs". */
+    public static function pdfsWithoutCover(): array
+    {
+        return array_map('intval', array_column(Db::all("SELECT id FROM notes WHERE file_ext = 'pdf' AND thumb_path IS NULL ORDER BY id"), 'id'));
+    }
+
+    /**
+     * A cover the browser drew from a PDF's first page. Never replaces a
+     * picture a person uploaded or chose from AI.
+     */
+    public static function setPdfCover(int $id, array $file, string $by): bool
+    {
+        $n = Db::one('SELECT file_ext, thumb_path, thumb_source FROM notes WHERE id = ?', [$id]);
+        if (!$n || $n['file_ext'] !== 'pdf') {
+            throw new RuntimeException('That note is not a PDF.');
+        }
+        if ($n['thumb_path'] && $n['thumb_source'] !== 'pdf') {
+            return false;
+        }
+        $path = self::storeThumb($file);
+        if ($path === null) {
+            throw new RuntimeException('No picture was sent.');
+        }
+        self::setThumb($id, $path, 'pdf', $by, $n['thumb_path']);
+        return true;
+    }
+
+    /**
+     * The SVG from a model's reply, cleaned (SvgSanitizer), or null when
+     * there is none or it cannot be made safe.
+     */
+    public static function coverFromReply(string $reply): ?string
+    {
+        $a = stripos($reply, '<svg');
+        $b = strripos($reply, '</svg>');
+        if ($a === false || $b === false || $b < $a) {
+            return null;
+        }
+        return SvgSanitizer::clean(substr($reply, $a, $b - $a + 6));
+    }
+
+    /** Store a cleaned AI cover as the note's picture, replacing the old one. */
+    public static function useAiCover(int $id, string $svg, string $by): string
+    {
+        $row = Db::one('SELECT thumb_path FROM notes WHERE id = ?', [$id]);
+        if (!$row) {
+            throw new RuntimeException('That note no longer exists.');
+        }
+        $old = $row['thumb_path'];
+        $clean = SvgSanitizer::clean($svg);
+        if ($clean === null) {
+            throw new RuntimeException('The picture could not be used. Make another.');
+        }
+        $dir = UPLOAD_DIR . '/' . self::THUMB_DIR;
+        self::ensureDir($dir);
+        $name = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.svg';
+        if (file_put_contents("$dir/$name", $clean) === false) {
+            throw new RuntimeException('Saving the picture failed.');
+        }
+        $path = 'uploads/' . self::THUMB_DIR . '/' . $name;
+        self::setThumb($id, $path, 'ai', $by, $old ?: null);
+        return $path;
+    }
+
+    /** The words a model is given for a section's colour. */
+    public static function hue(string $colour): string
+    {
+        return strtolower(Course::COLOURS[$colour] ?? 'blue') . ' tones';
+    }
+
+    private static function setThumb(int $id, string $path, string $source, string $by, ?string $old): void
+    {
+        Db::run('UPDATE notes SET thumb_path = ?, thumb_source = ?, updated_by = ? WHERE id = ?', [$path, $source, mb_substr($by, 0, 120), $id]);
+        if ($old && $old !== $path) {
+            self::remove($old);
+        }
     }
 
     public static function setActive(int $id, bool $on, string $by): void

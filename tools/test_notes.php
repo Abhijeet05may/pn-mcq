@@ -206,6 +206,38 @@ try {
     $ed->get('super/app.php');
     check('an editor cannot reach the switch', $ed->status !== 200 || $ed->location !== '');
 
+    // ---- covers ---------------------------------------------------------------------
+    $cp = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Cover PDF", 'is_active' => 1], ['file' => upload(pdf('c'), 'c.pdf'), 'pdf_thumb' => upload(png(), 'cover.jpg')], 'test');
+    $c = Notes::find($cp);
+    check('a PDF uploaded with its first page gets that as its cover', $c['thumb_source'] === 'pdf' && is_file(APP_ROOT . '/' . $c['thumb_path']));
+    $cx = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Cover pptx", 'is_active' => 1], ['file' => upload(office('ppt/presentation.xml'), 's.pptx'), 'pdf_thumb' => upload(png(), 'cover.jpg')], 'test');
+    check('a first-page cover is never kept for a file that is not a PDF', Notes::find($cx)['thumb_path'] === null);
+    $cu = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Cover chosen", 'is_active' => 1], ['file' => upload(pdf('u'), 'u.pdf'), 'thumb' => upload(png(), 'mine.png'), 'pdf_thumb' => upload(png(), 'cover.jpg')], 'test');
+    check('a picture the person chose wins over the first page', Notes::find($cu)['thumb_source'] === 'upload');
+    check('a picture a person chose is never replaced by a first page', Notes::setPdfCover($cu, upload(png(), 'cover.jpg'), 'test') === false && Notes::find($cu)['thumb_source'] === 'upload');
+    $bare = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Cover later", 'is_active' => 1], ['file' => upload(pdf('l'), 'l.pdf')], 'test');
+    check('a PDF without a cover is listed for "Covers from PDFs"', in_array($bare, Notes::pdfsWithoutCover(), true) && !in_array($cp, Notes::pdfsWithoutCover(), true));
+    check('a cover cannot be set from a PDF for a PowerPoint', throws(fn() => Notes::setPdfCover($cx, upload(png(), 'c.jpg'), 'test')));
+    check('a program is refused as a cover', throws(fn() => Notes::setPdfCover($bare, upload("MZ\x90 x", 'c.jpg'), 'test')));
+    $h = $ed->get('qbank/notes.php');
+    $tmp = tempnam(sys_get_temp_dir(), 'nt');
+    file_put_contents($tmp, png());
+    $res = json_decode($ed->post('qbank/note_cover.php', ['_csrf' => Browser::csrf($h), 'action' => 'pdf', 'id' => $bare, 'cover' => new CURLFile($tmp, 'image/jpeg', 'cover.jpg')], true), true);
+    check('the page sends a first-page cover and it is kept', ($res['ok'] ?? false) && Notes::find($bare)['thumb_source'] === 'pdf', json_encode($res));
+    check('the Notes page offers covers and loads the reader script', str_contains($h, 'note-covers.js') && str_contains($h, 'pdf.min.js') && str_contains($h, 'id="nn-pdf-thumb"'));
+    $old = Notes::find($cp)['thumb_path'];
+    $svgPath = Notes::useAiCover($cp, '<svg viewBox="0 0 800 600" width="800" height="600" onload="x()"><script>x()</script><rect width="800" height="600" fill="#eee"/><text x="40" y="100">Hi</text></svg>', 'test');
+    $svg = (string)file_get_contents(APP_ROOT . '/' . $svgPath);
+    check('an AI cover is stored cleaned, as our own .svg, and replaces the old picture',
+        str_ends_with($svgPath, '.svg') && !str_contains($svg, 'script') && !str_contains($svg, 'onload') && str_contains($svg, '<text') && !is_file(APP_ROOT . '/' . $old) && Notes::find($cp)['thumb_source'] === 'ai');
+    check('a reply without a picture gives no cover', Notes::coverFromReply('Here is an idea: blue.') === null);
+    check('the picture is taken out of a code fence', Notes::coverFromReply("```svg\n<svg viewBox=\"0 0 10 10\" width=\"10\" height=\"10\"><rect width=\"10\" height=\"10\"/></svg>\n```") !== null);
+    $res = json_decode($ed->post('qbank/note_cover.php', ['_csrf' => Browser::csrf($h), 'action' => 'ai_use', 'id' => $bare]), true);
+    check('nothing is kept from AI unless it was drawn and shown first', !($res['ok'] ?? true));
+    foreach ([$cp, $cx, $cu, $bare] as $x) {
+        Notes::delete($x);
+    }
+
     // ---- the super admin's switch ---------------------------------------------------
     $su = new Browser();
     $h = $su->get('super/login.php');

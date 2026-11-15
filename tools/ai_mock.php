@@ -246,6 +246,19 @@ if (str_contains($system, 'You divide one multiple-choice question')) {
                 . '<line x1="20" y1="100" x2="200" y2="100" stroke="#000" stroke-width="2" marker-end="url(#arrow)"/><text x="120" y="40" font-family="sans-serif" font-size="13">'
                 . (str_contains($user, 'Draw the figure for the solution') ? 'solution' : 'question') . ' 45&deg;</text></svg>']);
     }
+} elseif (str_contains($system, 'You design cover pictures for study notes')) {
+    // A note's cover: the title on a flat drawing. MOCKCOVER:script carries
+    // a script and an event handler the cleaner must strip; MOCKCOVER:none
+    // answers words only, never a picture.
+    preg_match('/^Title: (.*)$/m', $user, $tm);
+    $title = htmlspecialchars($tm[1] ?? 'Notes', ENT_XML1);
+    $text = str_contains($user, 'MOCKCOVER:none')
+        ? 'Here is a cover idea: a blue background with the title.'
+        : "```svg\n<svg viewBox=\"0 0 800 600\" width=\"800\" height=\"600\"" . (str_contains($user, 'MOCKCOVER:script') ? ' onload="alert(1)"' : '') . '>'
+            . '<rect width="800" height="600" fill="#e4f1f6"/><circle cx="620" cy="300" r="120" fill="#0f6e8c"/>'
+            . (str_contains($user, 'MOCKCOVER:script') ? '<script>alert(1)</script>' : '')
+            . '<text x="48" y="120" font-family="Arial, sans-serif" font-size="20">LABEL</text>'
+            . '<text x="48" y="200" font-family="Arial, sans-serif" font-size="48" font-weight="bold">' . $title . "</text></svg>\n```";
 } elseif (str_contains($system, 'You list the topics a ')) {
     $text = json_encode(['topics' => ['Mock topic one', 'Mock topic two', '2. Mock topic three.']]);
 } elseif (str_contains($system, 'who writes original multiple-choice questions')) {

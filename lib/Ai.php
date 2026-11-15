@@ -811,6 +811,32 @@ final class Ai
     }
 
     /**
+     * A cover picture for a study note (lib/Notes.php), as SVG: a flat
+     * drawing about the topic with the note's title on it. Only the note's
+     * title, description and where it is filed are sent. The caller cleans
+     * it with SvgSanitizer and shows it; nothing is kept until a person
+     * presses "Use this cover".
+     */
+    public static function noteCover(int $staffId, array $note, string $hue): string
+    {
+        return self::call('staff:' . $staffId,
+            'You design cover pictures for study notes on an Indian coaching institute\'s website, as a single SVG. '
+            . 'Rules: <svg> with viewBox="0 0 800 600" width="800" height="600". Use only svg, g, path, line, polyline, polygon, rect, circle, ellipse, text and tspan; '
+            . 'no gradients, patterns, filters, images, style elements, CSS classes, scripts or links. '
+            . 'Start with a rect filling the whole picture as the background. Use three or four calm, flat colours that go together, based on ' . $hue . ', with enough contrast for the text. '
+            . 'Draw a simple, clean illustration of the topic from basic shapes (the idea of the topic, recognisable at a small size) in the right half (x from 440 to 760). '
+            . 'The text goes in the left half (x from 48 to 420) and nothing of the drawing may cross it. '
+            . 'Write the title exactly as given, in a bold sans-serif (font-family="Arial, sans-serif"), 36 to 48 high, split over at most four lines with tspan, '
+            . 'each line under 16 characters so it stays in the left half. Above it, in small capitals (font-size 20), write the label exactly as given. '
+            . 'No other words, no numbers that are not in the title, no logos, no people\'s faces. Keep it under 12000 characters. Reply with the SVG only, no explanation, no code fence.',
+            'Title: ' . $note['title'] . "\n"
+            . 'Label: ' . mb_strtoupper((string)$note['section_name']) . "\n"
+            . 'Chapter: ' . $note['chapter_name'] . ' (' . $note['category_name'] . ")\n"
+            . 'About: ' . ((string)($note['description'] ?? '') !== '' ? $note['description'] : '(not given)'),
+            true, 6000);
+    }
+
+    /**
      * A first draft of a course's public page (lib/CoursePage.php): heading,
      * summary, the blog's Markdown body, facts and FAQ. Only the course's
      * names, subjects, this site's practice marking and the admin's notes

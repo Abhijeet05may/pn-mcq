@@ -94,6 +94,8 @@ $form = $failed ? $_POST + ['id' => 0] : ($editing ?: [
 $formId = (int)($form['id'] ?? 0);
 $current = $formId ? Notes::find($formId) : null;
 
+$needCovers = Notes::pdfsWithoutCover();
+$aiOn = Ai::enabled();
 $viewable = static fn(array $n): bool => in_array($n['file_ext'], ['pdf', 'jpg', 'png', 'webp'], true);
 $fileUrl = static fn(array $n, bool $dl = false): string => url('qbank/note_file.php?id=' . (int)$n['id'] . ($dl ? '&dl=1' : ''));
 
@@ -117,6 +119,9 @@ require_once __DIR__ . '/../includes/popup.php';
     </div>
     <div class="ps-actions">
         <a class="btn" href="<?= e(url('qbank/note_folders.php')) ?>">Sections &amp; chapters</a>
+        <?php if ($needCovers): ?>
+            <button type="button" class="btn" id="nt-make-covers" hidden data-ids="<?= e(json_encode($needCovers)) ?>">Covers from PDFs (<?= count($needCovers) ?>)</button>
+        <?php endif; ?>
         <?php if ($chapterCount): ?>
             <a class="btn btn-primary" href="?open=note#pp-note" data-pp="pp-note" data-title="Upload notes"
                data-fill='<?= e(json_encode(['id' => '', 'note_chapter_id' => $f['chapter'] ?: '', 'title' => '', 'description' => '', 'allow_download' => '0', 'is_active' => '1', 'sort_order' => '0', 'remove_thumb' => '0'])) ?>'>+ Upload notes</a>
@@ -130,6 +135,8 @@ require_once __DIR__ . '/../includes/popup.php';
 <?php if (!$chapterCount): ?>
     <div class="notice notice-info">Notes are uploaded into a chapter. Make sections, categories and chapters first on <a href="<?= e(url('qbank/note_folders.php')) ?>">Sections &amp; chapters</a>, or import them from the question bank there.</div>
 <?php endif; ?>
+
+<p class="hint" id="nt-cover-progress" hidden aria-live="polite"></p>
 
 <div class="ps-figs">
     <div class="ps-fig"><b><?= number_format($totals['notes']) ?></b><span>Notes · <?= number_format($totals['on']) ?> shown</span></div>
@@ -197,6 +204,9 @@ require_once __DIR__ . '/../includes/popup.php';
                             <?php endif; ?>
                             <a class="btn btn-sm" href="?<?= e($query(['open' => 'note', 'id' => $nid])) ?>#pp-note" data-pp="pp-note" data-title="Edit note"
                                data-fill='<?= e(json_encode(['id' => $nid, 'note_chapter_id' => (int)$n['note_chapter_id'], 'title' => $n['title'], 'description' => $n['description'], 'allow_download' => (string)(int)$n['allow_download'], 'is_active' => (string)(int)$n['is_active'], 'sort_order' => (int)$n['sort_order'], 'remove_thumb' => '0', 'file_label' => Notes::typeLabel((string)$n['file_ext']) . ', ' . Notes::size((float)$n['file_bytes']) . ': ' . $n['file_name'], 'has_thumb' => $n['thumb_path'] ? '1' : '0'])) ?>'>Edit</a>
+                            <?php if ($aiOn): ?>
+                                <button type="button" class="btn btn-sm js-nt-ai" hidden data-id="<?= $nid ?>" data-name="<?= e($n['title']) ?>"><?= $n['thumb_source'] === 'ai' ? 'New AI cover' : 'AI cover' ?></button>
+                            <?php endif; ?>
                             <form method="post" class="inline-form">
                                 <?= csrf_field() ?><input type="hidden" name="action" value="toggle"><input type="hidden" name="id" value="<?= $nid ?>"><input type="hidden" name="on" value="<?= $n['is_active'] ? '0' : '1' ?>"><input type="hidden" name="back" value="<?= e($query([])) ?>">
                                 <button type="submit" class="btn btn-sm"><?= $n['is_active'] ? 'Hide' : 'Show' ?></button>
@@ -260,7 +270,9 @@ require_once __DIR__ . '/../includes/popup.php';
             <div class="form-group">
                 <label class="form-label" for="nn-thumb">Picture <span class="cell-sub" style="display: inline;">(optional)</span></label>
                 <input type="file" id="nn-thumb" name="thumb" class="form-control" accept=".jpg,.jpeg,.png,.webp">
-                <span class="pp-sub">JPG, PNG or WEBP. Without one, a cover in the section's colour is shown.</span>
+                <span class="pp-sub">JPG, PNG or WEBP. Without one, a PDF gets its first page as the cover, and anything else a cover in the section's colour.</span>
+                <input type="file" name="pdf_thumb" id="nn-pdf-thumb" hidden tabindex="-1" aria-hidden="true">
+                <span class="nt-auto" id="nn-auto" hidden><img alt="" id="nn-auto-img"><span>Cover: the PDF's first page</span></span>
                 <label class="check-inline" data-when-edit id="nn-remove-wrap"<?= ($current && $current['thumb_path']) ? '' : ' hidden' ?>><input type="checkbox" name="remove_thumb" value="1"> <span>Remove the picture</span></label>
             </div>
             <div class="form-group">
@@ -283,7 +295,20 @@ require_once __DIR__ . '/../includes/popup.php';
     <div id="nt-view-body"></div>
 </dialog>
 
+<dialog class="pp pp-small" id="pp-cover" aria-labelledby="pp-cover-title">
+    <div class="pp-head"><div><h2 id="pp-cover-title">AI cover</h2><p id="nt-ai-for"></p></div><button type="button" class="pp-x pp-close" aria-label="Close">&times;</button></div>
+    <div class="pp-body">
+        <div class="nt-ai-box"><img id="nt-ai-img" alt="The cover the AI drew" hidden><p class="hint" id="nt-ai-status" aria-live="polite"></p></div>
+        <p class="hint" style="margin: 0;">Look at it before keeping it: the title must be spelled right. Nothing is saved until you press Use this cover.</p>
+    </div>
+    <div class="pp-foot"><button type="button" class="btn" id="nt-ai-again">Make another</button><button type="button" class="btn btn-primary" id="nt-ai-use" disabled>Use this cover</button></div>
+</dialog>
+
+<div id="nt-covers" hidden data-csrf="<?= e(csrf_token()) ?>" data-post="<?= e(url('qbank/note_cover.php')) ?>"
+     data-file="<?= e(url('qbank/note_file.php?id=')) ?>" data-worker="<?= e(asset_url('assets/vendor/pdfjs/pdf.worker.min.js')) ?>"></div>
 <script src="<?= e(asset_url('assets/js/notes-staff.js')) ?>" defer></script>
+<script src="<?= e(asset_url('assets/vendor/pdfjs/pdf.min.js')) ?>" defer></script>
+<script src="<?= e(asset_url('assets/js/note-covers.js')) ?>" defer></script>
 <script>
 (function () {
     // The upload window: Upload or Save, the current file, and a title from the file's name.
