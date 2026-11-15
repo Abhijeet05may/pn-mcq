@@ -139,6 +139,11 @@ file_put_contents($bad, '<?php echo 1;');
 $j2 = json_decode($s->post('admin/blog_upload.php', ['_csrf' => Browser::csrf($h), 'picture' => new CURLFile($bad, 'image/png', 'x.png')]), true);
 check('a non-picture refused', ($j2['ok'] ?? true) === false);
 @unlink(UPLOAD_DIR . '/blog/' . basename((string)($j['path'] ?? 'none')));
+$pv = json_decode($s->post('admin/blog_preview.php', ['_csrf' => Browser::csrf($h), 'body' => "## A heading\n\nText <script>alert(1)</script> and **bold**."]), true);
+check('preview draws the article through Blog::render', ($pv['ok'] ?? false) && str_contains((string)$pv['html'], '<h2')
+    && str_contains((string)$pv['html'], '<strong>bold</strong>') && !str_contains((string)$pv['html'], '<script>'));
+$noToken = $s->post('admin/blog_preview.php', ['body' => 'x']);
+check('preview needs the token', $s->status !== 200 || !str_contains($noToken, '"ok":true'));
 $e = new Browser();
 $e->get('admin/blog.php');
 check('signed out cannot reach the editor', $e->status !== 200 || str_contains($e->location, 'login'));

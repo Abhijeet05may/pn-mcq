@@ -593,8 +593,10 @@ final class Help
             'Write or edit one blog post.',
             [
                 'Write the title as the question a student would search for, and make the first paragraph answer it in two or three sentences: search engines and AI assistants quote that part.',
-                'Use ## headings for sections, short paragraphs and lists. "How to format the article" under the box shows every mark the blog understands; nothing else is turned into formatting, and no HTML is ever shown as HTML.',
-                'Insert a picture uploads it and adds its line where the cursor is. Say what it shows; that is read out to readers who cannot see it.',
+                'Use ## headings for sections, short paragraphs and lists. The buttons above the article add the marks for you (Ctrl+B bold, Ctrl+I italic); "How to format the article" under the box shows every mark the blog understands. Nothing else is turned into formatting, and no HTML is ever shown as HTML.',
+                'Preview shows the article as readers will see it, maths included, drawn the same way as the blog itself. It saves nothing.',
+                'The picture button uploads a picture and adds its line where the cursor is. Say what it shows; that is read out to readers who cannot see it.',
+                'On the right: Draft or Published and the date (a future date schedules the post), the cover picture, the web address, how the post may look in search results, and a short checklist. Only the summary is required to publish; the rest is advice. Ctrl+S saves, and the page warns before you leave with changes not saved.',
                 'Write a draft with AI fills the summary and the article from the title and your notes. It saves nothing. Check every exam fact and number before publishing: the post goes out under the institute\'s name.',
                 'Only true statements: no invented results, toppers or numbers.',
             ],
