@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.8.0 — 16 November 2026
+
+No migration.
+
+- Control Panel (super admin): eighteen features, each with an on/off
+  switch: daily revision, group tests, notebook, progress map, doubts,
+  rank and leaderboard, Exam Center screen, study notes, posters, AI
+  teacher, AI generator, AI fixer, plans and payment, offer and redeem
+  codes, blog, course pages, pricing page, contact page. Off: gone from
+  every menu, its pages and emails, for students, admins and staff; the
+  super admin can still open it to prepare it. Nothing is deleted.
+  Switching off something in use asks first.
+- The admin dashboard in the shadcn style.
+- Question figures on the result page and notebook keep their own size
+  and shape (a small graph was stretched across the page).
+- The guest form, staff sign-in and maintenance page load the newest
+  stylesheet after an update (the guest form's day/night switch did
+  nothing until the browser's copy was cleared).
+
 ## 1.7.0 — 16 November 2026
 
 **Migration 037** (run `pn_db_update.php`). Upload the folder
