@@ -104,7 +104,9 @@ ob_start(); ?>
              padding: 12px 16px; background: var(--s-sunken); border-bottom: 1px solid var(--s-line-soft); }
     .q-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
     /* Word figures arrive at print size; a fixed cap keeps one graph from filling the screen. */
-    .q-body img { display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); }
+    /* In the flex column a picture would stretch to the full width and, held to 320px tall, be squashed:
+       it keeps its own size, at the start, and never loses its shape. */
+    .q-body img { display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; align-self: flex-start; object-fit: contain; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); }
     .opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .opts li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--s-radius);
                border: 1px solid var(--s-line-soft); }
