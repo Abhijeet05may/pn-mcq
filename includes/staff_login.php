@@ -14,10 +14,10 @@
     <meta name="robots" content="noindex, nofollow">
     <title><?= e($door === 'super' ? 'Super admin sign in' : 'Sign in') ?> · <?= e(brand_name()) ?></title>
     <?= favicon_tag() ?>
-    <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
-    <link rel="stylesheet" href="<?= e(url('assets/css/admin.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin.css')) ?>">
     <script>window.BASE_URL = <?= json_encode(url()) ?>;</script>
-    <script src="<?= e(url('assets/js/theme.js')) ?>"></script>
+    <script src="<?= e(asset_url('assets/js/theme.js')) ?>"></script>
     <style>
         html, body { height: 100%; margin: 0; }
         

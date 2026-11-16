@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Info - <?= e(brand_name()) ?></title>
     <?= favicon_tag() ?>
-    <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
     <?= entry_head() ?>
 </head>

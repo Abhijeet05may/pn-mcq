@@ -687,7 +687,7 @@ function maintenance_gate(): void
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width, initial-scale=1">'
         . '<meta name="robots" content="noindex"><title>' . $name . '</title>' . favicon_tag()
-        . '<link rel="stylesheet" href="' . e(url('assets/css/tokens.css')) . '">'
+        . '<link rel="stylesheet" href="' . e(asset_url('assets/css/tokens.css')) . '">'
         . '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;'
         . 'font-family:var(--font-ui);background:var(--s-page);color:var(--s-ink);}'
         . '.box{max-width:420px;margin:var(--space-4);padding:var(--space-6);background:var(--s-card);'
