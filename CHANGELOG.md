@@ -7,6 +7,19 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.2 — 17 November 2026
+
+No migration.
+
+- Test screen: on the last question, Save & Next now reads Save &
+  Submit. It saves the answer and opens the summary, so a student on a
+  phone sees how to finish (Submit was only inside the Questions sheet).
+  Mark for Review & Next reads Mark for Review there. In a paper timed
+  by section, the last question of an earlier section reads Save.
+- The summary before submitting fits a phone screen (down to 320px)
+  without scrolling sideways; each section shows its number of questions
+  beside its name.
+
 ## 1.9.1 — 17 November 2026
 
 No migration.

@@ -91,6 +91,10 @@ final class ExamCenterText
         'js.marked_answered'   => 'Answered & Marked for Review (will also be evaluated)',
         'js.save_next'         => 'Save & Next',
         'js.mark_next'         => 'Mark for Review & Next',
+        // The same two buttons on the last question, where there is no next.
+        'js.save_submit'       => 'Save & Submit',
+        'js.save'              => 'Save',
+        'js.mark'              => 'Mark for Review',
         'js.clear'             => 'Clear Response',
         'js.submit'            => 'Submit',
         'js.palette'           => 'Palette',

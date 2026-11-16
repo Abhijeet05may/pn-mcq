@@ -231,6 +231,16 @@
         btn.dataset.next = '1';
     }
 
+    // On the last question Save & Next becomes Save & Submit (saves, then
+    // the summary); timed by section, an earlier section's last only saves.
+    function updateNextButtons() {
+        const last = E.isLastQuestion();
+        const finish = last && E.canSubmit();
+        $('btn-save-next').textContent = finish ? T.save_submit : (last ? T.save : T.save_next);
+        $('btn-save-next').dataset.finish = finish ? '1' : '';
+        $('btn-mark-next').textContent = last ? T.mark : T.mark_next;
+    }
+
     function render() {
         document.querySelectorAll('.ec-tab').forEach((tab, i) => {
             const on = i === E.currentSection();
@@ -240,6 +250,7 @@
             tab.disabled = E.sectionLocked(i);
         });
         updateSubmit();
+        updateNextButtons();
         $('ec-last-note').hidden = true;
         renderQuestion();
         renderPalette();
@@ -267,7 +278,12 @@
         $('ec-last-note').textContent = E.timed && !E.isLastSection() ? T.last_in_section : T.last;
         $('ec-last-note').hidden = false;
     }
-    $('btn-save-next').addEventListener('click', () => { if (!E.isTimeUp() && !E.saveAndNext()) showLast(); });
+    $('btn-save-next').addEventListener('click', () => {
+        if (E.isTimeUp()) return;
+        const finish = $('btn-save-next').dataset.finish === '1';
+        if (E.saveAndNext()) return;
+        if (finish && E.canSubmit()) showSummary(); else showLast();
+    });
     $('btn-mark-next').addEventListener('click', () => { if (!E.isTimeUp() && !E.markAndNext()) showLast(); });
     $('btn-clear').addEventListener('click', () => {
         if (E.isTimeUp()) return;

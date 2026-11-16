@@ -40,6 +40,8 @@
             $('#btn-save-next').click();
             await wait(300);
             ok(E.currentSection() === 0 && E.current().localIdx === n1 - 1, 'Save & Next stops at the section\'s last question');
+            ok(/^save$/i.test($('#btn-save-next').textContent.trim()) && $('#submit-summary').hidden,
+                'there it reads Save, not Save & Submit, and opens no summary');
             var btn = $('#btn-submit-test');
             ok(!btn.hidden && /next/i.test(btn.textContent), 'before the last section the button offers the next section');
             ok(E.submit() === false && __submitted === null, 'the paper cannot be handed in before its last section');

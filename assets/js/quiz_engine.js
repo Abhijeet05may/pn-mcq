@@ -429,6 +429,13 @@ const QuizEngine = (function () {
         return false;
     }
 
+    // No question after this one can be opened: the paper's last, or, timed
+    // by section, the open section's last. Screens relabel their buttons.
+    function atLastQuestion() {
+        const next = allQuestions[currentQuestionIdx + 1];
+        return !next || sectionLocked(next.sectionIdx);
+    }
+
     // ---------------------------------------------------------------
     // Sections on their own clocks
     // ---------------------------------------------------------------
@@ -733,6 +740,9 @@ const QuizEngine = (function () {
         toggleConfidence: toggleConfidence,
         summary: summary,
         submit: submit,
+        isLastQuestion: atLastQuestion,
+        // The paper can be handed in from here (the same rule as submit()).
+        canSubmit: () => !timeUp && (!TIMING || isLastSection()),
         // Timed by section (all false or no-ops on one clock).
         timed: !!TIMING,
         sectionLocked: sectionLocked,

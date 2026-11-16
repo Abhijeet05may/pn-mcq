@@ -234,6 +234,12 @@ opened.
   it still marks on the server with `Scorer`.
 - `time_spent_sec` and `tab_switches` are study aids for the result
   page and staff. Marking never reads them.
+- On the last question a student can reach (`E.isLastQuestion()`),
+  Save & Next reads Save & Submit and opens the summary when
+  `E.canSubmit()`; otherwise (an earlier timed section's last) it reads
+  Save. On a phone the Submit button is inside the palette sheet, so this
+  is the visible way to finish. Both screens; the summary drops its
+  Questions column below 600px so the five states fit.
 
 ---
 

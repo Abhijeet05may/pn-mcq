@@ -639,6 +639,12 @@ body {
     text-align: left;
 }
 
+/* Shown on a phone only, where the Questions column is folded into the
+   section's name so the five states fit without scrolling sideways. */
+.summary-count {
+    display: none;
+}
+
 .summary-table th .pal-box {
     width: 14px;
     height: 14px;
@@ -664,8 +670,13 @@ body {
 }
 
 @media (max-width: 600px) {
+    /* Every pixel goes to the summary's columns on a narrow phone. */
+    #submit-summary {
+        padding: var(--space-2);
+    }
+
     .summary-box {
-        padding: var(--space-4);
+        padding: var(--space-4) var(--space-3);
     }
 
     .summary-table {
@@ -674,11 +685,21 @@ body {
 
     .summary-table th,
     .summary-table td {
-        padding: 6px 4px;
+        padding: 6px 2px;
     }
 
     .summary-table th {
-        font-size: 11px;
+        font-size: 10.5px;
+    }
+
+    .summary-table th:nth-child(2),
+    .summary-table td:nth-child(2) {
+        display: none;
+    }
+
+    .summary-count {
+        display: inline;
+        color: var(--s-ink-dim);
     }
 
     .summary-actions .btn-cbt {
@@ -697,6 +718,23 @@ body {
     /* The clock matters more than the words in front of it. */
     .time-left > span:first-child {
         display: none;
+    }
+}
+
+/* The smallest phones (320px): a little less again, so the five states
+   still fit side by side. */
+@media (max-width: 360px) {
+    .summary-box {
+        padding-left: var(--space-2);
+        padding-right: var(--space-2);
+    }
+
+    .summary-table {
+        font-size: 12px;
+    }
+
+    .summary-table th {
+        font-size: 10px;
     }
 }
 
