@@ -277,7 +277,8 @@ foreach ($todo as $t) {
 <style>
     .db-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     .db-stat { text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
-    .db-stat:hover, .db-stat:focus-visible { border-color: var(--text-faint); box-shadow: var(--shadow-md); }
+    /* The whole card is a link: the border and shadow say so, not an underline under every line of it. */
+    .db-stat:hover, .db-stat:focus-visible { border-color: var(--text-faint); box-shadow: var(--shadow-md); text-decoration: none; color: inherit; }
     .db-stat .ui-card-header { padding: 18px 20px 0; align-items: center; }
     .db-stat .ui-card-content { padding: 8px 20px 18px; }
     .db-stat-label { margin: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
