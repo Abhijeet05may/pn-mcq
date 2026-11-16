@@ -7,6 +7,18 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.1 — 17 November 2026
+
+No migration.
+
+- Every page now tells the browser that no other site may show it in a
+  frame (against clickjacking), not to guess file types, and to send
+  only the site's address as the referrer. Over HTTPS it also tells the
+  browser to use HTTPS for a year.
+- Pages no longer announce the server's PHP version.
+- A leftover diagnostic page (`qbank/chapter_probe.php`) is removed.
+  Delete it from the server too.
+
 ## 1.9.0 — 16 November 2026
 
 Migration 038 (`pn_db_update.php`).

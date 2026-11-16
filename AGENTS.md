@@ -1538,6 +1538,17 @@ checker is open to editors and admins (owner's choice); it was
   through the mock; never pipe them into `head`, or their cleanup is
   skipped).
 
+## Later additions (no migration)
+
+**Security headers** (`config/config.php`, after the noindex header).
+Every PHP page sends `X-Frame-Options: SAMEORIGIN`, `nosniff` and
+`Referrer-Policy: strict-origin-when-cross-origin`, removes
+`X-Powered-By`, and sends HSTS (one year, no subdomains) only over
+HTTPS. A page that must be framed by another site would need its own
+exception; none does today, and our own windows are same-origin.
+Diagnostic pages are deleted once they have answered their question,
+never left on the server. Test: `tools/test_security_headers.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

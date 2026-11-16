@@ -245,5 +245,20 @@ if (PHP_SAPI !== 'cli' && !headers_sent() && !PublicSite::indexable(app_page()))
     header('X-Robots-Tag: noindex, nofollow');
 }
 
+// No other site may show our pages in a frame, where a hidden staff
+// button could be clicked for someone (clickjacking); our own windows
+// (the student view, the notes reader) are same-origin and still work.
+// The PHP version is not announced. HSTS only over HTTPS: sent over
+// plain HTTP, a browser ignores it, and localhost stays on HTTP.
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('X-Frame-Options: SAMEORIGIN');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header_remove('X-Powered-By');
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
+}
+
 // Last, because it needs the session, the database and Auth.
 maintenance_gate();
