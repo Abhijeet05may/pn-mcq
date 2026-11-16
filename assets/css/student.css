@@ -869,6 +869,9 @@ body {
         position: fixed;
         left: 0;
         right: 0;
+        /* left and right already give the width; the 768px rule's 100%
+           plus this padding made the sheet 28px wider than the screen. */
+        width: auto;
         bottom: 0;
         z-index: 80;
         max-height: 80vh;
@@ -922,11 +925,13 @@ body {
 
     /* -- inside the sheet ------------------------------------------- */
 
+    /* Inside the sheet every part starts at the sheet's own padding, so the
+       name, the legend, the grid and Submit line up on both sides. */
     .candidate-box {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding-bottom: 12px;
+        padding: 0 0 12px;
         border-bottom: 1px solid var(--s-line-soft);
     }
 
@@ -943,11 +948,18 @@ body {
         font-size: 13px;
     }
 
+    /* The buttons sit in one .section-grid inside .palette-grid; the
+       grid goes on that, across the sheet's full width, or it sat in a
+       single 44px column on the left. */
     .palette-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+        display: block;
+        padding: 12px 0;
+    }
+
+    .section-grid {
+        grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
         gap: 8px;
-        padding-bottom: 12px;
+        margin-bottom: 0;
     }
 
     .palette-grid button {
@@ -958,7 +970,7 @@ body {
     .panel-footer {
         position: sticky;
         bottom: 0;
-        padding-top: 12px;
+        padding: 12px 0 0;
         background: var(--s-card);
     }
 

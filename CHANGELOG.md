@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.3 — 17 November 2026
+
+No migration.
+
+- Test screen on a phone: the Questions sheet was 28px wider than the
+  screen and the question numbers sat in a narrow block on the left. The
+  sheet now fits the screen, the numbers fill its width, and the name,
+  the legend, the numbers and Submit line up on both sides.
+
 ## 1.9.2 — 17 November 2026
 
 No migration.
