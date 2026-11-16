@@ -1,10 +1,10 @@
-# Making the app ready for any client: Phases 0 to 5A, and 1.6 to 1.7
+# Making the app ready for any client: Phases 0 to 5A, and 1.6 to 1.9
 
 This file records what was built to turn the Physics Navigator test
 portal into one app that can be installed for any institute: a physics
 teacher, a school, or a government-exam coaching, and what came after.
-It covers November 2026, versions 1.0.0 to 1.7.0, and migrations 032 to
-037.
+It covers November 2026, versions 1.0.0 to 1.9.0, and migrations 032 to
+038.
 
 The detailed rules for each feature are in `AGENTS.md`, the per-version
 notes are in `CHANGELOG.md`, and installing and updating a client copy is
@@ -43,6 +43,8 @@ together.
 | 1.5.0 | 5A | 035 | Time for each section |
 | 1.6.0 | — | 036 | Signed-in devices with their IP; Revenue; super admin health check; staff pages redesigned |
 | 1.7.0 | — | 037 | Study notes; Midnight Pro student pages; the small items made generic |
+| 1.8.0 | — | — | Control Panel: site-wide on/off switches for 18 features; iPhone and iPad layout |
+| 1.9.0 | — | 038 | AI checker for editors and admins: wrong solutions, options, keys and figures; ticked questions; a quick check first |
 
 Every phase was planned first and built only after the owner approved it.
 Every schema change was approved before it was made. Each task went into
@@ -426,11 +428,56 @@ students and paid users read, switched on by the super admin.
 
 **Tests:** `test_notes.php`, `test_note_covers_ai_http.php` (mock).
 
+## 1.8.0: Control Panel (no migration)
+
+- **Control Panel** (`super/control.php`, `lib/Features.php`): every feature
+  that can be switched off for the whole site, with its switch. A feature
+  that is off is gone from every menu, page and email; the super admin can
+  still open it.
+- **iPhone and iPad:** no page is wider than a phone, and the desktop
+  layout starts at 768px, so an iPad held upright gets it. Heights are
+  right on iOS, and the staff footer no longer moves while scrolling.
+
+**Tests:** `test_control_panel.php`.
+
+## 1.9.0: the AI checker (migration 038)
+
+The owner asked for these:
+
+- the AI fixer also fixes uploaded questions whose solution, option, key
+  or figure is wrong;
+- ticked questions are sent in bulk, then accepted one by one;
+- whole chapters are checked with as few tokens as possible;
+- figures are drawn, but a wrong one is removed only by a person.
+
+What was built:
+
+- **More found:** a wrong solution or option comes as a proposal. A
+  doubted key gets "Use the AI's answer as the key": one question, one
+  press, a revision first. A missing or wrong figure is marked. SVG
+  figures are now read as their source.
+- **Figures only on a press** (owner's choice, to save tokens): "Draw new
+  figure", "Use new figure" and "Remove old figure". The AI never removes
+  a figure. Revert undoes every part of a fix at once.
+- **Ticked questions:** up to 50 from the Questions list, with one note
+  ("check the solutions"). Each gets the full check, even if it was
+  checked before.
+- **Quick check first:** a chapter is read 8 questions to a call, and the
+  answer is only "fine" or "look closer". The full look goes only to
+  those, and to questions the free checks flag. It costs about a third of
+  a full check when most questions are right.
+- **One at a time:** the review shows one question; deciding it brings up
+  the next.
+- **Who:** the checker moved from `super/` to `qbank/ai_fix_run.php`, for
+  editors and admins (owner's choice). The daily limit still caps it.
+
+**Tests:** `test_aifix_more.php` (mock), `test_aifix_http.php` (mock).
+
 ---
 
 ## Still to come
 
-### 5B: questions in two languages (migration 038, not yet approved)
+### 5B: questions in two languages (migration 039, not yet approved)
 
 - **Database:** `questions` gains `question_alt`, `option1_alt` to
   `option6_alt` and `solution_alt`. `passages` gains `passage_alt`. The
@@ -442,7 +489,7 @@ students and paid users read, switched on by the super admin.
 - **Results:** the result page opens in the chosen language.
 - **Word import:** a Word import in two languages comes later.
 
-### 5C: written answers (migration 039, not yet approved)
+### 5C: written answers (migration 040, not yet approved)
 
 - A new question type, `subjective`, answered in a text box and saved by
   the same engine as other answers.

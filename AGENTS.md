@@ -386,10 +386,11 @@ A bare `%` in maths is marked: KaTeX drops it and the rest without an
 error. A question an applied AI fix changed shows "AI fixed" in the
 Questions list. Guards in `AiFixer::guard()`:
 numbers, markers, table shape and numbers, an option's words, ±40%
-length. Content changes are proposals only. The key, type, chapter and
-level are never written by it. Auto-apply (off by default) only for
-safe, high-confidence fixes the browser has drawn with KaTeX. Runs are
-super admin (`super/ai_fix_run.php`); review is `qbank/ai_fixed.php`.
+length. Content changes are proposals only. Type, chapter and level are
+never written by it; the key only by a person (migration 038, below).
+Auto-apply (off by default) only for safe, high-confidence fixes the
+browser has drawn with KaTeX. Runs are `qbank/ai_fix_run.php` (editors
+and admins since 038); review is `qbank/ai_fixed.php`.
 A question or solution rewrite that fails a guard only on numbers or
 length (a garbled solution written out again) becomes a proposal for a
 person to read, never a safe fix; one that drops a picture or table is
@@ -1487,6 +1488,55 @@ prepare it (owner's choice). Nothing is deleted.
   needs, and calls `guard()`. The core (practice, mock papers, results,
   the bank, students, settings, super admin) is never listed.
 - Test: `tools/test_control_panel.php`.
+
+## Later additions (migration 038)
+
+**The AI checker** (`lib/AiFixer.php`, `qbank/ai_fix_run.php`, owner's
+request). Wrong content, the key and figures, ticked questions, and a
+chapter check that spends a full look only where it is needed. The
+checker is open to editors and admins (owner's choice); it was
+`super/ai_fix_run.php`, which now only forwards.
+- The full look (`analyse()`) also reports `wrong` (a solution or option
+  whose content is wrong) and `figure` (missing, wrong, unreadable). A
+  proposal may rewrite the question, any existing option or the solution,
+  never add an option, never lose a picture or table. An option's words
+  moving inside a "safe" fix is still a swap and is dropped.
+- Every figure gets one number "[Figure n]" (`promptFields()`): markers,
+  then the `image`, `solution_image` and option picture columns. A
+  picture is attached; an SVG goes as its source, up to a cap. A wrong
+  figure is tied to its path (`figure_old`); an option's picture is
+  reported, never redrawn.
+- **Parts a person uses one at a time:** `applyKey()` ("Use the AI's
+  answer as the key"), `drawFigure()`, `useFigure()` and
+  `removeOldFigure()`. Never in a bulk accept, never auto-applied
+  (`bulkAcceptable()` and `autoApplicable()` refuse a figure or a doubted
+  key). Each keeps a revision. `revision_id` is the first one, so Revert
+  undoes the whole fix. `partWrite()` keeps the fix on the question's new
+  version and adds or removes a figure in its waiting texts. A figure is
+  drawn only on a press, one model call each (owner's choice, to save
+  tokens), never during a run. The old figure's file is never deleted. A
+  drawing never used is deleted (`dropUnusedFigure()`).
+- **Runs** (`AiFixer::MODES`): `smart`, `errors_only`, `full` and
+  `selected`.
+  - `smart` ("Quick check first") sends `SCREEN_BATCH` questions of one
+    chapter to `screen()`, which only says fine or look closer. A
+    question passes only with no problem and the AI's answer equal to the
+    key; it is recorded with `depth = 'screen'`.
+  - The doubted ones go to the full look, and so do those the free checks
+    or the KaTeX scan flag (a missing solution alone does not). A `full`
+    run does not count a screen row as checked.
+  - `selected` is up to `SELECT_MAX` questions ticked in the Questions
+    list (`questions_bulk.php` action `aifix` → the session →
+    `ai_fix_run.php?pick=1`), with one teacher's note, checked again even
+    if checked before.
+  - Every step is one model call.
+- A newer check of a question marks its waiting fix `stale` (`record()`).
+  Rejecting a fix whose key or figure was used closes it as accepted.
+- `qbank/ai_fixed.php?one=1` (with `run=`) shows one waiting fix at a
+  time; deciding it brings up the next, and Skip passes it.
+- Tests: `tools/test_aifix_more.php`, `tools/test_aifix_http.php` (both
+  through the mock; never pipe them into `head`, or their cleanup is
+  skipped).
 
 ## Design
 

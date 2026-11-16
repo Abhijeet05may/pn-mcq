@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.0 — 16 November 2026
+
+Migration 038 (`pn_db_update.php`).
+
+- The AI fixer finds more:
+  - a wrong solution or a wrong option, offered as a proposal to read;
+  - a key the AI disagrees with, with "Use the AI's answer as the key"
+    (one question at a time, a copy kept first; papers already sat keep
+    their marks);
+  - a missing or wrong figure. SVG figures are now read too.
+- Figures are drawn only when a person presses "Draw new figure", since
+  each drawing costs a call. "Use new figure" adds it, and "Remove old
+  figure" takes the wrong one out; the AI never removes a figure itself.
+  Revert undoes every part of a fix.
+- Questions list: tick up to 50 questions, choose "Fix with AI", and add
+  what you doubt. Each gets the full check, even if it was checked
+  before.
+- The AI checker (Question bank → AI → AI checker) is now open to editors
+  and admins; it was a super admin page. "Quick check first" reads 8
+  questions in one call and gives the full check only to those it doubts
+  and to those the free checks flag. A chapter where most questions are
+  right costs about a third of a full check.
+- AI fixes: "One at a time" shows a single question; deciding it brings up
+  the next.
+
 ## 1.8.0 — 16 November 2026
 
 No migration.
