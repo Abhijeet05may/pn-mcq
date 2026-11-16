@@ -6,6 +6,9 @@ require_once __DIR__ . '/../lib/Chapter.php';
 require_once __DIR__ . '/../lib/Question.php';
 
 Auth::require(AREA_QBANK);
+if (($listSource ?? '') === 'ai') {
+    Features::guard('ai_generator');
+}
 
 // qbank/ai_questions.php is this same list limited to the questions the
 // AI wrote: it sets $listSource before including this page, so the two

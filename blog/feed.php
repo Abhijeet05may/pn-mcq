@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+Features::guard('blog');
 
 $brand = brand_name();
 $posts = Blog::latest(20);

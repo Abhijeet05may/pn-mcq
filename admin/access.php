@@ -207,7 +207,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php foreach ($rows as $f => $help): [$label, $kind, $accountsOnly] = Access::FEATURES[$f]; ?>
                     <tr>
                         <th class="fa-feat" scope="row">
-                            <div class="fa-name"><?= e($label) ?></div>
+                            <div class="fa-name"><?= e($label) ?><?php if (Features::accessOff($f)): ?> <span class="pill pill-warn" title="Switched off for the whole site in the Control Panel: nobody has it, whatever is set here.">Off in Control Panel</span><?php endif; ?></div>
                             <div class="fa-help"><?= e($help) ?></div>
                         </th>
                         <?php foreach (array_keys($audiences) as $aud):

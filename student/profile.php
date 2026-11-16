@@ -214,8 +214,8 @@ student_shell_start('Profile', 'profile');
                 </div>
             <?php endif; ?>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
-                <a class="s-btn quiet sm" href="<?= e(url('student/progress.php')) ?>">My progress</a>
-                <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php')) ?>">My doubts<?= $open ? ' (' . $open . ' answered)' : '' ?></a>
+                <?php if (Features::on('progress')): ?><a class="s-btn quiet sm" href="<?= e(url('student/progress.php')) ?>">My progress</a><?php endif; ?>
+                <?php if (Features::on('doubts')): ?><a class="s-btn quiet sm" href="<?= e(url('student/doubts.php')) ?>">My doubts<?= $open ? ' (' . $open . ' answered)' : '' ?></a><?php endif; ?>
             </div>
         </section>
             <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">

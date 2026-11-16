@@ -13,6 +13,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_generator');
 
 $tabs = [
     'attention' => ['Needs attention', "g.status = 'needs_attention'"],

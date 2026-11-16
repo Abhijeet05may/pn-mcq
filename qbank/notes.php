@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('notes');
 require_once __DIR__ . '/../includes/note_thumb.php';
 
 $errors = [];

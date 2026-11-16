@@ -11,6 +11,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
 
 Student::requireStudent();
+Features::guard('doubts');
 $studentId = Student::id();
 if ($studentId === null) {
     redirect('student/select.php');

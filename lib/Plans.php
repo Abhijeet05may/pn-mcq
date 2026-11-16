@@ -25,6 +25,10 @@ final class Plans
     /** @return array<int,array> */
     public static function all(bool $activeOnly = false): array
     {
+        // On sale means plans switched on (Control Panel); staff lists ($activeOnly false) still show every plan.
+        if ($activeOnly && !Features::on('plans')) {
+            return [];
+        }
         try {
             return Db::all('SELECT * FROM plans' . ($activeOnly ? ' WHERE is_active = 1' : '') . ' ORDER BY sort_order, id');
         } catch (PDOException $e) {
@@ -180,6 +184,9 @@ final class Plans
     /** @param callable(string): ?int $v one audience's value of a feature */
     private static function lines(callable $v): array
     {
+        // A card never promises a feature switched off for the whole site.
+        $raw = $v;
+        $v = static fn(string $f): ?int => Features::accessOff($f) ? 0 : $raw($f);
         $out = [];
         $tests = $v('tests');
         $out[] = $tests === null ? 'Unlimited tests' : ($tests . ' test' . ($tests === 1 ? '' : 's') . ' a day');

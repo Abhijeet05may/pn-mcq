@@ -443,7 +443,7 @@ $pastRow = static function (array $a) use ($showResult): void {
             </section>
         <?php endif; ?>
 
-        <?php $groupTests = array_slice(array_values(array_filter(GroupTest::forStudent((int)$studentId, 10),
+        <?php $groupTests = !Features::on('group_tests') ? [] : array_slice(array_values(array_filter(GroupTest::forStudent((int)$studentId, 10),
             static fn(array $g): bool => in_array(GroupTest::state($g), ['waiting', 'live'], true))), 0, 3);
         if ($groupTests): ?>
             <section class="s-card o-groups" aria-label="Group tests">
@@ -463,20 +463,24 @@ $pastRow = static function (array $a) use ($showResult): void {
         <?php endif; ?>
 
         <nav class="tools o-tools" aria-label="My study tools">
-            <?php if ($showResult): ?>
+            <?php if ($showResult && Features::on('notebook')): ?>
                 <a class="tool" href="<?= e(url('student/notebook.php')) ?>">
                     <span class="ico"><?= home_icon('notebook') ?></span>
                     <span><b>Notebook</b><small><?= $toRevise ?> to revise</small></span>
                 </a>
+            <?php endif; ?>
+            <?php if ($showResult && Features::on('progress')): ?>
                 <a class="tool" href="<?= e(url('student/progress.php')) ?>">
                     <span class="ico"><?= home_icon('chart') ?></span>
                     <span><b>Progress</b><small><?= $progressOn ? 'Chapter map' : 'Not in your plan' ?></small></span>
                 </a>
             <?php endif; ?>
+            <?php if (Features::on('doubts')): ?>
             <a class="tool" href="<?= e(url('student/doubts.php')) ?>">
                 <span class="ico"><?= home_icon('doubt') ?></span>
                 <span><b>Doubts</b><small><?= $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher' ?></small></span>
             </a>
+            <?php endif; ?>
             <a class="tool" href="<?= e(url('student/profile.php')) ?>">
                 <span class="ico"><?= home_icon('user') ?></span>
                 <span><b>Profile</b><small>Goal, password</small></span>

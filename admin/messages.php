@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
+Features::guard('contact');
 
 $who = Auth::user()['name'] ?? 'Staff';
 $filter = (string)($_GET['status'] ?? $_POST['status_filter'] ?? 'new');

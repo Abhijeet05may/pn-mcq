@@ -480,6 +480,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
 
                 <?php if (Student::id() !== null): ?>
                     <div class="no-print" style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <?php if (Features::on('notebook')): ?>
                         <form method="post" action="notebook_action.php" class="inline">
                             <?= csrf_field() ?>
                             <input type="hidden" name="question_id" value="<?= (int)$q['id'] ?>">
@@ -488,7 +489,10 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                             <input type="hidden" name="back" value="student/result.php">
                             <button type="submit" class="s-btn quiet sm"><?= isset($bookmarked[(int)$q['id']]) ? 'Bookmarked ✓' : 'Bookmark' ?></button>
                         </form>
+                        <?php endif; ?>
+                        <?php if (Features::on('doubts')): ?>
                         <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php?question_id=' . (int)$q['id'] . '&attempt_id=' . $attemptId)) ?>">Ask a doubt</a>
+                        <?php endif; ?>
                         <?php if ($aiOn && $result !== 'correct'): ?>
                             <button type="button" class="s-btn outline sm" data-ai="explain" data-question="<?= (int)$q['id'] ?>"
                                     data-attempt="<?= $attemptId ?>" data-target="ai-<?= (int)$q['id'] ?>">Why? Explain with AI</button>

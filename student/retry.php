@@ -15,6 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 csrf_check();
 
 Student::requireStudent();
+Features::guard('notebook');
 if (empty($_SESSION['attempt_id'])) {
     redirect('student/info.php');
 }

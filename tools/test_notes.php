@@ -174,9 +174,12 @@ try {
     $ed = new Browser();
     $h = $ed->get('login.php');
     $ed->post('login.php', ['_csrf' => Browser::csrf($h), 'username' => 'zz_notes_ed', 'password' => $pw]);
+    $ed->get('qbank/note_folders.php');
+    check('with notes off (Control Panel), an editor cannot open them', $ed->status === 404, (string)$ed->status);
+    Notes::setEnabled(true);
+    settings_cache(true);
     $h = $ed->get('qbank/note_folders.php');
-    check('an editor opens Sections & chapters', $ed->status === 200 && str_contains($h, "$tag Physics") && clean($h), (string)$ed->status);
-    check('it says students do not see notes yet', str_contains($h, 'Students do not see notes yet'));
+    check('switched on, an editor opens Sections & chapters', $ed->status === 200 && str_contains($h, "$tag Physics") && clean($h), (string)$ed->status);
     $ed->post('qbank/note_folders.php', ['_csrf' => Browser::csrf($h), 'action' => 'chapter', 'id' => '', 'category_id' => $cat, 'name' => 'Gravitation', 'sort_order' => 1, 'is_active' => 1]);
     $h = $ed->get('qbank/note_folders.php');
     check('a refused save is not hidden', !str_contains($ed->location, 'note_folders') || str_contains($h, 'already has a chapter'));
@@ -239,6 +242,8 @@ try {
     }
 
     // ---- the super admin's switch ---------------------------------------------------
+    Notes::setEnabled(false);
+    settings_cache(true);
     $su = new Browser();
     $h = $su->get('super/login.php');
     $su->post('super/login.php', ['_csrf' => Browser::csrf($h), 'username' => 'zz_notes_su', 'password' => $pw]);

@@ -7,6 +7,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
 
 Student::requireStudent();
+Features::guard('coupons');
 $studentId = Student::id();
 if ($studentId === null || ($_SESSION['student']['type'] ?? '') !== Student::TYPE_USER) {
     redirect('student/plans.php');

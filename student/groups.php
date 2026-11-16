@@ -10,6 +10,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
 
 Student::requireStudent();
+Features::guard('group_tests');
 $sid = Student::id();
 if ($sid === null) {
     // Group tests need an account: reminders, and standings with names.

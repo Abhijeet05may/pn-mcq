@@ -92,19 +92,28 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             $groups['Learn'][] = ['daily', 'Daily revision', url('student/daily.php'),
                 !$today || $today['status'] === 'in_progress'];
         }
-        $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];
+        // A feature switched off in the Control Panel leaves the menu (lib/Features.php).
+        if (Features::on('group_tests')) {
+            $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];
+        }
         $groups['Full mock tests'] = 'exams';
-        $groups['Study tools'] = [
-            ['notebook', 'Notebook', url('student/notebook.php')],
-        ];
+        $groups['Study tools'] = [];
+        if (Features::on('notebook')) {
+            $groups['Study tools'][] = ['notebook', 'Notebook', url('student/notebook.php')];
+        }
         // Shown whenever notes are on, to those without them too: the page says how to get them.
         if (Notes::enabled()) {
             $groups['Study tools'][] = ['notes', 'Notes', url('student/notes.php')];
         }
-        array_push($groups['Study tools'],
-            ['progress', 'Progress', url('student/progress.php')],
-            ['doubts', 'Doubts', url('student/doubts.php')]
-        );
+        if (Features::on('progress')) {
+            $groups['Study tools'][] = ['progress', 'Progress', url('student/progress.php')];
+        }
+        if (Features::on('doubts')) {
+            $groups['Study tools'][] = ['doubts', 'Doubts', url('student/doubts.php')];
+        }
+        if (!$groups['Study tools']) {
+            unset($groups['Study tools']);
+        }
         $account =[['results', 'Results', url('student/home.php') . '#results']];
         if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)) {
             $account[] = ['plans', 'Plans', url('student/plans.php')];
@@ -115,9 +124,11 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             ['home', 'Home', url('student/home.php')],
             ['practice', 'Practice', url('student/select.php?mode=practice')],
             ['mock', 'Mocks', $mockHref],
-            ['notebook', 'Notebook', url('student/notebook.php')],
             ['results', 'Results', url('student/home.php') . '#results'],
         ];
+        if (Features::on('notebook')) {
+            array_splice($tabs, 3, 0, [['notebook', 'Notebook', url('student/notebook.php')]]);
+        }
     } else {
         $groups['Learn'] = [
             ['practice', 'Practice', url('student/select.php?mode=practice')],

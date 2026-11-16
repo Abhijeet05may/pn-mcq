@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
+Features::guard('doubts');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();

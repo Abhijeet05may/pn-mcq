@@ -73,6 +73,12 @@ final class PublicSite
         if (!isset(self::PAGES[$key]) || !is_file(APP_ROOT . '/' . self::PAGES[$key][1])) {
             return false;
         }
+        // A feature switched off in the Control Panel takes its page with it
+        // (the super admin still sees it, to prepare it).
+        $feature = ['group-tests' => 'group_tests', 'pricing' => 'pricing', 'courses' => 'course_pages', 'blog' => 'blog', 'contact' => 'contact'][$key] ?? null;
+        if ($feature !== null && !Features::visible($feature)) {
+            return false;
+        }
         $x = self::ctx();
         return match ($key) {
             'group-tests' => $x['accounts'],

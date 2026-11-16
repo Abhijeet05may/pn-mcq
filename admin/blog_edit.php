@@ -13,6 +13,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
+Features::guard('blog');
 
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $post = $id ? Blog::find($id) : null;

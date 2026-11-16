@@ -22,6 +22,7 @@ $g = GroupTest::byCode((string)($_GET['c'] ?? $_POST['c'] ?? ''));
 // may look at the invitation but not join.
 if (isset($_SESSION['student']['id'])) {
     Student::requireStudent();
+Features::guard('group_tests');
 } elseif (isset($_SESSION['student'])) {
     Student::refresh();
 }

@@ -103,7 +103,7 @@ ob_start();
         <dt>Last test</dt><dd><?= !empty($tests['last_at']) ? e(fmt_datetime((string)$tests['last_at'])) : '—' ?></dd>
         <dt>Plan</dt><dd><?= $plan ? e((string)$plan['plan_name']) . ' until ' . e(fmt_datetime((string)$plan['ends_at'])) : ($isUser ? 'Free account' : 'Not needed (institute student)') ?></dd>
         <dt>Agreement</dt><dd><?= $s['consent_at'] ? 'Version ' . e((string)$s['consent_version']) . ', ' . e(fmt_datetime((string)$s['consent_at'])) : 'Not given yet' ?></dd>
-        <dt>Open doubts</dt><dd><?= $openDoubts ? '<a href="' . e(url('admin/doubts.php')) . '">' . $openDoubts . '</a>' : '0' ?></dd>
+        <dt>Open doubts</dt><dd><?= $openDoubts && Features::visible('doubts') ? '<a href="' . e(url('admin/doubts.php')) . '">' . $openDoubts . '</a>' : (int)$openDoubts ?></dd>
     </dl>
 
     <div class="sv-hrow">

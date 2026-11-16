@@ -413,6 +413,9 @@ final class GroupTest
      */
     public static function startBlock(array $g, ?int $studentId): ?string
     {
+        if (!Features::on('group_tests')) {
+            return 'Group tests are not available.';
+        }
         if ($studentId === null) {
             return 'Group tests are for students with an account.';
         }
@@ -688,6 +691,9 @@ final class GroupTest
      */
     public static function queueReminders(): int
     {
+        if (!Features::on('group_tests')) {
+            return 0;
+        }
         $n = 0;
         $groups = Db::all("SELECT * FROM group_tests WHERE status = 'scheduled' AND starts_at > NOW() AND starts_at <= NOW() + INTERVAL ? MINUTE",
             [max(self::REMIND_AT)]);

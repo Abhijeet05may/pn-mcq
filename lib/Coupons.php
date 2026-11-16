@@ -35,6 +35,9 @@ final class Coupons
      */
     public static function apply(string $code, array $plan, int $studentId): array
     {
+        if (!Features::on('coupons')) {
+            throw new RuntimeException('Offer codes are not available.');
+        }
         $code = self::normalise($code);
         $c = $code !== '' ? Db::one('SELECT * FROM coupons WHERE code = ?', [$code]) : null;
         if (!$c || !(int)$c['is_active']) {

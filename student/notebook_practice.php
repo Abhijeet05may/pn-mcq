@@ -7,6 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 csrf_check();
 Student::requireStudent();
+Features::guard('notebook');
 $studentId = Student::id();
 if ($studentId === null) {
     redirect('student/select.php');

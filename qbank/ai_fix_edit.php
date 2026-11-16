@@ -11,6 +11,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_fixer');
 
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $fix = Db::one('SELECT f.*, q.question_type, c.name AS chapter_name FROM ai_fixes f JOIN questions q ON q.id = f.question_id JOIN chapters c ON c.id = q.chapter_id WHERE f.id = ?', [$id]);

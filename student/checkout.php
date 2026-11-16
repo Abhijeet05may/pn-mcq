@@ -7,6 +7,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
 
 Student::requireStudent();
+Features::guard('plans');
 $studentId = Student::id();
 if ($studentId === null || ($_SESSION['student']['type'] ?? '') !== Student::TYPE_USER) {
     redirect('student/plans.php');
@@ -103,6 +104,7 @@ student_shell_start('Checkout', 'plans');
             <input type="hidden" name="plan" value="<?= (int)$plan['id'] ?>">
             <div style="font-size: 30px; font-weight: 800;"><?= e(Plans::money($price)) ?>
                 <?php if ($price < (int)$plan['price_paise']): ?><s class="s-muted" style="font-size: 16px; font-weight: 400;"><?= e(Plans::money((int)$plan['price_paise'])) ?></s><?php endif; ?></div>
+            <?php if (Features::on('coupons')): ?>
             <div class="s-field">
                 <label for="coupon">Offer code (optional)</label>
                 <div style="display: flex; gap: 8px;">
@@ -114,6 +116,7 @@ student_shell_start('Checkout', 'plans');
                     <p class="s-small" style="margin: 0; color: var(--s-ok);">Code <?= e($couponCode) ?> applied: you save <?= e(Plans::money($listNow - $price)) ?>.</p>
                 <?php endif; ?>
             </div>
+            <?php endif; ?>
             <?php if ($current): ?>
                 <div class="s-note">You are on <?= e($current['plan_name']) ?> until <?= e(date('j M Y', strtotime((string)$current['ends_at']))) ?>. This plan starts as soon as you pay, and those days are added to it.</div>
             <?php endif; ?>

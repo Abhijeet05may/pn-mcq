@@ -58,12 +58,12 @@ $navGroups[] = [
 ];
 // Shown only while the super admin has these switched on.
 $navAiItems = [];
-if (AiGenerator::enabled()) {
+if (Features::visible('ai_generator')) {
   $navAiItems['ai-generate']  = ['AI generator', 'qbank/ai_generate.php'];
   $navAiItems['ai-review']    = ['AI review',    'qbank/ai_review.php'];
   $navAiItems['ai-questions'] = ['AI questions', 'qbank/ai_questions.php'];
 }
-if (AiFixer::enabled()) {
+if (Features::visible('ai_fixer')) {
   $navAiItems['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];
 }
 if ($navAiItems) {
@@ -102,6 +102,21 @@ if (Auth::isAdmin()) {
   ]];
 }
 
+// Features switched off in the Control Panel (lib/Features.php) leave the
+// menu for admins and staff; the super admin still sees them, marked.
+foreach ($navGroups as $navGi => $navG) {
+  foreach ($navG['items'] as $navK => $navItem) {
+    if (Features::navHidden($navK)) {
+      unset($navGroups[$navGi]['items'][$navK]);
+    } elseif (Features::navOff($navK)) {
+      $navGroups[$navGi]['items'][$navK][0] .= ' (off)';
+    }
+  }
+  if (!$navGroups[$navGi]['items']) {
+    unset($navGroups[$navGi]);
+  }
+}
+
 // Things waiting, as a count beside the menu item. Cheap counts; a
 // database that lacks a table shows none rather than failing the page.
 $navBadges = [];
@@ -122,6 +137,7 @@ if (Auth::isSuper()) {
     'label' => 'Super admin',
     'items' => [
       'super-home'   => ['Overview',    'super/index.php'],
+      'super-control' => ['Control Panel', 'super/control.php'],
       'super-revenue' => ['Revenue',    'super/revenue.php'],
       'super-app'    => ['App details', 'super/app.php'],
       'super-signin' => ['Sign-in & email', 'super/signin.php'],
@@ -388,6 +404,9 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
         <?php // Names no page uses: a page's own variables live on after this file. ?>
         <?php foreach (flash_take() as $headerFlash): ?>
           <div class="notice notice-<?= e($headerFlash['type']) ?>"><?= e($headerFlash['text']) ?></div>
+        <?php endforeach; ?>
+        <?php foreach (Features::shownOff() as $headerOffFeature): ?>
+          <div class="notice notice-warn"><strong><?= e($headerOffFeature) ?> is switched off</strong> in the <a href="<?= e(url('super/control.php')) ?>">Control Panel</a>. Only you, as super admin, can open this page; students, admins and staff cannot.</div>
         <?php endforeach; ?>
 
         <?php

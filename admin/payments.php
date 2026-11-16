@@ -9,6 +9,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
+Features::guard('plans');
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'refunded') {
     csrf_check();
@@ -50,7 +51,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <div style="display: flex; gap: var(--space-2);">
             <a class="btn" href="<?= e(url('admin/plans.php')) ?>">Plans</a>
-            <a class="btn" href="<?= e(url('admin/coupons.php')) ?>">Offer and redeem codes</a>
+            <?php if (Features::visible('coupons')): ?><a class="btn" href="<?= e(url('admin/coupons.php')) ?>">Offer and redeem codes</a><?php endif; ?>
             <a class="btn btn-primary" href="<?= e(url('admin/payment_settings.php')) ?>">Payment settings</a>
         </div>
     </div>

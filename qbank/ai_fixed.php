@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_fixer');
 AiFixer::markStale();
 
 // Rows the fixer checked and found nothing in are kept (so the same

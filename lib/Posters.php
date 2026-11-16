@@ -55,6 +55,9 @@ final class Posters
     /** @return list<array<string,mixed>> the posters this viewer sees now */
     public static function forViewer(): array
     {
+        if (!Features::on('posters')) {
+            return [];
+        }
         try {
             return Db::all(
                 'SELECT id, title, image, image_mobile, link_url FROM posters

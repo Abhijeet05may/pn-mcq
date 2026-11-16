@@ -1,0 +1,230 @@
+<?php
+
+/**
+ * The super admin's Control Panel (super/control.php): every feature that
+ * can be switched off for the whole site, in one list, and the one place
+ * that says whether it is on.
+ *
+ * Off means gone for students, admins and staff alike: out of every
+ * menu, its pages answer "not available", its emails stop, and its Feature
+ * access value reads as none. The super admin alone still opens its pages,
+ * under a band saying it is off, to prepare it before switching it on.
+ * Nothing is deleted; switching on brings it all back.
+ *
+ * Features that already had a switch keep their own setting (notes, AI
+ * generator, AI fixer), so a feature has one switch, read here or there.
+ * The others are "feature_<key>", on until switched off, so an updated site
+ * looks as it did. The core (practice, mock papers, results, the bank,
+ * students, settings, super admin) is never listed.
+ */
+
+declare(strict_types=1);
+
+final class Features
+{
+    public const GROUPS = [
+        'students' => 'Students',
+        'content'  => 'Content',
+        'ai'       => 'AI',
+        'money'    => 'Money',
+        'public'   => 'Public site',
+    ];
+
+    /** key => [label, group, what it is, who uses it] */
+    public const LIST = [
+        'daily_set'    => ['Daily revision', 'students', 'Ten questions a day from each student\'s mistakes and weak chapters.', 'Students'],
+        'group_tests'  => ['Group tests', 'students', 'One paper sat together at a set time, made by students or staff.', 'Students and staff'],
+        'notebook'     => ['Notebook', 'students', 'Bookmarks, "understood", retrying the questions missed and practice from the notebook.', 'Students'],
+        'progress'     => ['Progress map', 'students', 'The chapter map, speed and accuracy, and "Chapters to revise" on the dashboard.', 'Students'],
+        'doubts'       => ['Doubts', 'students', 'Students ask a teacher about a question; staff answer under Students, Doubts.', 'Students and staff'],
+        'leaderboard'  => ['Rank and leaderboard', 'students', 'Rank and percentile on results, the mock paper leaderboard and group standings.', 'Students'],
+        'exam_center'  => ['Exam Center screen', 'students', 'The computer-based exam\'s own test screen. Off: every paper uses the Modern screen.', 'Students'],
+        'notes'        => ['Study notes', 'content', 'Notes staff upload and students read on the site.', 'Students and staff'],
+        'posters'      => ['Posters carousel', 'content', 'Pictures that turn at the top of the dashboard and the test lists.', 'Students and staff'],
+        'ai_teacher'   => ['AI teacher (students)', 'ai', 'Explain with AI, a similar question, the test review and the weekly plan. Needs the AI helper on (AI helpers).', 'Students'],
+        'ai_generator' => ['AI generator', 'ai', 'AI writes draft questions for staff to review before they reach the bank.', 'Staff'],
+        'ai_fixer'     => ['AI fixer', 'ai', 'AI finds and proposes fixes for grammar, LaTeX and formatting in the bank.', 'Staff'],
+        'plans'        => ['Plans and online payment', 'money', 'Paid plans, checkout and receipts. Plans already bought keep working.', 'Students and staff'],
+        'coupons'      => ['Offer and redeem codes', 'money', 'Discount codes at checkout and codes that start a plan.', 'Students and staff'],
+        'blog'         => ['Blog', 'public', 'Articles on the public site, written under Students, Blog.', 'Public and staff'],
+        'course_pages' => ['Course pages', 'public', 'A public page for each course.', 'Public and staff'],
+        'pricing'      => ['Pricing page', 'public', 'The public page of plans and prices (needs plans on).', 'Public'],
+        'contact'      => ['Contact page', 'public', 'The public form, and its inbox under Students, Messages.', 'Public and staff'],
+    ];
+
+    /** Staff menu keys (includes/header.php) and the feature each belongs to. */
+    public const NAV = [
+        'doubts' => 'doubts', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
+        'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
+        'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes',
+        'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
+        'ai-fixed' => 'ai_fixer',
+    ];
+
+    /** Feature access values (lib/Access.php) that read as none while their feature is off. */
+    public const ACCESS = [
+        'daily_set' => 'daily_set', 'group_tests' => 'group_tests', 'retry_practice' => 'notebook',
+        'progress' => 'progress', 'doubts_per_day' => 'doubts', 'leaderboard' => 'leaderboard',
+        'exam_center' => 'exam_center', 'notes' => 'notes', 'ai_per_day' => 'ai_teacher',
+    ];
+
+    /** Features whose switch is an older setting of their own. */
+    private const OWN_SETTING = ['notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled'];
+
+    /** The features switched off and opened by the super admin on this request, for the band. */
+    private static array $shownOff = [];
+
+    public static function on(string $key): bool
+    {
+        if (!isset(self::LIST[$key])) {
+            throw new InvalidArgumentException("Unknown feature $key");
+        }
+        if (isset(self::OWN_SETTING[$key])) {
+            return get_setting(self::OWN_SETTING[$key]) === '1';
+        }
+        return get_setting('feature_' . $key) !== '0';
+    }
+
+    public static function set(string $key, bool $on): void
+    {
+        if (!isset(self::LIST[$key])) {
+            throw new InvalidArgumentException("Unknown feature $key");
+        }
+        set_setting(self::OWN_SETTING[$key] ?? 'feature_' . $key, $on ? '1' : '0');
+    }
+
+    /** On, or the super admin looking: whether a menu item or a link is drawn. */
+    public static function visible(string $key): bool
+    {
+        return self::on($key) || Auth::isSuper();
+    }
+
+    /** Whether a Feature access value is held at none by a feature switched off. */
+    public static function accessOff(string $feature): bool
+    {
+        return isset(self::ACCESS[$feature]) && !self::on(self::ACCESS[$feature]);
+    }
+
+    /** Whether a staff menu item is hidden (its feature off, and not the super admin). */
+    public static function navHidden(string $navKey): bool
+    {
+        return isset(self::NAV[$navKey]) && !self::visible(self::NAV[$navKey]);
+    }
+
+    /** Whether a staff menu item belongs to a feature switched off (the super admin sees it, marked). */
+    public static function navOff(string $navKey): bool
+    {
+        return isset(self::NAV[$navKey]) && !self::on(self::NAV[$navKey]);
+    }
+
+    /**
+     * At the top of a feature's page. Off: "not available" to everyone but
+     * the super admin, who sees the page under a band. Call it after the
+     * page's own sign-in check.
+     */
+    public static function guard(string $key): void
+    {
+        if (self::on($key)) {
+            return;
+        }
+        if (Auth::isSuper()) {
+            self::$shownOff[$key] = self::LIST[$key][0];
+            return;
+        }
+        self::notAvailable();
+    }
+
+    /** The labels of the features off on this page, for the band (includes/header.php, student_shell.php). */
+    public static function shownOff(): array
+    {
+        return array_values(self::$shownOff);
+    }
+
+    /** A plain 404 page; a request for JSON gets JSON. */
+    public static function notAvailable(): void
+    {
+        http_response_code(404);
+        header('X-Robots-Tag: noindex');
+        $wantsJson = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')
+            || strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest';
+        if ($wantsJson) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'error' => 'This is not available.']);
+            exit;
+        }
+        $name = e(brand_name());
+        echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta name="robots" content="noindex"><title>Not available - ' . $name . '</title>' . favicon_tag()
+            . '<link rel="stylesheet" href="' . e(asset_url('assets/css/tokens.css')) . '">'
+            . '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;'
+            . 'font-family:var(--font-ui);background:var(--s-page);color:var(--s-ink);}'
+            . '.box{max-width:420px;margin:var(--space-4);padding:var(--space-6);background:var(--s-card);'
+            . 'border:1px solid var(--s-line-soft);border-radius:var(--s-radius-lg);text-align:center;}'
+            . 'h1{font-size:20px;margin:0 0 8px;}p{margin:0 0 16px;color:var(--s-ink-dim);line-height:1.5;}'
+            . 'a{color:var(--s-primary);font-weight:600;}</style></head><body><div class="box">'
+            . '<h1>Not available</h1><p>This page is not available on ' . $name . '.</p>'
+            . '<a href="' . e(url('')) . '">Go to the homepage</a></div></body></html>';
+        exit;
+    }
+
+    /**
+     * What switching a feature off would leave hanging, in words, for the
+     * warning before it is switched off. Empty when nothing is in use.
+     *
+     * @return string[]
+     */
+    public static function inUse(string $key): array
+    {
+        $out = [];
+        try {
+            switch ($key) {
+                case 'plans':
+                    $n = (int)Db::value('SELECT COUNT(DISTINCT student_id) FROM plan_purchases WHERE starts_at <= NOW() AND ends_at > NOW()');
+                    if ($n) {
+                        $out[] = $n . ' ' . ($n === 1 ? 'user has' : 'users have') . ' a plan running. It keeps working until it ends; no new plan can be bought.';
+                    }
+                    break;
+                case 'group_tests':
+                    $n = (int)Db::value("SELECT COUNT(*) FROM group_tests WHERE status = 'scheduled' AND ends_at > NOW()");
+                    if ($n) {
+                        $out[] = $n . ' group ' . ($n === 1 ? 'test is' : 'tests are') . ' scheduled or running. Its members cannot open it while this is off.';
+                    }
+                    break;
+                case 'doubts':
+                    $n = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'");
+                    if ($n) {
+                        $out[] = $n . ' ' . ($n === 1 ? 'doubt waits' : 'doubts wait') . ' for an answer. Staff cannot answer while this is off.';
+                    }
+                    break;
+                case 'notes':
+                    $n = (int)Db::value('SELECT COUNT(*) FROM notes WHERE is_active = 1');
+                    if ($n) {
+                        $out[] = $n . ' ' . ($n === 1 ? 'note is' : 'notes are') . ' shown to students now.';
+                    }
+                    break;
+                case 'contact':
+                    $n = ContactMessage::waiting();
+                    if ($n) {
+                        $out[] = $n . ' contact ' . ($n === 1 ? 'message waits' : 'messages wait') . ' in the inbox.';
+                    }
+                    break;
+                case 'blog':
+                    $n = (int)Db::value("SELECT COUNT(*) FROM blog_posts WHERE status = 'published'");
+                    if ($n) {
+                        $out[] = $n . ' published ' . ($n === 1 ? 'article goes' : 'articles go') . ' off the site, and out of search results in time.';
+                    }
+                    break;
+                case 'course_pages':
+                    $n = (int)Db::value("SELECT COUNT(*) FROM course_pages WHERE status = 'published'");
+                    if ($n) {
+                        $out[] = $n . ' published course ' . ($n === 1 ? 'page goes' : 'pages go') . ' off the site.';
+                    }
+                    break;
+            }
+        } catch (Throwable $e) {
+            error_log('feature in use: ' . $e->getMessage());
+        }
+        return $out;
+    }
+}

@@ -29,6 +29,7 @@ function http(string $jar, string $p, ?array $post = null): string
 function csrf(string $h): string { preg_match('/name="_csrf" value="([^"]+)"/', $h, $m); return $m[1] ?? ''; }
 
 $aiBefore = get_setting('ai_enabled');
+$notesBefore = get_setting('notes_enabled');
 $max = [];
 foreach (['note_sections', 'note_categories', 'note_chapters', 'notes'] as $t) {
     $max[$t] = (int)Db::value("SELECT COALESCE(MAX(id), 0) FROM $t");
@@ -38,6 +39,8 @@ $ed = Db::insert('admin_users', ['username' => 'zz_ntai_ed', 'password_hash' => 
 
 try {
     set_setting('ai_enabled', '1');
+    // Staff reach notes only while notes are on (Control Panel).
+    set_setting('notes_enabled', '1');
     $sec = Notes::saveSection(0, ['name' => 'ZZ Cover section', 'colour' => 'green', 'is_active' => 1]);
     $cat = Notes::saveCategory(0, ['section_id' => $sec, 'name' => 'ZZ Class', 'is_active' => 1]);
     $ch = Notes::saveChapter(0, ['category_id' => $cat, 'name' => 'ZZ Optics', 'is_active' => 1]);
@@ -98,6 +101,11 @@ try {
     }
     Db::run('DELETE FROM admin_users WHERE id = ?', [$ed]);
     Db::run("DELETE FROM login_attempts WHERE username = 'zz_ntai_ed'");
+    if ($notesBefore === null) {
+        Db::run("DELETE FROM app_settings WHERE setting_key = 'notes_enabled'");
+    } else {
+        set_setting('notes_enabled', (string)$notesBefore);
+    }
     if ($aiBefore === null) {
         Db::run("DELETE FROM app_settings WHERE setting_key = 'ai_enabled'");
     } else {

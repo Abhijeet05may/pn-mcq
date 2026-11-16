@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('notes');
 
 $note = Notes::find((int)($_GET['id'] ?? 0));
 if (!$note) {

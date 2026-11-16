@@ -9,6 +9,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
+Features::guard('plans');
 
 $by = (string)(Auth::user()['name'] ?? 'Admin');
 $editId = (int)($_GET['edit'] ?? $_POST['id'] ?? 0);

@@ -14,6 +14,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/public_shell.php';
+Features::guard('blog');
 
 $slug = (string)($_GET['s'] ?? '');
 $preview = isset($_GET['preview']) && Auth::check();

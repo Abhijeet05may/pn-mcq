@@ -8,6 +8,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
 
 Student::requireStudent();
+Features::guard('plans');
 $studentId = Student::id();
 $plans = Plans::all(true);
 $isUser = $studentId !== null && ($_SESSION['student']['type'] ?? '') === Student::TYPE_USER;
@@ -68,7 +69,7 @@ student_shell_start('Plans', 'plans');
     <?php endif; ?>
     <?php if ($isUser): ?>
         <?php if ($myCourse !== ''): ?><p class="s-small" style="margin: 0 0 6px;">Plans for <?= e(Course::label($myCourse)) ?> are shown first.</p><?php endif; ?>
-        <p class="s-small" style="margin: 0 0 12px;">Have a code from the institute? <a href="<?= e(url('student/redeem.php')) ?>">Redeem it</a>. An offer code is typed at checkout.</p>
+        <?php if (Features::on('coupons')): ?><p class="s-small" style="margin: 0 0 12px;">Have a code from the institute? <a href="<?= e(url('student/redeem.php')) ?>">Redeem it</a>. An offer code is typed at checkout.</p><?php endif; ?>
     <?php endif; ?>
 
     <div class="s-grid" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); display: grid; gap: 14px;">

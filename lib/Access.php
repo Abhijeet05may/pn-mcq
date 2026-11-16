@@ -116,6 +116,10 @@ final class Access
         if (!isset(self::FEATURES[$feature])) {
             throw new InvalidArgumentException("Unknown feature $feature");
         }
+        // Switched off for the whole site (Control Panel): nobody has it.
+        if (Features::accessOff($feature)) {
+            return 0;
+        }
         $list = self::audiences($who, $course);
         foreach ($list as $aud) {
             $row = self::row($aud, $feature);

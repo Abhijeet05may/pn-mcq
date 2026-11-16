@@ -11,6 +11,7 @@ require_once __DIR__ . '/../includes/student_shell.php';
 require_once __DIR__ . '/../includes/mistake_chips.php';
 
 Student::requireStudent();
+Features::guard('notebook');
 $studentId = Student::id();
 if ($studentId === null) {
     redirect('student/select.php');
@@ -238,7 +239,7 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
                     <input type="hidden" name="back" value="<?= e('student/notebook.php' . $qs(['page' => $page])) ?>">
                     <button type="submit" class="s-btn <?= $it['understood_at'] ? 'quiet' : 'outline' ?> sm"><?= $it['understood_at'] ? 'Move back to revise' : 'I understand this now' ?></button>
                 </form>
-                <a class="s-btn quiet sm" href="<?= e(url('student/doubts.php?question_id=' . $qid)) ?>">Ask a doubt</a>
+                <?php if (Features::on('doubts')): ?><a class="s-btn quiet sm" href="<?= e(url('student/doubts.php?question_id=' . $qid)) ?>">Ask a doubt</a><?php endif; ?>
             </div>
         </article>
     <?php endforeach; ?>

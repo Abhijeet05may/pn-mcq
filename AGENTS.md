@@ -1456,6 +1456,38 @@ for "Practise this chapter". Notes carry no student data, so `qbank/`.
   is not announced.
 - Test: `tools/test_notes.php`.
 
+## Later additions (no migration)
+
+**Control Panel** (`lib/Features.php`, `super/control.php`; owner's request,
+named by the owner). Every feature that can be switched off for the whole
+site, with its switch; `Features::LIST` is the one list. Off means gone
+for students, admins and staff: out of every menu, its pages answer "not
+available" (404), its emails stop, and its Feature access value reads as
+none. The super admin alone still opens its pages, under a band, to
+prepare it (owner's choice). Nothing is deleted.
+- Ask `Features::on($key)`; never read the setting yourself. Settings are
+  `feature_<key>`, on until switched off (an updated site looks as before);
+  notes, the AI generator and the AI fixer keep their older switches
+  (`notes_enabled`, `aigen_enabled`, `aifix_enabled`) behind the same call.
+- Every page of a feature starts with `Features::guard('<key>')` after its
+  sign-in check. A menu item or link uses `Features::on()` (students) or
+  `Features::visible()` (staff: on, or the super admin). The staff sidebar
+  is filtered by `Features::NAV` in `includes/header.php`, which also
+  prints the band (`Features::shownOff()`).
+- `Access::value()` returns 0 for a feature off (`Features::ACCESS` maps
+  Feature access values to features), so every existing Access check
+  (retry, rank, Exam Center, the AI teacher, the daily set, group tests
+  made, notes) follows without its own test; `Plans::lines()` leaves the
+  line out; `admin/access.php` marks the row.
+- Plans off: `Plans::all(true)` is empty (nothing on sale anywhere), but a
+  plan bought keeps its rights and `pay/` still completes a payment.
+  Codes off: `Coupons::apply()` refuses. Group tests off: no start, no
+  reminders. Posters off: no carousel. Public pages: `PublicSite::has()`.
+- A new feature page joins `Features::LIST`, `NAV` and `ACCESS` as it
+  needs, and calls `guard()`. The core (practice, mock papers, results,
+  the bank, students, settings, super admin) is never listed.
+- Test: `tools/test_control_panel.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

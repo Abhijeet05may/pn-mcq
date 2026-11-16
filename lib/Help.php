@@ -689,6 +689,19 @@ final class Help
             ],
         ],
 
+        'super/control.php' => [
+            'Every feature that can be switched off for the whole site, with its switch.',
+            [
+                'Off means gone for students, admins and staff: out of every menu and dashboard, its pages say "not available", its emails stop, and Feature access treats it as not given to anyone.',
+                'You alone can still open a feature that is off, under a yellow band, to prepare it (upload notes, write blog posts) before switching it on. In the staff menu it shows "(off)" for you only.',
+                'Nothing is deleted. Switching a feature on brings back its pages, data and settings as they were.',
+                'Switching off something in use asks first and says what it affects: plans running, group tests scheduled, doubts waiting, notes shown.',
+                'Plans off: nothing can be bought, but a plan already bought keeps working until it ends, and payments in progress still complete.',
+                'Practice tests, mock papers, results, the question bank, students, settings and your own pages are always on, so they are not listed.',
+                'Who among the students gets a feature that is on is set on Feature access; a feature off there shows "Off in Control Panel".',
+            ],
+        ],
+
         'super/app.php' => [
             'The name, logo and icon everyone sees, and the switch that closes the app.',
             [

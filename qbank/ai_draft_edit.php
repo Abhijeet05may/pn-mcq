@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_generator');
 
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $g = Db::one('SELECT g.*, c.name AS chapter_name FROM ai_gen_questions g JOIN chapters c ON c.id = g.chapter_id WHERE g.id = ?', [$id]);

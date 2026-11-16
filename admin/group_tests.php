@@ -10,6 +10,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
+Features::guard('group_tests');
 
 $errors = [];
 $old = [];
