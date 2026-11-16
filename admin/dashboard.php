@@ -263,13 +263,68 @@ $barW  = min(26, $slot - 10);
 $pageTitle = 'Dashboard';
 $area   = AREA_ADMIN;
 $navKey = 'dashboard';
+$uiShadcn = true;
 require __DIR__ . '/../includes/header.php';
-?>
 
-<section class="dash-hero">
+$icon = static fn(string $p, int $s = 16): string =>
+    '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $p . '</svg>';
+$arrow = $icon('<path d="M5 12h14M13 6l6 6-6 6"/>', 14);
+$todoCount = ['danger' => 0, 'warn' => 0, 'info' => 0];
+foreach ($todo as $t) {
+    $todoCount[$t[2]]++;
+}
+?>
+<style>
+    .db-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .db-stat { text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
+    .db-stat:hover, .db-stat:focus-visible { border-color: var(--text-faint); box-shadow: var(--shadow-md); }
+    .db-stat .ui-card-header { padding: 18px 20px 0; align-items: center; }
+    .db-stat .ui-card-content { padding: 8px 20px 18px; }
+    .db-stat-label { margin: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
+    .db-stat-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--surface-sunken); color: var(--text-muted); }
+    .db-stat-value { display: block; font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.15; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .db-stat-sub { display: block; margin-top: 4px; font-size: 13px; color: var(--text-muted); }
+
+    .db-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; margin-bottom: 20px; }
+    .db-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-bottom: 20px; align-items: start; }
+    .db-col { display: grid; gap: 20px; }
+    .db-head-link { flex: none; }
+    .db-card-count { font-weight: 500; color: var(--text-muted); }
+
+    .db-todo { list-style: none; margin: 0; padding: 0; }
+    .db-todo li { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--border); font-size: 14px; line-height: 1.45; }
+    .db-todo li:first-child { border-top: 0; padding-top: 0; }
+    .db-todo a { color: var(--text-primary); text-decoration: none; }
+    .db-todo a:hover { text-decoration: underline; }
+    .db-dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 12px; font-weight: 700; margin-top: 1px; }
+    .db-dot.is-danger { background: var(--state-danger-soft); color: var(--state-danger); }
+    .db-dot.is-warn { background: var(--state-warning-soft); color: var(--state-warning); }
+    .db-dot.is-info { background: var(--surface-sunken); color: var(--text-muted); }
+    .db-clear { display: flex; gap: 12px; align-items: center; color: var(--text-muted); font-size: 14px; }
+    .db-clear .db-dot { background: var(--state-success-soft); color: var(--state-success); }
+
+    .db-list { list-style: none; margin: 0; padding: 0; }
+    .db-list li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 0; border-top: 1px solid var(--border); }
+    .db-list li:first-child { border-top: 0; padding-top: 0; }
+    .db-list .cell-main { font-size: 14px; }
+    .db-list .cell-sub { display: block; }
+    .ui .dash-chart { max-width: 100%; }
+    .ui .dash-sub { font-size: 13px; font-weight: 500; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+    .db-empty { margin: 0; font-size: 14px; color: var(--text-muted); }
+    .db-table .ui-card-content { padding: 0; }
+    .db-table .table th:first-child, .db-table .table td:first-child { padding-left: 24px; }
+    .db-table .table th:last-child, .db-table .table td:last-child { padding-right: 24px; }
+
+    @media (max-width: 1200px) { .db-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 1000px) { .db-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .db-top { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 720px) { .db-cols { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 480px) { .db-stats { grid-template-columns: minmax(0, 1fr); } }
+</style>
+
+<div class="ui-head">
   <div>
-    <h2 class="dash-hero-title"><?= e($greet) ?>, <?= e(Auth::user()['name'] ?? 'there') ?></h2>
-    <p class="dash-hero-sub">
+    <h1><?= e($greet) ?>, <?= e(Auth::user()['name'] ?? 'there') ?></h1>
+    <p>
       <?= e(date('l, j F Y')) ?> ·
       <?php if ($sittingNow > 0): ?>
         <strong><?= e($plural($sittingNow, 'student')) ?></strong> sitting a test right now
@@ -280,47 +335,42 @@ require __DIR__ . '/../includes/header.php';
       <?php endif; ?>
     </p>
   </div>
-  <div class="dash-hero-actions">
-    <a href="<?= e(url('qbank/question_edit.php')) ?>" class="btn btn-primary">New question</a>
-    <a href="<?= e(url('qbank/bulk_upload.php')) ?>" class="btn">Bulk upload</a>
-    <a href="<?= e(url('admin/pattern_edit.php?mode=mock')) ?>" class="btn">New mock paper</a>
-    <a href="<?= e(url('admin/reports.php')) ?>" class="btn">Reports</a>
+  <div class="ui-head-actions">
+    <a href="<?= e(url('admin/reports.php')) ?>" class="ui-btn ui-btn-outline">Reports</a>
+    <a href="<?= e(url('admin/pattern_edit.php?mode=mock')) ?>" class="ui-btn ui-btn-outline">New mock paper</a>
+    <a href="<?= e(url('qbank/bulk_upload.php')) ?>" class="ui-btn ui-btn-outline">Bulk upload</a>
+    <a href="<?= e(url('qbank/question_edit.php')) ?>" class="ui-btn"><?= $icon('<path d="M12 5v14M5 12h14"/>') ?>New question</a>
   </div>
-</section>
+</div>
 
-<div class="dash-tiles">
-  <a class="dash-tile" href="<?= e(url('admin/attempts.php')) ?>">
-    <span class="dash-tile-label">Tests this week</span>
-    <span class="dash-tile-value"><?= number_format($week) ?></span>
-    <span class="dash-tile-sub"><?= e($trend) ?></span>
+<div class="db-stats">
+  <a class="ui-card db-stat" href="<?= e(url('admin/attempts.php')) ?>">
+    <div class="ui-card-header"><p class="db-stat-label">Tests this week</p><span class="db-stat-ico"><?= $icon('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>') ?></span></div>
+    <div class="ui-card-content"><span class="db-stat-value"><?= number_format($week) ?></span><span class="db-stat-sub"><?= e($trend) ?></span></div>
   </a>
-  <a class="dash-tile" href="<?= e(url('admin/reports.php')) ?>">
-    <span class="dash-tile-label">Average score</span>
-    <span class="dash-tile-value"><?= ($month['avg_pct'] ?? null) !== null ? number_format((float)$month['avg_pct'], 1) . '%' : '—' ?></span>
-    <span class="dash-tile-sub">across <?= e($plural((int)($month['finished'] ?? 0), 'finished test')) ?>, 30 days</span>
+  <a class="ui-card db-stat" href="<?= e(url('admin/reports.php')) ?>">
+    <div class="ui-card-header"><p class="db-stat-label">Average score</p><span class="db-stat-ico"><?= $icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>') ?></span></div>
+    <div class="ui-card-content"><span class="db-stat-value"><?= ($month['avg_pct'] ?? null) !== null ? number_format((float)$month['avg_pct'], 1) . '%' : '—' ?></span><span class="db-stat-sub">across <?= e($plural((int)($month['finished'] ?? 0), 'finished test')) ?>, 30 days</span></div>
   </a>
-  <a class="dash-tile" href="<?= e(url('admin/reports.php')) ?>">
-    <span class="dash-tile-label">Students</span>
-    <span class="dash-tile-value"><?= number_format((int)($month['students'] ?? 0)) ?></span>
-    <span class="dash-tile-sub">took a test in the last 30 days</span>
+  <a class="ui-card db-stat" href="<?= e(url('admin/reports.php')) ?>">
+    <div class="ui-card-header"><p class="db-stat-label">Students</p><span class="db-stat-ico"><?= $icon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/>') ?></span></div>
+    <div class="ui-card-content"><span class="db-stat-value"><?= number_format((int)($month['students'] ?? 0)) ?></span><span class="db-stat-sub">took a test in the last 30 days</span></div>
   </a>
-  <a class="dash-tile" href="<?= e(url('qbank/questions.php')) ?>">
-    <span class="dash-tile-label">Questions live</span>
-    <span class="dash-tile-value"><?= number_format((int)($bank['live'] ?? 0)) ?></span>
-    <span class="dash-tile-sub">in <?= e($plural($chapterCount, 'chapter')) ?></span>
+  <a class="ui-card db-stat" href="<?= e(url('qbank/questions.php')) ?>">
+    <div class="ui-card-header"><p class="db-stat-label">Questions live</p><span class="db-stat-ico"><?= $icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>') ?></span></div>
+    <div class="ui-card-content"><span class="db-stat-value"><?= number_format((int)($bank['live'] ?? 0)) ?></span><span class="db-stat-sub">in <?= e($plural($chapterCount, 'chapter')) ?></span></div>
   </a>
 </div>
 
-<div class="dash-grid">
-
-  <section class="panel dash-wide">
-    <div class="panel-head panel-head-split">
-      <span>Tests started, last 14 days</span>
-      <a href="<?= e(url('admin/attempts.php')) ?>" class="btn btn-sm">All attempts</a>
+<div class="db-top">
+  <section class="ui-card">
+    <div class="ui-card-header">
+      <div><h2 class="ui-card-title">Tests started</h2><p class="ui-card-desc">Each day of the last 14 days. Point at a bar for its number.</p></div>
+      <a href="<?= e(url('admin/attempts.php')) ?>" class="ui-btn ui-btn-outline ui-btn-sm db-head-link">All attempts</a>
     </div>
-    <div class="panel-body">
+    <div class="ui-card-content">
       <?php if (array_sum($perDay) === 0): ?>
-        <p class="hint">No tests in the last fortnight.</p>
+        <p class="db-empty">No tests in the last fortnight.</p>
       <?php else: ?>
         <svg class="dash-chart" viewBox="0 0 <?= $plotX + $plotW + 6 ?> <?= $plotY + $plotH + 26 ?>" role="img"
              aria-label="Tests started on each of the last 14 days. The busiest day had <?= (int)$peak ?>.">
@@ -371,22 +421,22 @@ require __DIR__ . '/../includes/header.php';
     </div>
   </section>
 
-  <?php /* Two stacks rather than one grid of rows: in a grid a short card
-           beside a tall one leaves a hole under it the height of the
-           difference. Each stack simply runs down its own column. */ ?>
-  <div class="dash-stackcol">
-
-    <section class="panel">
-      <div class="panel-head">Needs attention</div>
+  <section class="ui-card">
+    <div class="ui-card-header">
+      <div>
+        <h2 class="ui-card-title">Needs attention <?php if ($todo): ?><span class="db-card-count">· <?= count($todo) ?></span><?php endif; ?></h2>
+        <p class="ui-card-desc">Most urgent first.</p>
+      </div>
+      <?php if ($todoCount['danger']): ?><span class="ui-badge ui-badge-warning"><span class="dot"></span><?= $todoCount['danger'] ?> urgent</span><?php endif; ?>
+    </div>
+    <div class="ui-card-content">
       <?php if (!$todo): ?>
-        <div class="panel-body">
-          <p class="hint">Nothing is waiting. The bank, the tests and the reports are all in order.</p>
-        </div>
+        <div class="db-clear"><span class="db-dot" aria-hidden="true">✓</span>Nothing is waiting. The bank, the tests and the reports are all in order.</div>
       <?php else: ?>
-        <ul class="dash-todo">
+        <ul class="db-todo">
           <?php foreach ($todo as [$text, $link, $weight]): ?>
-            <li class="dash-todo-item dash-todo-<?= e($weight) ?>">
-              <span class="dash-todo-mark" aria-hidden="true"><?= $weight === 'info' ? 'i' : '!' ?></span>
+            <li>
+              <span class="db-dot is-<?= e($weight) ?>" aria-hidden="true"><?= $weight === 'info' ? 'i' : '!' ?></span>
               <?php if ($link): ?>
                 <a href="<?= e($link) ?>"><?= e($text) ?></a>
               <?php else: ?>
@@ -396,25 +446,45 @@ require __DIR__ . '/../includes/header.php';
           <?php endforeach; ?>
         </ul>
       <?php endif; ?>
-    </section>
+    </div>
+  </section>
+</div>
 
-    <section class="panel">
-      <div class="panel-head panel-head-split">
-        <span>Weakest chapters, last 30 days</span>
-        <a href="<?= e(url('admin/reports.php')) ?>" class="btn btn-sm">All chapters</a>
+<?php /* Three stacks rather than one grid of rows: in a grid a short card
+         beside a tall one leaves a hole under it the height of the
+         difference. Each stack simply runs down its own column. */ ?>
+<div class="db-cols">
+  <div class="db-col">
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <div><h2 class="ui-card-title">How answers went</h2><p class="ui-card-desc">Every answer in tests finished in the last 30 days.</p></div>
+        <a href="<?= e(url('admin/reports.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Reports <?= $arrow ?></a>
       </div>
-      <div class="panel-body">
-        <?php if (!$weakChapters): ?>
-          <p class="hint">Not enough answers yet to say. A chapter is listed once five questions from it have been answered.</p>
-        <?php else: ?>
-          <p class="hint">Share of answered questions that were right.</p>
-          <ul class="dash-bars">
-            <?php foreach ($weakChapters as $row):
-                $right = (int)round((int)$row['correct'] / max(1, (int)$row['answered']) * 100); ?>
-              <li data-tip="<?= e($row['name'] . ': ' . (int)$row['correct'] . ' right of ' . (int)$row['answered'] . ' answered') ?>">
-                <span class="dash-bars-name"><?= e($row['name']) ?></span>
-                <span class="dash-bars-track"><span class="dash-bars-fill" style="width: <?= $right ?>%;"></span></span>
-                <strong class="dash-bars-num"><?= $right ?>%</strong>
+      <div class="ui-card-content">
+        <?php if ($mixTotal === 0): ?>
+          <p class="db-empty">No finished tests in the last 30 days.</p>
+        <?php else:
+          $parts = [
+              ['Correct',      (int)$mix['correct'], 'ok',     '✓'],
+              ['Partly right', (int)$mix['partial'], 'warn',   '½'],
+              ['Wrong',        (int)$mix['wrong'],   'danger', '✕'],
+              ['Left blank',   (int)$mix['blank'],   'blank',  '–'],
+          ];
+          $parts = array_values(array_filter($parts, static fn(array $p): bool => $p[1] > 0));
+        ?>
+          <div class="dash-stack" role="img"
+               aria-label="<?= e(implode(', ', array_map(static fn(array $p): string => $p[0] . ' ' . round($p[1] / $mixTotal * 100) . '%', $parts))) ?>">
+            <?php foreach ($parts as [$label, $n, $kind]): ?>
+              <span class="dash-seg dash-seg-<?= e($kind) ?>" style="flex-grow: <?= (int)$n ?>;" data-tip="<?= e($label . ': ' . number_format($n) . ' answers') ?>"></span>
+            <?php endforeach; ?>
+          </div>
+          <ul class="dash-legend">
+            <?php foreach ($parts as [$label, $n, $kind, $mark]): ?>
+              <li>
+                <span class="dash-key dash-seg-<?= e($kind) ?>" aria-hidden="true"><?= e($mark) ?></span>
+                <span><?= e($label) ?></span>
+                <strong><?= round($n / $mixTotal * 100) ?>%</strong>
+                <span class="cell-sub"><?= number_format($n) ?></span>
               </li>
             <?php endforeach; ?>
           </ul>
@@ -422,14 +492,14 @@ require __DIR__ . '/../includes/header.php';
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head panel-head-split">
-        <span>Question bank</span>
-        <a href="<?= e(url('qbank/questions.php')) ?>" class="btn btn-sm">Questions</a>
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <div><h2 class="ui-card-title">Question bank</h2><p class="ui-card-desc"><?= number_format($bankTotal) ?> questions, by level and type.</p></div>
+        <a href="<?= e(url('qbank/questions.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Questions <?= $arrow ?></a>
       </div>
-      <div class="panel-body">
+      <div class="ui-card-content">
         <?php if ($bankTotal === 0): ?>
-          <p class="hint">The bank is empty. Start with a chapter, then a bulk upload.</p>
+          <p class="db-empty">The bank is empty. Start with a chapter, then a bulk upload.</p>
         <?php else:
           $levels = [['Easy', (int)$bank['d_easy'], 1], ['Medium', (int)$bank['d_medium'], 2], ['Hard', (int)$bank['d_hard'], 3]];
         ?>
@@ -464,41 +534,25 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
       </div>
     </section>
-
   </div>
 
-  <div class="dash-stackcol">
-
-    <section class="panel">
-      <div class="panel-head panel-head-split">
-        <span>How answers went, last 30 days</span>
-        <a href="<?= e(url('admin/reports.php')) ?>" class="btn btn-sm">Reports</a>
+  <div class="db-col">
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <div><h2 class="ui-card-title">Weakest chapters</h2><p class="ui-card-desc">Share of answered questions that were right, last 30 days.</p></div>
+        <a href="<?= e(url('admin/reports.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">All <?= $arrow ?></a>
       </div>
-      <div class="panel-body">
-        <?php if ($mixTotal === 0): ?>
-          <p class="hint">No finished tests in the last 30 days.</p>
-        <?php else:
-          $parts = [
-              ['Correct',      (int)$mix['correct'], 'ok',     '✓'],
-              ['Partly right', (int)$mix['partial'], 'warn',   '½'],
-              ['Wrong',        (int)$mix['wrong'],   'danger', '✕'],
-              ['Left blank',   (int)$mix['blank'],   'blank',  '–'],
-          ];
-          $parts = array_values(array_filter($parts, static fn(array $p): bool => $p[1] > 0));
-        ?>
-          <div class="dash-stack" role="img"
-               aria-label="<?= e(implode(', ', array_map(static fn(array $p): string => $p[0] . ' ' . round($p[1] / $mixTotal * 100) . '%', $parts))) ?>">
-            <?php foreach ($parts as [$label, $n, $kind]): ?>
-              <span class="dash-seg dash-seg-<?= e($kind) ?>" style="flex-grow: <?= (int)$n ?>;" data-tip="<?= e($label . ': ' . number_format($n) . ' answers') ?>"></span>
-            <?php endforeach; ?>
-          </div>
-          <ul class="dash-legend">
-            <?php foreach ($parts as [$label, $n, $kind, $icon]): ?>
-              <li>
-                <span class="dash-key dash-seg-<?= e($kind) ?>" aria-hidden="true"><?= e($icon) ?></span>
-                <span><?= e($label) ?></span>
-                <strong><?= round($n / $mixTotal * 100) ?>%</strong>
-                <span class="cell-sub"><?= number_format($n) ?></span>
+      <div class="ui-card-content">
+        <?php if (!$weakChapters): ?>
+          <p class="db-empty">Not enough answers yet to say. A chapter is listed once five questions from it have been answered.</p>
+        <?php else: ?>
+          <ul class="dash-bars">
+            <?php foreach ($weakChapters as $row):
+                $right = (int)round((int)$row['correct'] / max(1, (int)$row['answered']) * 100); ?>
+              <li data-tip="<?= e($row['name'] . ': ' . (int)$row['correct'] . ' right of ' . (int)$row['answered'] . ' answered') ?>">
+                <span class="dash-bars-name"><?= e($row['name']) ?></span>
+                <span class="dash-bars-track"><span class="dash-bars-fill" style="width: <?= $right ?>%;"></span></span>
+                <strong class="dash-bars-num"><?= $right ?>%</strong>
               </li>
             <?php endforeach; ?>
           </ul>
@@ -506,49 +560,14 @@ require __DIR__ . '/../includes/header.php';
       </div>
     </section>
 
-    <section class="panel">
-      <div class="panel-head panel-head-split">
-        <span>Scheduled tests</span>
-        <a href="<?= e(url('admin/patterns.php')) ?>" class="btn btn-sm">Marking</a>
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <div><h2 class="ui-card-title">Largest chapters</h2><p class="ui-card-desc">Questions in each, all levels.</p></div>
+        <a href="<?= e(url('qbank/chapters.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Chapters <?= $arrow ?></a>
       </div>
-      <?php if (!$scheduled): ?>
-        <div class="panel-body">
-          <p class="hint">No test has an opening or closing time ahead. Set one from Marking, on any pattern.</p>
-        </div>
-      <?php else: ?>
-        <ul class="dash-list">
-          <?php foreach ($scheduled as $p):
-              $open = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time(); ?>
-            <li>
-              <div>
-                <a class="cell-main" href="<?= e(url('admin/pattern_edit.php?id=' . (int)$p['id'])) ?>"><?= e($p['name']) ?></a>
-                <span class="cell-sub">
-                  <?php if (!$open): ?>
-                    Opens <?= e(fmt_datetime($p['opens_at'])) ?>
-                  <?php endif; ?>
-                  <?php if (!empty($p['closes_at'])): ?>
-                    <?= $open ? 'Closes' : '· closes' ?> <?= e(fmt_datetime($p['closes_at'])) ?>
-                  <?php endif; ?>
-                  <?php if ((int)$p['max_attempts'] > 0): ?>
-                    · <?= (int)$p['max_attempts'] === 1 ? 'one attempt each' : (int)$p['max_attempts'] . ' attempts each' ?>
-                  <?php endif; ?>
-                </span>
-              </div>
-              <span class="pill <?= $open ? 'pill-ok' : 'pill-live' ?>"><?= $open ? 'Open now' : 'Upcoming' ?></span>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
-    </section>
-
-    <section class="panel">
-      <div class="panel-head panel-head-split">
-        <span>Largest chapters</span>
-        <a href="<?= e(url('qbank/chapters.php')) ?>" class="btn btn-sm">Chapters</a>
-      </div>
-      <div class="panel-body">
+      <div class="ui-card-content">
         <?php if (!$bigChapters): ?>
-          <p class="hint">No chapters yet.</p>
+          <p class="db-empty">No chapters yet.</p>
         <?php else:
           $most = max(1, (int)$bigChapters[0]['n']); ?>
           <ul class="dash-bars">
@@ -563,38 +582,70 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
       </div>
     </section>
-
-    <section class="panel">
-      <div class="panel-head panel-head-split">
-        <span>Latest imports</span>
-        <a href="<?= e(url('qbank/bulk_upload.php')) ?>" class="btn btn-sm">Bulk upload</a>
-      </div>
-      <?php if (!$recentImports): ?>
-        <div class="panel-body">
-          <p class="hint">Nothing has been imported from Word yet.</p>
-        </div>
-      <?php else: ?>
-        <ul class="dash-list">
-          <?php foreach ($recentImports as $b): ?>
-            <li>
-              <div>
-                <span class="cell-main"><?= e($b['chapter_name'] ?: 'Chapter deleted') ?></span>
-                <span class="cell-sub"><?= e($b['filename']) ?> · <?= e(fmt_datetime($b['created_at'])) ?></span>
-              </div>
-              <span class="pill"><?= number_format((int)$b['imported_count']) ?> added</span>
-            </li>
-          <?php endforeach; ?>
-        </ul>
-      <?php endif; ?>
-    </section>
-
   </div>
 
-  <section class="panel dash-wide">
-    <div class="panel-head panel-head-split">
-      <span>Latest tests</span>
-      <a href="<?= e(url('admin/attempts.php')) ?>" class="btn btn-sm">View all</a>
-    </div>
+  <div class="db-col">
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <div><h2 class="ui-card-title">Scheduled tests</h2><p class="ui-card-desc">Opening or closing soon.</p></div>
+        <a href="<?= e(url('admin/patterns.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Marking <?= $arrow ?></a>
+      </div>
+      <div class="ui-card-content">
+        <?php if (!$scheduled): ?>
+          <p class="db-empty">No test has an opening or closing time ahead. Set one from Marking, on any pattern.</p>
+        <?php else: ?>
+          <ul class="db-list">
+            <?php foreach ($scheduled as $p):
+                $open = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time(); ?>
+              <li>
+                <div>
+                  <a class="cell-main" href="<?= e(url('admin/pattern_edit.php?id=' . (int)$p['id'])) ?>"><?= e($p['name']) ?></a>
+                  <span class="cell-sub">
+                    <?php if (!$open): ?>Opens <?= e(fmt_datetime($p['opens_at'])) ?><?php endif; ?>
+                    <?php if (!empty($p['closes_at'])): ?><?= $open ? 'Closes' : '· closes' ?> <?= e(fmt_datetime($p['closes_at'])) ?><?php endif; ?>
+                    <?php if ((int)$p['max_attempts'] > 0): ?>· <?= (int)$p['max_attempts'] === 1 ? 'one attempt each' : (int)$p['max_attempts'] . ' attempts each' ?><?php endif; ?>
+                  </span>
+                </div>
+                <span class="ui-badge <?= $open ? 'ui-badge-success' : 'ui-badge-outline' ?>"><?= $open ? 'Open now' : 'Upcoming' ?></span>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      </div>
+    </section>
+
+    <section class="ui-card">
+      <div class="ui-card-header">
+        <div><h2 class="ui-card-title">Latest imports</h2><p class="ui-card-desc">Questions added from Word.</p></div>
+        <a href="<?= e(url('qbank/bulk_upload.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Bulk upload <?= $arrow ?></a>
+      </div>
+      <div class="ui-card-content">
+        <?php if (!$recentImports): ?>
+          <p class="db-empty">Nothing has been imported from Word yet.</p>
+        <?php else: ?>
+          <ul class="db-list">
+            <?php foreach ($recentImports as $b): ?>
+              <li>
+                <div>
+                  <span class="cell-main"><?= e($b['chapter_name'] ?: 'Chapter deleted') ?></span>
+                  <span class="cell-sub"><?= e($b['filename']) ?> · <?= e(fmt_datetime($b['created_at'])) ?></span>
+                </div>
+                <span class="ui-badge ui-badge-secondary"><?= number_format((int)$b['imported_count']) ?> added</span>
+              </li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
+      </div>
+    </section>
+  </div>
+</div>
+
+<section class="ui-card db-table">
+  <div class="ui-card-header">
+    <div><h2 class="ui-card-title">Latest tests</h2><p class="ui-card-desc">The last eight papers started.</p></div>
+    <a href="<?= e(url('admin/attempts.php')) ?>" class="ui-btn ui-btn-outline ui-btn-sm db-head-link">View all</a>
+  </div>
+  <div class="ui-card-content">
     <div class="table-wrap">
       <table class="table">
         <thead>
@@ -604,7 +655,7 @@ require __DIR__ . '/../includes/header.php';
             <th>Test</th>
             <th class="num">Score</th>
             <th>Status</th>
-            <th class="actions">Actions</th>
+            <th class="actions"></th>
           </tr>
         </thead>
         <tbody>
@@ -632,15 +683,15 @@ require __DIR__ . '/../includes/header.php';
                 </td>
                 <td>
                   <?php if ($a['status'] === 'submitted'): ?>
-                    <span class="pill pill-ok">Submitted</span>
+                    <span class="ui-badge ui-badge-success">Submitted</span>
                   <?php elseif ($a['status'] === 'expired'): ?>
-                    <span class="pill pill-warn">Time ran out</span>
+                    <span class="ui-badge ui-badge-warning">Time ran out</span>
                   <?php else: ?>
-                    <span class="pill pill-live">In progress</span>
+                    <span class="ui-badge ui-badge-outline"><span class="dot"></span>In progress</span>
                   <?php endif; ?>
                 </td>
                 <td class="actions">
-                  <a class="btn btn-sm" href="<?= e(url('admin/attempt_view.php?id=' . (int)$a['id'])) ?>">View</a>
+                  <a class="ui-btn ui-btn-outline ui-btn-sm" href="<?= e(url('admin/attempt_view.php?id=' . (int)$a['id'])) ?>">View</a>
                 </td>
               </tr>
             <?php endforeach; ?>
@@ -648,9 +699,8 @@ require __DIR__ . '/../includes/header.php';
         </tbody>
       </table>
     </div>
-  </section>
-
-</div>
+  </div>
+</section>
 
 <div class="dash-tip" id="dash-tip" hidden></div>
 

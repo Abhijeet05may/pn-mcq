@@ -152,8 +152,9 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
   <?= favicon_tag() ?>
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
   <link rel="stylesheet" href="<?= e(asset_url('assets/css/admin.css')) ?>">
-  <?php // The super admin's pages wear shadcn/ui's look (assets/css/shadcn.css, scoped to .ui). ?>
-  <?php if (($area ?? '') === AREA_SUPER): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/shadcn.css')) ?>"><?php endif; ?>
+  <?php // The super admin's pages, and any page that sets $uiShadcn, wear shadcn/ui's look
+        // (assets/css/shadcn.css, scoped to .ui on <main>). ?>
+  <?php if (($area ?? '') === AREA_SUPER || !empty($uiShadcn)): ?><link rel="stylesheet" href="<?= e(asset_url('assets/css/shadcn.css')) ?>"><?php endif; ?>
   <script>
     window.BASE_URL = <?= json_encode(url()) ?>;
   </script>
@@ -380,7 +381,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
         </dialog>
       <?php endif; ?>
 
-      <main class="content<?= (($area ?? '') === AREA_SUPER) ? ' ui' : '' ?>">
+      <main class="content<?= (($area ?? '') === AREA_SUPER || !empty($uiShadcn)) ? ' ui' : '' ?>">
         <?php if (!empty($pageActions)): ?>
           <div class="page-actions"><?= $pageActions ?></div>
         <?php endif; ?>
