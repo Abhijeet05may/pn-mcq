@@ -12,6 +12,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_fixer');
 header('Content-Type: application/json');
 
 function prev_reply(array $b): never

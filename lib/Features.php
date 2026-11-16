@@ -43,7 +43,7 @@ final class Features
         'posters'      => ['Posters carousel', 'content', 'Pictures that turn at the top of the dashboard and the test lists.', 'Students and staff'],
         'ai_teacher'   => ['AI teacher (students)', 'ai', 'Explain with AI, a similar question, the test review and the weekly plan. Needs the AI helper on (AI helpers).', 'Students'],
         'ai_generator' => ['AI generator', 'ai', 'AI writes draft questions for staff to review before they reach the bank.', 'Staff'],
-        'ai_fixer'     => ['AI fixer', 'ai', 'AI finds and proposes fixes for grammar, LaTeX and formatting in the bank.', 'Staff'],
+        'ai_fixer'     => ['AI fixer', 'ai', 'AI checks the bank (wording, LaTeX, solutions, options, keys and figures) and proposes fixes.', 'Staff'],
         'plans'        => ['Plans and online payment', 'money', 'Paid plans, checkout and receipts. Plans already bought keep working.', 'Students and staff'],
         'coupons'      => ['Offer and redeem codes', 'money', 'Discount codes at checkout and codes that start a plan.', 'Students and staff'],
         'blog'         => ['Blog', 'public', 'Articles on the public site, written under Students, Blog.', 'Public and staff'],
@@ -58,7 +58,7 @@ final class Features
         'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
         'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
-        'ai-fixed' => 'ai_fixer',
+        'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
     ];
 
     /** Feature access values (lib/Access.php) that read as none while their feature is off. */

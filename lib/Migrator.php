@@ -63,6 +63,7 @@ final class Migrator
         '035_section_time.sql'           => [['t', 'attempt_sections'], ['c', 'exam_sections.time_limit_min'], ['c', 'exam_patterns.section_early_next']],
         '036_device_ips.sql'             => [['c', 'student_sessions.ip_address'], ['c', 'student_sessions.last_ip'], ['c', 'student_sessions.method']],
         '037_notes.sql'                  => [['t', 'note_sections'], ['t', 'note_categories'], ['t', 'note_chapters'], ['t', 'notes'], ['t', 'note_views']],
+        '038_ai_fix_more.sql'            => [['c', 'ai_fixes.figure_problem'], ['c', 'ai_fixes.parts_done'], ['c', 'ai_fix_runs.question_ids']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

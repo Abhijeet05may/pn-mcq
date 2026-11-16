@@ -283,6 +283,9 @@ require __DIR__ . '/../includes/header.php';
       <option value="hard">Set level: Hard</option>
       <option value="move">Move to another chapter</option>
       <option value="delete">Move to the recycle bin</option>
+      <?php if (Features::visible('ai_fixer') && AiFixer::enabled()): ?>
+        <option value="aifix">Fix with AI (up to <?= AiFixer::SELECT_MAX ?>)…</option>
+      <?php endif; ?>
     </select>
     <select name="chapter_id" id="bulk-chapter" class="form-control" style="width: auto; display: none;">
       <option value="">Choose the chapter…</option>
@@ -581,7 +584,10 @@ require __DIR__ . '/../includes/header.php';
             }
             if (r.ai_answer !== null) {
                 h += '<p class="' + (r.agrees ? 'q-fix-good' : 'q-fix-bad') + '">AI\'s own answer: ' + esc(r.ai_answer)
-                    + ' · key: ' + esc(r.key) + (r.agrees ? ' (they agree)' : ' (they differ: check the key in the editor)') + '</p>';
+                    + ' · key: ' + esc(r.key) + (r.agrees ? ' (they agree)' : ' (they differ: read the solution before using the AI\x27s answer)') + '</p>';
+            }
+            if (r.figure) {
+                h += '<p class="q-fix-bad">' + esc(r.figure) + ' <a href="' + esc(r.review) + '">Draw a new figure on the AI fixes page</a>.</p>';
             }
             r.changes.forEach(function (c) {
                 h += '<div class="q-fix-change"><div class="q-fix-label">' + esc(c.label) + ' · '
@@ -590,17 +596,21 @@ require __DIR__ . '/../includes/header.php';
                     + '<div><span class="hint">AI</span><div class="q-fix-text">' + c.after + '</div></div></div></div>';
             });
             if (r.proposal && r.reason) h += '<p class="hint">Why: ' + esc(r.reason) + '</p>';
-            if (r.changes.length || r.issues.length) {
+            if (r.changes.length || r.issues.length || r.agrees === false) {
                 h += '<div class="q-fix-actions">';
                 if (r.fixes > 0) h += '<button type="button" class="btn btn-sm btn-primary" data-act="accept">Accept fixes</button>';
                 if (r.proposal) h += '<button type="button" class="btn btn-sm btn-primary" data-act="accept_proposal">Accept proposal</button>';
+                if (r.agrees === false && r.ai_answer !== null) h += '<button type="button" class="btn btn-sm" data-act="accept_key" data-confirm="Make ' + esc(r.ai_answer) + ' the answer key? Papers already sat keep their marks.">Use the AI\'s answer as the key</button>';
                 if (r.changes.length) h += '<a class="btn btn-sm" href="' + esc(r.edit) + '">Edit then accept</a>';
                 h += '<button type="button" class="btn btn-sm" data-act="reject">' + (r.changes.length ? 'Reject' : 'Close it') + '</button></div>';
-                h += '<p class="hint">Also listed under AI fixes. The answer key, type, chapter and level are never changed by the AI.</p>';
+                h += '<p class="hint">Also listed under AI fixes. The type, chapter and level are never changed by the AI, and the key only when you press its button.</p>';
             }
             fixOut.innerHTML = h;
             fixOut.querySelectorAll('[data-act]').forEach(function (b) {
-                b.addEventListener('click', function () { act(b.dataset.act, r.fix_id, qid); });
+                b.addEventListener('click', function () {
+                    if (b.dataset.confirm && !confirm(b.dataset.confirm)) return;
+                    act(b.dataset.act, r.fix_id, qid);
+                });
             });
             if (window.RichText) window.RichText.math(fixOut);
         });

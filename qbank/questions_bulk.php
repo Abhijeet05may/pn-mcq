@@ -121,6 +121,17 @@ switch ($action) {
         flash($msg, $served > 0 ? 'warn' : 'success');
         break;
 
+    case 'aifix':
+        // The ticked questions wait in the session for the AI checker page,
+        // which shows the count and cost and takes the teacher's note.
+        Features::guard('ai_fixer');
+        if (count($ids) > AiFixer::SELECT_MAX) {
+            flash('The AI can take at most ' . AiFixer::SELECT_MAX . ' questions at once; ' . count($ids) . ' are ticked.', 'error');
+            break;
+        }
+        $_SESSION['aifix_pick'] = ['ids' => $ids, 'return' => $listUrl];
+        redirect('qbank/ai_fix_run.php?pick=1');
+
     default:
         flash('Choose what to do with the selected questions.', 'error');
 }

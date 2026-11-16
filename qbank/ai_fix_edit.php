@@ -28,8 +28,8 @@ $fixed = json_decode((string)$fix['fixed'], true) ?: [];
 $proposal = json_decode((string)$fix['proposal'], true) ?: [];
 // The AI's version of every field it touched; proposals win over safe fixes.
 $after = $fixed;
-foreach (['question', 'solution'] as $f) {
-    if (!empty($proposal[$f])) $after[$f] = $proposal[$f];
+foreach (AiFixer::proposalFields($fix) as $f => $text) {
+    $after[$f] = $text;
 }
 $fieldLabel = static fn(string $field): string => $field === 'question' ? 'Question' : ($field === 'solution' ? 'Solution' : 'Option ' . strtoupper(option_letter((int)substr($field, 6))));
 

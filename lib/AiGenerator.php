@@ -1343,22 +1343,44 @@ TXT;
             throw new RuntimeException('Only a draft that is not yet approved or rejected can have its figure drawn here.');
         }
         $which = $which === 'solution' ? 'solution' : 'question';
-        $field = static fn(string $k): string => trim(is_string($text[$k] ?? null) ? $text[$k] : (string)($g[$k] ?? ''));
+        $fields = [];
+        foreach (['passage', 'question', 'solution', 'option1', 'option2', 'option3', 'option4'] as $k) {
+            $fields[$k] = trim(is_string($text[$k] ?? null) ? $text[$k] : (string)($g[$k] ?? ''));
+        }
+        return self::drawFor($g, $fields, $which, (string)($g[$which . '_svg'] ?? ''), '', 'aifigure');
+    }
+
+    /**
+     * Draw the figure of a question or its solution from its text, with
+     * the writer model and the figure rules. Shared by a draft's "Draw a
+     * figure with AI" and the fixer's "Draw new figure" for a bank
+     * question. Nothing is stored here.
+     *
+     * @param array $row chapter_id, question_type, numerical_answer, and chapter_name / topic_name when known
+     * @param array<string,string> $fields passage, question, solution, option1..4
+     * @param string $old the current figure's SVG, when it is one and is said to be wrong
+     * @param string $hint what a reviewer says is wrong with the figure, or missing
+     * @return string the cleaned SVG
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function drawFor(array $row, array $fields, string $which, string $old, string $hint, string $who): string
+    {
+        $field = static fn(string $k): string => trim((string)($fields[$k] ?? ''));
         [$provider, $model] = self::generatorModel();
         if (Ai::apiKey($provider) === null) {
             throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$provider]['label'] . '. The super admin adds it under AI helpers.');
         }
 
         $n = 0;
-        [$subject, $exams] = Ai::context($g);
+        [$subject, $exams] = Ai::context($row);
         $figureSystem = Ai::fill(self::FIGURE_SYSTEM, $subject, $exams) . "\n\n" . self::FIGURE_RULES;
-        $user = 'Subject: ' . $subject . "\nChapter: " . $g['chapter_name'] . ($g['topic_name'] ? "\nTopic: " . $g['topic_name'] : '') . "\n";
+        $user = 'Subject: ' . $subject . "\nChapter: " . ($row['chapter_name'] ?? '') . (!empty($row['topic_name']) ? "\nTopic: " . $row['topic_name'] : '') . "\n";
         if ($field('passage') !== '') {
             $user .= "Passage:\n" . RichText::forAi($field('passage'), $n) . "\n";
         }
         $user .= "Question:\n" . RichText::forAi($field('question'), $n) . "\n";
-        if ($g['question_type'] === 'numerical') {
-            $user .= 'Answer: ' . (string)(float)$g['numerical_answer'] . "\n";
+        if (($row['question_type'] ?? '') === 'numerical') {
+            $user .= 'Answer: ' . (string)(float)($row['numerical_answer'] ?? 0) . "\n";
         } else {
             for ($o = 1; $o <= 4; $o++) {
                 $user .= '(' . option_letter($o) . ') ' . $field("option$o") . "\n";
@@ -1369,7 +1391,9 @@ TXT;
         } else {
             $user .= "\nDraw the figure for the question.\n";
         }
-        $old = (string)($g[$which . '_svg'] ?? '');
+        if ($hint !== '') {
+            $user .= 'A reviewer says about the figure: ' . mb_substr($hint, 0, 500) . "\n";
+        }
         if ($old !== '') {
             $user .= "The current figure is wrong; draw it again from the text, not from this:\n" . $old . "\n";
         }
@@ -1383,7 +1407,7 @@ TXT;
             $user .= "This figure is a circuit: describe it with {\"circuit\":[...]}, do not draw it in SVG.\n";
         }
         $res = AiClient::call($provider, $model, $figureSystem, $user, [
-            'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => 'aifigure:' . $provider,
+            'json' => true, 'max_tokens' => 4000, 'timeout' => self::genTimeout(), 'who' => $who . ':' . $provider,
         ]);
         if (!$res['ok'] || !is_array($res['json'])) {
             throw new RuntimeException('The AI did not draw a figure (' . ($res['error'] ?? 'no drawing in its answer') . '). Try again.');

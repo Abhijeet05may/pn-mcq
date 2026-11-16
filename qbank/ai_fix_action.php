@@ -9,6 +9,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_fixer');
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     redirect('qbank/ai_fixed.php');
 }
@@ -17,7 +18,7 @@ csrf_check();
 $staffId = (int)(Auth::user()['id'] ?? 0);
 $id = (int)($_POST['id'] ?? 0);
 parse_str((string)($_POST['return'] ?? ''), $back);
-$back = array_intersect_key($back, array_flip(['tab', 'chapter_id', 'type', 'field', 'confidence', 'run', 'date', 'page']));
+$back = array_intersect_key($back, array_flip(['tab', 'chapter_id', 'type', 'field', 'confidence', 'run', 'date', 'page', 'one', 'after', 'fix']));
 $return = 'qbank/ai_fixed.php' . ($back ? '?' . http_build_query($back) : '');
 
 try {
@@ -28,15 +29,28 @@ try {
             break;
 
         case 'accept_proposal':
-            $p = json_decode((string)Db::value('SELECT proposal FROM ai_fixes WHERE id = ?', [$id]), true) ?: [];
-            $fields = array_filter(['question' => $p['question'] ?? null, 'solution' => $p['solution'] ?? null], 'is_string');
-            AiFixer::apply($id, $staffId, 'edited', $fields);
+            AiFixer::apply($id, $staffId, 'edited', AiFixer::proposalFields(Db::one('SELECT proposal FROM ai_fixes WHERE id = ?', [$id]) ?: []));
             flash('Proposal written into the question. The earlier version is in its History.');
             break;
 
         case 'reject':
             AiFixer::reject($id, $staffId);
             flash('Rejected. The question is unchanged.');
+            break;
+
+        case 'accept_key':
+            AiFixer::applyKey($id, $staffId);
+            flash('The answer key now has the AI\'s answer. The earlier key is in the question\'s History. Papers already sat keep their marks.');
+            break;
+
+        case 'use_figure':
+            AiFixer::useFigure($id, $staffId);
+            flash('The new figure is in the question. The old one is still there until you remove it.');
+            break;
+
+        case 'remove_old_figure':
+            AiFixer::removeOldFigure($id, $staffId);
+            flash('The old figure is taken out of the question. It is still in the question\'s History.');
             break;
 
         case 'verify':

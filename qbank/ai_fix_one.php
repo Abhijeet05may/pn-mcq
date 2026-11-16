@@ -5,10 +5,13 @@
  *
  *   action=check   (default) run the fixer on the saved question, with the
  *                  teacher's note if any, and record what it finds
- *   action=accept / accept_proposal / reject   act on that fix at once
+ *   action=accept / accept_proposal / accept_key / reject   act on that fix at once
  *
- * The same guards as a run: the key, type, chapter and level are never
- * written, and every change keeps a revision. The fix is also listed on
+ * A missing or wrong figure is drawn from the AI fixes page, on a press.
+ *
+ * The same guards as a run: the type, chapter and level are never written,
+ * the key only when the person presses "Use the AI's answer", and every
+ * change keeps a revision. The fix is also listed on
  * the AI fixes page, so nothing is lost if the window is closed.
  */
 
@@ -17,6 +20,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+Features::guard('ai_fixer');
 header('Content-Type: application/json');
 
 function fix_reply(array $b): never
@@ -37,8 +41,9 @@ if ($action !== 'check') {
         if ($action === 'accept') {
             AiFixer::apply($fixId, $staffId, 'accepted');
         } elseif ($action === 'accept_proposal') {
-            $p = json_decode((string)Db::value('SELECT proposal FROM ai_fixes WHERE id = ?', [$fixId]), true) ?: [];
-            AiFixer::apply($fixId, $staffId, 'edited', array_filter(['question' => $p['question'] ?? null, 'solution' => $p['solution'] ?? null], 'is_string'));
+            AiFixer::apply($fixId, $staffId, 'edited', AiFixer::proposalFields(Db::one('SELECT proposal FROM ai_fixes WHERE id = ?', [$fixId]) ?: []));
+        } elseif ($action === 'accept_key') {
+            AiFixer::applyKey($fixId, $staffId);
         } elseif ($action === 'reject') {
             AiFixer::reject($fixId, $staffId);
         } else {
@@ -83,7 +88,7 @@ try {
     foreach ($r['fixed'] as $f => $after) {
         $changes[] = ['kind' => 'fix', 'label' => $fieldLabel($f), 'before' => rich((string)($q[$f] ?? ''), true), 'after' => rich($after, true)];
     }
-    foreach (['question', 'solution'] as $f) {
+    foreach (AiFixer::FIELDS as $f) {
         if (!empty($r['proposal'][$f])) {
             $changes[] = ['kind' => 'proposal', 'label' => $fieldLabel($f), 'before' => rich((string)($q[$f] ?? ''), true), 'after' => rich($r['proposal'][$f], true)];
         }
@@ -108,6 +113,7 @@ try {
         'key'       => $key,
         'ai_answer' => $ai,
         'confidence'=> $r['confidence'],
+        'figure'    => $r['figure'] ? ($r['figure']['problem'] === 'missing' ? 'A figure is missing from the ' : 'The figure is wrong in the ') . $r['figure']['for'] . '.' : null,
         'notes'     => $r['guard_notes'],
     ]);
 } catch (Throwable $e) {

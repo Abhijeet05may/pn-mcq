@@ -2398,6 +2398,28 @@ a.dash-bars-name:hover {
     flex-wrap: wrap;
     margin-top: var(--space-4);
 }
+/* Figures are black lines on a clear ground: always on paper, by night too. */
+.fix-fig {
+    display: block;
+    max-width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--figure-paper);
+}
+.fix-figure .fix-actions {
+    align-items: center;
+    margin-top: var(--space-3);
+}
+.fix-key {
+    display: flex;
+    gap: var(--space-3);
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: space-between;
+}
 
 @media (max-width: 700px) {
     .fix-pair {

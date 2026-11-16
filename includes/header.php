@@ -64,6 +64,7 @@ if (Features::visible('ai_generator')) {
   $navAiItems['ai-questions'] = ['AI questions', 'qbank/ai_questions.php'];
 }
 if (Features::visible('ai_fixer')) {
+  $navAiItems['ai-fix-run'] = ['AI checker', 'qbank/ai_fix_run.php'];
   $navAiItems['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];
 }
 if ($navAiItems) {
@@ -147,7 +148,6 @@ if (Auth::isSuper()) {
       'super-subjects' => ['Subjects',  'super/subjects.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
       'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
-      'super-aifix'  => ['AI fixer',    'super/ai_fix_run.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],
       'super-backup' => ['Backup',      'super/backup.php'],
     ],

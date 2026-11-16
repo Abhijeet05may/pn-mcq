@@ -179,6 +179,28 @@ if (str_contains($system, 'You divide one multiple-choice question')) {
     $text = json_encode(str_contains($text, 'MOCKSPLIT:none')
         ? ['stem' => null, 'options' => [], 'reason' => 'No labelled options.']
         : ['stem' => $stem, 'options' => $opts, 'reason' => '']);
+} elseif (str_contains($system, 'several at a time, to decide which ones need a closer look')) {
+    // The fixer's quick check. A question passes unless it carries a
+    // MOCKFIX: or MOCKSCREEN:bad word; MOCKFIX:wrongkey answers another
+    // option; MOCKSCREEN:skip is left out of the reply. Seen images are
+    // counted, so a test can tell they were sent.
+    $results = [];
+    preg_match_all('/=== QUESTION id=(\d+) ===\n(.*?)(?=\n=== QUESTION id=|\z)/s', $user, $blocks, PREG_SET_ORDER);
+    foreach ($blocks as $b) {
+        [$all, $id, $body] = $b;
+        preg_match('/ANSWER KEY: ([\d.]+)/', $body, $km);
+        $key = $km[1] ?? '1';
+        if (str_contains($body, 'MOCKSCREEN:skip')) continue;
+        $numeric = str_contains($body, 'Type: numerical');
+        if (str_contains($body, 'MOCKFIX:wrongkey')) {
+            $results[] = ['id' => (int)$id, 'ok' => false, 'answer' => [((int)$key % 4) + 1], 'problems' => ['answer'], 'note' => 'MOCK key looks wrong'];
+        } elseif (str_contains($body, 'MOCKFIX:') || str_contains($body, 'MOCKSCREEN:bad')) {
+            $results[] = ['id' => (int)$id, 'ok' => false, 'answer' => [$numeric ? (float)$key : (int)$key], 'problems' => ['solution'], 'note' => 'MOCK doubt'];
+        } else {
+            $results[] = ['id' => (int)$id, 'ok' => true, 'answer' => [$numeric ? (float)$key : (int)$key]];
+        }
+    }
+    $text = json_encode(['results' => $results, 'images_seen' => $images]);
 } elseif (str_contains($system, 'multiple-choice questions for') && str_contains($system, 'You proofread ')) {
     // The fixer. Fields arrive as "QUESTION:\n…\n\nOPTION1:\n…"; seeded
     // mistakes and MOCKFIX: words in the question decide the answer.
@@ -209,8 +231,25 @@ if (str_contains($system, 'You divide one multiple-choice question')) {
         $proposal = ['question' => $q . ' Its speed is 20 m/s.', 'solution' => null, 'reason' => 'The solution uses v = 20 m/s, which the question never gives.'];
         $issues[] = ['field' => 'question', 'type' => 'incomplete', 'detail' => 'MOCK missing value'];
     }
+    if (str_contains($q, 'MOCKFIX:wrongsol')) {
+        $proposal['solution'] = 'MOCK corrected working: $F = ma = 4\,N$.';
+        $proposal['reason'] = 'The solution multiplies wrongly.';
+        $issues[] = ['field' => 'solution', 'type' => 'wrong', 'detail' => 'MOCK wrong result'];
+    }
+    if (str_contains($q, 'MOCKFIX:wrongopt')) {
+        $proposal['option3'] = '$5\,N$';
+        $proposal['option5'] = 'an option the question does not have';
+        $issues[] = ['field' => 'option3', 'type' => 'wrong', 'detail' => 'MOCK repeated option'];
+    }
+    $figure = ['problem' => null, 'for' => 'question', 'number' => null, 'detail' => ''];
+    if (str_contains($q, 'MOCKFIX:figmissing')) {
+        $figure = ['problem' => 'missing', 'for' => 'question', 'number' => null, 'detail' => 'MOCK: draw the block on the incline.'];
+    }
+    if (str_contains($q, 'MOCKFIX:figwrong')) {
+        $figure = ['problem' => 'wrong', 'for' => 'question', 'number' => 1, 'detail' => 'MOCK: the angle shown is 60, the text says 30.'];
+    }
     $mine = str_contains($q, 'MOCKFIX:wrongkey') ? ($key % 4) + 1 : $key;
-    $text = json_encode(['issues' => $issues, 'fixed' => $fixed, 'proposal' => $proposal, 'my_answer' => [$mine],
+    $text = json_encode(['issues' => $issues, 'fixed' => $fixed, 'proposal' => $proposal, 'figure' => $figure, 'svg_seen' => str_contains($user, 'SVG source of Figure'), 'my_answer' => [$mine],
         'confidence' => str_contains($q, 'MOCKFIX:lowconf') ? 'medium' : 'high']);
     if (str_contains($q, 'MOCKFIX:garbled')) {
         $text = '{"issues": [ {"field": "question", "detail": "cut';

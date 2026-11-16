@@ -342,7 +342,7 @@ require __DIR__ . '/../includes/header.php';
       <?php if ($id && AiFixer::enabled()): ?>
         <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
           <h3 style="font-size: 15px; margin-bottom: var(--space-2);">AI fixer</h3>
-          <p class="hint" style="margin-top: 0;">Checks the saved version for LaTeX, grammar and formatting mistakes and for anything missing, with its pictures. Nothing changes until you accept a fix.</p>
+          <p class="hint" style="margin-top: 0;">Checks the saved version: wording, LaTeX, the solution, the options, the key and the figures. Nothing changes until you accept a fix.</p>
           <button type="button" class="btn btn-sm" id="aifix-one">Check with AI</button>
           <div id="aifix-out" class="notice notice-info" style="margin-top: var(--space-3);" hidden></div>
         </div>
