@@ -311,6 +311,7 @@ foreach ($todo as $t) {
     .db-list .cell-sub { display: block; }
     .ui .dash-chart { max-width: 100%; }
     .ui .dash-sub { font-size: 13px; font-weight: 500; color: var(--text-secondary); text-transform: none; letter-spacing: 0; }
+    .ui .dash-types a:hover { text-decoration: none; }
     .db-empty { margin: 0; font-size: 14px; color: var(--text-muted); }
     .db-table .ui-card-content { padding: 0; }
     .db-table .table th:first-child, .db-table .table td:first-child { padding-left: 24px; }
