@@ -86,6 +86,10 @@ $demoNotice = $demoNotice ?? null;
                         <button type="button" class="palette-open-btn" id="palette-open">
                           <span id="palette-open-label">Questions</span>
                         </button>
+                        <?php /* Phone only: Submit is otherwise inside the
+                                 palette sheet, out of sight. Hands its click
+                                 to #btn-submit-test, so it asks the same. */ ?>
+                        <button type="button" class="btn-submit-bar" id="btn-submit-bar">Submit</button>
                     </div>
                 </div>
             </div>

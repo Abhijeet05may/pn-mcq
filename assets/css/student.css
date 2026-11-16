@@ -818,7 +818,9 @@ body {
         bottom: 0;
         z-index: 60;
         display: grid;
-        grid-template-columns: 1fr 1fr;
+        /* Four tracks: Mark and Clear take two each, Save & Next all four,
+           the Questions button three and Submit one. */
+        grid-template-columns: repeat(4, 1fr);
         gap: var(--space-2, 8px);
         padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
         background: var(--s-chrome-bg);
@@ -831,6 +833,7 @@ body {
     }
 
     .quiz-footer .btn-cbt {
+        grid-column: span 2;
         width: 100%;
         min-height: var(--s-tap-min);
         padding: 10px 8px;
@@ -852,8 +855,9 @@ body {
         align-items: center;
         justify-content: center;
         gap: 6px;
-        grid-column: 1 / -1;
+        grid-column: span 3;
         order: 4;
+        min-width: 0;
         min-height: 40px;
         padding: 8px;
         border: 1px solid var(--s-line);
@@ -863,6 +867,34 @@ body {
         font: inherit;
         font-size: 14px;
         cursor: pointer;
+    }
+
+    /* Submit, always in sight on a phone. Outlined, so it never competes
+       with Save & Next above it; it opens the summary, never hands in. */
+    .btn-submit-bar {
+        order: 5;
+        min-width: 0;
+        min-height: 40px;
+        padding: 6px 4px;
+        border: 1.5px solid var(--s-primary);
+        border-radius: var(--s-radius);
+        background: var(--s-card);
+        color: var(--s-primary);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 1.15;
+        cursor: pointer;
+    }
+
+    .btn-submit-bar[hidden] {
+        display: none;
+    }
+
+    /* Ending a section early may leave no Submit: the Questions button
+       then has the row to itself. */
+    .palette-open-btn:has(+ .btn-submit-bar[hidden]) {
+        grid-column: 1 / -1;
     }
 
     .quiz-panel {
@@ -994,7 +1026,8 @@ body {
 @media (min-width: 900px) {
 
     .palette-open-btn,
-    .palette-scrim {
+    .palette-scrim,
+    .btn-submit-bar {
         display: none;
     }
 }

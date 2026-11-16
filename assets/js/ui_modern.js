@@ -169,16 +169,24 @@
     // before it, it ends the section early where the pattern allows that.
     const submitBtn = document.getElementById('btn-submit-test');
     const submitText = submitBtn.textContent;
+    // The phone bar's copy of it (includes/quiz_screen.php).
+    const submitBar = document.getElementById('btn-submit-bar');
+    if (submitBar) submitBar.onclick = () => submitBtn.click();
     function updateSubmit() {
         if (!E.timed || E.isLastSection()) {
             submitBtn.hidden = false;
             submitBtn.textContent = submitText;
             submitBtn.dataset.next = '';
-            return;
+        } else {
+            submitBtn.hidden = !E.canEndSection();
+            submitBtn.textContent = 'Next section';
+            submitBtn.dataset.next = '1';
         }
-        submitBtn.hidden = !E.canEndSection();
-        submitBtn.textContent = 'Next section';
-        submitBtn.dataset.next = '1';
+        if (submitBar) {
+            submitBar.hidden = submitBtn.hidden;
+            submitBar.textContent = submitBtn.dataset.next === '1' ? 'Next section' : 'Submit';
+        }
+        fitToActionBar();
     }
 
     // On the last question there is no "next": Save & Next becomes Save &
@@ -339,6 +347,7 @@
         btn.textContent = 'Submitting...';
         document.getElementById('summary-cancel').disabled = true;
         document.getElementById('btn-submit-test').disabled = true;
+        if (submitBar) submitBar.disabled = true;
         E.submit();
     };
 

@@ -165,6 +165,12 @@
             $('#summary-cancel').click();
             ok($('#submit-summary').hidden, 'Go back closes the summary');
 
+            // The phone bar's Submit asks the same, through the same button.
+            ok(!!$('#btn-submit-bar') && $('#btn-submit-bar').textContent === 'Submit', 'the phone bar has Submit');
+            $('#btn-submit-bar').click();
+            ok(!$('#submit-summary').hidden, 'the bar\'s Submit opens the summary');
+            $('#summary-cancel').click();
+
             // The last question has no next: Save & Submit saves and opens
             // the summary (on a phone Submit is otherwise inside the sheet).
             if (tabs().length) tabs()[tabs().length - 1].click();

@@ -237,9 +237,12 @@ opened.
 - On the last question a student can reach (`E.isLastQuestion()`),
   Save & Next reads Save & Submit and opens the summary when
   `E.canSubmit()`; otherwise (an earlier timed section's last) it reads
-  Save. On a phone the Submit button is inside the palette sheet, so this
-  is the visible way to finish. Both screens; the summary drops its
-  Questions column below 600px so the five states fit.
+  Save. Both screens; the summary drops its Questions column below 600px
+  so the five states fit.
+- On a phone the Modern screen's Submit is inside the palette sheet, so
+  the bottom bar carries a copy beside Questions (`#btn-submit-bar`). It
+  only clicks `#btn-submit-test` and mirrors its text and hidden state
+  ("Next section" in a timed paper); never give it a path of its own.
 
 ---
 

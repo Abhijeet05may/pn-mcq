@@ -44,6 +44,9 @@
                 'there it reads Save, not Save & Submit, and opens no summary');
             var btn = $('#btn-submit-test');
             ok(!btn.hidden && /next/i.test(btn.textContent), 'before the last section the button offers the next section');
+            if ($('#btn-submit-bar')) {
+                ok(/next section/i.test($('#btn-submit-bar').textContent), 'so does the phone bar\'s copy');
+            }
             ok(E.submit() === false && __submitted === null, 'the paper cannot be handed in before its last section');
 
             // Section A's minute runs out with nobody touching anything.

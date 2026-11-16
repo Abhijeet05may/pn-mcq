@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.4 — 17 November 2026
+
+No migration.
+
+- Test screen on a phone: a Submit button is always in sight in the
+  bottom bar, beside Questions; before, it was only inside the Questions
+  sheet. It opens the same summary first, so nothing is handed in by
+  one tap. In a paper timed by section it reads Next section, as the
+  sheet's button does.
+
 ## 1.9.3 — 17 November 2026
 
 No migration.
