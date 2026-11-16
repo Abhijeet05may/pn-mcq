@@ -2,7 +2,7 @@
  * Forms in a window (includes/popup.php, assets/js/popups.js), and the
  * setting cards the super admin's pages show them from. Staff tokens only.
  */
-.pp { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-md, var(--shadow-sm)); }
+.pp { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-md, var(--shadow-sm)); }
 .pp.pp-wide { width: min(860px, calc(100vw - 32px)); }
 .pp.pp-small { width: min(440px, calc(100vw - 32px)); }
 .pp::backdrop { background: var(--overlay-scrim); }

@@ -180,7 +180,9 @@ main, .h-foot { position: relative; z-index: 1; }
 .h-checks { list-style: none !important; padding: 0 !important; margin: 0 0 14px; display: grid; gap: 10px; }
 .h-checks li { display: flex; gap: 10px; align-items: flex-start; }
 .h-checks .h-ic { margin-top: 3px; }
-.h-table { overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--h-line); border-radius: 14px; background: var(--h-surface); }
+/* position: relative holds the table's absolutely placed text inside the scroll box: without it
+   a phone page grows to the table's width and iOS zooms the whole page out. */
+.h-table { position: relative; overflow-x: auto; margin: 0 0 16px; border: 1px solid var(--h-line); border-radius: 14px; background: var(--h-surface); }
 .h-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .h-table caption { text-align: left; padding: 14px 16px 6px; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--h-ink-dim); }
 .h-table th, .h-table td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--h-line); vertical-align: top; }

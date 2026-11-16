@@ -145,7 +145,8 @@ require __DIR__ . '/../includes/header.php';
     .pt-uses a:hover { color: var(--accent); }
     .pt-uses small, .pt-why { display: block; font-size: 13px; color: var(--text-muted); line-height: 1.4; }
     .pt-route.is-warn .pt-why { color: var(--state-warning); }
-    @media (max-width: 760px) {
+    /* The four columns need about 630px; beside the sidebar on a tablet held upright there is less. */
+    @media (max-width: 1023px) {
         .pt-route { grid-template-columns: 1fr; gap: 4px; }
         .pt-arrow { display: none; }
     }

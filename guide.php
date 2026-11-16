@@ -13,9 +13,7 @@ require_once __DIR__ . '/includes/public_shell.php';
 
 // Written only for the exams this site was built for; the generic words leave it out.
 if (!PublicSite::has('guide')) {
-    http_response_code(404);
-    header('X-Robots-Tag: noindex');
-    exit('Not found.');
+    Features::notAvailable();
 }
 
 $x = PublicSite::ctx();

@@ -129,7 +129,7 @@
         // Dragging the window back to desktop width with the drawer open
         // would otherwise leave the scrim covering the page.
         window.addEventListener('resize', function () {
-            if (window.innerWidth >= 900) closeDrawer();
+            if (window.innerWidth >= 768) closeDrawer();
         });
     });
 })();

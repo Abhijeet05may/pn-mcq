@@ -19,6 +19,10 @@
    coloured for decoration.
 ------------------------------------------------------------------ */
 
+/* Every page loads this file: iOS Safari would otherwise enlarge the
+   text when a phone turns sideways, and the layout with it. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
 /* ==================================================================
    STAFF — light (default)
    ================================================================== */

@@ -25,7 +25,7 @@ body.s-page {
 }
 body.s-page.no-tabbar { padding-bottom: 0; }
 /* The footer at the foot of the window on a short page. */
-body.s-page { display: flex; flex-direction: column; min-height: 100vh; }
+body.s-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 body.s-page > .s-main { width: 100%; }
 body.s-page > .site-foot { margin-top: auto; }
 body.s-page > .s-main + .site-foot,
@@ -75,7 +75,8 @@ a { color: var(--s-primary); }
 html.s-drawer-open .s-sidebar { transform: none; visibility: visible; box-shadow: var(--s-shadow-md); transition: transform .22s ease; }
 .s-scrim { position: fixed; inset: 0; z-index: 35; background: var(--s-overlay); display: none; }
 html.s-drawer-open .s-scrim { display: block; }
-html.s-drawer-open body { overflow: hidden; }
+html.s-drawer-open, html.s-drawer-open body { overflow: hidden; }
+.s-sidebar { overscroll-behavior: contain; }
 .s-side-head { display: flex; align-items: center; gap: 8px; padding: 14px 14px 10px 18px; min-height: 68px; }
 .s-side-head .s-brand { flex: 1; }
 .s-side-fold { display: none; width: 34px; height: 34px; border-radius: 8px; }
@@ -363,7 +364,7 @@ a.s-row:hover { border-color: var(--s-primary); background: var(--s-primary-soft
 .s-bar > span { display: block; height: 100%; background: var(--s-primary); }
 .s-acc { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; white-space: nowrap; }
 
-.s-table-wrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; }
+.s-table-wrap { overflow-x: auto; margin: 0 -16px; padding: 0 16px; position: relative; }
 .s-table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .s-table th, .s-table td { padding: 9px 8px; border-bottom: 1px solid var(--s-line-soft); text-align: right; white-space: nowrap; }
 .s-table th:first-child, .s-table td:first-child { text-align: left; white-space: normal; padding-left: 0; }
@@ -531,7 +532,9 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
 [hidden] { display: none !important; }
 
 /* ---- desktop ---------------------------------------------------- */
-@media (min-width: 900px) {
+/* The sidebar from 768px, so a tablet held upright (iPad 768 to 834)
+   gets the desktop menu; the page's own two columns wait for 900px. */
+@media (min-width: 768px) {
     body.s-page { padding-bottom: 0; }
     .s-tabbar { display: none; }
     body.s-page:not(.no-tabbar) .s-actionbar { bottom: 0; }
@@ -560,7 +563,8 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     html.s-mini .s-side-nav .s-num, html.s-mini .s-side-nav .s-live { display: none; }
     html.s-mini .s-plan { padding: 8px; justify-content: center; }
     html.s-mini .s-plan-go { padding: 4px 6px; font-size: 10px; }
-
+}
+@media (min-width: 900px) {
     .s-main, .s-main.wide { max-width: 1440px; padding: 28px 32px 48px; gap: 20px; }
     .s-main.narrow { max-width: 760px; }
     .s-head h1 { font-size: 26px; }

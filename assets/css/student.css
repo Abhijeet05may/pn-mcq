@@ -9,7 +9,7 @@ body {
 .quiz-layout {
     display: flex;
     flex-direction: column;
-    height: 100vh;
+    height: 100vh; height: 100dvh;
 }
 
 .quiz-header {
@@ -603,7 +603,7 @@ body {
 .summary-box {
     max-width: 760px;
     text-align: left;
-    max-height: calc(100vh - 2 * var(--space-4));
+    max-height: calc(100vh - 2 * var(--space-4)); max-height: calc(100dvh - 2 * var(--space-4));
     display: flex;
     flex-direction: column;
 }
@@ -732,7 +732,7 @@ body {
 
     .quiz-layout {
         height: auto;
-        min-height: 100vh;
+        min-height: 100vh; min-height: 100dvh;
     }
 
     /* -- let the question breathe --------------------------------- */

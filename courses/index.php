@@ -12,9 +12,7 @@ require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/public_shell.php';
 
 if (!PublicSite::has('courses')) {
-    http_response_code(404);
-    header('X-Robots-Tag: noindex');
-    exit('Not found.');
+    Features::notAvailable();
 }
 
 $x = PublicSite::ctx();

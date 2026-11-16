@@ -122,7 +122,7 @@ require __DIR__ . '/../includes/header.php';
     .fa-intro p { margin: 0; max-width: 760px; color: var(--text-secondary); }
     .fa-legend { display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: 13px; color: var(--text-muted); align-items: center; }
     .fa-legend b { color: var(--text-primary); font-weight: 600; }
-    .fa-wrap { overflow: auto; max-height: calc(100vh - 220px); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); }
+    .fa-wrap { position: relative; overflow: auto; max-height: calc(100vh - 220px); max-height: calc(100dvh - 220px); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); }
     .fa-grid { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 760px; }
     .fa-grid th, .fa-grid td { padding: 10px 14px; border-bottom: 1px solid var(--border); text-align: center; vertical-align: middle; background: var(--surface-raised); }
     .fa-grid thead th { position: sticky; top: 0; z-index: 3; background: var(--surface-sunken); vertical-align: top; }
@@ -140,7 +140,7 @@ require __DIR__ . '/../includes/header.php';
     .fa-na { color: var(--text-faint); font-size: 13px; }
 
     /* An on/off switch: a real checkbox, drawn as a track and a knob. */
-    .fa-switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-weight: 400; }
+    .fa-switch { position: relative; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; margin: 0; font-weight: 400; }
     .fa-switch input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; }
     .fa-track { width: 38px; height: 22px; border-radius: var(--radius-pill); background: var(--border); position: relative; transition: background .15s ease; flex: none; }
     .fa-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface-raised); box-shadow: var(--shadow-sm); transition: transform .15s ease; }

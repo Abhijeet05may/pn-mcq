@@ -1,6 +1,6 @@
 /*
  * The student sidebar (includes/student_shell.php): folding it to icons
- * from 900px (kept in this browser as 'pn-s-side', read before paint by
+ * from 768px (kept in this browser as 'pn-s-side', read before paint by
  * the shell's <head>), and opening it as a drawer below that. The pages
  * work without it: the tab bar and every link are plain HTML.
  */

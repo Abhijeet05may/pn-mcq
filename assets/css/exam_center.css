@@ -103,7 +103,7 @@
 .ec-btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* -- the two pages before the paper -------------------------------- */
-.ec-pre { display: flex; height: calc(100vh - 53px); }
+.ec-pre { display: flex; height: calc(100vh - 53px); height: calc(100dvh - 53px); }
 .ec-pre-main { flex: 1; min-width: 0; display: flex; flex-direction: column; border-right: 2px solid var(--ec-ink); }
 .ec-pre-page-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 .ec-title-band {
