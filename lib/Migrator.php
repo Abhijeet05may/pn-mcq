@@ -65,6 +65,7 @@ final class Migrator
         '037_notes.sql'                  => [['t', 'note_sections'], ['t', 'note_categories'], ['t', 'note_chapters'], ['t', 'notes'], ['t', 'note_views']],
         '038_ai_fix_more.sql'            => [['c', 'ai_fixes.figure_problem'], ['c', 'ai_fixes.parts_done'], ['c', 'ai_fix_runs.question_ids']],
         '039_staff_security.sql'         => [['t', 'staff_logins'], ['t', 'staff_log_purges'], ['t', 'staff_recovery_codes'], ['c', 'admin_users.email'], ['c', 'admin_users.locked_until']],
+        '040_mail_log_notices.sql'       => [['c', 'mail_queue.via'], ['c', 'admin_users.notices_seen_at']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

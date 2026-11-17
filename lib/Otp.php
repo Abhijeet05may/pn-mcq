@@ -204,7 +204,11 @@ final class Otp
             . '<p style="font-size:30px;font-weight:700;letter-spacing:6px;margin:16px 0">' . e($code) . '</p>'
             . '<p>It works for ' . $mins . ' minutes. If you did not ask for it, ignore this email; nothing happens without the code.</p>'
             . '<p style="color:#6b7280">— ' . e($brand) . '</p></div>';
-        Mailer::send($to, "$code is your $brand code", $text, $html);
+        // Logged for the Email log without the code: a kept code is a key.
+        Notify::sendNow($to, 'signin_code', "$code is your $brand code", $text, $html, [
+            'subject' => "Code $why on $brand",
+            'text'    => "A six-digit code $why was sent to this address. The code itself is never kept.",
+        ]);
     }
 
     /** Rows older than a day serve no limit any more. Now and then is enough. */

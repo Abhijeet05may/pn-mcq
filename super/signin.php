@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'mail_test') {
             $to = trim((string)($_POST['test_to'] ?? ''));
-            Mailer::send($to, 'Test email from ' . brand_name(),
+            Notify::sendNow($to, 'mail_test', 'Test email from ' . brand_name(),
                 "This is a test from the Sign-in & email page of " . brand_name() . ".\n\nIf you can read this, students will get their sign-in codes.");
             flash(Mailer::config()['driver'] === 'file'
                 ? 'Written to logs/mail-outbox on this machine (nothing is sent from here until email is set up).'

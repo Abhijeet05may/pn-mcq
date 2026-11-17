@@ -108,7 +108,7 @@ final class Consent
             . "The Privacy Policy is at " . public_url('privacy.php') . ".\n\n"
             . "If you do not agree, or want to see, correct or delete their data, reply to this email or write to the address in the Privacy Policy.\n\n— $brand";
         try {
-            Mailer::send($email, "Your ward is using $brand", $text);
+            Notify::sendNow($email, 'parent_notice', "Your ward is using $brand", $text);
         } catch (RuntimeException $e) {
             error_log('Guardian notice not sent: ' . $e->getMessage());
         }

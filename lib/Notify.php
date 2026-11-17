@@ -44,7 +44,40 @@ final class Notify
         'contact_receipt' => ['label' => 'We have your message (Contact page)', 'optional' => false, 'student' => false],
         'contact_staff'  => ['label' => 'A new Contact page message, for staff', 'optional' => false, 'student' => false],
         'staff_alert'    => ['label' => 'Staff sign-ins and locks, for the super admin', 'optional' => false, 'student' => false],
+        // Sent at once (sendNow), kept only as a record in the Email log.
+        'signin_code'    => ['label' => 'A sign-in code (the code is not kept)', 'optional' => false, 'student' => false],
+        'parent_notice'  => ['label' => 'A parent told their child uses the site', 'optional' => false, 'student' => false],
+        'mail_test'      => ['label' => 'A test email from the super admin', 'optional' => false, 'student' => false],
     ];
+
+    /** Kinds whose stored copy is not the email sent, so it cannot be sent again. */
+    public const NOT_RESENDABLE = ['signin_code'];
+
+    /** Settings cron/mail.php writes about itself. */
+    public const CRON_STARTED = 'mail_cron_started_at';
+    public const CRON_DONE    = 'mail_cron_done_at';
+    public const CRON_ERROR   = 'mail_cron_error';
+
+    /**
+     * How the mail job is doing, for the Email log.
+     *
+     * @return array{started:?string,done:?string,error:?string,error_at:?string,state:string}
+     *         state: 'never', 'ok', 'late' (not finished for 15 minutes), 'failing'
+     */
+    public static function cronStatus(): array
+    {
+        $started = get_setting(self::CRON_STARTED) ?: null;
+        $done = get_setting(self::CRON_DONE) ?: null;
+        [$errAt, $err] = array_pad(explode('|', (string)get_setting(self::CRON_ERROR), 2), 2, null);
+        $errAt = $errAt ?: null;
+        $state = match (true) {
+            $started === null                                                         => 'never',
+            $errAt !== null && ($done === null || strtotime($errAt) > strtotime($done)) => 'failing',
+            $done === null || strtotime($done) < time() - 900                         => 'late',
+            default                                                                   => 'ok',
+        };
+        return ['started' => $started, 'done' => $done, 'error' => $err ?: null, 'error_at' => $errAt, 'state' => $state];
+    }
 
     /** Every optional kind at once, on the stop list. */
     public const ALL = 'all';
@@ -72,7 +105,7 @@ final class Notify
         }
         // Domains kept for examples and tests (RFC 2606) never receive mail;
         // the test suites use them, and this machine's mail server is real.
-        if (!self::$allowExampleDomains && preg_match('/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid|example|localhost))$/', $to)) {
+        if (!self::$allowExampleDomains && self::reserved($to)) {
             return false;
         }
         $optional = self::KINDS[$kind]['optional'];
@@ -85,6 +118,134 @@ final class Notify
             [$to, $kind, $ref, mb_substr($subject, 0, 200), $text, $html]
         );
         return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Send one email now, not through the queue, and keep a record of it
+     * in mail_queue as via 'direct', so the Email log shows every email
+     * that went out. Sign-in codes, staff alerts, tests and a parent's
+     * notice come this way.
+     *
+     * @param array{subject?:string,text?:string} $keep what to keep instead
+     *        of the email itself: a sign-in code is never stored
+     * @param bool $queueOnFail when sending fails, leave the record queued
+     *        for cron/mail.php to try again (and do not throw)
+     * @throws RuntimeException when sending fails and $queueOnFail is false
+     */
+    public static function sendNow(string $to, string $kind, string $subject, string $text, ?string $html = null, array $keep = [], bool $queueOnFail = false): void
+    {
+        $err = null;
+        try {
+            Mailer::send($to, $subject, $text, $html);
+        } catch (Throwable $e) {
+            $err = $e;
+        }
+        $hidden = array_key_exists('text', $keep);
+        // A test address (example.com and the like) is never a real inbox:
+        // the test suites send there, and their codes would fill the log.
+        if (!self::$allowExampleDomains && self::reserved($to)) {
+            if ($err !== null && !$queueOnFail) {
+                throw $err instanceof RuntimeException ? $err : new RuntimeException($err->getMessage(), 0, $err);
+            }
+            return;
+        }
+        try {
+            Db::insert('mail_queue', [
+                'to_email'   => mb_substr(mb_strtolower(trim($to)), 0, 160),
+                'kind'       => $kind,
+                'via'        => 'direct',
+                'subject'    => mb_substr((string)($keep['subject'] ?? $subject), 0, 200),
+                'body_text'  => $hidden ? (string)$keep['text'] : $text,
+                'body_html'  => $hidden ? null : $html,
+                'status'     => $err === null ? 'sent' : ($queueOnFail ? 'queued' : 'failed'),
+                'tries'      => 1,
+                'last_error' => $err === null ? null : mb_substr($err->getMessage(), 0, 250),
+                'send_after' => date('Y-m-d H:i:s', time() + ($err !== null && $queueOnFail ? 300 : 0)),
+                'sent_at'    => $err === null ? date('Y-m-d H:i:s') : null,
+            ]);
+        } catch (Throwable $e) {
+            // A record that cannot be written (a copy before migration 040)
+            // never stops an email: the sign-in code matters more than its log.
+            error_log('Email log not written: ' . $e->getMessage());
+        }
+        if ($err !== null && !$queueOnFail) {
+            throw $err instanceof RuntimeException ? $err : new RuntimeException($err->getMessage(), 0, $err);
+        }
+    }
+
+    /** An address at a domain kept for examples and tests (RFC 2606, RFC 6761). */
+    private static function reserved(string $to): bool
+    {
+        return (bool)preg_match('/@(?:[^@]+\.)?(?:example\.(?:com|net|org)|[^@]+\.(?:test|invalid|example|localhost))$/', mb_strtolower(trim($to)));
+    }
+
+    // ---- the Email log (super/mail_log.php) ----------------------------------------
+
+    /**
+     * One page of the log, newest first.
+     *
+     * @param array{status?:string,kind?:string,q?:string,from?:string,to?:string} $f
+     * @return array{rows:array,total:int}
+     */
+    public static function log(array $f, int $page, int $per = 50): array
+    {
+        $w = ['1=1'];
+        $p = [];
+        $status = (string)($f['status'] ?? '');
+        if ($status === 'waiting') {
+            $w[] = "status = 'queued'";
+        } elseif (in_array($status, ['sent', 'failed'], true)) {
+            $w[] = 'status = ?';
+            $p[] = $status;
+        }
+        if (!empty($f['kind']) && isset(self::KINDS[$f['kind']])) {
+            $w[] = 'kind = ?';
+            $p[] = $f['kind'];
+        }
+        if (($q = trim((string)($f['q'] ?? ''))) !== '') {
+            $w[] = '(to_email LIKE ? OR subject LIKE ?)';
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            array_push($p, $like, $like);
+        }
+        foreach (['from' => '>=', 'to' => '<='] as $k => $op) {
+            if (!empty($f[$k]) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$f[$k])) {
+                $w[] = "created_at $op ?";
+                $p[] = $f[$k] . ($k === 'from' ? ' 00:00:00' : ' 23:59:59');
+            }
+        }
+        $where = implode(' AND ', $w);
+        $total = (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE $where", $p);
+        $off = max(0, ($page - 1) * $per);
+        $rows = Db::all(
+            "SELECT id, to_email, kind, via, ref, subject, status, tries, last_error, send_after, sent_at, created_at
+               FROM mail_queue WHERE $where ORDER BY id DESC LIMIT $per OFFSET $off",
+            $p
+        );
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** One email with its body, for the preview. */
+    public static function one(int $id): ?array
+    {
+        return Db::one('SELECT * FROM mail_queue WHERE id = ?', [$id]);
+    }
+
+    /** Send a failed email again: back in the queue, its tries counted afresh. */
+    public static function retry(int $id): bool
+    {
+        $row = self::one($id);
+        if (!$row || $row['status'] !== 'failed' || in_array($row['kind'], self::NOT_RESENDABLE, true)) {
+            return false;
+        }
+        return Db::run("UPDATE mail_queue SET status = 'queued', tries = 0, last_error = NULL, send_after = NOW() WHERE id = ? AND status = 'failed'",
+            [$id])->rowCount() === 1;
+    }
+
+    /** Stop a waiting email. Kept, marked failed with who stopped it. */
+    public static function cancel(int $id, string $by): bool
+    {
+        return Db::run("UPDATE mail_queue SET status = 'failed', last_error = ? WHERE id = ? AND status = 'queued'",
+            [mb_substr('Cancelled by ' . $by, 0, 250), $id])->rowCount() === 1;
     }
 
     /** The plain and HTML copies of one email, in one plain layout. */

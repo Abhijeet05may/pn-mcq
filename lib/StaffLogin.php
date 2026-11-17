@@ -440,12 +440,8 @@ final class StaffLogin
                 $html .= '<p style="margin:16px 0"><a href="' . e($link) . '" style="display:inline-block;padding:10px 16px;background:#4338ca;color:#fff;border-radius:8px;text-decoration:none">Open Staff security</a></p>';
             }
             $html .= '<p style="color:#6b7280">— ' . e(brand_name()) . '</p></div>';
-            try {
-                Mailer::send($to, $subject, $text, $html);
-            } catch (Throwable $e) {
-                error_log('Staff alert not sent, queued: ' . $e->getMessage());
-                Notify::queue($to, 'staff_alert', $subject, $lines, $link ? ['Open Staff security', $link] : null, $ref);
-            }
+            // Not sent now: the same record waits in the queue for cron/mail.php.
+            Notify::sendNow($to, 'staff_alert', $subject, $text, $html, [], true);
         };
         if (PHP_SAPI === 'cli') {
             $send();

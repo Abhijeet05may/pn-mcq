@@ -25,6 +25,10 @@ if (PHP_SAPI !== 'cli') {
 require_once __DIR__ . '/../config/config.php';
 
 try {
+    // When this job last started and last finished, and how it last failed:
+    // shown on the Email log, so a stopped job is seen without hPanel.
+    set_setting(Notify::CRON_STARTED, date('Y-m-d H:i:s'));
+
     // The news the clock brings carries links, and a command line does not
     // know the site's address: it waits until the address is saved.
     $mocks = 0;
@@ -50,9 +54,16 @@ try {
         $groups ? ", $groups group-test reminders queued" : '', $notes ? ", $notes new-notes emails queued" : '', $digest ? ', staff summary queued' : '',
         $unknown ? ", $unknown unknown-username tries reported" : '',
         $r['note'] ? '. ' . $r['note'] : '', $wait);
+    set_setting(Notify::CRON_DONE, date('Y-m-d H:i:s'));
     exit(0);
 } catch (Throwable $e) {
     error_log('Mail run failed: ' . $e->getMessage());
     fwrite(STDERR, 'Mail run failed: ' . $e->getMessage() . "\n");
+    try {
+        // The message only, never a path or SQL: error_text() decides.
+        set_setting(Notify::CRON_ERROR, date('Y-m-d H:i:s') . '|' . mb_substr(error_text($e), 0, 300));
+    } catch (Throwable) {
+        // No database: nothing more can be recorded.
+    }
     exit(1);
 }
