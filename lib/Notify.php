@@ -43,6 +43,7 @@ final class Notify
         'receipt'        => ['label' => 'A receipt for a payment',         'optional' => false, 'student' => false],
         'contact_receipt' => ['label' => 'We have your message (Contact page)', 'optional' => false, 'student' => false],
         'contact_staff'  => ['label' => 'A new Contact page message, for staff', 'optional' => false, 'student' => false],
+        'staff_alert'    => ['label' => 'Staff sign-ins and locks, for the super admin', 'optional' => false, 'student' => false],
     ];
 
     /** Every optional kind at once, on the stop list. */

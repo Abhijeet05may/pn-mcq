@@ -9,7 +9,8 @@
  *
  * Passwords are hashed with password_hash(); nothing is compared in
  * plain text. Failed attempts are throttled in the database, not the
- * session, so clearing cookies does not clear the lock.
+ * session, so clearing cookies does not clear the lock. Every try is
+ * also kept, for the super admin, in staff_logins (StaffLogin).
  */
 
 declare(strict_types=1);
@@ -24,7 +25,7 @@ final class Auth
     private const MAX_FAILS_NAME = 25;
 
     /** Both how far back failures are counted and how long the lock lasts. */
-    private const LOCK_WINDOW = 900; // 15 minutes
+    private const LOCK_WINDOW = StaffLogin::LOCK_MINUTES * 60;
 
     /** Which roles may open which area. */
     private const AREA_ROLES = [
@@ -50,7 +51,16 @@ final class Auth
     /** Set when the password was right but the account belongs at the other sign-in page. */
     private static ?string $wrongDoor = null;
 
+    /** How the last attempt() ended, for the page's message; see outcome(). */
+    private static string $outcome = '';
+
+    /** Seconds left on an account lock found by the last attempt(). */
+    private static int $accountLockLeft = 0;
+
     /**
+     * Every try is kept in staff_logins (StaffLogin), with its IP and
+     * device, never its password.
+     *
      * @param string[] $allowedRoles who may sign in through the calling page.
      *        A right password for another role signs nobody in and is not
      *        counted as a failure; wrongDoor() then says which role it was.
@@ -59,21 +69,47 @@ final class Auth
     {
         $username = trim($username);
         self::$wrongDoor = null;
+        self::$outcome = 'failed';
+        self::$accountLockLeft = 0;
+        $door = in_array(ROLE_EDITOR, $allowedRoles, true) ? 'staff' : 'super';
 
+        $user = Db::one(
+            'SELECT id, username, password_hash, display_name, email, role, is_active, locked_until
+               FROM admin_users
+              WHERE username = ?',
+            [$username]
+        );
+        $uid = $user ? (int)$user['id'] : null;
+
+        // Locked accounts refuse even the right password, from anywhere,
+        // until the time runs out or the super admin opens them. Checked
+        // first, so the message names the super admin, not a wait.
+        if ($user && (int)$user['is_active'] === 1 && ($until = StaffLogin::lockedUntil($user)) > 0) {
+            StaffLogin::record($uid, $username, 'locked', $door, 'Account locked until ' . date('h:i A', $until));
+            self::$outcome = 'account_locked';
+            self::$accountLockLeft = $until - time();
+            return false;
+        }
         if (self::lockSecondsLeft($username) > 0) {
+            StaffLogin::record($uid, $username, 'locked', $door, 'Too many wrong tries from this IP');
+            self::$outcome = 'locked';
             return false;
         }
 
-        $user = Db::one(
-            'SELECT id, username, password_hash, display_name, role
-               FROM admin_users
-              WHERE username = ? AND is_active = 1',
-            [$username]
-        );
-
         $verified = password_verify($password, $user['password_hash'] ?? self::DUMMY_HASH);
 
-        if (!$user || !$verified) {
+        if (!$user) {
+            StaffLogin::record(null, $username, 'no_account', $door);
+            self::recordFailure($username);
+            return false;
+        }
+        if (!$verified) {
+            StaffLogin::record($uid, $username, 'wrong_password', $door);
+            self::failed($user, $door);
+            return false;
+        }
+        if ((int)$user['is_active'] !== 1) {
+            StaffLogin::record($uid, $username, 'disabled', $door);
             self::recordFailure($username);
             return false;
         }
@@ -83,6 +119,8 @@ final class Auth
         // page every editor uses.
         if (!in_array($user['role'] ?: ROLE_EDITOR, $allowedRoles, true)) {
             self::$wrongDoor = $user['role'] ?: ROLE_EDITOR;
+            StaffLogin::record($uid, $username, 'wrong_door', $door);
+            self::$outcome = 'wrong_door';
             return false;
         }
 
@@ -95,27 +133,69 @@ final class Auth
             );
         }
 
+        self::finish($user, $door);
+        return true;
+    }
+
+    /**
+     * How the last attempt() ended: 'signed_in', 'failed', 'locked' (this
+     * IP), 'account_locked' or 'wrong_door'.
+     */
+    public static function outcome(): string
+    {
+        return self::$outcome;
+    }
+
+    /** Minutes left on the account lock that stopped the last attempt(). */
+    public static function accountLockMinutes(): int
+    {
+        return (int)ceil(self::$accountLockLeft / 60);
+    }
+
+    public static function wrongDoor(): ?string
+    {
+        return self::$wrongDoor;
+    }
+
+    /** The sign-in itself, once everything asked for has been given. */
+    private static function finish(array $user, string $door): void
+    {
         session_regenerate_id(true);
         $_SESSION['staff'] = [
             'id'   => (int)$user['id'],
             'name' => $user['display_name'] ?: $user['username'],
             'role' => $user['role'] ?: ROLE_EDITOR,
         ];
-        self::clearFailures($username);
+        self::clearFailures((string)$user['username']);
 
         Db::update(
             'admin_users',
-            ['last_login_at' => date('Y-m-d H:i:s')],
+            ['last_login_at' => date('Y-m-d H:i:s'), 'locked_until' => null],
             'id = ?',
             [$user['id']]
         );
-
-        return true;
+        $row = StaffLogin::record((int)$user['id'], (string)$user['username'], 'ok', $door);
+        StaffLogin::signInAlert($user, $row, $door);
+        self::$outcome = 'signed_in';
     }
 
-    public static function wrongDoor(): ?string
+    /**
+     * A wrong password (or code) on a real account. An editor's or
+     * admin's account locks at the fifth from anywhere; a super admin is
+     * locked out of this IP only, by the throttle below.
+     */
+    private static function failed(array $user, string $door): void
     {
-        return self::$wrongDoor;
+        self::recordFailure((string)$user['username']);
+        if (StaffLogin::lockIfDue($user, $door)) {
+            self::$outcome = 'account_locked';
+            self::$accountLockLeft = StaffLogin::LOCK_MINUTES * 60;
+            return;
+        }
+        if (($user['role'] ?? '') === ROLE_SUPER && ($left = self::lockSecondsLeft((string)$user['username'])) > 0) {
+            StaffLogin::ipLocked($user, $door, time() + $left);
+            self::$outcome = 'locked';
+        }
     }
 
     /** The sign-in page for a role: the super admin has their own. */
@@ -260,11 +340,17 @@ final class Auth
      * admin locked out from anywhere, for as long as they liked. The
      * IP on its own sits in between, for one machine working through
      * several accounts.
+     *
+     * A super admin's username is never locked on its own, from every IP:
+     * that would let anyone keep the owner out. Editors and admins have
+     * the account lock as well (StaffLogin), which the super admin opens.
      */
     public static function lockSecondsLeft(string $username): int
     {
         $name = trim($username);
         $ip   = client_ip();
+        $nameLimit = Db::value('SELECT 1 FROM admin_users WHERE username = ? AND role = ?', [$name, ROLE_SUPER])
+            ? PHP_INT_MAX : self::MAX_FAILS_NAME;
 
         $row = Db::one(
             'SELECT COALESCE(SUM(username = ? AND ip_address = ?), 0) AS pair_fails,
@@ -279,7 +365,7 @@ final class Auth
 
         $locked = (int)($row['pair_fails'] ?? 0) >= self::MAX_FAILS
             || (int)($row['ip_fails'] ?? 0)   >= self::MAX_FAILS_IP
-            || (int)($row['name_fails'] ?? 0) >= self::MAX_FAILS_NAME;
+            || (int)($row['name_fails'] ?? 0) >= $nameLimit;
 
         if (!$locked) {
             return 0;

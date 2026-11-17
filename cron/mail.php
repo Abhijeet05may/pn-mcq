@@ -42,10 +42,13 @@ try {
     } else {
         $wait = '. Mock-paper, group-test, new-notes and summary emails wait: save the site address on Sign-in & email';
     }
+    // Tries with usernames that are no account, at most once an hour.
+    $unknown = StaffLogin::queueUnknownDigest();
     $r = Notify::sendDue();
-    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
         $mocks ? ", $mocks mock-paper notices queued" : '', $plans ? ", $plans plan reminders queued" : '',
         $groups ? ", $groups group-test reminders queued" : '', $notes ? ", $notes new-notes emails queued" : '', $digest ? ', staff summary queued' : '',
+        $unknown ? ", $unknown unknown-username tries reported" : '',
         $r['note'] ? '. ' . $r['note'] : '', $wait);
     exit(0);
 } catch (Throwable $e) {

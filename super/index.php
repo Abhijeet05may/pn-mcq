@@ -20,6 +20,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
     if (($_POST['action'] ?? '') === 'clear_locks') {
+        foreach (Db::all('SELECT id FROM admin_users WHERE locked_until > NOW()') as $lockedRow) {
+            StaffLogin::unlock((int)$lockedRow['id'], Auth::user() ?? []);
+        }
         $n = Db::run('DELETE FROM login_attempts')->rowCount();
         flash($n === 0
             ? 'There were no failed sign-ins to clear.'
@@ -218,7 +221,7 @@ $roleLabel = ['superadmin' => 'Super admin', 'admin' => 'Admin', 'editor' => 'Ed
 $failed = Db::all(
     'SELECT username, ip_address, COUNT(*) AS tries, MAX(attempted_at) AS last_try
        FROM login_attempts
-      WHERE attempted_at >= DATE_SUB(NOW(), INTERVAL 15 MINUTE)
+      WHERE attempted_at >= DATE_SUB(NOW(), INTERVAL 30 MINUTE)
       GROUP BY username, ip_address
       ORDER BY last_try DESC
       LIMIT 20'
@@ -417,7 +420,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
         </div>
 
         <div class="panel">
-            <div class="sa-head"><h3>Failed sign-ins, last 15 minutes</h3></div>
+            <div class="sa-head"><h3>Failed sign-ins, last 30 minutes</h3></div>
             <?php if (!$failed): ?>
                 <p class="sa-clear">None. Nobody is locked out.</p>
             <?php else: ?>
@@ -436,7 +439,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
                         <?= csrf_field() ?>
                         <input type="hidden" name="action" value="clear_locks">
                         <button type="submit" class="btn">Clear these and let them try again</button>
-                        <p class="hint">Five wrong passwords lock a sign-in for fifteen minutes. Use this when a colleague has locked themselves out.</p>
+                        <p class="hint">Five wrong passwords lock a sign-in for thirty minutes. Use this when a colleague has locked themselves out.</p>
                     </form>
                 </div>
             <?php endif; ?>

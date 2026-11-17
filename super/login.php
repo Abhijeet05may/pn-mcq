@@ -33,6 +33,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (Auth::wrongDoor() !== null) {
         // Right password, but an editor or admin account.
         $error = 'This page is for the super admin only. Use the staff sign-in.';
+    } elseif (Auth::outcome() === 'account_locked') {
+        $mins = Auth::accountLockMinutes();
+        $error = 'This account is locked for ' . $mins . ' more minute' . ($mins === 1 ? '' : 's')
+            . ' after ' . StaffLogin::LOCK_FAILS . ' wrong tries. To open it sooner, contact the super admin.';
     } else {
         $left = Auth::lockSecondsLeft($username);
         if ($left > 0) {

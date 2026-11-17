@@ -24,6 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif (Auth::wrongDoor() === ROLE_SUPER) {
         // The password was right; this account signs in elsewhere.
         $error = 'This is the super admin account. Sign in at the super admin page instead.';
+    } elseif (Auth::outcome() === 'account_locked') {
+        $mins = Auth::accountLockMinutes();
+        $error = 'This account is locked for ' . $mins . ' more minute' . ($mins === 1 ? '' : 's')
+            . ' after ' . StaffLogin::LOCK_FAILS . ' wrong tries. To open it sooner, contact the super admin.';
     } else {
         $left = Auth::lockSecondsLeft($username);
         if ($left > 0) {
