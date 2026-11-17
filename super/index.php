@@ -452,7 +452,8 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
     <div class="sa-links">
         <?php foreach ([
             'super-app' => ['App details and logo', 'super/app.php'], 'super-signin' => ['Sign-in and email', 'super/signin.php'],
-            'super-admins' => ['Admins', 'super/admins.php'], 'super-setup' => ['Site profile', 'super/setup.php'],
+            'super-admins' => ['Admins', 'super/admins.php'], 'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
+            'super-setup' => ['Site profile', 'super/setup.php'],
             'super-courses' => ['Courses', 'super/courses.php'], 'super-subjects' => ['Subjects', 'super/subjects.php'],
             'super-ai' => ['AI helpers', 'super/ai.php'], 'super-revenue' => ['Revenue', 'super/revenue.php'],
             'super-logs' => ['Error log', 'super/logs.php'], 'super-backup' => ['Backup', 'super/backup.php'],

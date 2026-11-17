@@ -216,6 +216,44 @@ try {
     check('one IP across every account', count(array_unique(array_column($byIp['rows'], 'username_tried'))) >= 3);
     check('a device is named from its browser', StaffLogin::device('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36 Edg/130.0') === 'Edge on Windows');
 
+    // ---- the page (super admin only) ----------------------------------------------------
+    $clearTries();
+    $su = signIn('super/login.php', $names['su'], $pw)['jar'];
+    $pg = http($su, 'super/staff_logins.php');
+    check('the super admin opens Staff security', $pg['code'] === 200 && str_contains($pg['body'], 'Staff security'));
+    check('every account has its own tab', str_contains($pg['body'], 'staff_logins.php?u=' . $ids['ed']) && str_contains($pg['body'], 'staff_logins.php?u=' . $ids['ad'])
+        && str_contains($pg['body'], 'staff_logins.php?u=' . $ids['off']));
+    check('and it is in the super admin\'s menu', str_contains($pg['body'], 'super/staff_logins.php'));
+    $tab = http($su, 'super/staff_logins.php?u=' . $ids['ed'] . '&result=failed')['body'];
+    check('an account\'s tab lists its tries with IP and device', str_contains($tab, 'Wrong password') && str_contains($tab, 'Chrome on Android') && str_contains($tab, (string)$row['ip_address']));
+    check('and no password', !str_contains($tab, $wrong));
+    $un = http($su, 'super/staff_logins.php?tab=unknown')['body'];
+    check('Unknown names shows the username typed', str_contains($un, $unknown));
+    $byIpPage = http($su, 'super/staff_logins.php?ip=' . rawurlencode((string)$row['ip_address']))['body'];
+    check('one IP\'s page names every account tried from it', str_contains($byIpPage, $names['ed']) && str_contains($byIpPage, $names['su']));
+    foreach (['ed' => 'login.php', 'ad' => 'login.php'] as $k => $door) {
+        $j = signIn($door, $names[$k], $pw)['jar'];
+        $o = http($j, 'super/staff_logins.php');
+        check('a ' . ($k === 'ed' ? 'editor' : 'admin') . ' cannot open it', $o['code'] === 302 && !str_contains($o['body'], 'Staff security'), (string)$o['code']);
+    }
+    $t = csrf($pg['body']);
+    Db::update('admin_users', ['locked_until' => date('Y-m-d H:i:s', time() + 900)], 'id = ?', [$ids['ad']]);
+    $o = http($su, 'super/staff_logins.php?u=' . $ids['ad']);
+    check('a locked account shows Unlock', str_contains($o['body'], 'Unlock now'));
+    http($su, 'super/staff_logins.php', ['_csrf' => $t, 'action' => 'unlock', 'id' => $ids['ad'], 'back' => 'u=' . $ids['ad']]);
+    check('Unlock opens it and records who', Db::value('SELECT locked_until FROM admin_users WHERE id = ?', [$ids['ad']]) === null
+        && lastResult($names['ad']) === 'unlocked' && str_contains((string)Db::value("SELECT note FROM staff_logins WHERE username_tried = ? ORDER BY id DESC LIMIT 1", [$names['ad']]), 'ZZ su'));
+    $o = http($su, 'super/staff_logins.php', ['_csrf' => $t, 'action' => 'alert_email', 'email' => 'not an email']);
+    check('a bad alert email is refused', str_contains($o['body'], 'not an email') && get_setting('staff_alert_email') === $alertTo);
+    $o = http($su, 'super/staff_logins.php', ['_csrf' => $t, 'action' => 'purge', 'who' => (string)$ids['ad'], 'range' => 'all', 'confirm' => 'delete']);
+    check('deleting needs DELETE typed in capitals', str_contains($o['body'], 'Type DELETE') && rows($names['ad']) !== []);
+    $o = http($su, 'super/staff_logins.php', ['_csrf' => $t, 'action' => 'purge', 'who' => (string)$ids['ad'], 'range' => 'all', 'confirm' => 'DELETE', 'back' => 'u=' . $ids['ad']]);
+    $p = Db::one("SELECT * FROM staff_log_purges WHERE scope LIKE ? ORDER BY id DESC LIMIT 1", ['%' . $names['ad'] . '%']);
+    check('with it, one account\'s history goes, and the deletion is recorded with the name', $o['code'] === 302 && rows($names['ad']) === [] && $p !== null && $p['by_name'] === 'ZZ su');
+    Db::run('DELETE FROM staff_log_purges WHERE id = ?', [(int)($p['id'] ?? 0)]);
+    $set = http($su, 'super/staff_logins.php?tab=settings')['body'];
+    check('Settings shows the alert email and the deletions', str_contains($set, e($alertTo)) && str_contains($set, 'Deletions'));
+
     // ---- deleting history is recorded ------------------------------------------------
     $before = count(rows($names['ed']));
     $gone = StaffLogin::purge($ids['ed'], null, ['id' => $ids['su'], 'name' => "ZZ purge $tag"]);

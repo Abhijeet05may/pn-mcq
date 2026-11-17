@@ -100,8 +100,10 @@ final class StaffLogin
      */
     public static function failuresSince(int $userId): int
     {
-        $since = (string)Db::value(
-            "SELECT COALESCE(MAX(created_at), '1970-01-01') FROM staff_logins
+        // By id, not time: a wrong try in the same second as the sign-in
+        // before it must still count.
+        $since = (int)Db::value(
+            "SELECT COALESCE(MAX(id), 0) FROM staff_logins
               WHERE admin_user_id = ? AND result IN ('ok', 'lock_set', 'unlocked')",
             [$userId]
         );
@@ -109,7 +111,7 @@ final class StaffLogin
         return (int)Db::value(
             "SELECT COUNT(*) FROM staff_logins
               WHERE admin_user_id = ? AND result IN ('wrong_password', 'wrong_code')
-                AND created_at > ? AND created_at >= ?",
+                AND id > ? AND created_at >= ?",
             [$userId, $since, $window]
         );
     }

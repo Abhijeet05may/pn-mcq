@@ -790,6 +790,18 @@ final class Help
             ],
         ],
 
+        'super/staff_logins.php' => [
+            'Every staff sign-in and failed try, with when, from which IP and on which device. Only you see this page.',
+            [
+                'Each staff account has its own tab; a new account gets one by itself. Overview shows them all at once.',
+                'Passwords are never kept, right or wrong: a wrong password is often the right one mistyped, or the person\'s password somewhere else. A wrong one shows as "Wrong password".',
+                'Five wrong passwords or codes lock an editor\'s or admin\'s account for 30 minutes, from anywhere. Unlock opens it at once. A super admin is locked only from the IP that got it wrong, so nobody can keep you out from elsewhere.',
+                'Click an IP to see every try from it, on every account. Unknown names lists usernames that belong to no account; many from one IP usually mean someone is guessing.',
+                'Under Settings, save your own email: every sign-in (yours too) and every lock is emailed there. Send a test to be sure it arrives.',
+                'History is never deleted by itself. Deleting it asks you to type DELETE, and the deletion is recorded under Settings with your name; that record cannot be deleted.',
+            ],
+        ],
+
         'qbank/ai_fix_run.php' => [
             'Check the question bank with AI, a chapter at a time or the questions you ticked, and check its LaTeX with KaTeX.',
             [

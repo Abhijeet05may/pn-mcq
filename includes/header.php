@@ -143,6 +143,7 @@ if (Auth::isSuper()) {
       'super-app'    => ['App details', 'super/app.php'],
       'super-signin' => ['Sign-in & email', 'super/signin.php'],
       'super-admins' => ['Admins',      'super/admins.php'],
+      'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
       'super-setup'  => ['Site profile', 'super/setup.php'],
       'super-courses' => ['Courses',    'super/courses.php'],
       'super-subjects' => ['Subjects',  'super/subjects.php'],
