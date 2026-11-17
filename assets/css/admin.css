@@ -990,6 +990,11 @@ a:hover {
         /* top and bottom size the drawer here; 100vh on a phone is
            taller than the visible screen while the address bar shows. */
         height: auto;
+        /* The desktop rule's flex-start makes a fixed box as tall as its
+           menu in current browsers, past the screen's foot; with the page
+           held still under the drawer, the rest could not be reached.
+           Stretch keeps it to the screen, so .sidebar-nav scrolls. */
+        align-self: stretch;
         left: calc(var(--sidebar-w) * -1);
         /* The collapsed-to-icons idea does not apply here: off-canvas is
        already the space saving, and icon-only in a drawer is worse

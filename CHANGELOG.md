@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.7 — 17 November 2026
+
+No migration.
+
+- Staff menu on a phone (editor, admin, super admin): the menu opened
+  from the top bar now scrolls. It had grown as tall as its items, past
+  the foot of the screen, and with the page held still under it the
+  lower items could not be reached.
+
 ## 1.9.6 — 17 November 2026
 
 No migration.
