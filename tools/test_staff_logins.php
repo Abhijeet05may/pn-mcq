@@ -87,7 +87,7 @@ function settle(): void
 
 $tag = bin2hex(random_bytes(3));
 $alertTo = "zz.alert.$tag@example.com";
-$keys = ['staff_alert_email', 'mail_driver', 'mail_host', 'staff_digest_sent_at', 'staff_digest_last_id'];
+$keys = ['staff_alert_email', 'mail_driver', 'mail_host', 'staff_digest_sent_at', 'staff_digest_last_id', 'staff_2step'];
 $saved = [];
 foreach ($keys as $k) {
     $saved[$k] = get_setting($k);
@@ -102,6 +102,8 @@ $t0 = time() - 1;
 set_setting('mail_driver', 'smtp');
 set_setting('mail_host', '');
 set_setting('staff_alert_email', $alertTo);
+// The email code has its own test (test_staff_2step_http.php); this one signs in with the password alone.
+set_setting('staff_2step', '0');
 Notify::$allowExampleDomains = true;
 $clearTries = static function () use ($names, $unknown): void {
     Db::run('DELETE FROM login_attempts WHERE username IN (?, ?, ?, ?, ?)', [...array_values($names), $unknown]);

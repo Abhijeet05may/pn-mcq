@@ -2,9 +2,10 @@
 
 /**
  * Every staff sign-in, kept: who tried, from which IP and device, and how
- * it went; the account lock; and the emails to the super admin's own
- * address. The only reader and writer of staff_logins and
- * staff_log_purges (migration 039).
+ * it went; the account lock; the emails to the super admin's own
+ * address; and the email code (2-step) with the super admin's recovery
+ * codes. The only reader and writer of staff_logins, staff_log_purges and
+ * staff_recovery_codes (migration 039).
  *
  * Owner's request (Nov 2026). Rules:
  * - No password is ever stored, right or wrong. A wrong password is
@@ -49,13 +50,142 @@ final class StaffLogin
         'locked'         => ['Refused: locked', 'warn'],
         'lock_set'       => ['Locked', 'bad'],
         'unlocked'       => ['Unlocked', 'info'],
-        'no_email'       => ['No email for the code', 'warn'],
+        'no_email'       => ['Code could not be sent', 'warn'],
     ];
 
     /** Settings. */
     private const ALERT_TO     = 'staff_alert_email';
     private const DIGEST_AT    = 'staff_digest_sent_at';
     private const DIGEST_UNTIL = 'staff_digest_last_id';
+    private const TWO_STEP     = 'staff_2step';
+    public const ALERT_TESTED  = 'staff_alert_tested_at';
+
+    /** Recovery codes made at once, and their letters (none that read alike). */
+    public const RECOVERY_COUNT = 10;
+    private const RECOVERY_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+    // ---- the email code (2-step) ----------------------------------------------------
+
+    /**
+     * Is a code by email asked for after the password? Off until the super
+     * admin switches it on; 'staff_2step' => false in the credentials file
+     * switches it off whatever the setting says, the way back in for
+     * whoever holds the server when mail is broken and no recovery code is
+     * left.
+     */
+    public static function twoStepOn(): bool
+    {
+        return !STAFF_2STEP_OFF && get_setting(self::TWO_STEP) === '1';
+    }
+
+    /**
+     * What stops 2-step being switched on, so nobody is shut out on the
+     * day it starts: mail must work and have reached the super admin,
+     * every active account needs an email, and the super admin switching
+     * it on needs recovery codes.
+     *
+     * @return string[] empty when it may be switched on
+     */
+    public static function twoStepBlockers(int $superId): array
+    {
+        $out = [];
+        if (STAFF_2STEP_OFF) {
+            $out[] = 'The credentials file switches it off (\'staff_2step\' => false). Remove that line first.';
+        }
+        if (!Mailer::configured()) {
+            $out[] = 'Email is not set up yet (Sign-in & email).';
+        }
+        if (self::alertEmail() === '' || !(int)get_setting(self::ALERT_TESTED)) {
+            $out[] = 'Save your email above and send yourself a test.';
+        }
+        $missing = self::withoutEmail();
+        if ($missing) {
+            $out[] = count($missing) . ' active ' . (count($missing) === 1 ? 'account has' : 'accounts have') . ' no email for the code: '
+                . implode(', ', array_map(static fn($a) => (string)$a['username'], $missing)) . '.';
+        }
+        if (self::recoveryLeft($superId) === 0) {
+            $out[] = 'Make your recovery codes and keep them somewhere safe.';
+        }
+        return $out;
+    }
+
+    /** @return string|null an error, or null when done */
+    public static function setTwoStep(bool $on, int $superId): ?string
+    {
+        if ($on && ($b = self::twoStepBlockers($superId))) {
+            return 'Not yet: ' . $b[0];
+        }
+        set_setting(self::TWO_STEP, $on ? '1' : '0');
+        return null;
+    }
+
+    /** Active accounts with no email to send the code to. */
+    public static function withoutEmail(): array
+    {
+        return Db::all("SELECT id, username, display_name, role FROM admin_users
+                         WHERE is_active = 1 AND (email IS NULL OR email = '') ORDER BY username");
+    }
+
+    /** "ab•••@gmail.com", so the page says where the code went without printing the address. */
+    public static function maskEmail(string $email): string
+    {
+        [$local, $domain] = array_pad(explode('@', $email, 2), 2, '');
+        return mb_substr($local, 0, min(2, mb_strlen($local))) . '•••@' . $domain;
+    }
+
+    /**
+     * New recovery codes for a super admin; the old unused ones stop
+     * working. Only a keyed hash is stored: the codes are shown once.
+     *
+     * @return string[] the codes, "ABCD-EFGH-JK"
+     */
+    public static function makeRecoveryCodes(int $userId): array
+    {
+        Db::run('DELETE FROM staff_recovery_codes WHERE admin_user_id = ? AND used_at IS NULL', [$userId]);
+        $codes = [];
+        $n = strlen(self::RECOVERY_CHARS);
+        for ($i = 0; $i < self::RECOVERY_COUNT; $i++) {
+            $raw = '';
+            for ($j = 0; $j < 10; $j++) {
+                $raw .= self::RECOVERY_CHARS[random_int(0, $n - 1)];
+            }
+            $codes[] = substr($raw, 0, 4) . '-' . substr($raw, 4, 4) . '-' . substr($raw, 8, 2);
+            Db::insert('staff_recovery_codes', ['admin_user_id' => $userId, 'code_hash' => self::recoveryHash($userId, $raw)]);
+        }
+        return $codes;
+    }
+
+    public static function recoveryLeft(int $userId): int
+    {
+        return (int)Db::value('SELECT COUNT(*) FROM staff_recovery_codes WHERE admin_user_id = ? AND used_at IS NULL', [$userId]);
+    }
+
+    /** True once, for an unused code of this account; spaces, dashes and case do not matter. */
+    public static function useRecoveryCode(int $userId, string $code): bool
+    {
+        $raw = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code) ?? '');
+        if (strlen($raw) !== 10) {
+            return false;
+        }
+        $id = (int)Db::value(
+            'SELECT id FROM staff_recovery_codes WHERE admin_user_id = ? AND code_hash = ? AND used_at IS NULL',
+            [$userId, self::recoveryHash($userId, $raw)]
+        );
+        // Used once only, even by two requests at the same moment.
+        return $id > 0 && Db::run('UPDATE staff_recovery_codes SET used_at = NOW(), used_ip = ? WHERE id = ? AND used_at IS NULL',
+            [client_ip(), $id])->rowCount() === 1;
+    }
+
+    /** Does this look like a recovery code rather than the six-digit email code? */
+    public static function looksLikeRecovery(string $code): bool
+    {
+        return strlen(preg_replace('/[^A-Za-z0-9]/', '', $code) ?? '') === 10;
+    }
+
+    private static function recoveryHash(int $userId, string $raw): string
+    {
+        return hash_hmac('sha256', "staff-recovery|$userId|$raw", APP_KEY);
+    }
 
     // ---- writing -------------------------------------------------------------------
 

@@ -64,8 +64,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             Mailer::send($addr, 'Test from Staff security on ' . brand_name(),
                 "This is a test. Staff sign-in alerts for " . brand_name() . " will come to this address.\n\n— " . brand_name());
-            set_setting('staff_alert_tested_at', (string)time());
+            set_setting(StaffLogin::ALERT_TESTED, (string)time());
             flash('Test email sent to ' . $addr . '. Check its inbox, and the spam folder.', 'success');
+            redirect('super/staff_logins.php?tab=settings');
+        }
+
+        if ($action === 'two_step') {
+            $on = ($_POST['on'] ?? '') === '1';
+            $err = StaffLogin::setTwoStep($on, (int)($me['id'] ?? 0));
+            if ($err !== null) {
+                throw new RuntimeException($err);
+            }
+            flash($on ? 'Sign-in codes are on. From the next sign-in, every staff account needs the code sent to its email.' : 'Sign-in codes are off. A password alone signs in again.', 'success');
+            redirect('super/staff_logins.php?tab=settings');
+        }
+
+        if ($action === 'recovery') {
+            // Shown once, on the next page, then gone: only their hashes are kept.
+            $_SESSION['staff_recovery_show'] = StaffLogin::makeRecoveryCodes((int)($me['id'] ?? 0));
             redirect('super/staff_logins.php?tab=settings');
         }
     } catch (RuntimeException $e) {
@@ -170,6 +186,14 @@ require_once __DIR__ . '/../includes/popup.php';
     .sl-range label { display: flex; align-items: center; gap: var(--space-2); font-weight: 400; margin: 0; }
     .sl-fail { color: var(--state-danger); font-weight: 600; }
     .ps-fig.is-full { border-color: var(--state-danger); }
+    .sl-codes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-2) var(--space-4); margin: 0; padding-left: 1.4em; font-family: var(--font-mono); font-size: 16px; font-weight: 600; letter-spacing: .04em; }
+    .sl-codes-card { margin-bottom: var(--space-5); border-color: var(--state-warning); }
+    .sl-list { margin: 4px 0 0; padding-left: 1.2em; }
+    @media print {
+        body * { visibility: hidden; }
+        .sl-codes-card, .sl-codes-card * { visibility: visible; }
+        .sl-codes-card { position: absolute; left: 0; top: 0; }
+    }
     /* A narrow screen scrolls the table sideways rather than breaking a pill or a time. */
     .sl-hist .pill, .sl-hist td:first-child, .sl-hist .sl-ip { white-space: nowrap; }
     .sl-hist .pill + .pill { margin-left: 4px; }
@@ -242,7 +266,59 @@ require_once __DIR__ . '/../includes/popup.php';
     </div>
     <p class="hint">A new staff account gets its own tab here by itself. Accounts are switched off, never deleted, so their history stays.</p>
 
-<?php elseif ($tab === 'settings'): ?>
+<?php elseif ($tab === 'settings'):
+    $meId = (int)($me['id'] ?? 0);
+    $twoOn = StaffLogin::twoStepOn();
+    $blockers = StaffLogin::twoStepBlockers($meId);
+    $noEmail = StaffLogin::withoutEmail();
+    $codesNow = $_SESSION['staff_recovery_show'] ?? null;
+    unset($_SESSION['staff_recovery_show']);
+    $left = StaffLogin::recoveryLeft($meId);
+?>
+    <?php if (is_array($codesNow)): ?>
+        <div class="ui-card sl-codes-card">
+            <div class="ui-card-header"><div><h2 class="ui-card-title">Your recovery codes</h2><p class="ui-card-desc">Shown only now. Write them down or print them, and keep them away from this computer. Each signs you in once, with your password, when the email code will not come or this IP is locked. Making new ones stops these.</p></div></div>
+            <div class="ui-card-content">
+                <ol class="sl-codes"><?php foreach ($codesNow as $c): ?><li><?= e($c) ?></li><?php endforeach; ?></ol>
+            </div>
+            <div class="ui-card-footer"><span class="ui-hint">Nobody can show these again, not even you.</span><button type="button" class="ui-btn ui-btn-outline ui-btn-sm" onclick="window.print()">Print</button></div>
+        </div>
+    <?php endif; ?>
+
+    <div class="ui-card" style="margin-bottom: var(--space-5);">
+        <div class="ui-card-header">
+            <div><h2 class="ui-card-title">Sign-in code by email</h2><p class="ui-card-desc">After the password, every staff account (yours too) types a 6-digit code sent to its own email. A stolen password alone then gets nobody in.</p></div>
+            <span class="ui-badge <?= $twoOn ? 'ui-badge-success' : 'ui-badge-secondary' ?>"><span class="dot"></span><?= $twoOn ? 'On' : 'Off' ?></span>
+        </div>
+        <div class="ui-card-content">
+            <?php if (STAFF_2STEP_OFF): ?>
+                <div class="ui-alert ui-alert-warning"><div><b>Switched off in the credentials file</b>The line 'staff_2step' => false in config/credentials.php keeps it off whatever is set here.</div></div>
+            <?php elseif (!$twoOn && $blockers): ?>
+                <div class="ui-alert ui-alert-warning"><div><b>Before it can be switched on</b><ul class="sl-list"><?php foreach ($blockers as $bl): ?><li><?= e($bl) ?></li><?php endforeach; ?></ul></div></div>
+            <?php elseif ($twoOn && $noEmail): ?>
+                <div class="ui-alert ui-alert-destructive"><div><b>These accounts cannot sign in</b>They have no email for the code: <?= e(implode(', ', array_map(static fn($a) => (string)$a['username'], $noEmail))) ?>.</div></div>
+            <?php endif; ?>
+            <?php if ($noEmail): ?>
+                <p class="ui-hint" style="margin: var(--space-3) 0 0;">Add an email to each on the Staff page:
+                    <?php foreach ($noEmail as $i => $a): ?><?= $i ? ', ' : '' ?><a href="<?= e(url('admin/staff.php?edit=' . (int)$a['id'])) ?>"><?= e((string)$a['username']) ?></a><?php endforeach; ?>.</p>
+            <?php endif; ?>
+            <p class="ui-hint" style="margin: var(--space-3) 0 0;">If email stops working, sign in at the super admin page with a recovery code. If none is left, whoever holds the server can add <code>'staff_2step' => false</code> to config/credentials.php.</p>
+        </div>
+        <div class="ui-card-footer">
+            <span class="ui-hint">Recovery codes left for you: <b><?= $left ?></b> of <?= StaffLogin::RECOVERY_COUNT ?></span>
+            <div class="ui-head-actions">
+                <form method="post" action="staff_logins.php" style="display: inline;">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="recovery">
+                    <button type="submit" class="ui-btn ui-btn-outline ui-btn-sm"<?= $left ? ' onclick="return confirm(\'Make new recovery codes? The ones you have stop working.\')"' : '' ?>><?= $left ? 'Make new recovery codes' : 'Make recovery codes' ?></button>
+                </form>
+                <form method="post" action="staff_logins.php" style="display: inline;">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="two_step"><input type="hidden" name="on" value="<?= $twoOn ? '0' : '1' ?>">
+                    <button type="submit" class="ui-btn ui-btn-sm<?= $twoOn ? ' ui-btn-destructive-outline' : '' ?>"<?= !$twoOn && $blockers ? ' disabled' : '' ?>><?= $twoOn ? 'Switch off' : 'Switch on' ?></button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <div class="ui-grid-2">
         <div class="ui-card">
             <div class="ui-card-header"><div><h2 class="ui-card-title">Sign-in emails</h2><p class="ui-card-desc">Every staff sign-in, your own too, and every lock is emailed here with its time, IP and device. Use your own address, not a shared one.</p></div></div>

@@ -18,7 +18,7 @@ Auth::require(AREA_SUPER);
 const ADMIN_MIN_PASSWORD = 8;
 
 $errors = [];
-$form = ['username' => '', 'display_name' => '', 'role' => ROLE_ADMIN];
+$form = ['username' => '', 'display_name' => '', 'email' => '', 'role' => ROLE_ADMIN];
 
 $limitForm = [
     'admins'  => (string)get_setting(StaffLimit::ROLES[ROLE_ADMIN]),
@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'limit
     $form = [
         'username'     => trim((string)($_POST['username'] ?? '')),
         'display_name' => trim((string)($_POST['display_name'] ?? '')),
+        'email'        => mb_strtolower(trim((string)($_POST['email'] ?? ''))),
         // Only these two can be made here; editors are added on the Staff page.
         'role'         => ($_POST['role'] ?? '') === ROLE_SUPER ? ROLE_SUPER : ROLE_ADMIN,
     ];
@@ -47,6 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'limit
         $errors[] = 'A username is required.';
     } elseif (!preg_match('/^[A-Za-z0-9._@\-]{3,60}$/', $form['username'])) {
         $errors[] = 'Use 3 to 60 letters, digits, dots, dashes, underscores or @ for the username.';
+    }
+    if ($form['email'] !== '' && (mb_strlen($form['email']) > 190 || !filter_var($form['email'], FILTER_VALIDATE_EMAIL))) {
+        $errors[] = 'That email address does not look right.';
+    } elseif ($form['email'] === '' && StaffLogin::twoStepOn()) {
+        $errors[] = 'An email is needed: staff sign in with a code sent to it.';
     }
     if (strlen($password) < ADMIN_MIN_PASSWORD) {
         $errors[] = 'The password needs at least ' . ADMIN_MIN_PASSWORD . ' characters. An admin can read every student\'s phone number.';
@@ -63,6 +69,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'limit
             Db::insert('admin_users', [
                 'username'      => $form['username'],
                 'display_name'  => $form['display_name'] !== '' ? mb_substr($form['display_name'], 0, 120) : null,
+                'email'         => $form['email'] !== '' ? $form['email'] : null,
                 'role'          => $form['role'],
                 'is_active'     => 1,
                 'password_hash' => password_hash($password, PASSWORD_DEFAULT),
@@ -185,6 +192,11 @@ require_once __DIR__ . '/../includes/popup.php';
                 <label class="form-label" for="a-name">Display name</label>
                 <input type="text" id="a-name" name="display_name" class="form-control" value="<?= e($form['display_name']) ?>" placeholder="Optional">
             </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="a-email">Email</label>
+            <input type="email" id="a-email" name="email" class="form-control" value="<?= e($form['email']) ?>" maxlength="190" autocomplete="off" placeholder="Their own address"<?= StaffLogin::twoStepOn() ? ' required' : '' ?>>
+            <span class="pp-sub"><?= StaffLogin::twoStepOn() ? 'Needed: every sign-in sends a code here.' : 'Where their sign-in code goes once sign-in codes are on (Staff security).' ?></span>
         </div>
         <div>
             <span class="form-label">Role</span>

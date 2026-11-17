@@ -56,6 +56,7 @@ $form = [
     'id'           => (int)($editUser['id'] ?? 0),
     'username'     => (string)($editUser['username'] ?? ''),
     'display_name' => (string)($editUser['display_name'] ?? ''),
+    'email'        => (string)($editUser['email'] ?? ''),
     'role'         => (string)($editUser['role'] ?? ROLE_EDITOR),
     'is_active'    => (int)($editUser['is_active'] ?? 1),
 ];
@@ -66,6 +67,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id       = (int)($_POST['id'] ?? 0);
     $username = trim($_POST['username'] ?? '');
     $display  = trim($_POST['display_name'] ?? '');
+    $email    = mb_strtolower(trim((string)($_POST['email'] ?? '')));
     $isActive = (int)($_POST['is_active'] ?? 1) === 1 ? 1 : 0;
     $password = (string)($_POST['password'] ?? '');
 
@@ -84,12 +86,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'id' => $id,
         'username' => $username,
         'display_name' => $display,
+        'email' => $email,
         'role' => $role,
         'is_active' => $isActive,
     ];
 
     if ($username === '') {
         $errors[] = 'A username is required.';
+    }
+    // Where the sign-in code goes (StaffLogin). Needed once codes are on.
+    if ($email !== '' && (mb_strlen($email) > 190 || !filter_var($email, FILTER_VALIDATE_EMAIL))) {
+        $errors[] = 'That email address does not look right.';
+    } elseif ($email === '' && $isActive === 1 && StaffLogin::twoStepOn()) {
+        $errors[] = 'An email is needed: staff sign in with a code sent to it.';
     }
 
     if ($id > 0 && !$target) {
@@ -137,6 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $data = [
             'username'     => $username,
             'display_name' => $display !== '' ? $display : null,
+            'email'        => $email !== '' ? $email : null,
             'role'         => $role,
             'is_active'    => $isActive,
         ];
@@ -319,6 +329,11 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                     <input type="text" id="s-name" name="display_name" class="form-control" value="<?= e($form['display_name']) ?>" maxlength="120" placeholder="e.g. Priya Verma">
                     <span class="hint">Optional. Shown in the header.</span>
                 </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-email">Email<?= StaffLogin::twoStepOn() ? '' : ' (for sign-in codes)' ?></label>
+                    <input type="email" id="s-email" name="email" class="form-control" value="<?= e($form['email']) ?>" maxlength="190" autocomplete="off" placeholder="e.g. priya@gmail.com"<?= StaffLogin::twoStepOn() ? ' required' : '' ?>>
+                    <span class="hint"><?= StaffLogin::twoStepOn() ? 'Needed: the sign-in code is sent here every time.' : 'Their own. Once sign-in codes are on, each sign-in sends a code here.' ?></span>
+                </div>
             </div>
 
             <div>
@@ -406,7 +421,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                             <td>
                                 <div class="sf-who">
                                     <span class="sf-av" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
-                                    <span><b><?= e($name) ?><?php if ((int)$u['id'] === $currentId): ?> <span class="pill">You</span><?php endif; ?></b><small><?= e((string)$u['username']) ?></small></span>
+                                    <span><b><?= e($name) ?><?php if ((int)$u['id'] === $currentId): ?> <span class="pill">You</span><?php endif; ?></b><small><?= e((string)$u['username']) ?><?= !empty($u['email']) ? ' · ' . e((string)$u['email']) : '' ?></small></span>
                                 </div>
                             </td>
                             <td><span class="pill <?= $u['role'] !== ROLE_EDITOR ? 'pill-live' : '' ?>"><?= e(ROLE_LABELS[$u['role']] ?? $u['role']) ?></span></td>

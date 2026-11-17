@@ -57,21 +57,36 @@ final class Auth
     /** Seconds left on an account lock found by the last attempt(). */
     private static int $accountLockLeft = 0;
 
+    /** Why the email code could not be sent, for the page. */
+    private static string $codeError = '';
+
+    /** The session key of a sign-in waiting for its email code. */
+    private const PENDING = 'staff_pending';
+
     /**
      * Every try is kept in staff_logins (StaffLogin), with its IP and
      * device, never its password.
      *
+     * With 2-step on (StaffLogin::twoStepOn()) a right password signs
+     * nobody in: it sends a code to the account's own email and returns
+     * false with outcome() 'code'; verifyCode() finishes the sign-in.
+     *
      * @param string[] $allowedRoles who may sign in through the calling page.
      *        A right password for another role signs nobody in and is not
      *        counted as a failure; wrongDoor() then says which role it was.
+     * @param string $recovery a super admin's recovery code, at the super
+     *        admin's page only: with the right password it signs in at
+     *        once, past the email code and past this IP's lock.
      */
-    public static function attempt(string $username, string $password, array $allowedRoles = [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER]): bool
+    public static function attempt(string $username, string $password, array $allowedRoles = [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER], string $recovery = ''): bool
     {
         $username = trim($username);
         self::$wrongDoor = null;
         self::$outcome = 'failed';
         self::$accountLockLeft = 0;
+        self::$codeError = '';
         $door = in_array(ROLE_EDITOR, $allowedRoles, true) ? 'staff' : 'super';
+        unset($_SESSION[self::PENDING]);
 
         $user = Db::one(
             'SELECT id, username, password_hash, display_name, email, role, is_active, locked_until
@@ -80,6 +95,22 @@ final class Auth
             [$username]
         );
         $uid = $user ? (int)$user['id'] : null;
+
+        // A recovery code is the way in when the email code cannot come,
+        // or this IP is locked. Password and code are judged together and
+        // the answer is the same whichever was wrong, so it tells a guesser
+        // nothing; each wrong pair still counts towards the lock.
+        if ($door === 'super' && trim($recovery) !== '') {
+            $verified = password_verify($password, $user['password_hash'] ?? self::DUMMY_HASH);
+            if ($user && $verified && (int)$user['is_active'] === 1 && $user['role'] === ROLE_SUPER
+                && StaffLogin::useRecoveryCode((int)$user['id'], $recovery)) {
+                self::finish($user, $door, 'With a recovery code; ' . StaffLogin::recoveryLeft((int)$user['id']) . ' left');
+                return true;
+            }
+            StaffLogin::record($uid, $username, $verified ? 'wrong_code' : 'wrong_password', $door, 'With a recovery code');
+            $user ? self::failed($user, $door) : self::recordFailure($username);
+            return false;
+        }
 
         // Locked accounts refuse even the right password, from anywhere,
         // until the time runs out or the super admin opens them. Checked
@@ -133,17 +164,155 @@ final class Auth
             );
         }
 
+        if (StaffLogin::twoStepOn()) {
+            self::sendCode($user, $door);
+            return false;
+        }
+
         self::finish($user, $door);
         return true;
     }
 
     /**
-     * How the last attempt() ended: 'signed_in', 'failed', 'locked' (this
-     * IP), 'account_locked' or 'wrong_door'.
+     * How the last attempt() ended: 'signed_in', 'code' (waiting for the
+     * email code), 'code_error' (it could not be sent; see codeError()),
+     * 'failed', 'locked' (this IP), 'account_locked' or 'wrong_door'.
      */
     public static function outcome(): string
     {
         return self::$outcome;
+    }
+
+    public static function codeError(): string
+    {
+        return self::$codeError;
+    }
+
+    // ---- the email code ------------------------------------------------------------
+
+    /**
+     * The password was right: send the code to the account's own email
+     * and remember, in this session only, whose sign-in is waiting.
+     */
+    private static function sendCode(array $user, string $door): void
+    {
+        $email = trim((string)($user['email'] ?? ''));
+        if ($email === '') {
+            StaffLogin::record((int)$user['id'], (string)$user['username'], 'no_email', $door, 'The account has no email');
+            self::$outcome = 'code_error';
+            self::$codeError = 'This account has no email for its sign-in code. Ask the super admin to add one on the Staff page.';
+            return;
+        }
+        try {
+            // A code sent a moment ago is still good: no second email.
+            if (Otp::waitSeconds('email', $email, 'staff') === 0) {
+                Otp::send('email', $email, 'staff');
+            }
+        } catch (RuntimeException $e) {
+            StaffLogin::record((int)$user['id'], (string)$user['username'], 'no_email', $door, mb_substr(error_text($e), 0, 160));
+            self::$outcome = 'code_error';
+            self::$codeError = error_text($e);
+            return;
+        }
+        // A new session id before anything about the sign-in is kept in it.
+        session_regenerate_id(true);
+        $_SESSION[self::PENDING] = ['id' => (int)$user['id'], 'door' => $door, 'at' => time()];
+        StaffLogin::record((int)$user['id'], (string)$user['username'], 'code_sent', $door, 'To ' . StaffLogin::maskEmail($email));
+        self::$outcome = 'code';
+    }
+
+    /**
+     * The sign-in waiting for its code at this page, or null. It lasts as
+     * long as the code does.
+     *
+     * @return array{id:int,door:string,at:int,email:string}|null
+     */
+    public static function pending(string $door): ?array
+    {
+        $p = $_SESSION[self::PENDING] ?? null;
+        if (!is_array($p) || ($p['door'] ?? '') !== $door || (int)($p['at'] ?? 0) < time() - Otp::TTL) {
+            return null;
+        }
+        $email = (string)Db::value('SELECT email FROM admin_users WHERE id = ? AND is_active = 1', [(int)$p['id']]);
+        return $email !== '' ? $p + ['email' => $email] : null;
+    }
+
+    public static function cancelPending(): void
+    {
+        unset($_SESSION[self::PENDING]);
+    }
+
+    /**
+     * The code typed at the second step; at the super admin's page a
+     * recovery code is taken there too.
+     *
+     * @return string 'ok', 'wrong', 'expired' (start again), 'code_locked'
+     *         (too many wrong tries for this code: start again),
+     *         'account_locked' or 'locked' (this IP)
+     */
+    public static function verifyCode(string $code, string $door): string
+    {
+        $p = self::pending($door);
+        $user = $p ? Db::one(
+            'SELECT id, username, display_name, email, role, is_active, locked_until FROM admin_users WHERE id = ? AND is_active = 1',
+            [(int)$p['id']]
+        ) : null;
+        if (!$user) {
+            self::cancelPending();
+            return 'expired';
+        }
+        if (StaffLogin::lockedUntil($user) > 0) {
+            self::cancelPending();
+            return 'account_locked';
+        }
+
+        if ($door === 'super' && StaffLogin::looksLikeRecovery($code)) {
+            if (StaffLogin::useRecoveryCode((int)$user['id'], $code)) {
+                self::finish($user, $door, 'With a recovery code; ' . StaffLogin::recoveryLeft((int)$user['id']) . ' left');
+                return 'ok';
+            }
+            $result = 'wrong';
+        } else {
+            $result = Otp::check('email', (string)$user['email'], 'staff', $code);
+            if ($result === 'ok') {
+                self::finish($user, $door);
+                return 'ok';
+            }
+            if (in_array($result, ['expired', 'none'], true)) {
+                self::cancelPending();
+                return 'expired';
+            }
+        }
+
+        // Wrong: it counts towards the lock like a wrong password.
+        StaffLogin::record((int)$user['id'], (string)$user['username'], 'wrong_code', $door);
+        self::failed($user, $door);
+        if (self::$outcome === 'account_locked' || self::$outcome === 'locked') {
+            self::cancelPending();
+            return self::$outcome;
+        }
+        if ($result === 'locked') {
+            self::cancelPending();
+            return 'code_locked';
+        }
+        return 'wrong';
+    }
+
+    /**
+     * Another code to the same address, once a minute at most.
+     *
+     * @throws RuntimeException with a message for the page
+     */
+    public static function resendCode(string $door): void
+    {
+        $p = self::pending($door);
+        if (!$p) {
+            throw new RuntimeException('That sign-in has run out. Sign in again.');
+        }
+        Otp::send('email', $p['email'], 'staff');
+        $_SESSION[self::PENDING]['at'] = time();
+        $u = Db::one('SELECT id, username FROM admin_users WHERE id = ?', [(int)$p['id']]);
+        StaffLogin::record((int)$p['id'], (string)($u['username'] ?? ''), 'code_sent', $door, 'Sent again to ' . StaffLogin::maskEmail($p['email']));
     }
 
     /** Minutes left on the account lock that stopped the last attempt(). */
@@ -158,8 +327,9 @@ final class Auth
     }
 
     /** The sign-in itself, once everything asked for has been given. */
-    private static function finish(array $user, string $door): void
+    private static function finish(array $user, string $door, ?string $note = null): void
     {
+        self::cancelPending();
         session_regenerate_id(true);
         $_SESSION['staff'] = [
             'id'   => (int)$user['id'],
@@ -174,7 +344,7 @@ final class Auth
             'id = ?',
             [$user['id']]
         );
-        $row = StaffLogin::record((int)$user['id'], (string)$user['username'], 'ok', $door);
+        $row = StaffLogin::record((int)$user['id'], (string)$user['username'], 'ok', $door, $note);
         StaffLogin::signInAlert($user, $row, $door);
         self::$outcome = 'signed_in';
     }
@@ -186,14 +356,19 @@ final class Auth
      */
     private static function failed(array $user, string $door): void
     {
-        self::recordFailure((string)$user['username']);
+        $name = (string)$user['username'];
+        $wasLocked = self::lockSecondsLeft($name) > 0;
+        self::recordFailure($name);
         if (StaffLogin::lockIfDue($user, $door)) {
             self::$outcome = 'account_locked';
             self::$accountLockLeft = StaffLogin::LOCK_MINUTES * 60;
             return;
         }
-        if (($user['role'] ?? '') === ROLE_SUPER && ($left = self::lockSecondsLeft((string)$user['username'])) > 0) {
-            StaffLogin::ipLocked($user, $door, time() + $left);
+        if (($left = self::lockSecondsLeft($name)) > 0) {
+            // Recorded and emailed once, by the try that set it.
+            if (!$wasLocked && ($user['role'] ?? '') === ROLE_SUPER) {
+                StaffLogin::ipLocked($user, $door, time() + $left);
+            }
             self::$outcome = 'locked';
         }
     }

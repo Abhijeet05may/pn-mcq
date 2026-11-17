@@ -798,6 +798,8 @@ final class Help
                 'Five wrong passwords or codes lock an editor\'s or admin\'s account for 30 minutes, from anywhere. Unlock opens it at once. A super admin is locked only from the IP that got it wrong, so nobody can keep you out from elsewhere.',
                 'Click an IP to see every try from it, on every account. Unknown names lists usernames that belong to no account; many from one IP usually mean someone is guessing.',
                 'Under Settings, save your own email: every sign-in (yours too) and every lock is emailed there. Send a test to be sure it arrives.',
+                'Sign-in code by email: after the password every staff account types a code sent to its own email. It can be switched on once email works, the test has reached you, every active account has an email (add it on the Staff page) and you have made your recovery codes.',
+                'Recovery codes are shown once: print them and keep them away from the computer. Each signs you in once at the super admin page, with your password, when the email code will not come or your IP is locked.',
                 'History is never deleted by itself. Deleting it asks you to type DELETE, and the deletion is recorded under Settings with your name; that record cannot be deleted.',
             ],
         ],

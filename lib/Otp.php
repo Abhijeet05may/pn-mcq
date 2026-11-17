@@ -27,7 +27,10 @@ final class Otp
     public const PER_TARGET_DAY = 8;
     public const PER_IP_HOUR    = 30;
 
-    public const PURPOSES = ['guest', 'signup', 'login', 'reset', 'verify'];
+    /** Staff sign in with a code every time (StaffLogin), so more a day. */
+    public const PER_TARGET_DAY_STAFF = 30;
+
+    public const PURPOSES = ['guest', 'signup', 'login', 'reset', 'verify', 'staff'];
 
     /** How an address is compared: an email in lower case, a phone by its last ten digits. */
     public static function normalise(string $channel, string $target): string
@@ -46,11 +49,17 @@ final class Otp
         return $channel === 'phone' ? Sms::configured() : Mailer::configured();
     }
 
-    /** Seconds before another code may be sent to this address for this purpose. */
+    /**
+     * Seconds before another code may be sent to this address for this
+     * purpose. For staff a code already used does not hold up the next:
+     * they sign in with a code every time, and one who signs out and in
+     * again within the minute must still get a code.
+     */
     public static function waitSeconds(string $channel, string $target, string $purpose): int
     {
         $last = Db::value(
-            'SELECT MAX(created_at) FROM otp_codes WHERE channel = ? AND target = ? AND purpose = ?',
+            'SELECT MAX(created_at) FROM otp_codes WHERE channel = ? AND target = ? AND purpose = ?'
+            . ($purpose === 'staff' ? ' AND used_at IS NULL' : ''),
             [$channel, self::normalise($channel, $target), $purpose]
         );
         return $last ? max(0, strtotime((string)$last) + self::RESEND_SECONDS - time()) : 0;
@@ -76,11 +85,12 @@ final class Otp
         if (($wait = self::waitSeconds($channel, $to, $purpose)) > 0) {
             throw new RuntimeException("A code was just sent. You can ask for another in $wait seconds.");
         }
+        $staff = $purpose === 'staff';
         $today = (int)Db::value(
-            'SELECT COUNT(*) FROM otp_codes WHERE channel = ? AND target = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)',
-            [$channel, $to]
+            'SELECT COUNT(*) FROM otp_codes WHERE channel = ? AND target = ? AND (purpose = ?) = ? AND created_at >= DATE_SUB(NOW(), INTERVAL 1 DAY)',
+            [$channel, $to, 'staff', $staff ? 1 : 0]
         );
-        if ($today >= self::PER_TARGET_DAY) {
+        if ($today >= ($staff ? self::PER_TARGET_DAY_STAFF : self::PER_TARGET_DAY)) {
             throw new RuntimeException('Too many codes have been sent to this address today. Please try again tomorrow.');
         }
         $ip = client_ip();
@@ -183,6 +193,7 @@ final class Otp
             'signup' => 'to create your account',
             'login'  => 'to sign in',
             'reset'  => 'to set a new password',
+            'staff'  => 'to sign in to the staff area',
             default  => 'to confirm this email address',
         };
         $mins = (int)(self::TTL / 60);

@@ -3,8 +3,13 @@
  * The sign-in page markup, shared by the staff page (login.php) and the
  * super admin's (super/login.php).
  *
- * Expects $door ('staff' or 'super'), $error, $username and $themeVal.
+ * Expects $door ('staff' or 'super'), $error, $username and $themeVal;
+ * from includes/staff_login_flow.php also $step ('password' or 'code'),
+ * $notice and $pending (the sign-in waiting for its email code).
  */
+$step = $step ?? 'password';
+$notice = $notice ?? '';
+$selfUrl = url($door === 'super' ? 'super/login.php' : 'login.php');
 ?>
 <!doctype html>
 <html lang="en" <?= theme_attr() ?>>
@@ -299,6 +304,17 @@
         }
         .login-footer a { color: var(--text-muted); }
 
+        /* The email code step. */
+        .code-sent { margin: 0 0 var(--space-4); font-size: 14px; color: var(--text-secondary); text-align: center; line-height: 1.5; }
+        .code-sent b { color: var(--text-primary); }
+        .code-input { text-align: center; font-size: 24px !important; letter-spacing: 8px; font-family: var(--font-mono); padding-left: 14px !important; }
+        .code-links { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); }
+        .link-btn { background: none; border: 0; padding: 0; font: inherit; font-size: 13px; color: var(--accent); cursor: pointer; text-decoration: underline; }
+        .link-btn:hover { color: var(--text-primary); }
+        .recovery { margin-top: var(--space-4); font-size: 13px; color: var(--text-muted); }
+        .recovery summary { cursor: pointer; }
+        .recovery .form-control { margin-top: var(--space-2); width: 100%; border-radius: 12px; padding: 10px 14px; font-family: var(--font-mono); text-transform: uppercase; }
+
         @media (prefers-reduced-motion: reduce) {
             .login-orbit .ring { animation: none; }
             .login-card { animation: none; }
@@ -342,11 +358,38 @@
             <?php if ($error): ?>
                 <div class="notice notice-error"><?= e($error) ?></div>
             <?php endif; ?>
+            <?php if ($notice): ?>
+                <div class="notice notice-success"><?= e($notice) ?></div>
+            <?php endif; ?>
             <?php foreach (flash_take() as $f): ?>
                 <div class="notice notice-<?= e($f['type']) ?>"><?= e($f['text']) ?></div>
             <?php endforeach; ?>
 
-            <form method="post" action="<?= e(url($door === 'super' ? 'super/login.php' : 'login.php')) ?>" novalidate>
+            <?php if ($step === 'code' && !empty($pending)): ?>
+            <p class="code-sent">We have sent a 6-digit code to <b><?= e(StaffLogin::maskEmail((string)$pending['email'])) ?></b>. It works for <?= (int)(Otp::TTL / 60) ?> minutes.<?php if ($door === 'super'): ?> No email? Type one of your recovery codes instead.<?php endif; ?></p>
+            <form method="post" action="<?= e($selfUrl) ?>" novalidate>
+                <?= csrf_field() ?>
+                <input type="hidden" name="step" value="code">
+                <div class="form-group">
+                    <label class="form-label" for="code">Code from the email</label>
+                    <div class="field-icon-group">
+                        <input class="form-control code-input" type="text" id="code" name="code" inputmode="<?= $door === 'super' ? 'text' : 'numeric' ?>" autocomplete="one-time-code" maxlength="<?= $door === 'super' ? 14 : 6 ?>" required autofocus>
+                    </div>
+                </div>
+                <button class="btn btn-primary login-submit" type="submit">Verify and sign in</button>
+            </form>
+            <div class="code-links">
+                <form method="post" action="<?= e($selfUrl) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="step" value="code"><input type="hidden" name="action" value="resend">
+                    <button type="submit" class="link-btn">Send a new code</button>
+                </form>
+                <form method="post" action="<?= e($selfUrl) ?>">
+                    <?= csrf_field() ?><input type="hidden" name="step" value="code"><input type="hidden" name="action" value="cancel">
+                    <button type="submit" class="link-btn">Use another account</button>
+                </form>
+            </div>
+            <?php else: ?>
+            <form method="post" action="<?= e($selfUrl) ?>" novalidate>
                 <?= csrf_field() ?>
 
                 <div class="form-group">
@@ -377,8 +420,18 @@
                     </div>
                 </div>
 
+                <?php if ($door === 'super'): ?>
+                    <details class="recovery"<?= !empty($_POST['recovery']) ? ' open' : '' ?>>
+                        <summary>Locked out, or the email code will not come?</summary>
+                        <label class="form-label" for="recovery" style="margin-top: var(--space-2);">Recovery code</label>
+                        <input class="form-control" type="text" id="recovery" name="recovery" autocomplete="off" placeholder="ABCD-EFGH-JK" maxlength="14">
+                        <span>With your password, one of your recovery codes signs you in at once. Each works once.</span>
+                    </details>
+                <?php endif; ?>
+
                 <button class="btn btn-primary login-submit" type="submit">Sign In</button>
             </form>
+            <?php endif; ?>
 
             <div class="login-footer">
                 <?php if ($door === 'super'): ?>

@@ -165,6 +165,10 @@ define('GOOGLE_CRED', is_array($__cred['google'] ?? null) ? $__cred['google'] : 
 // the gateways' addresses may be set here, 'razorpay_api' and 'payu_url',
 // so a test can point them at tools/pay_mock.php; leave them unset in real use.
 define('PAY_CRED', is_array($__cred['pay'] ?? null) ? $__cred['pay'] : null);
+// 'staff_2step' => false switches the staff email code off whatever the
+// super admin set (lib/StaffLogin.php): the way back in for whoever holds
+// the server when mail is broken and no recovery code is left.
+define('STAFF_2STEP_OFF', ($__cred['staff_2step'] ?? null) === false);
 unset($__cred, $__credFile);
 
 // ---- areas --------------------------------------------------------
