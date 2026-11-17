@@ -489,6 +489,57 @@ a:hover {
 .header-link:hover { background: var(--surface-sunken); color: var(--text-primary); }
 .header-link svg { width: 16px; height: 16px; }
 
+/* The bell (assets/js/notices.js): a count, and a small list in place. */
+.nt-menu { position: relative; }
+.nt-btn {
+    position: relative; display: inline-grid; place-items: center;
+    width: 36px; height: 36px; border-radius: 999px;
+    color: var(--text-secondary); text-decoration: none;
+}
+.nt-btn:hover, .nt-btn[aria-expanded="true"] { background: var(--surface-sunken); color: var(--text-primary); }
+.nt-btn svg { width: 19px; height: 19px; }
+.nt-badge {
+    position: absolute; top: 2px; right: 1px; min-width: 17px; height: 17px; padding: 0 4px;
+    border-radius: 999px; background: var(--state-danger); color: var(--text-on-accent);
+    font-size: 10.5px; font-weight: 700; line-height: 17px; text-align: center;
+    box-shadow: 0 0 0 2px var(--surface-raised);
+}
+.nt-badge[hidden] { display: none; }
+.nt-pop {
+    position: absolute; right: 0; top: calc(100% + 8px); z-index: 60;
+    width: 360px; max-height: min(70vh, 520px); overflow: auto; overscroll-behavior: contain;
+    background: var(--surface-overlay); border: 1px solid var(--border);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-md);
+}
+.nt-pop[hidden] { display: none; }
+.nt-head {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-2);
+    padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border);
+    background: var(--surface-overlay); font-size: 14px;
+}
+.nt-head a { font-size: 13px; color: var(--accent); }
+.nt-list { list-style: none; margin: 0; padding: var(--space-1); }
+.nt-item {
+    display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: var(--space-3); align-items: start;
+    padding: 10px var(--space-3); border-radius: var(--radius);
+    color: var(--text-secondary); text-decoration: none;
+}
+.nt-item:hover { background: var(--surface-sunken); }
+.nt-item.is-new { background: var(--accent-soft); }
+.nt-item.is-new:hover { background: var(--surface-sunken); }
+.nt-ic {
+    display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%;
+    background: var(--surface-sunken); color: var(--accent);
+}
+.nt-ic svg { width: 16px; height: 16px; }
+.nt-tx { display: grid; gap: 2px; min-width: 0; font-size: 13px; line-height: 1.4; }
+.nt-tx b { color: var(--text-primary); font-size: 13.5px; font-weight: 600; }
+.nt-tx span { overflow-wrap: anywhere; }
+.nt-tx small { color: var(--text-muted); font-size: 12px; }
+.nt-empty { padding: var(--space-5) var(--space-4); color: var(--text-muted); font-size: 13px; text-align: center; }
+.nt-page { padding: var(--space-2); }
+
 /* The staff member, and the menu with Sign out. */
 .user-menu { position: relative; }
 .user-btn {
@@ -978,6 +1029,8 @@ a:hover {
     .page-title { font-size: 16px; }
     .header-right { gap: var(--space-2); }
     .footer-contact { display: none; }
+    /* The bell's list spans the screen under the top bar. */
+    .nt-pop { position: fixed; left: 8px; right: 8px; top: calc(var(--topbar-h) + 4px); width: auto; max-height: calc(100dvh - var(--topbar-h) - 16px); }
 
     .sidebar-toggle {
         display: none;

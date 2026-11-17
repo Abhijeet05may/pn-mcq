@@ -177,6 +177,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
     window.BASE_URL = <?= json_encode(url()) ?>;
   </script>
   <script src="<?= e(asset_url('assets/js/theme.js')) ?>"></script>
+  <script src="<?= e(asset_url('assets/js/notices.js')) ?>" defer></script>
 </head>
 
 <body class="<?= $isCollapsed ? 'sidebar-collapsed' : '' ?>">
@@ -347,6 +348,22 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
               <button type="button" data-theme-set="<?= $themeKey ?>" aria-pressed="<?= $themeVal === $themeKey ? 'true' : 'false' ?>" title="<?= e($themeLabel) ?>" aria-label="<?= e($themeLabel) ?>"><?= $headerIc($themeIcon) ?></button>
             <?php endforeach; ?>
           </div>
+
+          <?php if ($headerUser): ?>
+            <?php // The bell (lib/Notices.php, assets/js/notices.js). Without script it is a link to the full list. ?>
+            <div class="nt-menu" id="nt-menu">
+              <a class="nt-btn" id="nt-btn" href="<?= e(url('qbank/notifications.php')) ?>" role="button" aria-expanded="false" aria-controls="nt-pop"
+                 aria-label="Notifications" title="Notifications"
+                 data-src="<?= e(url('qbank/notices.php')) ?>" data-csrf="<?= e(csrf_token()) ?>">
+                <?= $headerIc('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>') ?>
+                <span class="nt-badge" id="nt-badge" hidden></span>
+              </a>
+              <div class="nt-pop" id="nt-pop" hidden>
+                <div class="nt-head"><b>Notifications</b><a href="<?= e(url('qbank/notifications.php')) ?>">See all</a></div>
+                <ul class="nt-list" id="nt-list" aria-live="polite"><li class="nt-empty">Loading…</li></ul>
+              </div>
+            </div>
+          <?php endif; ?>
 
           <a class="header-link" href="<?= e(url('')) ?>" target="_blank" rel="noopener" title="Open the student site in a new tab">
             <?= $headerIc('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') ?>

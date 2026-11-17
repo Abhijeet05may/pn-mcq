@@ -100,6 +100,8 @@ try {
 
     // ---- retry and cancel ---------------------------------------------------------------
     check('a failed email is sent again: queued, tries afresh', Notify::retry((int)$bad['id']) && Db::value('SELECT CONCAT(status, tries) FROM mail_queue WHERE id = ?', [(int)$bad['id']]) === 'queued0');
+    // Back to failed: the mail job run below must not try a bad address (it would fill the error log).
+    Db::update('mail_queue', ['status' => 'failed'], 'id = ?', [(int)$bad['id']]);
     check('a waiting email can be cancelled, kept with who did it', Notify::cancel((int)$q['id'], 'ZZ su')
         && str_contains((string)Db::value('SELECT last_error FROM mail_queue WHERE id = ?', [(int)$q['id']]), 'Cancelled by ZZ su'));
     check('a sent one cannot be cancelled', !Notify::cancel((int)$r['id'], 'x'));
@@ -111,7 +113,8 @@ try {
 
     $log = Notify::log(['q' => $tag], 1);
     check('the log finds by address or subject', $log['total'] >= 4);
-    check('and by status', Notify::log(['q' => $tag, 'status' => 'waiting'], 1)['total'] === 1 && Notify::log(['q' => $tag, 'status' => 'sent'], 1)['total'] >= 1);
+    check('and by status', Notify::log(['q' => $tag, 'status' => 'waiting'], 1)['total'] === 0 && Notify::log(['q' => $tag, 'status' => 'failed'], 1)['total'] >= 2
+        && Notify::log(['q' => $tag, 'status' => 'sent'], 1)['total'] >= 1);
 
     // ---- the mail job's own record ------------------------------------------------------
     Db::run('DELETE FROM app_settings WHERE setting_key IN (?, ?, ?)', [Notify::CRON_STARTED, Notify::CRON_DONE, Notify::CRON_ERROR]);

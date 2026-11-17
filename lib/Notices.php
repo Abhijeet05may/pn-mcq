@@ -1,0 +1,213 @@
+<?php
+
+/**
+ * The bell in the staff top bar: what is new for this staff member's
+ * role, read from the tables that already hold it (reports, doubts,
+ * sign-ups, payments, messages, staff sign-ins, the mail queue). Nothing
+ * is written when something happens, so nothing can be missed and older
+ * events show too. The only writer of admin_users.notices_seen_at
+ * (migration 040): opening the bell marks everything up to then as read.
+ *
+ * Who sees what keeps the qbank/admin boundary (AGENTS.md): an editor is
+ * shown only question-bank news, never a student's name; staff sign-ins,
+ * locks and the mail job are the super admin's. A feature switched off
+ * (Features) shows nothing.
+ */
+
+declare(strict_types=1);
+
+final class Notices
+{
+    /** How far back the bell looks. */
+    public const DAYS = 14;
+    public const LIMIT = 30;
+
+    /** Labels for a question report's reason. */
+    private const REASONS = [
+        'answer' => 'the answer key', 'question' => 'the question', 'figure' => 'a figure',
+        'options' => 'the options', 'other' => 'something else',
+    ];
+
+    /**
+     * The newest items for this staff member, newest first.
+     *
+     * @param array{id:int,role:string} $staff from the session (Auth::user())
+     * @return list<array{key:string,icon:string,title:string,text:string,at:string,link:string,unread:bool}>
+     */
+    public static function forStaff(array $staff, int $limit = self::LIMIT): array
+    {
+        $role = (string)($staff['role'] ?? '');
+        $me = (int)($staff['id'] ?? 0);
+        $admin = in_array($role, [ROLE_ADMIN, ROLE_SUPER], true);
+        $super = $role === ROLE_SUPER;
+        $since = date('Y-m-d H:i:s', time() - self::DAYS * 86400);
+        $seen = self::seenAt($me);
+        $n = max(1, $limit);
+        $items = [];
+        $add = static function (string $key, string $title, string $text, ?string $at, string $link) use (&$items): void {
+            if ($at) {
+                $items[] = ['key' => $key, 'title' => $title, 'text' => $text, 'at' => $at, 'link' => $link];
+            }
+        };
+        // A table an older copy lacks, or a feature's missing column, must
+        // never take the bell (and so every staff page's top bar) down.
+        $safely = static function (callable $f): void {
+            try {
+                $f();
+            } catch (PDOException $e) {
+                error_log('Notices: ' . $e->getMessage());
+            }
+        };
+
+        // ---- the question bank: every staff member ---------------------------------
+        $safely(static function () use ($add, $since, $n): void {
+            foreach (Db::all('SELECT id, question_id, reason, created_at FROM question_reports WHERE created_at >= ? ORDER BY id DESC LIMIT ' . $n, [$since]) as $r) {
+                $add('reported', 'Question reported', 'Question #' . (int)$r['question_id'] . ': ' . (self::REASONS[$r['reason']] ?? 'something') . ' may be wrong.',
+                    (string)$r['created_at'], 'qbank/question_reports.php');
+            }
+        });
+        if (Features::visible('ai_fixer')) {
+            $safely(static function () use ($add): void {
+                $r = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM ai_fixes WHERE status = 'pending'");
+                if ((int)($r['n'] ?? 0) > 0) {
+                    $add('ai-fixed', 'AI fixes to review', (int)$r['n'] . ' ' . ((int)$r['n'] === 1 ? 'fix is' : 'fixes are') . ' waiting for a person to accept or reject.',
+                        (string)$r['at'], 'qbank/ai_fixed.php');
+                }
+            });
+        }
+
+        // ---- students, doubts, money, messages: admins and the super admin ----------
+        if ($admin) {
+            $safely(static function () use ($add, $since, $n): void {
+                foreach (Db::all("SELECT id, name, signup_source, created_at FROM students
+                                   WHERE created_at >= ? AND deleted_at IS NULL AND signup_source IN ('self', 'google')
+                                   ORDER BY id DESC LIMIT $n", [$since]) as $r) {
+                    $add('users', 'New user', (string)$r['name'] . ' made an account' . ($r['signup_source'] === 'google' ? ' with Google.' : '.'),
+                        (string)$r['created_at'], 'admin/users.php');
+                }
+            });
+            if (Features::visible('doubts')) {
+                $safely(static function () use ($add, $since, $n): void {
+                    foreach (Db::all("SELECT d.id, d.question_id, d.created_at, s.name FROM doubts d LEFT JOIN students s ON s.id = d.student_id
+                                       WHERE d.created_at >= ? ORDER BY d.id DESC LIMIT $n", [$since]) as $r) {
+                        $add('doubts', 'New doubt', ((string)($r['name'] ?? '') ?: 'A student') . ' asked about question #' . (int)$r['question_id'] . '.',
+                            (string)$r['created_at'], 'admin/doubts.php');
+                    }
+                });
+            }
+            if (Features::visible('contact')) {
+                $safely(static function () use ($add, $since, $n): void {
+                    foreach (Db::all("SELECT id, name, topic, created_at FROM contact_messages WHERE created_at >= ? ORDER BY id DESC LIMIT $n", [$since]) as $r) {
+                        $add('messages', 'New message', (string)$r['name'] . ' wrote through the Contact page.', (string)$r['created_at'], 'admin/messages.php');
+                    }
+                });
+            }
+            if (Features::visible('plans')) {
+                $safely(static function () use ($add, $since, $n): void {
+                    foreach (Db::all("SELECT p.id, p.amount_paise, p.paid_at, s.name, pl.name AS plan FROM payments p
+                                        LEFT JOIN students s ON s.id = p.student_id LEFT JOIN plans pl ON pl.id = p.plan_id
+                                       WHERE p.status = 'paid' AND p.paid_at >= ? ORDER BY p.paid_at DESC LIMIT $n", [$since]) as $r) {
+                        $add('payments', 'Payment received', ((string)($r['name'] ?? '') ?: 'A user') . ' paid ' . Plans::money((int)$r['amount_paise'])
+                            . ((string)($r['plan'] ?? '') !== '' ? ' for ' . $r['plan'] : '') . '.', (string)$r['paid_at'], 'admin/payments.php');
+                    }
+                });
+            }
+            if (Features::visible('group_tests')) {
+                $safely(static function () use ($add): void {
+                    $r = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM group_tests WHERE made_by = 'staff' AND status = 'draft'");
+                    if ((int)($r['n'] ?? 0) > 0) {
+                        $add('group-tests', 'Group tests not sent', (int)$r['n'] . ' staff group ' . ((int)$r['n'] === 1 ? 'test is' : 'tests are') . ' still a draft; students cannot see ' . ((int)$r['n'] === 1 ? 'it' : 'them') . ' yet.',
+                            (string)$r['at'], 'admin/group_tests.php');
+                    }
+                });
+            }
+        }
+
+        // ---- staff sign-ins and the mail job: the super admin -----------------------
+        if ($super) {
+            $safely(static function () use ($add, $since, $n, $me): void {
+                foreach (Db::all("SELECT l.admin_user_id, l.result, l.ip_address, l.new_ip, l.created_at, u.display_name, u.username, u.role
+                                    FROM staff_logins l JOIN admin_users u ON u.id = l.admin_user_id
+                                   WHERE l.created_at >= ? AND (l.result = 'lock_set' OR (l.result = 'ok' AND (l.admin_user_id <> ? OR l.new_ip = 1)))
+                                   ORDER BY l.id DESC LIMIT $n", [$since, $me]) as $r) {
+                    $who = (string)($r['display_name'] ?: $r['username']);
+                    $link = 'super/staff_logins.php?u=' . (int)$r['admin_user_id'];
+                    if ($r['result'] === 'lock_set') {
+                        $add('lock', 'Account locked', $who . ' was locked after ' . StaffLogin::LOCK_FAILS . ' wrong tries.', (string)$r['created_at'], $link);
+                    } else {
+                        $add('super-staff-logins', $r['new_ip'] ? 'Sign-in from a new IP' : 'Staff sign-in',
+                            $who . ' (' . StaffLogin::roleLabel((string)$r['role']) . ') signed in from ' . ($r['ip_address'] ?: 'an unknown IP') . '.',
+                            (string)$r['created_at'], $link);
+                    }
+                }
+                $u = Db::one("SELECT COUNT(*) AS n, COUNT(DISTINCT ip_address) AS ips, MAX(created_at) AS at FROM staff_logins
+                               WHERE result = 'no_account' AND created_at >= NOW() - INTERVAL 1 DAY");
+                if ((int)($u['n'] ?? 0) > 0) {
+                    $add('lock', 'Unknown usernames tried', (int)$u['n'] . ' sign-in ' . ((int)$u['n'] === 1 ? 'try' : 'tries') . ' with a username that is no account, from '
+                        . (int)$u['ips'] . ' ' . ((int)$u['ips'] === 1 ? 'IP' : 'IPs') . ', in the last day.', (string)$u['at'], 'super/staff_logins.php?tab=unknown');
+                }
+            });
+            $safely(static function () use ($add, $since): void {
+                $f = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM mail_queue WHERE status = 'failed' AND created_at >= ?", [$since]);
+                if ((int)($f['n'] ?? 0) > 0) {
+                    $add('super-mail-log', 'Emails failed', (int)$f['n'] . ' ' . ((int)$f['n'] === 1 ? 'email' : 'emails') . ' could not be sent.', (string)$f['at'], 'super/mail_log.php?status=failed');
+                }
+                $cron = Notify::cronStatus();
+                $queued = Db::one("SELECT COUNT(*) AS n, MIN(created_at) AS at FROM mail_queue WHERE status = 'queued'");
+                if ($cron['state'] === 'failing') {
+                    $add('super-mail-log', 'Mail job failing', 'cron/mail.php stopped with an error: ' . mb_substr((string)$cron['error'], 0, 120), (string)$cron['error_at'], 'super/mail_log.php');
+                } elseif ((int)($queued['n'] ?? 0) > 0 && $cron['state'] !== 'ok') {
+                    $add('super-mail-log', 'Emails waiting', (int)$queued['n'] . ' ' . ((int)$queued['n'] === 1 ? 'email is' : 'emails are')
+                        . ' waiting and the mail job ' . ($cron['state'] === 'never' ? 'has never run' : 'has not finished lately') . '.', (string)$queued['at'], 'super/mail_log.php');
+                }
+            });
+        }
+
+        usort($items, static fn($a, $b) => strcmp($b['at'], $a['at']));
+        $items = array_slice($items, 0, $n);
+        foreach ($items as &$it) {
+            $it['unread'] = $seen === null || $it['at'] > $seen;
+        }
+        return $items;
+    }
+
+    /** How many items are new since the bell was last opened. */
+    public static function unread(array $staff): int
+    {
+        return count(array_filter(self::forStaff($staff), static fn($i) => $i['unread']));
+    }
+
+    public static function seenAt(int $staffId): ?string
+    {
+        try {
+            $v = Db::value('SELECT notices_seen_at FROM admin_users WHERE id = ?', [$staffId]);
+        } catch (PDOException $e) {
+            return null;
+        }
+        return $v ? (string)$v : null;
+    }
+
+    /** Everything up to now counts as read. */
+    public static function markSeen(int $staffId): void
+    {
+        Db::update('admin_users', ['notices_seen_at' => date('Y-m-d H:i:s')], 'id = ?', [$staffId]);
+    }
+
+    /** "5 min ago", "3 hours ago", "2 days ago". */
+    public static function ago(string $at): string
+    {
+        $s = max(0, time() - (int)strtotime($at));
+        return match (true) {
+            $s < 90    => 'just now',
+            $s < 3600  => round($s / 60) . ' min ago',
+            $s < 86400 => ($h = (int)round($s / 3600)) . ($h === 1 ? ' hour ago' : ' hours ago'),
+            default    => ($d = (int)round($s / 86400)) . ($d === 1 ? ' day ago' : ' days ago'),
+        };
+    }
+
+    /** The icon for an item, from the menu's own set. */
+    public static function icon(string $key): string
+    {
+        return nav_icon($key === 'lock' ? 'super-staff-logins' : $key);
+    }
+}
