@@ -126,6 +126,14 @@ try {
     check('Settings shows the code switch and what is missing', str_contains($set['body'], 'Sign-in code by email') && str_contains($set['body'], 'Before it can be switched on'));
     $r = http($su, 'super/staff_logins.php', ['_csrf' => csrf($set['body']), 'action' => 'two_step', 'on' => '1']);
     check('switching on from the page is refused while not ready', str_contains($r['body'], 'Not yet') && get_setting('staff_2step') === '0');
+    // Mail kept on the server (this machine with no mail server set): a test proves nothing.
+    check('mail written to a file only blocks codes, and says so', StaffLogin::mailIsFileOnly()
+        && (bool)array_filter(StaffLogin::twoStepBlockers($ids['su']), static fn($x) => str_contains($x, 'written to a file')));
+    check('Settings warns that emails are not being sent', str_contains($set['body'], 'Emails are not being sent'));
+    http($su, 'super/staff_logins.php', ['_csrf' => csrf($set['body']), 'action' => 'test_mail']);
+    $after = http($su, 'super/staff_logins.php?tab=settings')['body'];
+    settings_cache(true);
+    check('a test kept as a file says "Not sent" and is not counted as tested', str_contains($after, 'Not sent') && !(int)get_setting('staff_alert_tested_at'));
     $r = http($su, 'super/staff_logins.php', ['_csrf' => csrf($set['body']), 'action' => 'recovery']);
     $shown = http($su, 'super/staff_logins.php?tab=settings')['body'];
     preg_match_all('/<li>([A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{2})<\/li>/', $shown, $m);

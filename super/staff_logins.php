@@ -64,6 +64,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             Mailer::send($addr, 'Test from Staff security on ' . brand_name(),
                 "This is a test. Staff sign-in alerts for " . brand_name() . " will come to this address.\n\n— " . brand_name());
+            if (StaffLogin::mailIsFileOnly()) {
+                // Kept on the server, never sent: not a test that mail reaches anyone.
+                flash('Not sent: email is set to "Written to logs/mail-outbox" on Sign-in & email, so the test was only saved as a file on the server. Choose SMTP there, then send the test again.', 'error');
+                redirect('super/staff_logins.php?tab=settings');
+            }
             set_setting(StaffLogin::ALERT_TESTED, (string)time());
             flash('Test email sent to ' . $addr . '. Check its inbox, and the spam folder.', 'success');
             redirect('super/staff_logins.php?tab=settings');
@@ -329,6 +334,9 @@ require_once __DIR__ . '/../includes/popup.php';
                         <label class="form-label" for="sl-email">Your email</label>
                         <input type="email" id="sl-email" name="email" class="form-control" value="<?= e(StaffLogin::alertEmail()) ?>" placeholder="Empty: no emails" autocomplete="email">
                         <span class="hint">Usernames that belong to no account are summed up at most once an hour.<?= Mailer::configured() ? '' : ' Email is not set up yet (Sign-in & email), so nothing can be sent.' ?></span>
+                        <?php if (StaffLogin::mailIsFileOnly()): ?>
+                            <div class="notice notice-warn" style="margin: var(--space-3) 0 0;">Emails are not being sent: <a href="<?= e(url('super/signin.php')) ?>">Sign-in & email</a> is set to write them to logs/mail-outbox on the server. Choose SMTP there for them to reach your inbox.</div>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="ui-card-footer">

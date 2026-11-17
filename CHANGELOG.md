@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.10.1 — 17 November 2026
+
+No migration.
+
+- Staff security: when Sign-in & email is set to keep mail on the server
+  (logs/mail-outbox), the test email now says it was not sent, instead of
+  "check your inbox", and does not count as a test; Settings warns that
+  emails are not going out, and sign-in codes cannot be switched on
+  until real sending (SMTP) is chosen.
+
 ## 1.10.0 — 17 November 2026
 
 **Migration 039** (run `pn_db_update.php`).

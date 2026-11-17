@@ -94,6 +94,8 @@ final class StaffLogin
         }
         if (!Mailer::configured()) {
             $out[] = 'Email is not set up yet (Sign-in & email).';
+        } elseif (self::mailIsFileOnly()) {
+            $out[] = 'Email is only written to a file on the server, not sent (Sign-in & email). Choose SMTP there.';
         }
         if (self::alertEmail() === '' || !(int)get_setting(self::ALERT_TESTED)) {
             $out[] = 'Save your email above and send yourself a test.';
@@ -117,6 +119,16 @@ final class StaffLogin
         }
         set_setting(self::TWO_STEP, $on ? '1' : '0');
         return null;
+    }
+
+    /**
+     * Mail kept on the server (the "file" driver, chosen on Sign-in & email
+     * or the default on a development machine): nothing reaches an inbox,
+     * so a test proves nothing and codes would shut everyone out.
+     */
+    public static function mailIsFileOnly(): bool
+    {
+        return Mailer::config()['driver'] === 'file';
     }
 
     /** Active accounts with no email to send the code to. */
