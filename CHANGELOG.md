@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.5 — 17 November 2026
+
+No migration.
+
+- The last question's buttons read Save & Next and Mark for Review &
+  Next again, on both screens (1.9.2 had made them Save & Submit and
+  Mark for Review). Submit is now always in sight on a phone (1.9.4), so
+  the second way was not needed.
+
 ## 1.9.4 — 17 November 2026
 
 No migration.

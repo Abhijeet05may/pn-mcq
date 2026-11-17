@@ -160,23 +160,15 @@
                 out.push('SKIP no numerical section');
             }
 
-            // The very last question: Save & Submit saves and opens the
-            // summary; Mark for Review stays put with a note.
+            // The very last question stays put with a note.
             tabs()[tabs().length - 1].click();
             await wait(50);
             pal()[pal().length - 1].click();
             var lastNo = qno();
-            ok($('#btn-save-next').textContent === QUIZ_UI.text.save_submit && $('#btn-mark-next').textContent === QUIZ_UI.text.mark,
-                'last question: the buttons read Save & Submit and Mark for Review');
             $('#btn-save-next').click();
             await wait(50);
-            ok(qno() === lastNo && !$('#submit-summary').hidden, 'last question: Save & Submit opens the summary');
-            $('#summary-cancel').click();
-            $('#btn-mark-next').click();
-            await wait(50);
-            ok(qno() === lastNo && !$('#ec-last-note').hidden, 'last question: Mark for Review stays, note shown');
+            ok(qno() === lastNo && !$('#ec-last-note').hidden, 'last question: stays, note shown');
             pal()[0].click();
-            ok($('#btn-save-next').textContent === QUIZ_UI.text.save_next, 'away from the last question it reads Save & Next again');
             ok($('#ec-last-note').hidden, 'the note goes on moving away');
 
             // Windows.

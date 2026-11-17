@@ -189,21 +189,6 @@
         fitToActionBar();
     }
 
-    // On the last question there is no "next": Save & Next becomes Save &
-    // Submit, which saves and opens the summary. On a phone the Submit
-    // button is inside the palette sheet, so without this a student who
-    // finished had no visible way to hand in. Timed by section, the last
-    // question of an earlier section only saves.
-    const saveBtn = document.getElementById('btn-save-next');
-    const markBtn = document.getElementById('btn-mark-next');
-    function updateNextButtons() {
-        const last = E.isLastQuestion();
-        const finish = last && E.canSubmit();
-        saveBtn.textContent = finish ? 'Save & Submit' : (last ? 'Save' : 'Save & Next');
-        saveBtn.dataset.finish = finish ? '1' : '';
-        markBtn.textContent = last ? 'Mark for Review' : 'Mark for Review & Next';
-    }
-
     function render() {
         const tabs = document.querySelectorAll('.section-tab');
         tabs.forEach((t, i) => {
@@ -212,7 +197,6 @@
             t.disabled = E.sectionLocked(i);
         });
         updateSubmit();
-        updateNextButtons();
         renderQuestionArea();
         updateCounts();
         renderPaletteGrid();
@@ -233,10 +217,7 @@
     }
 
     // Handlers
-    saveBtn.onclick = () => {
-        const finish = saveBtn.dataset.finish === '1';
-        if (!E.saveAndNext() && finish && E.canSubmit()) showSubmitSummary();
-    };
+    document.getElementById('btn-save-next').onclick = () => E.saveAndNext();
     document.getElementById('btn-mark-next').onclick = () => E.markAndNext();
     document.getElementById('btn-clear').onclick = () => E.clearResponse();
 

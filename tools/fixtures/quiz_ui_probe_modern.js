@@ -171,22 +171,6 @@
             ok(!$('#submit-summary').hidden, 'the bar\'s Submit opens the summary');
             $('#summary-cancel').click();
 
-            // The last question has no next: Save & Submit saves and opens
-            // the summary (on a phone Submit is otherwise inside the sheet).
-            if (tabs().length) tabs()[tabs().length - 1].click();
-            var palBtns = $$('#palette-grid button');
-            palBtns[palBtns.length - 1].click();
-            await wait(50);
-            ok($('#btn-save-next').textContent === 'Save & Submit' && $('#btn-mark-next').textContent === 'Mark for Review',
-                'last question: Save & Submit and Mark for Review');
-            var lastHtml = area().innerHTML;
-            $('#btn-save-next').click();
-            await wait(50);
-            ok(!$('#submit-summary').hidden && area().innerHTML === lastHtml, 'Save & Submit stays and opens the summary');
-            $('#summary-cancel').click();
-            $$('#palette-grid button')[0].click();
-            ok($('#btn-save-next').textContent === 'Save & Next', 'away from the last question: Save & Next again');
-
             // Time runs out with a choice made this instant: it still goes in.
             ok(fresh('input[type=radio][name=opt]'), 'found a fresh question for the time-up check');
             var last = $$('input[name=opt]')[2];
