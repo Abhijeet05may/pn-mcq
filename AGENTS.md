@@ -1615,6 +1615,41 @@ never left on the server. Test: `tools/test_security_headers.php`.
   Any other test that signs staff in assumes codes are off on this
   machine.
 
+## Later additions (migration 040)
+
+**Email log** (`super/mail_log.php`, super admin only; owner's request).
+`Notify` stays the only reader and writer of `mail_queue`.
+- `mail_queue.via`: 'queue' for what `cron/mail.php` sends, 'direct' for
+  what goes out at once through `Notify::sendNow()`, which sends and
+  keeps a record (sent, or failed with the server's reason). Every email
+  sent at once goes through it, never `Mailer::send()` straight: sign-in
+  codes (`Otp`, kind `signin_code`, kept with the subject and body
+  replaced: **a code is never stored**), staff alerts (`StaffLogin`, left
+  queued on failure with `$queueOnFail`, one row per email), a parent's
+  notice (`Consent`), test emails. A test address (example.com and the
+  like) is sent to but never logged, as `queue()` never queued it.
+- `Notify::log()`, `one()`, `retry()` (never a `NOT_RESENDABLE` kind),
+  `cancel()` (kept, marked with who). Copies go after
+  `Privacy::MAIL_DAYS` with every other mail row (`Retention`).
+- `cron/mail.php` writes `mail_cron_started_at`, `mail_cron_done_at` and
+  `mail_cron_error` (time|`error_text()`, never a path or SQL);
+  `Notify::cronStatus()` reads them: never, ok, late (15 minutes) or
+  failing. `last_mail_run_at` still moves on "Send waiting now" too.
+- Test: `tools/test_mail_log.php`.
+
+**Notification bell** (`lib/Notices.php`, `qbank/notices.php` JSON,
+`qbank/notifications.php`, `assets/js/notices.js`). Read from the tables
+that already hold each event, never written on the event, so nothing is
+missed. `Notices::forStaff()` is the one place that decides who sees
+what: editors the question bank only (never a student's name), admins
+also students, doubts, messages, payments and group test drafts, the
+super admin also staff sign-ins, locks and the mail. Each source is
+behind `Features::visible()` and its own try, so a missing table never
+breaks the top bar. `admin_users.notices_seen_at` (only `markSeen()`)
+divides read from new; opening the bell posts with the token. A new kind
+of news is one more block in `forStaff()`, in the right role.
+Test: `tools/test_notices_http.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

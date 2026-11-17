@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.11.0 — 18 November 2026
+
+**Migration 040** (run `pn_db_update.php`).
+
+- Email log (Super admin menu, super admin only): every email the site
+  sends, sent, waiting or failed with the mail server's reason; filters
+  by status, kind, address and dates; View opens one email. Send again
+  for a failed email, Cancel for a waiting one, Send waiting now.
+- Emails sent at once are recorded too: sign-in codes (only the fact,
+  never the code), staff sign-in alerts, test emails and a parent's
+  notice. Copies are deleted after 30 days, as before.
+- The mail job (cron/mail.php) records when it last started, finished
+  and how it last failed. The Email log shows a card when it has never
+  run, is failing or has not finished for 15 minutes, with the command
+  for hPanel.
+- Notification bell in the staff top bar, with a red count; it opens a
+  small list in place. Editors see question reports and AI fixes
+  waiting; admins also new users, doubts, messages, payments and group
+  tests not sent; the super admin also staff sign-ins, locks, unknown
+  usernames, failed emails and a stopped mail job. Opening it marks all
+  read. "See all" lists the last 14 days.
+- Links to the Email log from Sign-in & email and the dashboard.
+
 ## 1.10.2 — 17 November 2026
 
 No migration.

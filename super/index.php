@@ -159,7 +159,7 @@ if (!Mailer::configured()) {
 }
 $lastRun = $mail['lastRun'] ? (int)strtotime((string)$mail['lastRun']) : null;
 if ($mail['queued'] > 0 && ($lastRun === null || time() - $lastRun > 1800)) {
-    $checks[] = ['warn', 'Emails waiting', number_format($mail['queued']) . ' queued and the mail job ' . ($lastRun ? 'last ran ' . ago($lastRun) : 'has never run') . '. Check the cron job for cron/mail.php.', null, null];
+    $checks[] = ['warn', 'Emails waiting', number_format($mail['queued']) . ' queued and the mail job ' . ($lastRun ? 'last ran ' . ago($lastRun) : 'has never run') . '. Check the cron job for cron/mail.php.', 'super/mail_log.php', 'Email log'];
 }
 if (!Notify::canLink()) {
     $checks[] = ['warn', 'Site address not saved', 'Emails sent by the scheduled job carry no links until it is.', 'super/signin.php', 'Save it'];
@@ -217,7 +217,7 @@ $waiting = [
     ['Question reports', $count("SELECT COUNT(*) FROM question_reports WHERE status = 'open'"), 'qbank/question_reports.php'],
     ['New messages', $count("SELECT COUNT(*) FROM contact_messages WHERE status = 'new'"), 'admin/messages.php'],
     ['Group tests to send', $count("SELECT COUNT(*) FROM group_tests WHERE made_by = 'staff' AND status = 'draft'"), 'admin/group_tests.php'],
-    ['Emails failed this week', (int)$mail['failed'], 'super/signin.php'],
+    ['Emails failed this week', (int)$mail['failed'], 'super/mail_log.php?status=failed'],
 ];
 
 // ---- people --------------------------------------------------------------------------
@@ -488,6 +488,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
         <?php foreach ([
             'super-app' => ['App details and logo', 'super/app.php'], 'super-signin' => ['Sign-in and email', 'super/signin.php'],
             'super-admins' => ['Admins', 'super/admins.php'], 'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
+            'super-mail-log' => ['Email log', 'super/mail_log.php'],
             'super-setup' => ['Site profile', 'super/setup.php'],
             'super-courses' => ['Courses', 'super/courses.php'], 'super-subjects' => ['Subjects', 'super/subjects.php'],
             'super-ai' => ['AI helpers', 'super/ai.php'], 'super-revenue' => ['Revenue', 'super/revenue.php'],

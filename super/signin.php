@@ -236,6 +236,7 @@ require_once __DIR__ . '/../includes/popup.php';
                 <?= csrf_field() ?><input type="hidden" name="action" value="mail_run">
                 <button type="submit" class="btn btn-sm"<?= $ns['queued'] ? '' : ' disabled' ?>>Send waiting now</button>
             </form>
+            <a class="btn btn-sm" href="<?= e(url('super/mail_log.php')) ?>">Email log</a>
             <?= pp_button('notify', 'Edit', 'btn btn-sm btn-primary') ?>
         </div>
     </section>

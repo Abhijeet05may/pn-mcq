@@ -790,6 +790,15 @@ final class Help
             ],
         ],
 
+        'qbank/notifications.php' => [
+            'Everything new for you in the last ' . Notices::DAYS . ' days. The bell in the top bar shows the same, newest first.',
+            [
+                'The red number on the bell counts what is new since you last opened it. Opening the bell, or this page, marks it all read.',
+                'What you see depends on your role. Editors: question reports and AI fixes waiting. Admins also: new users, doubts, Contact messages, payments and group tests not sent. The super admin also: staff sign-ins (a new IP is marked), locked accounts, unknown usernames, failed emails and a stopped mail job.',
+                'Each line opens the page where it is dealt with. A feature switched off in the Control Panel shows nothing here.',
+            ],
+        ],
+
         'super/mail_log.php' => [
             'Every email the site sends, and what happened to it. Only you see this page.',
             [
