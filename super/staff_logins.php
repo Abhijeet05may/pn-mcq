@@ -62,7 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($addr === '') {
                 throw new RuntimeException('Save an alert email first.');
             }
-            Mailer::send($addr, 'Test from Staff security on ' . brand_name(),
+            Notify::sendNow($addr, 'mail_test', 'Test from Staff security on ' . brand_name(),
                 "This is a test. Staff sign-in alerts for " . brand_name() . " will come to this address.\n\n— " . brand_name());
             if (StaffLogin::mailIsFileOnly()) {
                 // Kept on the server, never sent: not a test that mail reaches anyone.

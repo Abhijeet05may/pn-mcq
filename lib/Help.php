@@ -790,6 +790,17 @@ final class Help
             ],
         ],
 
+        'super/mail_log.php' => [
+            'Every email the site sends, and what happened to it. Only you see this page.',
+            [
+                'Sent at once: sign-in codes, staff sign-in alerts, tests and a parent\'s notice go out the moment they are made. Everything else (results, answered doubts, welcomes, receipts, reminders) waits in the queue for the mail job, which runs every five minutes.',
+                'Waiting emails go out on the next run of the mail job. Send waiting now sends them at once. Cancel stops one; it stays in the list, marked with who cancelled it.',
+                'A failed email shows the mail server\'s reason. Send again puts it back in the queue. A sign-in code cannot be sent again: only the fact that one was sent is kept, never the code.',
+                'The Mail job card appears when cron/mail.php has never run, stopped with an error, or has not finished for 15 minutes. It shows the last error and the exact command to set in hPanel.',
+                'View opens one email: its text, and how it looked. Copies are deleted after ' . Privacy::MAIL_DAYS . ' days, as the Privacy Policy says.',
+            ],
+        ],
+
         'super/staff_logins.php' => [
             'Every staff sign-in and failed try, with when, from which IP and on which device. Only you see this page.',
             [
