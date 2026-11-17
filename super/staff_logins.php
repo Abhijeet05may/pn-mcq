@@ -296,7 +296,7 @@ require_once __DIR__ . '/../includes/popup.php';
             <span class="ui-badge <?= $twoOn ? 'ui-badge-success' : 'ui-badge-secondary' ?>"><span class="dot"></span><?= $twoOn ? 'On' : 'Off' ?></span>
         </div>
         <div class="ui-card-content">
-            <?php if (STAFF_2STEP_OFF): ?>
+            <?php if (StaffLogin::offByServer()): ?>
                 <div class="ui-alert ui-alert-warning"><div><b>Switched off in the credentials file</b>The line 'staff_2step' => false in config/credentials.php keeps it off whatever is set here.</div></div>
             <?php elseif (!$twoOn && $blockers): ?>
                 <div class="ui-alert ui-alert-warning"><div><b>Before it can be switched on</b><ul class="sl-list"><?php foreach ($blockers as $bl): ?><li><?= e($bl) ?></li><?php endforeach; ?></ul></div></div>

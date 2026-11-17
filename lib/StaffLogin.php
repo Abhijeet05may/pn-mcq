@@ -75,7 +75,17 @@ final class StaffLogin
      */
     public static function twoStepOn(): bool
     {
-        return !STAFF_2STEP_OFF && get_setting(self::TWO_STEP) === '1';
+        return !self::offByServer() && get_setting(self::TWO_STEP) === '1';
+    }
+
+    /**
+     * 'staff_2step' => false in the credentials file. Asked through
+     * defined(): a config.php from before 1.10.0 left on the server must
+     * not stop every staff sign-in, the super admin's included.
+     */
+    public static function offByServer(): bool
+    {
+        return defined('STAFF_2STEP_OFF') && STAFF_2STEP_OFF;
     }
 
     /**
@@ -89,7 +99,7 @@ final class StaffLogin
     public static function twoStepBlockers(int $superId): array
     {
         $out = [];
-        if (STAFF_2STEP_OFF) {
+        if (self::offByServer()) {
             $out[] = 'The credentials file switches it off (\'staff_2step\' => false). Remove that line first.';
         }
         if (!Mailer::configured()) {

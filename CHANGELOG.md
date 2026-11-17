@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.10.2 — 17 November 2026
+
+No migration.
+
+- Staff sign-in no longer fails with "Something went wrong" when the
+  server still has a `config/config.php` from before 1.10.0. Upload the
+  new `config/config.php` all the same.
+
 ## 1.10.1 — 17 November 2026
 
 No migration.
