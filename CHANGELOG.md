@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.9.6 — 17 November 2026
+
+No migration.
+
+- Modern test screen: on the last question Save & Next is greyed out,
+  since there is no next and every choice is already saved; Submit is
+  beside it in the phone bar and in the panel on a computer. In a paper
+  timed by section this is the section's last question. The Exam Center
+  screen is unchanged: there Save & Next is how an answer is saved.
+
 ## 1.9.5 — 17 November 2026
 
 No migration.

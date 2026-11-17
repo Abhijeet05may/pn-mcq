@@ -197,6 +197,9 @@
             t.disabled = E.sectionLocked(i);
         });
         updateSubmit();
+        // Nothing comes next, and every choice here is saved the moment it
+        // is made, so Save & Next is greyed out (Submit is in the bar).
+        document.getElementById('btn-save-next').disabled = E.isLastQuestion();
         renderQuestionArea();
         updateCounts();
         renderPaletteGrid();

@@ -234,6 +234,17 @@ body {
     color: var(--s-on-primary);
 }
 
+/* Greyed: Save & Next on the last question, where there is no next (the
+   answer is already saved on the Modern screen), and buttons while handing in. */
+.btn-cbt:disabled,
+.btn-cbt:disabled:hover {
+    background: var(--s-sunken);
+    color: var(--s-ink-faint);
+    border-color: var(--s-line);
+    box-shadow: none;
+    cursor: not-allowed;
+}
+
 /* Right Panel */
 .quiz-panel {
     width: 320px;

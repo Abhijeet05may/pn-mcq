@@ -236,6 +236,10 @@ opened.
   page and staff. Marking never reads them.
 - The submit summary drops its Questions column below 600px so the five
   states fit on a phone.
+- On the Modern screen Save & Next is disabled on the last question a
+  student can reach (`E.isLastQuestion()`): every choice there is saved
+  on change. Never on Exam Center, where strict save makes Save & Next
+  the only way an answer is kept.
 - On a phone the Modern screen's Submit is inside the palette sheet, so
   the bottom bar carries a copy beside Questions (`#btn-submit-bar`). It
   only clicks `#btn-submit-test` and mirrors its text and hidden state

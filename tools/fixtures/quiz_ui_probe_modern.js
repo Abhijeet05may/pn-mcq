@@ -165,6 +165,16 @@
             $('#summary-cancel').click();
             ok($('#submit-summary').hidden, 'Go back closes the summary');
 
+            // The last question has no next: Save & Next is greyed out there only.
+            if (tabs().length) tabs()[tabs().length - 1].click();
+            var palBtns = $$('#palette-grid button');
+            palBtns[palBtns.length - 1].click();
+            ok($('#btn-save-next').disabled, 'Save & Next is greyed out on the last question');
+            // The paper's first question (the last section may hold only one).
+            if (tabs().length) tabs()[0].click();
+            $$('#palette-grid button')[0].click();
+            ok(!$('#btn-save-next').disabled, 'and works again on any other');
+
             // The phone bar's Submit asks the same, through the same button.
             ok(!!$('#btn-submit-bar') && $('#btn-submit-bar').textContent === 'Submit', 'the phone bar has Submit');
             $('#btn-submit-bar').click();
