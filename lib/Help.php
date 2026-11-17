@@ -784,7 +784,7 @@ final class Help
             [
                 'An admin sees results, marking, students and the question bank, and signs in at the normal sign-in page. A super admin sees everything and signs in at super/login.php.',
                 'Choose a password of at least 8 characters and give it to the person privately.',
-                'The list shows when each account was added and last used. Edit opens the Staff page, where a password can be reset or an account disabled; accounts are never deleted.',
+                'The list shows when each account was added and last signed in, and from which IP. Sign-ins opens its history on Staff security. Edit opens the Staff page, where a password or email can be changed or an account disabled; accounts are never deleted.',
                 'Editors (question bank only) are added from Staff, under Results.',
                 'Staff limits cap how many admins and editors can be active at once, for a client whose package includes a set number. Empty means no limit; super admins are never counted. Lowering a limit switches nobody off.',
             ],

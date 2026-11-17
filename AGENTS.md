@@ -1559,6 +1559,62 @@ exception; none does today, and our own windows are same-origin.
 Diagnostic pages are deleted once they have answered their question,
 never left on the server. Test: `tools/test_security_headers.php`.
 
+## Later additions (migration 039)
+
+**Staff security** (`lib/StaffLogin.php`, the only reader and writer of
+`staff_logins`, `staff_log_purges` and `staff_recovery_codes`;
+`super/staff_logins.php`, super admin only; owner's request).
+- `Auth::attempt()` records every try (signed in, code sent, wrong
+  password, wrong code, no such account, switched off, wrong page,
+  refused while locked, lock set, unlocked, code not sent) with the IP
+  (`client_ip()`) and user agent. **No password is ever stored, right or
+  wrong**: the owner asked for wrong ones and was refused (a wrong
+  password is mostly the right one mistyped, or the person's password
+  elsewhere; every backup would carry them). A username that is no
+  account is kept as typed.
+- The history is never deleted by a schedule (owner's choice; not in
+  `Retention`). Only `StaffLogin::purge()` deletes it, after DELETE is
+  typed, and writes a line to `staff_log_purges`, which nothing deletes.
+- Lock: five wrong passwords or codes (`StaffLogin::failuresSince()`,
+  counted by id since the last sign-in, lock or unlock, within
+  `LOCK_MINUTES`) lock an editor's or admin's account
+  (`admin_users.locked_until`) for 30 minutes from any IP, even against
+  the right password; only the super admin unlocks it sooner
+  (`StaffLogin::unlock()`, which also clears the account's
+  `login_attempts`). A super admin is locked only from the failing IP by
+  Auth's own throttle (window now 30 minutes), and their username is
+  never locked from every IP, so nobody can keep the owner out.
+- Emails go to the setting `staff_alert_email` (Settings tab): every
+  sign-in (`signInAlert`, "New IP" the first time from an address) and
+  every lock, sent after the page has gone (`register_shutdown_function`,
+  session closed first), queued as `staff_alert` if sending fails.
+  Unknown usernames are summed up at most once an hour
+  (`queueUnknownDigest()`, from `cron/mail.php`).
+- **Sign-in code by email** (`StaffLogin::twoStepOn()`, setting
+  `staff_2step`, off by default). A right password then sends a code
+  (`Otp` purpose `staff`, 30 a day per address; the minute's wait only
+  while an unused code is out) to the account's own `admin_users.email`
+  and keeps the waiting sign-in in `$_SESSION['staff_pending']`;
+  `Auth::verifyCode()` finishes it. A wrong code counts towards the lock.
+  It cannot be switched on until `twoStepBlockers()` is empty (mail set
+  up, a test reached the alert email, every active account has an email,
+  the super admin has recovery codes). Both sign-in pages share
+  `includes/staff_login_flow.php`; the code step is on those pages, so
+  `super/login.php` keeps working in maintenance mode.
+- Recovery codes (super admin only): ten at a time, shown once, stored as
+  an HMAC with APP_KEY; each signs in once, at the code step or with the
+  password past this IP's lock. Password and code are judged together and
+  answered alike, so a wrong pair tells a guesser nothing.
+- `'staff_2step' => false` in the credentials file (`STAFF_2STEP_OFF`)
+  switches codes off whatever the setting says: the way in for whoever
+  holds the server when mail is broken and no recovery code is left.
+- The staff email is set on `admin/staff.php` and `super/admins.php`
+  (required while codes are on). Admins page shows the last sign-in's IP;
+  the dashboard shows the last 24 hours and unlocks.
+- Tests: `tools/test_staff_logins.php`, `tools/test_staff_2step_http.php`.
+  Any other test that signs staff in assumes codes are off on this
+  machine.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

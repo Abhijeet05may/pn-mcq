@@ -255,6 +255,13 @@ try {
     Db::run('DELETE FROM staff_log_purges WHERE id = ?', [(int)($p['id'] ?? 0)]);
     $set = http($su, 'super/staff_logins.php?tab=settings')['body'];
     check('Settings shows the alert email and the deletions', str_contains($set, e($alertTo)) && str_contains($set, 'Deletions'));
+    $adm = http($su, 'super/admins.php')['body'];
+    check('the Admins page shows the last sign-in\'s IP', str_contains($adm, 'staff_logins.php?ip=' . rawurlencode((string)$row['ip_address'])));
+    Db::update('admin_users', ['locked_until' => date('Y-m-d H:i:s', time() + 900)], 'id = ?', [$ids['ed']]);
+    $dash = http($su, 'super/index.php');
+    check('the dashboard counts staff sign-ins and names who is locked', str_contains($dash['body'], 'Staff sign-ins, last 24 hours') && str_contains($dash['body'], 'ZZ ed'));
+    http($su, 'super/index.php', ['_csrf' => csrf($dash['body']), 'action' => 'unlock', 'id' => $ids['ed']]);
+    check('and unlocks from there', Db::value('SELECT locked_until FROM admin_users WHERE id = ?', [$ids['ed']]) === null);
 
     // ---- deleting history is recorded ------------------------------------------------
     $before = count(rows($names['ed']));

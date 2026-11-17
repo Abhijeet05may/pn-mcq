@@ -7,7 +7,8 @@
  * wrong (the health check: backups, errors, email, payments, files that
  * must not stay on a live server), what is waiting for someone, how busy
  * the site is today, who on the staff signs in, and who is locked out.
- * Everything here reads; the one change is clearing failed sign-ins.
+ * Everything here reads; the changes are unlocking a staff account and
+ * clearing failed sign-ins.
  */
 
 declare(strict_types=1);
@@ -19,6 +20,11 @@ Auth::require(AREA_SUPER);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
 
+    if (($_POST['action'] ?? '') === 'unlock') {
+        if (StaffLogin::unlock((int)($_POST['id'] ?? 0), Auth::user() ?? [])) {
+            flash('Unlocked. They can sign in now.', 'success');
+        }
+    }
     if (($_POST['action'] ?? '') === 'clear_locks') {
         foreach (Db::all('SELECT id FROM admin_users WHERE locked_until > NOW()') as $lockedRow) {
             StaffLogin::unlock((int)$lockedRow['id'], Auth::user() ?? []);
@@ -226,6 +232,12 @@ $failed = Db::all(
       ORDER BY last_try DESC
       LIMIT 20'
 );
+try {
+    $staffDay = StaffLogin::lastDay();
+} catch (PDOException $e) {
+    // An older copy before migration 039.
+    $staffDay = ['ok' => 0, 'failed' => 0, 'fail_ips' => 0, 'locked' => []];
+}
 $counts = [
     'Questions' => $count('SELECT COUNT(*) FROM questions'),
     'Chapters'  => $count('SELECT COUNT(*) FROM chapters'),
@@ -304,6 +316,13 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
     .sa-links svg { flex: 0 0 auto; color: var(--accent); }
 
     .sa-sys { margin: 0 var(--space-4) var(--space-4); }
+
+    .sa-staffday { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); padding: 0 var(--space-4) var(--space-3); }
+    .sa-staffday a { display: block; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); text-decoration: none; color: var(--text-muted); font-size: 12px; }
+    .sa-staffday a:hover { border-color: var(--accent); }
+    .sa-staffday b { display: block; font-size: 20px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+    .sa-staffday a.is-bad { border-color: var(--state-danger); }
+    .sa-staffday a.is-bad b { color: var(--state-danger); }
     .sa-sys summary { cursor: pointer; font-size: 13px; color: var(--text-secondary); padding: var(--space-2) 0; }
 </style>
 
@@ -420,9 +439,25 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
         </div>
 
         <div class="panel">
-            <div class="sa-head"><h3>Failed sign-ins, last 30 minutes</h3></div>
+            <div class="sa-head"><h3>Staff sign-ins, last 24 hours</h3><a class="btn btn-sm" href="<?= e(url('super/staff_logins.php')) ?>">Staff security</a></div>
+            <div class="sa-staffday">
+                <a href="<?= e(url('super/staff_logins.php')) ?>"><b><?= number_format($staffDay['ok']) ?></b><span>Sign-ins</span></a>
+                <a class="<?= $staffDay['failed'] ? 'is-bad' : '' ?>" href="<?= e(url('super/staff_logins.php')) ?>"><b><?= number_format($staffDay['failed']) ?></b><span>Failed tries<?= $staffDay['fail_ips'] ? ', ' . $staffDay['fail_ips'] . ' ' . ($staffDay['fail_ips'] === 1 ? 'IP' : 'IPs') : '' ?></span></a>
+                <a class="<?= $staffDay['locked'] ? 'is-bad' : '' ?>" href="<?= e(url('super/staff_logins.php')) ?>"><b><?= count($staffDay['locked']) ?></b><span>Locked now</span></a>
+            </div>
+            <?php if ($staffDay['locked']): ?>
+                <ul class="sa-staff">
+                    <?php foreach ($staffDay['locked'] as $lk): $lkName = (string)($lk['display_name'] ?: $lk['username']); ?>
+                        <li>
+                            <span class="sa-av" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($lkName, 0, 1))) ?></span>
+                            <span><b><?= e($lkName) ?></b><small>Locked until <?= e(date('h:i A', (int)strtotime((string)$lk['locked_until']))) ?></small></span>
+                            <form method="post" action="index.php"><?= csrf_field() ?><input type="hidden" name="action" value="unlock"><input type="hidden" name="id" value="<?= (int)$lk['id'] ?>"><button type="submit" class="btn btn-sm">Unlock</button></form>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
             <?php if (!$failed): ?>
-                <p class="sa-clear">None. Nobody is locked out.</p>
+                <p class="sa-clear">No failed sign-ins in the last 30 minutes.</p>
             <?php else: ?>
                 <div class="table-wrap">
                     <table class="table">

@@ -94,6 +94,7 @@ $admins = Db::all(
     [ROLE_SUPER, ROLE_ADMIN, ROLE_SUPER]
 );
 $editors = (int)Db::value('SELECT COUNT(*) FROM admin_users WHERE role = ?', [ROLE_EDITOR]);
+$lastSeen = StaffLogin::lastSignIns();
 $supers = count(array_filter($admins, static fn($a) => $a['role'] === ROLE_SUPER && (int)$a['is_active']));
 $currentId = (int)(Auth::user()['id'] ?? 0);
 $failed = $errors ? ((($_POST['action'] ?? '') === 'limits') ? 'limits' : 'add') : '';
@@ -169,8 +170,13 @@ require_once __DIR__ . '/../includes/popup.php';
                     <td><span class="pill <?= $a['role'] === ROLE_SUPER ? 'pill-warn' : 'pill-live' ?>"><?= $a['role'] === ROLE_SUPER ? 'Super admin' : 'Admin' ?></span></td>
                     <td><span class="pill <?= $a['is_active'] ? 'pill-ok' : 'pill-warn' ?>"><?= $a['is_active'] ? 'Active' : 'Disabled' ?></span></td>
                     <td><?= e(fmt_datetime($a['created_at'])) ?></td>
-                    <td><?= $a['last_login_at'] ? e(fmt_datetime($a['last_login_at'])) : '<span class="cell-sub">Never</span>' ?></td>
-                    <td class="actions"><a class="btn btn-sm" href="<?= e(url('admin/staff.php?edit=' . (int)$a['id'])) ?>">Edit</a></td>
+                    <td>
+                        <?= $a['last_login_at'] ? e(fmt_datetime($a['last_login_at'])) : '<span class="cell-sub">Never</span>' ?>
+                        <?php if (isset($lastSeen[(int)$a['id']]) && $lastSeen[(int)$a['id']]['ip'] !== ''): $lip = $lastSeen[(int)$a['id']]['ip']; ?>
+                            <div class="cell-sub">from <a href="<?= e(url('super/staff_logins.php?ip=' . rawurlencode($lip))) ?>" style="font-family: var(--font-mono);"><?= e($lip) ?></a></div>
+                        <?php endif; ?>
+                    </td>
+                    <td class="actions"><a class="btn btn-sm" href="<?= e(url('super/staff_logins.php?u=' . (int)$a['id'])) ?>">Sign-ins</a> <a class="btn btn-sm" href="<?= e(url('admin/staff.php?edit=' . (int)$a['id'])) ?>">Edit</a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

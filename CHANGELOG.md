@@ -7,6 +7,38 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.10.0 — 17 November 2026
+
+**Migration 039** (run `pn_db_update.php`).
+
+- Staff security (Super admin menu, super admin only): every staff
+  sign-in and failed try, with when, the IP and the device, a tab per
+  account (a new account gets one by itself), Unknown names (usernames
+  that are no account) and every try from one IP. Passwords are never
+  kept, right or wrong.
+- History is never deleted by itself. The super admin deletes one
+  account's, the unknown names', or everyone's (all, or older than a
+  day), after typing DELETE; each deletion is kept, with who did it.
+- Five wrong passwords or codes lock an editor's or admin's account for
+  30 minutes, from anywhere, even against the right password; the page
+  says to contact the super admin, who can unlock it at once (Staff
+  security, or the dashboard). A super admin is locked only from the IP
+  that got it wrong. The wait after wrong tries is now 30 minutes.
+- Emails to the super admin's own address (Staff security > Settings):
+  every staff sign-in, their own too, with the time, IP, device and page,
+  and "New IP" the first time from an address; every lock; and usernames
+  that are no account, summed up at most once an hour.
+- Sign-in code by email: after the password, every staff account types a
+  code sent to its own email. Off until switched on, which waits until
+  email works, a test has arrived, every active account has an email and
+  the super admin has made recovery codes. Recovery codes (ten, shown
+  once) sign the super admin in when the code will not come or the IP is
+  locked. `'staff_2step' => false` in `config/credentials.php` switches
+  codes off from the server.
+- Staff accounts have an email (Staff page, Add an admin).
+- Admins page: the last sign-in's IP. Dashboard: staff sign-ins, failed
+  tries and locked accounts in the last 24 hours.
+
 ## 1.9.7 — 17 November 2026
 
 No migration.
