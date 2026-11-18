@@ -12,11 +12,17 @@ build → test → commit + push → upload list.
 
 ## 0. Owner ke faisle (inke bina build shuru nahi hoga)
 
-- [ ] **F1. Teacher kaun hain?** Bahar ke teachers jo khareedenge (B2B), apne institute ke teachers, ya dono
+- [x] **F1. Teacher kaun hain?** → **Dono** (owner, 18 Nov 2026):
+  - *Teacher user*: bahar ka teacher, khud sign-up karke aata hai, products khareedta hai
+  - *Institute teacher*: admin ke neeche, admin hi banata/assign karta hai, jaise editor
+  - Dono ka apna profile hoga
 - [ ] **F2. Video host:** Bunny Stream (sasta) ya VdoCipher (asli DRM). Account owner banayega. Daam unki site se dekhkar batana hai
 - [ ] **F3. Zoom plan:** Pro ya upar hai ya nahi (cloud recording ke bina auto-import nahi ho sakta)
 - [ ] **F4. Bank ke adhikaar:** kaunse chapters ka content puri tarah apna hai, jo teachers ko bech sakte hain
-- [ ] **F5. Students ko class me assign kaun kare:** sirf admin/super admin (sujhaav), ya editor bhi (tab AGENTS.md ka niyam badalna padega)
+- [ ] **F5. Students ko class me assign kaun kare:** owner ka jawab: admin tay karega, "Control access" page se (Sec 9). Baaki faisla: ye hak editor ko bhi diya ja sake ya sirf institute teacher ko (sujhaav: sirf institute teacher, editor content tak) — Sec 9.6 dekho
+- [ ] **F7. Teacher user aur student ek hi email se?** Ek email se teacher account aur student account dono ban sakein, ya nahi (sujhaav: alag sign-in, alag account; ek email dono me chal sakta hai)
+- [ ] **F8. Institute teacher ko student ka kitna data dikhe?** Sujhaav: naam, roll number, class aur marks; mobile/email kabhi nahi
+- [ ] **F9. Admin ki apni seema:** super admin admin ka bhi koi feature band kar sake ya nahi (sujhaav: haan — admin sirf wahi de sake jo uske paas khud hai)
 - [ ] **F6. Shuruaat kahan se:** Phase A (sujhaav) ya pehle teacher wala hissa (D/E)
 
 ---
@@ -60,11 +66,14 @@ build → test → commit + push → upload list.
 
 ## 3. Feature 2 — Teacher login aur paper builder
 
-### 3.1 Teacher account
-- [ ] Alag tarah ka account: naya table, naya area `teacher/`, apna sign-in, apna panel
-- [ ] Student panel aur staff (admin) panel dono se alag
-- [ ] Teacher student ka data kabhi nahi dekhega
-- [ ] Teacher ka sign-in bhi staff ki tarah record ho (IP, lock) — tay karna hai
+### 3.1 Teacher account (update 18 Nov 2026)
+- [ ] Do tarah ke teacher, ek hi teacher table me `kind` se alag:
+  - [ ] **Teacher user** — khud sign-up (email code / Google), products khareedta hai, student ka data kabhi nahi dekhta
+  - [ ] **Institute teacher** — admin banata hai (jaise editor), admin ke "Control access" se jo khula ho wahi dekhta hai (Sec 9)
+- [ ] Har teacher ka **profile**: naam, photo, subject(s), classes, institute ka naam/logo (paper par chhapne ke liye), mobile, email, GSTIN (teacher user ke liye, bill me)
+- [ ] Naya area `teacher/`, apna sign-in, apna panel — student panel aur staff panel dono se alag
+- [ ] Teacher ka sign-in staff ki tarah record ho: IP, 5 galat par lock, email code (migration 039 jaisa)
+- [ ] Admin teacher user ko "institute teacher" bana sake (jaise abhi user → institute student hota hai), aur waapas
 
 ### 3.2 Paper builder
 - [ ] Class, subject, chapter chunna
@@ -178,11 +187,83 @@ build → test → commit + push → upload list.
 
 ## 8. Owner ke jode hue naye checkpoints
 
-(Owner aur checkpoints dega; yahan ya sahi section me jodna hai.)
+(Owner aur checkpoints dega; yahan ya sahi section me jodna hai.
+18 Nov 2026 wale Sec 9, 10 aur 11 me hain.)
 
 ---
 
-## 9. Pehle se khule kaam (is plan se alag)
+## 9. Admin ka naya page "Control access" (owner, 18 Nov 2026)
+
+Admin yahan editors aur institute teachers ke features lock/unlock karega.
+
+### 9.1 Kaise kaam karega
+- [ ] Ek table: features (rows) × roles (editor, institute teacher) — har khana on/off
+- [ ] Ek vyakti ke liye alag on/off (kisi ek editor ya teacher ko zyada/kam), aakhri tareekh ke saath
+- [ ] **Teen seedhi:** super admin ka Control Panel band = sabke liye band → super admin admin ki seema tay kare (F9) → admin editor/teacher ko sirf wahi de jo uske paas hai
+- [ ] Har badlaav ka record: kisne, kab, kya badla (super admin ko dikhe)
+- [ ] Band hua feature menu se gaayab, uska page "not available" — Features::guard() jaisa hi, doosra rasta nahi
+- [ ] Har check server par; sirf menu chhupana kaafi nahi
+
+### 9.2 Question bank ka hissa
+- [ ] Poora question section dikhe ya nahi (uske saare pages ek switch se)
+- [ ] Sujhaav: andar alag-alag bhi — dekhna, jodna/badalna, delete/recycle bin, Word import, AI tools (generator, checker), publish, demo test
+- [ ] Teacher ko sirf apne subject/chapters ke sawaal (sujhaav)
+
+### 9.3 Student ko dikhne wali cheezein — har ek alag switch
+- [ ] Notes
+- [ ] Daily class work (homework)
+- [ ] DPP
+- [ ] Syllabus
+- [ ] Timetable
+- [ ] Recorded lectures
+- [ ] Worksheets
+- [ ] Har ek ke liye alag hak: **upload**, **badalna/hatana**, **sirf dekhna**
+- [ ] Content ke prakaar ek list me hon (jaise `Notes` sections), taaki naya prakaar (formula sheet, PYQ) bina code ke jud sake
+
+### 9.4 Students ka hissa
+- [ ] Students ko class/batch me assign karne ka hak (switch)
+- [ ] Sujhaav: institute teacher sirf **apni** classes ke students dekhe/assign kare, poori list nahi
+- [ ] Student ka kitna data dikhe — F8 ke hisaab se
+
+### 9.5 Doubts
+- [ ] Doubts page ka access (switch)
+- [ ] Doubt jis teacher/editor ne hal kiya, uska naam record ho
+- [ ] Wo naam **sirf admin ko** dikhe, bachon ko nahi (student ko "Teacher" ya institute ka naam)
+- [ ] **Abhi ka bug/takraav:** `doubts.replied_by` sirf naam ka text hai, aur reply wale email me student ko naam jaata hai (`lib/Notify.php:407`, "X wrote:"). Isko badalna hoga: id se record, email me naam nahi
+- [ ] Sujhaav: doubt subject/class ke hisaab se sahi teacher ke paas jaaye; teacher ko sirf apni classes ke doubts dikhen
+- [ ] Sujhaav: admin ko teacher-wise ginti — kitne hal kiye, kitni der me
+
+### 9.6 AGENTS.md ke niyam se takraav (zaroori)
+- [ ] Abhi niyam hai: editor student ka data kabhi nahi dekhta, `qbank/` me koi student data nahi
+- [ ] Ab admin ye hak de sakega, isliye niyam badlega: "default band; sirf admin khole; jitna kaam ke liye zaroori utna hi"
+- [ ] Student data wale pages `qbank/` me nahi, alag area me rahen (institute teacher ke liye `teacher/`), taaki darwaze ka niyam bana rahe
+- [ ] Sujhaav: editor sirf content tak; student wala kaam (assign, doubts, attempts) institute teacher ka — editor ko bhi chahiye to us vyakti ko teacher bhi bana do
+
+---
+
+## 10. Students ke attempts — poori detail (owner, 18 Nov 2026)
+
+- [ ] Control access me switch: editor/teacher students ke attempts dekh sake ya nahi
+- [ ] Teacher ko sirf apni classes ke students ke attempts (sujhaav)
+- [ ] Har attempt me: har sawaal ka jawab, sahi/galat/chhoda, marks, har sawaal par samay, confidence (Sure/50-50/Guess), tab switches, "kya galat hua" (mistake type), shuru/khatam ka samay
+- [ ] Class ki report: chapter-wise kamzori, sabse zyada galat hue sawaal, average, rank
+- [ ] Student ki report: samay ke saath progress, kamzor chapters
+- [ ] CSV download (sirf jinke paas hak ho)
+- [ ] Ye sab marking ko kabhi nahi chhuega — sirf padhna
+
+---
+
+## 11. Mere (Claude ke) sujhaav — owner ki haan baaki
+
+- [ ] Ek hi "permission" system: students ka `feature_access`, staff ka Control access, teacher products — teeno ek jaisa pattern (role default → vyakti ka override → aakhri tareekh), taaki teen alag tarike na banen
+- [ ] DPP do roop me: PDF (library me) aur online test (bank ke sawaalon se) — dono class se jude
+- [ ] Daily class work par "kiya / nahi kiya" — teacher dekh sake kisne kiya
+- [ ] Notification bell me teacher ke liye: naya doubt, apni class ka naya attempt
+- [ ] Super admin ke Staff sign-ins page par teachers bhi dikhen
+
+---
+
+## 12. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
