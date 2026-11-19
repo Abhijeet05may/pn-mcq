@@ -188,7 +188,7 @@ build → test → commit + push → upload list.
 ## 8. Owner ke jode hue naye checkpoints
 
 (Owner aur checkpoints dega; yahan ya sahi section me jodna hai.
-18 Nov 2026 wale Sec 9, 10 aur 11 me hain.)
+18 Nov 2026 wale Sec 9, 10 aur 11 me hain; 20 Nov 2026 wala Sec 12 me.)
 
 ---
 
@@ -263,7 +263,48 @@ Admin yahan editors aur institute teachers ke features lock/unlock karega.
 
 ---
 
-## 12. Pehle se khule kaam (is plan se alag)
+## 12. Har role ka apna URL (owner, 20 Nov 2026)
+
+Owner ka udaharan: address dekhkar hi pata chale ki kaun andar hai.
+
+### 12.1 Owner ke maange hue address
+- [ ] Institute student → `/student/...`
+- [ ] Guest → `/guest/...`
+- [ ] User (khud sign-up / plan wala) → `/user/...` (owner ke "and so on" se; pakka karna hai)
+- [ ] Teacher → `/teacher/...` (teacher user aur institute teacher dono, ya alag — tay karna hai)
+- [ ] Editor → `/admin/editor/...`
+- [ ] Admin → `/admin/...`
+- [ ] Super admin → `/superadmin/...`
+
+### 12.2 Abhi kya hai (taaki badlaav saaf rahe)
+- [ ] Abhi folder kaam ke hisaab se hain, role ke hisaab se nahi: `student/` (guest, user, institute student teeno), `qbank/` (editor aur admin dono), `admin/`, `super/`
+- [ ] Yani ek hi page (jaise `student/home.php`) teen tarah ke log kholte hain, aur `qbank/questions.php` editor aur admin dono
+
+### 12.3 Mera sujhaav: file mat hilao, address badlo
+- [ ] Files apni jagah rahen; `.htaccess` me naye address purane pages par le jaayen (jaise extensionless URLs abhi hote hain)
+- [ ] Jo andar hai, uske role ke hisaab se `url()` khud sahi address banaye — har page me alag se likhna na pade
+- [ ] Galat address khola (guest ne `/student/...`), to apne aap sahi address par bhej de
+- [ ] **Address sirf dikhawa hai, suraksha nahi:** har page par `Auth::require()` / `Student::requireStudent()` wahi rahenge. Koi `/admin/` likh de to bhi andar wahi jaayega jiske paas hak hai
+- [ ] Purane address 301 se naye par jaayen, kabhi tootein nahi
+
+### 12.4 Jo cheezein tootne ka khatra hai (inka dhyan)
+- [ ] Bheje ja chuke emails ke link: result link (`r.php`), group test link, doubt reply, receipt — purane address chalte rahen
+- [ ] Google sign-in ka callback (`student/google_callback.php`) Google Console me darj hai — wahi rahe, ya dono jagah badlo
+- [ ] Payment ka return/webhook (`pay/`) Razorpay/PayU me darj hai — ise mat chhuo
+- [ ] Publish sync (`sync/`, `qbank/publish_api.php`) aur cron — role ke URL se bahar
+- [ ] `super/login.php` maintenance mode me khula rehta hai — `/superadmin/login` bhi khula rahe
+- [ ] Staff ka sign-in: editor/admin `login.php`, super admin sirf `super/login.php` — naye address me bhi ye niyam na toote
+- [ ] Release builder ki allowlist (`APP_DIRS`) — naya folder bana to jodna hoga
+- [ ] Sabhi tests (`tools/test_*_http.php`) jo address seedha likhte hain
+
+### 12.5 Faisle
+- [ ] **F10. Editor ka address:** `/admin/editor/` (owner ka) ya `/editor/` (sujhaav: editor admin ke andar dikhta hai to lagta hai use admin ka hissa mila hai; `/editor/` saaf hai). Owner tay kare
+- [ ] **F11. Admin jab question bank khole** to address `/admin/qbank/...` ho ya `/admin/editor/...`
+- [ ] **F12. Teacher user aur institute teacher** ek hi `/teacher/` me, ya alag
+
+---
+
+## 13. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
