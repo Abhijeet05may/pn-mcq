@@ -1,4 +1,7 @@
-# Teacher panel, Zoom, Study library — plan aur checkpoints
+# Institute ERP + LMS + CRM + Exam platform — plan aur checkpoints
+
+(Pehle ka naam: Teacher panel, Zoom, Study library. 20 Nov 2026 se app
+ka roop bada hua — Sec 13 dekho; naya kram Sec 13.6 me.)
 
 Shuru kiya: 18 Nov 2026. Abhi tak koi code nahi likha gaya.
 Har checkpoint `- [ ]` hai. Kaam poora hone par `- [x]` karna hai.
@@ -188,7 +191,7 @@ build → test → commit + push → upload list.
 ## 8. Owner ke jode hue naye checkpoints
 
 (Owner aur checkpoints dega; yahan ya sahi section me jodna hai.
-18 Nov 2026 wale Sec 9, 10 aur 11 me hain; 20 Nov 2026 wala Sec 12 me.)
+18 Nov 2026 wale Sec 9, 10 aur 11 me hain; 20 Nov 2026 wale Sec 12 aur 13 me.)
 
 ---
 
@@ -300,11 +303,200 @@ Owner ka udaharan: address dekhkar hi pata chale ki kaun andar hai.
 ### 12.5 Faisle
 - [x] **F10. Editor ka address:** → `/editor/` (owner ne sujhaav maana, 20 Nov 2026)
 - [ ] **F11. Admin jab question bank khole** to address `/admin/qbank/...` ho (sujhaav: haan, kyunki editor ka address ab `/editor/` hai) — owner pakka kare
-- [ ] **F12. Teacher user aur institute teacher:** sujhaav: dono ek hi `/teacher/` me, farq sirf unke hak me (Sec 9 ka Control access aur products) — owner pakka kare
+- [ ] **F12. Teacher user aur institute teacher:** sujhaav: dono ek hi `/teacher/` me, farq sirf unke hak me (Sec 9 ka Control access aur products) — owner pakka kare. *Sudhaar 20 Nov: address ek, par account alag — Sec 13.5 C aur F14*
 
 ---
 
-## 13. Pehle se khule kaam (is plan se alag)
+## 13. App ka naya roop: Institute ERP + LMS + Student CRM + Exam platform (owner, 20 Nov 2026)
+
+Ab ye sirf MCQ webapp nahi. Aage ka har sujhaav in chaar hisson ko saath rakhkar diya jaayega.
+
+| Hissa | Kya karta hai | Abhi app me kya pehle se hai |
+|---|---|---|
+| **Exam & Assessment** | Test, marking, result, report | Poora: bank, patterns, Exam Center, Scorer, reports, group/staff tests |
+| **LMS** | Padhai ka saaman, homework, video | Notes (037), doubts, notebook, daily set, AI teacher |
+| **ERP** | Batch, teacher, timetable, attendance, fees | Sirf batches ka naam (008), announcements; fees nahi |
+| **Student CRM** | Enquiry → admission → student → parent | Contact form (031), student accounts; enquiry/admission nahi |
+
+### 13.1 Owner ke roles — Institute Admin
+- [ ] Teachers banana/sambhalna
+- [ ] Editors banana/sambhalna (abhi `admin/staff.php` me hai)
+- [ ] Student banana aur **admission**
+- [ ] Course banana — **abhi super admin ka hai** (`super/courses.php`); admin ko dena AGENTS.md ka niyam badlega
+- [ ] Subject aur chapter — **subject abhi sirf super admin banata hai**; chapter editor
+- [ ] Batch banana
+- [ ] Teacher ko batch/subject me lagana
+- [ ] Student ko batch me lagana
+- [ ] Fees aur payment
+- [ ] Attendance reports
+- [ ] Exam scheduling
+- [ ] Result publish karna
+- [ ] Parent account jodna
+- [ ] Institute ki announcements (abhi hain, batch ke hisaab se)
+- [ ] Student performance reports
+
+**Sujhaav:**
+- [ ] Super admin admin ki koi bhi cheez band kar sake (F9) — client ke package ke hisaab se (jaise abhi `StaffLimit`)
+- [ ] Ek "Accountant / Front desk" role (F18): fees aur admission dekhe, padhai aur question bank nahi. Har institute me hota hai
+- [ ] Admin ke har bade kaam (fees badalna, result publish, student hatana) ka audit record
+
+### 13.2 Owner ke roles — Editor (sirf academic content)
+Question management:
+- [ ] Question banana / badalna — *hai*
+- [ ] Bulk upload (Word) — *hai*
+- [ ] **Excel/CSV import — naya.** Sambhav: CSV seedha; .xlsx bhi (zip ke andar XML, docx jaisa), koi library nahi
+- [ ] **PDF import — naya, mushkil.** Hostinger par PDF se text/ganit nikalne wala tool nahi chal sakta. Sujhaav: PDF AI ko bhejo (Gemini/Claude PDF padh lete hain) → sawaal **draft** bante hain → insaan jaanch kar bank me daale (AI generator jaisa). Kabhi seedha bank me nahi
+- [ ] Question, option, solution ki picture — *hai*
+- [ ] Difficulty — *hai*
+- [ ] **Topic mapping — naya.** Abhi sawaal par topic nahi hota (topic sirf AI generator ke liye). Sawaal par topic aayega to topic-wise kamzori report ban sakegi. Schema change
+- [ ] **Question verification — naya.** Maker-checker: ek banaye, doosra "verified" kare. Test aur teacher bank me sirf verified (sujhaav). AI checker isme madad kare
+- [ ] Duplicate pakadna — *AI ke sawaalon me hai*; Word/CSV import aur haath se bane sawaalon par bhi lagana
+- [ ] Version history — *hai* (`question_history.php`)
+
+Content management:
+- [ ] Notes upload — *hai*
+- [ ] DPP banana
+- [ ] Worksheet upload
+- [ ] Practice paper banana
+- [ ] Answer key upload — answer key student ko sirf tay samay ke baad dikhe (niyam 1 ki tarah)
+- [ ] Video resource jodna (video host / YouTube unlisted link)
+
+**Sujhaav:**
+- [ ] DPP, practice paper aur teacher ka paper — **teeno ek hi "Paper builder"** se bane (Sec 3.2). Ek engine, teen log
+- [ ] Editor ki list me student ka data kahin nahi — ye AGENTS.md ke niyam se mel khata hai. Isliye editor = sirf content, pakka (Sec 9.6 ka sujhaav owner ki list se sahi nikla)
+
+### 13.3 Owner ke roles — Institute Teacher (padhane wala dashboard)
+- [ ] Apne batches dekhna
+- [ ] Apne students dekhna
+- [ ] Students assign karna, admin ke niyam ke andar
+- [ ] Notes upload
+- [ ] DPP assign
+- [ ] Worksheet assign
+- [ ] Homework banana
+- [ ] Test assign (batch ko — `pattern_batches` aur staff group tests pehle se hain)
+- [ ] Test performance dekhna (Sec 10)
+- [ ] Attendance lagana
+- [ ] Har student ko feedback
+- [ ] Doubts hal karna (Sec 9.5)
+- [ ] Parent se baat
+- [ ] Extra class schedule karna
+- [ ] Student progress report
+
+**Sujhaav:**
+- [ ] Teacher ka har hak **scope** ke saath: sirf apne batch + apne subject. "Students dekh sakta hai" ka matlab apne batch ke, sabke nahi
+- [ ] Parent se baat app ke andar (message + email), teacher ko parent ka number seedha na dikhe; sab record rahe
+- [ ] Homework me: student photo/PDF jama kare (F19) → teacher check kare → marks/feedback. Photo phone me hi chhoti karke upload, taaki Hostinger ki jagah na bhare
+- [ ] Zoom class ki attendance Zoom ki participant list se apne aap (Phase C ke baad) — teacher sirf theek kare
+
+### 13.4 Owner ke roles — Parent / Guardian
+- [ ] Bachche ki attendance
+- [ ] Test scores
+- [ ] Homework status
+- [ ] Fees aur baaki rakam
+- [ ] Teacher ka feedback
+- [ ] Padhai ki progress
+- [ ] PTM booking
+- [ ] Institute ke notifications
+- [ ] Absent hone par alert
+
+**Sujhaav:**
+- [ ] Ek parent ke kai bachche (bhai-behen) — ek account, bachcha chunne ka switch
+- [ ] Parent ka sign-in: email code abhi chalega; mobile OTP ke liye SMS provider chahiye (DLT registration) — abhi `lib/Sms.php` khaali hai
+- [ ] Under-18 consent me parent ka email/mobile **pehle se liya jaata hai** (migration 018) — wahin se parent ko invite bhejo
+- [ ] DPDP: parent account bachchon ke data ke liye "verifiable parental consent" ko aur mazboot karta hai — fayda
+- [ ] Absent alert: email abhi; WhatsApp/SMS ke liye provider aur kharcha (F16)
+
+### 13.5 Sabko jodkar — bade sujhaav
+
+**A. Ek "academic reedh" (spine) pehle banao.**
+- [ ] Course → Batch (session/saal ke saath) → Subject → Teacher; Student batch me
+- [ ] Timetable, attendance, content, homework, tests, fees, announcements, parent — sab batch se jude
+- [ ] **Abhi student ka ek hi `batch_id` hai** (008). ERP me ek student kai batch me ho sakta hai (regular + crash course) — student ↔ batch ka alag jod-table chahiye. Schema change
+- [ ] Batch ka session/saal, shuru/khatam tareekh, aur purana batch "archive"
+
+**B. Ek hi permission engine (sabse zaroori neenv).**
+- [ ] Abhi 3 alag tarike hain aur 2 naye aane wale: Control Panel (site), Feature access (students), plans, + Control access (staff, Sec 9), Content access (Sec 5.3), teacher products
+- [ ] Sab ek model me: **role ka default → vyakti ka override → aakhri tareekh → scope (kaunse batch/subject)**
+- [ ] Super admin → admin → editor/teacher ki seedhi (Sec 9.1)
+- [ ] Sec 5.3 ka "Content access" aur Sec 9 ka "Control access" ek hi page ke do tab ban sakte hain
+
+**C. Accounts — kaun kis table me.**
+- [ ] Roles ab: super admin, admin, editor, institute teacher, (accountant), teacher user, parent, institute student, user, guest
+- [ ] Sujhaav (F12 ka sudhaar): **institute teacher = staff account** (`admin_users` me naya role) — staff security (IP, lock, email code, sign-in history, bell) muft mil jaati hai. **Teacher user** (bahar ka, khareedne wala) = alag account, khud sign-up. Dono `/teacher/` me, hak alag
+- [ ] Parent = naya alag account, bachchon se juda
+
+**D. Bahar ka teacher kya hai (F13).**
+- [ ] Sujhaav: sirf content aur paper builder khareedne wala. Agar wo apne students bhi chalaye to app "har teacher ka apna chhota institute" (multi-tenant) ban jaata hai — bahut bada kaam, alag product. Abhi nahi
+
+**E. Har client ke liye modules on/off.**
+- [ ] App har client ke server par alag lagta hai. School ko B2C plans nahi chahiye, kisi coaching ko fees nahi
+- [ ] Control Panel me module switch: Exam, LMS, ERP (fees, attendance), CRM (enquiry/admission), Parent, Student store (plans), Teacher store
+- [ ] Site profile (`super/setup.php`) ka preset modules bhi chune
+
+**F. CRM — enquiry se admission tak (naya).**
+- [ ] Enquiry (contact form, homepage, walk-in, phone) → follow-up → demo class → admission → student account → parent account
+- [ ] Enquiry kahan se aayi (source), kisne follow-up kiya, agla follow-up kab
+- [ ] Contact form ke messages (031) enquiry ban sakein
+
+**G. Personal data bahut badhega (DPDP).**
+- [ ] Parent, pata, janm tithi, fees, attendance — zyadatar bachchon ka data
+- [ ] Har role ko utna hi jitna kaam ke liye zaroori (teacher ko mobile/email nahi — F8)
+- [ ] Student ka data kisne dekha, iska record (ERP ke liye zaroori)
+- [ ] **Aadhaar number na rakhen** (kanoon sakht hai); documents rakhne hon to `uploads/` me deny-all, Notes jaisa
+- [ ] Privacy Policy aur Terms ka bada update; `Privacy::VERSION` badhega
+- [ ] Backup me sab kuch hota hai — backup ki jagah aur bhi surakshit
+
+**H. Hostinger ki seemayein (ERP me zyada chubhengi).**
+- [ ] Live chat ke liye real-time nahi; har kuch second me poochna (bell jaisa) chalega
+- [ ] Jagah: homework photos aur documents — seema rakho, chhoti karke upload; zyada ho to baad me bahar ki storage
+- [ ] Email ki din ki seema: sab parents ko roz absent alert → Hostinger SMTP ki seema aa sakti hai; tab transactional email service (Brevo/SES jaisi) chahiye
+- [ ] Cron har 5 minute — reminders aur alerts ke liye kaafi
+
+**I. Fees (sabse savdhani wala hissa).**
+- [ ] Fee structure batch ke hisaab se, kishtein (installments), chhoot/scholarship, late fee
+- [ ] Online (maujooda Razorpay/PayU) aur offline (cash/UPI/cheque — admin ya accountant darj kare)
+- [ ] Receipt number lagatar, kabhi delete nahi — galti ho to ulti entry (reverse), record rahe
+- [ ] GST invoice agar institute GST me darj hai (F15)
+- [ ] Baaki fees ki yaad (email, parent ko bhi)
+- [ ] B2C plans (users) aur institute fees alag rahen — dono paise `paise` me hi
+
+**J. Exam hissa jo badhana hai.**
+- [ ] Offline (pen-paper) test ke marks teacher darj kare — coaching me bahut chalta hai
+- [ ] Har test ka result alag se publish (abhi `show_result_to_student` poori site ka ek switch hai)
+- [ ] Report card (term-wise, batch-wise)
+- [ ] OMR scan — Hostinger par image processing nahi; abhi nahi
+
+### 13.6 Naya kram (Sec 7 ko badalta hai — owner ki haan baaki)
+
+| # | Phase | Kya | Kyun is jagah |
+|---|---|---|---|
+| 0 | **Neenv** | Permission engine (Sec 13.5 B), role ke URL (Sec 12), admin ka Control access, audit record, academic reedh (batch ↔ student ↔ teacher ↔ subject) | Baaki sab isi par tika hai |
+| 1 | **Institute teacher** | Staff role, teacher dashboard, apne batch/students, doubts (naam sirf admin ko), attempts poori detail | Owner ka sabse pehla maanga hua |
+| 2 | **LMS** | Library (DPP, worksheet, syllabus, answer key), Paper builder (editor + teacher), homework, timetable | Teacher ka roz ka kaam |
+| 3 | **Attendance** | Teacher lagaye, reports, absent alert (email) | Parent hisse ki neenv |
+| 4 | **Exam badhao** | Offline marks, test-wise result publish, report card, topic mapping, verification | |
+| 5 | **Parent** | Account, bachchon se jodna, dashboard, feedback, PTM | 3 aur 4 ke data par |
+| 6 | **Fees** | Structure, kishtein, online + offline, receipt, baaki, GST | Sabse savdhani, alag release |
+| 7 | **CRM** | Enquiry → admission | |
+| 8 | **Video + Zoom** | Purane Phase B, C | Zaroorat ho to pehle bhi la sakte hain |
+| 9 | **Bahar ke teacher** | Teacher user, products, pricing (purane D, E ka bechne wala hissa) | Sabse aakhir: apna institute pehle |
+
+- [ ] Har phase alag version, alag release, live par alag upload — ek saath sab nahi
+
+### 13.7 Naye faisle
+- [ ] **F13. Bahar ka teacher** sirf content/paper builder khareede (sujhaav), ya apne students bhi chalaye
+- [ ] **F14. Institute teacher ka account** staff account ho (sujhaav, `admin_users` me role) — F12 se juda
+- [ ] **F15. Fees:** institute GST me darj hai? Offline paisa kaun darj kare — admin, ya accountant role
+- [ ] **F16. Parent ko sandesh:** abhi sirf email; WhatsApp/SMS provider baad me (kharcha + DLT)
+- [ ] **F17. Sabse pehle kaunsa hissa:** sujhaav Phase 0 → 1. Ya aapke institute ko abhi sabse zyada dard kahan hai (fees? attendance?)
+- [ ] **F18. Accountant / front desk role** chahiye?
+- [ ] **F19. Homework:** student photo/PDF jama kare, ya sirf "kiya / nahi kiya"
+- [ ] **F20. Course aur subject banana** super admin se admin ko de dein? (AGENTS.md ka niyam badlega; super admin F9 se rok sake)
+- [ ] **F21. Ek student kai batch me** ho sake? (sujhaav: haan)
+
+---
+
+## 14. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
