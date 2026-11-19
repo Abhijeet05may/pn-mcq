@@ -272,7 +272,7 @@ Owner ka udaharan: address dekhkar hi pata chale ki kaun andar hai.
 - [ ] Guest → `/guest/...`
 - [ ] User (khud sign-up / plan wala) → `/user/...` (owner ke "and so on" se; pakka karna hai)
 - [ ] Teacher → `/teacher/...` (teacher user aur institute teacher dono, ya alag — tay karna hai)
-- [ ] Editor → `/admin/editor/...`
+- [x] Editor → `/editor/...` (owner ne sujhaav maana, 20 Nov 2026; pehle `/admin/editor/` socha tha)
 - [ ] Admin → `/admin/...`
 - [ ] Super admin → `/superadmin/...`
 
@@ -280,7 +280,7 @@ Owner ka udaharan: address dekhkar hi pata chale ki kaun andar hai.
 - [ ] Abhi folder kaam ke hisaab se hain, role ke hisaab se nahi: `student/` (guest, user, institute student teeno), `qbank/` (editor aur admin dono), `admin/`, `super/`
 - [ ] Yani ek hi page (jaise `student/home.php`) teen tarah ke log kholte hain, aur `qbank/questions.php` editor aur admin dono
 
-### 12.3 Mera sujhaav: file mat hilao, address badlo
+### 12.3 Tareeka: file mat hilao, address badlo — owner ne maana (20 Nov 2026)
 - [ ] Files apni jagah rahen; `.htaccess` me naye address purane pages par le jaayen (jaise extensionless URLs abhi hote hain)
 - [ ] Jo andar hai, uske role ke hisaab se `url()` khud sahi address banaye — har page me alag se likhna na pade
 - [ ] Galat address khola (guest ne `/student/...`), to apne aap sahi address par bhej de
@@ -298,9 +298,9 @@ Owner ka udaharan: address dekhkar hi pata chale ki kaun andar hai.
 - [ ] Sabhi tests (`tools/test_*_http.php`) jo address seedha likhte hain
 
 ### 12.5 Faisle
-- [ ] **F10. Editor ka address:** `/admin/editor/` (owner ka) ya `/editor/` (sujhaav: editor admin ke andar dikhta hai to lagta hai use admin ka hissa mila hai; `/editor/` saaf hai). Owner tay kare
-- [ ] **F11. Admin jab question bank khole** to address `/admin/qbank/...` ho ya `/admin/editor/...`
-- [ ] **F12. Teacher user aur institute teacher** ek hi `/teacher/` me, ya alag
+- [x] **F10. Editor ka address:** → `/editor/` (owner ne sujhaav maana, 20 Nov 2026)
+- [ ] **F11. Admin jab question bank khole** to address `/admin/qbank/...` ho (sujhaav: haan, kyunki editor ka address ab `/editor/` hai) — owner pakka kare
+- [ ] **F12. Teacher user aur institute teacher:** sujhaav: dono ek hi `/teacher/` me, farq sirf unke hak me (Sec 9 ka Control access aur products) — owner pakka kare
 
 ---
 
