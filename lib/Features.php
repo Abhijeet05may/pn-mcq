@@ -33,6 +33,7 @@ final class Features
 
     /** key => [label, group, what it is, who uses it] */
     public const LIST = [
+        'attendance'   => ['Attendance', 'institute', 'Teachers punch in and out with their phone\'s location, take students\' attendance in each class and see their teaching hours.', 'Students, teachers and admins'],
         'timetable'    => ['Timetable and classes', 'institute', 'Each batch\'s weekly timetable, live class links, classes marked taught or cancelled, and syllabus progress.', 'Students, teachers and admins'],
         'homework'     => ['Homework', 'institute', 'Teachers set work for their batches; students hand it in as photos or a PDF and see the marks.', 'Students, teachers and admins'],
         'branches'     => ['Branches', 'institute', 'Several centres: each batch, student and staff member belongs to one; an admin can be kept to their own. Off: one centre, and the word never shows.', 'Super admin, admins and staff'],
@@ -63,6 +64,7 @@ final class Features
         'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes', 'notes-review' => 'notes', 'teacher-materials' => 'notes',
         'homework' => 'homework', 'teacher-homework' => 'homework',
         'timetable' => 'timetable', 'teacher-classes' => 'timetable', 'teacher-syllabus' => 'timetable',
+        'attendance' => 'attendance', 'teacher-punch' => 'attendance', 'teacher-hours' => 'attendance',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
     ];

@@ -65,7 +65,9 @@ if ($mySubjects !== null) {
     $subjects = array_values(array_filter($subjects, static fn($s) => in_array((int)$s['id'], $mySubjects, true)));
 }
 $today = date('Y-m-d');
-$pill = static fn(string $s): string => match ($s) {
+// Students' attendance is its own part (migration 050).
+$attendance = Features::on('attendance') && Attendance::ready() && StaffAccess::allowsPage('teacher/attendance.php');
+$pill =static fn(string $s): string => match ($s) {
     'done' => '<span class="pill pill-ok">Taught</span>',
     'cancelled' => '<span class="pill pill-danger">Cancelled</span>',
     default => '',
@@ -109,6 +111,9 @@ require __DIR__ . '/../includes/header.php';
                             <?php if ($c['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$c['note']) ?></span><?php endif; ?>
                         </td>
                         <td class="actions">
+                            <?php if ($attendance && $c['status'] !== 'cancelled' && $date <= $today): ?>
+                                <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
+                            <?php endif; ?>
                             <details class="tt-mark">
                                 <summary class="btn btn-sm">Mark</summary>
                                 <form method="post" action="classes.php" class="tt-form">

@@ -280,7 +280,7 @@ final class Timetable
             Db::update('class_sessions', $row, 'id = ?', [$c['session_id']]);
         } else {
             Db::insert('class_sessions', $row + [
-                'slot_id' => $c['slot_id'], 'batch_id' => $c['batch_id'], 'subject_id' => $c['subject_id'], 'teacher_id' => $c['teacher_id'] ?? $tid,
+                'slot_id' => $c['slot_id'], 'batch_id' => $c['batch_id'], 'subject_id' => $c['subject_id'], 'teacher_id' => $c['teacher_id'],
                 'class_date' => $c['date'], 'starts_at' => $c['starts_at'] . ':00', 'ends_at' => $c['ends_at'] . ':00', 'room' => $c['room'],
             ]);
         }
@@ -289,6 +289,22 @@ final class Timetable
             Db::run("INSERT IGNORE INTO syllabus_progress (batch_id, chapter_id, status, started_on, updated_by_id) VALUES (?, ?, 'in_progress', ?, ?)",
                 [$c['batch_id'], $chapter, $c['date'], $tid]);
         }
+    }
+
+    /**
+     * The class's row, made now if it had none (a scheduled slot class), so
+     * attendance has something to hang on (migration 050). Returns its id.
+     */
+    public static function ensureSession(array $c): int
+    {
+        if ($c['session_id']) {
+            return (int)$c['session_id'];
+        }
+        Db::run(
+            'INSERT IGNORE INTO class_sessions (slot_id, batch_id, subject_id, teacher_id, class_date, starts_at, ends_at, room, live_link, status, created_by_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'scheduled\', NULL)',
+            [$c['slot_id'], $c['batch_id'], $c['subject_id'], $c['teacher_id'], $c['date'], $c['starts_at'] . ':00', $c['ends_at'] . ':00', $c['room'], $c['live_link']]);
+        return (int)Db::value('SELECT id FROM class_sessions WHERE slot_id = ? AND class_date = ?', [$c['slot_id'], $c['date']]);
     }
 
     /** An extra class for one of the teacher's batches. $in: batch_id, date, starts_at, ends_at, subject_id, room, live_link, topic. */

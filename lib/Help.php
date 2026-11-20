@@ -678,6 +678,43 @@ final class Help
             ],
         ],
 
+        'teacher/punch.php' => [
+            'Punch in when you arrive and out when you leave.',
+            [
+                'Press the button: the page asks your phone for its location once, then saves the punch with where you were. Allow location when the phone asks.',
+                'No location (refused, switched off, or too slow) still saves the punch, as "No location". Away from your branch saves it as "Away from the branch". The admin sees both.',
+                'Forgot to punch? Ask the admin below with the time and why; it is added when they approve it.',
+            ],
+        ],
+
+        'teacher/attendance.php' => [
+            'Attendance for one class.',
+            [
+                'Mark each student present, absent, late or excused, then Save. "All present" fills every student not yet marked.',
+                'You can change it on the day of the class and for ' . Attendance::EDIT_DAYS . ' days after. Later, ask the admin for each change, with why.',
+                'Students see their own mark and their share of classes attended on their Timetable page.',
+            ],
+        ],
+
+        'teacher/hours.php' => [
+            'Your month: classes taught and time at work.',
+            [
+                'Teaching hours add up the classes you marked Taught on My classes, by their timetable length.',
+                'Time at work runs from each day\'s first punch in to its last punch out. A day without a punch out has no time.',
+            ],
+        ],
+
+        'admin/attendance.php' => [
+            'Teachers\' punches, corrections, teaching hours and students\' attendance.',
+            [
+                'Punches: each punch with its place. "Away from the branch" and "No location" stand out; tick "Only away or without location" to see just those. A punch is checked against the location and radius of the teacher\'s branch, set under Branches.',
+                'Corrections: teachers ask for a forgotten punch or a change to an old attendance mark. Approve applies it at once; Refuse needs a word for the teacher. Each decision is kept in the staff activity log.',
+                'Teaching hours: by month, from classes marked Taught and from punches. Download the sheet for salaries.',
+                'Students: each student\'s share of classes attended in a batch between two days. Present and late count as attended; excused classes are left out.',
+                'Punch locations are cleared after ' . Privacy::PUNCH_LOCATION_MONTHS . ' months; the time and place stay.',
+            ],
+        ],
+
         'teacher/classes.php' => [
             'Your classes week by week, from the timetable the admin sets.',
             [

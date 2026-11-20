@@ -103,6 +103,16 @@ final class Notices
                     }
                 }
             });
+            if (Features::visible('attendance')) {
+                $safely(static function () use ($add, $me, $since): void {
+                    foreach (Attendance::requestsOf($me, 10) as $r) {
+                        if ($r['status'] !== 'pending' && (string)($r['decided_at'] ?? '') >= $since) {
+                            $add('teacher-punch', $r['status'] === 'approved' ? 'Correction approved' : 'Correction refused',
+                                (string)($r['decision_note'] ?: $r['reason']), (string)$r['decided_at'], $r['kind'] === 'punch' ? 'teacher/punch.php' : 'teacher/classes.php');
+                        }
+                    }
+                });
+            }
             if (Features::visible('homework')) {
                 $safely(static function () use ($add, $me): void {
                     foreach (Homework::waitingForTeacher($me) as $r) {
@@ -124,6 +134,14 @@ final class Notices
 
         // ---- students, doubts, money, messages: admins and the super admin ----------
         if ($admin) {
+            if (Features::visible('attendance')) {
+                $safely(static function () use ($add): void {
+                    foreach (array_slice(Attendance::requests('pending'), 0, 10) as $r) {
+                        $add('attendance', 'Attendance correction', (string)$r['staff_name'] . ' asks for ' . ($r['kind'] === 'punch' ? 'a forgotten punch.' : 'a change to a student\'s attendance.'),
+                            (string)$r['created_at'], 'admin/attendance.php?tab=requests');
+                    }
+                });
+            }
             $safely(static function () use ($add, $since, $n): void {
                 foreach (Db::all("SELECT id, name, signup_source, created_at FROM students
                                    WHERE created_at >= ? AND deleted_at IS NULL AND signup_source IN ('self', 'google')

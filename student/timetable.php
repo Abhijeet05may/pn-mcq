@@ -32,6 +32,10 @@ foreach ($batches as $b) {
     }
 }
 $week = static fn(string $d): string => url('student/timetable.php?week=' . $d);
+// Their own attendance, when it is taken (migration 050).
+$attOn = Features::on('attendance') && Attendance::ready();
+$marks = $attOn ? Attendance::studentMarks($sid, $monday, $sunday) : [];
+$attendance = $attOn ? array_filter(Attendance::studentSummary($sid), static fn($a) => $a['marked'] > 0) : [];
 
 ob_start(); ?>
 <style>
@@ -86,6 +90,9 @@ student_shell_start('Timetable', 'timetable', ['head' => ob_get_clean()]);
                         <?php elseif ($c['status'] === 'done'): ?>
                             <span class="s-small">Taught: <?= e(implode(' · ', array_filter([(string)($c['chapter_name'] ?? ''), (string)($c['topic'] ?? '')])) ?: 'yes') ?></span>
                         <?php endif; ?>
+                        <?php if ($c['session_id'] && isset($marks[$c['session_id']])): $m = $marks[$c['session_id']]; ?>
+                            <span class="s-pill <?= $m === 'absent' ? 'bad' : ($m === 'excused' ? '' : 'ok') ?>" style="align-self: flex-start;">You: <?= e(Attendance::STATUS[$m]) ?></span>
+                        <?php endif; ?>
                         <?php if ($c['note']): ?><span class="s-small" style="white-space: pre-wrap;"><?= e((string)$c['note']) ?></span><?php endif; ?>
                         <?php if (Timetable::liveOpen($c)): ?>
                             <a class="s-btn" href="<?= e((string)$c['live_link']) ?>" target="_blank" rel="noopener noreferrer">Join live class</a>
@@ -97,6 +104,17 @@ student_shell_start('Timetable', 'timetable', ['head' => ob_get_clean()]);
             <?php endforeach; ?>
         </section>
     <?php endforeach; ?>
+
+    <?php if ($attendance): ?>
+        <section class="s-card">
+            <h2>My attendance</h2>
+            <?php foreach ($attendance as $a): ?>
+                <div style="display: flex; justify-content: space-between; font-size: 14px;"><span><?= e(count($attendance) > 1 ? $a['batch_name'] : 'Classes attended') ?></span><span class="s-small"><?= $a['attended'] ?> of <?= $a['marked'] ?> · <?= (int)$a['pct'] ?>%</span></div>
+                <div class="tt-bar" role="img" aria-label="<?= e((int)$a['pct'] . '% attended') ?>"><span style="width: <?= (int)$a['pct'] ?>%;"></span></div>
+            <?php endforeach; ?>
+            <p class="s-small" style="margin: 0;">Present and late count as attended; excused classes are left out.</p>
+        </section>
+    <?php endif; ?>
 
     <?php if ($progress): ?>
         <section class="s-card">

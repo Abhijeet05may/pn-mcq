@@ -68,6 +68,7 @@ final class StaffAccess
         'people.guests'  => ['Guests', 'people', 'Guest details, deleting them, blocking.', false],
         'people.batches' => ['Batches', 'academic', 'Making batches, their course and dates, and putting students in them.', false],
         'academic.courses' => ['Courses and subjects', 'academic', 'Adding, renaming and switching off courses and subjects. They shape every student page.', false],
+        'academic.attendance' => ['Attendance and hours', 'academic', 'Teachers\' punches and their places, corrections, teaching hours and students\' attendance.', false],
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
         'academic.homework' => ['Homework', 'academic', 'What teachers set each batch and what students handed in (reading only).', false],
         'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
@@ -99,6 +100,8 @@ final class StaffAccess
         'teach.homework' => ['Homework', 'teach', 'Set work for their batches, see who handed it in, and check it with marks and a word.', false],
         'teach.classes'  => ['Their classes', 'teach', 'Their timetable: marking a class taught or cancelled, its live link, and extra classes.', false],
         'teach.syllabus' => ['Syllabus progress', 'teach', 'Marking the chapters of their batches in progress or done.', false],
+        'teach.punch'    => ['Punch in and out', 'teach', 'Their own punch with the phone\'s location, asking for a forgotten punch, and their hours.', false],
+        'teach.attendance' => ['Students\' attendance', 'teach', 'Taking attendance in their classes, and asking the admin to correct an old one.', false],
     ];
 
     /**
@@ -107,7 +110,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -126,13 +129,14 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
         'ai.generator' => 'ai_generator', 'ai.checker' => 'ai_fixer', 'notes.upload' => 'notes', 'notes.folders' => 'notes', 'notes.review' => 'notes', 'teach.materials' => 'notes',
         'academic.homework' => 'homework', 'teach.homework' => 'homework',
         'academic.timetable' => 'timetable', 'teach.classes' => 'timetable', 'teach.syllabus' => 'timetable',
+        'academic.attendance' => 'attendance', 'teach.punch' => 'attendance', 'teach.attendance' => 'attendance',
         'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
@@ -175,7 +179,7 @@ final class StaffAccess
         'admin/batches.php' => 'people.batches', 'admin/batch_students.php' => 'people.batches',
         'admin/courses.php' => 'academic.courses', 'admin/subjects.php' => 'academic.courses',
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
-        'admin/timetable.php' => 'academic.timetable',
+        'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance',
         'admin/doubts.php' => 'people.doubts',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
@@ -201,6 +205,7 @@ final class StaffAccess
         'teacher/materials.php' => 'teach.materials', 'teacher/material_file.php' => 'teach.materials',
         'teacher/homework.php' => 'teach.homework', 'teacher/homework_view.php' => 'teach.homework', 'teacher/homework_file.php' => 'teach.homework',
         'teacher/classes.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',
+        'teacher/punch.php' => 'teach.punch', 'teacher/hours.php' => 'teach.punch', 'teacher/attendance.php' => 'teach.attendance',
     ];
 
     /**

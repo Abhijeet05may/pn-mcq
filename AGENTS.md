@@ -1938,6 +1938,46 @@ the only reader and writer of `class_slots`, `class_sessions` and
   feature `timetable`; teacher parts `teach.classes` and `teach.syllabus`.
 - Test: `tools/test_timetable.php`.
 
+## Later additions (migration 050)
+
+**Attendance: the teacher's punch, students' attendance, corrections, hours**
+(`lib/Attendance.php`, the only reader and writer of `staff_punches`,
+`student_attendance` and `attendance_requests`; Phase 3, decision F24).
+- **The punch takes the phone's location once, at the press**
+  (`teacher/punch.php`, `assets/js/punch.js`), never at any other time.
+  `Attendance::place()` checks it against the nearest of the teacher's
+  branches that has a location (every branch when they have none): inside the
+  radius (the phone's accuracy gives up to 100 m of benefit), outside, no
+  branch to check, or no location. **A punch without a location is kept and
+  shown to the admin, never refused** (a phone must not stop a teacher). The
+  page carries the staff notice. The location is cleared after
+  `Privacy::PUNCH_LOCATION_MONTHS` by `Retention`; the punch and its place stay.
+- A punch is never edited. A forgotten one is asked for
+  (`Attendance::askPunch()`) and added as place `correction` only when the
+  admin approves it; `decide()` claims the request with one UPDATE, refusing
+  needs a word, and each decision is a `staff_audit` line.
+- **Students' attendance hangs on the class's row**: `Timetable::ensureSession()`
+  makes it for a scheduled slot class (Timetable stays the only writer of
+  `class_sessions`). Whoever runs the class (`Timetable::mayRun()`) marks the
+  batch's students on its day and `Attendance::EDIT_DAYS` after
+  (`whyNotMark()`); later only an approved request changes a mark. Present and
+  late count as attended; excused is left out of the share.
+- Teaching hours are classes marked taught (`class_sessions.marked_by_id`) by
+  their timetable length; time at work is each day's first punch in to last
+  punch out (`Attendance::hours()`, `teacher/hours.php`, the admin's sheet).
+- `admin/attendance.php` (part `academic.attendance`): punches (flagged ones
+  stand out), corrections, teaching hours by month with a CSV, and students'
+  attendance by batch; an admin kept to branches sees their staff (and staff
+  of no branch) and batches. Teacher parts `teach.punch` and
+  `teach.attendance`; Control Panel feature `attendance`.
+- Students see their mark on each class and their share on
+  `student/timetable.php`. In the data download; erased with the account. The
+  Privacy Policy names attendance, homework and teachers' notes
+  (`Privacy::VERSION` 2026-11-20).
+- A class whose slot names no teacher keeps `teacher_id` NULL when marked, so
+  every teacher of the batch still runs it (fixed in 1.22.0).
+- Test: `tools/test_attendance.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

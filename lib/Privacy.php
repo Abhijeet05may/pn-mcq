@@ -19,7 +19,7 @@ final class Privacy
      * says in substance) asks every account to agree again at its next
      * visit; see Student::requireStudent().
      */
-    public const VERSION = '2026-11-16';
+    public const VERSION = '2026-11-20';
 
     /** Sign-in records (IP, device), for security. */
     public const LOGIN_RECORD_DAYS = 90;
@@ -33,6 +33,8 @@ final class Privacy
     public const MAIL_DAYS = 30;
     /** A message sent from the Contact page, with the sender's details. */
     public const CONTACT_MONTHS = 12;
+    /** The location of a staff member's punch (lib/Attendance.php); the punch itself stays. */
+    public const PUNCH_LOCATION_MONTHS = 12;
 
     /** The Grievance Officer, as set on super/app.php. Empty strings where not set. */
     public static function officer(): array

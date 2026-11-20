@@ -24,6 +24,8 @@ final class StaffAudit
         'staff.add'     => 'Added a staff account',
         'material.approve' => 'Approved a teacher\x27s upload',
         'material.reject'  => 'Sent back a teacher\x27s upload',
+        'attendance.approve' => 'Approved an attendance correction',
+        'attendance.reject'  => 'Refused an attendance correction',
     ];
 
     /**

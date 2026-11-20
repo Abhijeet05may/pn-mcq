@@ -7,6 +7,30 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.22.0 — 20 November 2026
+
+**Migration 050** (run `pn_db_update.php`). The Privacy Policy changes, so
+every student account is asked to agree again at its next visit.
+
+- Teachers punch in and out (Punch in / out). The phone is asked for its
+  location once, at the press, and the punch is checked against the branch's
+  location and radius (set under Branches). A punch away from the branch or
+  without a location is still saved, and shown to the admin.
+- A forgotten punch is asked for; the admin approves or refuses it.
+- Teachers take attendance in each class from My classes (present, absent,
+  late, excused), on the day and two days after; later changes go to the
+  admin as requests.
+- Teachers see their month (My hours): classes taught, teaching hours, time
+  at work.
+- Admins have Attendance under Courses & batches: punches, corrections,
+  teaching hours by month with a sheet to download, and students' attendance
+  by batch.
+- Students see their mark on each class and their attendance share on their
+  Timetable page.
+- Punch locations are cleared after 12 months.
+- Fix: a class with no teacher named stayed open to every teacher of the
+  batch only until one of them marked it.
+
 ## 1.21.0 — 20 November 2026
 
 **Migration 049** (run `pn_db_update.php`).

@@ -78,6 +78,7 @@ final class MyData
             'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
             'teacher_notes'  => self::teacherNotes($id),
             'homework'       => Homework::export($id),
+            'attendance'     => Attendance::export($id),
             'group_tests'    => Db::all("SELECT g.title, g.starts_at, g.ends_at, m.role, m.added_at FROM group_test_members m JOIN group_tests g ON g.id = m.group_test_id WHERE m.student_id = ? AND g.status <> 'draft' ORDER BY g.starts_at", [$id]),
         ];
     }
@@ -145,6 +146,7 @@ final class MyData
             }
             // Homework they handed in, files too (migration 048).
             Homework::erase($id);
+            Attendance::erase($id);
             // Out of every batch too (migration 042).
             Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);
             if (Batch::ready()) {

@@ -375,7 +375,7 @@ Content management:
 - [x] Homework banana (v1.20.0)
 - [ ] Test assign (batch ko — `pattern_batches` aur staff group tests pehle se hain)
 - [ ] Test performance dekhna (Sec 10)
-- [ ] Attendance lagana
+- [x] Attendance lagana (v1.22.0)
 - [ ] Har student ko feedback
 - [ ] Doubts hal karna (Sec 9.5)
 - [ ] Parent se baat
@@ -693,12 +693,12 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [x] Ye **neenv** hai — baaki teacher kaam se pehle banna chahiye, warna har table baad me badalni padegi
 
 **F24 GPS punch** (DPDP ka dhyan)
-- [ ] Location **sirf Punch In/Out ke pal**, lagatar kabhi nahi; browser khud permission maangta hai (live HTTPS par chalega)
-- [ ] Branch ki location + radius se jaancha jaaye: andar to "OK", bahar to "Bahar se punch" likh kar admin ko dikhe (seedha mana nahi — GPS kabhi galat bhi hota hai)
-- [ ] Teacher location na de to punch "bina location" darj ho aur admin ko dikhe — tay karna hai: mana karein ya darj karein
-- [ ] Staff ke liye privacy notice: kya, kyun (sirf attendance), kitne din rakhenge; Privacy Policy me staff ka hissa
-- [ ] Rakhne ki muddat (jaise 12 mahine) — `Retention` me
-- [ ] Timestamp aur location kabhi badle nahi; sudhaar sirf request se, admin ki haan se, purana record bana rahe
+- [x] (v1.22.0) Location **sirf Punch In/Out ke pal**, lagatar kabhi nahi; browser khud permission maangta hai (live HTTPS par chalega)
+- [x] (v1.22.0) Branch ki location + radius se jaancha jaaye: andar to "OK", bahar to "Bahar se punch" likh kar admin ko dikhe (seedha mana nahi — GPS kabhi galat bhi hota hai)
+- [x] (v1.22.0) Teacher location na de to punch "bina location" darj ho aur admin ko dikhe — sujhaya default liya: darj karein, flag ke saath
+- [x] (v1.22.0, punch page par) Staff ke liye privacy notice: kya, kyun (sirf attendance), kitne din rakhenge; Privacy Policy me staff ka hissa
+- [x] (v1.22.0) Rakhne ki muddat 12 mahine (`Privacy::PUNCH_LOCATION_MONTHS`) — `Retention` location mita deta hai, punch rehta hai
+- [x] (v1.22.0) Timestamp aur location kabhi badle nahi; sudhaar sirf request se, admin ki haan se, purana record bana rahe
 
 **F25 Teacher ka sawaal pool**
 - [ ] Alag table (main bank `questions` nahi) — teacher ke apne tests me hi chalein
@@ -734,7 +734,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 1 | ✅ (v1.17.0) **Branches (F23)** | Neenv — har table aur report par asar |
 | 2 | ✅ (v1.18.0) Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
 | 3 | ✅ (2.1 v1.19.0: material + approval; 2.2 v1.20.0 homework; 2.3 v1.21.0 timetable, live link, syllabus, class taught/cancelled) Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
-| 4 | Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
+| 4 | ✅ (v1.22.0) Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
 | 5 | **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | **Subjective (F27)** | Test builder ke baad; sabse bada |
@@ -751,4 +751,4 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [ ] `csrf_check()` ka 419 → 403 (Apache 419 ko 500 bana deta hai) — owner ki haan baaki
 - [ ] Class cancel hone par batch ke students ko email/notice apne aap (abhi timetable aur dashboard par dikhta hai) — baad me
 - [ ] Homework ki photo phone me hi chhoti karke upload (abhi 10 MB tak seedha jaati hai) — Hostinger ki jagah bachane ke liye, baad me
-- [ ] Privacy Policy me homework ki photo/PDF, teacher ke notes aur GPS punch ek saath likhna (`Privacy::VERSION` ek hi baar badlega, Phase 3 ke saath)
+- [x] Privacy Policy me homework, teacher ke notes aur haazri likhi (v1.22.0, `Privacy::VERSION` 2026-11-20; har account agle sign-in par dobara agree karega). Staff ka GPS notice punch page par
