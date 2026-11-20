@@ -47,7 +47,9 @@ $notesWord = static fn(int $n): string => $n . ' ' . ($n === 1 ? 'note' : 'notes
 
 /** One note as a card. */
 $card = static function (array $n): string {
-    $meta = Notes::typeLabel((string)$n['file_ext']) . ' · ' . Notes::size((float)$n['file_bytes']);
+    // A DPP, worksheet, syllabus or answer key says so (migration 047).
+    $meta = (!empty($n['kind']) && $n['kind'] !== 'note' ? (Notes::KINDS[$n['kind']] ?? '') . ' · ' : '')
+        . Notes::typeLabel((string)$n['file_ext']) . ' · ' . Notes::size((float)$n['file_bytes']);
     $go = in_array($n['file_ext'], ['pdf', 'jpg', 'png', 'webp'], true) ? 'Read' : 'Open';
     return '<a class="nt-card" href="' . e(url('student/note.php?id=' . (int)$n['id'])) . '">'
         . note_thumb($n, 's-nt-thumb')

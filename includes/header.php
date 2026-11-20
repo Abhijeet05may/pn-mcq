@@ -35,6 +35,7 @@ if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
+    'teacher-materials' => ['Study material', 'teacher/materials.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
   ]];
@@ -56,6 +57,7 @@ $navGroups[] = [
   'items' => [
     'notes'        => ['Notes',               'qbank/notes.php'],
     'note-folders' => ['Sections & chapters', 'qbank/note_folders.php'],
+    'notes-review' => ['Review uploads', 'qbank/notes_review.php'],
   ],
 ];
 $navGroups[] = [
@@ -143,6 +145,7 @@ foreach ($navGroups as $navGi => $navG) {
 $navBadges = [];
 try {
   $navBadges['reported'] = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open'");
+  $navBadges['notes-review'] = Notes::pendingCount();
   if (Auth::role() === ROLE_TEACHER) {
     // Only their own students' doubts (lib/Teacher.php).
     $navBadges['teacher-doubts'] = Teacher::doubtCounts((int)(Auth::user()['id'] ?? 0))['open'];

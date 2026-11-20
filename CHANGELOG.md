@@ -7,6 +7,19 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.19.0 — 20 November 2026
+
+**Migration 047** (run `pn_db_update.php`).
+
+- The notes library is now the study library: each file has a kind (notes,
+  DPP, worksheet, syllabus, answer key, reference), can be for one batch
+  only, and can be hidden until a time (an answer key after the test).
+- Teachers upload study material for their batches (Study material). An
+  upload reaches students only after an admin or an editor approves it on
+  Review uploads; sent back, the teacher sees why. A trusted teacher can be
+  allowed to publish without review under Control access.
+- Students see the kind on each card, and only their own batch's files.
+
 ## 1.18.0 — 20 November 2026
 
 **Migration 046** (run `pn_db_update.php`). Upload `uploads/staff/` (with

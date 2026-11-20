@@ -34,6 +34,49 @@ final class Notes
         'xlsx' => ['Excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
     ];
 
+    /** What a study file is (migration 047). */
+    public const KINDS = [
+        'note' => 'Notes', 'dpp' => 'DPP', 'worksheet' => 'Worksheet', 'syllabus' => 'Syllabus',
+        'answer_key' => 'Answer key', 'reference' => 'Reference',
+    ];
+
+    private static ?bool $materials = null;
+
+    /** Migration 047 has run here (kinds, batches, release time, review). */
+    public static function materialsReady(): bool
+    {
+        if (self::$materials === null) {
+            try {
+                self::$materials = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'notes' AND COLUMN_NAME = 'status'");
+            } catch (PDOException $e) {
+                self::$materials = false;
+            }
+        }
+        return self::$materials;
+    }
+
+    /** The batches of the student on this request; [0] for a guest, so a batch's file never matches. */
+    private static function myBatches(): array
+    {
+        $sid = class_exists('Student') ? Student::id() : null;
+        return ($sid ? Batch::idsOf((int)$sid) : []) ?: [0];
+    }
+
+    /**
+     * SQL true for a file a student may see: it and its folders are on, and
+     * (since 047) it is approved, its time has come, and it is for everyone or
+     * for one of the student's batches.
+     */
+    private static function openSql(): string
+    {
+        $sql = 'n.is_active = 1 AND h.is_active = 1 AND c.is_active = 1 AND s.is_active = 1';
+        if (self::materialsReady()) {
+            $sql .= " AND n.status = 'published' AND (n.opens_at IS NULL OR n.opens_at <= NOW())"
+                . ' AND (n.batch_id IS NULL OR n.batch_id IN (' . implode(',', array_map('intval', self::myBatches())) . '))';
+        }
+        return $sql;
+    }
+
     // ---- the switch -----------------------------------------------------------------------
 
     public static function enabled(): bool
@@ -244,8 +287,14 @@ final class Notes
     /** Whether a student may see this note: it and every folder above it are on. */
     public static function isOpen(array $note): bool
     {
-        return (int)$note['is_active'] === 1 && (int)$note['chapter_active'] === 1
+        $on = (int)$note['is_active'] === 1 && (int)$note['chapter_active'] === 1
             && (int)$note['category_active'] === 1 && (int)$note['section_active'] === 1;
+        if ($on && self::materialsReady()) {
+            $on = ($note['status'] ?? 'published') === 'published'
+                && (empty($note['opens_at']) || strtotime((string)$note['opens_at']) <= time())
+                && (empty($note['batch_id']) || in_array((int)$note['batch_id'], self::myBatches(), true));
+        }
+        return $on;
     }
 
     /**
@@ -273,6 +322,9 @@ final class Notes
             $where[] = 'n.is_active = 1';
         } elseif (($f['status'] ?? '') === 'off') {
             $where[] = 'n.is_active = 0';
+        } elseif (in_array($f['status'] ?? '', ['pending', 'rejected'], true) && self::materialsReady()) {
+            $where[] = 'n.status = ?';
+            $args[] = (string)$f['status'];
         }
         $from = ' FROM notes n
                   JOIN note_chapters h ON h.id = n.note_chapter_id
@@ -322,6 +374,9 @@ final class Notes
             'sort_order'      => (int)($in['sort_order'] ?? 0),
             'updated_by'      => mb_substr($by, 0, 120),
         ];
+        if (self::materialsReady()) {
+            $data += self::materialFields($in, $old);
+        }
 
         $file = $files['file'] ?? null;
         $newFile = null;
@@ -375,6 +430,94 @@ final class Notes
             self::remove($old['thumb_path']);
         }
         return $id;
+    }
+
+    /**
+     * Kind, batch, release time, and (when the caller says) status and
+     * uploader, checked. A field not sent keeps its value on an edit.
+     */
+    private static function materialFields(array $in, ?array $old): array
+    {
+        $out = [];
+        if (array_key_exists('kind', $in)) {
+            $out['kind'] = isset(self::KINDS[$in['kind']]) ? (string)$in['kind'] : 'note';
+        }
+        if (array_key_exists('batch_id', $in)) {
+            $b = (int)$in['batch_id'];
+            if ($b > 0 && !Batch::find($b)) {
+                throw new RuntimeException('Choose a batch from the list.');
+            }
+            $out['batch_id'] = $b > 0 ? $b : null;
+        }
+        if (array_key_exists('opens_at', $in)) {
+            $v = trim((string)$in['opens_at']);
+            if ($v === '') {
+                $out['opens_at'] = null;
+            } else {
+                $t = strtotime(str_replace('T', ' ', $v));
+                if ($t === false) {
+                    throw new RuntimeException('The release time does not look right.');
+                }
+                $out['opens_at'] = date('Y-m-d H:i:s', $t);
+            }
+        }
+        if (array_key_exists('status', $in) && in_array($in['status'], ['published', 'pending', 'rejected'], true)) {
+            $out['status'] = (string)$in['status'];
+        }
+        if (!$old && isset($in['uploaded_by_id'])) {
+            $out['uploaded_by_id'] = (int)$in['uploaded_by_id'] ?: null;
+        }
+        return $out;
+    }
+
+    // ---- review of a teacher's upload (decision F26) -----------------------------------------
+
+    /** Approve or send back a file waiting for review. */
+    public static function review(int $id, bool $approve, string $note, array $staff): void
+    {
+        $row = Db::one('SELECT id, title, status FROM notes WHERE id = ?', [$id]);
+        if (!$row) {
+            throw new RuntimeException('That file no longer exists.');
+        }
+        $note = mb_substr(trim($note), 0, 255);
+        if (!$approve && $note === '') {
+            throw new RuntimeException('Say what should change, so the teacher can fix it.');
+        }
+        Db::update('notes', ['status' => $approve ? 'published' : 'rejected', 'reviewed_by_id' => (int)($staff['id'] ?? 0) ?: null,
+            'reviewed_at' => date('Y-m-d H:i:s'), 'review_note' => $approve ? null : $note], 'id = ?', [$id]);
+        StaffAudit::log($approve ? 'material.approve' : 'material.reject', (string)$row['title'], $approve ? [] : ['note' => $note], $staff);
+    }
+
+    /** Files waiting for review, oldest first, with who uploaded them. */
+    public static function pending(): array
+    {
+        if (!self::materialsReady()) {
+            return [];
+        }
+        return Db::all("SELECT n.*, h.name AS chapter_name, s.name AS section_name, b.name AS batch_name,
+                COALESCE(NULLIF(u.display_name, ''), u.username) AS uploader
+                FROM notes n JOIN note_chapters h ON h.id = n.note_chapter_id JOIN note_categories c ON c.id = h.category_id
+                JOIN note_sections s ON s.id = c.section_id LEFT JOIN batches b ON b.id = n.batch_id LEFT JOIN admin_users u ON u.id = n.uploaded_by_id
+               WHERE n.status = 'pending' ORDER BY n.created_at, n.id");
+    }
+
+    public static function pendingCount(): int
+    {
+        try {
+            return self::materialsReady() ? (int)Db::value("SELECT COUNT(*) FROM notes WHERE status = 'pending'") : 0;
+        } catch (PDOException $e) {
+            return 0;
+        }
+    }
+
+    /** What one staff member uploaded, newest first, with its review. */
+    public static function byUploader(int $staffId): array
+    {
+        if (!self::materialsReady()) {
+            return [];
+        }
+        return Db::all('SELECT n.*, h.name AS chapter_name, b.name AS batch_name FROM notes n JOIN note_chapters h ON h.id = n.note_chapter_id
+                          LEFT JOIN batches b ON b.id = n.batch_id WHERE n.uploaded_by_id = ? ORDER BY n.created_at DESC LIMIT 200', [$staffId]);
     }
 
     public static function delete(int $id): void
@@ -476,12 +619,11 @@ final class Notes
     // ---- the student side -----------------------------------------------------------------
 
     /** Every condition for a note a student may see, as SQL on n, h, c, s. */
-    private const OPEN_SQL = 'n.is_active = 1 AND h.is_active = 1 AND c.is_active = 1 AND s.is_active = 1';
     private const JOIN_SQL = ' FROM notes n
                   JOIN note_chapters h ON h.id = n.note_chapter_id
                   JOIN note_categories c ON c.id = h.category_id
                   JOIN note_sections s ON s.id = c.section_id ';
-    private const COLS_SQL = 'n.id, n.title, n.description, n.file_ext, n.file_bytes, n.thumb_path, n.allow_download, n.note_chapter_id,
+    private const COLS_SQL = 'n.id, n.title, n.description, n.file_ext, n.file_bytes, n.thumb_path, n.allow_download, n.note_chapter_id, n.*,
                     h.name AS chapter_name, c.name AS category_name, s.name AS section_name, s.colour';
 
     /**
@@ -494,7 +636,7 @@ final class Notes
         foreach (Db::all(
             'SELECT s.id AS sid, s.name AS sname, s.colour, c.id AS cid, c.name AS cname, h.id AS hid, h.name AS hname, h.chapter_id,
                     COUNT(n.id) AS notes' . self::JOIN_SQL . '
-              WHERE ' . self::OPEN_SQL . '
+              WHERE ' . self::openSql() . '
               GROUP BY s.id, c.id, h.id
               ORDER BY s.sort_order, s.name, c.sort_order, c.name, h.sort_order, h.name'
         ) as $r) {
@@ -536,7 +678,7 @@ final class Notes
         $out = [];
         foreach (Db::all(
             'SELECT h.chapter_id AS bank, h.id, h.name, COUNT(n.id) AS notes' . self::JOIN_SQL . '
-              WHERE ' . self::OPEN_SQL . ' AND h.chapter_id IN (' . implode(',', array_fill(0, count($bankIds), '?')) . ')
+              WHERE ' . self::openSql() . ' AND h.chapter_id IN (' . implode(',', array_fill(0, count($bankIds), '?')) . ')
               GROUP BY h.id ORDER BY s.sort_order, c.sort_order, h.sort_order',
             $bankIds
         ) as $r) {
@@ -549,7 +691,7 @@ final class Notes
     /** The open notes of one chapter, in their order. */
     public static function inChapter(int $chapterId): array
     {
-        return Db::all('SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::OPEN_SQL . ' AND h.id = ? ORDER BY n.sort_order, n.title', [$chapterId]);
+        return Db::all('SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::openSql() . ' AND h.id = ? ORDER BY n.sort_order, n.title', [$chapterId]);
     }
 
     /** Open notes whose title, description or chapter has the words, at most 60. */
@@ -557,7 +699,7 @@ final class Notes
     {
         $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $q) . '%';
         return Db::all(
-            'SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::OPEN_SQL . '
+            'SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::openSql() . '
                 AND (n.title LIKE ? OR n.description LIKE ? OR h.name LIKE ?)
               ORDER BY s.sort_order, c.sort_order, h.sort_order, n.sort_order, n.title LIMIT 60',
             [$like, $like, $like]
@@ -568,7 +710,7 @@ final class Notes
     public static function addedBetween(string $from, string $until): array
     {
         return Db::all('SELECT ' . self::COLS_SQL . ', n.created_at' . self::JOIN_SQL . '
-                         WHERE ' . self::OPEN_SQL . ' AND n.created_at >= ? AND n.created_at < ?
+                         WHERE ' . self::openSql() . ' AND n.created_at >= ? AND n.created_at < ?
                          ORDER BY n.created_at, n.id', [$from, $until]);
     }
 
@@ -577,7 +719,7 @@ final class Notes
     {
         return Db::all(
             'SELECT ' . self::COLS_SQL . ', v.viewed_at' . self::JOIN_SQL . ' JOIN note_views v ON v.note_id = n.id
-              WHERE ' . self::OPEN_SQL . ' AND v.student_id = ?
+              WHERE ' . self::openSql() . ' AND v.student_id = ?
               ORDER BY v.viewed_at DESC LIMIT ' . max(1, $limit),
             [$studentId]
         );
@@ -586,7 +728,7 @@ final class Notes
     /** How many notes a student may open now, for the dashboard and public pages. */
     public static function openCount(): int
     {
-        return (int)Db::value('SELECT COUNT(*)' . self::JOIN_SQL . ' WHERE ' . self::OPEN_SQL);
+        return (int)Db::value('SELECT COUNT(*)' . self::JOIN_SQL . ' WHERE ' . self::openSql());
     }
 
     /**

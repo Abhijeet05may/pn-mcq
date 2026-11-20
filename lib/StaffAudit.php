@@ -22,6 +22,8 @@ final class StaffAudit
         'access.person' => 'Changed access for one person',
         'batch.teacher' => 'Changed a batch\'s teachers',
         'staff.add'     => 'Added a staff account',
+        'material.approve' => 'Approved a teacher\x27s upload',
+        'material.reject'  => 'Sent back a teacher\x27s upload',
     ];
 
     /**
@@ -119,6 +121,9 @@ final class StaffAudit
         if (isset($d['teacher'], $d['did'])) {
             $out[] = $d['teacher'] . ' ' . ($d['did'] === 'added' ? 'added' : 'taken off') . ' for ' . ($d['subject'] ?? 'every subject')
                 . (!empty($d['from']) || !empty($d['until']) ? ', ' . ($d['from'] ?? 'now') . ' to ' . ($d['until'] ?? 'open') : '');
+        }
+        if (!empty($d['note'])) {
+            $out[] = 'Reason: ' . $d['note'];
         }
         if (isset($d['role'], $d['username'])) {
             $out[] = $d['username'] . ' as ' . $d['role'];

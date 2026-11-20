@@ -58,7 +58,7 @@ final class Features
     public const NAV = [
         'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
         'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
-        'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes',
+        'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes', 'notes-review' => 'notes', 'teacher-materials' => 'notes',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
     ];

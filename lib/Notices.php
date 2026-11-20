@@ -66,6 +66,15 @@ final class Notices
                     (string)$r['created_at'], 'qbank/question_reports.php');
             }
         });
+        // Teachers' uploads waiting for review (decision F26): reviewers only, by the page filter below.
+        if (Features::visible('notes')) {
+            $safely(static function () use ($add): void {
+                $r = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM notes WHERE status = 'pending'");
+                if ((int)($r['n'] ?? 0) > 0) {
+                    $add('notes-review', 'Uploads to review', (int)$r['n'] . ' study ' . ((int)$r['n'] === 1 ? 'file waits' : 'files wait') . ' for approval before students see them.', (string)$r['at'], 'qbank/notes_review.php');
+                }
+            });
+        }
         if (Features::visible('ai_fixer')) {
             $safely(static function () use ($add): void {
                 $r = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM ai_fixes WHERE status = 'pending'");
@@ -86,6 +95,14 @@ final class Notices
                     }
                 });
             }
+            $safely(static function () use ($add, $me, $since): void {
+                foreach (Notes::byUploader($me) as $r) {
+                    if ($r['status'] !== 'pending' && (string)($r['reviewed_at'] ?? '') >= $since) {
+                        $add('teacher-materials', $r['status'] === 'published' ? 'Upload approved' : 'Upload sent back',
+                            '"' . $r['title'] . '"' . ($r['status'] === 'published' ? ' is with the students now.' : ': ' . ($r['review_note'] ?? '')), (string)$r['reviewed_at'], 'teacher/materials.php');
+                    }
+                }
+            });
             $safely(static function () use ($add, $me, $since): void {
                 foreach (Teacher::recentAttempts($me, 10) as $r) {
                     if ((string)($r['submitted_at'] ?? '') < $since) {

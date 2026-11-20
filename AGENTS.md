@@ -1855,6 +1855,28 @@ an institute with one centre sees the app as before. Ask `Branch::on()`.
   `joined_on`, `employment` (`StaffProfile::adminFields()`).
 - Test: `tools/test_teacher_extras.php`.
 
+## Later additions (migration 047)
+
+**The study library: kinds, batches, release time, review** (Phase 2.1;
+decision F26). Notes stay `lib/Notes.php`'s alone; a note is now any study
+file: `notes.kind` (note, DPP, worksheet, syllabus, answer key, reference).
+- **What a student may see is decided in two places only:** `Notes::openSql()`
+  (every list) and `Notes::isOpen()` (one file). Since 047 both also need
+  `status = 'published'`, `opens_at` passed, and `batch_id` NULL or one of the
+  student's batches (`Batch::idsOf()`; a guest matches no batch file). A new
+  student read goes through them, never its own WHERE.
+- **A teacher's upload waits for review** (`teacher/materials.php`, part
+  `teach.materials`): saved `pending` with `uploaded_by_id`, unless the
+  teacher holds `teach.publish`. An admin or editor (part `notes.review`)
+  approves or sends it back with a reason on `qbank/notes_review.php`
+  (`Notes::review()`, a `staff_audit` line each). The teacher sees the reason,
+  opens only their own file (`teacher/material_file.php`) and deletes only
+  their own unapproved upload. Staff uploads on `qbank/notes.php` publish as
+  before, with kind, batch and release time.
+- The bell: reviewers see what waits; a teacher sees their approvals and
+  returns.
+- Test: `tools/test_materials.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

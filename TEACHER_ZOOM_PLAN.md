@@ -707,11 +707,11 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [ ] Baad me vikalp: editor/admin kisi achhe sawaal ko main bank me "le" sake (copy, verify karke)
 - [ ] Teacher hatne par sawaal mitein nahi (niyam C), institute ke rahein
 
-**F26 Content approval**
-- [ ] Teacher ka upload "Review me" rahe; admin **ya editor** approve/reject kare (reject par wajah)
-- [ ] Editor sirf content dekhta hai, student ka data nahi — niyam bana rehta hai
-- [ ] Vikalp: bharosemand teacher ko "seedha publish" ka hak (Control access)
-- [ ] Bell me "review ke liye content"; approve/reject ka record Staff activity me
+**F26 Content approval** — bana, v1.19.0 (20 Nov 2026)
+- [x] Teacher ka upload "Review me" rahe; admin **ya editor** approve/reject kare (reject par wajah)
+- [x] Editor sirf content dekhta hai, student ka data nahi — niyam bana rehta hai
+- [x] Vikalp: bharosemand teacher ko "seedha publish" ka hak (Control access)
+- [x] Bell me "review ke liye content"; approve/reject ka record Staff activity me
 
 **F27 Subjective sawaal** (sabse bada kaam)
 - [ ] Naya prakaar: jawab likhkar ya **kaagaz ki photo** se (phone me hi chhoti karke)
@@ -733,7 +733,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 |---|---|---|
 | 1 | ✅ (v1.17.0) **Branches (F23)** | Neenv — har table aur report par asar |
 | 2 | ✅ (v1.18.0) Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
-| 3 | Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
+| 3 | ⏳ (2.1 ✅ v1.19.0: material + approval; 2.2 homework; 2.3 timetable) Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
 | 4 | Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
 | 5 | **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |

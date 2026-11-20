@@ -136,6 +136,28 @@ final class Help
                 '"AI cover" (while the super admin has the AI helper on) draws a cover with the note\'s title and a picture of the topic. Check the spelling before "Use this cover"; nothing is kept until then, and "Make another" asks again. Only the title, description and where the note is filed are sent.',
                 'Hide keeps a note but takes it away from students; Delete removes it and its file for good. Opened counts how many times students opened it.',
                 'Students see a note only while it, its chapter, category and section are all shown, and while the super admin has notes switched on.',
+                'Kind says what it is (notes, DPP, worksheet, syllabus, answer key, reference). "For" keeps a file to one batch\'s students. "Show from" hides it until that time: an answer key after the test.',
+                'A teacher\'s upload waits for review ("Waiting for review") until an admin or editor approves it on Review uploads; students do not see it before.',
+            ],
+        ],
+
+        'qbank/notes_review.php' => [
+            'Study files teachers uploaded, waiting for an admin or editor.',
+            [
+                'Open the file, check it, then Approve: the students it is for see it at once, or from its "show from" time.',
+                'Send back with a note saying what to change; the teacher sees the note on their Study material page and in their bell.',
+                'Every decision is kept in the staff record with who made it.',
+                'The admin can let a trusted teacher publish without review under Control access ("Publish without review").',
+            ],
+        ],
+
+        'teacher/materials.php' => [
+            'Your study material for your batches: notes, DPPs, worksheets, syllabus, answer keys.',
+            [
+                'Choose the kind, the batch and the folder, give it a title and pick the file. Only that batch\'s students see it.',
+                '"Show from" keeps it hidden until a time: an answer key after the test.',
+                'Unless the admin lets you publish without review, an admin or editor approves each upload first. Sent back? The reason is shown; delete it, fix the file and upload again.',
+                'PDFs and pictures are read on the site with the student\'s name across each page unless you allow downloads.',
             ],
         ],
 

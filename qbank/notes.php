@@ -54,7 +54,7 @@ $f = [
     'section'  => (int)($_GET['section'] ?? 0),
     'category' => (int)($_GET['category'] ?? 0),
     'chapter'  => (int)($_GET['chapter'] ?? 0),
-    'status'   => in_array($_GET['status'] ?? '', ['on', 'off'], true) ? (string)$_GET['status'] : '',
+    'status'   => in_array($_GET['status'] ?? '', ['on', 'off', 'pending', 'rejected'], true) ? (string)$_GET['status'] : '',
 ];
 $perPage = 25;
 $page = max(1, (int)($_GET['page'] ?? 1));
@@ -90,8 +90,11 @@ $open = $failed || (($_GET['open'] ?? '') === 'note');
 $editing = (!$failed && ($_GET['open'] ?? '') === 'note' && (int)($_GET['id'] ?? 0)) ? Notes::find((int)$_GET['id']) : null;
 $form = $failed ? $_POST + ['id' => 0] : ($editing ?: [
     'id' => 0, 'note_chapter_id' => (int)($_GET['chapter'] ?? $f['chapter']), 'title' => '', 'description' => '',
-    'allow_download' => 0, 'is_active' => 1, 'sort_order' => 0,
+    'allow_download' => 0, 'is_active' => 1, 'sort_order' => 0, 'kind' => 'note', 'batch_id' => '', 'opens_at' => '',
 ]);
+// Batches by name only (no student data here): a file can be for one batch.
+$batchOptions = Notes::materialsReady() ? Batch::options(true) : [];
+$whenInput = static fn(?string $t): string => $t ? date('Y-m-d\TH:i', (int)strtotime($t)) : '';
 $formId = (int)($form['id'] ?? 0);
 $current = $formId ? Notes::find($formId) : null;
 
@@ -125,7 +128,7 @@ require_once __DIR__ . '/../includes/popup.php';
         <?php endif; ?>
         <?php if ($chapterCount): ?>
             <a class="btn btn-primary" href="?open=note#pp-note" data-pp="pp-note" data-title="Upload notes"
-               data-fill='<?= e(json_encode(['id' => '', 'note_chapter_id' => $f['chapter'] ?: '', 'title' => '', 'description' => '', 'allow_download' => '0', 'is_active' => '1', 'sort_order' => '0', 'remove_thumb' => '0'])) ?>'>+ Upload notes</a>
+               data-fill='<?= e(json_encode(['id' => '', 'note_chapter_id' => $f['chapter'] ?: '', 'title' => '', 'description' => '', 'allow_download' => '0', 'is_active' => '1', 'sort_order' => '0', 'remove_thumb' => '0', 'kind' => 'note', 'batch_id' => '', 'opens_at' => ''])) ?>'>+ Upload notes</a>
         <?php endif; ?>
     </div>
 </div>
@@ -165,6 +168,10 @@ require_once __DIR__ . '/../includes/popup.php';
             <option value="">Shown and hidden</option>
             <option value="on"<?= $f['status'] === 'on' ? ' selected' : '' ?>>Shown</option>
             <option value="off"<?= $f['status'] === 'off' ? ' selected' : '' ?>>Hidden</option>
+            <?php if (Notes::materialsReady()): ?>
+                <option value="pending"<?= $f['status'] === 'pending' ? ' selected' : '' ?>>Waiting for review</option>
+                <option value="rejected"<?= $f['status'] === 'rejected' ? ' selected' : '' ?>>Sent back</option>
+            <?php endif; ?>
         </select>
         <button type="submit" class="btn">Show</button>
         <?php if ($f['q'] !== '' || $f['section'] || $f['chapter'] || $f['status'] !== ''): ?><a class="btn btn-ghost" href="notes.php">Clear</a><?php endif; ?>
@@ -190,7 +197,13 @@ require_once __DIR__ . '/../includes/popup.php';
                     <td class="nt-where"><?= e($n['section_name']) ?> › <?= e($n['category_name']) ?><div class="cell-sub"><?= e($n['chapter_name']) ?></div></td>
                     <td><span class="nt-type"><?= e(Notes::typeLabel((string)$n['file_ext'])) ?></span><span class="cell-sub"><?= e(Notes::size((float)$n['file_bytes'])) ?><?= $viewable($n) ? ($n['allow_download'] ? ' · can download' : ' · view only') : '' ?></span></td>
                     <td class="num"><?= number_format((int)$n['views']) ?></td>
-                    <td><span class="pill <?= $n['is_active'] ? 'pill-ok' : 'pill-warn' ?>"><?= $n['is_active'] ? 'Shown' : 'Hidden' ?></span></td>
+                    <td>
+                        <span class="pill <?= $n['is_active'] ? 'pill-ok' : 'pill-warn' ?>"><?= $n['is_active'] ? 'Shown' : 'Hidden' ?></span>
+                        <?php if (($n['status'] ?? 'published') === 'pending'): ?><span class="pill pill-warn">Waiting for review</span><?php elseif (($n['status'] ?? '') === 'rejected'): ?><span class="pill">Sent back</span><?php endif; ?>
+                        <?php if (!empty($n['kind']) && $n['kind'] !== 'note'): ?><span class="cell-sub"><?= e(Notes::KINDS[$n['kind']] ?? '') ?></span><?php endif; ?>
+                        <?php if (!empty($n['batch_id'])): ?><span class="cell-sub">For <?= e($batchOptions[(int)$n['batch_id']] ?? 'one batch') ?></span><?php endif; ?>
+                        <?php if (!empty($n['opens_at']) && strtotime((string)$n['opens_at']) > time()): ?><span class="cell-sub">From <?= e(fmt_datetime((string)$n['opens_at'])) ?></span><?php endif; ?>
+                    </td>
                     <td class="actions">
                         <div class="actions-wrap">
                             <?php if ($viewable($n)): ?>
@@ -204,7 +217,7 @@ require_once __DIR__ . '/../includes/popup.php';
                                 </a>
                             <?php endif; ?>
                             <a class="btn btn-sm" href="?<?= e($query(['open' => 'note', 'id' => $nid])) ?>#pp-note" data-pp="pp-note" data-title="Edit note"
-                               data-fill='<?= e(json_encode(['id' => $nid, 'note_chapter_id' => (int)$n['note_chapter_id'], 'title' => $n['title'], 'description' => $n['description'], 'allow_download' => (string)(int)$n['allow_download'], 'is_active' => (string)(int)$n['is_active'], 'sort_order' => (int)$n['sort_order'], 'remove_thumb' => '0', 'file_label' => Notes::typeLabel((string)$n['file_ext']) . ', ' . Notes::size((float)$n['file_bytes']) . ': ' . $n['file_name'], 'has_thumb' => $n['thumb_path'] ? '1' : '0'])) ?>'>Edit</a>
+                               data-fill='<?= e(json_encode(['id' => $nid, 'note_chapter_id' => (int)$n['note_chapter_id'], 'title' => $n['title'], 'description' => $n['description'], 'allow_download' => (string)(int)$n['allow_download'], 'is_active' => (string)(int)$n['is_active'], 'sort_order' => (int)$n['sort_order'], 'remove_thumb' => '0', 'file_label' => Notes::typeLabel((string)$n['file_ext']) . ', ' . Notes::size((float)$n['file_bytes']) . ': ' . $n['file_name'], 'has_thumb' => $n['thumb_path'] ? '1' : '0', 'kind' => (string)($n['kind'] ?? 'note'), 'batch_id' => (string)($n['batch_id'] ?? ''), 'opens_at' => $whenInput($n['opens_at'] ?? null)])) ?>'>Edit</a>
                             <?php if ($aiOn): ?>
                                 <button type="button" class="btn btn-sm js-nt-ai" hidden data-id="<?= $nid ?>" data-name="<?= e($n['title']) ?>"><?= $n['thumb_source'] === 'ai' ? 'New AI cover' : 'AI cover' ?></button>
                             <?php endif; ?>
@@ -252,6 +265,27 @@ require_once __DIR__ . '/../includes/popup.php';
                 <?php endforeach; endforeach; ?>
             </select>
         </div>
+        <?php if (Notes::materialsReady()): ?>
+        <div class="pp-grid">
+            <div class="form-group">
+                <label class="form-label" for="nn-kind">Kind</label>
+                <select id="nn-kind" name="kind" class="form-control">
+                    <?php foreach (Notes::KINDS as $kk => $kl): ?><option value="<?= e($kk) ?>"<?= ($form['kind'] ?? 'note') === $kk ? ' selected' : '' ?>><?= e($kl) ?></option><?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="nn-batch">For</label>
+                <select id="nn-batch" name="batch_id" class="form-control">
+                    <option value="">Everyone who may read notes</option>
+                    <?php foreach ($batchOptions as $bid => $bname): ?><option value="<?= (int)$bid ?>"<?= (int)($form['batch_id'] ?? 0) === $bid ? ' selected' : '' ?>><?= e($bname) ?> only</option><?php endforeach; ?>
+                </select>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="nn-opens">Show from <span class="cell-sub" style="display: inline;">(optional: an answer key after the test)</span></label>
+            <input type="datetime-local" id="nn-opens" name="opens_at" class="form-control" value="<?= e($whenInput($form['opens_at'] ?? null)) ?>">
+        </div>
+        <?php endif; ?>
         <div class="nt-drop">
             <label class="form-label" for="nn-file" data-when-new<?= $formId ? ' hidden' : '' ?>>File</label>
             <label class="form-label" for="nn-file" data-when-edit<?= $formId ? '' : ' hidden' ?>>Replace the file <span class="cell-sub" style="display: inline;">(optional)</span></label>

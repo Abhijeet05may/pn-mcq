@@ -72,6 +72,7 @@ final class Migrator
         '044_doubt_answerer.sql'         => [['c', 'doubts.replied_by_id']],
         '045_branches.sql'               => [['t', 'branches'], ['t', 'staff_branches'], ['c', 'batches.branch_id'], ['c', 'students.branch_id']],
         '046_teacher_extras.sql'         => [['t', 'teacher_feedback'], ['c', 'admin_users.staff_code'], ['c', 'batch_teachers.ends_on'], ['c', 'announcements.created_by_id']],
+        '047_materials.sql'              => [['c', 'notes.kind'], ['c', 'notes.status'], ['c', 'notes.batch_id']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
