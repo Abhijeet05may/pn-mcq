@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Plan ke faisle</title>
+<style>
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --ink: #1b1f24;
+  --ink-2: #4a525c;
+  --ink-3: #6b7480;
+  --line: #e1e4e8;
+  --accent: #2f5bd3;
+  --accent-soft: #e8eefc;
+  --ok: #1d7a46;
+  --ok-soft: #e4f4ea;
+  --warn: #9a5b00;
+  --warn-soft: #fdf1dc;
+  --muted-soft: #eef0f3;
+  --shadow: 0 1px 2px rgba(0,0,0,.05);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #121418;
+    --card: #1b1e24;
+    --ink: #e8eaed;
+    --ink-2: #b4bac2;
+    --ink-3: #8a929c;
+    --line: #2c3139;
+    --accent: #8aa8ff;
+    --accent-soft: #1f2a45;
+    --ok: #6fd39a;
+    --ok-soft: #173325;
+    --warn: #f0b75a;
+    --warn-soft: #3a2c12;
+    --muted-soft: #252931;
+    --shadow: none;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #121418;
+  --card: #1b1e24;
+  --ink: #e8eaed;
+  --ink-2: #b4bac2;
+  --ink-3: #8a929c;
+  --line: #2c3139;
+  --accent: #8aa8ff;
+  --accent-soft: #1f2a45;
+  --ok: #6fd39a;
+  --ok-soft: #173325;
+  --warn: #f0b75a;
+  --warn-soft: #3a2c12;
+  --muted-soft: #252931;
+  --shadow: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+.wrap { max-width: 980px; margin: 0 auto; padding: 28px 16px 60px; }
+header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -.01em; }
+header .sub { color: var(--ink-3); margin: 0 0 20px; font-size: 14px; }
+.summary {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 18px 20px; box-shadow: var(--shadow); margin-bottom: 18px;
+}
+.summary h2 { font-size: 16px; margin: 0 0 8px; }
+.summary p { margin: 0 0 10px; color: var(--ink-2); }
+.summary ul { margin: 0; padding-left: 20px; color: var(--ink-2); }
+.summary li { margin: 3px 0; }
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 0 0 18px; }
+.stat {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 12px 14px; box-shadow: var(--shadow);
+}
+.stat b { display: block; font-size: 24px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--ink-3); font-size: 13px; }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
+.filters button {
+  font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--card); color: var(--ink-2); cursor: pointer;
+}
+.filters button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.group { margin: 26px 0 0; }
+.group h3 {
+  font-size: 13px; text-transform: uppercase; letter-spacing: .06em;
+  color: var(--ink-3); margin: 0 0 10px;
+}
+.cards { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+  padding: 14px 16px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 6px;
+}
+.card .top { display: flex; align-items: center; gap: 8px; }
+.card .id {
+  font-weight: 700; font-size: 13px; color: var(--accent); background: var(--accent-soft);
+  border-radius: 6px; padding: 2px 7px; font-variant-numeric: tabular-nums;
+}
+.card .q { font-weight: 600; margin: 0; }
+.badge { margin-left: auto; font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+.badge.open { background: var(--warn-soft); color: var(--warn); }
+.badge.done { background: var(--ok-soft); color: var(--ok); }
+.badge.merged { background: var(--muted-soft); color: var(--ink-3); }
+.card .row { margin: 0; font-size: 14px; color: var(--ink-2); }
+.card .row strong { color: var(--ink); font-weight: 600; }
+.card .sec { font-size: 12px; color: var(--ink-3); margin-top: auto; }
+.phases { width: 100%; border-collapse: collapse; font-size: 14px; }
+.phases th, .phases td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.phases th { color: var(--ink-3); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+.phases td:first-child { font-variant-numeric: tabular-nums; color: var(--ink-3); width: 32px; }
+.table-card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 6px 8px; box-shadow: var(--shadow); overflow-x: auto; }
+footer { margin-top: 32px; color: var(--ink-3); font-size: 13px; }
+.hidden { display: none !important; }
+@media (max-width: 700px) {
+  .cards { grid-template-columns: 1fr; }
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  header h1 { font-size: 22px; }
+}
+@media print {
+  .filters { display: none; }
+  .card, .summary, .stat { break-inside: avoid; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Plan ke faisle (F1–F21)</h1>
+  <p class="sub">Institute ERP + LMS + Student CRM + Exam platform · 20 Nov 2026 tak · poori detail: TEACHER_ZOOM_PLAN.md</p>
+</header>
+
+<section class="summary">
+  <h2>Short summary</h2>
+  <p>App ab sirf MCQ test portal nahi raha. Ye chaar hisson wala platform ban raha hai: <strong>Exam &amp; Assessment</strong> (lagbhag poora bana hua), <strong>LMS</strong> (aadha: notes, doubts, daily set), <strong>ERP</strong> (batch, teacher, timetable, attendance, fees — abhi bahut kam) aur <strong>Student CRM</strong> (enquiry → admission → parent — abhi nahi).</p>
+  <ul>
+    <li><strong>Roles:</strong> super admin, admin, editor (sirf content), institute teacher (apne batch tak), bahar ka teacher (content khareedne wala), parent, institute student, user, guest.</li>
+    <li><strong>Neenv pehle:</strong> ek hi permission engine (role → vyakti → aakhri tareekh → daayra) aur "academic reedh" (course → batch → subject → teacher → student).</li>
+    <li><strong>Address:</strong> har role ka apna URL (<code>/student/</code>, <code>/guest/</code>, <code>/editor/</code>, <code>/admin/</code>, <code>/superadmin/</code>…); files apni jagah, sirf address badlenge.</li>
+    <li><strong>Video:</strong> Hostinger par nahi, video host par; Zoom ki cloud recording wahin apne aap.</li>
+    <li><strong>Abhi tak koi code nahi likha.</strong> Har phase: plan → haan → migration ki manzoori → build → test → release.</li>
+  </ul>
+</section>
+
+<div class="stats">
+  <div class="stat"><b>21</b><span>Kul faisle</span></div>
+  <div class="stat"><b>2</b><span>Ho chuke</span></div>
+  <div class="stat"><b>18</b><span>Baaki</span></div>
+  <div class="stat"><b>1</b><span>Doosre me mil gaya</span></div>
+</div>
+
+<div class="filters" role="group" aria-label="Filter">
+  <button type="button" data-f="all" aria-pressed="true">Sab</button>
+  <button type="button" data-f="open" aria-pressed="false">Baaki</button>
+  <button type="button" data-f="done" aria-pressed="false">Ho chuke</button>
+</div>
+
+<!-- ============ Roles aur accounts ============ -->
+<section class="group">
+  <h3>Roles aur accounts</h3>
+  <div class="cards">
+
+    <article class="card" data-s="done">
+      <div class="top"><span class="id">F1</span><span class="badge done">Ho gaya</span></div>
+      <p class="q">Teacher kaun hain?</p>
+      <p class="row"><strong>Faisla:</strong> Dono — bahar ka teacher (khud sign-up, products khareede) aur institute teacher (admin banaye). Dono ka apna profile.</p>
+      <p class="sec">Sec 0, 3.1</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F7</span><span class="badge open">Baaki</span></div>
+      <p class="q">Ek email se teacher aur student dono account?</p>
+      <p class="row"><strong>Sujhaav:</strong> Alag sign-in, alag account; ek email dono me chal sake.</p>
+      <p class="sec">Sec 0</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F12</span><span class="badge open">Baaki</span></div>
+      <p class="q">Teacher user aur institute teacher ek jagah?</p>
+      <p class="row"><strong>Sujhaav:</strong> Address ek (<code>/teacher/</code>), account alag; farq sirf hak me.</p>
+      <p class="sec">Sec 12.5, 13.5 C</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F13</span><span class="badge open">Baaki</span></div>
+      <p class="q">Bahar ka teacher kya kar sake?</p>
+      <p class="row"><strong>Sujhaav:</strong> Sirf content aur paper builder khareede. Apne students chalana = alag bada product (multi-tenant), abhi nahi.</p>
+      <p class="sec">Sec 13.5 D</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F14</span><span class="badge open">Baaki</span></div>
+      <p class="q">Institute teacher ka account kis tarah ka?</p>
+      <p class="row"><strong>Sujhaav:</strong> Staff account (<code>admin_users</code> me naya role) — IP, lock, email code, sign-in history muft milte hain.</p>
+      <p class="sec">Sec 13.5 C</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F18</span><span class="badge open">Baaki</span></div>
+      <p class="q">Accountant / front desk role chahiye?</p>
+      <p class="row"><strong>Sujhaav:</strong> Haan — fees aur admission dekhe, padhai aur question bank nahi.</p>
+      <p class="sec">Sec 13.1</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ Hak aur data ============ -->
+<section class="group">
+  <h3>Hak (access) aur personal data</h3>
+  <div class="cards">
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F5</span><span class="badge open">Baaki</span></div>
+      <p class="q">Students ko batch me assign kaun kare?</p>
+      <p class="row"><strong>Ab tak:</strong> Admin tay karega, Control access se. <strong>Sujhaav:</strong> Hak sirf institute teacher ko, editor sirf content tak (owner ki editor list bhi yahi kehti hai).</p>
+      <p class="sec">Sec 0, 9.6</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F8</span><span class="badge open">Baaki</span></div>
+      <p class="q">Institute teacher ko student ka kitna data dikhe?</p>
+      <p class="row"><strong>Sujhaav:</strong> Naam, roll number, batch aur marks — mobile/email kabhi nahi.</p>
+      <p class="sec">Sec 0, 13.5 G</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F9</span><span class="badge open">Baaki</span></div>
+      <p class="q">Super admin admin ka feature band kar sake?</p>
+      <p class="row"><strong>Sujhaav:</strong> Haan — admin sirf wahi aage de sake jo uske paas khud hai.</p>
+      <p class="sec">Sec 0, 9.1</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F20</span><span class="badge open">Baaki</span></div>
+      <p class="q">Course aur subject banana admin ko de dein?</p>
+      <p class="row"><strong>Sujhaav:</strong> Haan, owner ki admin list ke hisaab se; super admin F9 se rok sake. AGENTS.md ka niyam badlega.</p>
+      <p class="sec">Sec 13.1</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F21</span><span class="badge open">Baaki</span></div>
+      <p class="q">Ek student kai batch me ho sake?</p>
+      <p class="row"><strong>Sujhaav:</strong> Haan (regular + crash course). Abhi ek hi <code>batch_id</code> hai — schema change.</p>
+      <p class="sec">Sec 13.5 A</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ Address ============ -->
+<section class="group">
+  <h3>Har role ka address</h3>
+  <div class="cards">
+
+    <article class="card" data-s="done">
+      <div class="top"><span class="id">F10</span><span class="badge done">Ho gaya</span></div>
+      <p class="q">Editor ka address?</p>
+      <p class="row"><strong>Faisla:</strong> <code>/editor/</code>. Tareeka bhi maana: files apni jagah, sirf address badlenge, purane address naye par jaayenge.</p>
+      <p class="sec">Sec 12.3, 12.5</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F11</span><span class="badge open">Baaki</span></div>
+      <p class="q">Admin question bank khole to address?</p>
+      <p class="row"><strong>Sujhaav:</strong> <code>/admin/qbank/...</code></p>
+      <p class="sec">Sec 12.5</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ Content, video, Zoom ============ -->
+<section class="group">
+  <h3>Content, video aur Zoom</h3>
+  <div class="cards">
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F2</span><span class="badge open">Baaki</span></div>
+      <p class="q">Video host kaunsa?</p>
+      <p class="row"><strong>Vikalp:</strong> Bunny Stream (sasta, achha protection) ya VdoCipher (mehenga, asli DRM). Account owner banayega.</p>
+      <p class="sec">Sec 0, 1.1</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F3</span><span class="badge open">Baaki</span></div>
+      <p class="q">Zoom Pro ya upar hai?</p>
+      <p class="row"><strong>Kyun:</strong> Cloud recording ke bina recording apne aap app me nahi aa sakti.</p>
+      <p class="sec">Sec 0, 1.3</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F4</span><span class="badge open">Baaki</span></div>
+      <p class="q">Kaunse chapters bech sakte hain?</p>
+      <p class="row"><strong>Kyun:</strong> Doosre publishers se aaye sawaal bechna copyright ka khatra. Teacher ko sirf owner ke chune chapters.</p>
+      <p class="sec">Sec 0, 1.4</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F19</span><span class="badge open">Baaki</span></div>
+      <p class="q">Homework kaise jama ho?</p>
+      <p class="row"><strong>Vikalp:</strong> Student photo/PDF jama kare (teacher check kare), ya sirf "kiya / nahi kiya".</p>
+      <p class="sec">Sec 13.3</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ ERP ============ -->
+<section class="group">
+  <h3>Fees aur sandesh (ERP)</h3>
+  <div class="cards">
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F15</span><span class="badge open">Baaki</span></div>
+      <p class="q">Fees: GST aur offline entry</p>
+      <p class="row"><strong>Poochna:</strong> Institute GST me darj hai? Offline paisa (cash/UPI/cheque) admin darj kare ya accountant?</p>
+      <p class="sec">Sec 13.5 I</p>
+    </article>
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F16</span><span class="badge open">Baaki</span></div>
+      <p class="q">Parent ko sandesh kaise?</p>
+      <p class="row"><strong>Sujhaav:</strong> Abhi email; WhatsApp/SMS provider baad me (kharcha + DLT registration).</p>
+      <p class="sec">Sec 13.4</p>
+    </article>
+
+  </div>
+</section>
+
+<!-- ============ Kram ============ -->
+<section class="group">
+  <h3>Shuruaat kahan se</h3>
+  <div class="cards">
+
+    <article class="card" data-s="open">
+      <div class="top"><span class="id">F17</span><span class="badge open">Baaki</span></div>
+      <p class="q">Sabse pehle kaunsa hissa?</p>
+      <p class="row"><strong>Sujhaav:</strong> Phase 0 (neenv) → Phase 1 (institute teacher). Ya jahan institute ko abhi sabse zyada dard hai (fees? attendance?).</p>
+      <p class="sec">Sec 13.6</p>
+    </article>
+
+    <article class="card" data-s="merged">
+      <div class="top"><span class="id">F6</span><span class="badge merged">F17 me mil gaya</span></div>
+      <p class="q">Shuruaat Phase A se ya teacher (D/E) se?</p>
+      <p class="row">Purana sawaal; naye kram ke baad F17 me aa gaya.</p>
+      <p class="sec">Sec 0</p>
+    </article>
+
+  </div>
+</section>
+
+<section class="group">
+  <h3>Sujhaya gaya kram (Sec 13.6)</h3>
+  <div class="table-card">
+    <table class="phases">
+      <thead><tr><th>#</th><th>Phase</th><th>Kya</th></tr></thead>
+      <tbody>
+        <tr><td>0</td><td>Neenv</td><td>Permission engine, role ke URL, admin ka Control access, audit record, academic reedh</td></tr>
+        <tr><td>1</td><td>Institute teacher</td><td>Teacher dashboard, apne batch/students, doubts (naam sirf admin ko), attempts poori detail</td></tr>
+        <tr><td>2</td><td>LMS</td><td>DPP, worksheet, syllabus, answer key, Paper builder, homework, timetable</td></tr>
+        <tr><td>3</td><td>Attendance</td><td>Teacher lagaye, reports, absent alert</td></tr>
+        <tr><td>4</td><td>Exam badhao</td><td>Offline marks, test-wise result, report card, topic mapping, verification</td></tr>
+        <tr><td>5</td><td>Parent</td><td>Account, bachchon se jodna, dashboard, feedback, PTM</td></tr>
+        <tr><td>6</td><td>Fees</td><td>Structure, kishtein, online + offline, receipt, baaki, GST</td></tr>
+        <tr><td>7</td><td>CRM</td><td>Enquiry → admission</td></tr>
+        <tr><td>8</td><td>Video + Zoom</td><td>Video host, Zoom recording apne aap</td></tr>
+        <tr><td>9</td><td>Bahar ke teacher</td><td>Teacher user, products, pricing</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<footer>Har faisla hone par TEACHER_ZOOM_PLAN.md aur ye page dono badlenge.</footer>
+</div>
+
+<script>
+(function () {
+  var buttons = document.querySelectorAll('.filters button');
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var f = b.getAttribute('data-f');
+      buttons.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      document.querySelectorAll('.card').forEach(function (c) {
+        var s = c.getAttribute('data-s');
+        var show = f === 'all' || s === f;
+        c.classList.toggle('hidden', !show);
+      });
+      document.querySelectorAll('.group').forEach(function (g) {
+        var cards = g.querySelectorAll('.card');
+        if (!cards.length) return;
+        var any = Array.prototype.some.call(cards, function (c) { return !c.classList.contains('hidden'); });
+        g.classList.toggle('hidden', !any);
+      });
+    });
+  });
+})();
+</script>
+</body>
+</html>
