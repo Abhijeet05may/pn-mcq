@@ -593,9 +593,80 @@ Schema: **koi nahi.**
 - [x] **Manzoori:** migration 041 (staff_permissions, staff_audit) aur 042 (batches ke khaane, student_batches) — owner, 20 Nov 2026
 - [x] **Manzoori:** release ka kram 0.1 → 0.2 → 0.3 — owner, 20 Nov 2026
 
+**Phase 0 poora hua (20 Nov 2026): v1.12.0, v1.13.0, v1.14.0.**
+
 ---
 
-## 15. Pehle se khule kaam (is plan se alag)
+## 15. Phase 1 (Institute teacher) — detail plan (20 Nov 2026, owner ki haan baaki)
+
+Do release, is kram me. Phase 0 ki neenv (Control access, batches, role ke address) par.
+
+**Niyam jo pehle se tay hain:** teacher student ka mobile/email kabhi nahi dekhta (F8 sujhaav);
+teacher sirf **apne** batch ke students tak (scope); naya role hai, isliye uske hak default me
+"teacher ke liye sahi" honge — question bank band, padhane wale hisse khule.
+
+### 15.1 Release 1.1 — Teacher ka account, profile, batch se jodna (v1.15.0)
+
+**Abhi kya hai:** `admin_users.role` me sirf editor, admin, superadmin (004). Batch ka koi teacher nahi.
+
+Schema — **migration 043** (manzoori chahiye):
+- [ ] `admin_users.role` me naya `teacher` (ENUM badlega)
+- [ ] `admin_users.phone` (teacher ka apna mobile, staff ke liye) aur `admin_users.about` (ek line: subject, anubhav)
+- [ ] Naya `batch_teachers` (batch_id, admin_user_id, subject_id NULL, added_at, added_by) — kaun teacher kis batch me kaunsa subject padhata hai
+- [ ] `Migrator::MARKERS` me 043
+
+Code:
+- [ ] **Teacher = staff account (F14):** `login.php` se sign-in; staff security apne aap — IP record, 5 galat par lock, email code, Staff sign-ins page, bell
+- [ ] Naya area `teacher/` (`AREA_TEACHER`, `Auth::require(AREA_TEACHER)`); address `/teacher/` (RoleUrl me teacher)
+- [ ] **Admin teacher banaye (owner):** `admin/staff.php` me role "Teacher", editor jaisa; `StaffLimit` me `staff_max_teachers` (client package)
+- [ ] **Control access me "Teachers" column:** naye hak —
+  - [ ] Apne batch ke students dekhna (default khula)
+  - [ ] Students ko apne batch me jodna/hatana (**F5**, default band — admin khole)
+  - [ ] Doubts hal karna (default khula)
+  - [ ] Attempts poori detail me (default khula)
+  - [ ] Question bank ke hisse (default band; admin khole to `/teacher/qbank/` se)
+  - [ ] Notes upload (default band)
+- [ ] `StaffAccess` me har role ke apne default (naya role pehle din se sahi rahe)
+- [ ] **Batch par teacher lagana:** batch ke Students page par "Teachers" hissa — teacher + subject chuno
+- [ ] **Teacher ka profile** `teacher/profile.php`: naam, mobile, ek line, password badalna; batch aur subject (sirf dekhna)
+- [ ] Super admin ke Staff activity me: teacher banana, batch me lagana
+- [ ] Help tips, AGENTS.md (editor wala niyam: student data `teacher/` me, scope ke saath), CHANGELOG
+- [ ] Test: `tools/test_teachers.php`
+
+### 15.2 Release 1.2 — Teacher panel: batches, students, attempts, doubts (v1.16.0)
+
+Schema — **migration 044** (manzoori chahiye):
+- [ ] `doubts.replied_by_id` (kisne hal kiya, id se; abhi sirf naam ka text hai)
+
+Pages (`teacher/`):
+- [ ] **Dashboard:** mere batch (students ki ginti), mere batch ke khule doubts, haal ke attempts
+- [ ] **Mera batch:** students — naam, roll number, tests, average, aakhri test; mobile/email kabhi nahi (F8)
+- [ ] **Student ki progress:** uske tests, chapter-wise kamzori, samay ke saath marks (sirf apne batch ka student)
+- [ ] **Attempt poori detail me (Sec 10):** har sawaal — jawab, sahi/galat/chhoda, marks, samay, confidence, mistake type; tab switches; shuru/khatam. Sirf band ho chuke paper (niyam 1: chalte test ka jawab kabhi nahi)
+- [ ] **Batch report:** chapter-wise kamzori, sabse zyada galat hue sawaal, average; CSV (hak ho to)
+- [ ] **Doubts:** apne batch ke students ke doubts (subject mile to wahi), jawab dena
+- [ ] **Students jodna/hatana** apne batch me (sirf hak ho to; sirf institute students)
+
+Doubts ka naam (Sec 9.5):
+- [ ] Jawab dene wale ka id record (`replied_by_id`), naam admin ke Doubts page par
+- [ ] **Bug theek:** reply wale email me student ko teacher ka naam jaata hai (`lib/Notify.php:407`) — ab "Your teacher replied", naam nahi
+- [ ] Admin Doubts page par teacher-wise ginti: kitne hal kiye, average kitni der me
+
+Baaki:
+- [ ] Teacher ki bell: naya doubt, apne student ka naya attempt
+- [ ] Har page par scope ki jaanch server par (doosre batch ke student ka id daalne par "not found")
+- [ ] Test: `tools/test_teacher_panel.php`
+
+### 15.3 Phase 1 ke faisle
+- [ ] **F14:** teacher staff account ho (sujhaav: haan) — upar isi par bana hai
+- [ ] **F5:** students jodne ka hak — sujhaav: sirf teacher ko, Control access se, default band; editor ko kabhi nahi
+- [ ] **F8:** teacher ko naam, roll number, batch aur marks; mobile/email nahi (sujhaav)
+- [ ] **Manzoori:** migration 043 aur 044
+- [ ] **Manzoori:** kram 1.1 → 1.2
+
+---
+
+## 16. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
