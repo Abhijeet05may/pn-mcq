@@ -2871,3 +2871,15 @@ a.stat-card.stat-link:hover, a.stat-card.stat-link:focus-visible { border-color:
 .runs-table .cell-main, .runs-table .cell-sub { display: block; }
 .runs-table .cell-sub { white-space: nowrap; }
 .runs-progress .cell-sub { white-space: normal; }
+
+/* Timetable (admin/timetable.php): syllabus progress bars, a slot switched off. */
+.tt-bar {
+    height: 8px;
+    margin-top: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--surface-sunken);
+    border: 1px solid var(--border);
+    overflow: hidden;
+}
+.tt-bar > span { display: block; height: 100%; background: var(--state-success); }
+tr.row-muted td { color: var(--text-muted); }

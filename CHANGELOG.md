@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.21.0 — 20 November 2026
+
+**Migration 049** (run `pn_db_update.php`).
+
+- Timetable: the admin sets each batch's weekly classes (Courses & batches,
+  Timetable): day, time, subject, teacher, room and a live class link.
+- Teachers see their classes week by week (My classes), mark each taught
+  (chapter and topic) or cancelled (with a word for the students), change the
+  live link and add extra classes.
+- Syllabus progress: teachers mark the chapters of their batches in progress
+  or done; students and the admin see how far each batch has got.
+- Students get a Timetable page and Today's classes on the dashboard, with a
+  Join live class button from 15 minutes before a class.
+- The Control Panel has a Timetable switch; Control access has parts for
+  teachers' classes and syllabus, and the admin's timetable.
+
 ## 1.20.0 — 20 November 2026
 
 **Migration 048** (run `pn_db_update.php`). Upload `uploads/homework/` (with

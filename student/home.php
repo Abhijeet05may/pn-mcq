@@ -196,6 +196,8 @@ try {
 } catch (PDOException $e) {
     // Before migration 046: none.
 }
+// Today's classes of their batches (migration 049), with the live link when it is open.
+$todayClasses = Features::on('timetable') && Timetable::ready() ? Timetable::forStudent($studentId, date('Y-m-d'), date('Y-m-d')) : [];
 $assigned  = Pattern::assignedTo($studentId);
 $goal      = (int)Db::value('SELECT daily_goal FROM students WHERE id = ?', [$studentId]) ?: 20;
 $today     = StudentStats::answeredToday($studentId);
@@ -419,6 +421,18 @@ $pastRow = static function (array $a) use ($showResult): void {
                 </span>
                 <span class="daily-go"><?= $dailyDone ? 'Review' : ($daily ? 'Continue' : 'Start') ?> &rsaquo;</span>
             </a>
+        <?php endif; ?>
+        <?php if ($todayClasses): ?>
+            <section class="s-card o-notices" aria-label="Today's classes">
+                <div class="card-head"><div class="s-label">Today's classes</div><a class="s-small" href="<?= e(url('student/timetable.php')) ?>">Timetable</a></div>
+                <?php foreach ($todayClasses as $tc): ?>
+                    <div class="notice">
+                        <div class="s-row-title"><?= e(Timetable::time($tc['starts_at']) . ' · ' . ($tc['subject_name'] ?? 'Class')) ?><?= $tc['status'] === 'cancelled' ? ' · cancelled' : '' ?></div>
+                        <?php if ($tc['note']): ?><div class="notice-body"><?= e((string)$tc['note']) ?></div><?php endif; ?>
+                        <?php if (Timetable::liveOpen($tc)): ?><a class="s-btn" style="margin-top: 6px;" href="<?= e((string)$tc['live_link']) ?>" target="_blank" rel="noopener noreferrer">Join live class</a><?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </section>
         <?php endif; ?>
         <?php if ($notices): ?>
             <section class="s-card o-notices" aria-label="Notices">

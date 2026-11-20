@@ -678,6 +678,35 @@ final class Help
             ],
         ],
 
+        'teacher/classes.php' => [
+            'Your classes week by week, from the timetable the admin sets.',
+            [
+                'You see the classes named for you, and those of your batches with no teacher named.',
+                'Mark: on the day or after, press Taught with the chapter and topic; the chapter then shows as in progress on Syllabus progress. Cancel class needs a word for the students, who see it in their timetable.',
+                'The live class link opens for students ' . Timetable::LIVE_BEFORE_MIN . ' minutes before the class and closes at its end. Change it under Mark.',
+                'Add an extra class for one of your batches below; you can remove it until it is taught.',
+            ],
+        ],
+
+        'teacher/syllabus.php' => [
+            'How far each of your batches has got with its course, chapter by chapter.',
+            [
+                'You see the chapters of the batch\'s course in the subjects you teach there. Set each to not started, in progress or done, then Save progress.',
+                'The batch\'s students see how many chapters of each subject are done, and so does the admin.',
+                'A batch without a course has no syllabus here: the admin gives it one under Batches.',
+            ],
+        ],
+
+        'admin/timetable.php' => [
+            'Each batch\'s weekly timetable.',
+            [
+                'Choose the batch, then add each class: day, time, subject, teacher, room and, for an online class, its live link (Zoom, Meet or YouTube).',
+                'A teacher left as "Any teacher of the batch" lets every teacher of it mark the class. First and last day limit a class to a term; switch one off to keep it without showing it.',
+                'Teachers mark each class taught or cancelled; the week below shows what happened, and the syllabus progress shows how far the batch has got.',
+                'Removing a class from the timetable keeps the record of classes already marked.',
+            ],
+        ],
+
         'teacher/homework.php' => [
             'Homework for your own batches.',
             [

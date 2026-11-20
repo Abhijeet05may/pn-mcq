@@ -1907,6 +1907,37 @@ hands in photos or a PDF, or writes the answer).
 - The teacher's bell lists work waiting to be checked.
 - Test: `tools/test_homework.php`.
 
+## Later additions (migration 049)
+
+**Timetable, classes, live class link, syllabus progress** (`lib/Timetable.php`,
+the only reader and writer of `class_slots`, `class_sessions` and
+`syllabus_progress`; Phase 2.3).
+- The admin sets each batch's weekly slots on `admin/timetable.php` (part
+  `academic.timetable`, kept to their branches through `adminBatch()`): day,
+  time, subject, teacher (or any teacher of the batch), room, live link, first
+  and last day.
+- **A class is a slot on a day and has no row until something is known**:
+  `class_sessions` holds a class marked taught (chapter and topic) or
+  cancelled (a word for the students, required), a changed live link, or an
+  extra class a teacher added (`slot_id` NULL). `Timetable::classes()` merges
+  the two; read classes only through it (`forTeacher()`, `forStudent()`), and
+  find one by its key (`slot-<id>-<date>` or `session-<id>`) with `byKey()`.
+- Who runs a class is `Timetable::mayRun()` and nowhere else: the teacher
+  named on it, or with none named any teacher on duty in the batch. A class is
+  marked taught only on its day or after; marking it from a chapter puts the
+  chapter in progress.
+- A live link is http(s) only and reaches students from
+  `LIVE_BEFORE_MIN` minutes before the class to its end (`liveOpen()`), never
+  for a cancelled one. Zoom and video hosting (F2, F3) come later behind their
+  own switches; this is a link a person pastes.
+- Syllabus progress is per batch and chapter of the batch's course
+  (`batches.category`); teachers set it on `teacher/syllabus.php` for their own
+  subjects; students see a bar per subject on `student/timetable.php`.
+- Students see the classes of the batches they are in now, on their
+  Timetable page and as Today's classes on the dashboard. Control Panel
+  feature `timetable`; teacher parts `teach.classes` and `teach.syllabus`.
+- Test: `tools/test_timetable.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

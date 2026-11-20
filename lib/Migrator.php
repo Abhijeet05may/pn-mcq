@@ -74,6 +74,7 @@ final class Migrator
         '046_teacher_extras.sql'         => [['t', 'teacher_feedback'], ['c', 'admin_users.staff_code'], ['c', 'batch_teachers.ends_on'], ['c', 'announcements.created_by_id']],
         '047_materials.sql'              => [['c', 'notes.kind'], ['c', 'notes.status'], ['c', 'notes.batch_id']],
         '048_homework.sql'               => [['t', 'homework'], ['t', 'homework_submissions']],
+        '049_timetable.sql'              => [['t', 'class_slots'], ['t', 'class_sessions'], ['t', 'syllabus_progress']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
