@@ -22,13 +22,13 @@ final class StaffAudit
         'access.person' => 'Changed access for one person',
         'batch.teacher' => 'Changed a batch\'s teachers',
         'staff.add'     => 'Added a staff account',
-        'material.approve' => 'Approved a teacher\x27s upload',
-        'material.reject'  => 'Sent back a teacher\x27s upload',
+        'material.approve' => 'Approved a teacher\'s upload',
+        'material.reject'  => 'Sent back a teacher\'s upload',
         'attendance.approve' => 'Approved an attendance correction',
         'attendance.reject'  => 'Refused an attendance correction',
         'leave.approve' => 'Approved leave',
         'leave.reject'  => 'Refused leave',
-        'leave.cover'   => 'Changed a class\x27s substitute',
+        'leave.cover'   => 'Changed a class\'s substitute',
     ];
 
     /**

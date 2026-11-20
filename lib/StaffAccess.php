@@ -62,7 +62,7 @@ final class StaffAccess
         'ai.tools'       => ['AI tools', 'ai', 'The AI tools page of the question bank.', true],
         'notes.upload'   => ['Study notes', 'notes', 'Upload, change and hide notes.', true],
         'notes.folders'  => ['Note sections and chapters', 'notes', 'Shape the notes tree: sections, categories, chapters.', true],
-        'notes.review'   => ['Review teachers\x27 uploads', 'notes', 'Approve or send back the study files teachers upload (decision F26).', true],
+        'notes.review'   => ['Review teachers\' uploads', 'notes', 'Approve or send back the study files teachers upload (decision F26).', true],
         'people.students' => ['Institute students', 'people', 'Student accounts, their import and their devices.', false],
         'people.users'   => ['Users', 'people', 'Accounts people made themselves.', false],
         'people.guests'  => ['Guests', 'people', 'Guest details, deleting them, blocking.', false],
