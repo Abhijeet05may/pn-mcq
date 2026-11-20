@@ -52,10 +52,11 @@ if ($qSearch !== '') {
     $like = '%' . $qSearch . '%';
     array_push($params, $like, $like, $like, $like);
 }
+// Any of a student's batches counts (migration 042).
 if ($qBatch === 'none') {
-    $where[] = 's.batch_id IS NULL';
+    $where[] = Batch::inNoneSql('s');
 } elseif ((int)$qBatch > 0) {
-    $where[]  = 's.batch_id = ?';
+    $where[]  = Batch::memberSql('s');
     $params[] = (int)$qBatch;
 }
 if ($qState === 'active') {
@@ -72,6 +73,7 @@ $orderBy = $sortColumn === 'tests' ? 'tests' : 's.' . $sortColumn;
 $students = Db::all(
     "SELECT s.id, s.roll_no, s.name, s.phone, s.email, s.is_active, s.last_login_at, s.created_at,
             s.signup_source, s.account_type, b.name AS batch_name,
+            " . (Batch::ready() ? '(SELECT COUNT(*) FROM student_batches sb WHERE sb.student_id = s.id AND sb.left_at IS NULL AND sb.batch_id <> COALESCE(s.batch_id, 0))' : '0') . " AS other_batches,
             (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id) AS tests
        FROM students s
        LEFT JOIN batches b ON b.id = s.batch_id
@@ -120,7 +122,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="row" style="margin-bottom: var(--space-4); gap: var(--space-2); display: flex; flex-wrap: wrap;">
             <a class="btn btn-primary" href="<?= e(url('admin/student_edit.php')) ?>">Add a student</a>
             <a class="btn" href="<?= e(url('admin/student_import.php')) ?>">Import from CSV</a>
-            <a class="btn" href="<?= e(url('admin/batches.php')) ?>">Batches</a>
+            <?php if (StaffAccess::allows('people.batches')): ?><a class="btn" href="<?= e(url('admin/batches.php')) ?>">Batches</a><?php endif; ?>
             <a class="btn" href="<?= e(url('admin/users.php')) ?>">Users with their own account</a>
         </div>
         <form method="get" action="students.php" class="filter-bar">
@@ -188,7 +190,7 @@ require __DIR__ . '/../includes/header.php';
                                 <div class="cell-main"><?= e($s['name']) ?></div>
                                 <div class="cell-sub"><?= e($s['phone'] ?: '—') ?> · <?= e($s['email'] ?: '—') ?></div>
                             </td>
-                            <td><?= e($s['batch_name'] ?: '—') ?></td>
+                            <td><?= e($s['batch_name'] ?: '—') ?><?php if ((int)$s['other_batches'] > 0): ?> <span class="cell-sub">+<?= (int)$s['other_batches'] ?> more</span><?php endif; ?></td>
                             <td class="num">
                                 <?php if ((int)$s['tests'] > 0): ?>
                                     <a href="<?= e(url('admin/attempts.php?student_id=' . (int)$s['id'])) ?>"><?= (int)$s['tests'] ?></a>

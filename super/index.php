@@ -490,7 +490,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
             'super-admins' => ['Admins', 'super/admins.php'], 'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
             'super-mail-log' => ['Email log', 'super/mail_log.php'],
             'super-setup' => ['Site profile', 'super/setup.php'],
-            'super-courses' => ['Courses', 'super/courses.php'], 'super-subjects' => ['Subjects', 'super/subjects.php'],
+            'super-courses' => ['Courses', 'admin/courses.php'], 'super-subjects' => ['Subjects', 'admin/subjects.php'], 'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
             'super-ai' => ['AI helpers', 'super/ai.php'], 'super-revenue' => ['Revenue', 'super/revenue.php'],
             'super-logs' => ['Error log', 'super/logs.php'], 'super-backup' => ['Backup', 'super/backup.php'],
         ] as $key => [$label, $path]): ?>

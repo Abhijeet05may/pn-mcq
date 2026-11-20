@@ -95,10 +95,10 @@ try {
     check('admins: a refused new admin reopens the add window with the username', win($r['body'], 'add') === true && str_contains($r['body'], 'value="zz_sp_new_' . $tag . '"'));
 
     // ---- Courses ---------------------------------------------------------------------------
-    $r = http($j, 'super/courses.php');
+    $r = http($j, 'admin/courses.php');
     check('courses: opens clean with the form window closed', $r['code'] === 200 && clean($r['body']) && win($r['body'], 'course') === false);
     $cid = (int)Db::value('SELECT id FROM courses ORDER BY id LIMIT 1');
-    check('courses: Edit opens the window filled in', win(http($j, 'super/courses.php?edit=' . $cid)['body'], 'course') === true);
+    check('courses: Edit opens the window filled in', win(http($j, 'admin/courses.php?edit=' . $cid)['body'], 'course') === true);
 
     // ---- AI helpers ------------------------------------------------------------------------
     $r = http($j, 'super/ai.php');

@@ -2,7 +2,8 @@
 
 /**
  * Courses: the exams and classes this copy teaches (JEE Mains, NEET,
- * Class 10, SSC CGL...), kept by the super admin on super/courses.php.
+ * Class 10, SSC CGL...), kept on admin/courses.php by the admin and the
+ * super admin (the super admin may lock it for admins: Control access).
  * The only reader and writer of `courses` and `course_subjects`.
  *
  * A course's name is the value stored in every "category" column
@@ -29,7 +30,11 @@ final class Course
     public const CATEGORY_TABLES = [
         'chapters', 'questions', 'questions_trash', 'passages', 'exam_patterns',
         'quiz_attempts', 'group_tests', 'ai_gen_questions', 'import_batches',
+        'batches',
     ];
+
+    /** Tables whose category column came later than this class: skipped until their migration has run. */
+    private const LATER = ['batches' => '042'];
 
     /** What the app knew before migration 032, so a copy updated but not yet migrated still runs. */
     private const LEGACY = [
@@ -139,8 +144,21 @@ final class Course
     public static function usage(string $name): array
     {
         $out = [];
-        foreach (self::CATEGORY_TABLES as $t) {
+        foreach (self::tables() as $t) {
             $out[$t] = (int)Db::value("SELECT COUNT(*) FROM `$t` WHERE category = ?", [$name]);
+        }
+        return $out;
+    }
+
+    /** CATEGORY_TABLES that have their column on this database (see LATER). */
+    private static function tables(): array
+    {
+        $out = [];
+        foreach (self::CATEGORY_TABLES as $t) {
+            if (isset(self::LATER[$t]) && !Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = 'category'", [$t])) {
+                continue;
+            }
+            $out[] = $t;
         }
         return $out;
     }
@@ -264,7 +282,7 @@ final class Course
     /** Every category column from the old name to the new; inside save()'s transaction. */
     private static function moveName(string $from, string $to): void
     {
-        foreach (self::CATEGORY_TABLES as $t) {
+        foreach (self::tables() as $t) {
             Db::run("UPDATE `$t` SET category = ? WHERE category = ?", [$to, $from]);
         }
         // The exam a student prepares for (migration 029) names a course too.

@@ -508,7 +508,7 @@ final class GroupTest
                  WHERE s.is_active = 1 AND s.deleted_at IS NULL AND ' . Student::typeSql(Student::TYPE_STUDENT, 's');
         $params = [];
         if ($batchId) {
-            $sql .= ' AND s.batch_id = ?';
+            $sql .= ' AND ' . Batch::memberSql('s');
             $params[] = $batchId;
         }
         if ($q !== '') {

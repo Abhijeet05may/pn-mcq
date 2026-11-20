@@ -266,7 +266,8 @@ counted by account for a signed-in student and by phone number for a
 guest.
 
 **Subjects.** A chapter has a `subject_id`; a paper section may have
-one (NULL draws from any). Subjects are created under `super/` only.
+one (NULL draws from any). Subjects are created on `admin/subjects.php`
+(the super admin's only until 1.13.0; see migration 042).
 With a single subject every screen looks as it did before subjects
 existed — keep it that way.
 
@@ -1212,10 +1213,10 @@ Test: `tools/test_staff_limits.php`.
 
 ## Later additions (migration 032)
 
-**Courses** (`lib/Course.php`, `super/courses.php`; the only reader and writer of `courses`
+**Courses** (`lib/Course.php`, `admin/courses.php` since 1.13.0; the only reader and writer of `courses`
 and `course_subjects`). A course is any exam or class a client teaches
 (JEE Mains, Class 10, SSC CGL); the list was the `CATEGORIES` constant
-and is now the super admin's. Read it with `Course::names()` (staff:
+and is now the admin's (the super admin's until 1.13.0). Read it with `Course::names()` (staff:
 every course) or `Course::names(true)` (students: active only); never
 write a list of exams in code again.
 - `courses.name` is the value every `category` column already holds, so
@@ -1683,6 +1684,37 @@ owner's request, Phase 0 of the ERP plan in `TEACHER_ZOOM_PLAN.md`).
 - Rule 5 still holds: every staff page starts with `Auth::require()`; the
   part check rides on it.
 - Test: `tools/test_staff_access.php`.
+
+## Later additions (migration 042)
+
+**Batches as classes, a student in several** (`lib/Batch.php`, the only
+writer of `batches` and `student_batches`, and of `students.batch_id`;
+`admin/batches.php`, `admin/batch_students.php`; decision F21). The
+academic spine later phases hang on (timetable, attendance, homework, fees).
+- A batch has an optional course (`category`, a course name, so it is in
+  `Course::CATEGORY_TABLES` and renames with the course), session, dates and
+  a staff note.
+- `student_batches` is who is in which batch. Leaving sets `left_at` and
+  keeps the row (attendance and fees will need to know who was there).
+- `students.batch_id` stays as the **main batch**, for everything written
+  before 042; `Batch::syncMain()` keeps it pointing at one of the student's
+  batches (a batch written by `Student::save()` or the CSV import becomes a
+  membership; a main batch left or deleted moves to the earliest other one).
+- **"Is this student in that batch" never reads `students.batch_id`.** Use
+  `Batch::memberSql()` / `memberOfAnySql()` / `inNoneSql()` in SQL and
+  `Batch::idsOf()` in PHP. A test set for batches admits a student in any of
+  them (`Pattern::closedReason()`); `assignedTo()` lists it once with the
+  sooner due date; notices, mock paper emails, result sheets, the leaderboard,
+  the group test picker, the AI batch summary and the students list all count
+  every batch. Before 042 has run, each falls back to `students.batch_id`.
+- Erasing an account takes it out of every batch (`MyData::erase()`); the
+  download lists them.
+
+**Courses and subjects belong to the admin** (decision F20). They moved from
+`super/` to `admin/courses.php` and `admin/subjects.php` (the old addresses
+forward). The Control access part `academic.courses` lets the super admin
+lock them for admins. The menu has a "Courses & batches" group.
+- Test: `tools/test_batches.php`; `tools/test_courses_http.php` covers the move.
 
 ## Design
 

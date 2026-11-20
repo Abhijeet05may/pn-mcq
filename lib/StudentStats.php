@@ -101,7 +101,7 @@ final class StudentStats
         $params = [$patternId];
         $batchSql = '';
         if ($batchId) {
-            $batchSql = ' AND s.batch_id = ?';
+            $batchSql = ' AND ' . Batch::memberSql('s');
             $params[] = $batchId;
         }
         $all = Db::all(

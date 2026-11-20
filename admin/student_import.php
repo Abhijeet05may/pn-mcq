@@ -93,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     if ($batchName !== '') {
                         if (!isset($batchIds[$bk])) {
-                            $batchIds[$bk] = Db::insert('batches', ['name' => $batchName]);
+                            $batchIds[$bk] = Batch::idForName($batchName);
                             $newBatch = true;
                         }
                         $in['batch_id'] = $batchIds[$bk];

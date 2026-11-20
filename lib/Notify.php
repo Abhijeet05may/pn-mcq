@@ -479,10 +479,10 @@ final class Notify
         $n = 0;
         foreach ($papers as $p) {
             $batches = array_map('intval', array_column(Db::all('SELECT batch_id FROM pattern_batches WHERE pattern_id = ?', [(int)$p['id']]), 'batch_id'));
-            $sql = "SELECT id, name, email FROM students WHERE is_active = 1 AND deleted_at IS NULL AND email IS NOT NULL AND email <> ''";
+            $sql = "SELECT s.id, s.name, s.email FROM students s WHERE s.is_active = 1 AND s.deleted_at IS NULL AND s.email IS NOT NULL AND s.email <> ''";
             $params = [];
             if ($batches) {
-                $sql .= ' AND batch_id IN (' . implode(',', array_fill(0, count($batches), '?')) . ')';
+                $sql .= ' AND ' . Batch::memberOfAnySql('s', count($batches));
                 $params = $batches;
             }
             $close = $p['closes_at'] ? ' It closes on ' . date('j M Y, g:i a', strtotime((string)$p['closes_at'])) . '.' : '';

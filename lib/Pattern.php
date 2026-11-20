@@ -159,8 +159,8 @@ final class Pattern
                 if ($studentId === null) {
                     return 'This test is set for particular batches. Sign in with your roll number to take it.';
                 }
-                $mine = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [$studentId]);
-                if (!in_array($mine, $batches, true)) {
+                // Any of the student's batches will do (migration 042).
+                if (!array_intersect(Batch::idsOf($studentId), $batches)) {
                     return 'This test is set for other batches.';
                 }
             }
@@ -202,16 +202,24 @@ final class Pattern
      */
     public static function assignedTo(int $studentId): array
     {
+        // Every batch the student is in (migration 042); a test set for two of
+        // them is listed once, with the sooner due date.
+        $mine = Batch::idsOf($studentId);
+        if (!$mine) {
+            return [];
+        }
+        $in = implode(',', array_fill(0, count($mine), '?'));
         return Db::all(
-            "SELECT p.*, pb.due_at
+            "SELECT p.*, MIN(pb.due_at) AS due_at
                FROM pattern_batches pb
-               JOIN students s ON s.batch_id = pb.batch_id AND s.id = ?
                JOIN exam_patterns p ON p.id = pb.pattern_id AND p.is_active = 1
-              WHERE (p.closes_at IS NULL OR p.closes_at > NOW())
+              WHERE pb.batch_id IN ($in)
+                AND (p.closes_at IS NULL OR p.closes_at > NOW())
                 AND NOT EXISTS (SELECT 1 FROM quiz_attempts a
-                                 WHERE a.pattern_id = p.id AND a.student_id = s.id AND a.status <> 'in_progress')
-              ORDER BY pb.due_at IS NULL, pb.due_at, p.name",
-            [$studentId]
+                                 WHERE a.pattern_id = p.id AND a.student_id = ? AND a.status <> 'in_progress')
+              GROUP BY p.id
+              ORDER BY MIN(pb.due_at) IS NULL, MIN(pb.due_at), p.name",
+            array_merge($mine, [$studentId])
         );
     }
 

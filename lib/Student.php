@@ -550,9 +550,12 @@ final class Student
         try {
             if ($id > 0) {
                 Db::update('students', $data, 'id = ?', [$id]);
-                return $id;
+            } else {
+                $id = Db::insert('students', $data);
             }
-            return Db::insert('students', $data);
+            // The batch written here becomes a membership (lib/Batch.php, migration 042).
+            Batch::syncMain($id);
+            return $id;
         } catch (PDOException $e) {
             if ($e->getCode() === '23000') {
                 throw new RuntimeException('Roll number ' . $data['roll_no'] . ' is already in use.');
@@ -564,10 +567,6 @@ final class Student
     /** id => name, for selects. */
     public static function batchOptions(bool $activeOnly = false): array
     {
-        $out = [];
-        foreach (Db::all('SELECT id, name FROM batches' . ($activeOnly ? ' WHERE is_active = 1' : '') . ' ORDER BY name') as $b) {
-            $out[(int)$b['id']] = $b['name'];
-        }
-        return $out;
+        return Batch::options($activeOnly);
     }
 }

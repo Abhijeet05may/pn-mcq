@@ -55,6 +55,7 @@ final class MyData
                 'email'             => $s['email'],
                 'mobile'            => $s['phone'],
                 'batch'             => $s['batch_name'],
+                'batches'           => array_column(Batch::ofStudent($id), 'name'),
                 'made_by'           => $s['signup_source'] === 'staff' ? 'the institute' : 'you',
                 'account_type'      => Student::type($s) === Student::TYPE_STUDENT ? 'institute student' : 'personal account',
                 'created_at'        => $s['created_at'],
@@ -123,6 +124,11 @@ final class MyData
             Db::run('DELETE FROM student_logins WHERE student_id = ?', [$id]);
             // Out of every group test; their papers stay, unnamed, like any other.
             Db::run('DELETE FROM group_test_members WHERE student_id = ?', [$id]);
+            // Out of every batch too (migration 042).
+            Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);
+            if (Batch::ready()) {
+                Db::run('DELETE FROM student_batches WHERE student_id = ?', [$id]);
+            }
             ContactMessage::forgetStudent($id);
             Consent::withdrawAccount($id);
             $email = mb_strtolower(trim((string)$s['email']));

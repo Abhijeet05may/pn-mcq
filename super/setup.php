@@ -131,8 +131,8 @@ $activeCourses = count(Course::names(true));
         <p>What kind of institute this copy is for. Choose a kind, tick its subjects and courses, name the institute, read what will change, then apply. Safe to run again.</p>
     </div>
     <div class="ps-actions">
-        <a class="btn" href="<?= e(url('super/subjects.php')) ?>">Subjects</a>
-        <a class="btn" href="<?= e(url('super/courses.php')) ?>">Courses</a>
+        <a class="btn" href="<?= e(url('admin/subjects.php')) ?>">Subjects</a>
+        <a class="btn" href="<?= e(url('admin/courses.php')) ?>">Courses</a>
     </div>
 </div>
 

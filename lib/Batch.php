@@ -1,0 +1,371 @@
+<?php
+
+/**
+ * Batches and who is in them (migrations 008 and 042). The only writer of
+ * `batches` and `student_batches`, and of students.batch_id since 042.
+ *
+ * A student may be in several batches (decision F21: a regular batch and
+ * a crash course). student_batches holds every membership; leaving sets
+ * left_at and keeps the row, so later attendance and fees still know who
+ * was there. students.batch_id is the student's main batch: older code
+ * reads it, and syncMain() keeps it pointing at one of their batches.
+ *
+ * Asking "is this student in that batch" goes through memberSql() or
+ * idsOf(), never students.batch_id, or the second batch is forgotten.
+ * Before migration 042 has run, both fall back to students.batch_id, so
+ * code uploaded ahead of the migration keeps working.
+ */
+
+declare(strict_types=1);
+
+final class Batch
+{
+    private static ?bool $ready = null;
+
+    /** Whether migration 042 has run here. */
+    public static function ready(): bool
+    {
+        if (self::$ready === null) {
+            try {
+                self::$ready = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'student_batches'");
+            } catch (PDOException $e) {
+                self::$ready = false;
+            }
+        }
+        return self::$ready;
+    }
+
+    // ---- reading ---------------------------------------------------------------
+
+    /** Every batch with its number of students now, active first, then by name. */
+    public static function all(bool $activeOnly = false): array
+    {
+        $count = self::ready()
+            ? '(SELECT COUNT(*) FROM student_batches sb JOIN students s ON s.id = sb.student_id WHERE sb.batch_id = b.id AND sb.left_at IS NULL AND s.deleted_at IS NULL)'
+            : '(SELECT COUNT(*) FROM students s WHERE s.batch_id = b.id AND s.deleted_at IS NULL)';
+        return Db::all("SELECT b.*, $count AS student_count FROM batches b"
+            . ($activeOnly ? ' WHERE b.is_active = 1' : '') . ' ORDER BY b.is_active DESC, b.name');
+    }
+
+    public static function find(int $id): ?array
+    {
+        return $id > 0 ? Db::one('SELECT * FROM batches WHERE id = ?', [$id]) : null;
+    }
+
+    /** id => name, for selects. */
+    public static function options(bool $activeOnly = false): array
+    {
+        $out = [];
+        foreach (Db::all('SELECT id, name FROM batches' . ($activeOnly ? ' WHERE is_active = 1' : '') . ' ORDER BY name') as $b) {
+            $out[(int)$b['id']] = (string)$b['name'];
+        }
+        return $out;
+    }
+
+    /** The batches a student is in now, main batch first. */
+    public static function ofStudent(int $studentId): array
+    {
+        if (!self::ready()) {
+            return Db::all('SELECT b.* FROM students s JOIN batches b ON b.id = s.batch_id WHERE s.id = ?', [$studentId]);
+        }
+        return Db::all(
+            'SELECT b.*, sb.joined_at FROM student_batches sb JOIN batches b ON b.id = sb.batch_id
+               JOIN students s ON s.id = sb.student_id
+              WHERE sb.student_id = ? AND sb.left_at IS NULL
+              ORDER BY (b.id = s.batch_id) DESC, sb.joined_at, b.name',
+            [$studentId]
+        );
+    }
+
+    /** @return list<int> the ids of the batches a student is in now */
+    public static function idsOf(int $studentId): array
+    {
+        return array_map('intval', array_column(self::ofStudent($studentId), 'id'));
+    }
+
+    /** "JEE 2027 Morning, Crash course": every batch a student is in, for a line of text. */
+    public static function namesOf(int $studentId): string
+    {
+        return implode(', ', array_column(self::ofStudent($studentId), 'name'));
+    }
+
+    /** The students in a batch now, by name. */
+    public static function members(int $batchId): array
+    {
+        if (!self::ready()) {
+            return Db::all('SELECT s.id, s.roll_no, s.name, s.is_active, s.created_at AS joined_at, 1 AS is_main
+                              FROM students s WHERE s.batch_id = ? AND s.deleted_at IS NULL ORDER BY s.name', [$batchId]);
+        }
+        return Db::all(
+            'SELECT s.id, s.roll_no, s.name, s.is_active, sb.joined_at, (s.batch_id = sb.batch_id) AS is_main
+               FROM student_batches sb JOIN students s ON s.id = sb.student_id
+              WHERE sb.batch_id = ? AND sb.left_at IS NULL AND s.deleted_at IS NULL
+              ORDER BY s.name, s.roll_no',
+            [$batchId]
+        );
+    }
+
+    /**
+     * SQL true when the student row (by its alias) is in the batch given by
+     * one "?" placeholder. Pass the batch id in the parameters.
+     */
+    public static function memberSql(string $alias = 's'): string
+    {
+        $a = preg_replace('/[^a-z0-9_]/i', '', $alias);
+        return self::ready()
+            ? "EXISTS (SELECT 1 FROM student_batches sb_m WHERE sb_m.student_id = $a.id AND sb_m.batch_id = ? AND sb_m.left_at IS NULL)"
+            : "$a.batch_id = ?";
+    }
+
+    /** SQL true when the student is in any of $n batches given as "?" placeholders. */
+    public static function memberOfAnySql(string $alias, int $n): string
+    {
+        $a = preg_replace('/[^a-z0-9_]/i', '', $alias);
+        $in = implode(',', array_fill(0, max(1, $n), '?'));
+        return self::ready()
+            ? "EXISTS (SELECT 1 FROM student_batches sb_m WHERE sb_m.student_id = $a.id AND sb_m.batch_id IN ($in) AND sb_m.left_at IS NULL)"
+            : "$a.batch_id IN ($in)";
+    }
+
+    /** SQL true when the student is in no batch at all. */
+    public static function inNoneSql(string $alias = 's'): string
+    {
+        $a = preg_replace('/[^a-z0-9_]/i', '', $alias);
+        return self::ready()
+            ? "NOT EXISTS (SELECT 1 FROM student_batches sb_m WHERE sb_m.student_id = $a.id AND sb_m.left_at IS NULL)"
+            : "$a.batch_id IS NULL";
+    }
+
+    // ---- writing a batch -------------------------------------------------------
+
+    /**
+     * Add ($id 0) or change a batch. Returns its id. Throws
+     * InvalidArgumentException with words for the page.
+     *
+     * @param array{name?:string,category?:string,session_label?:string,starts_on?:string,ends_on?:string,description?:string,is_active?:mixed} $in
+     */
+    public static function save(array $in, int $id = 0): int
+    {
+        $name = trim((string)preg_replace('/\s+/u', ' ', (string)($in['name'] ?? '')));
+        if ($name === '' || mb_strlen($name) > 80) {
+            throw new InvalidArgumentException('Give the batch a name of up to 80 characters.');
+        }
+        $category = trim((string)($in['category'] ?? ''));
+        if ($category !== '' && !Course::exists($category)) {
+            throw new InvalidArgumentException('Choose a course from the list.');
+        }
+        $session = trim((string)preg_replace('/\s+/u', ' ', (string)($in['session_label'] ?? '')));
+        if (mb_strlen($session) > 40) {
+            throw new InvalidArgumentException('The session can be up to 40 characters, like 2026-27.');
+        }
+        $date = static function (string $field, string $label) use ($in): ?string {
+            $v = trim((string)($in[$field] ?? ''));
+            if ($v === '') {
+                return null;
+            }
+            $d = DateTime::createFromFormat('!Y-m-d', $v);
+            if (!$d || $d->format('Y-m-d') !== $v) {
+                throw new InvalidArgumentException('The ' . $label . ' date does not look right.');
+            }
+            return $v;
+        };
+        $starts = $date('starts_on', 'start');
+        $ends = $date('ends_on', 'end');
+        if ($starts !== null && $ends !== null && $ends < $starts) {
+            throw new InvalidArgumentException('The batch cannot end before it starts.');
+        }
+        $desc = trim((string)preg_replace('/\s+/u', ' ', (string)($in['description'] ?? '')));
+        if (mb_strlen($desc) > 255) {
+            throw new InvalidArgumentException('The note can be up to 255 characters.');
+        }
+        if (Db::value('SELECT id FROM batches WHERE name = ? AND id <> ?', [$name, $id])) {
+            throw new InvalidArgumentException('There is already a batch called "' . $name . '".');
+        }
+        $row = ['name' => $name, 'is_active' => !empty($in['is_active']) ? 1 : 0];
+        if (self::ready()) {
+            $row += [
+                'category' => $category !== '' ? $category : null,
+                'session_label' => $session !== '' ? $session : null,
+                'starts_on' => $starts, 'ends_on' => $ends,
+                'description' => $desc !== '' ? $desc : null,
+            ];
+        }
+        if ($id > 0) {
+            if (!self::find($id)) {
+                throw new InvalidArgumentException('That batch no longer exists.');
+            }
+            Db::update('batches', $row, 'id = ?', [$id]);
+            return $id;
+        }
+        return Db::insert('batches', $row);
+    }
+
+    /** Find a batch by name, making it when there is none (the CSV import). */
+    public static function idForName(string $name): int
+    {
+        $name = trim((string)preg_replace('/\s+/u', ' ', $name));
+        $id = (int)Db::value('SELECT id FROM batches WHERE name = ?', [$name]);
+        return $id ?: Db::insert('batches', ['name' => mb_substr($name, 0, 80)]);
+    }
+
+    /**
+     * Delete a batch. Its students are kept: memberships go with it, and a
+     * student whose main batch it was gets another of theirs, or none.
+     */
+    public static function delete(int $id): void
+    {
+        $affected = array_map('intval', array_column(Db::all('SELECT id FROM students WHERE batch_id = ?', [$id]), 'id'));
+        Db::run('DELETE FROM batches WHERE id = ?', [$id]);
+        foreach ($affected as $sid) {
+            self::syncMain($sid);
+        }
+    }
+
+    // ---- who is in it ----------------------------------------------------------
+
+    /**
+     * Put students in a batch (again, if they had left). Returns how many
+     * were not in it before. Accounts that are deleted are skipped.
+     */
+    public static function add(int $batchId, array $studentIds, ?int $by = null): int
+    {
+        if (!self::find($batchId)) {
+            throw new InvalidArgumentException('That batch no longer exists.');
+        }
+        $ids = self::liveStudents($studentIds);
+        if (!self::ready()) {
+            foreach ($ids as $sid) {
+                Db::run('UPDATE students SET batch_id = ? WHERE id = ?', [$batchId, $sid]);
+            }
+            return count($ids);
+        }
+        $n = 0;
+        foreach ($ids as $sid) {
+            $row = Db::one('SELECT left_at FROM student_batches WHERE student_id = ? AND batch_id = ?', [$sid, $batchId]);
+            if ($row && $row['left_at'] === null) {
+                continue;
+            }
+            if ($row) {
+                Db::run('UPDATE student_batches SET left_at = NULL, joined_at = NOW(), added_by = ? WHERE student_id = ? AND batch_id = ?', [$by, $sid, $batchId]);
+            } else {
+                Db::insert('student_batches', ['student_id' => $sid, 'batch_id' => $batchId, 'added_by' => $by]);
+            }
+            $n++;
+            self::syncMain($sid);
+        }
+        return $n;
+    }
+
+    /** Take students out of a batch (they "left" today). Returns how many were in it. */
+    public static function remove(int $batchId, array $studentIds): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $studentIds), static fn($i) => $i > 0)));
+        if (!$ids) {
+            return 0;
+        }
+        if (!self::ready()) {
+            return Db::run('UPDATE students SET batch_id = NULL WHERE batch_id = ? AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')',
+                array_merge([$batchId], $ids))->rowCount();
+        }
+        $n = Db::run('UPDATE student_batches SET left_at = NOW() WHERE batch_id = ? AND left_at IS NULL AND student_id IN ('
+            . implode(',', array_fill(0, count($ids), '?')) . ')', array_merge([$batchId], $ids))->rowCount();
+        foreach ($ids as $sid) {
+            self::syncMain($sid);
+        }
+        return $n;
+    }
+
+    /** Exactly these batches for one student (the student's Edit page). */
+    public static function setFor(int $studentId, array $batchIds, ?int $by = null): void
+    {
+        $want = array_values(array_unique(array_filter(array_map('intval', $batchIds), static fn($i) => $i > 0)));
+        $want = $want ? array_map('intval', array_column(
+            Db::all('SELECT id FROM batches WHERE id IN (' . implode(',', array_fill(0, count($want), '?')) . ')', $want), 'id')) : [];
+        $have = self::idsOf($studentId);
+        foreach (array_diff($have, $want) as $bid) {
+            self::remove((int)$bid, [$studentId]);
+        }
+        foreach (array_diff($want, $have) as $bid) {
+            self::add((int)$bid, [$studentId], $by);
+        }
+        self::syncMain($studentId);
+    }
+
+    /**
+     * Keep students.batch_id true: a main batch written by older code (the
+     * CSV import, Student::save) becomes a membership; a main batch the
+     * student has left moves to their earliest other batch, or none.
+     */
+    public static function syncMain(int $studentId): void
+    {
+        if (!self::ready()) {
+            return;
+        }
+        $main = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [$studentId]);
+        if ($main > 0) {
+            $row = Db::one('SELECT left_at FROM student_batches WHERE student_id = ? AND batch_id = ?', [$studentId, $main]);
+            if (!$row) {
+                Db::insert('student_batches', ['student_id' => $studentId, 'batch_id' => $main]);
+                return;
+            }
+            if ($row['left_at'] === null) {
+                return;
+            }
+        }
+        $next = Db::value('SELECT batch_id FROM student_batches WHERE student_id = ? AND left_at IS NULL ORDER BY joined_at, batch_id LIMIT 1', [$studentId]);
+        Db::run('UPDATE students SET batch_id = ? WHERE id = ?', [$next ? (int)$next : null, $studentId]);
+    }
+
+    /**
+     * Institute students not in this batch, for the picker: by name or roll
+     * number, at most $limit.
+     */
+    public static function candidates(int $batchId, string $q = '', int $limit = 50): array
+    {
+        $where = ['s.deleted_at IS NULL', Student::typeSql('student', 's'), 'NOT (' . self::memberSql('s') . ')'];
+        $args = [$batchId];
+        $q = trim($q);
+        if ($q !== '') {
+            $where[] = '(s.name LIKE ? OR s.roll_no LIKE ?)';
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $q) . '%';
+            $args[] = $like;
+            $args[] = $like;
+        }
+        return Db::all('SELECT s.id, s.roll_no, s.name, s.is_active FROM students s WHERE ' . implode(' AND ', $where)
+            . ' ORDER BY s.is_active DESC, s.name LIMIT ' . max(1, min(500, $limit)), $args);
+    }
+
+    /** Roll numbers (one per line or comma) to account ids; the unknown ones are returned too. */
+    public static function idsForRolls(string $text): array
+    {
+        $rolls = array_values(array_unique(array_filter(array_map(
+            static fn($r) => Student::normaliseRoll($r),
+            preg_split('/[\s,;]+/', $text) ?: []
+        ), static fn($r) => $r !== '')));
+        if (!$rolls) {
+            return ['ids' => [], 'unknown' => []];
+        }
+        $found = [];
+        foreach (Db::all('SELECT id, roll_no FROM students WHERE deleted_at IS NULL AND roll_no IN (' . implode(',', array_fill(0, count($rolls), '?')) . ')', $rolls) as $r) {
+            $found[strtoupper((string)$r['roll_no'])] = (int)$r['id'];
+        }
+        $unknown = array_values(array_filter($rolls, static fn($r) => !isset($found[strtoupper($r)])));
+        return ['ids' => array_values($found), 'unknown' => $unknown];
+    }
+
+    private static function liveStudents(array $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($i) => $i > 0)));
+        if (!$ids) {
+            return [];
+        }
+        return array_map('intval', array_column(Db::all(
+            'SELECT id FROM students WHERE deleted_at IS NULL AND id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')', $ids), 'id'));
+    }
+
+    /** For tests. */
+    public static function forget(): void
+    {
+        self::$ready = null;
+    }
+}

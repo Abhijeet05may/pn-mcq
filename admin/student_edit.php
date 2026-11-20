@@ -74,8 +74,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         default    => null,
     };
 
+    // Several batches (migration 042). The main one stays if still ticked, else the first ticked.
+    $batchIds = array_values(array_unique(array_filter(array_map('intval', (array)($_POST['batch_ids'] ?? [])), static fn($b) => $b > 0)));
+    $form['batch_ids'] = $batchIds;
+    $form['batch_id'] = in_array((int)($student['batch_id'] ?? 0), $batchIds, true) ? (int)$student['batch_id'] : ($batchIds[0] ?? null);
+
     try {
         $savedId = Student::save($id, $form, $password);
+        Batch::setFor($savedId, $batchIds, (int)(Auth::user()['id'] ?? 0) ?: null);
         if ($password !== null) {
             // Through the session, not the address bar, so it is not
             // left in the browser history or a server log.
@@ -92,6 +98,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $batches = Student::batchOptions();
+$form['batch_ids'] ??= $student ? Batch::idsOf($id) : [];
+// Switched-off batches are offered only to a student already in one.
+$activeBatches = Batch::options(true);
 $history = $student ? Db::all(
     "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, a.chapter_ids, p.name AS pattern_name, c.name AS chapter_name
        FROM quiz_attempts a
@@ -156,15 +165,27 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="s-batch">Batch</label>
-                    <select id="s-batch" name="batch_id" class="form-control">
-                        <option value="">No batch</option>
-                        <?php foreach ($batches as $bid => $bname): ?>
-                            <option value="<?= (int)$bid ?>" <?= (int)($form['batch_id'] ?? 0) === $bid ? 'selected' : '' ?>><?= e($bname) ?></option>
+                <fieldset class="form-group se-batches">
+                    <legend class="form-label">Batches <span class="cell-sub">tick every batch they are in</span></legend>
+                    <?php $shownBatches = array_filter($batches, static fn($bname, $bid) => isset($activeBatches[$bid]) || in_array($bid, $form['batch_ids'], true), ARRAY_FILTER_USE_BOTH); ?>
+                    <?php if (!$shownBatches): ?>
+                        <span class="cell-sub">No batches yet. <a href="<?= e(url('admin/batches.php')) ?>">Add one</a>.</span>
+                    <?php endif; ?>
+                    <div class="se-batch-list">
+                        <?php foreach ($shownBatches as $bid => $bname): ?>
+                            <label><input type="checkbox" name="batch_ids[]" value="<?= (int)$bid ?>" <?= in_array($bid, $form['batch_ids'], true) ? 'checked' : '' ?>><span><?= e($bname) ?><?= isset($activeBatches[$bid]) ? '' : ' (off)' ?><?= $student && (int)$bid === (int)($student['batch_id'] ?? 0) ? ' · main' : '' ?></span></label>
                         <?php endforeach; ?>
-                    </select>
-                </div>
+                    </div>
+                </fieldset>
+                <style>
+                    .se-batches { border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0; }
+                    .se-batch-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+                    .se-batch-list label { margin: 0; cursor: pointer; }
+                    .se-batch-list input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+                    .se-batch-list span { display: inline-block; padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; }
+                    .se-batch-list input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+                    .se-batch-list input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+                </style>
                 <div class="form-group">
                     <?php $type = Student::type($form + ['signup_source' => $student['signup_source'] ?? 'staff']); ?>
                     <label class="form-label" for="s-type">Type</label>

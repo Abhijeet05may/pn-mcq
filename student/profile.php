@@ -185,7 +185,7 @@ student_shell_start('Profile', 'profile');
                     <li><span class="s-small">Sign in with</span><b>Email<?= !empty($me['google_sub']) ? ' or Google' : '' ?></b></li>
                 <?php endif; ?>
                 <li><span class="s-small">Account</span><b><?= e(Student::type($me) === Student::TYPE_STUDENT ? 'Institute student' : 'Personal account') ?></b></li>
-                <li><span class="s-small">Batch</span><b><?= e($me['batch_name'] ?? '—') ?></b></li>
+                <li><span class="s-small">Batch</span><b><?= e(Batch::namesOf($studentId) ?: '—') ?></b></li>
                 <li><span class="s-small">Phone</span><b><?= e($me['phone'] ?: '—') ?></b></li>
                 <li><span class="s-small">Email</span><b style="overflow-wrap: anywhere;"><?= e($me['email'] ?: '—') ?><?php if ($me['email']): ?>
                     <span class="s-small" style="font-weight: 400;"> · <?= !empty($me['email_verified_at']) ? 'confirmed' : 'not confirmed' ?></span><?php endif; ?></b></li>

@@ -85,6 +85,12 @@ if (Auth::isAdmin()) {
     'blog'      => ['Blog',      'admin/blog.php'],
     'course-pages' => ['Course pages', 'admin/course_pages.php'],
   ]];
+  // The academic spine (migration 042): courses, their subjects, the batches students sit in.
+  $navGroups[] = ['key' => 'academic', 'label' => 'Courses & batches', 'items' => [
+    'courses'   => ['Courses',   'admin/courses.php'],
+    'subjects'  => ['Subjects',  'admin/subjects.php'],
+    'batches'   => ['Batches',   'admin/batches.php'],
+  ]];
   $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
     'patterns'  => ['Marking',   'admin/patterns.php'],
     'attempts'  => ['Attempts',  'admin/attempts.php'],
@@ -151,8 +157,6 @@ if (Auth::isSuper()) {
       'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
       'super-mail-log' => ['Email log', 'super/mail_log.php'],
       'super-setup'  => ['Site profile', 'super/setup.php'],
-      'super-courses' => ['Courses',    'super/courses.php'],
-      'super-subjects' => ['Subjects',  'super/subjects.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
       'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],

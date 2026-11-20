@@ -96,7 +96,7 @@ ob_start();
         <?php if (Student::showsRoll($s)): ?><dt>Roll number</dt><dd><?= e((string)$s['roll_no']) ?></dd><?php endif; ?>
         <dt>Email</dt><dd><?= $s['email'] ? e((string)$s['email']) . ($s['email_verified_at'] ? ' <span class="sv-ok">confirmed</span>' : '') : '—' ?></dd>
         <dt>Mobile</dt><dd><?= $s['phone'] ? e((string)$s['phone']) . ($s['phone_verified_at'] ? ' <span class="sv-ok">confirmed</span>' : '') : '—' ?></dd>
-        <?php if ($s['batch_name']): ?><dt>Batch</dt><dd><?= e((string)$s['batch_name']) ?></dd><?php endif; ?>
+        <?php if ($svBatches = Batch::namesOf((int)$s['id'])): ?><dt>Batches</dt><dd><?= e($svBatches) ?></dd><?php endif; ?>
         <?php if (!empty($s['course'])): ?><dt>Course</dt><dd><?= e((string)$s['course']) ?></dd><?php endif; ?>
         <dt>Made</dt><dd><?= e(fmt_datetime((string)$s['created_at'])) ?> · <?= e($source[(string)$s['signup_source']] ?? (string)$s['signup_source']) ?><?= $s['google_sub'] ? ' · Google joined' : '' ?></dd>
         <dt>Last sign-in</dt><dd><?= $s['last_login_at'] ? e(fmt_datetime((string)$s['last_login_at'])) : 'Never' ?></dd>

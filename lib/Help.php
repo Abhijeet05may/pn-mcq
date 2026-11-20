@@ -591,11 +591,24 @@ final class Help
         ],
 
         'admin/batches.php' => [
-            'Class groups that students are filed under.',
+            'The classes students sit in. Timetables, attendance and homework will hang on them too.',
             [
-                'A batch files students, receives notices, and can be the only group allowed to take a test ("Set for batches" on the pattern screen). Marking never depends on it.',
-                'Deleting a batch keeps its students; they are left with no batch.',
+                'Give a batch a name, and if you like its course, session (2026-27) and dates. The note is for staff only.',
+                'A student can be in several batches, a regular one and a crash course say. Students opens the list of who is in a batch, where you add and take out students.',
+                'A batch receives notices and can be the only group allowed to take a test ("Set for batches" on the pattern screen). A student in any of the ticked batches may take it. Marking never depends on it.',
+                'Switch an old batch off rather than deleting it: it leaves the pickers and its record stays.',
+                'Deleting a batch keeps its students. A student whose main batch it was moves to another of theirs, or to none.',
                 'With the AI helpers on, "AI summary" reads the batch\'s last 60 days of results and writes a short note on weak chapters. Only numbers are sent, never names.',
+            ],
+        ],
+
+        'admin/batch_students.php' => [
+            'Who is in this batch.',
+            [
+                'Tick students on the left and "Take out of the batch" to remove them. Their accounts, results and other batches are kept, and the record that they were in it stays.',
+                'On the right, find institute students by name or roll number, tick them and "Add to the batch". Or paste roll numbers, one per line or separated by commas; any not found are named.',
+                'A student\'s first batch is their main one (shown in lists). "Main batch elsewhere" means this is an extra batch for them.',
+                'A student\'s batches can also be ticked on their own Edit page.',
             ],
         ],
 
@@ -743,18 +756,19 @@ final class Help
             ],
         ],
 
-        'super/courses.php' => [
+        'admin/courses.php' => [
             'The courses this site teaches: exams or classes, such as JEE Mains, Class 10 or SSC CGL.',
             [
                 'A chapter is filed under a course, a student prepares for one, and each shows in the student menu with its badge and colour.',
                 'Tick the subjects a course teaches. A subject such as Physics can belong to several courses; add new subjects on Subjects first.',
-                'Renaming a course changes the name everywhere it is used, in chapters, questions, papers and old results, at once.',
+                'Renaming a course changes the name everywhere it is used, in chapters, questions, batches, papers and old results, at once.',
+                'The super admin can lock this page, and Subjects, for admins under Control access.',
                 '"Shown" off hides a course from students; staff still see it, marked (off). A course with chapters, papers or results cannot be deleted, only switched off.',
                 'Group is optional, for telling Engineering from Medical or School from Govt exams.',
             ],
         ],
 
-        'super/subjects.php' => [
+        'admin/subjects.php' => [
             'The subjects the institute teaches.',
             [
                 'Add a subject here, tick it under each course that teaches it on Courses, then file chapters under it from Question bank, Chapters.',

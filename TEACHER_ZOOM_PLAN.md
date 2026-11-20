@@ -552,24 +552,24 @@ Page:
 - [x] `lib/Help.php` me tip, AGENTS.md me naya hissa, CHANGELOG
 - [x] Test: `tools/test_staff_access.php` (seema, override, aakhri tareekh, admin se zyada na de paana, har guarded page ka 404)
 
-### 14.2 Release 0.2 — Academic reedh: batch ↔ student, course/subject admin ko (v1.13.0)
+### 14.2 Release 0.2 — Academic reedh: batch ↔ student, course/subject admin ko (v1.13.0) — bana, 20 Nov 2026
 
 **Abhi kya hai:** `batches` me sirf naam aur on/off (008); student ka ek hi `students.batch_id`; course aur subject sirf `super/` me.
 
 Schema — **migration 042** (manzoori chahiye):
-- [ ] `batches` me naye khaane: course (`category`, courses ke naam jaisa), session (jaise "2026-27"), shuru aur khatam tareekh, description
-- [ ] Naya `student_batches` (student_id, batch_id, joined_at, left_at, added_by) — ek student kai batch me (F21)
-- [ ] Migration har student ka maujooda `batch_id` naye table me copy kare; `students.batch_id` "mukhya batch" ke roop me bana rahe, taaki purana code na toote
-- [ ] `batches` ko `Course::CATEGORY_TABLES` me jodna (course ka naam badle to batch bhi saath)
-- [ ] `Migrator::MARKERS` me 042
+- [x] `batches` me naye khaane: course (`category`, courses ke naam jaisa), session (jaise "2026-27"), shuru aur khatam tareekh, description
+- [x] Naya `student_batches` (student_id, batch_id, joined_at, left_at, added_by) — ek student kai batch me (F21)
+- [x] Migration har student ka maujooda `batch_id` naye table me copy kare; `students.batch_id` "mukhya batch" ke roop me bana rahe, taaki purana code na toote
+- [x] `batches` ko `Course::CATEGORY_TABLES` me jodna (course ka naam badle to batch bhi saath)
+- [x] `Migrator::MARKERS` me 042
 
 Code:
-- [ ] `lib/Batch.php` — batch aur uske students ka akela reader/writer
-- [ ] Jo cheezein batch se judi hain, ab "student ke kisi bhi batch" ko maanein: test ka batch (`Pattern::closedReason()`), announcements, group test invite, batch sheet, Notify, MyData (download/erase), StudentStats
-- [ ] `admin/batches.php`: course, session, tareekh, students jodna/hatana (ek-ek aur CSV se), purana batch archive
-- [ ] Student edit page par kai batch
-- [ ] **F20:** `super/courses.php` aur `super/subjects.php` admin ke liye khulen (StaffAccess hak "courses aur subjects", super admin rok sake); purane address naye par jaayein. AGENTS.md ka niyam badlega
-- [ ] Test: `tools/test_batches.php` (kai batch, copy wala migration, pattern ka batch check, erase)
+- [x] `lib/Batch.php` — batch aur uske students ka akela reader/writer
+- [x] Jo cheezein batch se judi hain, ab "student ke kisi bhi batch" ko maanein: test ka batch (`Pattern::closedReason()`), announcements, group test invite, batch sheet, Notify, MyData (download/erase), StudentStats
+- [x] `admin/batches.php`: course, session, tareekh, students jodna/hatana (ek-ek aur CSV se), purana batch archive
+- [x] Student edit page par kai batch
+- [x] **F20:** `super/courses.php` aur `super/subjects.php` admin ke liye khulen (StaffAccess hak "courses aur subjects", super admin rok sake); purane address naye par jaayein. AGENTS.md ka niyam badlega
+- [x] Test: `tools/test_batches.php` (kai batch, copy wala migration, pattern ka batch check, erase)
 
 ### 14.3 Release 0.3 — Har role ka apna address (v1.14.0)
 

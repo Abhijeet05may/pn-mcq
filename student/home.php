@@ -180,13 +180,14 @@ $scheduled = array_values(array_filter(Pattern::active('mock'), static fn(array 
     (!empty($p['opens_at']) || !empty($p['closes_at']))
     && (empty($p['closes_at']) || strtotime((string)$p['closes_at']) > time())));
 
-$myBatchId = (int)Db::value('SELECT batch_id FROM students WHERE id = ?', [$studentId]) ?: null;
+// Notices for everyone, and for any batch the student is in (migration 042).
+$myBatchIds = Batch::idsOf($studentId) ?: [0];
 $notices = Db::all(
     "SELECT title, body, created_at FROM announcements
       WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())
-        AND (batch_id IS NULL OR batch_id = ?)
+        AND (batch_id IS NULL OR batch_id IN (" . implode(',', array_fill(0, count($myBatchIds), '?')) . "))
       ORDER BY created_at DESC LIMIT 5",
-    [$myBatchId ?? 0]
+    $myBatchIds
 );
 $assigned  = Pattern::assignedTo($studentId);
 $goal      = (int)Db::value('SELECT daily_goal FROM students WHERE id = ?', [$studentId]) ?: 20;

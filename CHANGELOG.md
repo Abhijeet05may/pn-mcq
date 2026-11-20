@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.13.0 — 20 November 2026
+
+**Migration 042** (run `pn_db_update.php`). Every student's batch is
+copied over by it; nothing else changes until staff use the new parts.
+
+- Batches are now classes: each may have a course, a session (2026-27),
+  start and end dates and a note for staff.
+- A student can be in several batches (a regular batch and a crash course).
+  Tick them on the student's Edit page, or open a batch's Students page to
+  add students by ticking or by pasting roll numbers, and to take them out.
+  The record that a student was in a batch is kept.
+- Everything tied to a batch counts every batch a student is in: tests set
+  for batches, notices, mock paper emails, result sheets, the leaderboard,
+  group test invites, the AI batch summary and the Students list filter
+  (which shows "+1 more" for a second batch).
+- Courses and subjects are the admin's now (they were the super admin's):
+  a new "Courses & batches" group in the menu. The super admin can lock
+  them for admins under Control access. The old addresses forward.
+
 ## 1.12.0 — 20 November 2026
 
 **Migration 041** (run `pn_db_update.php`).

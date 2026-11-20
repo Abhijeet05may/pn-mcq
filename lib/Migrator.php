@@ -67,6 +67,7 @@ final class Migrator
         '039_staff_security.sql'         => [['t', 'staff_logins'], ['t', 'staff_log_purges'], ['t', 'staff_recovery_codes'], ['c', 'admin_users.email'], ['c', 'admin_users.locked_until']],
         '040_mail_log_notices.sql'       => [['c', 'mail_queue.via'], ['c', 'admin_users.notices_seen_at']],
         '041_staff_permissions.sql'      => [['t', 'staff_permissions'], ['t', 'staff_audit']],
+        '042_batches.sql'                => [['t', 'student_batches'], ['c', 'batches.category'], ['c', 'batches.session_label']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

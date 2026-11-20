@@ -37,7 +37,7 @@ try {
         "SELECT COUNT(DISTINCT a.student_id) AS students, COUNT(*) AS tests,
                 AVG(CASE WHEN a.max_score > 0 THEN 100 * a.score / a.max_score END) AS avg_pct
            FROM quiz_attempts a JOIN students s ON s.id = a.student_id
-          WHERE s.batch_id = ? AND a.status <> 'in_progress' AND a.started_at >= NOW() - INTERVAL 60 DAY",
+          WHERE " . Batch::memberSql('s') . " AND a.status <> 'in_progress' AND a.started_at >= NOW() - INTERVAL 60 DAY",
         [$bid]
     );
     if ((int)$totals['tests'] === 0) {
@@ -50,7 +50,7 @@ try {
            JOIN students s ON s.id = a.student_id
            JOIN questions q ON q.id = aa.question_id
            JOIN chapters c ON c.id = q.chapter_id
-          WHERE s.batch_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted'
+          WHERE " . Batch::memberSql('s') . " AND a.status <> 'in_progress' AND aa.result <> 'unattempted'
             AND a.started_at >= NOW() - INTERVAL 60 DAY
           GROUP BY c.id, c.name
           ORDER BY SUM(aa.result = 'correct') / COUNT(*) ASC
