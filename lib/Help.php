@@ -678,6 +678,26 @@ final class Help
             ],
         ],
 
+        'teacher/leave.php' => [
+            'Ask for leave and see the answer.',
+            [
+                'Choose the kind, the first and last day (one day: leave the last empty) and give a reason. Half a day is for a single day.',
+                'The admin approves or refuses it, and puts a substitute on each of your classes in those days; the substitute sees them under My classes.',
+                'Withdraw a request still waiting, or an approved leave that has not begun. After that, ask the admin.',
+                'Approved days show on My hours and in the admin\'s monthly sheet.',
+            ],
+        ],
+
+        'admin/leave.php' => [
+            'Teachers\' leave and the substitutes for their classes.',
+            [
+                'Open a request to approve or refuse it. Refusing needs a word, which the teacher reads.',
+                'Once approved, the page lists every class the timetable gives that teacher in those days. Choose a substitute for each and Save substitutes; the substitute sees the class under My classes, marks it, takes its attendance, and its hours count as theirs.',
+                'No one to send? Cancel the class with a word: the students see it in their timetable.',
+                'Every decision and substitute is kept in the staff activity log.',
+            ],
+        ],
+
         'teacher/punch.php' => [
             'Punch in when you arrive and out when you leave.',
             [

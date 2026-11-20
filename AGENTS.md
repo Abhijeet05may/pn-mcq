@@ -1978,6 +1978,30 @@ the only reader and writer of `class_slots`, `class_sessions` and
   every teacher of the batch still runs it (fixed in 1.22.0).
 - Test: `tools/test_attendance.php`.
 
+## Later additions (migration 051)
+
+**Leave and substitutes** (`lib/Leave.php`, the only reader and writer of
+`staff_leaves`; decision F28).
+- A teacher asks on `teacher/leave.php` (part `teach.leave`): kind, days (at
+  most `Leave::MAX_DAYS`, from a week back), half a day for one day only, a
+  reason; never over days already asked for or approved. They withdraw a
+  request still waiting or an approved leave not yet begun.
+- The admin decides on `admin/leave.php` (part `academic.leave`, kept to
+  their branches' staff): refusing needs a word; each decision is a
+  `staff_audit` line.
+- **A substitute is per class**: `class_sessions.cover_id`, written only by
+  `Timetable::setCover()` (the admin, for the teacher's classes in the leave's
+  days, `Leave::classes()`). While set, `Timetable::mayRun()` gives the class
+  to the substitute and not to its own teacher, so the substitute marks it,
+  takes its attendance and its hours are theirs (`marked_by_id`).
+  `Timetable::forTeacher()` adds the batches they cover. Students see
+  "(substitute)" by the name. With no one to send, the admin cancels the class
+  with a word (`Timetable::adminCancel()`).
+- Approved days show in the month (`Leave::daysIn()`, `Attendance::hours()`,
+  the admin's sheet). The bell: the admin sees requests waiting; a teacher sees
+  answers and the classes they cover.
+- Test: `tools/test_leave.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

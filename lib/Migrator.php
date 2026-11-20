@@ -76,6 +76,7 @@ final class Migrator
         '048_homework.sql'               => [['t', 'homework'], ['t', 'homework_submissions']],
         '049_timetable.sql'              => [['t', 'class_slots'], ['t', 'class_sessions'], ['t', 'syllabus_progress']],
         '050_attendance.sql'             => [['t', 'staff_punches'], ['t', 'student_attendance'], ['t', 'attendance_requests']],
+        '051_leave.sql'                  => [['t', 'staff_leaves'], ['c', 'class_sessions.cover_id']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

@@ -722,10 +722,10 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [ ] Photos ki jagah: Hostinger ki seema — size aur sankhya ki limit
 
 **F28 Leave / substitute**
-- [ ] Teacher leave maange (tareekh, kaaran, prakaar); admin haan/na kare
-- [ ] Us din ki classes ke liye substitute: admin kisi teacher ko us batch par **tareekh tak** lagaye (`batch_teachers` me shuru/khatam tareekh), tareekh ke baad pahunch apne aap khatam
-- [ ] Leave ka itihaas, aur monthly report me chhuti
-- [ ] Timetable (Phase 2) ke baad hi poora kaam karega
+- [x] (v1.23.0) Teacher leave maange (tareekh, kaaran, prakaar, aadha din); admin haan/na kare (na ke saath wajah)
+- [x] (v1.23.0) Us din ki classes ke liye substitute: admin har class par substitute lagaye (`class_sessions.cover_id`) ya class cancel kare; poore batch ke liye tareekh tak lagana pehle se hai (`batch_teachers` shuru/khatam tareekh, v1.18.0)
+- [x] (v1.23.0) Leave ka itihaas, aur monthly report (My hours, admin ki sheet) me chhuti ke din
+- [x] Timetable (Phase 2) ke baad bana
 
 ### 16.3 Sujhaya kram (owner kahe tab)
 
@@ -735,7 +735,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 2 | ✅ (v1.18.0) Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
 | 3 | ✅ (2.1 v1.19.0: material + approval; 2.2 v1.20.0 homework; 2.3 v1.21.0 timetable, live link, syllabus, class taught/cancelled) Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
 | 4 | ✅ (v1.22.0) Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
-| 5 | **Leave / substitute (F28)** | Timetable aur punch par tika |
+| 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | **Subjective (F27)** | Test builder ke baad; sabse bada |
 | 8 | Phase 5 parent, Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |

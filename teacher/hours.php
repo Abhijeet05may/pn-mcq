@@ -36,6 +36,7 @@ require __DIR__ . '/../includes/header.php';
             <div><div class="cell-sub">Teaching hours</div><b style="font-size: 22px;"><?= e(Attendance::duration($h['class_minutes'])) ?></b></div>
             <div><div class="cell-sub">Days punched in</div><b style="font-size: 22px;"><?= count(array_filter($h['days'], static fn($d) => $d['in'] !== null)) ?></b></div>
             <div><div class="cell-sub">Time at work</div><b style="font-size: 22px;"><?= e(Attendance::duration($h['work_minutes'])) ?></b></div>
+            <?php if ($h['leave_days']): ?><div><div class="cell-sub">Days on leave</div><b style="font-size: 22px;"><?= e(rtrim(rtrim(number_format($h['leave_days'], 1), '0'), '.')) ?></b></div><?php endif; ?>
         </div>
         <p class="cell-sub" style="margin-bottom: 0;">Teaching hours count the classes you marked Taught on My classes. Time at work runs from the day's first punch in to its last punch out.</p>
     </div>

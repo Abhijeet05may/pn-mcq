@@ -26,6 +26,9 @@ final class StaffAudit
         'material.reject'  => 'Sent back a teacher\x27s upload',
         'attendance.approve' => 'Approved an attendance correction',
         'attendance.reject'  => 'Refused an attendance correction',
+        'leave.approve' => 'Approved leave',
+        'leave.reject'  => 'Refused leave',
+        'leave.cover'   => 'Changed a class\x27s substitute',
     ];
 
     /**

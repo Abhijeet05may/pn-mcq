@@ -403,7 +403,7 @@ final class Attendance
      * One teacher's month ('Y-m'): classes they marked taught and their
      * minutes, and each day's first punch in to last punch out.
      *
-     * @return array{classes:int,class_minutes:int,days:list<array{day:string,in:?string,out:?string,minutes:int,flags:int}>,work_minutes:int}
+     * @return array{classes:int,class_minutes:int,days:list<array{day:string,in:?string,out:?string,minutes:int,flags:int}>,work_minutes:int,leave_days:float}
      */
     public static function hours(int $tid, string $month): array
     {
@@ -431,7 +431,8 @@ final class Attendance
                 $work += $d['minutes'];
             }
         }
-        return ['classes' => (int)$c['n'], 'class_minutes' => (int)$c['m'], 'days' => array_values($days), 'work_minutes' => $work];
+        return ['classes' => (int)$c['n'], 'class_minutes' => (int)$c['m'], 'days' => array_values($days), 'work_minutes' => $work,
+            'leave_days' => Leave::daysIn($tid, $month)];
     }
 
     /** Every teacher the admin may see, for one month. */
@@ -442,7 +443,7 @@ final class Attendance
             $h = self::hours((int)$t['id'], $month);
             $out[] = ['id' => (int)$t['id'], 'name' => (string)$t['display_name'], 'classes' => $h['classes'], 'class_minutes' => $h['class_minutes'],
                 'days' => count(array_filter($h['days'], static fn($d) => $d['in'] !== null)), 'work_minutes' => $h['work_minutes'],
-                'flags' => array_sum(array_column($h['days'], 'flags'))];
+                'flags' => array_sum(array_column($h['days'], 'flags')), 'leave_days' => $h['leave_days']];
         }
         return $out;
     }

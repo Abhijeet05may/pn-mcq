@@ -140,11 +140,11 @@ final class Timetable
                 AND (sl.valid_from IS NULL OR sl.valid_from <= ?) AND (sl.valid_to IS NULL OR sl.valid_to >= ?)",
             [$to, $from]);
         $sessions = Db::all(
-            "SELECT cs.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name, ch.name AS chapter_name
+            "SELECT cs.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name, ch.name AS chapter_name" . (self::covers() ? ', cv.display_name AS cover_name' : ', NULL AS cover_id, NULL AS cover_name') . "
                FROM class_sessions cs JOIN batches b ON b.id = cs.batch_id
                LEFT JOIN subjects sj ON sj.id = cs.subject_id
                LEFT JOIN admin_users au ON au.id = cs.teacher_id
-               LEFT JOIN chapters ch ON ch.id = cs.chapter_id
+               LEFT JOIN chapters ch ON ch.id = cs.chapter_id" . (self::covers() ? ' LEFT JOIN admin_users cv ON cv.id = cs.cover_id' : '') . "
               WHERE cs.batch_id IN ($in) AND cs.class_date BETWEEN ? AND ?", [$from, $to]);
         $known = [];
         $used = [];
@@ -171,7 +171,7 @@ final class Timetable
                     'key' => 'slot-' . (int)$sl['id'] . '-' . $date, 'session_id' => null, 'slot_id' => (int)$sl['id'],
                     'batch_id' => (int)$sl['batch_id'], 'batch_name' => $sl['batch_name'], 'subject_id' => $sl['subject_id'] !== null ? (int)$sl['subject_id'] : null,
                     'subject_name' => $sl['subject_name'], 'teacher_id' => $sl['teacher_id'] !== null ? (int)$sl['teacher_id'] : null,
-                    'teacher_name' => $sl['teacher_name'], 'date' => $date, 'starts_at' => substr((string)$sl['starts_at'], 0, 5),
+                    'teacher_name' => $sl['teacher_name'], 'cover_id' => null, 'cover_name' => null, 'date' => $date, 'starts_at' => substr((string)$sl['starts_at'], 0, 5),
                     'ends_at' => substr((string)$sl['ends_at'], 0, 5), 'room' => $sl['room'], 'live_link' => $sl['live_link'],
                     'status' => 'scheduled', 'chapter_id' => null, 'chapter_name' => null, 'topic' => null, 'note' => null, 'extra' => false,
                 ];
@@ -192,7 +192,8 @@ final class Timetable
             'key' => 'session-' . (int)$s['id'], 'session_id' => (int)$s['id'], 'slot_id' => $s['slot_id'] !== null ? (int)$s['slot_id'] : null,
             'batch_id' => (int)$s['batch_id'], 'batch_name' => $s['batch_name'], 'subject_id' => $s['subject_id'] !== null ? (int)$s['subject_id'] : null,
             'subject_name' => $s['subject_name'], 'teacher_id' => $s['teacher_id'] !== null ? (int)$s['teacher_id'] : null,
-            'teacher_name' => $s['teacher_name'], 'date' => $s['class_date'], 'starts_at' => substr((string)$s['starts_at'], 0, 5),
+            'teacher_name' => $s['teacher_name'], 'cover_id' => $s['cover_id'] !== null ? (int)$s['cover_id'] : null,
+            'cover_name' => $s['cover_name'] ?? null, 'date' => $s['class_date'], 'starts_at' => substr((string)$s['starts_at'], 0, 5),
             'ends_at' => substr((string)$s['ends_at'], 0, 5), 'room' => $s['room'], 'live_link' => $s['live_link'], 'status' => $s['status'],
             'chapter_id' => $s['chapter_id'] !== null ? (int)$s['chapter_id'] : null, 'chapter_name' => $s['chapter_name'] ?? null,
             'topic' => $s['topic'], 'note' => $s['note'], 'extra' => $s['slot_id'] === null && (int)$s['created_by_id'] > 0,
@@ -202,7 +203,13 @@ final class Timetable
     /** The teacher's classes in a range: those named for them, and unnamed ones of their batches. */
     public static function forTeacher(int $tid, string $from, string $to): array
     {
-        return array_values(array_filter(self::classes(Teacher::batchIds($tid), $from, $to), static fn($c) => self::mayRun($tid, $c)));
+        $batches = Teacher::batchIds($tid);
+        if (self::covers()) {
+            // Batches where they cover a class, though not their own (migration 051).
+            $batches = array_merge($batches, array_map('intval', array_column(Db::all(
+                'SELECT DISTINCT batch_id FROM class_sessions WHERE cover_id = ? AND class_date BETWEEN ? AND ?', [$tid, $from, $to]), 'batch_id')));
+        }
+        return array_values(array_filter(self::classes($batches, $from, $to), static fn($c) => self::mayRun($tid, $c)));
     }
 
     /** The student's classes in a range: their batches now. */
@@ -214,6 +221,10 @@ final class Timetable
     /** Whether this teacher runs (and marks) this class. */
     public static function mayRun(int $tid, array $c): bool
     {
+        // A substitute runs the class in place of its own teacher (migration 051).
+        if (($c['cover_id'] ?? null) !== null) {
+            return (int)$c['cover_id'] === $tid;
+        }
         if ($c['teacher_id'] !== null) {
             return (int)$c['teacher_id'] === $tid;
         }
@@ -289,6 +300,61 @@ final class Timetable
             Db::run("INSERT IGNORE INTO syllabus_progress (batch_id, chapter_id, status, started_on, updated_by_id) VALUES (?, ?, 'in_progress', ?, ?)",
                 [$c['batch_id'], $chapter, $c['date'], $tid]);
         }
+    }
+
+    private static ?bool $covers = null;
+
+    /** Whether migration 051 (substitutes) has run. */
+    public static function covers(): bool
+    {
+        if (self::$covers === null) {
+            try {
+                self::$covers = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'class_sessions' AND COLUMN_NAME = 'cover_id'");
+            } catch (PDOException $e) {
+                self::$covers = false;
+            }
+        }
+        return self::$covers;
+    }
+
+    /**
+     * Put a substitute on one class, or take them off (null). The admin's,
+     * through lib/Leave.php's page; the batch must be theirs to plan.
+     */
+    public static function setCover(string $key, ?int $coverId): array
+    {
+        $c = self::byKey($key);
+        if (!$c || !self::adminBatch((int)$c['batch_id'])) {
+            throw new InvalidArgumentException('That class is no longer in the timetable.');
+        }
+        if ($c['status'] !== 'scheduled') {
+            throw new InvalidArgumentException('That class has already been ' . ($c['status'] === 'done' ? 'taught' : 'cancelled') . '.');
+        }
+        if ($coverId !== null) {
+            if (!Db::value("SELECT 1 FROM admin_users WHERE id = ? AND role = 'teacher' AND is_active = 1", [$coverId])) {
+                throw new InvalidArgumentException('Choose a teacher.');
+            }
+            if ($coverId === $c['teacher_id']) {
+                $coverId = null;
+            }
+        }
+        Db::update('class_sessions', ['cover_id' => $coverId], 'id = ?', [self::ensureSession($c)]);
+        return $c;
+    }
+
+    /** The admin cancels a class (a teacher on leave with no substitute); the word reaches the students. */
+    public static function adminCancel(int $adminId, string $key, string $note): void
+    {
+        $c = self::byKey($key);
+        if (!$c || !self::adminBatch((int)$c['batch_id'])) {
+            throw new InvalidArgumentException('That class is no longer in the timetable.');
+        }
+        $note = mb_substr(trim($note), 0, 500);
+        if ($note === '') {
+            throw new InvalidArgumentException('Say why it is cancelled: the students read it.');
+        }
+        Db::update('class_sessions', ['status' => 'cancelled', 'note' => $note, 'marked_by_id' => $adminId, 'marked_at' => date('Y-m-d H:i:s')],
+            'id = ?', [self::ensureSession($c)]);
     }
 
     /**

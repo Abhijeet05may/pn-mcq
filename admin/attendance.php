@@ -43,10 +43,10 @@ if ($tab === 'hours' && isset($_GET['csv'])) {
     header('Content-Disposition: attachment; filename="teaching-hours-' . $month . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Teacher', 'Classes taught', 'Teaching minutes', 'Days punched in', 'Minutes at work', 'Punches away or without location']);
+    fputcsv($out, ['Teacher', 'Classes taught', 'Teaching minutes', 'Days punched in', 'Minutes at work', 'Punches away or without location', 'Days on leave']);
     $safe = static fn(string $v): string => preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v;
     foreach (Attendance::hoursAll($month) as $r) {
-        fputcsv($out, [$safe($r['name']), $r['classes'], $r['class_minutes'], $r['days'], $r['work_minutes'], $r['flags']]);
+        fputcsv($out, [$safe($r['name']), $r['classes'], $r['class_minutes'], $r['days'], $r['work_minutes'], $r['flags'], $r['leave_days']]);
     }
     fclose($out);
     exit;
@@ -178,7 +178,7 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Teacher</th><th>Classes taught</th><th>Teaching hours</th><th>Days punched in</th><th>Time at work</th><th>Flags</th></tr></thead>
+                    <thead><tr><th>Teacher</th><th>Classes taught</th><th>Teaching hours</th><th>Days punched in</th><th>Time at work</th><th>Leave</th><th>Flags</th></tr></thead>
                     <tbody>
                     <?php foreach ($rows as $r): ?>
                         <tr>
@@ -187,6 +187,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= e(Attendance::duration($r['class_minutes'])) ?></td>
                             <td><?= $r['days'] ?></td>
                             <td><?= e(Attendance::duration($r['work_minutes'])) ?></td>
+                            <td><?= $r['leave_days'] ? e(rtrim(rtrim(number_format($r['leave_days'], 1), '0'), '.')) . ' d' : '<span class="cell-sub">0</span>' ?></td>
                             <td><?= $r['flags'] ? '<span class="pill pill-warn">' . $r['flags'] . '</span>' : '<span class="cell-sub">0</span>' ?></td>
                         </tr>
                     <?php endforeach; ?>

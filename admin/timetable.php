@@ -206,7 +206,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= e(date('D j M', (int)strtotime($c['date']))) ?></td>
                             <td><?= e(Timetable::time($c['starts_at']) . ' – ' . Timetable::time($c['ends_at'])) ?></td>
                             <td><?= e((string)($c['subject_name'] ?? '—')) ?><?= $c['extra'] ? ' <span class="pill">extra</span>' : '' ?></td>
-                            <td><?= e((string)($c['teacher_name'] ?? '—')) ?></td>
+                            <td><?= e((string)($c['teacher_name'] ?? '—')) ?><?php if ($c['cover_name']): ?><span class="cell-sub" style="display: block;">Substitute: <?= e((string)$c['cover_name']) ?></span><?php endif; ?></td>
                             <td><?= match ($c['status']) { 'done' => '<span class="pill pill-ok">Taught</span>', 'cancelled' => '<span class="pill pill-danger">Cancelled</span>', default => '<span class="cell-sub">Scheduled</span>' } ?>
                                 <span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($c['chapter_name'] ?? ''), (string)($c['topic'] ?? ''), (string)($c['note'] ?? '')]))) ?></span></td>
                         </tr>

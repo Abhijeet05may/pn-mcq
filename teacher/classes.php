@@ -103,7 +103,8 @@ require __DIR__ . '/../includes/header.php';
                         <td><?php if ($i === 0): ?><b><?= e(date('D j M', (int)strtotime($date))) ?></b><?= $date === $today ? ' <span class="pill pill-live">today</span>' : '' ?><?php endif; ?></td>
                         <td><?= e(Timetable::time($c['starts_at']) . ' – ' . Timetable::time($c['ends_at'])) ?></td>
                         <td class="cell-main"><?= e((string)$c['batch_name']) ?>
-                            <span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($c['subject_name'] ?? ''), (string)($c['room'] ?? ''), $c['extra'] ? 'Extra class' : '']))) ?></span>
+                            <span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($c['subject_name'] ?? ''), (string)($c['room'] ?? ''), $c['extra'] ? 'Extra class' : '',
+                                ($c['cover_id'] ?? null) === $tid ? 'Covering for ' . ($c['teacher_name'] ?? 'a teacher on leave') : '']))) ?></span>
                             <?php if ($c['live_link']): ?><a class="cell-sub" href="<?= e($c['live_link']) ?>" target="_blank" rel="noopener noreferrer">Live class link</a><?php endif; ?>
                         </td>
                         <td><?= $pill($c['status']) ?>

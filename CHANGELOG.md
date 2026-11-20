@@ -7,6 +7,20 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.23.0 — 20 November 2026
+
+**Migration 051** (run `pn_db_update.php`).
+
+- Teachers ask for leave (Leave): kind, days or half a day, and a reason; they
+  can withdraw it until it begins.
+- Admins approve or refuse it under Courses & batches, Leave, then put a
+  substitute on each of the teacher's classes in those days, or cancel a class
+  with a word for the students.
+- A substitute sees the class under My classes ("Covering for …"), marks it
+  and takes its attendance; its hours count as theirs. Students see the
+  substitute's name in their timetable.
+- Leave days show on My hours and in the monthly teaching hours sheet.
+
 ## 1.22.0 — 20 November 2026
 
 **Migration 050** (run `pn_db_update.php`). The Privacy Policy changes, so

@@ -33,6 +33,7 @@ final class Features
 
     /** key => [label, group, what it is, who uses it] */
     public const LIST = [
+        'leave'        => ['Leave and substitutes', 'institute', 'Teachers ask for leave; the admin approves it and puts a substitute on each class.', 'Teachers and admins'],
         'attendance'   => ['Attendance', 'institute', 'Teachers punch in and out with their phone\'s location, take students\' attendance in each class and see their teaching hours.', 'Students, teachers and admins'],
         'timetable'    => ['Timetable and classes', 'institute', 'Each batch\'s weekly timetable, live class links, classes marked taught or cancelled, and syllabus progress.', 'Students, teachers and admins'],
         'homework'     => ['Homework', 'institute', 'Teachers set work for their batches; students hand it in as photos or a PDF and see the marks.', 'Students, teachers and admins'],
@@ -65,6 +66,7 @@ final class Features
         'homework' => 'homework', 'teacher-homework' => 'homework',
         'timetable' => 'timetable', 'teacher-classes' => 'timetable', 'teacher-syllabus' => 'timetable',
         'attendance' => 'attendance', 'teacher-punch' => 'attendance', 'teacher-hours' => 'attendance',
+        'leave' => 'leave', 'teacher-leave' => 'leave',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
     ];

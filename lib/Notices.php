@@ -103,6 +103,24 @@ final class Notices
                     }
                 }
             });
+            if (Features::visible('leave')) {
+                $safely(static function () use ($add, $me, $since): void {
+                    foreach (Leave::of($me, 10) as $l) {
+                        if (in_array($l['status'], ['approved', 'rejected'], true) && (string)($l['decided_at'] ?? '') >= $since) {
+                            $add('teacher-leave', $l['status'] === 'approved' ? 'Leave approved' : 'Leave refused', Leave::when($l) . ($l['decision_note'] ? ': ' . $l['decision_note'] : '.'),
+                                (string)$l['decided_at'], 'teacher/leave.php');
+                        }
+                    }
+                    // Classes given to them as a substitute, from today on.
+                    if (Timetable::covers()) {
+                        foreach (Db::all('SELECT cs.class_date, cs.starts_at, b.name FROM class_sessions cs JOIN batches b ON b.id = cs.batch_id
+                                           WHERE cs.cover_id = ? AND cs.class_date >= CURDATE() AND cs.status = \'scheduled\' ORDER BY cs.class_date LIMIT 10', [$me]) as $c) {
+                            $add('teacher-classes', 'You are the substitute', (string)$c['name'] . ', ' . date('D j M', strtotime((string)$c['class_date'])) . ' at ' . Timetable::time(substr((string)$c['starts_at'], 0, 5)) . '.',
+                                (string)$c['class_date'] . ' 00:00:00', 'teacher/classes.php?week=' . Timetable::monday((string)$c['class_date']));
+                        }
+                    }
+                });
+            }
             if (Features::visible('attendance')) {
                 $safely(static function () use ($add, $me, $since): void {
                     foreach (Attendance::requestsOf($me, 10) as $r) {
@@ -134,6 +152,14 @@ final class Notices
 
         // ---- students, doubts, money, messages: admins and the super admin ----------
         if ($admin) {
+            if (Features::visible('leave')) {
+                $safely(static function () use ($add): void {
+                    foreach (array_slice(Leave::list('pending'), 0, 10) as $l) {
+                        $add('leave', 'Leave asked for', (string)$l['staff_name'] . ': ' . Leave::when($l) . ', ' . Leave::length($l) . '.',
+                            (string)$l['created_at'], 'admin/leave.php?id=' . (int)$l['id']);
+                    }
+                });
+            }
             if (Features::visible('attendance')) {
                 $safely(static function () use ($add): void {
                     foreach (array_slice(Attendance::requests('pending'), 0, 10) as $r) {
