@@ -617,7 +617,7 @@ final class Help
         ],
 
         'admin/batches.php' => [
-            'The classes students sit in. Timetables, attendance and homework will hang on them too.',
+            'The classes students sit in. Teachers set homework for them; timetables and attendance will hang on them too.',
             [
                 'Give a batch a name, and if you like its course, session (2026-27) and dates. The note is for staff only. With branches on, choose the branch it meets at.',
                 'A student can be in several batches, a regular one and a crash course say. Students opens the list of who is in a batch, where you add and take out students.',
@@ -675,6 +675,33 @@ final class Help
             'Every finished paper of your students, newest first.',
             [
                 'Twenty-five a page. Open a name for the student, or a paper to go through it question by question.',
+            ],
+        ],
+
+        'teacher/homework.php' => [
+            'Homework for your own batches.',
+            [
+                'Choose the batch, give it a title and the day and time it is due. What to do, marks out of and a sheet (PDF, Word or a picture) are optional.',
+                'The batch\'s students see it under Homework and hand it in as photos or a PDF, or write the answer.',
+                'Untick "Take it after the due time" to stop handing in at that time; ticked, late work is kept and marked late. Close stops handing in at once.',
+                'Every teacher of the batch sees its homework and may check it. Only whoever set it changes or deletes it; deleting removes everything handed in.',
+            ],
+        ],
+
+        'teacher/homework_view.php' => [
+            'Every student of the batch and what each handed in.',
+            [
+                'Open a file to look at it. Give marks (when the homework has marks) and a word, then press Checked.',
+                'Do again sends it back with your word: the student hands it in again and it comes back to you.',
+                'Until it is checked a student may hand in again; new files replace the old.',
+            ],
+        ],
+
+        'admin/homework.php' => [
+            'The homework teachers set for each batch, and what students handed in.',
+            [
+                'Open one to see every student of the batch, their work, marks and the teacher\'s word. This page only reads: teachers set and check homework from their own panel.',
+                'With branches on and your account kept to some, you see their batches only.',
             ],
         ],
 

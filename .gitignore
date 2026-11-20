@@ -36,6 +36,7 @@ uploads/blog/*
 uploads/notes/*
 uploads/notes_thumbs/*
 uploads/staff/*
+uploads/homework/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

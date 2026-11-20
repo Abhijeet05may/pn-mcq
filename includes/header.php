@@ -35,6 +35,7 @@ if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
+    'teacher-homework' => ['Homework', 'teacher/homework.php'],
     'teacher-materials' => ['Study material', 'teacher/materials.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
@@ -102,6 +103,7 @@ if (Auth::isAdmin()) {
     'courses'   => ['Courses',   'admin/courses.php'],
     'subjects'  => ['Subjects',  'admin/subjects.php'],
     'batches'   => ['Batches',   'admin/batches.php'],
+    'homework'  => ['Homework',  'admin/homework.php'],
   ]];
   $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
     'patterns'  => ['Marking',   'admin/patterns.php'],

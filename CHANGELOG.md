@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.20.0 — 20 November 2026
+
+**Migration 048** (run `pn_db_update.php`). Upload `uploads/homework/` (with
+its `.htaccess` and index.html) too.
+
+- Homework: a teacher sets work for one of their batches (Homework), with a
+  due time, optional marks and an optional sheet. The batch's students see it
+  under Homework and hand it in as photos or a PDF, or write the answer.
+- The teacher checks each one with marks and a word, or sends it back to do
+  again. Late work is refused or kept and marked late, as the teacher sets.
+- Admins see every batch's homework under Courses & batches, Homework. The
+  Control Panel has a Homework switch; Control access has a part for teachers
+  and one for admins.
+- Homework handed in is in the student's data download and is deleted with
+  the account.
+
 ## 1.19.0 — 20 November 2026
 
 **Migration 047** (run `pn_db_update.php`).

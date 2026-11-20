@@ -39,6 +39,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
         'progress' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+        'homework' => '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>',
         'notes'    => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
@@ -100,6 +101,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         $groups['Study tools'] = [];
         if (Features::on('notebook')) {
             $groups['Study tools'][] = ['notebook', 'Notebook', url('student/notebook.php')];
+        }
+        // Only to a student in a batch: homework is set for batches (migration 048).
+        if ($signedIn && Features::on('homework') && Homework::ready() && Batch::idsOf((int)Student::id())) {
+            $groups['Study tools'][] = ['homework', 'Homework', url('student/homework.php'), Homework::dueCount((int)Student::id())];
         }
         // Shown whenever notes are on, to those without them too: the page says how to get them.
         if (Notes::enabled()) {

@@ -1877,6 +1877,36 @@ file: `notes.kind` (note, DPP, worksheet, syllabus, answer key, reference).
   returns.
 - Test: `tools/test_materials.php`.
 
+## Later additions (migration 048)
+
+**Homework** (`lib/Homework.php`, the only reader and writer of `homework` and
+`homework_submissions`; Phase 2.2, decision F19 as recommended: the student
+hands in photos or a PDF, or writes the answer).
+- A teacher sets work only for a batch they are on duty in (part
+  `teach.homework`, `teacher/homework.php`) and changes or deletes only their
+  own; every teacher of the batch sees it and may check it
+  (`teacher/homework_view.php`: marks never above `max_marks` and a word, or
+  "do again", which needs a word). The student sees the teacher's word as
+  "From your teacher", never a name.
+- A student sees and hands in only the work of a batch they are in now
+  (`Batch::idsOf()`), on `student/homework.php`; handing in again replaces the
+  earlier work until it is checked, never after. Past `due_at` it is refused,
+  or kept and marked late when `allow_late`. Whether they may is
+  `Homework::canSubmit()` and nowhere else.
+- Files: up to `MAX_FILES` per hand-in, type from the content
+  (`Notes::detect()`, rule 8), our own names, in `uploads/homework/`, which
+  denies everything. Every read goes through a file page that checked who is
+  asking (`teacher/`, `student/`, `admin/homework_file.php`). New files replace
+  the old ones, which are deleted.
+- The admin reads every batch's work on `admin/homework.php` (part
+  `academic.homework`), kept to their branches. Control Panel feature
+  `homework` (on until switched off) closes all of it; the student menu shows
+  Homework only to a student in a batch, with the count still to do.
+- Personal data: in the student's download (`Homework::export()`, no staff
+  name) and deleted with their files by `MyData::erase()` (`Homework::erase()`).
+- The teacher's bell lists work waiting to be checked.
+- Test: `tools/test_homework.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

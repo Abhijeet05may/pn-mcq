@@ -29,7 +29,7 @@ if (!class_exists('ZipArchive')) {
 const APP_DIRS = ['admin', 'assets', 'blog', 'courses', 'cron', 'includes', 'lib', 'migrations', 'pay', 'qbank', 'student', 'super', 'sync', 'teacher'];
 // Folders the app writes to: only their guard files travel.
 const GUARDED_DIRS = ['logs', 'uploads'];
-const UPLOAD_SUBDIRS = ['questions', 'solutions', 'options', 'passages', 'branding', 'temp', 'posters', 'blog', 'notes', 'notes_thumbs', 'staff'];
+const UPLOAD_SUBDIRS = ['questions', 'solutions', 'options', 'passages', 'branding', 'temp', 'posters', 'blog', 'notes', 'notes_thumbs', 'staff', 'homework'];
 const CONFIG_FILES = ['config.php', 'version.php', '.htaccess', 'credentials.sample.php'];
 const ROOT_DOCS = ['CHANGELOG.md', 'INSTALL.md'];
 // Known and deliberately left out.

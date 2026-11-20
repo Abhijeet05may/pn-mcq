@@ -214,7 +214,7 @@ Admin yahan editors aur institute teachers ke features lock/unlock karega.
 
 ### 9.3 Student ko dikhne wali cheezein — har ek alag switch
 - [ ] Notes
-- [ ] Daily class work (homework)
+- [x] Daily class work (homework) — Control Panel ka switch "Homework" (v1.20.0)
 - [ ] DPP
 - [ ] Syllabus
 - [ ] Timetable
@@ -372,7 +372,7 @@ Content management:
 - [ ] Notes upload
 - [ ] DPP assign
 - [ ] Worksheet assign
-- [ ] Homework banana
+- [x] Homework banana (v1.20.0)
 - [ ] Test assign (batch ko — `pattern_batches` aur staff group tests pehle se hain)
 - [ ] Test performance dekhna (Sec 10)
 - [ ] Attendance lagana
@@ -385,7 +385,7 @@ Content management:
 **Sujhaav:**
 - [ ] Teacher ka har hak **scope** ke saath: sirf apne batch + apne subject. "Students dekh sakta hai" ka matlab apne batch ke, sabke nahi
 - [ ] Parent se baat app ke andar (message + email), teacher ko parent ka number seedha na dikhe; sab record rahe
-- [ ] Homework me: student photo/PDF jama kare (F19) → teacher check kare → marks/feedback. Photo phone me hi chhoti karke upload, taaki Hostinger ki jagah na bhare
+- [x] Homework me: student photo/PDF jama kare (F19) → teacher check kare → marks/feedback (v1.20.0; har file 10 MB tak, ek baar me 3 file. Phone me photo chhoti karna abhi baaki — Sec 17)
 - [ ] Zoom class ki attendance Zoom ki participant list se apne aap (Phase C ke baad) — teacher sirf theek kare
 
 ### 13.4 Owner ke roles — Parent / Guardian
@@ -490,7 +490,7 @@ Content management:
 - [ ] **F16. Parent ko sandesh:** abhi sirf email; WhatsApp/SMS provider baad me (kharcha + DLT)
 - [x] **F17. Sabse pehle kaunsa hissa** → Phase 0 (neenv), phir Phase 1 (owner, 20 Nov 2026)
 - [ ] **F18. Accountant / front desk role** chahiye?
-- [ ] **F19. Homework:** student photo/PDF jama kare, ya sirf "kiya / nahi kiya"
+- [x] **F19. Homework:** → student photo/PDF jama kare, ya likh kar jawab de; teacher marks + feedback ya "dobara karo" (sujhaya default, owner ki 20 Nov 2026 wali ijaazat se; v1.20.0)
 - [x] **F20. Course aur subject banana** → admin ko bhi milega; super admin F9 se rok sake; AGENTS.md ka niyam badlega (owner, 20 Nov 2026)
 - [x] **F21. Ek student kai batch me** → Haan, alag jod-table (owner, 20 Nov 2026)
 
@@ -733,7 +733,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 |---|---|---|
 | 1 | ✅ (v1.17.0) **Branches (F23)** | Neenv — har table aur report par asar |
 | 2 | ✅ (v1.18.0) Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
-| 3 | ⏳ (2.1 ✅ v1.19.0: material + approval; 2.2 homework; 2.3 timetable) Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
+| 3 | ⏳ (2.1 ✅ v1.19.0: material + approval; 2.2 ✅ v1.20.0 homework; 2.3 timetable) Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
 | 4 | Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
 | 5 | **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
@@ -749,3 +749,5 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
 - [ ] `csrf_check()` ka 419 → 403 (Apache 419 ko 500 bana deta hai) — owner ki haan baaki
+- [ ] Homework ki photo phone me hi chhoti karke upload (abhi 10 MB tak seedha jaati hai) — Hostinger ki jagah bachane ke liye, baad me
+- [ ] Privacy Policy me homework ki photo/PDF, teacher ke notes aur GPS punch ek saath likhna (`Privacy::VERSION` ek hi baar badlega, Phase 3 ke saath)

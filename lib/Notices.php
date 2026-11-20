@@ -103,6 +103,14 @@ final class Notices
                     }
                 }
             });
+            if (Features::visible('homework')) {
+                $safely(static function () use ($add, $me): void {
+                    foreach (Homework::waitingForTeacher($me) as $r) {
+                        $add('teacher-homework', 'Homework handed in', (string)$r['student_name'] . ' handed in "' . $r['title'] . '".',
+                            (string)$r['submitted_at'], 'teacher/homework_view.php?id=' . (int)$r['homework_id']);
+                    }
+                });
+            }
             $safely(static function () use ($add, $me, $since): void {
                 foreach (Teacher::recentAttempts($me, 10) as $r) {
                     if ((string)($r['submitted_at'] ?? '') < $since) {
