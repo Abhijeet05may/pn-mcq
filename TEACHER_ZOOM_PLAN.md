@@ -517,7 +517,85 @@ Yahi `PLAN_DECISIONS.html` me cards ke roop me hai.
 
 ---
 
-## 14. Pehle se khule kaam (is plan se alag)
+## 14. Phase 0 (Neenv) — detail plan (20 Nov 2026, owner ki haan baaki)
+
+Teen alag release, is kram me. Har ek ke baad live par upload ho sakta hai.
+
+**Sabse zaroori niyam:** update ke baad site bilkul pehle jaisi dikhe aur chale.
+Har naya hak default me **khula** rahega (aaj jaisa); admin/super admin khud band karenge.
+
+### 14.1 Release 0.1 — Staff ka permission engine + admin ka "Control access" (v1.12.0)
+
+**Abhi kya hai:** staff ke hak sirf teen darwazon se tay hote hain (`Auth::require(AREA_QBANK / AREA_ADMIN / AREA_SUPER)`, `lib/Auth.php:31`), aur Control Panel (`lib/Features.php`) poori site ka switch hai. Kisi ek editor ka sirf "delete" band karna abhi sambhav nahi.
+
+Schema — **migration 041** (manzoori chahiye):
+- [ ] `staff_permissions`: audience (`role:editor`, `role:admin`, `person:<staff id>`), perm_key, value (1/0), ends_at (sirf person ke liye), set_by, updated_at
+- [ ] `staff_audit`: kisne, kab, kya kiya, kis par, purana → naya, IP. Kabhi apne aap delete nahi (staff sign-ins jaisa). Aage fees, result publish, student hatana bhi isi me likhe jaayenge
+- [ ] `Migrator::MARKERS` me 041
+
+Code:
+- [ ] `lib/StaffAccess.php` — ek hi jagah: hakon ki list (key, naam, group, kaun se pages), `can($key)`, `guard($key)`, `set()`, `ceiling()`
+- [ ] Kram: Control Panel band → sabke liye band → super admin ki admin par seema (F9) → admin ki editor par setting → vyakti ka override (aakhri tareekh tak). Super admin ke paas hamesha sab
+- [ ] Admin kisi ko wo hak nahi de sakta jo uske paas khud nahi (server par jaanch, sirf form me chhupana nahi)
+- [ ] Har staff page me `Auth::require()` ke baad `StaffAccess::guard('...')`; menu (`includes/header.php`) bhi isi se chhanta jaaye
+- [ ] Band hak wala page "not available" (Features jaisa), bell (`Notices`) me us hisse ki khabar bhi band
+
+Pehli hakon ki list (sirf jo aaj bana hua hai; teacher wale Phase 1 me judenge):
+- [ ] **Question bank:** poora section dikhe · sawaal jodna/badalna · delete aur recycle bin · Word import · chapters/topics/levels · passages · question reports · publish · demo test · history se restore
+- [ ] **AI:** generator · checker/fixer · AI tools
+- [ ] **Notes:** notes upload · folders
+- [ ] **Admin ke hisse (super admin admin par seema lagaye):** students · users · guests · batches · attempts · reports · doubts · messages · announcements · patterns · group tests · plans/payments/coupons · posters · blog · course pages · student feature access · editors banana
+
+Page:
+- [ ] `admin/control_access.php` — table: hak × (Editor, aur super admin ko Admin column bhi); neeche "ek vyakti ke liye" (editor/admin chuno, on/off, aakhri tareekh)
+- [ ] Super admin ke liye `staff_audit` padhne ka page (Staff sign-ins ke paas)
+- [ ] `lib/Help.php` me tip, AGENTS.md me naya hissa, CHANGELOG
+- [ ] Test: `tools/test_staff_access.php` (seema, override, aakhri tareekh, admin se zyada na de paana, har guarded page ka 404)
+
+### 14.2 Release 0.2 — Academic reedh: batch ↔ student, course/subject admin ko (v1.13.0)
+
+**Abhi kya hai:** `batches` me sirf naam aur on/off (008); student ka ek hi `students.batch_id`; course aur subject sirf `super/` me.
+
+Schema — **migration 042** (manzoori chahiye):
+- [ ] `batches` me naye khaane: course (`category`, courses ke naam jaisa), session (jaise "2026-27"), shuru aur khatam tareekh, description
+- [ ] Naya `student_batches` (student_id, batch_id, joined_at, left_at, added_by) — ek student kai batch me (F21)
+- [ ] Migration har student ka maujooda `batch_id` naye table me copy kare; `students.batch_id` "mukhya batch" ke roop me bana rahe, taaki purana code na toote
+- [ ] `batches` ko `Course::CATEGORY_TABLES` me jodna (course ka naam badle to batch bhi saath)
+- [ ] `Migrator::MARKERS` me 042
+
+Code:
+- [ ] `lib/Batch.php` — batch aur uske students ka akela reader/writer
+- [ ] Jo cheezein batch se judi hain, ab "student ke kisi bhi batch" ko maanein: test ka batch (`Pattern::closedReason()`), announcements, group test invite, batch sheet, Notify, MyData (download/erase), StudentStats
+- [ ] `admin/batches.php`: course, session, tareekh, students jodna/hatana (ek-ek aur CSV se), purana batch archive
+- [ ] Student edit page par kai batch
+- [ ] **F20:** `super/courses.php` aur `super/subjects.php` admin ke liye khulen (StaffAccess hak "courses aur subjects", super admin rok sake); purane address naye par jaayein. AGENTS.md ka niyam badlega
+- [ ] Test: `tools/test_batches.php` (kai batch, copy wala migration, pattern ka batch check, erase)
+
+### 14.3 Release 0.3 — Har role ka apna address (v1.14.0)
+
+Schema: **koi nahi.**
+
+- [ ] `.htaccess` me naye address purane folders par (andar hi, redirect nahi, taaki POST na toote):
+  - `editor/...` → `qbank/`
+  - `admin/qbank/...` → `qbank/`
+  - `superadmin/...` → `super/`
+  - `guest/...` aur `user/...` → `student/`
+- [ ] `url()` (`lib/Helpers.php:16`) andar kaun hai dekhkar address banaye: editor ka `qbank/` → `editor/`; admin ka `qbank/` → `admin/qbank/`; super admin ka `super/` → `superadmin/`; student pages guest → `guest/`, user → `user/`, institute student → `student/`
+- [ ] Galat ya purana address (jaise editor ne `qbank/questions.php` khola) → sahi address par 301, **sirf** GET aur sirf poore page ke liye (`Sec-Fetch-Dest: document`), taaki fetch/JSON/file downloads kabhi redirect na hon
+- [ ] Sign-in se pehle wale pages (login, sign-up, guest form, code) ka address nahi badlega — tab tak role pata nahi
+- [ ] Kabhi nahi chhuna: `pay/` (Razorpay/PayU me darj), `student/google_callback.php` (Google me darj), `sync/`, `cron/`, `r.php`, `unsubscribe.php`
+- [ ] `super/login.php` maintenance me khula — `SCRIPT_FILENAME` se jaancha jaata hai, isliye `/superadmin/login` bhi khula rahega (test se pakka)
+- [ ] Jo tests HTML me `qbank/...` jaise address dhoondhte hain, unhe theek karna
+- [ ] Test: `tools/test_role_urls.php` (har role ka address, purane address ka 301, POST ka na tootna, fetch ka redirect na hona, maintenance)
+
+### 14.4 Phase 0 ke chhote faisle
+- [ ] **F22. Super admin jab admin ya question bank ke pages khole** to address `/superadmin/admin/...` aur `/superadmin/qbank/...` ho (har jagah dikhe ki super admin hai), ya admin jaisa `/admin/...` aur `/admin/qbank/...` (sujhaav: `/superadmin/...` — owner ki "address se role dikhe" wali baat se mel khata hai)
+- [ ] **Manzoori:** migration 041 (staff_permissions, staff_audit) aur 042 (batches ke khaane, student_batches)
+- [ ] **Manzoori:** release ka kram 0.1 → 0.2 → 0.3
+
+---
+
+## 15. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
