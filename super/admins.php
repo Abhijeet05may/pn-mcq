@@ -176,7 +176,7 @@ require_once __DIR__ . '/../includes/popup.php';
                             <div class="cell-sub">from <a href="<?= e(url('super/staff_logins.php?ip=' . rawurlencode($lip))) ?>" style="font-family: var(--font-mono);"><?= e($lip) ?></a></div>
                         <?php endif; ?>
                     </td>
-                    <td class="actions"><a class="btn btn-sm" href="<?= e(url('super/staff_logins.php?u=' . (int)$a['id'])) ?>">Sign-ins</a> <a class="btn btn-sm" href="<?= e(url('admin/staff.php?edit=' . (int)$a['id'])) ?>">Edit</a></td>
+                    <td class="actions"><a class="btn btn-sm" href="<?= e(url('super/staff_logins.php?u=' . (int)$a['id'])) ?>">Sign-ins</a><?php if ($a['role'] === ROLE_ADMIN): ?> <a class="btn btn-sm" href="<?= e(url('admin/control_access.php?person=' . (int)$a['id'] . '#person')) ?>">Access</a><?php endif; ?> <a class="btn btn-sm" href="<?= e(url('admin/staff.php?edit=' . (int)$a['id'])) ?>">Edit</a></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>

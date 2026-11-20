@@ -254,7 +254,7 @@ require __DIR__ . '/../includes/header.php';
         <a href="<?= e($listPage) ?>" class="btn">Clear</a>
         <?php if ($listSource === 'ai'): ?>
           <a href="ai_studio.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ Write more with AI</a>
-        <?php else: ?>
+        <?php elseif (StaffAccess::allows('bank.edit')): ?>
           <a href="question_edit.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ New Question</a>
         <?php endif; ?>
       </div>
@@ -268,22 +268,31 @@ require __DIR__ . '/../includes/header.php';
     attribute. They cannot sit inside it: each row already has a form
     of its own for its Delete button, and forms do not nest.
   */ ?>
+  <?php // Only what this account may do (lib/StaffAccess.php); questions_bulk.php checks again.
+    $canEdit = StaffAccess::allows('bank.edit');
+    $canDelete = StaffAccess::allows('bank.delete');
+    $canAiFix = Features::visible('ai_fixer') && AiFixer::enabled() && StaffAccess::allows('ai.checker'); ?>
   <form method="post" action="questions_bulk.php" id="bulk-form" class="panel-body"
-        style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border);">
+        style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border);"
+        <?= ($canEdit || $canDelete || $canAiFix) ? '' : 'hidden' ?>>
     <?= csrf_field() ?>
     <input type="hidden" name="return" value="<?= e(http_build_query($_GET)) ?>">
     <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
     <strong id="bulk-count">0 selected</strong>
     <select name="action" id="bulk-action" class="form-control" style="width: auto;" required>
       <option value="">With selected…</option>
-      <option value="hide">Hide from students</option>
-      <option value="show">Show to students</option>
-      <option value="easy">Set level: Easy</option>
-      <option value="medium">Set level: Medium</option>
-      <option value="hard">Set level: Hard</option>
-      <option value="move">Move to another chapter</option>
-      <option value="delete">Move to the recycle bin</option>
-      <?php if (Features::visible('ai_fixer') && AiFixer::enabled()): ?>
+      <?php if ($canEdit): ?>
+        <option value="hide">Hide from students</option>
+        <option value="show">Show to students</option>
+        <option value="easy">Set level: Easy</option>
+        <option value="medium">Set level: Medium</option>
+        <option value="hard">Set level: Hard</option>
+        <option value="move">Move to another chapter</option>
+      <?php endif; ?>
+      <?php if ($canDelete): ?>
+        <option value="delete">Move to the recycle bin</option>
+      <?php endif; ?>
+      <?php if ($canAiFix): ?>
         <option value="aifix">Fix with AI (up to <?= AiFixer::SELECT_MAX ?>)…</option>
       <?php endif; ?>
     </select>
@@ -294,7 +303,7 @@ require __DIR__ . '/../includes/header.php';
       <?php endforeach; ?>
     </select>
     <button type="submit" class="btn btn-primary" id="bulk-apply" disabled>Apply</button>
-    <a href="trash.php" class="btn" style="margin-left: auto;">Recycle bin</a>
+    <?php if ($canDelete): ?><a href="trash.php" class="btn" style="margin-left: auto;">Recycle bin</a><?php endif; ?>
   </form>
 
   <div class="table-wrap">
@@ -392,13 +401,15 @@ require __DIR__ . '/../includes/header.php';
                 <?php endif; ?>
               </td>
               <td class="actions">
-                <a href="question_edit.php?id=<?= $q['id'] ?>" class="btn">Edit</a>
+                <?php if ($canEdit): ?><a href="question_edit.php?id=<?= $q['id'] ?>" class="btn">Edit</a><?php endif; ?>
+                <?php if ($canDelete): ?>
                 <form method="post" action="question_delete.php" style="display: inline-block; margin-left: 8px;" onsubmit="return confirm('Move this question to the recycle bin?');">
                   <?= csrf_field() ?>
                   <input type="hidden" name="id" value="<?= $q['id'] ?>">
                   <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
                   <button type="submit" class="btn btn-danger">Del</button>
                 </form>
+                <?php endif; ?>
               </td>
             </tr>
           <?php endforeach; ?>

@@ -434,6 +434,10 @@ final class Auth
                 : 'That area needs an administrator account.', 'error');
             redirect(self::homeFor(self::role()));
         }
+
+        // Which parts of the area this editor or admin may open (migration
+        // 041): one check here, so no page can forget it.
+        StaffAccess::guardPage();
     }
 
     /**
@@ -489,11 +493,8 @@ final class Auth
     /** Where a given role lands after signing in. */
     public static function homeFor(?string $role): string
     {
-        return match ($role) {
-            ROLE_SUPER => 'super/index.php',
-            ROLE_ADMIN => 'admin/dashboard.php',
-            default    => 'qbank/questions.php',
-        };
+        // An editor whose question bank is locked lands on the first part open to them.
+        return StaffAccess::homeFor($role);
     }
 
     public static function logout(): void

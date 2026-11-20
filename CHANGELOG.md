@@ -7,6 +7,28 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.12.0 — 20 November 2026
+
+**Migration 041** (run `pn_db_update.php`).
+
+- Control access (Admin menu): the admin locks and unlocks parts of the
+  staff side for editors — the question bank as a whole, or only
+  editing, deleting, Word import, chapters, reported questions, history,
+  publishing, the demo test, the AI generator, checker and tools, notes.
+  The super admin has an Admins column too, for every part of the admin
+  side (students, users, guests, batches, doubts, attempts, reports,
+  plans, the blog, settings and the rest).
+- An admin can give editors only what they can open themselves; a part
+  the super admin locks for admins is locked for editors too.
+- One person: open or lock any part for a single editor or admin, until
+  a date or for ever. "Access" beside each account on Staff and Admins.
+- A locked part leaves the menu, the bell and the Questions list's
+  buttons; its pages say it is locked. Nothing is deleted.
+- Everything is open until someone locks it, so an updated site works as
+  before.
+- Staff activity (Super admin menu): every change to access, who made
+  it, when and from which IP. Never deleted on a schedule.
+
 ## 1.11.0 — 18 November 2026
 
 **Migration 040** (run `pn_db_update.php`).

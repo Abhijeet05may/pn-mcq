@@ -1650,6 +1650,40 @@ divides read from new; opening the bell posts with the token. A new kind
 of news is one more block in `forStaff()`, in the right role.
 Test: `tools/test_notices_http.php`.
 
+## Later additions (migration 041)
+
+**Control access: what each editor and admin may open** (`lib/StaffAccess.php`,
+the only reader and writer of `staff_permissions`; `admin/control_access.php`;
+owner's request, Phase 0 of the ERP plan in `TEACHER_ZOOM_PLAN.md`).
+- `StaffAccess::PERMS` is the one list of parts; each says whether editors
+  may ever have it (the admin side never). Keys are stored: rename one only
+  with a migration.
+- The steps, each only taking away: the Control Panel (`Features`); the
+  super admin's value for admins (`role:admin`), which is also the ceiling
+  for editors; the admin's value for editors (`role:editor`); one person's
+  own value (`person:<id>`, until `ends_at`) in place of their role's, an
+  editor's still under the ceiling. The super admin is never limited. No
+  row means open, so an updated site behaves as before.
+- **Pages are checked in one place:** `Auth::require()` calls
+  `StaffAccess::guardPage()`, which looks `app_page()` up in `PAGES`. A new
+  qbank/ or admin/ page goes into `PAGES` (or `OPEN_PAGES`), or
+  `tools/test_staff_access.php` fails. An action that needs more than its
+  page (bulk delete, bulk AI fix) calls `StaffAccess::guard()` too.
+- An admin may change only editors, only with `admin.control`, and may turn
+  on only what they can open themselves (`refuse()`, on the server; the
+  greyed switch only says so). Only the super admin changes admins.
+- The menu (`includes/header.php`), the bell (`Notices`, by the item's
+  link) and the Questions list's buttons drop what is locked. A locked page
+  answers 403 with the way home (JSON to a fetch). An editor whose bank is
+  locked lands on the first part open to them (`StaffAccess::homeFor()`).
+- Every change is a line in `staff_audit` (`lib/StaffAudit.php`, the only
+  reader and writer), shown on `super/staff_activity.php` and at the foot of
+  Control access. Never deleted on a schedule; later fees, published results
+  and removals write here too (add the action to `StaffAudit::ACTIONS`).
+- Rule 5 still holds: every staff page starts with `Auth::require()`; the
+  part check rides on it.
+- Test: `tools/test_staff_access.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

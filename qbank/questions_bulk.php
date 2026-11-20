@@ -53,6 +53,7 @@ $s  = static fn(int $n): string => $n === 1 ? '' : 's';
 
 // Each question as it was, so the change can be undone from its History.
 if (in_array($action, ['hide', 'show', 'easy', 'medium', 'hard', 'move'], true)) {
+    StaffAccess::guard('bank.edit');
     Question::snapshotMany($ids, 'list: ' . $action);
 }
 
@@ -95,6 +96,7 @@ switch ($action) {
         break;
 
     case 'delete':
+        StaffAccess::guard('bank.delete');
         $by     = Auth::user()['name'] ?? null;
         $moved  = 0;
         $served = 0;
@@ -125,6 +127,7 @@ switch ($action) {
         // The ticked questions wait in the session for the AI checker page,
         // which shows the count and cost and takes the teacher's note.
         Features::guard('ai_fixer');
+        StaffAccess::guard('ai.checker');
         if (count($ids) > AiFixer::SELECT_MAX) {
             flash('The AI can take at most ' . AiFixer::SELECT_MAX . ' questions at once; ' . count($ids) . ' are ticked.', 'error');
             break;

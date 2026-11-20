@@ -163,6 +163,8 @@ final class Notices
             });
         }
 
+        // News about a part this account may not open is not theirs (lib/StaffAccess.php).
+        $items = array_values(array_filter($items, static fn($it) => StaffAccess::allowsPage($it['link'], $staff)));
         usort($items, static fn($a, $b) => strcmp($b['at'], $a['at']));
         $items = array_slice($items, 0, $n);
         foreach ($items as &$it) {

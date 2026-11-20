@@ -524,33 +524,33 @@ Teen alag release, is kram me. Har ek ke baad live par upload ho sakta hai.
 **Sabse zaroori niyam:** update ke baad site bilkul pehle jaisi dikhe aur chale.
 Har naya hak default me **khula** rahega (aaj jaisa); admin/super admin khud band karenge.
 
-### 14.1 Release 0.1 — Staff ka permission engine + admin ka "Control access" (v1.12.0)
+### 14.1 Release 0.1 — Staff ka permission engine + admin ka "Control access" (v1.12.0) — bana, 20 Nov 2026
 
 **Abhi kya hai:** staff ke hak sirf teen darwazon se tay hote hain (`Auth::require(AREA_QBANK / AREA_ADMIN / AREA_SUPER)`, `lib/Auth.php:31`), aur Control Panel (`lib/Features.php`) poori site ka switch hai. Kisi ek editor ka sirf "delete" band karna abhi sambhav nahi.
 
 Schema — **migration 041** (manzoori chahiye):
-- [ ] `staff_permissions`: audience (`role:editor`, `role:admin`, `person:<staff id>`), perm_key, value (1/0), ends_at (sirf person ke liye), set_by, updated_at
-- [ ] `staff_audit`: kisne, kab, kya kiya, kis par, purana → naya, IP. Kabhi apne aap delete nahi (staff sign-ins jaisa). Aage fees, result publish, student hatana bhi isi me likhe jaayenge
-- [ ] `Migrator::MARKERS` me 041
+- [x] `staff_permissions`: audience (`role:editor`, `role:admin`, `person:<staff id>`), perm_key, value (1/0), ends_at (sirf person ke liye), set_by, updated_at
+- [x] `staff_audit`: kisne, kab, kya kiya, kis par, purana → naya, IP. Kabhi apne aap delete nahi (staff sign-ins jaisa). Aage fees, result publish, student hatana bhi isi me likhe jaayenge
+- [x] `Migrator::MARKERS` me 041
 
 Code:
-- [ ] `lib/StaffAccess.php` — ek hi jagah: hakon ki list (key, naam, group, kaun se pages), `can($key)`, `guard($key)`, `set()`, `ceiling()`
-- [ ] Kram: Control Panel band → sabke liye band → super admin ki admin par seema (F9) → admin ki editor par setting → vyakti ka override (aakhri tareekh tak). Super admin ke paas hamesha sab
-- [ ] Admin kisi ko wo hak nahi de sakta jo uske paas khud nahi (server par jaanch, sirf form me chhupana nahi)
-- [ ] Har staff page me `Auth::require()` ke baad `StaffAccess::guard('...')`; menu (`includes/header.php`) bhi isi se chhanta jaaye
-- [ ] Band hak wala page "not available" (Features jaisa), bell (`Notices`) me us hisse ki khabar bhi band
+- [x] `lib/StaffAccess.php` — ek hi jagah: hakon ki list (key, naam, group, kaun se pages), `can($key)`, `guard($key)`, `set()`, `ceiling()`
+- [x] Kram: Control Panel band → sabke liye band → super admin ki admin par seema (F9) → admin ki editor par setting → vyakti ka override (aakhri tareekh tak). Super admin ke paas hamesha sab
+- [x] Admin kisi ko wo hak nahi de sakta jo uske paas khud nahi (server par jaanch, sirf form me chhupana nahi)
+- [x] Har staff page me `Auth::require()` ke baad `StaffAccess::guard('...')`; menu (`includes/header.php`) bhi isi se chhanta jaaye
+- [x] Band hak wala page "not available" (Features jaisa), bell (`Notices`) me us hisse ki khabar bhi band
 
 Pehli hakon ki list (sirf jo aaj bana hua hai; teacher wale Phase 1 me judenge):
-- [ ] **Question bank:** poora section dikhe · sawaal jodna/badalna · delete aur recycle bin · Word import · chapters/topics/levels · passages · question reports · publish · demo test · history se restore
-- [ ] **AI:** generator · checker/fixer · AI tools
-- [ ] **Notes:** notes upload · folders
-- [ ] **Admin ke hisse (super admin admin par seema lagaye):** students · users · guests · batches · attempts · reports · doubts · messages · announcements · patterns · group tests · plans/payments/coupons · posters · blog · course pages · student feature access · editors banana
+- [x] **Question bank:** poora section dikhe · sawaal jodna/badalna · delete aur recycle bin · Word import · chapters/topics/levels · passages · question reports · publish · demo test · history se restore
+- [x] **AI:** generator · checker/fixer · AI tools
+- [x] **Notes:** notes upload · folders
+- [x] **Admin ke hisse (super admin admin par seema lagaye):** students · users · guests · batches · attempts · reports · doubts · messages · announcements · patterns · group tests · plans/payments/coupons · posters · blog · course pages · student feature access · editors banana
 
 Page:
-- [ ] `admin/control_access.php` — table: hak × (Editor, aur super admin ko Admin column bhi); neeche "ek vyakti ke liye" (editor/admin chuno, on/off, aakhri tareekh)
-- [ ] Super admin ke liye `staff_audit` padhne ka page (Staff sign-ins ke paas)
-- [ ] `lib/Help.php` me tip, AGENTS.md me naya hissa, CHANGELOG
-- [ ] Test: `tools/test_staff_access.php` (seema, override, aakhri tareekh, admin se zyada na de paana, har guarded page ka 404)
+- [x] `admin/control_access.php` — table: hak × (Editor, aur super admin ko Admin column bhi); neeche "ek vyakti ke liye" (editor/admin chuno, on/off, aakhri tareekh)
+- [x] Super admin ke liye `staff_audit` padhne ka page (Staff sign-ins ke paas)
+- [x] `lib/Help.php` me tip, AGENTS.md me naya hissa, CHANGELOG
+- [x] Test: `tools/test_staff_access.php` (seema, override, aakhri tareekh, admin se zyada na de paana, har guarded page ka 404)
 
 ### 14.2 Release 0.2 — Academic reedh: batch ↔ student, course/subject admin ko (v1.13.0)
 

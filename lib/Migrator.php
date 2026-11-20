@@ -66,6 +66,7 @@ final class Migrator
         '038_ai_fix_more.sql'            => [['c', 'ai_fixes.figure_problem'], ['c', 'ai_fixes.parts_done'], ['c', 'ai_fix_runs.question_ids']],
         '039_staff_security.sql'         => [['t', 'staff_logins'], ['t', 'staff_log_purges'], ['t', 'staff_recovery_codes'], ['c', 'admin_users.email'], ['c', 'admin_users.locked_until']],
         '040_mail_log_notices.sql'       => [['c', 'mail_queue.via'], ['c', 'admin_users.notices_seen_at']],
+        '041_staff_permissions.sql'      => [['t', 'staff_permissions'], ['t', 'staff_audit']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

@@ -403,6 +403,21 @@ final class Help
                 'Assign staff opens the form for a new account; Edit opens it for that account. "Suggest one" fills in a strong password: copy it and give it to them yourself. Leave the password box empty when editing to keep the current password.',
                 'The list shows ten accounts a page, active ones first. Filter it by role or status, or find one by username or name.',
                 'The super admin may set a limit on active editors and admins. When one is full, disable an account before adding or switching on another.',
+                'Access, beside an editor, opens Control access for that one person: lock a part for them, or open one their role lacks, until a date.',
+            ],
+        ],
+
+        'admin/control_access.php' => [
+            'Which parts of the staff side editors may open, and, for the super admin, admins too.',
+            [
+                'Lock a part and it leaves that person\'s menu; its pages tell them it is locked and ask them to come to you. Nothing is deleted, and unlocking brings it straight back.',
+                'Everything is open until someone locks it, so the site works as it always did.',
+                'Locking "Question bank" locks every part of it below too (editing, deleting, import, AI and the rest).',
+                'You can give editors only what you can open yourself. A switch you cannot turn on is shown greyed, with the reason.',
+                'The super admin\'s Admins column is also the most editors can have: a part locked for admins is locked for editors too.',
+                'One person: choose someone, set a part to Open or Locked instead of "As their role", and pick the last day if it should end. On that day it goes back to their role by itself.',
+                'A feature switched off in the super admin\'s Control Panel stays off for everyone, whatever is set here.',
+                'Every change is kept under Latest changes, with who made it and when.',
             ],
         ],
 
@@ -796,6 +811,16 @@ final class Help
                 'The red number on the bell counts what is new since you last opened it. Opening the bell, or this page, marks it all read.',
                 'What you see depends on your role. Editors: question reports and AI fixes waiting. Admins also: new users, doubts, Contact messages, payments and group tests not sent. The super admin also: staff sign-ins (a new IP is marked), locked accounts, unknown usernames, failed emails and a stopped mail job.',
                 'Each line opens the page where it is dealt with. A feature switched off in the Control Panel shows nothing here.',
+            ],
+        ],
+
+        'super/staff_activity.php' => [
+            'Every change staff made to who may open what. Only you see this page.',
+            [
+                'Each line says who changed it, when, from which IP, and every part that moved (open → locked, or back to their role).',
+                'Filter by what was done, by who did it, or by dates.',
+                'Nothing here is deleted on a schedule, so a change made months ago can still be traced.',
+                'Changes are made under Control access; the Admins column there is yours alone.',
             ],
         ],
 

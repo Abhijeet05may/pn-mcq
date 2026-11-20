@@ -437,6 +437,9 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                             <td class="actions">
                                 <?php if ($mayEdit($u)): ?>
                                     <a class="btn btn-sm sf-edit" href="<?= e($link(['edit' => (int)$u['id'], 'page' => $page > 1 ? $page : null])) ?>">Edit</a>
+                                    <?php if (($u['role'] === ROLE_EDITOR || ($u['role'] === ROLE_ADMIN && Auth::isSuper())) && StaffAccess::allows('admin.control')): ?>
+                                        <a class="btn btn-sm" href="<?= e(url('admin/control_access.php?person=' . (int)$u['id'] . '#person')) ?>">Access</a>
+                                    <?php endif; ?>
                                 <?php else: ?>
                                     <span class="cell-sub">Super admin only</span>
                                 <?php endif; ?>

@@ -1,0 +1,508 @@
+<?php
+
+/**
+ * What each editor and admin may open on the staff side (migration 041,
+ * admin/control_access.php). The only reader and writer of
+ * staff_permissions, and the one place that answers "may this person
+ * open this page".
+ *
+ * The steps, each able only to take away:
+ *   1. The Control Panel (lib/Features.php): a feature off is off for all.
+ *   2. The super admin's value for admins ('role:admin'). It is also the
+ *      ceiling for editors: an admin cannot hand on what admins lack.
+ *   3. For an editor, the admin's value for editors ('role:editor').
+ *   4. One person's own value ('person:<id>'), until its end date, in
+ *      place of their role's (an editor's still under step 2).
+ * The super admin is never limited here. No row means open, so an
+ * updated site works exactly as it did until someone locks something.
+ *
+ * Pages are checked in one place: Auth::require() asks guardPage(), which
+ * looks the page up in PAGES. tools/test_staff_access.php fails on a
+ * qbank/ or admin/ page missing from PAGES and OPEN_PAGES, so a new page
+ * cannot slip through unlocked. Actions inside a page that need more than
+ * the page (bulk delete in the Questions list) call guard() themselves.
+ */
+
+declare(strict_types=1);
+
+final class StaffAccess
+{
+    public const GROUPS = [
+        'bank'   => 'Question bank',
+        'ai'     => 'AI',
+        'notes'  => 'Notes',
+        'people' => 'Students',
+        'tests'  => 'Tests & results',
+        'site'   => 'Public site',
+        'money'  => 'Plans & money',
+        'admin'  => 'Admin',
+    ];
+
+    /**
+     * key => [label, group, what it covers, editors may have it].
+     * Keys are stored; rename one only with a migration.
+     */
+    public const PERMS = [
+        'bank.view'      => ['Question bank', 'bank', 'The whole question bank: the Questions list, passages and AI questions. Locked, every part below is locked too.', true],
+        'bank.edit'      => ['Add and edit questions', 'bank', 'Write and change questions and passages, pictures in them, and handle duplicates.', true],
+        'bank.delete'    => ['Delete and the recycle bin', 'bank', 'Delete questions, empty and restore the recycle bin.', true],
+        'bank.import'    => ['Word bulk upload', 'bank', 'Import questions from Word files.', true],
+        'bank.chapters'  => ['Chapters, levels and topics', 'bank', 'Add, rename and hide chapters, their levels and topics.', true],
+        'bank.reports'   => ['Reported questions', 'bank', 'Mistakes students reported. Shows no student.', true],
+        'bank.history'   => ['History and restore', 'bank', 'Earlier versions of a question, and putting one back.', true],
+        'bank.publish'   => ['Publish to the live site', 'bank', 'Send chapters from this copy to the live site.', true],
+        'bank.demo'      => ['Demo test', 'bank', 'Sit a test as a student would, without saving anything.', true],
+        'ai.generator'   => ['AI generator and studio', 'ai', 'AI writes draft questions for a person to review.', true],
+        'ai.checker'     => ['AI checker and fixes', 'ai', 'AI checks questions and proposes fixes; also "Split options with AI" in the import.', true],
+        'ai.tools'       => ['AI tools', 'ai', 'The AI tools page of the question bank.', true],
+        'notes.upload'   => ['Study notes', 'notes', 'Upload, change and hide notes.', true],
+        'notes.folders'  => ['Note sections and chapters', 'notes', 'Shape the notes tree: sections, categories, chapters.', true],
+        'people.students' => ['Institute students', 'people', 'Student accounts, their import and their devices.', false],
+        'people.users'   => ['Users', 'people', 'Accounts people made themselves.', false],
+        'people.guests'  => ['Guests', 'people', 'Guest details, deleting them, blocking.', false],
+        'people.batches' => ['Batches', 'people', 'Making batches and putting students in them.', false],
+        'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
+        'people.messages' => ['Contact messages', 'people', 'The inbox of the public Contact page.', false],
+        'people.notices' => ['Notices to students', 'people', 'Announcements on the student dashboard.', false],
+        'tests.patterns' => ['Marking and mock papers', 'tests', 'Exam patterns, sections, marking and schedules.', false],
+        'tests.attempts' => ['Attempts', 'tests', 'Every paper sat, opening and deleting one.', false],
+        'tests.group'    => ['Group tests', 'tests', 'Staff group tests and the students\' own.', false],
+        'tests.reports'  => ['Reports and result sheets', 'tests', 'Overviews, batch result sheets and the AI summary.', false],
+        'site.posters'   => ['Posters', 'site', 'Pictures in the dashboard carousel.', false],
+        'site.blog'      => ['Blog', 'site', 'Writing and publishing articles.', false],
+        'site.course_pages' => ['Course pages', 'site', 'The public page of each course.', false],
+        'money.plans'    => ['Plans, payments and codes', 'money', 'Paid plans, payments, payment settings, offer and redeem codes.', false],
+        'money.access'   => ['Student feature access', 'money', 'What guests, users, institute students and each plan may use.', false],
+        'admin.staff'    => ['Editors', 'admin', 'Making and changing editor accounts.', false],
+        'admin.control'  => ['Control access', 'admin', 'Locking and unlocking parts of the staff side for editors (this page).', false],
+        'admin.settings' => ['Settings', 'admin', 'Results shown, exam banks, test screens and the other settings.', false],
+    ];
+
+    /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
+    public const FEATURE = [
+        'ai.generator' => 'ai_generator', 'ai.checker' => 'ai_fixer', 'notes.upload' => 'notes', 'notes.folders' => 'notes',
+        'people.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
+        'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
+    ];
+
+    /** A part that needs another first: locked parent, locked child. */
+    private const PARENT = [
+        'bank.edit' => 'bank.view', 'bank.delete' => 'bank.view', 'bank.import' => 'bank.view',
+        'bank.chapters' => 'bank.view', 'bank.reports' => 'bank.view', 'bank.history' => 'bank.view',
+        'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view',
+        'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
+    ];
+
+    /** page => the part it belongs to. Every qbank/ and admin/ page is here or in OPEN_PAGES. */
+    public const PAGES = [
+        'qbank/questions.php' => 'bank.view', 'qbank/ai_questions.php' => 'bank.view', 'qbank/passages.php' => 'bank.view',
+        'qbank/question_edit.php' => 'bank.edit', 'qbank/passage_edit.php' => 'bank.edit', 'qbank/rich_image.php' => 'bank.edit',
+        'qbank/duplicate_question.php' => 'bank.edit', 'qbank/questions_bulk.php' => 'bank.view', 'qbank/ai_figure.php' => 'bank.edit',
+        'qbank/question_delete.php' => 'bank.delete', 'qbank/trash.php' => 'bank.delete',
+        'qbank/bulk_upload.php' => 'bank.import', 'qbank/bulk_preview.php' => 'bank.import', 'qbank/bulk_commit.php' => 'bank.import',
+        'qbank/bulk_replace_image.php' => 'bank.import', 'qbank/bulk_upload_cancel.php' => 'bank.import',
+        'qbank/chapters.php' => 'bank.chapters', 'qbank/chapter_levels.php' => 'bank.chapters', 'qbank/topics.php' => 'bank.chapters',
+        'qbank/question_reports.php' => 'bank.reports',
+        'qbank/question_history.php' => 'bank.history',
+        'qbank/publish.php' => 'bank.publish', 'qbank/publish_api.php' => 'bank.publish',
+        'qbank/demo_test.php' => 'bank.demo',
+        'qbank/ai_generate.php' => 'ai.generator', 'qbank/ai_generate_step.php' => 'ai.generator', 'qbank/ai_review.php' => 'ai.generator',
+        'qbank/ai_review_action.php' => 'ai.generator', 'qbank/ai_draft_edit.php' => 'ai.generator', 'qbank/ai_studio.php' => 'ai.generator',
+        'qbank/ai_fix_run.php' => 'ai.checker', 'qbank/ai_fixed.php' => 'ai.checker', 'qbank/ai_fix_action.php' => 'ai.checker',
+        'qbank/ai_fix_edit.php' => 'ai.checker', 'qbank/ai_fix_figure.php' => 'ai.checker', 'qbank/ai_fix_one.php' => 'ai.checker',
+        'qbank/ai_fix_preview.php' => 'ai.checker', 'qbank/ai_split_preview.php' => 'ai.checker',
+        'qbank/ai_tools.php' => 'ai.tools',
+        'qbank/notes.php' => 'notes.upload', 'qbank/note_cover.php' => 'notes.upload', 'qbank/note_file.php' => 'notes.upload',
+        'qbank/note_folders.php' => 'notes.folders',
+        'admin/students.php' => 'people.students', 'admin/student_edit.php' => 'people.students',
+        'admin/student_import.php' => 'people.students', 'admin/student_view.php' => 'people.students',
+        'admin/users.php' => 'people.users',
+        'admin/guests.php' => 'people.guests',
+        'admin/batches.php' => 'people.batches',
+        'admin/doubts.php' => 'people.doubts',
+        'admin/messages.php' => 'people.messages',
+        'admin/announcements.php' => 'people.notices',
+        'admin/patterns.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',
+        'admin/attempts.php' => 'tests.attempts', 'admin/attempt_view.php' => 'tests.attempts', 'admin/attempt_delete.php' => 'tests.attempts',
+        'admin/group_tests.php' => 'tests.group', 'admin/group_test.php' => 'tests.group',
+        'admin/reports.php' => 'tests.reports', 'admin/reports_overview.php' => 'tests.reports',
+        'admin/batch_sheet.php' => 'tests.reports', 'admin/ai_tools.php' => 'tests.reports',
+        'admin/posters.php' => 'site.posters',
+        'admin/blog.php' => 'site.blog', 'admin/blog_edit.php' => 'site.blog', 'admin/blog_ai.php' => 'site.blog',
+        'admin/blog_preview.php' => 'site.blog', 'admin/blog_upload.php' => 'site.blog',
+        'admin/course_pages.php' => 'site.course_pages', 'admin/course_page_edit.php' => 'site.course_pages',
+        'admin/course_page_ai.php' => 'site.course_pages',
+        'admin/plans.php' => 'money.plans', 'admin/plan_ai.php' => 'money.plans', 'admin/payments.php' => 'money.plans',
+        'admin/payment_settings.php' => 'money.plans', 'admin/coupons.php' => 'money.plans',
+        'admin/access.php' => 'money.access',
+        'admin/staff.php' => 'admin.staff',
+        'admin/control_access.php' => 'admin.control',
+        'admin/settings.php' => 'admin.settings',
+    ];
+
+    /**
+     * Pages nobody is locked out of: the bell, the admin's dashboard (where
+     * a locked-out admin lands), and reset.php, which is the super admin's
+     * alone already.
+     */
+    public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php'];
+
+    /** Where an editor lands, the first one open to them. */
+    private const EDITOR_HOMES = [
+        'qbank/questions.php' => 'bank.view', 'qbank/notes.php' => 'notes.upload',
+        'qbank/ai_fix_run.php' => 'ai.checker', 'qbank/ai_generate.php' => 'ai.generator',
+    ];
+
+    /** audience => key => [value, ends_at], read once a request. */
+    private static ?array $rows = null;
+
+    // ---- reading ---------------------------------------------------------------
+
+    /**
+     * May this staff member (default: the one signed in) use this part?
+     *
+     * @param array{id?:int,role?:string}|null $staff
+     */
+    public static function allows(string $key, ?array $staff = null): bool
+    {
+        if (!isset(self::PERMS[$key])) {
+            throw new InvalidArgumentException("Unknown staff permission $key");
+        }
+        $staff ??= Auth::user();
+        $role = (string)($staff['role'] ?? '');
+        if ($role === ROLE_SUPER) {
+            return true;
+        }
+        if ($role !== ROLE_ADMIN && $role !== ROLE_EDITOR) {
+            return false;
+        }
+        if (isset(self::PARENT[$key]) && !self::allows(self::PARENT[$key], $staff)) {
+            return false;
+        }
+        $id = (int)($staff['id'] ?? 0);
+        $ceiling = self::stored('role:admin', $key) ?? 1;
+        if ($role === ROLE_ADMIN) {
+            return (self::personValue($id, $key) ?? $ceiling) === 1;
+        }
+        if (!self::PERMS[$key][3] || $ceiling !== 1) {
+            return false;
+        }
+        return (self::personValue($id, $key) ?? self::stored('role:editor', $key) ?? 1) === 1;
+    }
+
+    /** Whether the page (as app_page() names it) is open to this staff member. */
+    public static function allowsPage(string $page, ?array $staff = null): bool
+    {
+        $page = strtolower(ltrim(preg_replace('/[?#].*$/', '', $page) ?? '', '/'));
+        $key = self::PAGES[$page] ?? null;
+        return $key === null || self::allows($key, $staff);
+    }
+
+    /** The role's own value as saved (or open), without the person or the parent. */
+    public static function roleValue(string $role, string $key): int
+    {
+        return self::stored('role:' . $role, $key) ?? 1;
+    }
+
+    /**
+     * One person's own values that are still in force.
+     *
+     * @return array<string,array{0:int,1:?string}> key => [value, ends_at]
+     */
+    public static function personValues(int $id): array
+    {
+        $out = [];
+        foreach (self::load()['person:' . $id] ?? [] as $key => [$v, $ends]) {
+            if ($ends === null || strtotime($ends) > time()) {
+                $out[$key] = [$v, $ends];
+            }
+        }
+        return $out;
+    }
+
+    /** Staff with a value of their own still in force: id => count. */
+    public static function peopleWithOwn(): array
+    {
+        $out = [];
+        foreach (self::load() as $aud => $keys) {
+            if (!str_starts_with($aud, 'person:')) {
+                continue;
+            }
+            $n = count(self::personValues((int)substr($aud, 7)));
+            if ($n) {
+                $out[(int)substr($aud, 7)] = $n;
+            }
+        }
+        return $out;
+    }
+
+    /** The parts an editor could ever have, in list order. */
+    public static function editorKeys(): array
+    {
+        return array_keys(array_filter(self::PERMS, static fn($p) => $p[3]));
+    }
+
+    // ---- guarding --------------------------------------------------------------
+
+    /** Called by Auth::require() for every staff page. */
+    public static function guardPage(): void
+    {
+        $page = app_page();
+        if ($page === '' || !isset(self::PAGES[$page])) {
+            return;
+        }
+        if (!self::allows(self::PAGES[$page])) {
+            self::denied(self::PAGES[$page]);
+        }
+    }
+
+    /** For an action inside a page that needs more than the page itself. */
+    public static function guard(string $key): void
+    {
+        if (!self::allows($key)) {
+            self::denied($key);
+        }
+    }
+
+    /** Where this staff member lands: their role's home, or the first part open to an editor. */
+    public static function homeFor(?string $role): string
+    {
+        if ($role === ROLE_EDITOR && Auth::user()) {
+            foreach (self::EDITOR_HOMES as $page => $key) {
+                if (self::allows($key)) {
+                    return $page;
+                }
+            }
+            return 'qbank/notifications.php';
+        }
+        return match ($role) {
+            ROLE_SUPER => 'super/index.php',
+            ROLE_ADMIN => 'admin/dashboard.php',
+            default    => 'qbank/questions.php',
+        };
+    }
+
+    /** 403, said plainly, with the way home. A fetch gets JSON. */
+    public static function denied(string $key): never
+    {
+        http_response_code(403);
+        header('X-Robots-Tag: noindex');
+        $label = self::PERMS[$key][0] ?? 'This part';
+        $who = Auth::role() === ROLE_ADMIN ? 'the super admin' : 'your admin';
+        $wantsJson = str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'application/json')
+            || strtolower((string)($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '')) === 'xmlhttprequest'
+            || (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET' && !str_contains((string)($_SERVER['HTTP_ACCEPT'] ?? ''), 'text/html'));
+        if ($wantsJson) {
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['ok' => false, 'error' => $label . ' is locked for your account.']);
+            exit;
+        }
+        $home = url(self::homeFor(Auth::role()));
+        echo '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            . '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            . '<meta name="robots" content="noindex"><title>Locked - ' . e(brand_name()) . '</title>' . favicon_tag()
+            . '<link rel="stylesheet" href="' . e(asset_url('assets/css/tokens.css')) . '">'
+            . '<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;'
+            . 'font-family:var(--font-ui);background:var(--surface-page);color:var(--text-primary);}'
+            . '.box{max-width:440px;margin:var(--space-4);padding:var(--space-6);background:var(--surface-raised);'
+            . 'border:1px solid var(--border);border-radius:var(--radius-lg);text-align:center;}'
+            . 'h1{font-size:20px;margin:0 0 8px;}p{margin:0 0 16px;color:var(--text-secondary);line-height:1.5;}'
+            . 'a{color:var(--accent);font-weight:600;}</style></head><body><div class="box">'
+            . '<h1>' . e($label) . ' is locked</h1>'
+            . '<p>Your account does not have this part of the staff side. If you need it, ask ' . e($who) . ' to open it under Control access.</p>'
+            . '<a href="' . e($home) . '">Go to your start page</a></div></body></html>';
+        exit;
+    }
+
+    // ---- writing ---------------------------------------------------------------
+
+    /**
+     * Why $actor may not set $key for $audience, or null when they may.
+     * $on is the value they want; taking away is always allowed to those
+     * who may manage the audience at all.
+     */
+    public static function refuse(array $actor, string $audience, string $key, bool $on): ?string
+    {
+        if (!isset(self::PERMS[$key])) {
+            return 'Unknown part.';
+        }
+        $role = (string)($actor['role'] ?? '');
+        $target = self::audienceRole($audience);
+        if ($target === null) {
+            return 'Unknown account.';
+        }
+        if ($role === ROLE_SUPER) {
+            return $target === ROLE_EDITOR && !self::PERMS[$key][3] ? 'Editors never have the admin side.' : null;
+        }
+        if ($role !== ROLE_ADMIN || !self::allows('admin.control', $actor)) {
+            return 'Only the super admin, or an admin with Control access, can change this.';
+        }
+        if ($target !== ROLE_EDITOR) {
+            return 'Only the super admin can change what admins may open.';
+        }
+        if (!self::PERMS[$key][3]) {
+            return 'Editors never have the admin side.';
+        }
+        if ($on && !self::allows($key, $actor)) {
+            return 'You cannot open "' . self::PERMS[$key][0] . '" yourself, so you cannot give it.';
+        }
+        return null;
+    }
+
+    /**
+     * Save a role's values. $values: key => true/false. Keys the actor may
+     * not change are left as they were and named in the result.
+     *
+     * @return array{changed:int,refused:list<string>}
+     */
+    public static function saveRole(string $role, array $values, array $actor): array
+    {
+        $audience = 'role:' . $role;
+        $changes = [];
+        $refused = [];
+        foreach ($values as $key => $on) {
+            if (!isset(self::PERMS[$key])) {
+                continue;
+            }
+            $on = (bool)$on;
+            $before = self::roleValue($role, $key);
+            if ($before === (int)$on) {
+                continue;
+            }
+            $why = self::refuse($actor, $audience, $key, $on);
+            if ($why !== null) {
+                $refused[] = self::PERMS[$key][0] . ': ' . $why;
+                continue;
+            }
+            Db::run('INSERT INTO staff_permissions (audience, perm_key, value, ends_at, set_by) VALUES (?, ?, ?, NULL, ?)
+                     ON DUPLICATE KEY UPDATE value = VALUES(value), ends_at = NULL, set_by = VALUES(set_by)',
+                [$audience, $key, (int)$on, (int)($actor['id'] ?? 0) ?: null]);
+            $changes[$key] = [$before, (int)$on];
+        }
+        self::$rows = null;
+        if ($changes) {
+            StaffAudit::log('access.role', $role === ROLE_ADMIN ? 'All admins' : 'All editors', ['changes' => $changes], $actor);
+        }
+        return ['changed' => count($changes), 'refused' => $refused];
+    }
+
+    /**
+     * Save one person's own values. $values: key => true, false, or null
+     * (back to their role's). One end date for what is saved together.
+     *
+     * @return array{changed:int,refused:list<string>}
+     */
+    public static function savePerson(int $staffId, array $values, ?string $endsAt, array $actor): array
+    {
+        $audience = 'person:' . $staffId;
+        $person = Db::one('SELECT id, role, display_name, username FROM admin_users WHERE id = ?', [$staffId]);
+        if (!$person || $person['role'] === ROLE_SUPER) {
+            return ['changed' => 0, 'refused' => ['That account cannot be limited here.']];
+        }
+        if ($endsAt !== null && (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $endsAt) || strtotime($endsAt . ' 23:59:59') <= time())) {
+            return ['changed' => 0, 'refused' => ['The end date must be a day from today on.']];
+        }
+        $ends = $endsAt !== null ? $endsAt . ' 23:59:59' : null;
+        $own = self::personValues($staffId);
+        $changes = [];
+        $refused = [];
+        foreach ($values as $key => $v) {
+            if (!isset(self::PERMS[$key])) {
+                continue;
+            }
+            $before = $own[$key][0] ?? null;
+            $beforeEnds = $own[$key][1] ?? null;
+            $after = $v === null ? null : (int)(bool)$v;
+            if ($before === $after && ($after === null || $beforeEnds === $ends)) {
+                continue;
+            }
+            // Taking away, or back to the role, needs only the right to manage
+            // this person; giving needs the part itself (refuse()).
+            $why = self::refuse($actor, $audience, $key, $after === 1);
+            if ($why !== null) {
+                $refused[] = self::PERMS[$key][0] . ': ' . $why;
+                continue;
+            }
+            if ($after === null) {
+                Db::run('DELETE FROM staff_permissions WHERE audience = ? AND perm_key = ?', [$audience, $key]);
+            } else {
+                Db::run('INSERT INTO staff_permissions (audience, perm_key, value, ends_at, set_by) VALUES (?, ?, ?, ?, ?)
+                         ON DUPLICATE KEY UPDATE value = VALUES(value), ends_at = VALUES(ends_at), set_by = VALUES(set_by)',
+                    [$audience, $key, $after, $ends, (int)($actor['id'] ?? 0) ?: null]);
+            }
+            $changes[$key] = [$before, $after];
+        }
+        self::$rows = null;
+        if ($changes) {
+            $name = (string)($person['display_name'] ?: $person['username']);
+            StaffAudit::log('access.person', $name . ' (' . ($person['role'] === ROLE_ADMIN ? 'admin' : 'editor') . ')',
+                ['changes' => $changes, 'ends_at' => $ends, 'staff_id' => $staffId], $actor);
+        }
+        return ['changed' => count($changes), 'refused' => $refused];
+    }
+
+    /** Remove every value of one person's own (back to their role), as the actor may. */
+    public static function clearPerson(int $staffId, array $actor): array
+    {
+        $values = array_fill_keys(array_keys(self::personValues($staffId)), null);
+        return $values ? self::savePerson($staffId, $values, null, $actor) : ['changed' => 0, 'refused' => []];
+    }
+
+    // ---- inside ----------------------------------------------------------------
+
+    private static function audienceRole(string $audience): ?string
+    {
+        if ($audience === 'role:admin') {
+            return ROLE_ADMIN;
+        }
+        if ($audience === 'role:editor') {
+            return ROLE_EDITOR;
+        }
+        if (preg_match('/^person:(\d+)$/', $audience, $m)) {
+            $r = Db::value('SELECT role FROM admin_users WHERE id = ?', [(int)$m[1]]);
+            return in_array($r, [ROLE_ADMIN, ROLE_EDITOR], true) ? (string)$r : null;
+        }
+        return null;
+    }
+
+    private static function stored(string $audience, string $key): ?int
+    {
+        $row = self::load()[$audience][$key] ?? null;
+        return $row === null ? null : (int)$row[0];
+    }
+
+    private static function personValue(int $id, string $key): ?int
+    {
+        if ($id <= 0) {
+            return null;
+        }
+        $row = self::load()['person:' . $id][$key] ?? null;
+        if ($row === null || ($row[1] !== null && strtotime($row[1]) <= time())) {
+            return null;
+        }
+        return (int)$row[0];
+    }
+
+    private static function load(): array
+    {
+        if (self::$rows !== null) {
+            return self::$rows;
+        }
+        self::$rows = [];
+        try {
+            foreach (Db::all('SELECT audience, perm_key, value, ends_at FROM staff_permissions') as $r) {
+                self::$rows[$r['audience']][$r['perm_key']] = [(int)$r['value'], $r['ends_at']];
+            }
+        } catch (PDOException $e) {
+            // Code uploaded before migration 041 ran: everything open, as before.
+            error_log('staff permissions: ' . $e->getMessage());
+        }
+        return self::$rows;
+    }
+
+    /** For tests: forget what was read this request. */
+    public static function reset(): void
+    {
+        self::$rows = null;
+    }
+}

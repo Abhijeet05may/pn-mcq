@@ -1,0 +1,128 @@
+<?php
+
+/**
+ * A record of what staff changed (migration 041), the only reader and
+ * writer of staff_audit. Today: who may open what (lib/StaffAccess.php).
+ * Fees, published results and removals will write here too as they come.
+ *
+ * Never deleted by a schedule, like the staff sign-in history: it is how
+ * the super admin finds out who changed a thing months later. The name is
+ * copied onto each line so it still reads after the account is gone.
+ */
+
+declare(strict_types=1);
+
+final class StaffAudit
+{
+    public const PER_PAGE = 50;
+
+    /** action => words for the list. A new kind of line adds one here. */
+    public const ACTIONS = [
+        'access.role'   => 'Changed access for a role',
+        'access.person' => 'Changed access for one person',
+    ];
+
+    /**
+     * One line. $detail is kept as JSON (before and after); never put a
+     * password, a code or a student's contact details in it.
+     */
+    public static function log(string $action, string $target, array $detail = [], ?array $staff = null): void
+    {
+        $staff ??= Auth::user();
+        try {
+            Db::insert('staff_audit', [
+                'staff_id'   => isset($staff['id']) ? (int)$staff['id'] : null,
+                'staff_name' => mb_substr((string)($staff['name'] ?? ''), 0, 120),
+                'action'     => mb_substr($action, 0, 60),
+                'target'     => mb_substr($target, 0, 190),
+                'detail'     => $detail ? json_encode($detail, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : null,
+                'ip_address' => PHP_SAPI === 'cli' ? '' : client_ip(),
+            ]);
+        } catch (PDOException $e) {
+            // The change itself is already saved; a missing record must not undo it.
+            error_log('staff audit: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * A page of lines, newest first.
+     *
+     * @param array{action?:string,staff?:int,from?:string,to?:string} $f
+     * @return array{rows:list<array>,total:int}
+     */
+    public static function list(array $f = [], int $page = 1): array
+    {
+        $where = [];
+        $args = [];
+        if (!empty($f['action']) && isset(self::ACTIONS[$f['action']])) {
+            $where[] = 'action = ?';
+            $args[] = $f['action'];
+        }
+        if (!empty($f['staff'])) {
+            $where[] = 'staff_id = ?';
+            $args[] = (int)$f['staff'];
+        }
+        if (!empty($f['from']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$f['from'])) {
+            $where[] = 'created_at >= ?';
+            $args[] = $f['from'] . ' 00:00:00';
+        }
+        if (!empty($f['to']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$f['to'])) {
+            $where[] = 'created_at <= ?';
+            $args[] = $f['to'] . ' 23:59:59';
+        }
+        $sql = $where ? ' WHERE ' . implode(' AND ', $where) : '';
+        $total = (int)Db::value('SELECT COUNT(*) FROM staff_audit' . $sql, $args);
+        $page = max(1, $page);
+        $off = ($page - 1) * self::PER_PAGE;
+        $rows = Db::all('SELECT * FROM staff_audit' . $sql . ' ORDER BY id DESC LIMIT ' . self::PER_PAGE . ' OFFSET ' . $off, $args);
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** The newest lines about access, for the foot of the Control access page. */
+    public static function recentAccess(int $n = 10): array
+    {
+        try {
+            return Db::all("SELECT * FROM staff_audit WHERE action LIKE 'access.%' ORDER BY id DESC LIMIT " . max(1, min(50, $n)));
+        } catch (PDOException $e) {
+            error_log('staff audit: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /** Staff who have lines, for the filter. */
+    public static function people(): array
+    {
+        return Db::all('SELECT staff_id, MAX(staff_name) AS name, COUNT(*) AS n FROM staff_audit WHERE staff_id IS NOT NULL GROUP BY staff_id ORDER BY name');
+    }
+
+    /**
+     * A line's detail in words: "Delete and the recycle bin: on → off".
+     *
+     * @return list<string>
+     */
+    public static function describe(array $row): array
+    {
+        $d = json_decode((string)($row['detail'] ?? ''), true);
+        if (!is_array($d)) {
+            return [];
+        }
+        $out = [];
+        foreach ((array)($d['changes'] ?? []) as $key => [$before, $after]) {
+            $label = StaffAccess::PERMS[$key][0] ?? (string)$key;
+            $out[] = $label . ': ' . self::word($before) . ' → ' . self::word($after);
+        }
+        if (!empty($d['ends_at'])) {
+            $out[] = 'Until ' . date('j M Y', strtotime((string)$d['ends_at']));
+        }
+        return $out;
+    }
+
+    private static function word(mixed $v): string
+    {
+        return match (true) {
+            $v === null => 'as their role',
+            (int)$v === 1 => 'open',
+            default => 'locked',
+        };
+    }
+}

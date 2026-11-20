@@ -99,15 +99,19 @@ if (Auth::isAdmin()) {
   ]];
   $navGroups[] = ['key' => 'admin', 'label' => 'Admin', 'items' => [
     'staff'     => ['Staff',     'admin/staff.php'],
+    'control-access' => ['Control access', 'admin/control_access.php'],
     'settings'  => ['Settings',  'admin/settings.php'],
   ]];
 }
 
 // Features switched off in the Control Panel (lib/Features.php) leave the
 // menu for admins and staff; the super admin still sees them, marked.
+// A part locked for this account (lib/StaffAccess.php) leaves it too.
 foreach ($navGroups as $navGi => $navG) {
   foreach ($navG['items'] as $navK => $navItem) {
-    if (Features::navHidden($navK)) {
+    if (!StaffAccess::allowsPage($navItem[1])) {
+      unset($navGroups[$navGi]['items'][$navK]);
+    } elseif (Features::navHidden($navK)) {
       unset($navGroups[$navGi]['items'][$navK]);
     } elseif (Features::navOff($navK)) {
       $navGroups[$navGi]['items'][$navK][0] .= ' (off)';
@@ -144,6 +148,7 @@ if (Auth::isSuper()) {
       'super-signin' => ['Sign-in & email', 'super/signin.php'],
       'super-admins' => ['Admins',      'super/admins.php'],
       'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
+      'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
       'super-mail-log' => ['Email log', 'super/mail_log.php'],
       'super-setup'  => ['Site profile', 'super/setup.php'],
       'super-courses' => ['Courses',    'super/courses.php'],
