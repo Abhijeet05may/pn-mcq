@@ -25,8 +25,8 @@ build → test → commit + push → upload list.
 - [ ] **F5. Students ko class me assign kaun kare:** owner ka jawab: admin tay karega, "Control access" page se (Sec 9). Baaki faisla: ye hak editor ko bhi diya ja sake ya sirf institute teacher ko (sujhaav: sirf institute teacher, editor content tak) — Sec 9.6 dekho
 - [ ] **F7. Teacher user aur student ek hi email se?** Ek email se teacher account aur student account dono ban sakein, ya nahi (sujhaav: alag sign-in, alag account; ek email dono me chal sakta hai)
 - [ ] **F8. Institute teacher ko student ka kitna data dikhe?** Sujhaav: naam, roll number, class aur marks; mobile/email kabhi nahi
-- [ ] **F9. Admin ki apni seema:** super admin admin ka bhi koi feature band kar sake ya nahi (sujhaav: haan — admin sirf wahi de sake jo uske paas khud hai)
-- [ ] **F6. Shuruaat kahan se:** Phase A (sujhaav) ya pehle teacher wala hissa (D/E)
+- [x] **F9. Admin ki apni seema:** → Haan: super admin admin ka koi bhi feature band kar sake; admin aage sirf wahi de jo uske paas hai (owner, 20 Nov 2026)
+- [x] **F6. Shuruaat kahan se:** → F17 me mil gaya (Phase 0 se)
 
 ---
 
@@ -302,8 +302,8 @@ Owner ka udaharan: address dekhkar hi pata chale ki kaun andar hai.
 
 ### 12.5 Faisle
 - [x] **F10. Editor ka address:** → `/editor/` (owner ne sujhaav maana, 20 Nov 2026)
-- [ ] **F11. Admin jab question bank khole** to address `/admin/qbank/...` ho (sujhaav: haan, kyunki editor ka address ab `/editor/` hai) — owner pakka kare
-- [ ] **F12. Teacher user aur institute teacher:** sujhaav: dono ek hi `/teacher/` me, farq sirf unke hak me (Sec 9 ka Control access aur products) — owner pakka kare. *Sudhaar 20 Nov: address ek, par account alag — Sec 13.5 C aur F14*
+- [x] **F11. Admin jab question bank khole** → `/admin/qbank/...` (owner, 20 Nov 2026)
+- [x] **F12. Teacher user aur institute teacher** → dono `/teacher/` me, account alag, farq sirf hak me (owner, 20 Nov 2026)
 
 ---
 
@@ -488,11 +488,11 @@ Content management:
 - [ ] **F14. Institute teacher ka account** staff account ho (sujhaav, `admin_users` me role) — F12 se juda
 - [ ] **F15. Fees:** institute GST me darj hai? Offline paisa kaun darj kare — admin, ya accountant role
 - [ ] **F16. Parent ko sandesh:** abhi sirf email; WhatsApp/SMS provider baad me (kharcha + DLT)
-- [ ] **F17. Sabse pehle kaunsa hissa:** sujhaav Phase 0 → 1. Ya aapke institute ko abhi sabse zyada dard kahan hai (fees? attendance?)
+- [x] **F17. Sabse pehle kaunsa hissa** → Phase 0 (neenv), phir Phase 1 (owner, 20 Nov 2026)
 - [ ] **F18. Accountant / front desk role** chahiye?
 - [ ] **F19. Homework:** student photo/PDF jama kare, ya sirf "kiya / nahi kiya"
-- [ ] **F20. Course aur subject banana** super admin se admin ko de dein? (AGENTS.md ka niyam badlega; super admin F9 se rok sake)
-- [ ] **F21. Ek student kai batch me** ho sake? (sujhaav: haan)
+- [x] **F20. Course aur subject banana** → admin ko bhi milega; super admin F9 se rok sake; AGENTS.md ka niyam badlega (owner, 20 Nov 2026)
+- [x] **F21. Ek student kai batch me** → Haan, alag jod-table (owner, 20 Nov 2026)
 
 ### 13.8 Saare faisle phase ke hisaab se (20 Nov 2026)
 
@@ -501,8 +501,8 @@ Yahi `PLAN_DECISIONS.html` me cards ke roop me hai.
 
 | Phase | Faisle | Baaki |
 |---|---|---|
-| Shuruaat se pehle | F17 (F6 isme mil gaya) | 1 |
-| 0 — Neenv | F10 ✓, F11, F12, F9, F20, F21 | 5 |
+| Shuruaat se pehle | F17 ✓ (F6 isme mil gaya) | 0 |
+| 0 — Neenv | F10 ✓, F11 ✓, F12 ✓, F9 ✓, F20 ✓, F21 ✓ | 0 |
 | 1 — Institute teacher | F1 ✓, F14, F5, F8 | 3 |
 | 2 — LMS | F19 | 1 |
 | 3 — Attendance | F16 (Phase 5 me bhi kaam aayega) | 1 |
@@ -513,7 +513,7 @@ Yahi `PLAN_DECISIONS.html` me cards ke roop me hai.
 | 8 — Video + Zoom | F2, F3 | 2 |
 | 9 — Bahar ke teacher | F13, F7, F4 | 3 |
 
-- [ ] Phase 0 shuru karne ke liye: F17 + F9, F11, F12, F20, F21
+- [x] Phase 0 ke saare faisle ho gaye (20 Nov 2026) — ab Phase 0 ka detail plan
 
 ---
 
