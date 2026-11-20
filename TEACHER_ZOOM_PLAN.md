@@ -668,7 +668,82 @@ Baaki:
 
 ---
 
-## 16. Pehle se khule kaam (is plan se alag)
+## 16. Institute teacher — poora roop (owner, 20 Nov 2026)
+
+Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle neeche.
+**Build tabhi shuru hoga jab owner kahega.** Har hisse se pehle chhota plan, schema ki manzoori, phir build.
+
+### 16.1 Owner ke faisle
+- [x] **F23. Branches:** banenge. Control **super admin** ke paas. Ek branch wale institute par bhi chale (tab dikhe hi nahi), kai branch wale par bhi
+- [x] **F24. Punch ki location:** GPS
+- [x] **F25. Teacher ke likhe sawaal:** alag pool me (main bank me nahi)
+- [x] **F26. Content approval:** teacher ka content admin ya editor approve karega, tab students ko dikhega
+- [x] **F27. Subjective sawaal:** banenge
+- [x] **F28. Leave / substitute:** banenge
+
+### 16.2 Build ke waqt dhyan (mere sujhaav)
+
+**F23 Branches**
+- [ ] Control Panel me "Branches" switch (super admin), default band — ek branch wala institute pehle jaisa dikhe, koi "branch" shabd nahi
+- [ ] Super admin branch banaye: naam, pata, aur **location + radius** (F24 ke GPS punch ke liye)
+- [ ] Batch, student, teacher, admin — har ek kisi branch me (ya "sab branch")
+- [ ] Admin ko ek ya kai branch tak seemit kar sakein (super admin); teacher ka daayra uski branch ke batch
+- [ ] Har report, list aur filter me branch; fees aur attendance aane par bhi
+- [ ] Ye **neenv** hai — baaki teacher kaam se pehle banna chahiye, warna har table baad me badalni padegi
+
+**F24 GPS punch** (DPDP ka dhyan)
+- [ ] Location **sirf Punch In/Out ke pal**, lagatar kabhi nahi; browser khud permission maangta hai (live HTTPS par chalega)
+- [ ] Branch ki location + radius se jaancha jaaye: andar to "OK", bahar to "Bahar se punch" likh kar admin ko dikhe (seedha mana nahi — GPS kabhi galat bhi hota hai)
+- [ ] Teacher location na de to punch "bina location" darj ho aur admin ko dikhe — tay karna hai: mana karein ya darj karein
+- [ ] Staff ke liye privacy notice: kya, kyun (sirf attendance), kitne din rakhenge; Privacy Policy me staff ka hissa
+- [ ] Rakhne ki muddat (jaise 12 mahine) — `Retention` me
+- [ ] Timestamp aur location kabhi badle nahi; sudhaar sirf request se, admin ki haan se, purana record bana rahe
+
+**F25 Teacher ka sawaal pool**
+- [ ] Alag table (main bank `questions` nahi) — teacher ke apne tests me hi chalein
+- [ ] Practice, mock, daily set aur doosre teachers me kabhi nahi
+- [ ] Wahi editor (KaTeX, picture, options) aur wahi sawaal ke prakaar
+- [ ] Baad me vikalp: editor/admin kisi achhe sawaal ko main bank me "le" sake (copy, verify karke)
+- [ ] Teacher hatne par sawaal mitein nahi (niyam C), institute ke rahein
+
+**F26 Content approval**
+- [ ] Teacher ka upload "Review me" rahe; admin **ya editor** approve/reject kare (reject par wajah)
+- [ ] Editor sirf content dekhta hai, student ka data nahi — niyam bana rehta hai
+- [ ] Vikalp: bharosemand teacher ko "seedha publish" ka hak (Control access)
+- [ ] Bell me "review ke liye content"; approve/reject ka record Staff activity me
+
+**F27 Subjective sawaal** (sabse bada kaam)
+- [ ] Naya prakaar: jawab likhkar ya **kaagaz ki photo** se (phone me hi chhoti karke)
+- [ ] Marking haath se: teacher marks aur feedback deta hai; tab tak result "jaanch baaki"
+- [ ] Sirf staff/teacher ke tests me (practice ya apne aap bante papers me nahi, kyunki wahan jaanchne wala koi nahi)
+- [ ] Rank aur result sab sawaal jaanche jaane ke baad
+- [ ] `Scorer` me naya rasta; MCQ ki marking bilkul na badle
+- [ ] Photos ki jagah: Hostinger ki seema — size aur sankhya ki limit
+
+**F28 Leave / substitute**
+- [ ] Teacher leave maange (tareekh, kaaran, prakaar); admin haan/na kare
+- [ ] Us din ki classes ke liye substitute: admin kisi teacher ko us batch par **tareekh tak** lagaye (`batch_teachers` me shuru/khatam tareekh), tareekh ke baad pahunch apne aap khatam
+- [ ] Leave ka itihaas, aur monthly report me chhuti
+- [ ] Timetable (Phase 2) ke baad hi poora kaam karega
+
+### 16.3 Sujhaya kram (owner kahe tab)
+
+| # | Kya | Kyun is jagah |
+|---|---|---|
+| 1 | **Branches (F23)** | Neenv — har table aur report par asar |
+| 2 | Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
+| 3 | Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
+| 4 | Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
+| 5 | **Leave / substitute (F28)** | Timetable aur punch par tika |
+| 6 | Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
+| 7 | **Subjective (F27)** | Test builder ke baad; sabse bada |
+| 8 | Phase 5 parent, Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
+
+- [ ] **Owner kahe tab shuru** — pehla kadam: Branches ka detail plan aur schema ki manzoori
+
+---
+
+## 17. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
