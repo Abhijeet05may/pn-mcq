@@ -24,15 +24,52 @@ final class Teacher
 
     // ---- scope -----------------------------------------------------------------
 
+    private static ?bool $dated = null;
+
+    /**
+     * SQL true when a batch_teachers row (alias) is in force today: a
+     * substitute's duty has dates (migration 046); none means open-ended.
+     */
+    public static function onDutySql(string $alias = 'bt'): string
+    {
+        if (self::$dated === null) {
+            try {
+                self::$dated = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'batch_teachers' AND COLUMN_NAME = 'ends_on'");
+            } catch (PDOException $e) {
+                self::$dated = false;
+            }
+        }
+        if (!self::$dated) {
+            return '1=1';
+        }
+        $a = preg_replace('/[^a-z0-9_]/i', '', $alias);
+        return "($a.starts_on IS NULL OR $a.starts_on <= CURDATE()) AND ($a.ends_on IS NULL OR $a.ends_on >= CURDATE())";
+    }
+
+    /**
+     * The subjects a teacher teaches in one batch, or across their batches;
+     * null when they teach every subject there (a row with subject 0).
+     *
+     * @return list<int>|null
+     */
+    public static function subjects(int $tid, ?int $batchId = null): ?array
+    {
+        $rows = Db::all('SELECT DISTINCT bt.subject_id FROM batch_teachers bt WHERE bt.admin_user_id = ? AND ' . self::onDutySql('bt')
+            . ($batchId !== null ? ' AND bt.batch_id = ' . (int)$batchId : ''), [$tid]);
+        $ids = array_map('intval', array_column($rows, 'subject_id'));
+        return (!$ids || in_array(0, $ids, true)) ? null : $ids;
+    }
+
+
     /** @return list<int> the teacher's batches */
     public static function batchIds(int $tid): array
     {
-        return array_map('intval', array_column(Db::all('SELECT DISTINCT batch_id FROM batch_teachers WHERE admin_user_id = ?', [$tid]), 'batch_id'));
+        return array_map('intval', array_column(Db::all('SELECT DISTINCT batch_id FROM batch_teachers bt WHERE bt.admin_user_id = ? AND ' . self::onDutySql('bt'), [$tid]), 'batch_id'));
     }
 
     public static function hasBatch(int $tid, int $batchId): bool
     {
-        return (bool)Db::value('SELECT 1 FROM batch_teachers WHERE admin_user_id = ? AND batch_id = ? LIMIT 1', [$tid, $batchId]);
+        return (bool)Db::value('SELECT 1 FROM batch_teachers bt WHERE bt.admin_user_id = ? AND bt.batch_id = ? AND ' . self::onDutySql('bt') . ' LIMIT 1', [$tid, $batchId]);
     }
 
     /** SQL true when the student row (alias) is in one of the teacher's batches; one "?" for the teacher. */
@@ -40,7 +77,7 @@ final class Teacher
     {
         $a = preg_replace('/[^a-z0-9_]/i', '', $alias);
         return "EXISTS (SELECT 1 FROM student_batches sb_t JOIN batch_teachers bt_t ON bt_t.batch_id = sb_t.batch_id
-                         WHERE sb_t.student_id = $a.id AND sb_t.left_at IS NULL AND bt_t.admin_user_id = ?)";
+                         WHERE sb_t.student_id = $a.id AND sb_t.left_at IS NULL AND bt_t.admin_user_id = ? AND " . self::onDutySql('bt_t') . ')';
     }
 
     public static function seesStudent(int $tid, int $sid): bool
@@ -58,7 +95,7 @@ final class Teacher
         $s['batches'] = array_column(Db::all(
             'SELECT b.id, b.name FROM student_batches sb JOIN batches b ON b.id = sb.batch_id
               WHERE sb.student_id = ? AND sb.left_at IS NULL
-                AND b.id IN (SELECT batch_id FROM batch_teachers WHERE admin_user_id = ?)
+                AND b.id IN (SELECT bt.batch_id FROM batch_teachers bt WHERE bt.admin_user_id = ? AND ' . self::onDutySql('bt') . ')
               ORDER BY b.name', [$sid, $tid]), 'name', 'id');
         return $s;
     }
@@ -112,9 +149,10 @@ final class Teacher
     }
 
     /** Accuracy by chapter for one student or a batch, weakest first. */
-    public static function chapters(?int $sid, ?int $batchId = null, int $limit = 15): array
+    public static function chapters(?int $sid, ?int $batchId = null, int $limit = 15, ?array $subjects = null): array
     {
-        $where = "a.status <> 'in_progress' AND aa.result <> 'unattempted' AND a.started_at >= NOW() - INTERVAL " . self::DAYS . ' DAY';
+        $where = "a.status <> 'in_progress' AND aa.result <> 'unattempted' AND a.started_at >= NOW() - INTERVAL " . self::DAYS . ' DAY'
+            . ($subjects ? ' AND c.subject_id IN (' . implode(',', array_map('intval', $subjects)) . ')' : '');
         $args = [];
         if ($sid !== null) {
             $where .= ' AND a.student_id = ?';
@@ -141,13 +179,13 @@ final class Teacher
     }
 
     /** The newest closed papers of the teacher's students. */
-    public static function recentAttempts(int $tid, int $limit = 10): array
+    public static function recentAttempts(int $tid, int $limit = 10, int $offset = 0): array
     {
         $rows = Db::all(
             "SELECT a.*, s.name AS sname, s.roll_no
                FROM quiz_attempts a JOIN students s ON s.id = a.student_id AND s.deleted_at IS NULL
               WHERE a.status <> 'in_progress' AND " . self::studentSql('s') . "
-              ORDER BY a.submitted_at DESC, a.id DESC LIMIT " . max(1, min(100, $limit)),
+              ORDER BY a.submitted_at DESC, a.id DESC LIMIT " . max(1, min(100, $limit)) . " OFFSET " . max(0, $offset),
             [$tid]
         );
         foreach ($rows as &$r) {
@@ -165,8 +203,9 @@ final class Teacher
      *
      * @return array{students:int,tested:int,tests:int,avg:?float,chapters:array,missed:array}
      */
-    public static function report(int $batchId): array
+    public static function report(int $batchId, ?array $subjects = null): array
     {
+        $subj = $subjects ? ' AND c.subject_id IN (' . implode(',', array_map('intval', $subjects)) . ')' : '';
         $since = 'a.started_at >= NOW() - INTERVAL ' . self::DAYS . ' DAY';
         $in = 'EXISTS (SELECT 1 FROM student_batches sb WHERE sb.student_id = a.student_id AND sb.batch_id = ? AND sb.left_at IS NULL)';
         $students = (int)Db::value('SELECT COUNT(*) FROM student_batches sb JOIN students s ON s.id = sb.student_id AND s.deleted_at IS NULL WHERE sb.batch_id = ? AND sb.left_at IS NULL', [$batchId]);
@@ -179,7 +218,7 @@ final class Teacher
                JOIN quiz_attempts a ON a.id = aa.attempt_id
                JOIN questions q ON q.id = aa.question_id
                LEFT JOIN chapters c ON c.id = q.chapter_id
-              WHERE a.status <> 'in_progress' AND $since AND $in
+              WHERE a.status <> 'in_progress' AND $since AND $in$subj
               GROUP BY q.id, q.question, c.name
              HAVING SUM(aa.result = 'wrong') > 0
               ORDER BY SUM(aa.result = 'wrong') DESC, COUNT(*) DESC
@@ -191,7 +230,7 @@ final class Teacher
             'tested' => (int)($t['tested'] ?? 0),
             'tests' => (int)($t['tests'] ?? 0),
             'avg' => $t['avg_pct'] !== null ? round((float)$t['avg_pct'], 1) : null,
-            'chapters' => self::chapters(null, $batchId),
+            'chapters' => self::chapters(null, $batchId, 15, $subjects),
             'missed' => $missed,
         ];
     }
@@ -203,7 +242,7 @@ final class Teacher
     {
         return "EXISTS (SELECT 1 FROM student_batches sb_d JOIN batch_teachers bt_d ON bt_d.batch_id = sb_d.batch_id
                          LEFT JOIN chapters c_d ON c_d.id = q.chapter_id
-                         WHERE sb_d.student_id = d.student_id AND sb_d.left_at IS NULL AND bt_d.admin_user_id = ?
+                         WHERE sb_d.student_id = d.student_id AND sb_d.left_at IS NULL AND bt_d.admin_user_id = ? AND " . self::onDutySql('bt_d') . "
                            AND (bt_d.subject_id = 0 OR bt_d.subject_id = c_d.subject_id))";
     }
 
@@ -244,6 +283,113 @@ final class Teacher
     public static function seesDoubt(int $tid, int $doubtId): bool
     {
         return (bool)Db::value('SELECT 1 FROM doubts d JOIN questions q ON q.id = d.question_id WHERE d.id = ? AND ' . self::doubtSql(), [$doubtId, $tid]);
+    }
+
+    // ---- students who need attention (Phase 1.3) ----------------------------------------
+
+    /** Days without a finished paper before a student is listed. */
+    public const QUIET_DAYS = 7;
+
+    /**
+     * The teacher's students who need a look: no finished paper for
+     * QUIET_DAYS, an average under 40% over their last five, or their last
+     * three papers 10 points below the three before. Each with the reason.
+     *
+     * @return list<array{id:int,name:string,roll_no:string,reason:string}>
+     */
+    public static function attention(int $tid, int $limit = 20): array
+    {
+        $out = [];
+        $rows = Db::all(
+            "SELECT s.id, s.name, s.roll_no,
+                    (SELECT MAX(a.started_at) FROM quiz_attempts a WHERE a.student_id = s.id AND a.status <> 'in_progress') AS last_at
+               FROM students s
+              WHERE s.deleted_at IS NULL AND s.is_active = 1 AND " . self::studentSql('s') . '
+              ORDER BY s.name',
+            [$tid]
+        );
+        foreach ($rows as $r) {
+            $pcts = array_map('floatval', array_column(Db::all(
+                "SELECT 100 * score / max_score AS pct FROM quiz_attempts
+                  WHERE student_id = ? AND status <> 'in_progress' AND max_score > 0
+                  ORDER BY started_at DESC LIMIT 6", [(int)$r['id']]), 'pct'));
+            $reason = null;
+            if (!$r['last_at'] || strtotime((string)$r['last_at']) < time() - self::QUIET_DAYS * 86400) {
+                $reason = $r['last_at'] ? 'No test for ' . (int)floor((time() - strtotime((string)$r['last_at'])) / 86400) . ' days' : 'No test yet';
+            } elseif (count($pcts) >= 6 && (array_sum(array_slice($pcts, 0, 3)) - array_sum(array_slice($pcts, 3, 3))) / 3 <= -10) {
+                $reason = 'Marks falling: last three ' . round(array_sum(array_slice($pcts, 0, 3)) / 3) . '%, the three before ' . round(array_sum(array_slice($pcts, 3, 3)) / 3) . '%';
+            } elseif ($pcts && array_sum(array_slice($pcts, 0, 5)) / count(array_slice($pcts, 0, 5)) < 40) {
+                $reason = 'Average ' . round(array_sum(array_slice($pcts, 0, 5)) / count(array_slice($pcts, 0, 5))) . '% over the last papers';
+            }
+            if ($reason !== null) {
+                $out[] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'roll_no' => (string)$r['roll_no'], 'reason' => $reason];
+                if (count($out) >= $limit) {
+                    break;
+                }
+            }
+        }
+        return $out;
+    }
+
+    // ---- feedback on a student (Phase 1.3) ----------------------------------------------
+
+    /** The teacher's own notes on one student, newest first. */
+    public static function feedback(int $tid, int $sid): array
+    {
+        return Db::all('SELECT id, body, show_student, created_at FROM teacher_feedback WHERE student_id = ? AND admin_user_id = ? ORDER BY id DESC', [$sid, $tid]);
+    }
+
+    public static function addFeedback(int $tid, int $sid, string $body, bool $showStudent): void
+    {
+        $body = trim($body);
+        if ($body === '' || mb_strlen($body) > 2000) {
+            throw new InvalidArgumentException('Write a note of up to 2000 characters.');
+        }
+        if (!self::seesStudent($tid, $sid)) {
+            throw new InvalidArgumentException('That student is not in your batches.');
+        }
+        Db::insert('teacher_feedback', ['student_id' => $sid, 'admin_user_id' => $tid, 'body' => $body, 'show_student' => $showStudent ? 1 : 0]);
+    }
+
+    /** A teacher deletes only their own note. */
+    public static function deleteFeedback(int $tid, int $id): void
+    {
+        Db::run('DELETE FROM teacher_feedback WHERE id = ? AND admin_user_id = ?', [$id, $tid]);
+    }
+
+    // ---- notices to their batches (Phase 1.3) -------------------------------------------
+
+    /** The teacher's own notices, newest first. */
+    public static function notices(int $tid): array
+    {
+        return Db::all('SELECT a.*, b.name AS batch_name FROM announcements a LEFT JOIN batches b ON b.id = a.batch_id
+                         WHERE a.created_by_id = ? ORDER BY a.created_at DESC LIMIT 50', [$tid]);
+    }
+
+    /** A notice to one of the teacher's batches; it shows on those students' dashboards. */
+    public static function addNotice(array $staff, int $batchId, string $title, string $body, ?string $expires): void
+    {
+        $tid = (int)$staff['id'];
+        if (!self::hasBatch($tid, $batchId)) {
+            throw new InvalidArgumentException('Choose one of your batches.');
+        }
+        $title = trim((string)preg_replace('/\s+/u', ' ', $title));
+        if ($title === '' || mb_strlen($title) > 150) {
+            throw new InvalidArgumentException('Give the notice a title of up to 150 characters.');
+        }
+        if ($expires !== null && $expires !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $expires)) {
+            throw new InvalidArgumentException('The last day does not look right.');
+        }
+        Db::insert('announcements', [
+            'title' => $title, 'body' => mb_substr(trim($body), 0, 4000) ?: null, 'batch_id' => $batchId, 'is_active' => 1,
+            'expires_at' => $expires ? $expires . ' 23:59:59' : null,
+            'created_by' => mb_substr((string)($staff['name'] ?? 'Teacher'), 0, 120), 'created_by_id' => $tid,
+        ]);
+    }
+
+    public static function removeNotice(int $tid, int $id): void
+    {
+        Db::run('DELETE FROM announcements WHERE id = ? AND created_by_id = ?', [$id, $tid]);
     }
 
     // ---- putting students in a batch (decision F5) --------------------------------------

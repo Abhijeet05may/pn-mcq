@@ -37,7 +37,9 @@ if (isset($_GET['csv'])) {
     exit;
 }
 
-$rep = Teacher::report($id);
+// The teacher's own subjects in this batch (all, when they teach every subject).
+$subjects = Teacher::subjects($tid, $id);
+$rep = Teacher::report($id, $subjects);
 
 $pageTitle = 'Report: ' . $batch['name'];
 $area      = AREA_TEACHER;
@@ -60,7 +62,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="stat-card"><div class="stat-val"><?= $rep['tests'] ?></div><div class="stat-label">Papers finished</div></div>
     <div class="stat-card"><div class="stat-val"><?= $rep['avg'] !== null ? e((string)$rep['avg']) . '%' : '—' ?></div><div class="stat-label">Average score</div></div>
 </div>
-<p class="hint">The last <?= Teacher::DAYS ?> days, every subject of the batch.</p>
+<p class="hint">The last <?= Teacher::DAYS ?> days. Chapters and questions: <?= $subjects ? e(implode(', ', array_map(static fn($x) => (string)(Subject::find($x)['name'] ?? ''), $subjects))) . ' only (what you teach here)' : 'every subject' ?>; averages are of whole papers.</p>
 
 <div class="panel">
     <div class="panel-head">Weakest chapters</div>

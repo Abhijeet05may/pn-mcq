@@ -89,6 +89,8 @@ final class StaffAccess
         'teach.doubts'   => ['Answer doubts', 'teach', 'Doubts from the students of their batches.', false],
         'teach.attempts' => ['Attempts in detail', 'teach', 'Each finished paper of their students, question by question.', false],
         'teach.reports'  => ['Batch reports and CSV', 'teach', 'Weak chapters, most missed questions, and the sheet to download.', false],
+        'teach.feedback' => ['Feedback on students', 'teach', 'A note on a student for staff, and if they choose for the student too.', false],
+        'teach.notices'  => ['Notices to their batches', 'teach', 'Announcements on the dashboards of the students of their own batches.', false],
     ];
 
     /**
@@ -97,6 +99,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -115,7 +118,7 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
@@ -131,6 +134,7 @@ final class StaffAccess
         'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view',
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
         'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
+        'teach.feedback' => 'teach.students',
     ];
 
     /** page => the part it belongs to. Every qbank/ and admin/ page is here or in OPEN_PAGES. */
@@ -181,7 +185,7 @@ final class StaffAccess
         'admin/settings.php' => 'admin.settings',
         'teacher/batch.php' => 'teach.students', 'teacher/student.php' => 'teach.students',
         'teacher/attempt.php' => 'teach.attempts', 'teacher/report.php' => 'teach.reports',
-        'teacher/doubts.php' => 'teach.doubts',
+        'teacher/doubts.php' => 'teach.doubts', 'teacher/papers.php' => 'teach.students', 'teacher/notices.php' => 'teach.notices',
     ];
 
     /**

@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.18.0 — 20 November 2026
+
+**Migration 046** (run `pn_db_update.php`). Upload `uploads/staff/` (with
+its index.html) too.
+
+- Substitute teachers: put a teacher on a batch From and Until a date; the
+  batch is theirs only on those days.
+- A teacher's reports and a student's weakest chapters count only the
+  subjects that teacher teaches.
+- Needs a look, on the teacher's start page: students with no test for a
+  week, marks falling, or a low average.
+- Notes on a student: the teacher writes, the admin reads them all on the
+  student's page, and the student sees a note only when the teacher ticks
+  "Show this to the student", as from their teacher.
+- Notices: a teacher posts notices to their own batches' dashboards.
+- The start page shows the five latest papers, with See all.
+- Teacher profile: photo and qualification. The admin sets the staff ID,
+  joining date and employment on the Staff page.
+
 ## 1.17.0 — 20 November 2026
 
 **Migration 045** (run `pn_db_update.php`). Nothing changes until the super

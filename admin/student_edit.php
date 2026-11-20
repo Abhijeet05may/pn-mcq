@@ -263,6 +263,27 @@ require __DIR__ . '/../includes/header.php';
     $ownUntil = null;
     foreach ($own as $r) { $ownUntil = $r['expires_at'] ?: $ownUntil; }
     $devices = (int)Db::value('SELECT COUNT(*) FROM student_sessions WHERE student_id = ?', [$id]); ?>
+    <?php // Teachers' notes on this student (migration 046): staff see every note, with who wrote it.
+    $tNotes = [];
+    try {
+        $tNotes = Db::all("SELECT f.body, f.show_student, f.created_at, COALESCE(NULLIF(u.display_name, ''), u.username) AS who
+                             FROM teacher_feedback f LEFT JOIN admin_users u ON u.id = f.admin_user_id WHERE f.student_id = ? ORDER BY f.id DESC LIMIT 20", [$id]);
+    } catch (PDOException $e) {
+        // Before migration 046.
+    }
+    if ($tNotes): ?>
+        <div class="panel" id="teacher-notes" style="margin-top: var(--space-5);">
+            <div class="panel-head">Teachers' notes</div>
+            <div class="panel-body">
+                <?php foreach ($tNotes as $tn): ?>
+                    <div style="padding: 8px 0; border-top: 1px solid var(--border);">
+                        <div style="white-space: pre-wrap;"><?= e((string)$tn['body']) ?></div>
+                        <span class="cell-sub"><?= e((string)($tn['who'] ?? 'A former teacher')) ?> · <?= e(fmt_datetime((string)$tn['created_at'])) ?> · <?= $tn['show_student'] ? 'shown to the student' : 'staff only' ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
     <?php $nowPlan = Plans::active($id); $planList = Plans::all(); $planHist = Plans::history($id); ?>
     <div class="panel" id="plan" style="margin-top: var(--space-5);">
         <div class="panel-head">Plan</div>

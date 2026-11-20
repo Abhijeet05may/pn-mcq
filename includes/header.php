@@ -35,6 +35,7 @@ if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
+    'teacher-notices' => ['Notices', 'teacher/notices.php'],
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
   ]];
 }

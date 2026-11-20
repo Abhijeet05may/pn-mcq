@@ -117,7 +117,8 @@ final class StaffAudit
             $out[] = 'Until ' . date('j M Y', strtotime((string)$d['ends_at']));
         }
         if (isset($d['teacher'], $d['did'])) {
-            $out[] = $d['teacher'] . ' ' . ($d['did'] === 'added' ? 'added' : 'taken off') . ' for ' . ($d['subject'] ?? 'every subject');
+            $out[] = $d['teacher'] . ' ' . ($d['did'] === 'added' ? 'added' : 'taken off') . ' for ' . ($d['subject'] ?? 'every subject')
+                . (!empty($d['from']) || !empty($d['until']) ? ', ' . ($d['from'] ?? 'now') . ' to ' . ($d['until'] ?? 'open') : '');
         }
         if (isset($d['role'], $d['username'])) {
             $out[] = $d['username'] . ' as ' . $d['role'];

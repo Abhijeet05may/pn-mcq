@@ -69,6 +69,10 @@ $form = [
     'phone'        => (string)($editUser['phone'] ?? ''),
     'about'        => (string)($editUser['about'] ?? ''),
     'branch_ids'   => $editUser ? Branch::ofStaff((int)$editUser['id']) : ($myScope ?? []),
+    'staff_code'   => (string)($editUser['staff_code'] ?? ''),
+    'qualification' => (string)($editUser['qualification'] ?? ''),
+    'joined_on'    => (string)($editUser['joined_on'] ?? ''),
+    'employment'   => (string)($editUser['employment'] ?? ''),
     'role'         => (string)($editUser['role'] ?? ROLE_EDITOR),
     'is_active'    => (int)($editUser['is_active'] ?? 1),
 ];
@@ -104,6 +108,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'phone' => $phone,
         'about' => $about,
         'branch_ids' => array_values(array_filter(array_map('intval', (array)($_POST['branch_ids'] ?? [])), static fn($b) => isset($brOptions[$b]))),
+        'staff_code' => (string)($_POST['staff_code'] ?? ''),
+        'qualification' => (string)($_POST['qualification'] ?? ''),
+        'joined_on' => (string)($_POST['joined_on'] ?? ''),
+        'employment' => (string)($_POST['employment'] ?? ''),
         'role' => $role,
         'is_active' => $isActive,
     ];
@@ -125,6 +133,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (mb_strlen($about) > 255) {
         $errors[] = 'The line about them can be up to 255 characters.';
+    }
+    // The institute's own details (migration 046).
+    $extraCols = [];
+    if (StaffProfile::ready()) {
+        try {
+            $extraCols = StaffProfile::adminFields($form);
+        } catch (InvalidArgumentException $e) {
+            $errors[] = $e->getMessage();
+        }
     }
     if ($branchesOn && $myScope !== null && $role !== ROLE_SUPER && $form['branch_ids'] === [] && $id !== $currentId) {
         $errors[] = 'Choose at least one of your branches for them.';
@@ -183,6 +200,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $data['phone'] = $phone !== '' ? $phone : null;
             $data['about'] = $about !== '' ? $about : null;
         }
+        $data += $extraCols;
         if ($password !== '') {
             $data['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
         }
@@ -390,6 +408,27 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                     <label class="form-label" for="s-about">About <span class="cell-sub">optional</span></label>
                     <input type="text" id="s-about" name="about" class="form-control" value="<?= e($form['about']) ?>" maxlength="255" placeholder="e.g. Physics, 8 years">
                     <span class="hint">One line, for staff lists.</span>
+                </div>
+                <?php endif; ?>
+                <?php if (StaffProfile::ready()): ?>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-code">Staff ID <span class="cell-sub">optional</span></label>
+                    <input type="text" id="s-code" name="staff_code" class="form-control" maxlength="30" placeholder="e.g. T-014" value="<?= e($form['staff_code']) ?>">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-qual">Qualification <span class="cell-sub">optional</span></label>
+                    <input type="text" id="s-qual" name="qualification" class="form-control" maxlength="190" value="<?= e($form['qualification']) ?>">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-joined">Joined on <span class="cell-sub">optional</span></label>
+                    <input type="date" id="s-joined" name="joined_on" class="form-control" value="<?= e($form['joined_on']) ?>">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-emp">Employment</label>
+                    <select id="s-emp" name="employment" class="form-control">
+                        <option value="">Not said</option>
+                        <?php foreach (StaffProfile::EMPLOYMENT as $ek => $el): ?><option value="<?= e($ek) ?>" <?= $form['employment'] === $ek ? 'selected' : '' ?>><?= e($el) ?></option><?php endforeach; ?>
+                    </select>
                 </div>
                 <?php endif; ?>
             </div>

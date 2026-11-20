@@ -731,8 +731,8 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 
 | # | Kya | Kyun is jagah |
 |---|---|---|
-| 1 | **Branches (F23)** | Neenv — har table aur report par asar |
-| 2 | Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
+| 1 | ✅ (v1.17.0) **Branches (F23)** | Neenv — har table aur report par asar |
+| 2 | ✅ (v1.18.0) Phase 1.3: teacher profile extras, batch par shuru/khatam tareekh, apne subject ki report, student feedback, "dhyan dena hai" list, batch announcement | Chhota, turant kaam ka |
 | 3 | Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
 | 4 | Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
 | 5 | **Leave / substitute (F28)** | Timetable aur punch par tika |

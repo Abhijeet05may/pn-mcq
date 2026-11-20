@@ -43,7 +43,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $n = Batch::remove($id, (array)($_POST['ids'] ?? []));
             flash($n . ' ' . ($n === 1 ? 'student' : 'students') . ' taken out of ' . $batch['name'] . '. Their accounts and results are kept.');
         } elseif ($action === 'teacher_add') {
-            Batch::addTeacher($id, (int)($_POST['teacher_id'] ?? 0), (int)($_POST['subject_id'] ?? 0), Auth::user());
+            Batch::addTeacher($id, (int)($_POST['teacher_id'] ?? 0), (int)($_POST['subject_id'] ?? 0), Auth::user(),
+                trim((string)($_POST['starts_on'] ?? '')) ?: null, trim((string)($_POST['ends_on'] ?? '')) ?: null);
             flash('Teacher added. They see this batch\'s students on their next page.');
         } elseif ($action === 'teacher_remove') {
             Batch::removeTeacher($id, (int)($_POST['teacher_id'] ?? 0), (int)($_POST['subject_id'] ?? 0), Auth::user());
@@ -97,7 +98,7 @@ require __DIR__ . '/../includes/header.php';
             <ul class="bs-teachers">
                 <?php foreach ($teachers as $t): ?>
                     <li>
-                        <span><b><?= e((string)($t['display_name'] ?: $t['username'])) ?></b> · <?= (int)$t['subject_id'] === 0 ? 'Every subject' : e((string)($t['subject_name'] ?? 'A removed subject')) ?><?= $t['is_active'] ? '' : ' · account switched off' ?></span>
+                        <span><b><?= e((string)($t['display_name'] ?: $t['username'])) ?></b> · <?= (int)$t['subject_id'] === 0 ? 'Every subject' : e((string)($t['subject_name'] ?? 'A removed subject')) ?><?= $t['is_active'] ? '' : ' · account switched off' ?><?php if ($t['starts_on'] || $t['ends_on']): ?> <span class="cell-sub">· substitute <?= e($t['starts_on'] ? date('j M', (int)strtotime((string)$t['starts_on'])) : 'now') ?> to <?= e($t['ends_on'] ? date('j M Y', (int)strtotime((string)$t['ends_on'])) : 'open') ?><?= $t['ends_on'] && $t['ends_on'] < date('Y-m-d') ? ' (ended)' : '' ?></span><?php endif; ?></span>
                         <form method="post" action="batch_students.php" class="inline-form" onsubmit="return confirm('Take this teacher off the batch?');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="teacher_remove">
@@ -131,6 +132,10 @@ require __DIR__ . '/../includes/header.php';
                         <?php foreach ($subjectOptions as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
                     </select>
                 </div>
+                <?php if (Batch::teacherDatesReady()): ?>
+                    <div class="form-group"><label class="form-label" for="bt-from">From <span class="cell-sub">substitute only</span></label><input type="date" id="bt-from" name="starts_on" class="form-control"></div>
+                    <div class="form-group"><label class="form-label" for="bt-to">Until</label><input type="date" id="bt-to" name="ends_on" class="form-control"></div>
+                <?php endif; ?>
                 <div class="form-group col-auto"><button type="submit" class="btn btn-primary">Add teacher</button></div>
             </form>
         <?php else: ?>

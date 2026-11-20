@@ -189,6 +189,13 @@ $notices = Db::all(
       ORDER BY created_at DESC LIMIT 5",
     $myBatchIds
 );
+// Notes a teacher chose to show the student (migration 046), as from "your teacher".
+$teacherNotes = [];
+try {
+    $teacherNotes = Db::all('SELECT body, created_at FROM teacher_feedback WHERE student_id = ? AND show_student = 1 ORDER BY id DESC LIMIT 3', [$studentId]);
+} catch (PDOException $e) {
+    // Before migration 046: none.
+}
 $assigned  = Pattern::assignedTo($studentId);
 $goal      = (int)Db::value('SELECT daily_goal FROM students WHERE id = ?', [$studentId]) ?: 20;
 $today     = StudentStats::answeredToday($studentId);
@@ -421,6 +428,18 @@ $pastRow = static function (array $a) use ($showResult): void {
                         <div class="s-row-title"><?= e($nt['title']) ?></div>
                         <?php if ($nt['body']): ?><div class="notice-body"><?= e($nt['body']) ?></div><?php endif; ?>
                         <div class="s-small"><?= e(fmt_datetime($nt['created_at'])) ?></div>
+                    </div>
+                <?php endforeach; ?>
+            </section>
+        <?php endif; ?>
+
+        <?php if ($teacherNotes): ?>
+            <section class="s-card o-notices" aria-label="From your teacher">
+                <div class="card-head"><div class="s-label">From your teacher</div></div>
+                <?php foreach ($teacherNotes as $tn): ?>
+                    <div class="notice">
+                        <div class="notice-body" style="white-space: pre-wrap;"><?= e((string)$tn['body']) ?></div>
+                        <div class="s-small"><?= e(fmt_datetime((string)$tn['created_at'])) ?></div>
                     </div>
                 <?php endforeach; ?>
             </section>

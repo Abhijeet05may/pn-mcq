@@ -18,8 +18,28 @@ if (!$student) {
     flash('That student is not in your batches.', 'error');
     redirect('teacher/index.php');
 }
+// A note on the student (Phase 1.3), the teacher's own.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    StaffAccess::guard('teach.feedback');
+    try {
+        if (($_POST['action'] ?? '') === 'feedback') {
+            Teacher::addFeedback($tid, $sid, (string)($_POST['body'] ?? ''), !empty($_POST['show_student']));
+            flash('Note saved.');
+        } elseif (($_POST['action'] ?? '') === 'feedback_delete') {
+            Teacher::deleteFeedback($tid, (int)($_POST['id'] ?? 0));
+            flash('Note deleted.');
+        }
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage(), 'error');
+    }
+    redirect('teacher/student.php?id=' . $sid . '#feedback');
+}
 $attempts = Teacher::attemptsOf($sid);
-$chapters = Teacher::chapters($sid);
+// Chapters of the subjects this teacher teaches them (all, when they teach every subject).
+$chapters = Teacher::chapters($sid, null, 15, Teacher::subjects($tid));
+$canFeedback = StaffAccess::allows('teach.feedback');
+$notes = $canFeedback ? Teacher::feedback($tid, $sid) : [];
 $canDetail = StaffAccess::allows('teach.attempts');
 $recent = array_reverse(array_slice(array_values(array_filter($attempts, static fn($a) => $a['pct'] !== null)), 0, 12));
 $modes = ['practice' => 'Practice', 'mock' => 'Mock paper', 'group' => 'Group test', 'daily' => 'Daily revision'];
@@ -107,5 +127,30 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 </div>
+
+<?php if ($canFeedback): ?>
+    <div class="panel" id="feedback">
+        <div class="panel-head">Your notes on <?= e((string)$student['name']) ?> <span class="cell-sub">the admin sees them; the student only when you tick the box</span></div>
+        <div class="panel-body">
+            <form method="post" action="student.php?id=<?= $sid ?>">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="feedback">
+                <div class="form-group"><label class="visually-hidden" for="fb-body">Note</label><textarea id="fb-body" name="body" class="form-control" rows="3" maxlength="2000" placeholder="Strong in vectors; loses marks on units. Practise dimensional analysis."></textarea></div>
+                <label class="check-inline"><input type="checkbox" name="show_student" value="1"> <span>Show this to the student (as from their teacher)</span></label>
+                <p style="margin: var(--space-2) 0 0;"><button type="submit" class="btn btn-primary btn-sm">Save note</button></p>
+            </form>
+            <?php foreach ($notes as $n): ?>
+                <div style="border-top: 1px solid var(--border); margin-top: var(--space-3); padding-top: var(--space-3);">
+                    <div style="white-space: pre-wrap;"><?= e((string)$n['body']) ?></div>
+                    <span class="ts-sub"><?= e(fmt_datetime((string)$n['created_at'])) ?> · <?= $n['show_student'] ? 'shown to the student' : 'staff only' ?></span>
+                    <form method="post" action="student.php?id=<?= $sid ?>" class="inline-form" onsubmit="return confirm('Delete this note?');">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="feedback_delete"><input type="hidden" name="id" value="<?= (int)$n['id'] ?>">
+                        <button type="submit" class="btn btn-sm">Delete</button>
+                    </form>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

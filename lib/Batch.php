@@ -400,7 +400,7 @@ final class Batch
             return [];
         }
         return Db::all(
-            'SELECT bt.admin_user_id, bt.subject_id, bt.added_at, u.username, u.display_name, u.is_active, s.name AS subject_name
+            'SELECT bt.admin_user_id, bt.subject_id, bt.added_at, ' . (self::teacherDatesReady() ? 'bt.starts_on, bt.ends_on,' : 'NULL AS starts_on, NULL AS ends_on,') . ' u.username, u.display_name, u.is_active, s.name AS subject_name
                FROM batch_teachers bt
                JOIN admin_users u ON u.id = bt.admin_user_id
                LEFT JOIN subjects s ON s.id = bt.subject_id
@@ -411,8 +411,18 @@ final class Batch
     }
 
     /** Put a teacher on a batch for a subject (0: every subject). */
-    public static function addTeacher(int $batchId, int $staffId, int $subjectId, ?array $actor = null): void
+    public static function addTeacher(int $batchId, int $staffId, int $subjectId, ?array $actor = null, ?string $startsOn = null, ?string $endsOn = null): void
     {
+        foreach ([$startsOn, $endsOn] as $d) {
+            if ($d !== null && $d !== '' && !(DateTime::createFromFormat('!Y-m-d', $d) && DateTime::createFromFormat('!Y-m-d', $d)->format('Y-m-d') === $d)) {
+                throw new InvalidArgumentException('A date does not look right.');
+            }
+        }
+        $startsOn = $startsOn ?: null;
+        $endsOn = $endsOn ?: null;
+        if ($startsOn && $endsOn && $endsOn < $startsOn) {
+            throw new InvalidArgumentException('The duty cannot end before it starts.');
+        }
         $batch = self::find($batchId);
         if (!$batch) {
             throw new InvalidArgumentException('That batch no longer exists.');
@@ -425,11 +435,16 @@ final class Batch
         if ($subjectId > 0 && !$subject) {
             throw new InvalidArgumentException('Choose a subject from the list.');
         }
-        $n = Db::run('INSERT IGNORE INTO batch_teachers (batch_id, admin_user_id, subject_id, added_by) VALUES (?, ?, ?, ?)',
-            [$batchId, $staffId, max(0, $subjectId), isset($actor['id']) ? (int)$actor['id'] : null])->rowCount();
+        // Dates make it a substitute's duty (migration 046); a second add for the same subject replaces the dates.
+        $n = self::teacherDatesReady()
+            ? Db::run('INSERT INTO batch_teachers (batch_id, admin_user_id, subject_id, starts_on, ends_on, added_by) VALUES (?, ?, ?, ?, ?, ?)
+                       ON DUPLICATE KEY UPDATE starts_on = VALUES(starts_on), ends_on = VALUES(ends_on)',
+                [$batchId, $staffId, max(0, $subjectId), $startsOn, $endsOn, isset($actor['id']) ? (int)$actor['id'] : null])->rowCount()
+            : Db::run('INSERT IGNORE INTO batch_teachers (batch_id, admin_user_id, subject_id, added_by) VALUES (?, ?, ?, ?)',
+                [$batchId, $staffId, max(0, $subjectId), isset($actor['id']) ? (int)$actor['id'] : null])->rowCount();
         if ($n > 0) {
             StaffAudit::log('batch.teacher', (string)$batch['name'], ['teacher' => (string)($t['display_name'] ?: $t['username']),
-                'subject' => $subject ? (string)$subject['name'] : 'every subject', 'did' => 'added'], $actor);
+                'subject' => $subject ? (string)$subject['name'] : 'every subject', 'did' => 'added', 'from' => $startsOn, 'until' => $endsOn], $actor);
         }
     }
 
@@ -463,12 +478,27 @@ final class Batch
                FROM batch_teachers bt
                JOIN batches b ON b.id = bt.batch_id
                LEFT JOIN subjects sj ON sj.id = bt.subject_id
-              WHERE bt.admin_user_id = ?
+              WHERE bt.admin_user_id = ? AND " . Teacher::onDutySql('bt') . "
               GROUP BY b.id
               ORDER BY b.is_active DESC, b.name",
             [$staffId]
         );
         return $rows;
+    }
+
+    private static ?bool $teacherDates = null;
+
+    /** Migration 046 has run here (a teacher's duty can have dates). */
+    public static function teacherDatesReady(): bool
+    {
+        if (self::$teacherDates === null) {
+            try {
+                self::$teacherDates = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'batch_teachers' AND COLUMN_NAME = 'ends_on'");
+            } catch (PDOException $e) {
+                self::$teacherDates = false;
+            }
+        }
+        return self::$teacherDates;
     }
 
     /** Active teacher accounts, for the picker: id => name. */

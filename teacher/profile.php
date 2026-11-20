@@ -12,9 +12,12 @@ Auth::require(AREA_TEACHER);
 
 $me = Auth::user();
 $id = (int)$me['id'];
-$row = Db::one('SELECT username, display_name, email, phone, about FROM admin_users WHERE id = ?', [$id]);
+$row = Db::one('SELECT * FROM admin_users WHERE id = ?', [$id]);
+unset($row['password_hash']);
+$extras = StaffProfile::ready();
 $errors = [];
-$form = ['display_name' => (string)($row['display_name'] ?? ''), 'phone' => (string)($row['phone'] ?? ''), 'about' => (string)($row['about'] ?? '')];
+$form = ['display_name' => (string)($row['display_name'] ?? ''), 'phone' => (string)($row['phone'] ?? ''), 'about' => (string)($row['about'] ?? ''),
+    'qualification' => (string)($row['qualification'] ?? '')];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -24,7 +27,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'display_name' => trim((string)preg_replace('/\s+/u', ' ', (string)($_POST['display_name'] ?? ''))),
             'phone' => trim((string)($_POST['phone'] ?? '')),
             'about' => trim((string)preg_replace('/\s+/u', ' ', (string)($_POST['about'] ?? ''))),
+            'qualification' => trim((string)preg_replace('/\s+/u', ' ', (string)($_POST['qualification'] ?? ''))),
         ];
+        if (mb_strlen($form['qualification']) > 190) {
+            $errors[] = 'The qualification can be up to 190 characters.';
+        }
         if ($form['display_name'] === '' || mb_strlen($form['display_name']) > 120) {
             $errors[] = 'Give your name, up to 120 characters.';
         }
@@ -41,7 +48,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'display_name' => $form['display_name'],
                 'phone' => $form['phone'] !== '' ? $form['phone'] : null,
                 'about' => $form['about'] !== '' ? $form['about'] : null,
-            ], 'id = ?', [$id]);
+            ] + ($extras ? ['qualification' => $form['qualification'] !== '' ? $form['qualification'] : null] : []), 'id = ?', [$id]);
+            if ($extras) {
+                try {
+                    if (!empty($_POST['photo_remove'])) {
+                        StaffProfile::removePhoto($id);
+                    } else {
+                        StaffProfile::setPhoto($id, $_FILES['photo'] ?? null);
+                    }
+                } catch (InvalidArgumentException $e) {
+                    flash($e->getMessage(), 'error');
+                    redirect('teacher/profile.php');
+                }
+            }
             flash('Your details are saved.');
             redirect('teacher/profile.php');
         }
@@ -76,9 +95,19 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel">
     <div class="panel-head">Your details</div>
     <div class="panel-body">
-        <form method="post" action="profile.php">
+        <form method="post" action="profile.php" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="details">
+            <?php if ($extras): ?>
+                <div style="display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; margin-bottom: var(--space-3);">
+                    <?php if (!empty($row['photo'])): ?><img src="<?= e(image_url((string)$row['photo'])) ?>" alt="Your photo" style="width: 72px; height: 72px; object-fit: cover; border-radius: 50%; border: 1px solid var(--border);"><?php endif; ?>
+                    <div class="form-group" style="margin: 0;">
+                        <label class="form-label" for="p-photo">Photo <span class="cell-sub">JPG, PNG or WEBP, up to 2 MB; staff only</span></label>
+                        <input type="file" id="p-photo" name="photo" class="form-control" accept="image/jpeg,image/png,image/webp">
+                        <?php if (!empty($row['photo'])): ?><label class="check-inline"><input type="checkbox" name="photo_remove" value="1"> <span>Remove my photo</span></label><?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
             <div class="field-row">
                 <div class="form-group grow-2">
                     <label class="form-label" for="p-name">Name</label>
@@ -93,6 +122,18 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" for="p-about">About you <span class="cell-sub">optional, one line for staff</span></label>
                 <input type="text" id="p-about" name="about" class="form-control" maxlength="255" placeholder="e.g. Physics, 8 years" value="<?= e($form['about']) ?>">
             </div>
+            <?php if ($extras): ?>
+                <div class="form-group">
+                    <label class="form-label" for="p-qual">Qualification <span class="cell-sub">optional</span></label>
+                    <input type="text" id="p-qual" name="qualification" class="form-control" maxlength="190" placeholder="e.g. M.Sc. Physics, B.Ed." value="<?= e($form['qualification']) ?>">
+                </div>
+                <p class="hint">
+                    Staff ID: <b><?= e((string)($row['staff_code'] ?: 'not set')) ?></b>
+                    · Joined: <b><?= !empty($row['joined_on']) ? e(date('j M Y', (int)strtotime((string)$row['joined_on']))) : 'not set' ?></b>
+                    · <?= e(StaffProfile::EMPLOYMENT[$row['employment'] ?? ''] ?? 'Employment not set') ?>
+                    <?php if (Branch::on() && ($brs = Branch::ofStaff($id))): ?> · Branch: <b><?= e(implode(', ', array_map(static fn($b) => Branch::name($b), $brs))) ?></b><?php endif; ?>
+                </p>
+            <?php endif; ?>
             <p class="hint">Username: <b><?= e((string)$row['username']) ?></b> · Email: <b><?= e((string)($row['email'] ?: 'none')) ?></b>. The admin changes these. Students never see your mobile or email.</p>
             <button type="submit" class="btn btn-primary">Save details</button>
         </form>

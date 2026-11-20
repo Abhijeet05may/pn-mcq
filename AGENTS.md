@@ -1830,6 +1830,31 @@ an institute with one centre sees the app as before. Ask `Branch::on()`.
   account had are kept.
 - Test: `tools/test_branches.php`.
 
+## Later additions (migration 046)
+
+**Teacher extras** (Phase 1.3; owner's file `institute_teacher_role.md`).
+- **A substitute's duty has dates:** `batch_teachers.starts_on` / `ends_on`.
+  `Teacher::onDutySql()` is part of every teacher scope (batches, students,
+  doubts, `Batch::ofTeacher()`), so the batch stops being theirs by itself
+  after the last day. Never query `batch_teachers` for a teacher's scope
+  without it.
+- **Reports in the teacher's own subjects:** `Teacher::subjects()` (null:
+  every subject); `chapters()` and `report()` take it. Paper averages stay
+  whole papers.
+- **Needs a look** (`Teacher::attention()`): no test for `QUIET_DAYS`, marks
+  falling, or an average under 40%.
+- **Notes on a student** (`teacher_feedback`, part `teach.feedback`): staff see
+  every note with who wrote it (student edit page); the student sees one only
+  when `show_student`, as "From your teacher", never the name. In the
+  student's download without the writer; deleted by `MyData::erase()`.
+- **Notices to their batches** (`teacher/notices.php`, part `teach.notices`):
+  announcements with `created_by_id`; a teacher posts only to their own
+  batches and removes only their own.
+- Profile: `admin_users.photo` (`lib/StaffProfile.php`, `uploads/staff/`,
+  type from content, staff only), `qualification`; the admin's `staff_code`,
+  `joined_on`, `employment` (`StaffProfile::adminFields()`).
+- Test: `tools/test_teacher_extras.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

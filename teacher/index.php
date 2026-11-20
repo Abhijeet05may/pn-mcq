@@ -20,7 +20,8 @@ $canStudents = StaffAccess::allows('teach.students');
 $canDoubts = StaffAccess::allows('teach.doubts') && Features::on('doubts');
 $canDetail = StaffAccess::allows('teach.attempts');
 $waiting = $canDoubts ? Teacher::doubtCounts($tid)['open'] : 0;
-$recent = $canStudents ? Teacher::recentAttempts($tid, 10) : [];
+$recent = $canStudents ? Teacher::recentAttempts($tid, 5) : [];
+$attention = $canStudents ? Teacher::attention($tid, 10) : [];
 
 $pageTitle = 'My batches';
 $area      = AREA_TEACHER;
@@ -64,9 +65,27 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
+<?php if ($attention): ?>
+    <div class="panel">
+        <div class="panel-head">Needs a look <span class="cell-sub">no test for <?= Teacher::QUIET_DAYS ?> days, marks falling, or a low average</span></div>
+        <div class="table-wrap">
+            <table class="table">
+                <tbody>
+                <?php foreach ($attention as $at): ?>
+                    <tr>
+                        <td><a href="<?= e(url('teacher/student.php?id=' . $at['id'])) ?>"><?= e($at['name']) ?></a><span class="th-cell-sub">Roll <?= e($at['roll_no']) ?></span></td>
+                        <td><?= e($at['reason']) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
+
 <?php if ($recent): ?>
     <div class="panel">
-        <div class="panel-head">Latest papers from your students</div>
+        <div class="panel-head panel-head-split"><span>Latest papers from your students</span><a class="btn btn-sm" href="<?= e(url('teacher/papers.php')) ?>">See all</a></div>
         <div class="table-wrap">
             <table class="table">
                 <thead><tr><th>Student</th><th>Paper</th><th>Handed in</th><th class="num">Score</th></tr></thead>

@@ -614,6 +614,7 @@ final class Help
                 'A student\'s first batch is their main one (shown in lists). "Main batch elsewhere" means this is an extra batch for them.',
                 'A student\'s batches can also be ticked on their own Edit page.',
                 'Teachers, at the top: choose a teacher and the subject they teach here, or "Every subject". They then see this batch\'s students (name, roll number and marks, never a mobile or an email). A teacher can be on several batches, and on one batch for several subjects.',
+                'For a substitute, give From and Until: the batch is theirs only on those days, and no longer once the last day has passed.',
             ],
         ],
 
@@ -622,7 +623,8 @@ final class Help
             [
                 'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students.',
                 'You see each student\'s name, roll number and marks. Never a mobile number or an email.',
-                'Latest papers lists your students\' finished tests, newest first; open one to go through it question by question.',
+                'Latest papers lists your students\' five newest finished tests; See all lists every one. Open a paper to go through it question by question.',
+                'Needs a look lists your students with no test for 7 days, marks falling over their last papers, or an average under 40%.',
                 'Anything else, such as the question bank, opens in your menu only when the admin gives it to you under Control access.',
             ],
         ],
@@ -642,6 +644,23 @@ final class Help
                 'The bars are the last papers, as a percent of each paper\'s marks, oldest on the left.',
                 'Weakest chapters count the last 180 days; a chapter shows once they have answered three of its questions.',
                 'Open a paper to see each answer, the key, the time taken and how sure they were.',
+                'Weakest chapters count only the subjects you teach them.',
+                'Your notes: write what you see in this student. The admin reads every note; the student sees a note only if you tick the box, and then as from their teacher. Only you can delete your own notes.',
+            ],
+        ],
+
+        'teacher/papers.php' => [
+            'Every finished paper of your students, newest first.',
+            [
+                'Twenty-five a page. Open a name for the student, or a paper to go through it question by question.',
+            ],
+        ],
+
+        'teacher/notices.php' => [
+            'Notices to your own batches.',
+            [
+                'A notice shows at the top of the dashboard of every student in that batch, until its last day or until you remove it.',
+                'You see and remove only your own notices. Notices to the whole institute are made by the admin.',
             ],
         ],
 
@@ -658,7 +677,7 @@ final class Help
             'One batch over the last 180 days.',
             [
                 'Who sat a test, how many papers, and the average score.',
-                'Weakest chapters first. A chapter shows once three of its questions were answered.',
+                'Weakest chapters first, in the subjects you teach in this batch. A chapter shows once three of its questions were answered.',
                 'Download CSV gives one line per student: roll number, name, tests, average and last test. No mobile or email.',
             ],
         ],
@@ -676,7 +695,8 @@ final class Help
             'Your own details and password.',
             [
                 'Your name shows in the staff side. Your mobile and the line about you are for the institute; students never see them.',
-                'Your username and email are changed by the admin. Sign-in codes, when switched on, go to that email.',
+                'Your username and email, staff ID, joining date and employment are set by the admin. Sign-in codes, when switched on, go to that email.',
+                'Your photo shows only on the staff side, never to students.',
                 'A new password needs at least 8 characters. It works from your next sign-in; you stay signed in now.',
             ],
         ],
