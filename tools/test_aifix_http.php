@@ -190,7 +190,7 @@ try {
     $ql = http($ed, 'qbank/questions.php?chapter_id=' . $chapterId)['body'];
     check('the Questions list offers "Fix with AI" for ticked questions', str_contains($ql, 'value="aifix"'));
     $go = http($ed, 'qbank/questions_bulk.php', ['_csrf' => csrf($ql), 'action' => 'aifix', 'ids' => [$tk1, $tk2], 'return' => 'chapter_id=' . $chapterId]);
-    check('ticked questions go to the AI checker', $go['code'] === 302 && str_contains($go['loc'], 'qbank/ai_fix_run.php?pick=1'), $go['loc']);
+    check('ticked questions go to the AI checker', $go['code'] === 302 && str_contains($go['loc'], 'ai_fix_run.php?pick=1'), $go['loc']);
     $pk = http($ed, 'qbank/ai_fix_run.php?pick=1')['body'];
     check('the checker lists them and asks what is doubted', str_contains($pk, '2 questions ticked') && str_contains($pk, '#' . $tk1) && str_contains($pk, 'fx-note') && clean($pk));
     $s = json_decode(http($ed, 'qbank/ai_fix_run.php', ['_csrf' => csrf($pk), 'action' => 'start_pick', 'note' => 'is the key right?'])['body'], true);

@@ -69,7 +69,8 @@ try {
     $b->post('qbank/questions_bulk.php', ['_csrf' => $csrf, 'action' => 'hide', 'ids' => [$aiSingle], 'list' => 'ai', 'return' => 'chapter_id=' . $ch]);
     check('bulk hide from the AI page returns to it', $b->status === 302 && str_contains($b->location, 'ai_questions.php?chapter_id=' . $ch) && (int)Question::find($aiSingle)['is_active'] === 0, $b->location);
     $b->post('qbank/questions_bulk.php', ['_csrf' => $csrf, 'action' => 'hide', 'ids' => [$typed], 'return' => '']);
-    check('bulk from the Questions page still returns there', str_contains($b->location, 'qbank/questions.php'), $b->location);
+    // At the role's own address since 1.14.0 (lib/RoleUrl.php): editor/questions.php for an editor.
+    check('bulk from the Questions page still returns there', preg_match('#/(qbank|editor|admin/qbank|superadmin/qbank)/questions\.php#', $b->location) === 1, $b->location);
 
     $html = $b->get('qbank/question_edit.php?id=' . $aiNum);
     check('editing an AI question cancels back to the AI page', $b->status === 200 && str_contains($html, 'href="ai_questions.php?chapter_id=' . $ch . '"') && clean($html));

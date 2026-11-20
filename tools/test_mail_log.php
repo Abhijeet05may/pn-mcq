@@ -148,7 +148,7 @@ try {
     check('it lists the emails with kind, status and error', str_contains($pg['body'], e($to)) && str_contains($pg['body'], 'Sent at once')
         && str_contains($pg['body'], 'Cancelled by ZZ su'));
     check('and the mail job\'s state', str_contains($pg['body'], 'Mail job'));
-    check('it is in the super admin\'s menu', str_contains($pg['body'], 'super/mail_log.php'));
+    check('it is in the super admin\'s menu', str_contains($pg['body'], 'superadmin/mail_log.php'));
     $v = http($su, 'super/mail_log.php?q=' . $tag . '&view=' . (int)$r['id']);
     check('one email opens with its text', str_contains($v['body'], "Body $tag"));
     $v = http($su, 'super/mail_log.php?view=' . (int)$c['id']);

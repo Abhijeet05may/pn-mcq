@@ -429,6 +429,8 @@ final class Student
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             redirect('student/info.php');
         }
+        // guest/, user/ or student/ in the address, as the person is (lib/RoleUrl.php).
+        RoleUrl::canonicalise();
     }
 
     /** An institute student (assigned by staff): no free limits, no plan needed. */

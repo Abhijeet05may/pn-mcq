@@ -114,7 +114,7 @@ try {
     check('the super admin sees other staff signing in, with the IP', has($su, 'ZZ nt ed (Editor) signed in from') && has($su, 'ZZ nt ad (Admin) signed in from'));
     check('locks and failed email', has($su, 'ZZ nt ad was locked') && has($su, 'could not be sent'));
     check('and everything an admin sees', has($su, "$student made an account"));
-    check('each item links to its page', (bool)array_filter($su['items'], static fn($i) => str_contains($i['link'], 'super/staff_logins.php?u=')));
+    check('each item links to its page', (bool)array_filter($su['items'], static fn($i) => str_contains($i['link'], 'superadmin/staff_logins.php?u=')));
     check('icons are our own SVG', (bool)array_filter($su['items'], static fn($i) => str_starts_with($i['icon'], '<svg')));
 
     // ---- read and unread ----------------------------------------------------------------------

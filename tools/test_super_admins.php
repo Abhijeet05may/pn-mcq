@@ -23,7 +23,7 @@ try {
     http($su, 'super/login.php', ['_csrf' => csrf($h), 'username' => 'zz_sa_super', 'password' => $pw]);
     $p = http($su, 'super/admins.php');
     check('super admin opens Admins', $p['code'] === 200 && str_contains($p['body'], 'Add an admin') && !preg_match('/<b>(Warning|Fatal error)/', $p['body']));
-    check('sidebar has Admins', str_contains($p['body'], 'super/admins.php'));
+    check('sidebar has Admins', str_contains($p['body'], 'superadmin/admins.php'));
     check('list shows admins, not editors', str_contains($p['body'], 'zz_sa_super') && !str_contains($p['body'], '>Editor<'));
     $t = csrf($p['body']);
     $r = http($su, 'super/admins.php', ['_csrf' => $t, 'username' => 'zz_sa_new', 'display_name' => 'New Admin', 'role' => 'admin', 'password' => 'secret123', 'password_again' => 'secret123']);

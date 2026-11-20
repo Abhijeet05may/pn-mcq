@@ -571,22 +571,22 @@ Code:
 - [x] **F20:** `super/courses.php` aur `super/subjects.php` admin ke liye khulen (StaffAccess hak "courses aur subjects", super admin rok sake); purane address naye par jaayein. AGENTS.md ka niyam badlega
 - [x] Test: `tools/test_batches.php` (kai batch, copy wala migration, pattern ka batch check, erase)
 
-### 14.3 Release 0.3 — Har role ka apna address (v1.14.0)
+### 14.3 Release 0.3 — Har role ka apna address (v1.14.0) — bana, 20 Nov 2026
 
 Schema: **koi nahi.**
 
-- [ ] `.htaccess` me naye address purane folders par (andar hi, redirect nahi, taaki POST na toote):
+- [x] `.htaccess` me naye address purane folders par (andar hi, redirect nahi, taaki POST na toote):
   - `editor/...` → `qbank/`
   - `admin/qbank/...` → `qbank/`
   - `superadmin/...` → `super/`
   - `guest/...` aur `user/...` → `student/`
-- [ ] `url()` (`lib/Helpers.php:16`) andar kaun hai dekhkar address banaye: editor ka `qbank/` → `editor/`; admin ka `qbank/` → `admin/qbank/`; super admin ka `super/` → `superadmin/`; student pages guest → `guest/`, user → `user/`, institute student → `student/`
-- [ ] Galat ya purana address (jaise editor ne `qbank/questions.php` khola) → sahi address par 301, **sirf** GET aur sirf poore page ke liye (`Sec-Fetch-Dest: document`), taaki fetch/JSON/file downloads kabhi redirect na hon
-- [ ] Sign-in se pehle wale pages (login, sign-up, guest form, code) ka address nahi badlega — tab tak role pata nahi
-- [ ] Kabhi nahi chhuna: `pay/` (Razorpay/PayU me darj), `student/google_callback.php` (Google me darj), `sync/`, `cron/`, `r.php`, `unsubscribe.php`
-- [ ] `super/login.php` maintenance me khula — `SCRIPT_FILENAME` se jaancha jaata hai, isliye `/superadmin/login` bhi khula rahega (test se pakka)
-- [ ] Jo tests HTML me `qbank/...` jaise address dhoondhte hain, unhe theek karna
-- [ ] Test: `tools/test_role_urls.php` (har role ka address, purane address ka 301, POST ka na tootna, fetch ka redirect na hona, maintenance)
+- [x] `url()` (`lib/Helpers.php:16`) andar kaun hai dekhkar address banaye: editor ka `qbank/` → `editor/`; admin ka `qbank/` → `admin/qbank/`; super admin ka `super/` → `superadmin/`; student pages guest → `guest/`, user → `user/`, institute student → `student/`
+- [x] Galat ya purana address (jaise editor ne `qbank/questions.php` khola) → sahi address par 301, **sirf** GET aur sirf poore page ke liye (`Sec-Fetch-Dest: document`), taaki fetch/JSON/file downloads kabhi redirect na hon
+- [x] Sign-in se pehle wale pages (login, sign-up, guest form, code) ka address nahi badlega — tab tak role pata nahi
+- [x] Kabhi nahi chhuna: `pay/` (Razorpay/PayU me darj), `student/google_callback.php` (Google me darj), `sync/`, `cron/`, `r.php`, `unsubscribe.php`
+- [x] `super/login.php` maintenance me khula — `SCRIPT_FILENAME` se jaancha jaata hai, isliye `/superadmin/login` bhi khula rahega (test se pakka)
+- [x] Jo tests HTML me `qbank/...` jaise address dhoondhte hain, unhe theek karna
+- [x] Test: `tools/test_role_urls.php` (har role ka address, purane address ka 301, POST ka na tootna, fetch ka redirect na hona, maintenance)
 
 ### 14.4 Phase 0 ke chhote faisle
 - [x] **F22. Super admin ka address** → `/superadmin/admin/...` aur `/superadmin/qbank/...` bhi (owner, 20 Nov 2026)

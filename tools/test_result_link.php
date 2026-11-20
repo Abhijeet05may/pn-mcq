@@ -86,7 +86,7 @@ try {
     check('a wrong mobile is refused and counted', $b->location === '' && (int)Db::value('SELECT fail_count FROM result_links WHERE attempt_id = ?', [$a['id']]) === 1);
     $h = $b->get('r.php?t=' . $t);
     $b->post('r.php?t=' . $t, ['_csrf' => Browser::csrf($h), 't' => $t, 'name' => "  zz   LINK $tag ", 'contact' => '+91 ' . substr($phone, 0, 5) . ' ' . substr($phone, 5)]);
-    check('the right name and mobile open it (case, spaces and +91 forgiven)', str_contains($b->location, 'student/result.php'), $b->location);
+    check('the right name and mobile open it (case, spaces and +91 forgiven)', str_contains($b->location, 'guest/result.php'), $b->location);
     $h = $b->get('student/result.php');
     check('the result page shows the paper and the link box', str_contains($h, 'Your score') && str_contains($h, 'Keep this result') && str_contains($h, 'r.php?t=' . $t) && clean($h),
         json_encode(['score' => str_contains($h, 'Your score'), 'box' => str_contains($h, 'Keep this result'), 'tok' => str_contains($h, 'r.php?t=' . $t), 'clean' => clean($h), 'url' => $url]));
@@ -94,7 +94,7 @@ try {
     $c = new Browser();
     $h = $c->get('r.php?t=' . $t);
     $c->post('r.php?t=' . $t, ['_csrf' => Browser::csrf($h), 't' => $t, 'name' => "Zz Link $tag", 'contact' => strtoupper($email)]);
-    check('the email works as well', str_contains($c->location, 'student/result.php'));
+    check('the email works as well', str_contains($c->location, 'guest/result.php'));
     $h = $c->get('r.php?t=' . substr($t, 0, -3) . 'xyz');
     check('a changed token opens nothing', str_contains($h, 'does not open a result'));
 

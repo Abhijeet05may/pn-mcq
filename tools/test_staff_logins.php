@@ -117,7 +117,7 @@ try {
 
     // ---- a sign-in is kept and emailed --------------------------------------------
     $r = signIn('login.php', $names['ed'], $pw);
-    check('an editor signs in', $r['code'] === 302 && str_contains($r['loc'], 'qbank/'), $r['loc']);
+    check('an editor signs in', $r['code'] === 302 && str_contains($r['loc'], 'editor/'), $r['loc']);
     $row = rows($names['ed'])[0] ?? [];
     check('the sign-in is kept: account, result, page, IP, device', ($row['result'] ?? '') === 'ok' && (int)$row['admin_user_id'] === $ids['ed']
         && $row['door'] === 'staff' && $row['ip_address'] !== '' && str_contains((string)$row['user_agent'], 'Android'));
@@ -225,7 +225,7 @@ try {
     check('the super admin opens Staff security', $pg['code'] === 200 && str_contains($pg['body'], 'Staff security'));
     check('every account has its own tab', str_contains($pg['body'], 'staff_logins.php?u=' . $ids['ed']) && str_contains($pg['body'], 'staff_logins.php?u=' . $ids['ad'])
         && str_contains($pg['body'], 'staff_logins.php?u=' . $ids['off']));
-    check('and it is in the super admin\'s menu', str_contains($pg['body'], 'super/staff_logins.php'));
+    check('and it is in the super admin\'s menu', str_contains($pg['body'], 'superadmin/staff_logins.php'));
     $tab = http($su, 'super/staff_logins.php?u=' . $ids['ed'] . '&result=failed')['body'];
     check('an account\'s tab lists its tries with IP and device', str_contains($tab, 'Wrong password') && str_contains($tab, 'Chrome on Android') && str_contains($tab, (string)$row['ip_address']));
     check('and no password', !str_contains($tab, $wrong));

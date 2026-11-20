@@ -7,6 +7,20 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.14.0 — 20 November 2026
+
+No migration. Upload `.htaccess` with the rest: the new addresses live there.
+
+- Each role has its own address. Editors work at `/editor/`, admins at
+  `/admin/` with the question bank at `/admin/qbank/`, the super admin at
+  `/superadmin/` (`/superadmin/admin/`, `/superadmin/qbank/` too). Student
+  pages are `/guest/`, `/user/` or `/student/` as the person signed in is.
+- Old links, bookmarks and emails keep working: they open the page at the
+  person's own address.
+- The super admin signs in at `/superadmin/login.php` (the old
+  `/super/login.php` works too), open in maintenance mode as before.
+- Nothing about who may open what changes: every page checks it as before.
+
 ## 1.13.0 — 20 November 2026
 
 **Migration 042** (run `pn_db_update.php`). Every student's batch is

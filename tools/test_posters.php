@@ -156,7 +156,7 @@ try {
     $u->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => Student::find($user)['roll_no'], 'password' => 'secret12']);
     $h = $u->get('student/home.php');
     check('a user\'s dashboard shows the carousel with their posters, the picture titled', str_contains($h, 'data-carousel') && str_contains($h, 'alt="' . e("ZZ Web $tag") . '"') && str_contains($h, 'carousel.js') && clean($h));
-    check('another site opens apart, a site page in place', str_contains($h, 'href="https://example.org/" target="_blank" rel="noopener"') && preg_match('#<a href="/[^"]*student/plans\.php"><picture>#', $h) === 1);
+    check('another site opens apart, a site page in place', str_contains($h, 'href="https://example.org/" target="_blank" rel="noopener"') && preg_match('#<a href="/[^"]*(student|user|guest)/plans\.php"><picture>#', $h) === 1);
     check('the students-only poster is not on a user\'s page', !str_contains($h, e("ZZ Students only $tag")));
     $h = $u->get('student/select.php?mode=practice');
     check('the Practice page shows it too', str_contains($h, 'alt="' . e("ZZ Web $tag") . '"') && clean($h));

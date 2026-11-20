@@ -12,10 +12,14 @@ function e(?string $s): string
     return htmlspecialchars($s ?? '', ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** Build a URL under the app root. */
+/**
+ * Build a URL under the app root, at the address of whoever is signed in
+ * (lib/RoleUrl.php: an editor's qbank/ is editor/, a guest's student/ is
+ * guest/ ...). Always pass the real path, as before.
+ */
 function url(string $path = ''): string
 {
-    return BASE_URL . '/' . ltrim($path, '/');
+    return BASE_URL . '/' . RoleUrl::path(ltrim($path, '/'));
 }
 
 /**
@@ -32,7 +36,9 @@ function public_url(string $path = ''): string
     }
     $https = (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off')
         || strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
-    return ($https ? 'https' : 'http') . '://' . $host . url($path);
+    // The plain address, never a role's (lib/RoleUrl.php): these go to other
+    // people (emails), to search engines, and to Google as our callback.
+    return ($https ? 'https' : 'http') . '://' . $host . BASE_URL . '/' . ltrim($path, '/');
 }
 
 /**

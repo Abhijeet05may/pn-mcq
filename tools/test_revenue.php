@@ -128,7 +128,7 @@ try {
     check('the test payment is not listed', !str_contains($h, 'ZZREV' . $tag . '6'));
     $h = http($su, "super/revenue.php?from=$from&to=$to&test=1")['body'];
     check('unless test payments are included, with a warning', str_contains($h, 'ZZREV' . $tag . '6') && str_contains($h, 'not real money'));
-    check('the menu offers Revenue', str_contains($h, 'super/revenue.php') && str_contains($h, '>Revenue<'));
+    check('the menu offers Revenue', str_contains($h, 'superadmin/revenue.php') && str_contains($h, '>Revenue<'));
 
     $ad = (string)tempnam(sys_get_temp_dir(), 'c');
     $h = http($ad, 'login.php')['body'];

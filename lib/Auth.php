@@ -438,6 +438,8 @@ final class Auth
         // Which parts of the area this editor or admin may open (migration
         // 041): one check here, so no page can forget it.
         StaffAccess::guardPage();
+        // Opened at another role's address (an old link): go to this one's own.
+        RoleUrl::canonicalise();
     }
 
     /**

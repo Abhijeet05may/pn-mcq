@@ -190,7 +190,7 @@ try {
     $plans = Plans::all(true);
     check('a paid plan lists group tests', !$plans || in_array('Group tests with friends', Plans::features((int)$plans[0]['id']), true));
     $h = $f->get('student/home.php');
-    check('the menu has Group tests', str_contains($h, 'student/groups.php') && clean($h));
+    check('the menu has Group tests', str_contains($h, '/groups.php') && clean($h));
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
 } finally {

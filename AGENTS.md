@@ -133,7 +133,8 @@ error. A commit per task is what makes the next collision visible.
 ## Conventions
 
 - URLs: always `url('qbank/questions.php')`. `BASE_URL` is auto-detected
-  so the app runs from any folder. Never hard-code a domain.
+  so the app runs from any folder. Never hard-code a domain. Pass the
+  real path: `url()` gives it the signed-in role's address (`lib/RoleUrl.php`).
 - Images: always `image_url($stored)`, never raw `url()`.
 - Text from Word: run through `normalize_latex()` before storing. It
   strips U+2942, the invisible alignment mark Word's equation converter
@@ -1715,6 +1716,33 @@ academic spine later phases hang on (timetable, attendance, homework, fees).
 forward). The Control access part `academic.courses` lets the super admin
 lock them for admins. The menu has a "Courses & batches" group.
 - Test: `tools/test_batches.php`; `tools/test_courses_http.php` covers the move.
+
+## Later additions (no migration, 1.14.0)
+
+**Each role's own address** (`lib/RoleUrl.php`, `.htaccess`; owner's request,
+decisions F10, F11, F22). The files stay in their folders; the address says
+who is inside: an editor's `qbank/` is `editor/`, an admin's
+`admin/qbank/`; the super admin's `super/` is `superadmin/`, with
+`superadmin/qbank/` and `superadmin/admin/`; student pages are `guest/`,
+`user/` or `student/` (institute student) as the person signed in is.
+- `url()` writes the address through `RoleUrl::path()`; always pass the real
+  path. `.htaccess` serves each address from the real folder **in place**
+  (never a redirect: a POST would lose its body), so `app_page()`,
+  `StaffAccess::PAGES`, `Help` and `maintenance_gate()` (all from
+  `SCRIPT_FILENAME`) see the real page.
+- `RoleUrl::canonicalise()`, at the end of `Auth::require()` and
+  `Student::requireStudent()`, sends a full page opened at another address
+  to this person's own (302, query kept, `.php` or not as asked). Fetches
+  (`Sec-Fetch-Dest` other than document), POSTs and plain requests are never
+  redirected. Pages before sign-in keep their address.
+- **The address is a label, never a lock.** Every page still checks who may
+  open it.
+- `public_url()` (emails, canonical links, the sitemap, Google's callback)
+  carries no role; `student/google_callback.php` is never moved (registered
+  with Google), nor anything outside qbank/, admin/, super/ and student/
+  (`pay/` is registered with the gateways, `sync/`, `cron/`, `r.php`).
+- An HTTP test that checks a staff or student page's links sees the role's
+  address. Test: `tools/test_role_urls.php`.
 
 ## Design
 

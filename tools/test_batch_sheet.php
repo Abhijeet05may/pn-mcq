@@ -36,8 +36,9 @@ $secA = Db::insert('exam_sections', ['pattern_id' => $patternId, 'section_no' =>
 $secB = Db::insert('exam_sections', ['pattern_id' => $patternId, 'section_no' => 2, 'name' => 'ZZ Part B']);
 $qid = (int)Db::value('SELECT id FROM questions ORDER BY id LIMIT 1');
 $qid2 = (int)Db::value('SELECT id FROM questions WHERE id > ? ORDER BY id LIMIT 1', [$qid]);
-$stu = static fn(string $roll, string $name, string $phone) => Db::insert('students', ['roll_no' => $roll, 'name' => $name, 'phone' => $phone,
-    'password_hash' => 'x', 'batch_id' => $batchId]);
+// The batch written as Student::save() writes it, so it is a membership too (migration 042).
+$stu = static function (string $roll, string $name, string $phone) use (&$batchId): int { $id = Db::insert('students', ['roll_no' => $roll, 'name' => $name, 'phone' => $phone,
+    'password_hash' => 'x', 'batch_id' => $batchId]); Batch::syncMain($id); return $id; };
 $asha  = $stu('ZZ01', 'ZZ Asha', '9811100001');
 $bina  = $stu('ZZ02', '=HYPERLINK("x")', '9811100002');
 $chetan = $stu('ZZ03', 'ZZ Chetan', '9811100003');

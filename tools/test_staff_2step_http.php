@@ -157,7 +157,7 @@ try {
     $r = code($jar, 'login.php', $c1 === '000000' ? '111111' : '000000');
     check('a wrong code is refused and kept', str_contains($r['body'], 'That code is not right') && (last($names['ed'])['result'] ?? '') === 'wrong_code');
     $r = code($jar, 'login.php', $c1);
-    check('the right code signs in', $r['code'] === 302 && str_contains($r['loc'], 'qbank/') && (last($names['ed'])['result'] ?? '') === 'ok');
+    check('the right code signs in', $r['code'] === 302 && str_contains($r['loc'], 'editor/') && (last($names['ed'])['result'] ?? '') === 'ok');
     check('and the editor is in', http($jar, 'qbank/questions.php')['code'] === 200);
     $j2 = (string)tempnam(sys_get_temp_dir(), 's2');
     http($j2, 'login.php');
@@ -221,7 +221,7 @@ try {
     $r = password('super/login.php', $names['su'], $pw);
     check('the super admin is asked for the code too, and offered recovery codes', str_contains($r['body'], 'We have sent a 6-digit code') && str_contains($r['body'], 'recovery codes instead'));
     $r = code($r['jar'], 'super/login.php', strtolower($codes[0]));
-    check('a recovery code works instead of the email code', $r['code'] === 302 && str_contains($r['loc'], 'super/'));
+    check('a recovery code works instead of the email code', $r['code'] === 302 && str_contains($r['loc'], 'superadmin/'));
     check('kept as such, with how many are left', str_contains((string)(last($names['su'])['note'] ?? ''), 'recovery code; ' . (StaffLogin::RECOVERY_COUNT - 1) . ' left'));
     $r = password('super/login.php', $names['su'], $pw);
     $r = code($r['jar'], 'super/login.php', $codes[0]);
@@ -238,7 +238,7 @@ try {
     $r = password('super/login.php', $names['su'], 'still-wrong', $codes[1]);
     check('nor a real recovery code with the wrong password', $r['code'] === 200 && StaffLogin::recoveryLeft($ids['su']) === StaffLogin::RECOVERY_COUNT - 1);
     $r = password('super/login.php', $names['su'], $pw, $codes[1]);
-    check('the password with a recovery code gets past the lock, no email code needed', $r['code'] === 302 && str_contains($r['loc'], 'super/'));
+    check('the password with a recovery code gets past the lock, no email code needed', $r['code'] === 302 && str_contains($r['loc'], 'superadmin/'));
     check('and the alert still goes to the super admin', (bool)glob(Mailer::outboxDir() . '/*' . preg_replace('/[^a-z0-9.@_-]/i', '_', $alertTo) . '.eml'));
 
     // ---- switching off ----------------------------------------------------------------
@@ -248,7 +248,7 @@ try {
     $r = http($su, 'super/staff_logins.php', ['_csrf' => csrf($set), 'action' => 'two_step', 'on' => '0']);
     check('switched off from the page', $r['code'] === 302 && !StaffLogin::twoStepOn());
     $r = password('login.php', $names['ed'], $pw);
-    check('then the password alone signs in again', $r['code'] === 302 && str_contains($r['loc'], 'qbank/'));
+    check('then the password alone signs in again', $r['code'] === 302 && str_contains($r['loc'], 'editor/'));
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
 } finally {

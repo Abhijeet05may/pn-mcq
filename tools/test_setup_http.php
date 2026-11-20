@@ -75,7 +75,7 @@ try {
     $p = http($su, 'super/setup.php');
     check('the super admin opens it', $p['code'] === 200 && str_contains($p['body'], 'What kind of institute') && clean($p['body']));
     check('every kind is offered', substr_count($p['body'], 'class="profile-type ') === count(SiteProfile::TYPES));
-    check('the menu has Site profile', str_contains($p['body'], 'super/setup.php'));
+    check('the menu has Site profile', str_contains($p['body'], 'superadmin/setup.php'));
 
     $g = http($su, 'super/setup.php?type=govt');
     check('a kind\'s form ticks its courses', $g['code'] === 200 && preg_match('/value="SSC CGL" checked/', $g['body']) === 1 && clean($g['body']));
@@ -109,7 +109,7 @@ try {
         check('this copy\'s own lists plan only the settings', substr_count($r['body'], '<li>') >= 1 && !str_contains($r['body'], 'Add the course'));
         $r = http($su, 'super/setup.php', ['_csrf' => $t, 'action' => 'apply']);
         settings_cache(true);
-        check('applying redirects with a message', $r['code'] === 302 && str_contains($r['loc'], 'super/setup.php'));
+        check('applying redirects with a message', $r['code'] === 302 && str_contains($r['loc'], 'superadmin/setup.php'));
         check('the settings are saved', get_setting('institute_name') === 'ZZ Same Academy' && get_setting('site_type') === 'jee_neet' && get_setting('site_city') === 'Delhi');
         check('nothing else changed', snapshot() === $snap);
         $p = http($su, 'super/setup.php');

@@ -74,7 +74,7 @@ try {
     $h = $b->get('student/login.php');
     $b->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => Student::find($user)['roll_no'], 'password' => 'secret12']);
     $h = $b->get('student/plans.php');
-    check('the Plans page offers Buy now', str_contains($h, 'student/checkout.php?plan=' . $p1) && str_contains($h, 'Buy for ₹250'));
+    check('the Plans page offers Buy now', str_contains($h, '/checkout.php?plan=' . $p1) && str_contains($h, 'Buy for ₹250'));
     $h = $b->get('student/checkout.php?plan=' . $p1);
     check('checkout shows the plan, price and the refund rule', str_contains($h, 'Pay ₹250 with Razorpay') && str_contains($h, 'not refunded once it has started') && clean($h));
     $b->post('student/checkout.php', ['_csrf' => Browser::csrf($h), 'plan' => $p1]);

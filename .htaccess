@@ -26,6 +26,17 @@ RedirectMatch 404 "/\.(?!well-known/)[^/]+/"
     RewriteRule ^sitemap\.xml$ sitemap.php [L]
     RewriteRule ^llms\.txt$ llms.php [L]
 
+    # Each role's own address (lib/RoleUrl.php), served from the real folder
+    # in place, so a POST keeps its body. The pages still check who may
+    # open them; the address is only a label. Most particular first.
+    RewriteRule ^superadmin$ %{REQUEST_URI}/ [R=302,L]
+    RewriteRule ^superadmin/qbank/(.*)$ qbank/$1 [L]
+    RewriteRule ^superadmin/admin/(.*)$ admin/$1 [L]
+    RewriteRule ^superadmin/(.*)$ super/$1 [L]
+    RewriteRule ^admin/qbank/(.*)$ qbank/$1 [L]
+    RewriteRule ^editor/(.*)$ qbank/$1 [L]
+    RewriteRule ^(guest|user)/(.*)$ student/$2 [L]
+
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
     RewriteCond %{REQUEST_FILENAME}.php -f
