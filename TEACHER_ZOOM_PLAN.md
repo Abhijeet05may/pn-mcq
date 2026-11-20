@@ -517,7 +517,7 @@ Yahi `PLAN_DECISIONS.html` me cards ke roop me hai.
 
 ---
 
-## 14. Phase 0 (Neenv) — detail plan (20 Nov 2026, owner ki haan baaki)
+## 14. Phase 0 (Neenv) — detail plan (20 Nov 2026, owner ne maana)
 
 Teen alag release, is kram me. Har ek ke baad live par upload ho sakta hai.
 
@@ -589,9 +589,9 @@ Schema: **koi nahi.**
 - [ ] Test: `tools/test_role_urls.php` (har role ka address, purane address ka 301, POST ka na tootna, fetch ka redirect na hona, maintenance)
 
 ### 14.4 Phase 0 ke chhote faisle
-- [ ] **F22. Super admin jab admin ya question bank ke pages khole** to address `/superadmin/admin/...` aur `/superadmin/qbank/...` ho (har jagah dikhe ki super admin hai), ya admin jaisa `/admin/...` aur `/admin/qbank/...` (sujhaav: `/superadmin/...` — owner ki "address se role dikhe" wali baat se mel khata hai)
-- [ ] **Manzoori:** migration 041 (staff_permissions, staff_audit) aur 042 (batches ke khaane, student_batches)
-- [ ] **Manzoori:** release ka kram 0.1 → 0.2 → 0.3
+- [x] **F22. Super admin ka address** → `/superadmin/admin/...` aur `/superadmin/qbank/...` bhi (owner, 20 Nov 2026)
+- [x] **Manzoori:** migration 041 (staff_permissions, staff_audit) aur 042 (batches ke khaane, student_batches) — owner, 20 Nov 2026
+- [x] **Manzoori:** release ka kram 0.1 → 0.2 → 0.3 — owner, 20 Nov 2026
 
 ---
 
