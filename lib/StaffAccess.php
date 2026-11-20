@@ -108,7 +108,7 @@ final class StaffAccess
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
         'ai.generator' => 'ai_generator', 'ai.checker' => 'ai_fixer', 'notes.upload' => 'notes', 'notes.folders' => 'notes',
-        'people.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
+        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
 
@@ -167,6 +167,9 @@ final class StaffAccess
         'admin/staff.php' => 'admin.staff',
         'admin/control_access.php' => 'admin.control',
         'admin/settings.php' => 'admin.settings',
+        'teacher/batch.php' => 'teach.students', 'teacher/student.php' => 'teach.students',
+        'teacher/attempt.php' => 'teach.attempts', 'teacher/report.php' => 'teach.reports',
+        'teacher/doubts.php' => 'teach.doubts',
     ];
 
     /**

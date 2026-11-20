@@ -7,6 +7,27 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.16.0 — 20 November 2026
+
+**Migration 044** (run `pn_db_update.php`).
+
+- The teacher's panel. My batches opens each batch's students with their
+  tests and average; a student's page shows their papers, marks over time
+  and weakest chapters; each finished paper opens question by question,
+  with the time taken, how sure they were and what they say went wrong.
+- Batch report: weakest chapters, the questions most often got wrong, and a
+  CSV of each student's line.
+- Doubts: a teacher answers the doubts of their own students, in the
+  subject they teach in that batch. The admin's Doubts page shows who
+  answered each, and how many each staff member answered and how fast.
+- Students see a reply as from their teacher; the reply email no longer
+  names the staff member who wrote it.
+- With "Put students in their batches" open under Control access, a teacher
+  adds institute students to their batches by roll number and takes them
+  out.
+- The teacher's bell shows new doubts and papers from their students.
+- A teacher never sees a student's mobile number or email.
+
 ## 1.15.0 — 20 November 2026
 
 **Migration 043** (run `pn_db_update.php`). Upload the new `teacher/` folder

@@ -617,11 +617,57 @@ final class Help
         ],
 
         'teacher/index.php' => [
-            'Your batches.',
+            'Your batches, your students\' latest papers, and doubts waiting.',
             [
-                'The admin puts you on your batches and says which subject you teach in each. Each card shows the batch, your subjects there and how many students it has.',
-                'Your students\' tests, progress and doubts open from here in the next update.',
+                'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students.',
+                'You see each student\'s name, roll number and marks. Never a mobile number or an email.',
+                'Latest papers lists your students\' finished tests, newest first; open one to go through it question by question.',
                 'Anything else, such as the question bank, opens in your menu only when the admin gives it to you under Control access.',
+            ],
+        ],
+
+        'teacher/batch.php' => [
+            'The students of one of your batches.',
+            [
+                'Tests and average count finished papers of the last 180 days; open a name for the student\'s progress.',
+                'Batch report shows the weakest chapters and the questions most often got wrong, with a CSV to download.',
+                'If the admin has given you "Put students in their batches", add institute students by roll number and take students out here. A student taken out keeps their account and results.',
+            ],
+        ],
+
+        'teacher/student.php' => [
+            'One of your students: their papers, marks and weakest chapters.',
+            [
+                'The bars are the last papers, as a percent of each paper\'s marks, oldest on the left.',
+                'Weakest chapters count the last 180 days; a chapter shows once they have answered three of its questions.',
+                'Open a paper to see each answer, the key, the time taken and how sure they were.',
+            ],
+        ],
+
+        'teacher/attempt.php' => [
+            'One finished paper, question by question.',
+            [
+                'Green is the key; a chosen wrong option is marked. The marks on the right add up to the paper\'s score.',
+                '"Sure", "50-50" and "Guess" are what the student said while answering; "They say" is what they think went wrong. Neither changes the marks.',
+                'Only finished papers open here. A test still running never shows its answers.',
+            ],
+        ],
+
+        'teacher/report.php' => [
+            'One batch over the last 180 days.',
+            [
+                'Who sat a test, how many papers, and the average score.',
+                'Weakest chapters first. A chapter shows once three of its questions were answered.',
+                'Download CSV gives one line per student: roll number, name, tests, average and last test. No mobile or email.',
+            ],
+        ],
+
+        'teacher/doubts.php' => [
+            'Doubts from your students: your batches, and the subject you teach there.',
+            [
+                'Write a reply and send it. The student sees it as from their teacher and gets an email if they have one; your name is shown only to the admin.',
+                '"Close without reply" puts a doubt away; Reopen brings it back.',
+                'If the student asked from a paper, "Their paper" opens it question by question.',
             ],
         ],
 

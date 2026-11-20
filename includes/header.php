@@ -34,6 +34,7 @@ if (Auth::isAdmin()) {
 if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
+    'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
   ]];
 }
@@ -141,6 +142,10 @@ foreach ($navGroups as $navGi => $navG) {
 $navBadges = [];
 try {
   $navBadges['reported'] = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open'");
+  if (Auth::role() === ROLE_TEACHER) {
+    // Only their own students' doubts (lib/Teacher.php).
+    $navBadges['teacher-doubts'] = Teacher::doubtCounts((int)(Auth::user()['id'] ?? 0))['open'];
+  }
   if (Auth::isAdmin()) {
     $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'");
     $navBadges['messages'] = ContactMessage::waiting();

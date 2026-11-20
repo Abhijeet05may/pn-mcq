@@ -391,7 +391,7 @@ final class Notify
     public static function doubtAnswered(int $doubtId): bool
     {
         $d = Db::one(
-            'SELECT d.id, d.reply, d.replied_by, s.name, s.email, q.question
+            'SELECT d.id, d.reply, s.name, s.email, q.question
                FROM doubts d JOIN students s ON s.id = d.student_id JOIN questions q ON q.id = d.question_id
               WHERE d.id = ? AND s.deleted_at IS NULL',
             [$doubtId]
@@ -404,7 +404,8 @@ final class Notify
             'Hello ' . $d['name'] . ',',
             'A teacher has answered your doubt about this question:',
             '"' . $q . '"',
-            ($d['replied_by'] ?: 'Teacher') . ' wrote: ' . mb_strimwidth((string)$d['reply'], 0, 1200, '…'),
+            // Who answered is for the admin only (Phase 1.2), never in the student's email.
+            'Your teacher wrote: ' . mb_strimwidth((string)$d['reply'], 0, 1200, '…'),
         ], ['Open my doubts', self::siteUrl('student/doubts.php')], 'doubt:' . $doubtId);
     }
 

@@ -1,0 +1,111 @@
+<?php
+/**
+ * One of the teacher's students (lib/Teacher.php): their finished papers,
+ * marks over time and weakest chapters. Name and roll number only, never a
+ * mobile or an email (F8). Each paper opens question by question when the
+ * teacher has "Attempts in detail".
+ */
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_TEACHER);
+
+$tid = (int)Auth::user()['id'];
+$sid = (int)($_GET['id'] ?? 0);
+$student = Teacher::student($tid, $sid);
+if (!$student) {
+    flash('That student is not in your batches.', 'error');
+    redirect('teacher/index.php');
+}
+$attempts = Teacher::attemptsOf($sid);
+$chapters = Teacher::chapters($sid);
+$canDetail = StaffAccess::allows('teach.attempts');
+$recent = array_reverse(array_slice(array_values(array_filter($attempts, static fn($a) => $a['pct'] !== null)), 0, 12));
+$modes = ['practice' => 'Practice', 'mock' => 'Mock paper', 'group' => 'Group test', 'daily' => 'Daily revision'];
+
+$pageTitle = (string)$student['name'];
+$area      = AREA_TEACHER;
+$navKey    = 'teacher-home';
+require __DIR__ . '/../includes/header.php';
+?>
+<style>
+    .ts-sub { display: block; font-size: 12px; color: var(--text-muted); }
+    .ts-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
+    @media (max-width: 1000px) { .ts-grid { grid-template-columns: 1fr; } }
+    .ts-bars { display: flex; align-items: flex-end; gap: 6px; height: 140px; padding: var(--space-3) var(--space-4) 0; border-bottom: 1px solid var(--border); }
+    .ts-bar { flex: 1; min-width: 10px; max-width: 36px; background: var(--accent); border-radius: 4px 4px 0 0; position: relative; }
+    .ts-bar span { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+    .ts-axis { display: flex; gap: 6px; padding: 4px var(--space-4) var(--space-3); font-size: 11px; color: var(--text-muted); }
+    .ts-axis span { flex: 1; min-width: 10px; max-width: 36px; text-align: center; overflow: hidden; }
+    .ts-meter { height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: 4px; }
+    .ts-meter i { display: block; height: 100%; background: var(--accent); }
+</style>
+
+<p>
+    <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a>
+    <span class="cell-sub" style="margin-left: var(--space-2);">Roll <?= e((string)$student['roll_no']) ?> · <?= e(implode(', ', $student['batches'])) ?><?= $student['is_active'] ? '' : ' · account switched off' ?></span>
+</p>
+
+<div class="ts-grid">
+    <div>
+        <?php if ($recent): ?>
+            <div class="panel">
+                <div class="panel-head">Marks, last <?= count($recent) ?> papers <span class="cell-sub">percent of the paper's marks</span></div>
+                <div class="ts-bars" role="img" aria-label="<?= e(implode(', ', array_map(static fn($a) => date('j M', (int)strtotime((string)$a['started_at'])) . ': ' . $a['pct'] . '%', $recent))) ?>">
+                    <?php foreach ($recent as $a): $h = max(2, min(100, (float)$a['pct'])); ?>
+                        <div class="ts-bar" style="height: <?= $h ?>%;" title="<?= e($a['title'] . ' · ' . $a['pct'] . '%') ?>"><span><?= e((string)round((float)$a['pct'])) ?></span></div>
+                    <?php endforeach; ?>
+                </div>
+                <div class="ts-axis" aria-hidden="true">
+                    <?php foreach ($recent as $a): ?><span><?= e(date('j/n', (int)strtotime((string)$a['started_at']))) ?></span><?php endforeach; ?>
+                </div>
+            </div>
+        <?php endif; ?>
+
+        <div class="panel">
+            <div class="panel-head">Finished papers</div>
+            <?php if (!$attempts): ?>
+                <div class="panel-body"><span class="cell-sub">No finished paper yet.</span></div>
+            <?php else: ?>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Paper</th><th>Date</th><th class="num">Score</th><th class="num">Correct / wrong</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($attempts as $a): ?>
+                            <tr>
+                                <td>
+                                    <?php if ($canDetail): ?><a href="<?= e(url('teacher/attempt.php?id=' . (int)$a['id'])) ?>"><?= e((string)$a['title']) ?></a><?php else: ?><?= e((string)$a['title']) ?><?php endif; ?>
+                                    <span class="ts-sub"><?= e($modes[$a['mode']] ?? ucfirst((string)$a['mode'])) ?><?= $a['status'] === 'expired' ? ' · time ran out' : '' ?></span>
+                                </td>
+                                <td><?= e(date('j M Y', (int)strtotime((string)$a['started_at']))) ?></td>
+                                <td class="num"><?= e((string)(float)$a['score']) ?> / <?= e((string)(float)$a['max_score']) ?><?= $a['pct'] !== null ? '<span class="ts-sub">' . e((string)$a['pct']) . '%</span>' : '' ?></td>
+                                <td class="num"><span class="tally-correct"><?= (int)$a['correct_count'] ?></span> / <span class="tally-wrong"><?= (int)$a['wrong_count'] ?></span><span class="ts-sub"><?= (int)$a['attempted_count'] ?> of <?= (int)$a['total_questions'] ?> tried</span></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="panel">
+        <div class="panel-head">Weakest chapters <span class="cell-sub">last <?= Teacher::DAYS ?> days</span></div>
+        <div class="panel-body">
+            <?php if (!$chapters): ?>
+                <span class="cell-sub">Not enough answers yet (a chapter needs three).</span>
+            <?php else: ?>
+                <?php foreach ($chapters as $c): ?>
+                    <div style="margin-bottom: var(--space-3);">
+                        <div style="display: flex; justify-content: space-between; gap: 8px;"><span><?= e((string)$c['name']) ?></span><b><?= e((string)$c['pct']) ?>%</b></div>
+                        <div class="ts-meter" aria-hidden="true"><i style="width: <?= max(0, min(100, (float)$c['pct'])) ?>%;"></i></div>
+                        <span class="ts-sub"><?= (int)$c['correct'] ?> right of <?= (int)$c['attempted'] ?> tried</span>
+                    </div>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </div>
+    </div>
+</div>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

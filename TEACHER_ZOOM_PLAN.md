@@ -633,29 +633,29 @@ Code:
 - [x] Help tips, AGENTS.md (editor wala niyam: student data `teacher/` me, scope ke saath), CHANGELOG
 - [x] Test: `tools/test_teachers.php`
 
-### 15.2 Release 1.2 — Teacher panel: batches, students, attempts, doubts (v1.16.0)
+### 15.2 Release 1.2 — Teacher panel: batches, students, attempts, doubts (v1.16.0) — bana, 20 Nov 2026
 
 Schema — **migration 044** (manzoori chahiye):
-- [ ] `doubts.replied_by_id` (kisne hal kiya, id se; abhi sirf naam ka text hai)
+- [x] `doubts.replied_by_id` (kisne hal kiya, id se; abhi sirf naam ka text hai)
 
 Pages (`teacher/`):
-- [ ] **Dashboard:** mere batch (students ki ginti), mere batch ke khule doubts, haal ke attempts
-- [ ] **Mera batch:** students — naam, roll number, tests, average, aakhri test; mobile/email kabhi nahi (F8)
-- [ ] **Student ki progress:** uske tests, chapter-wise kamzori, samay ke saath marks (sirf apne batch ka student)
-- [ ] **Attempt poori detail me (Sec 10):** har sawaal — jawab, sahi/galat/chhoda, marks, samay, confidence, mistake type; tab switches; shuru/khatam. Sirf band ho chuke paper (niyam 1: chalte test ka jawab kabhi nahi)
-- [ ] **Batch report:** chapter-wise kamzori, sabse zyada galat hue sawaal, average; CSV (hak ho to)
-- [ ] **Doubts:** apne batch ke students ke doubts (subject mile to wahi), jawab dena
-- [ ] **Students jodna/hatana** apne batch me (sirf hak ho to; sirf institute students)
+- [x] **Dashboard:** mere batch (students ki ginti), mere batch ke khule doubts, haal ke attempts
+- [x] **Mera batch:** students — naam, roll number, tests, average, aakhri test; mobile/email kabhi nahi (F8)
+- [x] **Student ki progress:** uske tests, chapter-wise kamzori, samay ke saath marks (sirf apne batch ka student)
+- [x] **Attempt poori detail me (Sec 10):** har sawaal — jawab, sahi/galat/chhoda, marks, samay, confidence, mistake type; tab switches; shuru/khatam. Sirf band ho chuke paper (niyam 1: chalte test ka jawab kabhi nahi)
+- [x] **Batch report:** chapter-wise kamzori, sabse zyada galat hue sawaal, average; CSV (hak ho to)
+- [x] **Doubts:** apne batch ke students ke doubts (subject mile to wahi), jawab dena
+- [x] **Students jodna/hatana** apne batch me (sirf hak ho to; sirf institute students)
 
 Doubts ka naam (Sec 9.5):
-- [ ] Jawab dene wale ka id record (`replied_by_id`), naam admin ke Doubts page par
-- [ ] **Bug theek:** reply wale email me student ko teacher ka naam jaata hai (`lib/Notify.php:407`) — ab "Your teacher replied", naam nahi
-- [ ] Admin Doubts page par teacher-wise ginti: kitne hal kiye, average kitni der me
+- [x] Jawab dene wale ka id record (`replied_by_id`), naam admin ke Doubts page par
+- [x] **Bug theek:** reply wale email me student ko teacher ka naam jaata hai (`lib/Notify.php:407`) — ab "Your teacher replied", naam nahi
+- [x] Admin Doubts page par teacher-wise ginti: kitne hal kiye, average kitni der me
 
 Baaki:
-- [ ] Teacher ki bell: naya doubt, apne student ka naya attempt
-- [ ] Har page par scope ki jaanch server par (doosre batch ke student ka id daalne par "not found")
-- [ ] Test: `tools/test_teacher_panel.php`
+- [x] Teacher ki bell: naya doubt, apne student ka naya attempt
+- [x] Har page par scope ki jaanch server par (doosre batch ke student ka id daalne par "not found")
+- [x] Test: `tools/test_teacher_panel.php`
 
 ### 15.3 Phase 1 ke faisle
 - [x] **F14:** teacher staff account ho (sujhaav: haan) — upar isi par bana hai — owner ne maana
@@ -663,6 +663,8 @@ Baaki:
 - [x] **F8:** teacher ko naam, roll number, batch aur marks; mobile/email nahi (sujhaav) — owner ne maana
 - [x] **Manzoori:** migration 043 aur 044 — owner, 20 Nov 2026
 - [x] **Manzoori:** kram 1.1 → 1.2 — owner, 20 Nov 2026
+
+**Phase 1 poora hua (20 Nov 2026): v1.15.0, v1.16.0.**
 
 ---
 

@@ -76,6 +76,27 @@ final class Notices
             });
         }
 
+        // ---- an institute teacher: their own students only (lib/Teacher.php) ----------
+        if ($role === ROLE_TEACHER) {
+            if (Features::visible('doubts')) {
+                $safely(static function () use ($add, $me): void {
+                    foreach (array_slice(Teacher::doubts($me, 'open'), 0, 10) as $r) {
+                        $add('doubts', 'New doubt', (string)$r['student_name'] . ' asked about question #' . (int)$r['question_id'] . '.',
+                            (string)$r['created_at'], 'teacher/doubts.php');
+                    }
+                });
+            }
+            $safely(static function () use ($add, $me, $since): void {
+                foreach (Teacher::recentAttempts($me, 10) as $r) {
+                    if ((string)($r['submitted_at'] ?? '') < $since) {
+                        continue;
+                    }
+                    $add('attempts', 'Paper handed in', (string)$r['sname'] . ' finished ' . $r['title'] . ': ' . (float)$r['score'] . ' / ' . (float)$r['max_score'] . '.',
+                        (string)$r['submitted_at'], 'teacher/attempt.php?id=' . (int)$r['id']);
+                }
+            });
+        }
+
         // ---- students, doubts, money, messages: admins and the super admin ----------
         if ($admin) {
             $safely(static function () use ($add, $since, $n): void {

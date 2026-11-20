@@ -17,22 +17,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $id     = (int)($_POST['id'] ?? 0);
     $action = (string)($_POST['action'] ?? '');
-    $who    = Auth::user()['name'] ?? 'Staff';
-
     if ($action === 'reply') {
-        $reply = trim((string)($_POST['reply'] ?? ''));
-        if ($reply === '') {
-            flash('Write a reply first.', 'error');
-        } else {
-            Db::update('doubts', [
-                'reply'      => mb_substr($reply, 0, 4000),
-                'status'     => 'answered',
-                'replied_by' => $who,
-                'replied_at' => date('Y-m-d H:i:s'),
-            ], 'id = ?', [$id]);
-            // An email too, when the student has one and has not stopped them.
-            $mailed = Notify::doubtAnswered($id);
+        try {
+            // Kept by account (lib/Doubts.php); an email too, when the student has one.
+            $mailed = Doubts::answer($id, (string)($_POST['reply'] ?? ''), Auth::user());
             flash('Reply sent. The student sees it on their Doubts page' . ($mailed ? ' and gets an email' : '') . '.');
+        } catch (InvalidArgumentException $e) {
+            flash($e->getMessage(), 'error');
         }
     } elseif ($action === 'close') {
         Db::update('doubts', ['status' => 'closed'], 'id = ?', [$id]);
@@ -64,6 +55,8 @@ $counts = [];
 foreach (Db::all('SELECT status, COUNT(*) AS n FROM doubts GROUP BY status') as $r) {
     $counts[$r['status']] = (int)$r['n'];
 }
+// Who answers, and how fast: for the admin only, never shown to students.
+$answerers = Doubts::byAnswerer(30);
 
 $pageTitle = 'Doubts';
 $area      = AREA_ADMIN;
@@ -80,6 +73,27 @@ require __DIR__ . '/../includes/header.php';
         <?php endforeach; ?>
     </div>
 </div>
+
+<?php if ($answerers): ?>
+    <div class="panel">
+        <div class="panel-head">Who answered, last 30 days <span class="cell-sub">staff only; students see "Teacher"</span></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Staff</th><th class="num">Answered</th><th class="num">Average time to answer</th></tr></thead>
+                <tbody>
+                <?php foreach ($answerers as $a):
+                    $h = (float)$a['avg_hours']; ?>
+                    <tr>
+                        <td><?= e((string)$a['name']) ?> <span class="cell-sub"><?= e(StaffLogin::roleLabel((string)$a['role'])) ?></span></td>
+                        <td class="num"><?= (int)$a['answered'] ?></td>
+                        <td class="num"><?= $h < 1 ? max(1, (int)round($h * 60)) . ' min' : ($h < 48 ? round($h, 1) . ' hours' : round($h / 24, 1) . ' days') ?></td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
 
 <?php if (!$doubts): ?>
     <div class="panel"><div class="panel-body"><div class="empty-state"><strong>No doubts here</strong>Students ask from a result page or their notebook.</div></div></div>
@@ -108,7 +122,7 @@ require __DIR__ . '/../includes/header.php';
             <?php endif; ?>
 
             <?php if ($d['reply']): ?>
-                <div class="notice notice-success" style="white-space: pre-wrap;"><strong><?= e($d['replied_by'] ?: 'Reply') ?>:</strong> <?= e($d['reply']) ?></div>
+                <div class="notice notice-success" style="white-space: pre-wrap;"><strong><?= e(Doubts::answererName($d)) ?>:</strong> <?= e($d['reply']) ?></div>
             <?php endif; ?>
 
             <?php if ($d['status'] !== 'closed'): ?>

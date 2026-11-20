@@ -1775,6 +1775,31 @@ the staff side's security (sign-in history, lock, email code) for free.
   `lib/Helpers.php`.
 - Test: `tools/test_teachers.php`.
 
+## Later additions (migration 044)
+
+**The teacher's panel** (`lib/Teacher.php`, `lib/Doubts.php`, `teacher/`;
+Phase 1.2). `Teacher` is the one place that decides what a teacher sees;
+no teacher page writes its own scope.
+- A teacher's students are those in their batches now; a doubt is theirs
+  when its student is in one of their batches **and** the question's subject
+  is the one they teach there (or every subject); a paper is theirs when its
+  student is and it is closed (`Teacher::attempt()`; rule 1 holds). Pages:
+  `batch.php` (students, tests, average), `student.php` (papers, marks,
+  weakest chapters), `attempt.php` (question by question, with confidence
+  and mistake type), `report.php` (weak chapters, most missed questions,
+  CSV), `doubts.php`. Nothing in `Teacher` selects a phone, email or IP.
+- **Answering a doubt goes through `Doubts::answer()`** (the admin's page and
+  the teacher's): it keeps `doubts.replied_by_id`. Who answered is staff-only:
+  the admin's Doubts page names them and counts answers and time to answer
+  (`Doubts::byAnswerer()`); the student sees "Teacher" and the email says
+  "Your teacher wrote", naming nobody (`Notify::doubtAnswered()`).
+- With `teach.assign` (F5) a teacher adds **institute** students by roll
+  number to their own batches and takes them out (`Teacher::addByRolls()`,
+  `remove()`); a user's account is never theirs to file.
+- The teacher's bell: new doubts and papers of their own students
+  (`Notices::forStaff()`, filtered by `StaffAccess::allowsPage()`).
+- Test: `tools/test_teacher_panel.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

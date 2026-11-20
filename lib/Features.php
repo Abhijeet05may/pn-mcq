@@ -54,7 +54,7 @@ final class Features
 
     /** Staff menu keys (includes/header.php) and the feature each belongs to. */
     public const NAV = [
-        'doubts' => 'doubts', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
+        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
         'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
         'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',

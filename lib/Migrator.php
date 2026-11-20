@@ -69,6 +69,7 @@ final class Migrator
         '041_staff_permissions.sql'      => [['t', 'staff_permissions'], ['t', 'staff_audit']],
         '042_batches.sql'                => [['t', 'student_batches'], ['c', 'batches.category'], ['c', 'batches.session_label']],
         '043_teachers.sql'               => [['t', 'batch_teachers'], ['c', 'admin_users.phone'], ['c', 'admin_users.about']],
+        '044_doubt_answerer.sql'         => [['c', 'doubts.replied_by_id']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
