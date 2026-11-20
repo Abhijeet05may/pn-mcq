@@ -20,6 +20,8 @@ final class StaffAudit
     public const ACTIONS = [
         'access.role'   => 'Changed access for a role',
         'access.person' => 'Changed access for one person',
+        'batch.teacher' => 'Changed a batch\'s teachers',
+        'staff.add'     => 'Added a staff account',
     ];
 
     /**
@@ -113,6 +115,12 @@ final class StaffAudit
         }
         if (!empty($d['ends_at'])) {
             $out[] = 'Until ' . date('j M Y', strtotime((string)$d['ends_at']));
+        }
+        if (isset($d['teacher'], $d['did'])) {
+            $out[] = $d['teacher'] . ' ' . ($d['did'] === 'added' ? 'added' : 'taken off') . ' for ' . ($d['subject'] ?? 'every subject');
+        }
+        if (isset($d['role'], $d['username'])) {
+            $out[] = $d['username'] . ' as ' . $d['role'];
         }
         return $out;
     }

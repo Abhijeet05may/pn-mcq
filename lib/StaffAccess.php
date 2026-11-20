@@ -1,7 +1,7 @@
 <?php
 
 /**
- * What each editor and admin may open on the staff side (migration 041,
+ * What each editor, teacher and admin may open on the staff side (migration 041,
  * admin/control_access.php). The only reader and writer of
  * staff_permissions, and the one place that answers "may this person
  * open this page".
@@ -10,11 +10,14 @@
  *   1. The Control Panel (lib/Features.php): a feature off is off for all.
  *   2. The super admin's value for admins ('role:admin'). It is also the
  *      ceiling for editors: an admin cannot hand on what admins lack.
- *   3. For an editor, the admin's value for editors ('role:editor').
+ *   3. For an editor or a teacher, the admin's value for their role
+ *      ('role:editor', 'role:teacher'). A teacher's own parts
+ *      (TEACHER_ONLY) have no admin above them.
  *   4. One person's own value ('person:<id>'), until its end date, in
- *      place of their role's (an editor's still under step 2).
- * The super admin is never limited here. No row means open, so an
- * updated site works exactly as it did until someone locks something.
+ *      place of their role's (still under step 2).
+ * The super admin is never limited here. No row means open for admins and
+ * editors, so an updated site works as it did; a teacher, a role added
+ * later, starts from TEACHER (teaching open, the bank shut).
  *
  * Pages are checked in one place: Auth::require() asks guardPage(), which
  * looks the page up in PAGES. tools/test_staff_access.php fails on a
@@ -37,6 +40,7 @@ final class StaffAccess
         'site'   => 'Public site',
         'money'  => 'Plans & money',
         'admin'  => 'Admin',
+        'teach'  => 'Teaching',
     ];
 
     /**
@@ -75,10 +79,31 @@ final class StaffAccess
         'site.course_pages' => ['Course pages', 'site', 'The public page of each course.', false],
         'money.plans'    => ['Plans, payments and codes', 'money', 'Paid plans, payments, payment settings, offer and redeem codes.', false],
         'money.access'   => ['Student feature access', 'money', 'What guests, users, institute students and each plan may use.', false],
-        'admin.staff'    => ['Editors', 'admin', 'Making and changing editor accounts.', false],
-        'admin.control'  => ['Control access', 'admin', 'Locking and unlocking parts of the staff side for editors (this page).', false],
+        'admin.staff'    => ['Editors and teachers', 'admin', 'Making and changing editor and teacher accounts.', false],
+        'admin.control'  => ['Control access', 'admin', 'Locking and unlocking parts of the staff side for editors and teachers (this page).', false],
         'admin.settings' => ['Settings', 'admin', 'Results shown, exam banks, test screens and the other settings.', false],
+        // An institute teacher's own parts (migration 043). Their students are
+        // those of their own batches; a mobile or an email is never shown (F8).
+        'teach.students' => ['Their batches and students', 'teach', 'Their own batches: each student\'s name, roll number and marks. Never a mobile number or an email.', false],
+        'teach.assign'   => ['Put students in their batches', 'teach', 'Add institute students to their own batches and take them out (decision F5).', false],
+        'teach.doubts'   => ['Answer doubts', 'teach', 'Doubts from the students of their batches.', false],
+        'teach.attempts' => ['Attempts in detail', 'teach', 'Each finished paper of their students, question by question.', false],
+        'teach.reports'  => ['Batch reports and CSV', 'teach', 'Weak chapters, most missed questions, and the sheet to download.', false],
     ];
+
+    /**
+     * What a teacher may hold, and what they have until someone sets it
+     * (a new role starts as a teacher should: teaching open, the bank shut).
+     */
+    public const TEACHER = [
+        'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
+        'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
+        'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0,
+        'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
+    ];
+
+    /** Parts only a teacher holds: no admin column, no admin ceiling. */
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
@@ -93,6 +118,7 @@ final class StaffAccess
         'bank.chapters' => 'bank.view', 'bank.reports' => 'bank.view', 'bank.history' => 'bank.view',
         'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view',
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
+        'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
     ];
 
     /** page => the part it belongs to. Every qbank/ and admin/ page is here or in OPEN_PAGES. */
@@ -148,7 +174,8 @@ final class StaffAccess
      * a locked-out admin lands), and reset.php, which is the super admin's
      * alone already.
      */
-    public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php'];
+    public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php',
+        'teacher/index.php', 'teacher/profile.php'];
 
     /** Where an editor lands, the first one open to them. */
     private const EDITOR_HOMES = [
@@ -176,7 +203,7 @@ final class StaffAccess
         if ($role === ROLE_SUPER) {
             return true;
         }
-        if ($role !== ROLE_ADMIN && $role !== ROLE_EDITOR) {
+        if (!self::mayHold($role, $key)) {
             return false;
         }
         if (isset(self::PARENT[$key]) && !self::allows(self::PARENT[$key], $staff)) {
@@ -187,10 +214,30 @@ final class StaffAccess
         if ($role === ROLE_ADMIN) {
             return (self::personValue($id, $key) ?? $ceiling) === 1;
         }
-        if (!self::PERMS[$key][3] || $ceiling !== 1) {
+        // What admins lack, editors and teachers lack too; a teacher's own
+        // parts have no admin above them.
+        if (!in_array($key, self::TEACHER_ONLY, true) && $ceiling !== 1) {
             return false;
         }
-        return (self::personValue($id, $key) ?? self::stored('role:editor', $key) ?? 1) === 1;
+        return (self::personValue($id, $key) ?? self::roleValue($role, $key)) === 1;
+    }
+
+    /** Whether a role can ever hold a part. */
+    public static function mayHold(string $role, string $key): bool
+    {
+        return match ($role) {
+            ROLE_SUPER   => true,
+            ROLE_ADMIN   => !in_array($key, self::TEACHER_ONLY, true),
+            ROLE_EDITOR  => (bool)(self::PERMS[$key][3] ?? false),
+            ROLE_TEACHER => isset(self::TEACHER[$key]),
+            default      => false,
+        };
+    }
+
+    /** The parts a role can ever hold, in list order. */
+    public static function keysFor(string $role): array
+    {
+        return array_values(array_filter(array_keys(self::PERMS), static fn($k) => self::mayHold($role, $k)));
     }
 
     /** Whether the page (as app_page() names it) is open to this staff member. */
@@ -204,7 +251,10 @@ final class StaffAccess
     /** The role's own value as saved (or open), without the person or the parent. */
     public static function roleValue(string $role, string $key): int
     {
-        return self::stored('role:' . $role, $key) ?? 1;
+        if (!self::mayHold($role, $key)) {
+            return 0;
+        }
+        return self::stored('role:' . $role, $key) ?? ($role === ROLE_TEACHER ? self::TEACHER[$key] : 1);
     }
 
     /**
@@ -242,7 +292,7 @@ final class StaffAccess
     /** The parts an editor could ever have, in list order. */
     public static function editorKeys(): array
     {
-        return array_keys(array_filter(self::PERMS, static fn($p) => $p[3]));
+        return self::keysFor(ROLE_EDITOR);
     }
 
     // ---- guarding --------------------------------------------------------------
@@ -279,9 +329,10 @@ final class StaffAccess
             return 'qbank/notifications.php';
         }
         return match ($role) {
-            ROLE_SUPER => 'super/index.php',
-            ROLE_ADMIN => 'admin/dashboard.php',
-            default    => 'qbank/questions.php',
+            ROLE_SUPER   => 'super/index.php',
+            ROLE_ADMIN   => 'admin/dashboard.php',
+            ROLE_TEACHER => 'teacher/index.php',
+            default      => 'qbank/questions.php',
         };
     }
 
@@ -334,19 +385,24 @@ final class StaffAccess
         if ($target === null) {
             return 'Unknown account.';
         }
+        if (!self::mayHold($target, $key)) {
+            return match ($target) {
+                ROLE_EDITOR  => 'Editors never have the admin side.',
+                ROLE_TEACHER => 'Teachers do not have this part.',
+                default      => 'Admins do not have this part.',
+            };
+        }
         if ($role === ROLE_SUPER) {
-            return $target === ROLE_EDITOR && !self::PERMS[$key][3] ? 'Editors never have the admin side.' : null;
+            return null;
         }
         if ($role !== ROLE_ADMIN || !self::allows('admin.control', $actor)) {
             return 'Only the super admin, or an admin with Control access, can change this.';
         }
-        if ($target !== ROLE_EDITOR) {
+        if ($target === ROLE_ADMIN) {
             return 'Only the super admin can change what admins may open.';
         }
-        if (!self::PERMS[$key][3]) {
-            return 'Editors never have the admin side.';
-        }
-        if ($on && !self::allows($key, $actor)) {
+        // A teacher's own parts belong to no admin; the rest an admin hands on only if they have it.
+        if ($on && !in_array($key, self::TEACHER_ONLY, true) && !self::allows($key, $actor)) {
             return 'You cannot open "' . self::PERMS[$key][0] . '" yourself, so you cannot give it.';
         }
         return null;
@@ -384,7 +440,7 @@ final class StaffAccess
         }
         self::$rows = null;
         if ($changes) {
-            StaffAudit::log('access.role', $role === ROLE_ADMIN ? 'All admins' : 'All editors', ['changes' => $changes], $actor);
+            StaffAudit::log('access.role', 'All ' . strtolower(StaffLogin::roleLabel($role)) . 's', ['changes' => $changes], $actor);
         }
         return ['changed' => count($changes), 'refused' => $refused];
     }
@@ -438,7 +494,7 @@ final class StaffAccess
         self::$rows = null;
         if ($changes) {
             $name = (string)($person['display_name'] ?: $person['username']);
-            StaffAudit::log('access.person', $name . ' (' . ($person['role'] === ROLE_ADMIN ? 'admin' : 'editor') . ')',
+            StaffAudit::log('access.person', $name . ' (' . strtolower(StaffLogin::roleLabel((string)$person['role'])) . ')',
                 ['changes' => $changes, 'ends_at' => $ends, 'staff_id' => $staffId], $actor);
         }
         return ['changed' => count($changes), 'refused' => $refused];
@@ -461,9 +517,12 @@ final class StaffAccess
         if ($audience === 'role:editor') {
             return ROLE_EDITOR;
         }
+        if ($audience === 'role:teacher') {
+            return ROLE_TEACHER;
+        }
         if (preg_match('/^person:(\d+)$/', $audience, $m)) {
             $r = Db::value('SELECT role FROM admin_users WHERE id = ?', [(int)$m[1]]);
-            return in_array($r, [ROLE_ADMIN, ROLE_EDITOR], true) ? (string)$r : null;
+            return in_array($r, [ROLE_ADMIN, ROLE_EDITOR, ROLE_TEACHER], true) ? (string)$r : null;
         }
         return null;
     }

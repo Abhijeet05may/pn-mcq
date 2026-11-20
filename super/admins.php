@@ -23,12 +23,14 @@ $form = ['username' => '', 'display_name' => '', 'email' => '', 'role' => ROLE_A
 $limitForm = [
     'admins'  => (string)get_setting(StaffLimit::ROLES[ROLE_ADMIN]),
     'editors' => (string)get_setting(StaffLimit::ROLES[ROLE_EDITOR]),
+    'teachers' => (string)get_setting(StaffLimit::ROLES[ROLE_TEACHER]),
 ];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'limits') {
     csrf_check();
-    $limitForm = ['admins' => trim((string)($_POST['max_admins'] ?? '')), 'editors' => trim((string)($_POST['max_editors'] ?? ''))];
-    $errors = StaffLimit::save($limitForm['admins'], $limitForm['editors']);
+    $limitForm = ['admins' => trim((string)($_POST['max_admins'] ?? '')), 'editors' => trim((string)($_POST['max_editors'] ?? '')),
+        'teachers' => trim((string)($_POST['max_teachers'] ?? ''))];
+    $errors = StaffLimit::save($limitForm['admins'], $limitForm['editors'], $limitForm['teachers']);
     if (!$errors) {
         flash('Staff limits saved.', 'success');
         redirect('super/admins.php');
@@ -148,6 +150,7 @@ require_once __DIR__ . '/../includes/popup.php';
     <div class="ps-fig"><b><?= $supers ?></b><span>Active super <?= $supers === 1 ? 'admin' : 'admins' ?> · never limited</span></div>
     <div class="ps-fig<?= StaffLimit::full(ROLE_ADMIN) ? ' is-full' : '' ?>"><b><?= StaffLimit::active(ROLE_ADMIN) ?></b><span>Admins: <?= e(StaffLimit::usage(ROLE_ADMIN)) ?><?= StaffLimit::full(ROLE_ADMIN) ? ' — full' : '' ?></span></div>
     <div class="ps-fig<?= StaffLimit::full(ROLE_EDITOR) ? ' is-full' : '' ?>"><b><?= StaffLimit::active(ROLE_EDITOR) ?></b><span>Editors: <?= e(StaffLimit::usage(ROLE_EDITOR)) ?><?= StaffLimit::full(ROLE_EDITOR) ? ' — full' : '' ?></span></div>
+    <div class="ps-fig<?= StaffLimit::full(ROLE_TEACHER) ? ' is-full' : '' ?>"><b><?= StaffLimit::active(ROLE_TEACHER) ?></b><span>Teachers: <?= e(StaffLimit::usage(ROLE_TEACHER)) ?><?= StaffLimit::full(ROLE_TEACHER) ? ' — full' : '' ?></span></div>
 </div>
 
 <div class="panel">
@@ -242,6 +245,11 @@ require_once __DIR__ . '/../includes/popup.php';
             <label class="form-label" for="l-editors">Most active editors</label>
             <input type="number" id="l-editors" name="max_editors" class="form-control" min="0" max="<?= StaffLimit::MAX_VALUE ?>" step="1" value="<?= e($limitForm['editors']) ?>" placeholder="No limit">
             <span class="pp-sub">Now <?= e(StaffLimit::usage(ROLE_EDITOR)) ?>.</span>
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="l-teachers">Most active teachers</label>
+            <input type="number" id="l-teachers" name="max_teachers" class="form-control" min="0" max="<?= StaffLimit::MAX_VALUE ?>" step="1" value="<?= e($limitForm['teachers']) ?>" placeholder="No limit">
+            <span class="pp-sub">Now <?= e(StaffLimit::usage(ROLE_TEACHER)) ?>.</span>
         </div>
         <p class="hint" style="margin: 0;">Empty means no limit. Super admins are never counted. Lowering a limit switches nobody off; it only stops new accounts until enough are disabled.</p>
     </div>

@@ -353,6 +353,115 @@ final class Batch
         return ['ids' => array_values($found), 'unknown' => $unknown];
     }
 
+    // ---- who teaches it (migration 043) ------------------------------------------
+
+    private static ?bool $teachersReady = null;
+
+    /** Whether migration 043 has run here. */
+    public static function teachersReady(): bool
+    {
+        if (self::$teachersReady === null) {
+            try {
+                self::$teachersReady = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'batch_teachers'");
+            } catch (PDOException $e) {
+                self::$teachersReady = false;
+            }
+        }
+        return self::$teachersReady;
+    }
+
+    /** The teachers of a batch, each with the subject (0: every subject). */
+    public static function teachers(int $batchId): array
+    {
+        if (!self::teachersReady()) {
+            return [];
+        }
+        return Db::all(
+            'SELECT bt.admin_user_id, bt.subject_id, bt.added_at, u.username, u.display_name, u.is_active, s.name AS subject_name
+               FROM batch_teachers bt
+               JOIN admin_users u ON u.id = bt.admin_user_id
+               LEFT JOIN subjects s ON s.id = bt.subject_id
+              WHERE bt.batch_id = ?
+              ORDER BY u.display_name, u.username, s.name',
+            [$batchId]
+        );
+    }
+
+    /** Put a teacher on a batch for a subject (0: every subject). */
+    public static function addTeacher(int $batchId, int $staffId, int $subjectId, ?array $actor = null): void
+    {
+        $batch = self::find($batchId);
+        if (!$batch) {
+            throw new InvalidArgumentException('That batch no longer exists.');
+        }
+        $t = Db::one('SELECT id, username, display_name, role FROM admin_users WHERE id = ?', [$staffId]);
+        if (!$t || $t['role'] !== ROLE_TEACHER) {
+            throw new InvalidArgumentException('Choose a teacher from the list.');
+        }
+        $subject = $subjectId > 0 ? Subject::find($subjectId) : null;
+        if ($subjectId > 0 && !$subject) {
+            throw new InvalidArgumentException('Choose a subject from the list.');
+        }
+        $n = Db::run('INSERT IGNORE INTO batch_teachers (batch_id, admin_user_id, subject_id, added_by) VALUES (?, ?, ?, ?)',
+            [$batchId, $staffId, max(0, $subjectId), isset($actor['id']) ? (int)$actor['id'] : null])->rowCount();
+        if ($n > 0) {
+            StaffAudit::log('batch.teacher', (string)$batch['name'], ['teacher' => (string)($t['display_name'] ?: $t['username']),
+                'subject' => $subject ? (string)$subject['name'] : 'every subject', 'did' => 'added'], $actor);
+        }
+    }
+
+    public static function removeTeacher(int $batchId, int $staffId, int $subjectId, ?array $actor = null): void
+    {
+        $batch = self::find($batchId);
+        $t = Db::one('SELECT username, display_name FROM admin_users WHERE id = ?', [$staffId]);
+        $n = Db::run('DELETE FROM batch_teachers WHERE batch_id = ? AND admin_user_id = ? AND subject_id = ?', [$batchId, $staffId, max(0, $subjectId)])->rowCount();
+        if ($n > 0 && $batch && $t) {
+            $subject = $subjectId > 0 ? Subject::find($subjectId) : null;
+            StaffAudit::log('batch.teacher', (string)$batch['name'], ['teacher' => (string)($t['display_name'] ?: $t['username']),
+                'subject' => $subject ? (string)$subject['name'] : 'every subject', 'did' => 'removed'], $actor);
+        }
+    }
+
+    /**
+     * A teacher's batches, each with its subjects (names, "Every subject")
+     * and its number of students now.
+     */
+    public static function ofTeacher(int $staffId): array
+    {
+        if (!self::teachersReady()) {
+            return [];
+        }
+        $count = self::ready()
+            ? '(SELECT COUNT(*) FROM student_batches sb JOIN students s ON s.id = sb.student_id WHERE sb.batch_id = b.id AND sb.left_at IS NULL AND s.deleted_at IS NULL)'
+            : '(SELECT COUNT(*) FROM students s WHERE s.batch_id = b.id AND s.deleted_at IS NULL)';
+        $rows = Db::all(
+            "SELECT b.*, $count AS student_count,
+                    GROUP_CONCAT(IF(bt.subject_id = 0, 'Every subject', sj.name) ORDER BY sj.name SEPARATOR ', ') AS subjects
+               FROM batch_teachers bt
+               JOIN batches b ON b.id = bt.batch_id
+               LEFT JOIN subjects sj ON sj.id = bt.subject_id
+              WHERE bt.admin_user_id = ?
+              GROUP BY b.id
+              ORDER BY b.is_active DESC, b.name",
+            [$staffId]
+        );
+        return $rows;
+    }
+
+    /** Active teacher accounts, for the picker: id => name. */
+    public static function teacherOptions(): array
+    {
+        $out = [];
+        try {
+            foreach (Db::all("SELECT id, username, display_name FROM admin_users WHERE role = 'teacher' AND is_active = 1 ORDER BY display_name, username") as $r) {
+                $out[(int)$r['id']] = (string)($r['display_name'] ?: $r['username']);
+            }
+        } catch (PDOException $e) {
+            // Before migration 043 there is no teacher role yet.
+        }
+        return $out;
+    }
+
     private static function liveStudents(array $ids): array
     {
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), static fn($i) => $i > 0)));
@@ -367,5 +476,6 @@ final class Batch
     public static function forget(): void
     {
         self::$ready = null;
+        self::$teachersReady = null;
     }
 }

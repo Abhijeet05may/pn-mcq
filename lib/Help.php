@@ -397,8 +397,9 @@ final class Help
             [
                 'An editor works in the question bank only and never sees a student\'s name, phone number or marks.',
                 'An admin also sees results, reports, marking and settings.',
-                'Only the super admin can create or change an admin account, including its password.',
-                'Editors and admins sign in at the staff sign-in page. The super admin has a separate page, super/login.php, and cannot sign in at the staff one.',
+                'A teacher works on their own pages and sees only the students of their own batches: name, roll number and marks, never a mobile or an email. Put a teacher on a batch from the batch\'s Students page. What else a teacher may do is set under Control access.',
+                'Only the super admin can create or change an admin account, including its password. Admins make editors and teachers.',
+                'Editors, teachers and admins sign in at the staff sign-in page. The super admin has a separate page, superadmin/login.php, and cannot sign in at the staff one.',
                 'Accounts are switched off, not deleted. A disabled account cannot sign in from its very next page.',
                 'Assign staff opens the form for a new account; Edit opens it for that account. "Suggest one" fills in a strong password: copy it and give it to them yourself. Leave the password box empty when editing to keep the current password.',
                 'The list shows ten accounts a page, active ones first. Filter it by role or status, or find one by username or name.',
@@ -408,10 +409,12 @@ final class Help
         ],
 
         'admin/control_access.php' => [
-            'Which parts of the staff side editors may open, and, for the super admin, admins too.',
+            'Which parts of the staff side editors and teachers may open, and, for the super admin, admins too.',
             [
                 'Lock a part and it leaves that person\'s menu; its pages tell them it is locked and ask them to come to you. Nothing is deleted, and unlocking brings it straight back.',
-                'Everything is open until someone locks it, so the site works as it always did.',
+                'For editors and admins everything is open until someone locks it, so the site works as it always did.',
+                'Teachers start with their own batches\' students, doubts, attempts and reports open, and "Put students in their batches" and the question bank locked. Open those for every teacher here, or for one under One person.',
+                '"—" means that role never has the part; "Teachers only" means a teacher\'s own part, which no admin holds.',
                 'Locking "Question bank" locks every part of it below too (editing, deleting, import, AI and the rest).',
                 'You can give editors only what you can open yourself. A switch you cannot turn on is shown greyed, with the reason.',
                 'The super admin\'s Admins column is also the most editors can have: a part locked for admins is locked for editors too.',
@@ -609,6 +612,25 @@ final class Help
                 'On the right, find institute students by name or roll number, tick them and "Add to the batch". Or paste roll numbers, one per line or separated by commas; any not found are named.',
                 'A student\'s first batch is their main one (shown in lists). "Main batch elsewhere" means this is an extra batch for them.',
                 'A student\'s batches can also be ticked on their own Edit page.',
+                'Teachers, at the top: choose a teacher and the subject they teach here, or "Every subject". They then see this batch\'s students (name, roll number and marks, never a mobile or an email). A teacher can be on several batches, and on one batch for several subjects.',
+            ],
+        ],
+
+        'teacher/index.php' => [
+            'Your batches.',
+            [
+                'The admin puts you on your batches and says which subject you teach in each. Each card shows the batch, your subjects there and how many students it has.',
+                'Your students\' tests, progress and doubts open from here in the next update.',
+                'Anything else, such as the question bank, opens in your menu only when the admin gives it to you under Control access.',
+            ],
+        ],
+
+        'teacher/profile.php' => [
+            'Your own details and password.',
+            [
+                'Your name shows in the staff side. Your mobile and the line about you are for the institute; students never see them.',
+                'Your username and email are changed by the admin. Sign-in codes, when switched on, go to that email.',
+                'A new password needs at least 8 characters. It works from your next sign-in; you stay signed in now.',
             ],
         ],
 

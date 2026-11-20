@@ -637,6 +637,7 @@ final class StaffLogin
         return match ($role) {
             ROLE_SUPER => 'Super admin',
             ROLE_ADMIN => 'Admin',
+            ROLE_TEACHER => 'Teacher',
             default    => 'Editor',
         };
     }

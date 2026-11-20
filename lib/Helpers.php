@@ -6,6 +6,14 @@
 
 declare(strict_types=1);
 
+// Set in config/config.php since 1.15.0; here too for a server whose
+// config.php is older, so the teacher role never turns into a fatal error.
+defined('AREA_TEACHER') || define('AREA_TEACHER', 'teacher');
+defined('ROLE_TEACHER') || define('ROLE_TEACHER', 'teacher');
+
+/** The shortest staff password: staff accounts read students' details. */
+const MIN_PASSWORD_LEN = 8;
+
 /** HTML-escape. Use on every value printed into markup. */
 function e(?string $s): string
 {

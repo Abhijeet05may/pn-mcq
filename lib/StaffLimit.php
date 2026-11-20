@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 final class StaffLimit
 {
-    public const ROLES = [ROLE_ADMIN => 'staff_max_admins', ROLE_EDITOR => 'staff_max_editors'];
+    public const ROLES = [ROLE_ADMIN => 'staff_max_admins', ROLE_EDITOR => 'staff_max_editors', ROLE_TEACHER => 'staff_max_teachers'];
     public const MAX_VALUE = 999;
 
     /** The limit for a role, or null for none. */
@@ -60,7 +60,7 @@ final class StaffLimit
         if (self::active($role, $id) < $max) {
             return null;
         }
-        $label = $role === ROLE_ADMIN ? 'admin' : 'editor';
+        $label = strtolower(StaffLogin::roleLabel($role));
         return 'This site may have ' . $max . ' active ' . $label . ($max === 1 ? '' : 's') . ', and '
             . ($max === 1 ? 'that place is' : 'all are') . ' taken. Disable one first'
             . (Auth::isSuper() ? ', or raise the limit on the Admins page.' : ', or ask the super admin to raise the limit.');
@@ -82,11 +82,15 @@ final class StaffLimit
     }
 
     /** Saves both limits from the form; empty clears one. Returns errors. */
-    public static function save(string $admins, string $editors): array
+    public static function save(string $admins, string $editors, ?string $teachers = null): array
     {
         $errors = [];
         $clean = [];
-        foreach ([ROLE_ADMIN => trim($admins), ROLE_EDITOR => trim($editors)] as $role => $v) {
+        $given = [ROLE_ADMIN => trim($admins), ROLE_EDITOR => trim($editors)];
+        if ($teachers !== null) {
+            $given[ROLE_TEACHER] = trim($teachers);
+        }
+        foreach ($given as $role => $v) {
             if ($v !== '' && (!ctype_digit($v) || (int)$v > self::MAX_VALUE)) {
                 $errors[] = 'A limit is a whole number from 0 to ' . self::MAX_VALUE . ', or empty for no limit.';
                 continue;

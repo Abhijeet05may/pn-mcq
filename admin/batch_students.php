@@ -38,6 +38,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'remove') {
             $n = Batch::remove($id, (array)($_POST['ids'] ?? []));
             flash($n . ' ' . ($n === 1 ? 'student' : 'students') . ' taken out of ' . $batch['name'] . '. Their accounts and results are kept.');
+        } elseif ($action === 'teacher_add') {
+            Batch::addTeacher($id, (int)($_POST['teacher_id'] ?? 0), (int)($_POST['subject_id'] ?? 0), Auth::user());
+            flash('Teacher added. They see this batch\'s students on their next page.');
+        } elseif ($action === 'teacher_remove') {
+            Batch::removeTeacher($id, (int)($_POST['teacher_id'] ?? 0), (int)($_POST['subject_id'] ?? 0), Auth::user());
+            flash('Teacher taken off this batch.');
         }
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage(), 'error');
@@ -46,6 +52,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $members = Batch::members($id);
+$teachers = Batch::teachers($id);
+$teacherOptions = Batch::teacherOptions();
+$subjectOptions = Subject::options();
 $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
 $candidates = Batch::candidates($id, $q, 100);
 
@@ -63,6 +72,9 @@ require __DIR__ . '/../includes/header.php';
     .bs-find { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
     .bs-find input { flex: 1; min-width: 0; }
     .bs-rolls textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 13px; }
+    .bs-teachers { list-style: none; margin: 0; padding: 0; }
+    .bs-teachers li { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); }
+    .bs-teachers li:first-child { border-top: 0; }
 </style>
 
 <p>
@@ -72,6 +84,57 @@ require __DIR__ . '/../includes/header.php';
 <p class="cell-sub" style="margin-top: 0;">
     <?= !empty($batch['category']) ? e((string)$batch['category']) . ' · ' : '' ?><?= !empty($batch['session_label']) ? e((string)$batch['session_label']) . ' · ' : '' ?><?= count($members) ?> <?= count($members) === 1 ? 'student' : 'students' ?><?= $batch['is_active'] ? '' : ' · switched off' ?>
 </p>
+
+<?php if (Batch::teachersReady()): ?>
+<div class="panel" id="teachers">
+    <div class="panel-head">Teachers <span class="cell-sub">they see this batch's students: name, roll number and marks, never a mobile or an email</span></div>
+    <div class="panel-body">
+        <?php if ($teachers): ?>
+            <ul class="bs-teachers">
+                <?php foreach ($teachers as $t): ?>
+                    <li>
+                        <span><b><?= e((string)($t['display_name'] ?: $t['username'])) ?></b> · <?= (int)$t['subject_id'] === 0 ? 'Every subject' : e((string)($t['subject_name'] ?? 'A removed subject')) ?><?= $t['is_active'] ? '' : ' · account switched off' ?></span>
+                        <form method="post" action="batch_students.php" class="inline-form" onsubmit="return confirm('Take this teacher off the batch?');">
+                            <?= csrf_field() ?>
+                            <input type="hidden" name="action" value="teacher_remove">
+                            <input type="hidden" name="id" value="<?= $id ?>">
+                            <input type="hidden" name="teacher_id" value="<?= (int)$t['admin_user_id'] ?>">
+                            <input type="hidden" name="subject_id" value="<?= (int)$t['subject_id'] ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Take off</button>
+                        </form>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="cell-sub" style="margin-top: 0;">No teacher yet.</p>
+        <?php endif; ?>
+        <?php if ($teacherOptions): ?>
+            <form method="post" action="batch_students.php" class="field-row" style="margin-top: var(--space-3);">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="teacher_add">
+                <input type="hidden" name="id" value="<?= $id ?>">
+                <div class="form-group">
+                    <label class="form-label" for="bt-teacher">Teacher</label>
+                    <select id="bt-teacher" name="teacher_id" class="form-control" required>
+                        <option value="">Choose…</option>
+                        <?php foreach ($teacherOptions as $tid => $tname): ?><option value="<?= (int)$tid ?>"><?= e($tname) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bt-subject">Subject</label>
+                    <select id="bt-subject" name="subject_id" class="form-control">
+                        <option value="0">Every subject</option>
+                        <?php foreach ($subjectOptions as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group col-auto"><button type="submit" class="btn btn-primary">Add teacher</button></div>
+            </form>
+        <?php else: ?>
+            <p class="cell-sub">No teacher accounts yet. Add one under <a href="<?= e(url('admin/staff.php')) ?>">Staff</a> with the role Teacher.</p>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="bs-grid">
     <div class="panel">

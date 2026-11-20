@@ -7,6 +7,27 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.15.0 — 20 November 2026
+
+**Migration 043** (run `pn_db_update.php`). Upload the new `teacher/` folder
+and `config/config.php` too.
+
+- Institute teachers. The admin makes a teacher on Staff (role Teacher),
+  with an optional mobile and a line about them. A teacher signs in at the
+  staff sign-in page, with the same security as other staff (sign-in
+  history, lock after wrong tries, email code when switched on).
+- A teacher works at `/teacher/`: My batches (each batch, the subjects they
+  teach there, and how many students), and My profile (name, mobile, a line
+  about them, password). Students, tests and doubts follow in the next
+  update.
+- Put a teacher on a batch, for one subject or every subject, from the
+  batch's Students page.
+- Control access has a Teachers column. Teachers start with their own
+  students, doubts, attempts and reports open, and putting students in
+  batches, the question bank and notes locked; the admin opens what each
+  teacher needs. A teacher never sees a student's mobile or email.
+- The super admin can limit active teachers (Admins page, Staff limits).
+
 ## 1.14.0 — 20 November 2026
 
 No migration. Upload `.htaccess` with the rest: the new addresses live there.

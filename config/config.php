@@ -190,9 +190,15 @@ const AREA_ADMIN  = 'admin';
 // the app's name and logo, error logs and backups.
 const AREA_SUPER  = 'super';
 
+// Institute teachers (migration 043): their own door, teacher/, and only
+// their own batches' students. Also defined in lib/Helpers.php for a
+// server still on an older copy of this file.
+const AREA_TEACHER = 'teacher';
+
 const ROLE_EDITOR = 'editor';
 const ROLE_ADMIN  = 'admin';
 const ROLE_SUPER  = 'superadmin';
+const ROLE_TEACHER = 'teacher';
 
 // ---- exam defaults ------------------------------------------------
 // The exams and classes (once the CATEGORIES constant) are courses in the

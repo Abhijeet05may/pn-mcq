@@ -1744,6 +1744,37 @@ who is inside: an editor's `qbank/` is `editor/`, an admin's
 - An HTTP test that checks a staff or student page's links sees the role's
   address. Test: `tools/test_role_urls.php`.
 
+## Later additions (migration 043)
+
+**Institute teachers** (owner's request, Phase 1.1 of the ERP plan; decisions
+F14, F5, F8). A teacher is a staff account (`admin_users.role = 'teacher'`,
+`ROLE_TEACHER`), made by the admin on `admin/staff.php` like an editor, with
+the staff side's security (sign-in history, lock, email code) for free.
+- Their own door is `teacher/` (`AREA_TEACHER`, teachers only; a new
+  top-level folder, so it is in `build_release.php`'s `APP_DIRS`). They sign
+  in at `login.php` (`Auth::STAFF_ROLES`) and land on `teacher/index.php`.
+- **A teacher sees only the students of their own batches: name, roll
+  number, batch and marks. Never a mobile number or an email (F8).** This is
+  the one place outside `admin/` where student data is shown; every teacher
+  page checks the student is in one of the teacher's batches, on the server.
+- `batch_teachers` (`lib/Batch.php`: `addTeacher()`, `removeTeacher()`,
+  `ofTeacher()`) says who teaches which batch and subject (0: every subject).
+  Set from the batch's Students page; each change is a `staff_audit` line.
+- Control access has a Teachers column. `StaffAccess::TEACHER` is what a
+  teacher may hold and starts with (their students, doubts, attempts and
+  reports open; putting students in batches (F5), the bank and notes shut).
+  The `teach.*` parts are a teacher's own (`TEACHER_ONLY`): no admin holds
+  them, so they have no admin ceiling, and an admin may give them; anything
+  else a teacher holds stays under the admins' ceiling like an editor's. Ask
+  `StaffAccess::mayHold()` / `keysFor()`, never `PERMS[..][3]` (that is
+  editors only).
+- The bank, when opened to a teacher, is at `teacher/qbank/` (`RoleUrl`).
+- `admin_users.phone` and `about` are a staff member's own details (staff
+  page, teacher profile), never shown to students. `staff_max_teachers` is
+  the client package's limit (`StaffLimit`). `MIN_PASSWORD_LEN` is in
+  `lib/Helpers.php`.
+- Test: `tools/test_teachers.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -29,9 +29,11 @@ final class Auth
 
     /** Which roles may open which area. */
     private const AREA_ROLES = [
-        AREA_QBANK => [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER],
+        // A teacher reaches the bank only for parts opened under Control access (default: none).
+        AREA_QBANK => [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER, ROLE_TEACHER],
         AREA_ADMIN => [ROLE_ADMIN, ROLE_SUPER],
         AREA_SUPER => [ROLE_SUPER],
+        AREA_TEACHER => [ROLE_TEACHER],
     ];
 
     /**
@@ -45,7 +47,7 @@ final class Auth
     '$2y$12$C6UzMDM.H6dfI/f/IKcEe.3Ipl/6bXWpRPvzoiFAzEbFTM2CFMuBW';
 
     /** Staff sign-in (login.php) and the super admin's own (super/login.php). */
-    public const STAFF_ROLES = [ROLE_EDITOR, ROLE_ADMIN];
+    public const STAFF_ROLES = [ROLE_EDITOR, ROLE_ADMIN, ROLE_TEACHER];
     public const SUPER_ROLES = [ROLE_SUPER];
 
     /** Set when the password was right but the account belongs at the other sign-in page. */
@@ -431,7 +433,7 @@ final class Auth
         if (!self::canAccess($area)) {
             flash($area === AREA_SUPER
                 ? 'That area is for the super admin only.'
-                : 'That area needs an administrator account.', 'error');
+                : ($area === AREA_TEACHER ? 'That area is for teachers.' : 'That area needs an administrator account.'), 'error');
             redirect(self::homeFor(self::role()));
         }
 

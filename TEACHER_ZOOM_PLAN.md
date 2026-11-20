@@ -605,33 +605,33 @@ Do release, is kram me. Phase 0 ki neenv (Control access, batches, role ke addre
 teacher sirf **apne** batch ke students tak (scope); naya role hai, isliye uske hak default me
 "teacher ke liye sahi" honge — question bank band, padhane wale hisse khule.
 
-### 15.1 Release 1.1 — Teacher ka account, profile, batch se jodna (v1.15.0)
+### 15.1 Release 1.1 — Teacher ka account, profile, batch se jodna (v1.15.0) — bana, 20 Nov 2026
 
 **Abhi kya hai:** `admin_users.role` me sirf editor, admin, superadmin (004). Batch ka koi teacher nahi.
 
 Schema — **migration 043** (manzoori chahiye):
-- [ ] `admin_users.role` me naya `teacher` (ENUM badlega)
-- [ ] `admin_users.phone` (teacher ka apna mobile, staff ke liye) aur `admin_users.about` (ek line: subject, anubhav)
-- [ ] Naya `batch_teachers` (batch_id, admin_user_id, subject_id NULL, added_at, added_by) — kaun teacher kis batch me kaunsa subject padhata hai
-- [ ] `Migrator::MARKERS` me 043
+- [x] `admin_users.role` me naya `teacher` (ENUM badlega)
+- [x] `admin_users.phone` (teacher ka apna mobile, staff ke liye) aur `admin_users.about` (ek line: subject, anubhav)
+- [x] Naya `batch_teachers` (batch_id, admin_user_id, subject_id NULL, added_at, added_by) — kaun teacher kis batch me kaunsa subject padhata hai
+- [x] `Migrator::MARKERS` me 043
 
 Code:
-- [ ] **Teacher = staff account (F14):** `login.php` se sign-in; staff security apne aap — IP record, 5 galat par lock, email code, Staff sign-ins page, bell
-- [ ] Naya area `teacher/` (`AREA_TEACHER`, `Auth::require(AREA_TEACHER)`); address `/teacher/` (RoleUrl me teacher)
-- [ ] **Admin teacher banaye (owner):** `admin/staff.php` me role "Teacher", editor jaisa; `StaffLimit` me `staff_max_teachers` (client package)
-- [ ] **Control access me "Teachers" column:** naye hak —
-  - [ ] Apne batch ke students dekhna (default khula)
-  - [ ] Students ko apne batch me jodna/hatana (**F5**, default band — admin khole)
-  - [ ] Doubts hal karna (default khula)
-  - [ ] Attempts poori detail me (default khula)
-  - [ ] Question bank ke hisse (default band; admin khole to `/teacher/qbank/` se)
-  - [ ] Notes upload (default band)
-- [ ] `StaffAccess` me har role ke apne default (naya role pehle din se sahi rahe)
-- [ ] **Batch par teacher lagana:** batch ke Students page par "Teachers" hissa — teacher + subject chuno
-- [ ] **Teacher ka profile** `teacher/profile.php`: naam, mobile, ek line, password badalna; batch aur subject (sirf dekhna)
-- [ ] Super admin ke Staff activity me: teacher banana, batch me lagana
-- [ ] Help tips, AGENTS.md (editor wala niyam: student data `teacher/` me, scope ke saath), CHANGELOG
-- [ ] Test: `tools/test_teachers.php`
+- [x] **Teacher = staff account (F14):** `login.php` se sign-in; staff security apne aap — IP record, 5 galat par lock, email code, Staff sign-ins page, bell
+- [x] Naya area `teacher/` (`AREA_TEACHER`, `Auth::require(AREA_TEACHER)`); address `/teacher/` (RoleUrl me teacher)
+- [x] **Admin teacher banaye (owner):** `admin/staff.php` me role "Teacher", editor jaisa; `StaffLimit` me `staff_max_teachers` (client package)
+- [x] **Control access me "Teachers" column:** naye hak —
+  - [x] Apne batch ke students dekhna (default khula)
+  - [x] Students ko apne batch me jodna/hatana (**F5**, default band — admin khole)
+  - [x] Doubts hal karna (default khula)
+  - [x] Attempts poori detail me (default khula)
+  - [x] Question bank ke hisse (default band; admin khole to `/teacher/qbank/` se)
+  - [x] Notes upload (default band)
+- [x] `StaffAccess` me har role ke apne default (naya role pehle din se sahi rahe)
+- [x] **Batch par teacher lagana:** batch ke Students page par "Teachers" hissa — teacher + subject chuno
+- [x] **Teacher ka profile** `teacher/profile.php`: naam, mobile, ek line, password badalna; batch aur subject (sirf dekhna)
+- [x] Super admin ke Staff activity me: teacher banana, batch me lagana
+- [x] Help tips, AGENTS.md (editor wala niyam: student data `teacher/` me, scope ke saath), CHANGELOG
+- [x] Test: `tools/test_teachers.php`
 
 ### 15.2 Release 1.2 — Teacher panel: batches, students, attempts, doubts (v1.16.0)
 

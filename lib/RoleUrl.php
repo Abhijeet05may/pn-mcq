@@ -31,6 +31,8 @@ final class RoleUrl
         ROLE_EDITOR => ['qbank/' => 'editor/'],
         ROLE_ADMIN  => ['qbank/' => 'admin/qbank/'],
         ROLE_SUPER  => ['super/' => 'superadmin/', 'qbank/' => 'superadmin/qbank/', 'admin/' => 'superadmin/admin/'],
+        // A teacher's own pages are in teacher/ already; the bank, when opened to them, joins it.
+        ROLE_TEACHER => ['qbank/' => 'teacher/qbank/'],
     ];
 
     /** Student pages by who is signed in. */

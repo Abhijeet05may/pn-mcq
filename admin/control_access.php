@@ -17,8 +17,10 @@ $me = Auth::user();
 $isSuper = Auth::isSuper();
 $self = 'admin/control_access.php';
 
-// Whom the person picker offers: editors to an admin; editors and admins to the super admin.
-$pickRoles = $isSuper ? [ROLE_EDITOR, ROLE_ADMIN] : [ROLE_EDITOR];
+// Whom the person picker offers: editors and teachers to an admin; admins too to the super admin.
+$pickRoles = $isSuper ? [ROLE_EDITOR, ROLE_TEACHER, ROLE_ADMIN] : [ROLE_EDITOR, ROLE_TEACHER];
+// The columns an actor sets beside Admins (the super admin's alone).
+$giveRoles = [ROLE_EDITOR, ROLE_TEACHER];
 $staffList = Db::all(
     'SELECT id, username, display_name, role, is_active FROM admin_users WHERE role IN (' . implode(',', array_fill(0, count($pickRoles), '?')) . ')
       ORDER BY role, is_active DESC, display_name, username',
@@ -46,17 +48,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($action === 'roles') {
         $sent = (array)($_POST['v'] ?? []);
-        foreach ($isSuper ? [ROLE_ADMIN, ROLE_EDITOR] : [ROLE_EDITOR] as $role) {
+        foreach ($isSuper ? [ROLE_ADMIN, ROLE_EDITOR, ROLE_TEACHER] : [ROLE_EDITOR, ROLE_TEACHER] as $role) {
             if (!isset($sent[$role]) || !is_array($sent[$role])) {
                 continue;
             }
             $values = [];
             foreach ((array)$sent[$role] as $key => $v) {
-                if (isset(StaffAccess::PERMS[$key]) && ($role === ROLE_ADMIN || StaffAccess::PERMS[$key][3])) {
+                if (isset(StaffAccess::PERMS[$key]) && StaffAccess::mayHold($role, $key)) {
                     $values[$key] = $v === '1';
                 }
             }
-            $report(StaffAccess::saveRole($role, $values, $me), $role === ROLE_ADMIN ? 'Admins:' : 'Editors:');
+            $report(StaffAccess::saveRole($role, $values, $me), StaffLogin::roleLabel($role) . 's:');
         }
         redirect($self);
     }
@@ -84,8 +86,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // ---- the page ---------------------------------------------------------------
 
 $byGroup = [];
-foreach (StaffAccess::PERMS as $key => [$label, $group, $what, $editorsToo]) {
-    $byGroup[$group][$key] = [$label, $what, $editorsToo];
+foreach (StaffAccess::PERMS as $key => [$label, $group, $what]) {
+    $byGroup[$group][$key] = [$label, $what];
 }
 $featureOff = static fn(string $key): bool => isset(StaffAccess::FEATURE[$key]) && !Features::on(StaffAccess::FEATURE[$key]);
 
@@ -147,7 +149,7 @@ require __DIR__ . '/../includes/header.php';
     <?php if ($isSuper): ?>
         The <b>Admins</b> column is yours alone. It is also the most editors can have: an admin cannot give what admins lack.
     <?php else: ?>
-        You can give editors only what you can open yourself. The super admin decides what admins have.
+        You can give editors and teachers only what you can open yourself (a teacher's own parts are yours to give). The super admin decides what admins have.
     <?php endif; ?>
     A switched-off feature in the super admin's Control Panel stays off for everyone, whatever is set here.
 </p>
@@ -162,14 +164,14 @@ require __DIR__ . '/../includes/header.php';
                     <th class="ca-part" scope="col">Part of the staff side</th>
                     <?php if ($isSuper): ?><th scope="col">Admins</th><?php endif; ?>
                     <th scope="col">Editors</th>
+                    <th scope="col">Teachers</th>
                 </tr>
             </thead>
             <tbody>
             <?php foreach (StaffAccess::GROUPS as $group => $groupLabel): if (empty($byGroup[$group])) continue; ?>
-                <tr class="ca-group"><th colspan="<?= $isSuper ? 3 : 2 ?>" scope="colgroup"><?= e($groupLabel) ?></th></tr>
-                <?php foreach ($byGroup[$group] as $key => [$label, $what, $editorsToo]):
-                    $adminV = StaffAccess::roleValue(ROLE_ADMIN, $key);
-                    $editorV = StaffAccess::roleValue(ROLE_EDITOR, $key); ?>
+                <tr class="ca-group"><th colspan="<?= $isSuper ? 4 : 3 ?>" scope="colgroup"><?= e($groupLabel) ?></th></tr>
+                <?php foreach ($byGroup[$group] as $key => [$label, $what]):
+                    $adminV = StaffAccess::roleValue(ROLE_ADMIN, $key); ?>
                     <tr>
                         <th class="ca-part" scope="row">
                             <div class="ca-name"><?= e($label) ?>
@@ -177,7 +179,9 @@ require __DIR__ . '/../includes/header.php';
                             </div>
                             <div class="ca-what"><?= e($what) ?></div>
                         </th>
-                        <?php if ($isSuper): ?>
+                        <?php if ($isSuper && !StaffAccess::mayHold(ROLE_ADMIN, $key)): ?>
+                            <td><span class="ca-na">Teachers only</span></td>
+                        <?php elseif ($isSuper): ?>
                             <td>
                                 <label class="ca-switch">
                                     <input type="hidden" name="v[admin][<?= e($key) ?>]" value="0">
@@ -187,29 +191,35 @@ require __DIR__ . '/../includes/header.php';
                                 </label>
                             </td>
                         <?php endif; ?>
+                        <?php foreach ($giveRoles as $gRole):
+                            // An admin may turn off what is on, and turn on only what they have themselves
+                            // (a teacher's own parts belong to no admin).
+                            $gV = StaffAccess::roleValue($gRole, $key);
+                            $underAdmin = StaffAccess::mayHold(ROLE_ADMIN, $key);
+                            $mayGive = $isSuper || !$underAdmin || StaffAccess::allows($key);
+                            $locked = !$isSuper && $underAdmin && $adminV !== 1;
+                            $disabled = $locked || (!$gV && !$mayGive);
+                            $gName = $gRole === ROLE_TEACHER ? 'teachers' : 'editors'; ?>
                         <td>
-                            <?php if (!$editorsToo): ?>
-                                <span class="ca-na">Admin side only</span>
-                            <?php else:
-                                // An admin may turn off what is on, and turn on only what they have themselves.
-                                $mayGive = $isSuper || StaffAccess::allows($key);
-                                $locked = !$isSuper && $adminV !== 1;
-                                $disabled = $locked || (!$editorV && !$mayGive); ?>
+                            <?php if (!StaffAccess::mayHold($gRole, $key)): ?>
+                                <span class="ca-na"><?= $gRole === ROLE_EDITOR && $underAdmin ? 'Admin side only' : '—' ?></span>
+                            <?php else: ?>
                                 <label class="ca-switch">
-                                    <?php if (!$disabled): ?><input type="hidden" name="v[editor][<?= e($key) ?>]" value="0"><?php endif; ?>
-                                    <input type="checkbox" name="v[editor][<?= e($key) ?>]" value="1" <?= ($editorV && !$locked) ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?> aria-label="<?= e($label . ': editors') ?>">
+                                    <?php if (!$disabled): ?><input type="hidden" name="v[<?= e($gRole) ?>][<?= e($key) ?>]" value="0"><?php endif; ?>
+                                    <input type="checkbox" name="v[<?= e($gRole) ?>][<?= e($key) ?>]" value="1" <?= ($gV && !$locked) ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?> aria-label="<?= e($label . ': ' . $gName) ?>">
                                     <span class="ca-track" aria-hidden="true"></span>
-                                    <span class="ca-state" aria-hidden="true"><?= ($editorV && !$locked) ? 'Open' : 'Locked' ?></span>
+                                    <span class="ca-state" aria-hidden="true"><?= ($gV && !$locked) ? 'Open' : 'Locked' ?></span>
                                 </label>
                                 <?php if ($locked): ?>
                                     <span class="ca-note">Locked for admins by the super admin</span>
-                                <?php elseif ($isSuper && $editorV && $adminV !== 1): ?>
+                                <?php elseif ($isSuper && $gV && $underAdmin && $adminV !== 1): ?>
                                     <span class="ca-note">Locked: admins do not have it</span>
-                                <?php elseif (!$editorV && !$mayGive): ?>
+                                <?php elseif (!$gV && !$mayGive): ?>
                                     <span class="ca-note">You do not have this yourself</span>
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>
+                        <?php endforeach; ?>
                     </tr>
                 <?php endforeach; ?>
             <?php endforeach; ?>
@@ -223,7 +233,7 @@ require __DIR__ . '/../includes/header.php';
 
 <section class="ca-section" id="person">
     <h2>One person</h2>
-    <p class="ca-intro">Give one <?= $isSuper ? 'editor or admin' : 'editor' ?> more or less than their role, until a date or for ever. "As their role" follows the table above.</p>
+    <p class="ca-intro">Give one <?= $isSuper ? 'editor, teacher or admin' : 'editor or teacher' ?> more or less than their role, until a date or for ever. "As their role" follows the table above.</p>
 
     <form method="get" action="control_access.php" class="ca-pick">
         <label class="visually-hidden" for="ca-person">Staff member</label>
@@ -231,7 +241,7 @@ require __DIR__ . '/../includes/header.php';
             <option value="">Choose a staff member…</option>
             <?php foreach ($staffList as $s): ?>
                 <option value="<?= (int)$s['id'] ?>" <?= $person && (int)$person['id'] === (int)$s['id'] ? 'selected' : '' ?>>
-                    <?= e($nameOf($s)) ?> · <?= $s['role'] === ROLE_ADMIN ? 'Admin' : 'Editor' ?><?= $s['is_active'] ? '' : ' · switched off' ?><?= isset($withOwn[(int)$s['id']]) ? ' · ' . (int)$withOwn[(int)$s['id']] . ' of their own' : '' ?>
+                    <?= e($nameOf($s)) ?> · <?= e(StaffLogin::roleLabel((string)$s['role'])) ?><?= $s['is_active'] ? '' : ' · switched off' ?><?= isset($withOwn[(int)$s['id']]) ? ' · ' . (int)$withOwn[(int)$s['id']] . ' of their own' : '' ?>
                 </option>
             <?php endforeach; ?>
         </select>
@@ -240,7 +250,7 @@ require __DIR__ . '/../includes/header.php';
 
     <?php if ($person):
         $prole = (string)$person['role'];
-        $keys = $prole === ROLE_ADMIN ? array_keys(StaffAccess::PERMS) : StaffAccess::editorKeys(); ?>
+        $keys = StaffAccess::keysFor($prole); ?>
         <form method="post" action="control_access.php">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="person">
@@ -259,7 +269,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php foreach ($keys as $key):
                         $roleGives = $prole === ROLE_ADMIN
                             ? StaffAccess::roleValue(ROLE_ADMIN, $key) === 1
-                            : StaffAccess::roleValue(ROLE_ADMIN, $key) === 1 && StaffAccess::roleValue(ROLE_EDITOR, $key) === 1;
+                            : (!StaffAccess::mayHold(ROLE_ADMIN, $key) || StaffAccess::roleValue(ROLE_ADMIN, $key) === 1) && StaffAccess::roleValue($prole, $key) === 1;
                         $own = $personOwn[$key][0] ?? null;
                         $now = StaffAccess::allows($key, ['id' => (int)$person['id'], 'role' => $prole]);
                         $label = StaffAccess::PERMS[$key][0]; ?>

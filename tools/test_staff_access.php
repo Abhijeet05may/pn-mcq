@@ -47,7 +47,7 @@ function csrf(string $h): string
 
 // ---- every page is mapped --------------------------------------------------
 $unmapped = [];
-foreach (['qbank', 'admin'] as $dir) {
+foreach (['qbank', 'admin', 'teacher'] as $dir) {
     foreach (glob(APP_ROOT . "/$dir/*.php") as $file) {
         $page = $dir . '/' . strtolower(basename($file));
         if (!isset(StaffAccess::PAGES[$page]) && !in_array($page, StaffAccess::OPEN_PAGES, true)) {

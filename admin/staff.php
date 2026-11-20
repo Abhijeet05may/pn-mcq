@@ -14,7 +14,7 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
 
-const MIN_PASSWORD_LEN = 8;
+// MIN_PASSWORD_LEN lives in lib/Helpers.php since 1.15.0: the teacher's profile needs it too.
 
 $currentId = (int)($_SESSION['staff']['id'] ?? 0);
 $editId    = (int)($_GET['edit'] ?? 0);
@@ -24,6 +24,7 @@ const ROLE_LABELS = [
     ROLE_EDITOR => 'Editor',
     ROLE_ADMIN  => 'Admin',
     ROLE_SUPER  => 'Super admin',
+    ROLE_TEACHER => 'Teacher',
 ];
 
 /**
@@ -37,9 +38,11 @@ const ROLE_LABELS = [
  */
 $isSuper      = Auth::isSuper();
 $myRole       = (string)Auth::role();
-$grantable    = $isSuper ? [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER] : [ROLE_EDITOR];
+// Teachers (migration 043) are the admin's to make, like editors.
+$grantable    = $isSuper ? [ROLE_EDITOR, ROLE_TEACHER, ROLE_ADMIN, ROLE_SUPER] : [ROLE_EDITOR, ROLE_TEACHER];
+$profileCols  = Batch::teachersReady();
 $mayEdit      = static fn(array $u): bool =>
-    $isSuper || (int)$u['id'] === $currentId || $u['role'] === ROLE_EDITOR;
+    $isSuper || (int)$u['id'] === $currentId || in_array($u['role'], [ROLE_EDITOR, ROLE_TEACHER], true);
 
 $editUser = $editId > 0
     ? Db::one('SELECT * FROM admin_users WHERE id = ?', [$editId])
@@ -57,6 +60,8 @@ $form = [
     'username'     => (string)($editUser['username'] ?? ''),
     'display_name' => (string)($editUser['display_name'] ?? ''),
     'email'        => (string)($editUser['email'] ?? ''),
+    'phone'        => (string)($editUser['phone'] ?? ''),
+    'about'        => (string)($editUser['about'] ?? ''),
     'role'         => (string)($editUser['role'] ?? ROLE_EDITOR),
     'is_active'    => (int)($editUser['is_active'] ?? 1),
 ];
@@ -70,6 +75,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email    = mb_strtolower(trim((string)($_POST['email'] ?? '')));
     $isActive = (int)($_POST['is_active'] ?? 1) === 1 ? 1 : 0;
     $password = (string)($_POST['password'] ?? '');
+    $phone    = trim((string)($_POST['phone'] ?? ''));
+    $about    = trim((string)preg_replace('/\s+/u', ' ', (string)($_POST['about'] ?? '')));
 
     $target = $id > 0 ? Db::one('SELECT * FROM admin_users WHERE id = ?', [$id]) : null;
 
@@ -87,6 +94,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'username' => $username,
         'display_name' => $display,
         'email' => $email,
+        'phone' => $phone,
+        'about' => $about,
         'role' => $role,
         'is_active' => $isActive,
     ];
@@ -99,6 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'That email address does not look right.';
     } elseif ($email === '' && $isActive === 1 && StaffLogin::twoStepOn()) {
         $errors[] = 'An email is needed: staff sign in with a code sent to it.';
+    }
+
+    try {
+        $phone = (string)Validate::phone($phone);
+    } catch (RuntimeException $e) {
+        $errors[] = $e->getMessage();
+    }
+    if (mb_strlen($about) > 255) {
+        $errors[] = 'The line about them can be up to 255 characters.';
     }
 
     if ($id > 0 && !$target) {
@@ -150,6 +168,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'role'         => $role,
             'is_active'    => $isActive,
         ];
+        if ($profileCols) {
+            $data['phone'] = $phone !== '' ? $phone : null;
+            $data['about'] = $about !== '' ? $about : null;
+        }
         if ($password !== '') {
             $data['password_hash'] = password_hash($password, PASSWORD_DEFAULT);
         }
@@ -160,7 +182,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash('Account updated.', 'success');
             } else {
                 Db::insert('admin_users', $data);
-                flash('Account created.', 'success');
+                StaffAudit::log('staff.add', $username, ['username' => $username, 'role' => strtolower(StaffLogin::roleLabel($role))]);
+                flash($role === ROLE_TEACHER ? 'Teacher account created. Put them on their batches under Courses & batches, Batches.' : 'Account created.', 'success');
             }
             redirect('admin/staff.php');
         } catch (PDOException $e) {
@@ -178,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---- the list: search, role, status, a page at a time ---------------------------------
 $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
-$fRole = in_array($_GET['role'] ?? '', [ROLE_SUPER, ROLE_ADMIN, ROLE_EDITOR], true) ? (string)$_GET['role'] : '';
+$fRole = in_array($_GET['role'] ?? '', [ROLE_SUPER, ROLE_ADMIN, ROLE_EDITOR, ROLE_TEACHER], true) ? (string)$_GET['role'] : '';
 $fStatus = in_array($_GET['status'] ?? '', ['active', 'off'], true) ? (string)$_GET['status'] : '';
 $where = ['1=1'];
 $params = [];
@@ -202,11 +225,11 @@ $pages = max(1, (int)ceil($total / $perPage));
 $page = min(max(1, (int)($_GET['page'] ?? 1)), $pages);
 $users = Db::all(
     "SELECT * FROM admin_users WHERE $whereSql
-      ORDER BY is_active DESC, FIELD(role, 'superadmin', 'admin', 'editor'), username ASC
+      ORDER BY is_active DESC, FIELD(role, 'superadmin', 'admin', 'teacher', 'editor'), username ASC
       LIMIT $perPage OFFSET " . (($page - 1) * $perPage),
     $params
 );
-$counts = ['all' => 0, ROLE_SUPER => 0, ROLE_ADMIN => 0, ROLE_EDITOR => 0, 'active' => 0];
+$counts = ['all' => 0, ROLE_SUPER => 0, ROLE_ADMIN => 0, ROLE_EDITOR => 0, ROLE_TEACHER => 0, 'active' => 0];
 foreach (Db::all('SELECT role, is_active, COUNT(*) AS n FROM admin_users GROUP BY role, is_active') as $r) {
     $counts['all'] += (int)$r['n'];
     $counts[(string)$r['role']] = ($counts[(string)$r['role']] ?? 0) + (int)$r['n'];
@@ -239,6 +262,7 @@ require __DIR__ . '/../includes/header.php';
 $isSelf = $form['id'] > 0 && $form['id'] === $currentId;
 $roleHelp = [
     ROLE_EDITOR => ['Editor', 'Question bank only. Never sees a student\'s name, phone number or marks.'],
+    ROLE_TEACHER => ['Teacher', 'Their own batches: students\' names, roll numbers and marks, never a mobile or an email. More under Control access.'],
     ROLE_ADMIN  => ['Admin', 'Results, marking, students and their details.'],
     ROLE_SUPER  => ['Super admin', 'Everything, including app details, backups and other admins.'],
 ];
@@ -302,6 +326,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
             <a class="stat-card stat-link<?= StaffLimit::full(ROLE_ADMIN) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_ADMIN, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_ADMIN) ?><?= StaffLimit::max(ROLE_ADMIN) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_ADMIN) . '</span>' : '' ?></div><div class="stat-label">Active admins<?= StaffLimit::max(ROLE_ADMIN) === null ? ' · no limit' : (StaffLimit::full(ROLE_ADMIN) ? ' · full' : '') ?></div></a>
         <?php endif; ?>
         <a class="stat-card stat-link<?= StaffLimit::full(ROLE_EDITOR) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_EDITOR, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_EDITOR) ?><?= StaffLimit::max(ROLE_EDITOR) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_EDITOR) . '</span>' : '' ?></div><div class="stat-label">Active editors<?= StaffLimit::max(ROLE_EDITOR) === null ? ' · no limit' : (StaffLimit::full(ROLE_EDITOR) ? ' · full' : '') ?></div></a>
+        <a class="stat-card stat-link<?= StaffLimit::full(ROLE_TEACHER) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_TEACHER, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_TEACHER) ?><?= StaffLimit::max(ROLE_TEACHER) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_TEACHER) . '</span>' : '' ?></div><div class="stat-label">Active teachers<?= StaffLimit::max(ROLE_TEACHER) === null ? ' · no limit' : (StaffLimit::full(ROLE_TEACHER) ? ' · full' : '') ?></div></a>
     </div>
     <a class="btn btn-primary" href="<?= e($link(['new' => 1, 'page' => null])) ?>" id="sf-new">+ Assign staff</a>
 </div>
@@ -334,6 +359,18 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                     <input type="email" id="s-email" name="email" class="form-control" value="<?= e($form['email']) ?>" maxlength="190" autocomplete="off" placeholder="e.g. priya@gmail.com"<?= StaffLogin::twoStepOn() ? ' required' : '' ?>>
                     <span class="hint"><?= StaffLogin::twoStepOn() ? 'Needed: the sign-in code is sent here every time.' : 'Their own. Once sign-in codes are on, each sign-in sends a code here.' ?></span>
                 </div>
+                <?php if ($profileCols): ?>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-phone">Mobile <span class="cell-sub">optional</span></label>
+                    <input type="tel" id="s-phone" name="phone" class="form-control" value="<?= e($form['phone']) ?>" maxlength="10" inputmode="numeric" placeholder="10 digits">
+                    <span class="hint">For the institute only. Never shown to students.</span>
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label class="form-label" for="s-about">About <span class="cell-sub">optional</span></label>
+                    <input type="text" id="s-about" name="about" class="form-control" value="<?= e($form['about']) ?>" maxlength="255" placeholder="e.g. Physics, 8 years">
+                    <span class="hint">One line, for staff lists.</span>
+                </div>
+                <?php endif; ?>
             </div>
 
             <div>
@@ -351,6 +388,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                 <?php if (!$isSelf): ?>
                     <p class="sf-limits">
                         Editors: <?= e(StaffLimit::usage(ROLE_EDITOR)) ?><?= StaffLimit::full(ROLE_EDITOR) ? ' — full' : '' ?>.
+                        Teachers: <?= e(StaffLimit::usage(ROLE_TEACHER)) ?><?= StaffLimit::full(ROLE_TEACHER) ? ' — full' : '' ?>.
                         <?php if ($isSuper): ?>Admins: <?= e(StaffLimit::usage(ROLE_ADMIN)) ?><?= StaffLimit::full(ROLE_ADMIN) ? ' — full' : '' ?>.<?php endif; ?>
                     </p>
                 <?php endif; ?>
@@ -391,7 +429,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
     <div class="sf-bar">
         <div class="sf-tabs" aria-label="Role">
             <a class="sf-tab<?= $fRole === '' ? ' is-on' : '' ?>" href="<?= e($link(['role' => null, 'page' => null])) ?>">All<b><?= $counts['all'] ?></b></a>
-            <?php foreach ([ROLE_SUPER => 'Super admins', ROLE_ADMIN => 'Admins', ROLE_EDITOR => 'Editors'] as $rk => $rl): if (!($counts[$rk] ?? 0)) continue; ?>
+            <?php foreach ([ROLE_SUPER => 'Super admins', ROLE_ADMIN => 'Admins', ROLE_TEACHER => 'Teachers', ROLE_EDITOR => 'Editors'] as $rk => $rl): if (!($counts[$rk] ?? 0)) continue; ?>
                 <a class="sf-tab<?= $fRole === $rk ? ' is-on' : '' ?>" href="<?= e($link(['role' => $rk, 'page' => null])) ?>"><?= e($rl) ?><b><?= (int)$counts[$rk] ?></b></a>
             <?php endforeach; ?>
         </div>
@@ -437,7 +475,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                             <td class="actions">
                                 <?php if ($mayEdit($u)): ?>
                                     <a class="btn btn-sm sf-edit" href="<?= e($link(['edit' => (int)$u['id'], 'page' => $page > 1 ? $page : null])) ?>">Edit</a>
-                                    <?php if (($u['role'] === ROLE_EDITOR || ($u['role'] === ROLE_ADMIN && Auth::isSuper())) && StaffAccess::allows('admin.control')): ?>
+                                    <?php if ((in_array($u['role'], [ROLE_EDITOR, ROLE_TEACHER], true) || ($u['role'] === ROLE_ADMIN && Auth::isSuper())) && StaffAccess::allows('admin.control')): ?>
                                         <a class="btn btn-sm" href="<?= e(url('admin/control_access.php?person=' . (int)$u['id'] . '#person')) ?>">Access</a>
                                     <?php endif; ?>
                                 <?php else: ?>

@@ -29,6 +29,14 @@ $navGroups = [];
 if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => ['dashboard' => ['Dashboard', 'admin/dashboard.php']]];
 }
+// An institute teacher's own pages (migration 043); the bank groups below
+// show only the parts opened to them under Control access.
+if (Auth::role() === ROLE_TEACHER) {
+  $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
+    'teacher-home'    => ['My batches', 'teacher/index.php'],
+    'teacher-profile' => ['My profile', 'teacher/profile.php'],
+  ]];
+}
 $navGroups[] = [
   'key' => 'bank', 'label' => 'Question bank',
   'items' => [
@@ -323,7 +331,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
           }
       }
       $headerUser = Auth::user();
-      $headerRole = match (Auth::role()) { ROLE_SUPER => 'Super admin', ROLE_ADMIN => 'Admin', default => 'Editor' };
+      $headerRole = StaffLogin::roleLabel((string)Auth::role());
       $headerInitials = '';
       if ($headerUser) {
           foreach (array_slice(preg_split('/\s+/u', trim((string)$headerUser['name'])) ?: [], 0, 2) as $headerWord) {

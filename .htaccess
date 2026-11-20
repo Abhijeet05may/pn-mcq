@@ -34,6 +34,7 @@ RedirectMatch 404 "/\.(?!well-known/)[^/]+/"
     RewriteRule ^superadmin/admin/(.*)$ admin/$1 [L]
     RewriteRule ^superadmin/(.*)$ super/$1 [L]
     RewriteRule ^admin/qbank/(.*)$ qbank/$1 [L]
+    RewriteRule ^teacher/qbank/(.*)$ qbank/$1 [L]
     RewriteRule ^editor/(.*)$ qbank/$1 [L]
     RewriteRule ^(guest|user)/(.*)$ student/$2 [L]
 

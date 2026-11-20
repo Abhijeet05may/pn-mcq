@@ -68,6 +68,7 @@ final class Migrator
         '040_mail_log_notices.sql'       => [['c', 'mail_queue.via'], ['c', 'admin_users.notices_seen_at']],
         '041_staff_permissions.sql'      => [['t', 'staff_permissions'], ['t', 'staff_audit']],
         '042_batches.sql'                => [['t', 'student_batches'], ['c', 'batches.category'], ['c', 'batches.session_label']],
+        '043_teachers.sql'               => [['t', 'batch_teachers'], ['c', 'admin_users.phone'], ['c', 'admin_users.about']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
