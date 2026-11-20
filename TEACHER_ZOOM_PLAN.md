@@ -22,9 +22,9 @@ build → test → commit + push → upload list.
 - [ ] **F2. Video host:** Bunny Stream (sasta) ya VdoCipher (asli DRM). Account owner banayega. Daam unki site se dekhkar batana hai
 - [ ] **F3. Zoom plan:** Pro ya upar hai ya nahi (cloud recording ke bina auto-import nahi ho sakta)
 - [ ] **F4. Bank ke adhikaar:** kaunse chapters ka content puri tarah apna hai, jo teachers ko bech sakte hain
-- [ ] **F5. Students ko class me assign kaun kare:** owner ka jawab: admin tay karega, "Control access" page se (Sec 9). Baaki faisla: ye hak editor ko bhi diya ja sake ya sirf institute teacher ko (sujhaav: sirf institute teacher, editor content tak) — Sec 9.6 dekho
+- [x] **F5. Students ko batch me kaun jode** → sirf institute teacher, sirf apne batch me, Control access se, default band (admin khole); editor ko kabhi nahi (owner, 20 Nov 2026)
 - [ ] **F7. Teacher user aur student ek hi email se?** Ek email se teacher account aur student account dono ban sakein, ya nahi (sujhaav: alag sign-in, alag account; ek email dono me chal sakta hai)
-- [ ] **F8. Institute teacher ko student ka kitna data dikhe?** Sujhaav: naam, roll number, class aur marks; mobile/email kabhi nahi
+- [x] **F8. Institute teacher ko student ka data** → naam, roll number, batch aur marks; mobile/email kabhi nahi (owner, 20 Nov 2026)
 - [x] **F9. Admin ki apni seema:** → Haan: super admin admin ka koi bhi feature band kar sake; admin aage sirf wahi de jo uske paas hai (owner, 20 Nov 2026)
 - [x] **F6. Shuruaat kahan se:** → F17 me mil gaya (Phase 0 se)
 
@@ -466,7 +466,7 @@ Content management:
 - [ ] Report card (term-wise, batch-wise)
 - [ ] OMR scan — Hostinger par image processing nahi; abhi nahi
 
-### 13.6 Naya kram (Sec 7 ko badalta hai — owner ki haan baaki)
+### 13.6 Naya kram (Sec 7 ko badalta hai — owner ne maana, 20 Nov 2026)
 
 | # | Phase | Kya | Kyun is jagah |
 |---|---|---|---|
@@ -485,7 +485,7 @@ Content management:
 
 ### 13.7 Naye faisle
 - [ ] **F13. Bahar ka teacher** sirf content/paper builder khareede (sujhaav), ya apne students bhi chalaye
-- [ ] **F14. Institute teacher ka account** staff account ho (sujhaav, `admin_users` me role) — F12 se juda
+- [x] **F14. Institute teacher ka account** → staff account (`admin_users` me role `teacher`) (owner, 20 Nov 2026)
 - [ ] **F15. Fees:** institute GST me darj hai? Offline paisa kaun darj kare — admin, ya accountant role
 - [ ] **F16. Parent ko sandesh:** abhi sirf email; WhatsApp/SMS provider baad me (kharcha + DLT)
 - [x] **F17. Sabse pehle kaunsa hissa** → Phase 0 (neenv), phir Phase 1 (owner, 20 Nov 2026)
@@ -597,7 +597,7 @@ Schema: **koi nahi.**
 
 ---
 
-## 15. Phase 1 (Institute teacher) — detail plan (20 Nov 2026, owner ki haan baaki)
+## 15. Phase 1 (Institute teacher) — detail plan (20 Nov 2026, owner ne maana)
 
 Do release, is kram me. Phase 0 ki neenv (Control access, batches, role ke address) par.
 
@@ -658,11 +658,11 @@ Baaki:
 - [ ] Test: `tools/test_teacher_panel.php`
 
 ### 15.3 Phase 1 ke faisle
-- [ ] **F14:** teacher staff account ho (sujhaav: haan) — upar isi par bana hai
-- [ ] **F5:** students jodne ka hak — sujhaav: sirf teacher ko, Control access se, default band; editor ko kabhi nahi
-- [ ] **F8:** teacher ko naam, roll number, batch aur marks; mobile/email nahi (sujhaav)
-- [ ] **Manzoori:** migration 043 aur 044
-- [ ] **Manzoori:** kram 1.1 → 1.2
+- [x] **F14:** teacher staff account ho (sujhaav: haan) — upar isi par bana hai — owner ne maana
+- [x] **F5:** students jodne ka hak — sujhaav: sirf teacher ko, Control access se, default band; editor ko kabhi nahi — owner ne maana
+- [x] **F8:** teacher ko naam, roll number, batch aur marks; mobile/email nahi (sujhaav) — owner ne maana
+- [x] **Manzoori:** migration 043 aur 044 — owner, 20 Nov 2026
+- [x] **Manzoori:** kram 1.1 → 1.2 — owner, 20 Nov 2026
 
 ---
 
