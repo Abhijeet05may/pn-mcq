@@ -494,6 +494,27 @@ Content management:
 - [ ] **F20. Course aur subject banana** super admin se admin ko de dein? (AGENTS.md ka niyam badlega; super admin F9 se rok sake)
 - [ ] **F21. Ek student kai batch me** ho sake? (sujhaav: haan)
 
+### 13.8 Saare faisle phase ke hisaab se (20 Nov 2026)
+
+Har faisla us phase me hai jiska kaam shuru karne se **pehle** wo chahiye.
+Yahi `PLAN_DECISIONS.html` me cards ke roop me hai.
+
+| Phase | Faisle | Baaki |
+|---|---|---|
+| Shuruaat se pehle | F17 (F6 isme mil gaya) | 1 |
+| 0 — Neenv | F10 ✓, F11, F12, F9, F20, F21 | 5 |
+| 1 — Institute teacher | F1 ✓, F14, F5, F8 | 3 |
+| 2 — LMS | F19 | 1 |
+| 3 — Attendance | F16 (Phase 5 me bhi kaam aayega) | 1 |
+| 4 — Exam badhao | — | 0 |
+| 5 — Parent | — (F16 Phase 3 me) | 0 |
+| 6 — Fees | F15, F18 | 2 |
+| 7 — CRM | — | 0 |
+| 8 — Video + Zoom | F2, F3 | 2 |
+| 9 — Bahar ke teacher | F13, F7, F4 | 3 |
+
+- [ ] Phase 0 shuru karne ke liye: F17 + F9, F11, F12, F20, F21
+
 ---
 
 ## 14. Pehle se khule kaam (is plan se alag)
