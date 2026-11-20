@@ -739,7 +739,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 7 | **Subjective (F27)** | Test builder ke baad; sabse bada |
 | 8 | Phase 5 parent, Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
 
-- [ ] **Owner kahe tab shuru** — pehla kadam: Branches ka detail plan aur schema ki manzoori
+- [x] **Owner ne manzoori di (20 Nov 2026, 09:25):** saare 8 hisse is kram me, bina dobara pooche, aaj 10:01 se shuru. Plan aur schema ki manzoori isi me shamil; AGENTS.md ke baaki niyam waise hi. Pehla kadam: Branches
 
 ---
 
