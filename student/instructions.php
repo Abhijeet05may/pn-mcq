@@ -17,8 +17,18 @@ $count = $mode === 'practice' && in_array((int)($_GET['count'] ?? 0), Attempt::P
 $pattern = null;
 $chapter = null;
 $group = null;
+$ttest = null;
 
-if ($mode === 'group') {
+if ($mode === 'teacher') {
+    // A class test (lib/TeacherTest.php): a sent one, for a batch the student
+    // is in, not yet started. Why it may not start yet is said below.
+    $ttest = Features::on('class_tests') && Student::id() !== null ? TeacherTest::find((int)($_GET['t'] ?? 0)) : null;
+    if (!$ttest || $ttest['status'] !== 'sent' || !TeacherTest::forBatchOf($ttest, (int)Student::id())
+        || TeacherTest::attemptOf((int)$ttest['id'], (int)Student::id())) {
+        redirect('student/tests.php');
+    }
+    $pattern = Pattern::find((int)$ttest['pattern_id']);
+} elseif ($mode === 'group') {
     // A group test (lib/GroupTest.php): only a member, and only through its code.
     $group = GroupTest::byCode((string)($_GET['g'] ?? ''));
     $member = $group && Student::id() !== null ? GroupTest::member($group, (int)Student::id()) : null;
@@ -69,7 +79,7 @@ if ($mode === 'practice') {
     $count = Access::clampCount($count, array_sum(array_map(static fn(array $s): int => (int)$s['question_count'], $patternSections)), null, (string)$category);
 }
 // A group test's sections are its own paper's, picked when it was made.
-$sections = $group ? GroupTest::sections($group) : Attempt::scaleSections($patternSections, $count);
+$sections = $group ? GroupTest::sections($group) : ($ttest ? TeacherTest::sections($ttest) : Attempt::scaleSections($patternSections, $count));
 $totalQ = 0;
 foreach ($sections as $s) {
     $totalQ += $s['question_count'];
@@ -79,7 +89,7 @@ if ($count !== null) {
 }
 // Sat section by section (migration 035): only the paper as the pattern
 // sets it out, never a practice paper of another length or a group test.
-$bySection = !$group && $count === null && SectionClock::timed((int)$pattern['id']);
+$bySection = !$group && !$ttest && $count === null && SectionClock::timed((int)$pattern['id']);
 
 if ($group) {
     $category = (string)$group['category'];
@@ -90,6 +100,13 @@ if ($group) {
         ? max(1, (int)ceil((strtotime((string)$group['ends_at']) - time()) / 60))
         : (int)$group['duration_min'];
     $testName = (string)$group['title'];
+} elseif ($ttest) {
+    $category = (string)($pattern['category'] ?? '');
+    $closedReason = TeacherTest::startBlock($ttest, Student::id());
+    $availableQ = $totalQ;
+    // The paper's time, or until the close when that comes sooner.
+    $durationMin = TeacherTest::minutesNow($ttest);
+    $testName = (string)$ttest['title'];
 } else {
     // Not open yet, already closed, or this student has had their turn.
     $closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null, Student::id())
@@ -120,10 +137,10 @@ $levelNames = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard', 'mixed'
 $uiAllowed = Access::allows('exam_center', null, (string)$category) ? ExamUi::allowed($pattern) : [ExamUi::MODERN];
 // ?ui=modern is the way back from the Exam Center pages on a phone.
 $uiPick    = ExamUi::choose($pattern, ($_GET['ui'] ?? '') === ExamUi::MODERN ? ExamUi::MODERN : null, Student::id(), (string)$category);
-$startFields = $group ? ['mode' => 'group', 'g' => (string)$group['code']] : ($mode === 'practice'
+$startFields = $group ? ['mode' => 'group', 'g' => (string)$group['code']] : ($ttest ? ['mode' => 'teacher', 't' => (int)$ttest['id']] : ($mode === 'practice'
     ? array_filter(['mode' => $mode, 'chapters' => implode(',', $chapterIds), 'level' => $level, 'count' => $count, 'category' => $category],
         static fn($v): bool => $v !== null && $v !== '')
-    : ['mode' => $mode, 'pattern_id' => $patternId, 'category' => $category]);
+    : ['mode' => $mode, 'pattern_id' => $patternId, 'category' => $category]));
 if ($canStart && in_array(ExamUi::EXAM_CENTER, $uiAllowed, true)
     && (($_GET['ui'] ?? '') === ExamUi::EXAM_CENTER || $uiAllowed === [ExamUi::EXAM_CENTER])) {
     require __DIR__ . '/../includes/ec_instructions.php';
@@ -131,12 +148,14 @@ if ($canStart && in_array(ExamUi::EXAM_CENTER, $uiAllowed, true)
 }
 
 require_once __DIR__ . '/../includes/student_shell.php';
-student_shell_start('Instructions', $group ? 'groups' : ($mode === 'practice' ? 'practice' : 'mock'));
+student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' : ($mode === 'practice' ? 'practice' : 'mock')));
 ?>
 <main class="s-main">
     <div class="s-head">
         <?php if ($group): ?>
             <a class="s-back" href="<?= e(url(GroupTest::path($group))) ?>">&lsaquo; Back to the group test</a>
+        <?php elseif ($ttest): ?>
+            <a class="s-back" href="<?= e(url('student/tests.php')) ?>">&lsaquo; Back to class tests</a>
         <?php else: ?>
             <a class="s-back" href="<?= e(url('student/select.php?mode=' . ($mode === 'practice' ? 'practice' : 'mock'))) ?>">&lsaquo; Choose a different test</a>
         <?php endif; ?>
@@ -160,6 +179,8 @@ student_shell_start('Instructions', $group ? 'groups' : ($mode === 'practice' ? 
             <?php endif; ?>
         <?php elseif ($group): ?>
             <input type="hidden" name="g" value="<?= e((string)$group['code']) ?>">
+        <?php elseif ($ttest): ?>
+            <input type="hidden" name="t" value="<?= (int)$ttest['id'] ?>">
         <?php else: ?>
             <input type="hidden" name="pattern_id" value="<?= $patternId ?>">
         <?php endif; ?>
@@ -184,6 +205,11 @@ student_shell_start('Instructions', $group ? 'groups' : ($mode === 'practice' ? 
                 <div class="s-note">
                     Group test: everyone has the same questions, each in their own order. It ends for everyone at
                     <?= e(date('g:i a', strtotime((string)$group['ends_at']))) ?>, so the clock is shorter if you start late.
+                </div>
+            <?php elseif ($ttest): ?>
+                <div class="s-note">
+                    Class test from your teacher: you can sit it once. It closes on <?= e(fmt_datetime((string)$ttest['closes_at'])) ?>, so the clock is shorter if you start late.
+                    Your marks show when your teacher publishes the result.
                 </div>
             <?php elseif (Pattern::scheduleLabel($pattern) !== null): ?>
                 <div class="s-note">

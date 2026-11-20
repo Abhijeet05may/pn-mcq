@@ -29,6 +29,7 @@ final class StaffAudit
         'leave.approve' => 'Approved leave',
         'leave.reject'  => 'Refused leave',
         'leave.cover'   => 'Changed a class\'s substitute',
+        'tests.publish' => 'Published a class test\'s results',
     ];
 
     /**

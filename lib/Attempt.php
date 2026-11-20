@@ -61,6 +61,9 @@ final class Attempt
         if (($attempt['mode'] ?? '') === 'group' && !empty($attempt['group_test_id'])) {
             return (string)(Db::value('SELECT title FROM group_tests WHERE id = ?', [(int)$attempt['group_test_id']]) ?: 'Group test');
         }
+        if (($attempt['mode'] ?? '') === 'teacher' && !empty($attempt['teacher_test_id'])) {
+            return (string)(Db::value('SELECT title FROM teacher_tests WHERE id = ?', [(int)$attempt['teacher_test_id']]) ?: 'Class test');
+        }
         if (!empty($attempt['chapter_id'])) {
             $first = Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]);
             return self::chapterLabel($first ? (string)$first : null, $attempt['chapter_ids'] ?? null) . ' practice';
@@ -164,6 +167,46 @@ final class Attempt
         $endsAt = (int)strtotime((string)$group['ends_at']);
         return self::create($student, 'group', $pattern, self::chapterList((string)($group['chapter_ids'] ?? '')), (string)$group['category'],
             $group['level'] ?: null, $order, (int)$group['duration_min'], $ui, $endsAt, ['group_test_id' => (int)$group['id']]);
+    }
+
+    /**
+     * A class test's paper (lib/TeacherTest.php): its questions in the
+     * order TeacherTest::start() set, ending at the paper's time or the
+     * test's close (the pattern's closes_at), whichever is sooner. Its marks
+     * stay hidden from the student until the results are published.
+     */
+    public static function startTeacher(array $student, array $test, array $pattern, array $picked, array $chapterIds, string $category, ?string $ui = null): int
+    {
+        return self::create($student, 'teacher', $pattern, $chapterIds, $category, null, $picked, (int)$test['duration_min'], $ui, null,
+            ['teacher_test_id' => (int)$test['id'], 'result_hidden' => empty($test['results_at']) ? 1 : 0]);
+    }
+
+    /**
+     * Whether the student may see this paper's marks and answers: the
+     * institute's setting, and for a class test its teacher's publishing.
+     */
+    public static function resultShown(array $attempt): bool
+    {
+        return get_setting('show_result_to_student') === '1' && empty($attempt['result_hidden']);
+    }
+
+    private static ?bool $hideReady = null;
+
+    /**
+     * SQL true for a paper whose marks the student may see (alias of
+     * quiz_attempts): every student page that lists marks, mistakes or
+     * answers adds it, so a class test stays hidden until published.
+     */
+    public static function shownSql(string $alias = 'a'): string
+    {
+        if (self::$hideReady === null) {
+            try {
+                self::$hideReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'quiz_attempts' AND COLUMN_NAME = 'result_hidden'");
+            } catch (PDOException $e) {
+                self::$hideReady = false;
+            }
+        }
+        return self::$hideReady ? preg_replace('/[^a-z0-9_]/i', '', $alias) . '.result_hidden = 0' : '1=1';
     }
 
     /** The lengths a student may choose for a practice paper. */
@@ -770,7 +813,7 @@ final class Attempt
                     q.option1_image, q.option2_image, q.option3_image,
                     q.option4_image, q.option5_image, q.option6_image,
                     q.options_in_figure,
-                    q.image, q.passage_id,
+                    q.image, q.passage_id, q.source,
                     c.name AS chapter_name
                     $answerCols,
                     s.section_no, s.name AS section_name,
@@ -1032,8 +1075,9 @@ final class Attempt
                 return;
             }
             $a = self::find($id);
-            // The daily revision set is not a test; it sends nothing.
-            if (!$a || $a['mode'] === 'daily') {
+            // The daily revision set is not a test; it sends nothing. A class
+            // test's result goes out when its teacher publishes it.
+            if (!$a || $a['mode'] === 'daily' || !empty($a['result_hidden'])) {
                 return;
             }
             empty($a['student_id']) ? ResultLink::ensure($a) : Notify::testResult($a);
@@ -1149,14 +1193,16 @@ final class Attempt
         }
 
         $rank = null;
-        if ($attempt['mode'] === 'mock' && !empty($attempt['pattern_id'])) {
+        // A mock paper ranks among its pattern's sitters; a class test among
+        // its own (each has a pattern of its own).
+        if (in_array($attempt['mode'], ['mock', 'teacher'], true) && !empty($attempt['pattern_id'])) {
             $row = Db::one(
                 "SELECT COUNT(*) AS total,
                         SUM(score > ?)  AS better,
                         SUM(score <= ?) AS at_or_below
                    FROM quiz_attempts
-                  WHERE pattern_id = ? AND mode = 'mock' AND status <> 'in_progress'",
-                [(float)$attempt['score'], (float)$attempt['score'], (int)$attempt['pattern_id']]
+                  WHERE pattern_id = ? AND mode = ? AND status <> 'in_progress'",
+                [(float)$attempt['score'], (float)$attempt['score'], (int)$attempt['pattern_id'], (string)$attempt['mode']]
             );
             $total = (int)($row['total'] ?? 0);
             // One sitter is not a ranking.

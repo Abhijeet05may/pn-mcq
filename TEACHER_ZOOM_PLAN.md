@@ -462,7 +462,7 @@ Content management:
 
 **J. Exam hissa jo badhana hai.**
 - [ ] Offline (pen-paper) test ke marks teacher darj kare — coaching me bahut chalta hai
-- [ ] Har test ka result alag se publish (abhi `show_result_to_student` poori site ka ek switch hai)
+- [x] (v1.24.0, class tests ke liye) Har test ka result alag se publish: teacher (ya admin) test band hone ke baad publish kare; tab tak student ko marks/jawab kahin nahi dikhte (`quiz_attempts.result_hidden`). Poori site ka `show_result_to_student` upar se waisa hi
 - [ ] Report card (term-wise, batch-wise)
 - [ ] OMR scan — Hostinger par image processing nahi; abhi nahi
 
@@ -701,11 +701,11 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [x] (v1.22.0) Timestamp aur location kabhi badle nahi; sudhaar sirf request se, admin ki haan se, purana record bana rahe
 
 **F25 Teacher ka sawaal pool**
-- [ ] Alag table (main bank `questions` nahi) — teacher ke apne tests me hi chalein
-- [ ] Practice, mock, daily set aur doosre teachers me kabhi nahi
-- [ ] Wahi editor (KaTeX, picture, options) aur wahi sawaal ke prakaar
+- [x] (v1.24.0) Alag table `teacher_questions` (main bank nahi) — teacher ke apne tests me hi chalein. Test bhejne par us paper ki ek jammi hui copy `questions` me rehti hai (`source` teacher, `is_active` 0) taaki test screen, marking, result, doubts sab wahi chalein; bank ki list, ginti, publish, AI checker/generator `Question::bankSql()` se use nahi dekhte (sujhaya default)
+- [x] (v1.24.0) Practice, mock, daily set, retry, notebook practice aur doosre teachers me kabhi nahi (copy `is_active` 0; retry mana)
+- [x] (v1.24.0) Wahi editor (KaTeX preview, sawaal aur hal ki picture, options, "choices figure me") — single, multiple, numerical. Passage, har option ki alag picture aur text ke beech picture abhi nahi (baad me)
 - [ ] Baad me vikalp: editor/admin kisi achhe sawaal ko main bank me "le" sake (copy, verify karke)
-- [ ] Teacher hatne par sawaal mitein nahi (niyam C), institute ke rahein
+- [x] (v1.24.0) Teacher hatne par sawaal mitein nahi (niyam C), institute ke rahein; pool se sawaal mitane par bheje gaye paper ki copy bani rehti hai
 
 **F26 Content approval** — bana, v1.19.0 (20 Nov 2026)
 - [x] Teacher ka upload "Review me" rahe; admin **ya editor** approve/reject kare (reject par wajah)
@@ -736,7 +736,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 3 | ✅ (2.1 v1.19.0: material + approval; 2.2 v1.20.0 homework; 2.3 v1.21.0 timetable, live link, syllabus, class taught/cancelled) Phase 2: notes/DPP/worksheet/homework + **approval (F26)**, timetable, live class link, syllabus progress | Teacher ka roz ka kaam |
 | 4 | ✅ (v1.22.0) Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
 | 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
-| 6 | Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
+| 6 | ✅ (v1.24.0) Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | **Subjective (F27)** | Test builder ke baad; sabse bada |
 | 8 | Phase 5 parent, Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
 
@@ -750,5 +750,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [ ] Hostinger par backup cron (`cron/backup.php`, din me ek baar)
 - [ ] `csrf_check()` ka 419 → 403 (Apache 419 ko 500 bana deta hai) — owner ki haan baaki
 - [ ] Class cancel hone par batch ke students ko email/notice apne aap (abhi timetable aur dashboard par dikhta hai) — baad me
+- [ ] Class test: naya test bhejne par students ko email (abhi Class tests page aur menu ki ginti); teacher ka galat answer key publish se pehle theek karke dobara marking; section-wise time — baad me
+- [ ] Teacher ka achha sawaal editor/admin main bank me "le" sake (copy, jaanch kar) — F25 ka vikalp, baad me
 - [ ] Homework ki photo phone me hi chhoti karke upload (abhi 10 MB tak seedha jaati hai) — Hostinger ki jagah bachane ke liye, baad me
 - [x] Privacy Policy me homework, teacher ke notes aur haazri likhi (v1.22.0, `Privacy::VERSION` 2026-11-20; har account agle sign-in par dobara agree karega). Staff ka GPS notice punch page par

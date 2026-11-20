@@ -56,6 +56,43 @@ if ($mode === 'group') {
     }
 }
 
+// A class test (lib/TeacherTest.php) is decided by its own rules: a student
+// of its batches, inside its window, once.
+if ($mode === 'teacher') {
+    $ttest = Features::on('class_tests') ? TeacherTest::find((int)($_POST['t'] ?? 0)) : null;
+    if (!$ttest) {
+        redirect('student/tests.php');
+    }
+    $uiMode = in_array($_POST['ui_mode'] ?? '', ExamUi::MODES, true) ? $_POST['ui_mode'] : null;
+    if ($uiMode !== null && !empty($_POST['remember_ui']) && Student::id() !== null) {
+        ExamUi::setPreferred((int)Student::id(), $uiMode);
+    }
+    $tPattern = Pattern::find((int)$ttest['pattern_id']) ?? [];
+    if ($uiMode === ExamUi::EXAM_CENTER && empty($_POST['ec_ready']) && in_array(ExamUi::EXAM_CENTER, ExamUi::allowed($tPattern), true)) {
+        redirect('student/instructions.php?' . http_build_query(['mode' => 'teacher', 't' => (int)$ttest['id'], 'ui' => ExamUi::EXAM_CENTER]));
+    }
+    if ($uiMode === ExamUi::EXAM_CENTER && !Access::allows('exam_center', null, (string)($tPattern['category'] ?? ''))) {
+        $uiMode = ExamUi::MODERN;
+    }
+    if (!empty($_SESSION['attempt_id'])) {
+        $existing = Attempt::find((int)$_SESSION['attempt_id']);
+        if ($existing && $existing['status'] === 'in_progress' && !Attempt::acceptsAnswers($existing)) {
+            Attempt::submit((int)$existing['id'], true);
+        }
+    }
+    try {
+        $_SESSION['attempt_id'] = TeacherTest::start($ttest, $_SESSION['student'], $uiMode);
+        redirect('student/quiz.php');
+    } catch (RuntimeException $e) {
+        flash(error_text($e), 'error');
+        redirect('student/tests.php');
+    } catch (Throwable $e) {
+        error_log('Could not start class test ' . $ttest['id'] . ': ' . $e->getMessage());
+        flash('The test could not be started. Please try again in a moment.', 'error');
+        redirect('student/tests.php');
+    }
+}
+
 // Everything below arrives from a form, and a form is only a
 // suggestion. What the student may start is decided here, from the
 // database, not from which hidden fields the page happened to carry.

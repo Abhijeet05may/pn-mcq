@@ -25,7 +25,9 @@ if ($attempt['status'] === 'in_progress') {
     $attempt = Attempt::find($attemptId);
 }
 
-$showResult = get_setting('show_result_to_student') === '1';
+// The institute's setting, and for a class test its teacher's publishing.
+$showResult = Attempt::resultShown($attempt);
+$waitsForTeacher = get_setting('show_result_to_student') === '1' && !$showResult && $attempt['mode'] === 'teacher';
 // The institute's setting, and then what this person's account or plan includes.
 // Solutions and rank as the student's plan gives them for this paper's course.
 $showSolutions = get_setting('show_solutions_after') === '1' && Access::allows('solutions', null, (string)($attempt['category'] ?? ''));
@@ -43,7 +45,7 @@ if ($showResult) {
         $report['rank'] = null;
     }
 }
-$retryable = $showResult
+$retryable = $showResult && $attempt['mode'] !== 'teacher'
     && (int)$attempt['total_questions'] > (int)$attempt['correct_count']
     && Access::allows('retry_practice', null, (string)($attempt['category'] ?? ''));
 
@@ -77,7 +79,7 @@ require_once __DIR__ . '/../includes/mistake_chips.php';
 
 $testTitle = $attempt['mode'] === 'mock'
     ? (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]) ?: 'Mock test')
-    : (in_array($attempt['mode'], ['daily', 'group'], true) ? Attempt::title($attempt)
+    : (in_array($attempt['mode'], ['daily', 'group', 'teacher'], true) ? Attempt::title($attempt)
     : Attempt::chapterLabel((string)(Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: ''), $attempt['chapter_ids'] ?? null) . ' practice');
 // What the student said went wrong with each wrong answer (Notebook::MISTAKE_TYPES).
 $mistakeTypes = Student::id() !== null && $showResult
@@ -207,7 +209,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
 <?php if (!$showResult): ?>
     <div class="s-card">
         <h2>Test submitted</h2>
-        <p class="s-muted">Your answers have been recorded. Your institute shares results separately.</p>
+        <p class="s-muted"><?= $waitsForTeacher ? 'Your answers have been recorded. Your teacher will publish the result; you will see it here and under Class tests.' : 'Your answers have been recorded. Your institute shares results separately.' ?></p>
     </div>
 <?php else: ?>
     <section class="s-card score-hero" aria-label="Score">
@@ -505,7 +507,9 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
 
                 <?php /* The one place a student sees the answer key
                          is the one place they can tell it is wrong. */ ?>
-                <?php if (isset($reported[(int)$q['id']])): ?>
+                <?php if (($q['source'] ?? '') === 'teacher'): ?>
+                    <?php /* A class test's own question: the teacher hears of a mistake through a doubt. */ ?>
+                <?php elseif (isset($reported[(int)$q['id']])): ?>
                     <p class="s-small" style="margin: 0; color: var(--s-ok);">Reported. Thank you — a teacher will look at this question.</p>
                 <?php else: ?>
                     <details class="report">

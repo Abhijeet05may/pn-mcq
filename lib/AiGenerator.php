@@ -602,19 +602,19 @@ TXT;
         $cols = 'question, option1, option2, option3, option4, correct_options, numerical_answer, question_type';
         $examples = Db::all(
             "SELECT $cols FROM questions
-              WHERE chapter_id = ? AND difficulty = ? AND question_type = ? AND options_in_figure = 0 AND image IS NULL
+              WHERE chapter_id = ? AND difficulty = ? AND question_type = ? AND options_in_figure = 0 AND image IS NULL AND " . Question::bankSql() . "
               ORDER BY RAND($seed) LIMIT 3",
             [$cid, $slot['level'], $like]
         );
         if (count($examples) < 3) {
             $examples = array_merge($examples, Db::all(
                 "SELECT $cols FROM questions
-                  WHERE chapter_id = ? AND question_type IN ('single','multiple','numerical') AND options_in_figure = 0 AND image IS NULL
+                  WHERE chapter_id = ? AND question_type IN ('single','multiple','numerical') AND options_in_figure = 0 AND image IS NULL AND " . Question::bankSql() . "
                   ORDER BY RAND($seed) LIMIT " . (3 - count($examples)),
                 [$cid]
             ));
         }
-        $stems = Db::all("SELECT question FROM questions WHERE chapter_id = ? ORDER BY RAND($seed) LIMIT 150", [$cid]);
+        $stems = Db::all("SELECT question FROM questions WHERE chapter_id = ? AND " . Question::bankSql() . " ORDER BY RAND($seed) LIMIT 150", [$cid]);
 
         $out = 'Exam: ' . $slot['category'] . "\nSubject: " . $slot['subject'] . "\nChapter: " . $slot['chapter_name'] . "\n\n";
         $out .= "Example questions from this chapter, for style only. Do not copy them:\n";
@@ -819,7 +819,7 @@ TXT;
             $pool['sk'][$r['skeleton_fingerprint'] ?: sha1($sk)] = [$src, (int)$r['id']];
             $pool['grams'][] = [$src, (int)$r['id'], QuestionMatch::grams($sk)];
         };
-        foreach (Db::all('SELECT id, question, fingerprint, skeleton_fingerprint FROM questions WHERE chapter_id = ?', [$chapterId]) as $r) {
+        foreach (Db::all('SELECT id, question, fingerprint, skeleton_fingerprint FROM questions WHERE chapter_id = ? AND ' . Question::bankSql(), [$chapterId]) as $r) {
             $add('questions', $r);
         }
         foreach (Db::all('SELECT id, question, fingerprint, skeleton_fingerprint FROM ai_gen_questions WHERE chapter_id = ?', [$chapterId]) as $r) {
@@ -1538,7 +1538,7 @@ TXT;
         $isPassage = $g['question_type'] === 'passage';
         // A passage question alone ("Find the speed.") matches other
         // passages' questions; it was compared with its passage when written.
-        $dup = $isPassage ? null : Db::value('SELECT id FROM questions WHERE chapter_id = ? AND (fingerprint = ? OR skeleton_fingerprint = ?) LIMIT 1',
+        $dup = $isPassage ? null : Db::value('SELECT id FROM questions WHERE chapter_id = ? AND (fingerprint = ? OR skeleton_fingerprint = ?) AND ' . Question::bankSql() . ' LIMIT 1',
             [(int)$g['chapter_id'], $fp, $sk]);
         if ($dup) {
             throw new RuntimeException('The bank already has this question (or one with only the numbers changed): #' . $dup . '.');
@@ -1861,7 +1861,7 @@ TXT;
     {
         $sql = 'SELECT q.id FROM questions q
                   LEFT JOIN ai_bank_reviews r ON r.question_id = q.id AND r.question_updated_at = q.updated_at
-                 WHERE r.id IS NULL';
+                 WHERE r.id IS NULL AND ' . Question::bankSql('q');
         $params = [];
         if ($chapterIds) {
             $sql .= ' AND q.chapter_id IN (' . implode(',', array_fill(0, count($chapterIds), '?')) . ')';
@@ -1875,7 +1875,7 @@ TXT;
     {
         $sql = 'SELECT COUNT(*) FROM questions q
                   LEFT JOIN ai_bank_reviews r ON r.question_id = q.id AND r.question_updated_at = q.updated_at
-                 WHERE r.id IS NULL';
+                 WHERE r.id IS NULL AND ' . Question::bankSql('q');
         $params = [];
         if ($chapterIds) {
             $sql .= ' AND q.chapter_id IN (' . implode(',', array_fill(0, count($chapterIds), '?')) . ')';

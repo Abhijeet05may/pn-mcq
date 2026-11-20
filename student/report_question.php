@@ -30,7 +30,9 @@ if (!$attempt || !Attempt::isOver($attempt)) {
 }
 
 $inPaper = Db::value(
-    'SELECT 1 FROM attempt_questions WHERE attempt_id = ? AND question_id = ?',
+    // A class test's own question (source teacher) is its teacher's, not the bank's.
+    "SELECT 1 FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id
+      WHERE aq.attempt_id = ? AND aq.question_id = ? AND (q.source IS NULL OR q.source <> 'teacher')",
     [$attemptId, $questionId]
 );
 

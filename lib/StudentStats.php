@@ -81,7 +81,7 @@ final class StudentStats
                       FROM attempt_answers aa
                       JOIN quiz_attempts a ON a.id = aa.attempt_id
                       JOIN questions q ON q.id = aa.question_id
-                     WHERE a.student_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted'
+                     WHERE a.student_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted' AND " . Attempt::shownSql('a') . "
                      GROUP BY q.chapter_id
                ) st ON st.chapter_id = c.id
               WHERE c.is_visible = 1

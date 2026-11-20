@@ -30,7 +30,7 @@ $rows = Db::all(
           SUM(q.is_active = 0)                             AS off_count
      FROM chapters c
      LEFT JOIN subjects s ON s.id = c.subject_id
-     LEFT JOIN questions q ON q.chapter_id = c.id
+     LEFT JOIN questions q ON q.chapter_id = c.id AND " . Question::bankSql('q') . "
     WHERE c.category = ?
     GROUP BY c.id
     ORDER BY c.sort_order, c.name",

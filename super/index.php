@@ -239,7 +239,7 @@ try {
     $staffDay = ['ok' => 0, 'failed' => 0, 'fail_ips' => 0, 'locked' => []];
 }
 $counts = [
-    'Questions' => $count('SELECT COUNT(*) FROM questions'),
+    'Questions' => $count('SELECT COUNT(*) FROM questions WHERE ' . Question::bankSql()),
     'Chapters'  => $count('SELECT COUNT(*) FROM chapters'),
     'Students and users' => $count('SELECT COUNT(*) FROM students WHERE deleted_at IS NULL'),
     'Tests sat' => $count('SELECT COUNT(*) FROM quiz_attempts'),

@@ -42,7 +42,7 @@ $canFeedback = StaffAccess::allows('teach.feedback');
 $notes = $canFeedback ? Teacher::feedback($tid, $sid) : [];
 $canDetail = StaffAccess::allows('teach.attempts');
 $recent = array_reverse(array_slice(array_values(array_filter($attempts, static fn($a) => $a['pct'] !== null)), 0, 12));
-$modes = ['practice' => 'Practice', 'mock' => 'Mock paper', 'group' => 'Group test', 'daily' => 'Daily revision'];
+$modes = ['practice' => 'Practice', 'mock' => 'Mock paper', 'group' => 'Group test', 'daily' => 'Daily revision', 'teacher' => 'Class test'];
 
 $pageTitle = (string)$student['name'];
 $area      = AREA_TEACHER;

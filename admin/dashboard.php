@@ -111,7 +111,7 @@ $bank = Db::one(
             COALESCE(SUM(difficulty = 'easy'), 0)   AS d_easy,
             COALESCE(SUM(difficulty = 'medium'), 0) AS d_medium,
             COALESCE(SUM(difficulty = 'hard'), 0)   AS d_hard
-       FROM questions"
+       FROM questions WHERE " . Question::bankSql()
 ) ?? [];
 $bankTotal    = (int)($bank['total'] ?? 0);
 $chapterCount = (int)Db::value('SELECT COUNT(*) FROM chapters');
@@ -119,7 +119,7 @@ $chapterCount = (int)Db::value('SELECT COUNT(*) FROM chapters');
 $bigChapters = Db::all(
     'SELECT c.id, c.name, c.is_visible, COUNT(q.id) AS n
        FROM chapters c
-       LEFT JOIN questions q ON q.chapter_id = c.id
+       LEFT JOIN questions q ON q.chapter_id = c.id AND ' . Question::bankSql('q') . '
       GROUP BY c.id, c.name, c.is_visible
       ORDER BY n DESC, c.name
       LIMIT 8'
@@ -199,7 +199,7 @@ if ($hiddenChapters > 0) {
     $todo[] = [$plural($hiddenChapters, 'chapter') . ' hidden from students.', url('qbank/chapters.php'), 'info'];
 }
 
-$emptyChapters = (int)Db::value('SELECT COUNT(c.id) FROM chapters c LEFT JOIN questions q ON c.id = q.chapter_id WHERE q.id IS NULL');
+$emptyChapters = (int)Db::value('SELECT COUNT(c.id) FROM chapters c LEFT JOIN questions q ON c.id = q.chapter_id AND ' . Question::bankSql('q') . ' WHERE q.id IS NULL');
 if ($emptyChapters > 0) {
     $todo[] = [$plural($emptyChapters, 'chapter') . ' with no questions yet.', url('qbank/chapters.php'), 'info'];
 }
@@ -672,7 +672,7 @@ foreach ($todo as $t) {
                 <td><span class="cell-main"><?= e($a['student_name']) ?></span></td>
                 <td>
                   <div><?= e(($a['mode'] === 'daily' ? 'Daily revision' : ($a['mode'] === 'group' ? Attempt::title($a) : ($a['mode'] === 'practice' ? ($a['chapter_name'] ? Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids']) : '') : $a['pattern_name']))) ?: '—') ?></div>
-                  <div class="cell-sub"><?= match ($a['mode']) { 'practice' => 'Chapter practice', 'daily' => 'Ten questions, answered one by one', 'group' => 'Group test', default => 'Mock paper' } ?></div>
+                  <div class="cell-sub"><?= match ($a['mode']) { 'practice' => 'Chapter practice', 'daily' => 'Ten questions, answered one by one', 'group' => 'Group test', 'teacher' => 'Class test', default => 'Mock paper' } ?></div>
                 </td>
                 <td class="num">
                   <?php if ($done): ?>

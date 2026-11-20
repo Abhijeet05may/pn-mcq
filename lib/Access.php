@@ -216,7 +216,7 @@ final class Access
     {
         $who ??= $_SESSION['student'] ?? [];
         if ((int)($who['id'] ?? 0) > 0) {
-            return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE() AND mode <> 'daily'", [(int)$who['id']]);
+            return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE() AND mode NOT IN ('daily','teacher')", [(int)$who['id']]);
         }
         $phone = Pattern::phoneKey($who['phone'] ?? null);
         $email = mb_strtolower(trim((string)($who['email'] ?? '')));
@@ -237,7 +237,7 @@ final class Access
         if (!$or) {
             return 0;
         }
-        return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND mode <> 'daily' AND (" . implode(' OR ', $or) . ')', $params);
+        return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND mode NOT IN ('daily','teacher') AND (" . implode(' OR ', $or) . ')', $params);
     }
 
     /** Tests left (null: no limit). */

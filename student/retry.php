@@ -28,8 +28,9 @@ if (!$source || $source['status'] === 'in_progress') {
 }
 
 // Which questions were wrong is itself a result. Where the institute
-// hides results, a retry would give them away.
-if (get_setting('show_result_to_student') !== '1') {
+// hides results, a retry would give them away. A class test's questions
+// are its teacher's (decision F25) and never become practice.
+if (!Attempt::resultShown($source) || $source['mode'] === 'teacher') {
     redirect('student/result.php');
 }
 

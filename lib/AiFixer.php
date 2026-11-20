@@ -290,7 +290,7 @@ final class AiFixer
             $like[] = "$f LIKE '%$%' OR $f LIKE '%\\\\\\\\%'";
         }
         $ids = array_map('intval', array_keys($katex));
-        foreach (Db::all('SELECT id, ' . implode(', ', self::FIELDS) . ' FROM questions WHERE ' . implode(' OR ', $like)) as $q) {
+        foreach (Db::all('SELECT id, ' . implode(', ', self::FIELDS) . ' FROM questions WHERE ' . Question::bankSql() . ' AND (' . implode(' OR ', $like) . ')') as $q) {
             if (self::latexIssue($q, $katex) !== null) {
                 $ids[] = (int)$q['id'];
             }
@@ -1376,7 +1376,7 @@ TXT;
         $sql = 'SELECT q.* FROM questions q
                   LEFT JOIN ai_fixes f ON f.question_id = q.id AND f.question_updated_at = q.updated_at'
                   . ($mode === 'full' ? " AND f.depth = 'full'" : '') . '
-                 WHERE f.id IS NULL';
+                 WHERE f.id IS NULL AND ' . Question::bankSql('q');
         $params = [];
         if ($chapterIds) {
             $sql .= ' AND q.chapter_id IN (' . implode(',', array_fill(0, count($chapterIds), '?')) . ')';

@@ -139,7 +139,7 @@ function key_changes(int $chapterId, array $questions, array $status): array
 
 if ($action === 'checks') {
     // 1. Load all questions
-    $questions = Db::all('SELECT * FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
+    $questions = Db::all('SELECT * FROM questions WHERE chapter_id = ? AND ' . Question::bankSql() . ' ORDER BY id', [$chapterId]);
     $errors = [];
     $hiddenCount = 0;
     $missingFigureCount = 0;
@@ -360,7 +360,7 @@ if ($action === 'verify') {
             'subject' => $subjectName,
         ]);
         
-        $localRows = Db::all('SELECT * FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
+        $localRows = Db::all('SELECT * FROM questions WHERE chapter_id = ? AND ' . Question::bankSql() . ' ORDER BY id', [$chapterId]);
         $liveCount = (int)($res['count'] ?? $res['question_count'] ?? 0);
 
         // Live keeps one question per fingerprint in a chapter, so a
@@ -442,7 +442,7 @@ if ($action === 'verify') {
 if ($action === 'question_ids') {
     // Only what live does not have as it stands here: new and changed.
     // Sending the rest would upload every picture again for nothing.
-    $questions = Db::all('SELECT * FROM questions WHERE chapter_id = ? ORDER BY id', [$chapterId]);
+    $questions = Db::all('SELECT * FROM questions WHERE chapter_id = ? AND ' . Question::bankSql() . ' ORDER BY id', [$chapterId]);
     try {
         [$status] = live_status($chapter, $subjectName, $questions);
     } catch (Throwable $e) {
@@ -464,7 +464,7 @@ if ($action === 'hide') {
             'category' => $chapter['category'],
             'subject' => $subjectName,
             'questions' => [],
-            'present' => array_map('intval', array_column(Db::all('SELECT id FROM questions WHERE chapter_id = ?', [$chapterId]), 'id')),
+            'present' => array_map('intval', array_column(Db::all('SELECT id FROM questions WHERE chapter_id = ? AND ' . Question::bankSql(), [$chapterId]), 'id')),
         ]);
         echo json_encode(['hidden' => (int)($res['hidden'] ?? 0)]);
     } catch (Throwable $e) {

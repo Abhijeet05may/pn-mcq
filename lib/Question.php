@@ -42,6 +42,19 @@ final class Question
         ];
     }
 
+    /**
+     * SQL true for a row of the bank (alias of questions): every question
+     * but the frozen copies a class test serves (source 'teacher', lib/
+     * TeacherTest.php), which belong to their teacher's pool (decision F25).
+     * Bank-wide staff pages (the list, counts, publishing, the AI checker and
+     * generator) add it; a page reached through a paper does not.
+     */
+    public static function bankSql(string $alias = ''): string
+    {
+        $p = $alias === '' ? '' : preg_replace('/[^a-z0-9_]/i', '', $alias) . '.';
+        return '(' . $p . 'source IS NULL OR ' . $p . "source <> 'teacher')";
+    }
+
     public static function find(int $id): ?array
     {
         return Db::one('SELECT * FROM questions WHERE id = ?', [$id]);
@@ -661,7 +674,7 @@ final class Question
      */
     public static function listWhere(array $f): array
     {
-        $where = ['1=1'];
+        $where = [self::bankSql('q')];
         $params = [];
         if (($f['q'] ?? '') !== '') {
             $where[] = '(q.question LIKE ? OR q.option1 LIKE ? OR q.option2 LIKE ? OR q.option3 LIKE ? OR q.option4 LIKE ?)';
@@ -735,7 +748,7 @@ final class Question
         $badIds = [];
 
         // Missing files
-        $allQ = Db::all("SELECT id, image, solution_image, option1_image, option2_image, option3_image, option4_image, option5_image, option6_image FROM questions");
+        $allQ = Db::all("SELECT id, image, solution_image, option1_image, option2_image, option3_image, option4_image, option5_image, option6_image FROM questions WHERE " . self::bankSql());
         foreach ($allQ as $q) {
             $files = [
                 $q['image'], $q['solution_image'],
@@ -768,7 +781,7 @@ final class Question
         // Missing correct answer or option text
         $sqlErrors = Db::all("
             SELECT id FROM questions
-            WHERE question_type != 'passage' AND (
+            WHERE " . self::bankSql() . " AND question_type != 'passage' AND (
                 correct_options IS NULL OR correct_options = ''
                 OR (options_in_figure = 0 AND (
                     (FIND_IN_SET('1', correct_options) > 0 AND (option1 IS NULL OR option1 = '') AND (option1_image IS NULL OR option1_image = ''))
@@ -795,9 +808,9 @@ final class Question
         foreach (Db::all("SELECT id, question, solution,
                                   option1, option2, option3, option4, option5, option6
                            FROM questions
-                           WHERE question LIKE '%[[%' OR solution LIKE '%[[%'
+                           WHERE " . self::bankSql() . " AND (question LIKE '%[[%' OR solution LIKE '%[[%'
                               OR option1 LIKE '%[[%' OR option2 LIKE '%[[%' OR option3 LIKE '%[[%'
-                              OR option4 LIKE '%[[%' OR option5 LIKE '%[[%' OR option6 LIKE '%[[%'") as $r) {
+                              OR option4 LIKE '%[[%' OR option5 LIKE '%[[%' OR option6 LIKE '%[[%')") as $r) {
             $bad = RichText::problems($r['question']) || RichText::problems($r['solution']);
             for ($i = 1; !$bad && $i <= MAX_OPTIONS; $i++) {
                 $bad = (bool)RichText::problems($r["option$i"] ?? '');

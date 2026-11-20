@@ -13,7 +13,7 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_ADMIN);
 
-$patterns = Db::all('SELECT * FROM exam_patterns ORDER BY mode, is_active DESC, name');
+$patterns = Db::all("SELECT * FROM exam_patterns WHERE mode <> 'teacher' ORDER BY mode, is_active DESC, name");
 $sectionsBy = [];
 foreach (Db::all('SELECT * FROM exam_sections ORDER BY pattern_id, sort_order, section_no') as $s) {
     $sectionsBy[(int)$s['pattern_id']][] = $s;

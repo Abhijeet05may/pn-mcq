@@ -103,6 +103,14 @@ final class Notices
                     }
                 }
             });
+            if (Features::visible('class_tests')) {
+                $safely(static function () use ($add, $me): void {
+                    foreach (TeacherTest::waitingToPublish((int)$me) as $t) {
+                        $add('teacher-tests', 'Results to publish', '"' . $t['title'] . '" has closed. Students see their marks once you publish them.',
+                            (string)$t['closes_at'], 'teacher/test.php?id=' . (int)$t['id']);
+                    }
+                });
+            }
             if (Features::visible('leave')) {
                 $safely(static function () use ($add, $me, $since): void {
                     foreach (Leave::of($me, 10) as $l) {

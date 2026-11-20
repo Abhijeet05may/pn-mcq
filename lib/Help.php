@@ -688,6 +688,60 @@ final class Help
             ],
         ],
 
+        'teacher/questions.php' => [
+            'Your own questions, for your class tests only.',
+            [
+                'Questions you write here stay in your pool: they never go into the question bank, practice papers, mock papers, the daily set or another teacher\'s tests.',
+                'Filter by chapter or kind, or search the words. "Used" counts the sent tests that hold the question.',
+                'Changing or deleting a question never changes a test already sent: a sent paper keeps its own copy.',
+            ],
+        ],
+
+        'teacher/question_edit.php' => [
+            'Write one question for your pool.',
+            [
+                'Write maths between dollar signs, for example $\\frac{1}{2}mv^2$; the box below each field shows how students will see it.',
+                'Single correct: tick one option. One or more correct: tick every correct option. Numerical: give the answer and, if you like, how far off still counts (tolerance).',
+                'When the four choices are drawn in the figure, labelled (a) to (d), tick "The choices are inside the figure" and add the figure; the option boxes may then stay empty.',
+                'Chapters are those of the subjects you teach.',
+            ],
+        ],
+
+        'teacher/tests.php' => [
+            'Class tests for your batches.',
+            [
+                'New test: give it a title, the batches, when it opens and closes, the minutes for the paper and the marking for each kind of question. It starts as a draft that no student sees.',
+                'Open a test to build its paper from your questions and from the bank, then Send. Students of those batches see it under Class tests and may sit it once while it is open.',
+                'A student who starts late gets the paper\'s time or until the close, whichever is less.',
+            ],
+        ],
+
+        'teacher/test.php' => [
+            'One class test: its paper, and then its results.',
+            [
+                'While it is a draft, add questions from your pool (tick and Add) or at random from the bank (chapter, kind, level, how many), and remove any. Shuffle gives each student the questions of each kind in their own order.',
+                'Send fixes the paper. Until the test opens you may still change its title, instructions and times; a sent test nobody has started may be cancelled.',
+                'Results: who has sat it, marks and rank. Students see nothing of their marks until you press Publish results, which you can do once the test has closed. Each student is then emailed their result.',
+                'Open a student\'s paper to go through it question by question.',
+            ],
+        ],
+
+        'admin/teacher_tests.php' => [
+            'Every teacher\'s class tests.',
+            [
+                'Drafts are the teacher\'s own work in progress; sent tests are with their batches.',
+                'Open a test to see its paper with answers and its results, and publish the results if the teacher has not.',
+            ],
+        ],
+
+        'admin/teacher_test.php' => [
+            'One class test: its paper and its results.',
+            [
+                'The paper is shown with its answers. Questions from the teacher\'s pool are marked "Teacher\'s"; they are not in the bank.',
+                'Publish results shows every student their marks and answers and emails them. It can be done once the test has closed, by its teacher or by you.',
+            ],
+        ],
+
         'admin/leave.php' => [
             'Teachers\' leave and the substitutes for their classes.',
             [

@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.24.0 — 21 November 2026
+
+**Migration 052** (run `pn_db_update.php`).
+
+- Teachers keep their own questions (My questions): single correct, one or
+  more correct and numerical, with maths, a figure and a solution. They stay
+  out of the question bank, practice, mock papers, the daily set and other
+  teachers' tests.
+- Teachers build class tests (Class tests) for their batches from their own
+  questions and at random from the bank, with their own marking, and send
+  them for a window of time. Times and wording can change until the test
+  opens.
+- Students of those batches find them under Class tests and sit each once on
+  the usual test screen. Their marks, answers and solutions stay hidden until
+  the teacher publishes the results after the test closes; each student is
+  then emailed. A class test does not count towards the day's test limit.
+- Admins see every teacher's class tests under Tests & results, Class tests,
+  with papers and results, and can publish results too.
+- Control Panel switch: Class tests. Control access parts: Class tests
+  (teachers and admins).
+- Fixed: a few labels on the staff activity log and Control access showed
+  `\x27` in place of an apostrophe.
+
 ## 1.23.0 — 20 November 2026
 
 **Migration 051** (run `pn_db_update.php`).

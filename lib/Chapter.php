@@ -16,7 +16,7 @@ final class Chapter
                    SUM(q.question_type = 'passage') AS count_passage
               FROM chapters c
               LEFT JOIN subjects s ON s.id = c.subject_id
-              LEFT JOIN questions q ON c.id = q.chapter_id
+              LEFT JOIN questions q ON c.id = q.chapter_id AND " . Question::bankSql('q') . "
         ";
         
         $params = [];

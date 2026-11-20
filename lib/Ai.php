@@ -669,7 +669,7 @@ final class Ai
                    JOIN quiz_attempts a ON a.id = aa.attempt_id
                    JOIN questions q ON q.id = aa.question_id
                    JOIN chapters c ON c.id = q.chapter_id
-                  WHERE a.student_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted'
+                  WHERE a.student_id = ? AND a.status <> 'in_progress' AND aa.result <> 'unattempted' AND " . Attempt::shownSql('a') . "
                   GROUP BY c.id, c.name ORDER BY attempted DESC LIMIT 25",
                 [$studentId]
             );

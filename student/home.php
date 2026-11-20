@@ -55,12 +55,12 @@ if ($running) {
 
 $history = Db::all(
     "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, a.submitted_at,
-            a.total_questions, a.correct_count, a.wrong_count, a.attempted_count, a.chapter_ids, a.group_test_id,
+            a.total_questions, a.correct_count, a.wrong_count, a.attempted_count, a.chapter_ids, a.group_test_id, a.teacher_test_id,
             p.name AS pattern_name, c.name AS chapter_name
        FROM quiz_attempts a
        LEFT JOIN exam_patterns p ON p.id = a.pattern_id
        LEFT JOIN chapters c ON c.id = a.chapter_id
-      WHERE a.student_id = ? AND a.status <> 'in_progress'
+      WHERE a.student_id = ? AND a.status <> 'in_progress' AND " . Attempt::shownSql('a') . "
       ORDER BY a.started_at DESC
       LIMIT 30",
     [$studentId]
@@ -72,7 +72,7 @@ $stats = Db::one(
             COALESCE(SUM(correct_count), 0)   AS correct,
             COALESCE(SUM(attempted_count), 0) AS attempted
        FROM quiz_attempts
-      WHERE student_id = ? AND status <> 'in_progress'",
+      WHERE student_id = ? AND status <> 'in_progress' AND " . Attempt::shownSql('quiz_attempts'),
     [$studentId]
 );
 $accuracy = (int)$stats['attempted'] > 0
@@ -88,7 +88,7 @@ function home_title(array $a): string
     if ($a['mode'] === 'mock') {
         return $a['pattern_name'] ?: 'Mock test';
     }
-    if ($a['mode'] === 'group') {
+    if ($a['mode'] === 'group' || $a['mode'] === 'teacher') {
         return Attempt::title($a);
     }
     return Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) . ' practice';
@@ -166,7 +166,7 @@ $weak = Db::all(
        JOIN quiz_attempts a ON a.id = aa.attempt_id
        JOIN questions q     ON q.id = aa.question_id
        JOIN chapters c      ON c.id = q.chapter_id
-      WHERE a.student_id = ? AND a.status <> 'in_progress'
+      WHERE a.student_id = ? AND a.status <> 'in_progress' AND " . Attempt::shownSql('a') . "
         AND aa.result <> 'unattempted'
       GROUP BY c.id, c.name
      HAVING attempted >= 3
@@ -232,7 +232,7 @@ student_shell_start('Dashboard', 'home', [
 $pastRow = static function (array $a) use ($showResult): void {
     $pct = home_pct($a); ?>
     <li>
-        <span class="ico" title="<?= $a['mode'] === 'mock' ? 'Mock paper' : 'Practice' ?>"><?= home_icon($a['mode'] === 'mock' ? 'timer' : 'book') ?></span>
+        <span class="ico" title="<?= $a['mode'] === 'mock' ? 'Mock paper' : ($a['mode'] === 'teacher' ? 'Class test' : 'Practice') ?>"><?= home_icon($a['mode'] === 'mock' ? 'timer' : ($a['mode'] === 'teacher' ? 'tests' : 'book')) ?></span>
         <div class="t-main">
             <div class="t-title"><?= e(home_title($a)) ?></div>
             <div class="s-small">

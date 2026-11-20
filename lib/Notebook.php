@@ -97,7 +97,7 @@ final class Notebook
                JOIN questions q     ON q.id = aa.question_id
                LEFT JOIN chapters c ON c.id = q.chapter_id
                LEFT JOIN student_questions sq ON sq.question_id = q.id AND sq.student_id = ?
-              WHERE a.student_id = ? AND a.status <> 'in_progress'$chapterSql
+              WHERE a.student_id = ? AND a.status <> 'in_progress' AND " . Attempt::shownSql('a') . "$chapterSql
               GROUP BY q.id, q.chapter_id, c.name
               ORDER BY last_at DESC
               LIMIT 2000",
@@ -170,7 +170,7 @@ final class Notebook
         return (bool)Db::value(
             "SELECT 1 FROM attempt_questions aq
                JOIN quiz_attempts a ON a.id = aq.attempt_id
-              WHERE a.student_id = ? AND aq.question_id = ? AND a.status <> 'in_progress'
+              WHERE a.student_id = ? AND aq.question_id = ? AND a.status <> 'in_progress' AND " . Attempt::shownSql('a') . "
               LIMIT 1",
             [$studentId, $questionId]
         );

@@ -2002,6 +2002,57 @@ the only reader and writer of `class_slots`, `class_sessions` and
   answers and the classes they cover.
 - Test: `tools/test_leave.php`.
 
+## Later additions (migration 052)
+
+**Class tests and the teacher's own questions** (`lib/TeacherTest.php`, the
+only reader and writer of `teacher_questions`, `teacher_tests`,
+`teacher_test_batches` and `teacher_test_items`; Phase 4, decision F25).
+- **A teacher's pool is never the bank.** `teacher_questions` is read by no
+  picker; only its owner opens or changes a question (`poolOne()`); it stays
+  when the teacher leaves. The editor is `teacher/question_edit.php`
+  (`assets/js/qbank.js` for the preview): single, multiple, numerical, a
+  question and a solution picture, "choices in the figure". Pictures are
+  stored by `Question::storeImage()`; one is deleted only when no question,
+  bin row or pool row still uses it.
+- A teacher makes a test only for batches they are on duty in, as a draft no
+  student sees (`teacher/tests.php`), adds pool questions and random bank
+  questions (never a passage's), and sends it (`teacher/test.php`). Its
+  title, instructions and times change until it opens; a sent test nobody
+  started may be cancelled.
+- **Sending freezes the paper:** a hidden pattern (`exam_patterns.mode`
+  'teacher', `is_active` 0, `closes_at` the test's close, so `Attempt::create()`
+  caps the deadline) with a section per kind at the test's marking, and a
+  copy of each pool question in `questions` with `source = 'teacher'` and
+  `is_active = 0`. The test screen, Scorer, the result page, doubts and the AI
+  teacher then work unchanged. `is_active = 0` keeps copies out of everything
+  a student is dealt (practice, mock, daily set, notebook practice); **every
+  bank-wide staff query adds `Question::bankSql()`** (the list, problem
+  checks, chapter counts, publishing, the AI checker and generator, the
+  dashboards). A new query over the whole bank adds it too. `admin/patterns.php`
+  leaves `mode = 'teacher'` out.
+- A student sits it through `instructions.php` / `start.php` (`mode=teacher`,
+  `t=<id>`) once, between its times, only while in one of its batches
+  (`TeacherTest::startBlock()`, nowhere else). `quiz_attempts.mode = 'teacher'`,
+  `teacher_test_id`. Not a test for "tests a day" (`Access::testsUsed()`);
+  never retried (`retry.php`); a copy cannot be reported to the bank
+  (`report_question.php`, the result page).
+- **Results wait for publishing:** `quiz_attempts.result_hidden` is 1 until the
+  test's teacher, or an admin kept to its batches' branches
+  (`TeacherTest::mayManage()`), publishes after the close
+  (`TeacherTest::publish()`, which closes running papers, emails each result
+  and writes `tests.publish` to `staff_audit`). Decide a single paper with
+  `Attempt::resultShown()`; **every student page that lists marks, mistakes or
+  answers adds `Attempt::shownSql()`** (home, the progress map, chapter
+  accuracy, the notebook, the daily set's weak chapters, the AI plan).
+  `mailResult()` sends nothing while hidden. Rank on the result page counts
+  the test's own sitters.
+- Students: `student/tests.php` (Class tests in the menu for a student in a
+  batch, with the count open and not started). Staff: `admin/teacher_tests.php`,
+  `admin/teacher_test.php` (part `academic.tests`), the teacher's part
+  `teach.tests`; the bell tells a teacher when results wait. Control Panel
+  feature `class_tests`.
+- Test: `tools/test_teacher_tests.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

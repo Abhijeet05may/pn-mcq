@@ -104,7 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $queue = [];
 foreach (Db::all('SELECT q.chapter_id, COUNT(*) n FROM questions q
                     LEFT JOIN ai_bank_reviews r ON r.question_id = q.id AND r.question_updated_at = q.updated_at
-                   WHERE r.id IS NULL GROUP BY q.chapter_id') as $r) {
+                   WHERE r.id IS NULL AND ' . Question::bankSql('q') . ' GROUP BY q.chapter_id') as $r) {
     $queue[(int)$r['chapter_id']] = (int)$r['n'];
 }
 $chapters = Db::all('SELECT id, name, category FROM chapters ORDER BY category, sort_order, name');

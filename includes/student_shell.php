@@ -36,6 +36,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'practice' => '<path d="M4 5h16M4 12h16M4 19h10"/>',
         'groups'   => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
         'mock'     => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+        'class-tests' => '<path d="M9 3h6v3H9z"/><path d="M15 4.5h3a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h3"/><path d="M8.5 12l2 2 4-4M8.5 17.5h7"/>',
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
         'progress' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
@@ -95,6 +96,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
                 !$today || $today['status'] === 'in_progress'];
         }
         // A feature switched off in the Control Panel leaves the menu (lib/Features.php).
+        // Only to a student in a batch: a class test is a batch's (migration 052).
+        if (Features::on('class_tests') && TeacherTest::ready() && Batch::idsOf((int)Student::id())) {
+            $groups['Learn'][] = ['class-tests', 'Class tests', url('student/tests.php'), TeacherTest::openCount((int)Student::id())];
+        }
         if (Features::on('group_tests')) {
             $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];
         }
