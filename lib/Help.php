@@ -405,6 +405,7 @@ final class Help
                 'The list shows ten accounts a page, active ones first. Filter it by role or status, or find one by username or name.',
                 'The super admin may set a limit on active editors and admins. When one is full, disable an account before adding or switching on another.',
                 'Access, beside an editor, opens Control access for that one person: lock a part for them, or open one their role lacks, until a date.',
+                'With branches on, tick the branches each person works at. An admin with branches ticked sees only those branches; none ticked means every branch.',
             ],
         ],
 
@@ -596,7 +597,7 @@ final class Help
         'admin/batches.php' => [
             'The classes students sit in. Timetables, attendance and homework will hang on them too.',
             [
-                'Give a batch a name, and if you like its course, session (2026-27) and dates. The note is for staff only.',
+                'Give a batch a name, and if you like its course, session (2026-27) and dates. The note is for staff only. With branches on, choose the branch it meets at.',
                 'A student can be in several batches, a regular one and a crash course say. Students opens the list of who is in a batch, where you add and take out students.',
                 'A batch receives notices and can be the only group allowed to take a test ("Set for batches" on the pattern screen). A student in any of the ticked batches may take it. Marking never depends on it.',
                 'Switch an old batch off rather than deleting it: it leaves the pickers and its record stays.',
@@ -893,6 +894,17 @@ final class Help
                 'The red number on the bell counts what is new since you last opened it. Opening the bell, or this page, marks it all read.',
                 'What you see depends on your role. Editors: question reports and AI fixes waiting. Admins also: new users, doubts, Contact messages, payments and group tests not sent. The super admin also: staff sign-ins (a new IP is marked), locked accounts, unknown usernames, failed emails and a stopped mail job.',
                 'Each line opens the page where it is dealt with. A feature switched off in the Control Panel shows nothing here.',
+            ],
+        ],
+
+        'super/branches.php' => [
+            'The institute\'s centres. Leave branches off if there is only one: nothing then says "branch" anywhere.',
+            [
+                'Add each centre, then switch branches on. Switching off later keeps everything set; switching on again brings it back.',
+                'With branches on, the batch, student and staff forms ask for the branch, and the Students list can be filtered by it.',
+                'Tick branches for an admin on the Staff page and that admin sees only those branches\' students, batches, papers and doubts. Admin pages that cannot yet tell branches apart (users, guests, messages, reports, plans, settings and the like) are locked for them; open one for that admin under Control access, One person, if they need it.',
+                'The location and radius are for the teachers\' punch in and out when attendance comes: "Use where I am now" fills it while you stand at the centre. A punch from outside the circle is saved and marked for the admin, never refused.',
+                'A branch with batches or students cannot be deleted; switch it off instead.',
             ],
         ],
 

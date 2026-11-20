@@ -23,6 +23,7 @@ declare(strict_types=1);
 final class Features
 {
     public const GROUPS = [
+        'institute' => 'Institute',
         'students' => 'Students',
         'content'  => 'Content',
         'ai'       => 'AI',
@@ -32,6 +33,7 @@ final class Features
 
     /** key => [label, group, what it is, who uses it] */
     public const LIST = [
+        'branches'     => ['Branches', 'institute', 'Several centres: each batch, student and staff member belongs to one; an admin can be kept to their own. Off: one centre, and the word never shows.', 'Super admin, admins and staff'],
         'daily_set'    => ['Daily revision', 'students', 'Ten questions a day from each student\'s mistakes and weak chapters.', 'Students'],
         'group_tests'  => ['Group tests', 'students', 'One paper sat together at a set time, made by students or staff.', 'Students and staff'],
         'notebook'     => ['Notebook', 'students', 'Bookmarks, "understood", retrying the questions missed and practice from the notebook.', 'Students'],
@@ -68,8 +70,8 @@ final class Features
         'exam_center' => 'exam_center', 'notes' => 'notes', 'ai_per_day' => 'ai_teacher',
     ];
 
-    /** Features whose switch is an older setting of their own. */
-    private const OWN_SETTING = ['notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled'];
+    /** Features whose switch is a setting of their own, off until switched on (older ones, and branches: F23). */
+    private const OWN_SETTING = ['branches' => 'branches_enabled', 'notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled'];
 
     /** The features switched off and opened by the super admin on this request, for the band. */
     private static array $shownOff = [];

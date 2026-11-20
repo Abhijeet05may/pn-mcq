@@ -41,8 +41,14 @@ $myRole       = (string)Auth::role();
 // Teachers (migration 043) are the admin's to make, like editors.
 $grantable    = $isSuper ? [ROLE_EDITOR, ROLE_TEACHER, ROLE_ADMIN, ROLE_SUPER] : [ROLE_EDITOR, ROLE_TEACHER];
 $profileCols  = Batch::teachersReady();
+// Branches (migration 045): an admin kept to some branches sees and sets only theirs.
+$branchesOn   = Branch::on();
+$myScope      = Branch::scope();
+$brOptions    = $branchesOn ? Branch::options() : [];
+$inMyBranches = static fn(int $uid): bool => $myScope === null || (bool)array_intersect(Branch::ofStaff($uid), $myScope);
 $mayEdit      = static fn(array $u): bool =>
-    $isSuper || (int)$u['id'] === $currentId || in_array($u['role'], [ROLE_EDITOR, ROLE_TEACHER], true);
+    $isSuper || (int)$u['id'] === $currentId
+    || ($u['role'] === ROLE_EDITOR || ($u['role'] === ROLE_TEACHER && $inMyBranches((int)$u['id'])));
 
 $editUser = $editId > 0
     ? Db::one('SELECT * FROM admin_users WHERE id = ?', [$editId])
@@ -62,6 +68,7 @@ $form = [
     'email'        => (string)($editUser['email'] ?? ''),
     'phone'        => (string)($editUser['phone'] ?? ''),
     'about'        => (string)($editUser['about'] ?? ''),
+    'branch_ids'   => $editUser ? Branch::ofStaff((int)$editUser['id']) : ($myScope ?? []),
     'role'         => (string)($editUser['role'] ?? ROLE_EDITOR),
     'is_active'    => (int)($editUser['is_active'] ?? 1),
 ];
@@ -96,6 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'email' => $email,
         'phone' => $phone,
         'about' => $about,
+        'branch_ids' => array_values(array_filter(array_map('intval', (array)($_POST['branch_ids'] ?? [])), static fn($b) => isset($brOptions[$b]))),
         'role' => $role,
         'is_active' => $isActive,
     ];
@@ -117,6 +125,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (mb_strlen($about) > 255) {
         $errors[] = 'The line about them can be up to 255 characters.';
+    }
+    if ($branchesOn && $myScope !== null && $role !== ROLE_SUPER && $form['branch_ids'] === [] && $id !== $currentId) {
+        $errors[] = 'Choose at least one of your branches for them.';
     }
 
     if ($id > 0 && !$target) {
@@ -179,11 +190,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($id > 0) {
                 Db::update('admin_users', $data, 'id = ?', [$id]);
+                $savedId = $id;
                 flash('Account updated.', 'success');
             } else {
-                Db::insert('admin_users', $data);
+                $savedId = Db::insert('admin_users', $data);
                 StaffAudit::log('staff.add', $username, ['username' => $username, 'role' => strtolower(StaffLogin::roleLabel($role))]);
                 flash($role === ROLE_TEACHER ? 'Teacher account created. Put them on their batches under Courses & batches, Batches.' : 'Account created.', 'success');
+            }
+            // Their branches: only the ones this admin may set change; the rest are kept.
+            if ($branchesOn && $role !== ROLE_SUPER && $savedId !== $currentId) {
+                $kept = $myScope === null ? [] : array_diff(Branch::ofStaff($savedId), $myScope);
+                Branch::setStaff($savedId, array_merge($kept, $form['branch_ids']));
             }
             redirect('admin/staff.php');
         } catch (PDOException $e) {
@@ -213,6 +230,10 @@ if ($q !== '') {
 if ($fRole !== '') {
     $where[] = 'role = ?';
     $params[] = $fRole;
+}
+// An admin kept to some branches lists only the teachers of those branches.
+if ($myScope !== null) {
+    $where[] = "(role <> 'teacher' OR id IN (SELECT admin_user_id FROM staff_branches WHERE branch_id IN (" . implode(',', array_map('intval', $myScope)) . ")))";
 }
 if ($fStatus !== '') {
     $where[] = 'is_active = ?';
@@ -372,6 +393,18 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                 </div>
                 <?php endif; ?>
             </div>
+
+            <?php if ($branchesOn && $brOptions && !$isSelf): ?>
+                <fieldset class="form-group" style="border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0;">
+                    <legend class="form-label">Branches</legend>
+                    <div style="display: flex; flex-wrap: wrap; gap: var(--space-3);">
+                        <?php foreach ($brOptions as $brId => $brName): ?>
+                            <label class="check-inline"><input type="checkbox" name="branch_ids[]" value="<?= (int)$brId ?>" <?= in_array($brId, $form['branch_ids'], true) ? 'checked' : '' ?>> <span><?= e($brName) ?></span></label>
+                        <?php endforeach; ?>
+                    </div>
+                    <span class="hint"><?= $myScope === null ? 'None ticked: every branch. An admin with branches ticked sees only those branches\' students and batches.' : 'Only your branches are offered.' ?></span>
+                </fieldset>
+            <?php endif; ?>
 
             <div>
                 <span class="form-label">Role</span>

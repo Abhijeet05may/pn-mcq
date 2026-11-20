@@ -17,6 +17,10 @@ Auth::require(AREA_ADMIN);
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $part = !empty($_GET['part']) || !empty($_POST['part']);
 $s = $id > 0 ? Db::one('SELECT s.*, b.name AS batch_name FROM students s LEFT JOIN batches b ON b.id = s.batch_id WHERE s.id = ? AND s.deleted_at IS NULL', [$id]) : null;
+// An admin kept to some branches opens only theirs (lib/Branch.php).
+if ($s && !Branch::allows(isset($s['branch_id']) ? (int)$s['branch_id'] : null)) {
+    $s = null;
+}
 if (!$s) {
     http_response_code(404);
     if ($part) {

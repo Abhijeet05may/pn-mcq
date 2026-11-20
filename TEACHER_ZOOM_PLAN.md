@@ -683,13 +683,14 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 
 ### 16.2 Build ke waqt dhyan (mere sujhaav)
 
-**F23 Branches**
-- [ ] Control Panel me "Branches" switch (super admin), default band — ek branch wala institute pehle jaisa dikhe, koi "branch" shabd nahi
-- [ ] Super admin branch banaye: naam, pata, aur **location + radius** (F24 ke GPS punch ke liye)
-- [ ] Batch, student, teacher, admin — har ek kisi branch me (ya "sab branch")
-- [ ] Admin ko ek ya kai branch tak seemit kar sakein (super admin); teacher ka daayra uski branch ke batch
-- [ ] Har report, list aur filter me branch; fees aur attendance aane par bhi
-- [ ] Ye **neenv** hai — baaki teacher kaam se pehle banna chahiye, warna har table baad me badalni padegi
+**F23 Branches** — bana, v1.17.0 (20 Nov 2026). Fees aur attendance aane par unme bhi branch judegi.
+- [x] Control Panel me "Branches" switch (super admin), default band — ek branch wala institute pehle jaisa dikhe, koi "branch" shabd nahi
+- [x] Super admin branch banaye: naam, pata, aur **location + radius** (F24 ke GPS punch ke liye)
+- [x] Batch, student, teacher, admin — har ek kisi branch me (ya "sab branch")
+- [x] Admin ko ek ya kai branch tak seemit kar sakein (super admin); teacher ka daayra uski branch ke batch
+- [x] Students, batches, attempts, doubts me branch (list, filter, daayra)
+- [ ] Reports, users, guests, plans jaise pages abhi branch me farq nahi karte: seemit admin ke liye band (BRANCH_BLIND); inhe branch-aware banana baad me; fees aur attendance shuru se branch ke saath
+- [x] Ye **neenv** hai — baaki teacher kaam se pehle banna chahiye, warna har table baad me badalni padegi
 
 **F24 GPS punch** (DPDP ka dhyan)
 - [ ] Location **sirf Punch In/Out ke pal**, lagatar kabhi nahi; browser khud permission maangta hai (live HTTPS par chalega)

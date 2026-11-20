@@ -15,6 +15,10 @@ Auth::require(AREA_ADMIN);
 
 $id = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $batch = Batch::find($id);
+// An admin kept to some branches opens only theirs (lib/Branch.php).
+if ($batch && !Branch::allows(isset($batch['branch_id']) ? (int)$batch['branch_id'] : null)) {
+    $batch = null;
+}
 if (!$batch) {
     flash('That batch no longer exists.', 'error');
     redirect('admin/batches.php');

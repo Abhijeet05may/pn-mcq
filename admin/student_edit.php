@@ -20,6 +20,11 @@ if ($id > 0 && !$student) {
     flash('That student no longer exists.', 'error');
     redirect('admin/students.php');
 }
+// An admin kept to some branches opens only theirs (lib/Branch.php).
+if ($student && !Branch::allows(isset($student['branch_id']) ? (int)$student['branch_id'] : null)) {
+    flash('That student belongs to another branch.', 'error');
+    redirect('admin/students.php');
+}
 
 $errors  = [];
 $form    = $student ?? ['roll_no' => '', 'name' => '', 'phone' => '', 'email' => '', 'batch_id' => null, 'is_active' => 1];
@@ -165,6 +170,17 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
             <div class="field-row">
+                <?php if (Branch::on()):
+                    $brOptions = Branch::options();
+                    $brNow = (int)($form['branch_id'] ?? 0) ?: (Branch::limited() ? (int)array_key_first($brOptions) : 0); ?>
+                    <div class="form-group">
+                        <label class="form-label" for="s-branch">Branch</label>
+                        <select id="s-branch" name="branch_id" class="form-control">
+                            <?php if (!Branch::limited()): ?><option value="">No branch</option><?php endif; ?>
+                            <?php foreach ($brOptions as $brId => $brName): ?><option value="<?= (int)$brId ?>" <?= $brNow === $brId ? 'selected' : '' ?>><?= e($brName) ?></option><?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endif; ?>
                 <fieldset class="form-group se-batches">
                     <legend class="form-label">Batches <span class="cell-sub">tick every batch they are in</span></legend>
                     <?php $shownBatches = array_filter($batches, static fn($bname, $bid) => isset($activeBatches[$bid]) || in_array($bid, $form['batch_ids'], true), ARRAY_FILTER_USE_BOTH); ?>

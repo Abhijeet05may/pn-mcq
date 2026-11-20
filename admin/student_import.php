@@ -78,6 +78,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $typed    = $get('password');
                 $password = $typed !== '' ? $typed : Student::generatePassword();
                 $roll     = Student::normaliseRoll($in['roll_no']);
+                // The branch by name (migration 045); an admin kept to some branches files into theirs.
+                if (Branch::on()) {
+                    $brName = mb_strtolower($get('branch'));
+                    $brMap = array_flip(array_map('mb_strtolower', Branch::options()));
+                    if ($brName !== '' && !isset($brMap[$brName])) {
+                        $results[] = ['line' => $line, 'roll' => $roll, 'name' => $in['name'], 'ok' => false, 'note' => 'No such branch here; skipped'];
+                        continue;
+                    }
+                    $in['branch_id'] = $brName !== '' ? (int)$brMap[$brName] : (Branch::limited() ? (int)array_key_first(Branch::options()) : 0);
+                }
 
                 if ($roll !== '' && Db::value('SELECT 1 FROM students WHERE roll_no = ?', [$roll])) {
                     $results[] = ['line' => $line, 'roll' => $roll, 'name' => $in['name'], 'ok' => false, 'note' => 'Roll number already in use; skipped'];
@@ -93,7 +103,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 try {
                     if ($batchName !== '') {
                         if (!isset($batchIds[$bk])) {
-                            $batchIds[$bk] = Batch::idForName($batchName);
+                            $batchIds[$bk] = Batch::idForName($batchName, (int)($in['branch_id'] ?? 0) ?: null);
                             $newBatch = true;
                         }
                         $in['batch_id'] = $batchIds[$bk];

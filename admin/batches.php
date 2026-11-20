@@ -18,14 +18,24 @@ Auth::require(AREA_ADMIN);
 $errors = [];
 $editId = (int)($_GET['edit'] ?? 0);
 $edit = $editId > 0 ? Batch::find($editId) : null;
-$blank = ['name' => '', 'category' => '', 'session_label' => '', 'starts_on' => '', 'ends_on' => '', 'description' => '', 'is_active' => 1];
-$form = $edit ? array_merge($blank, array_map(static fn($v) => $v ?? '', $edit)) : $blank;
+// An admin kept to some branches touches only theirs (lib/Branch.php).
+if ($edit && !Branch::allows(isset($edit['branch_id']) ? (int)$edit['branch_id'] : null)) {
+    $edit = null;
+    $editId = 0;
+}
+$branchesOn = Branch::on();
+$blank = ['name' => '', 'category' => '', 'session_label' => '', 'starts_on' => '', 'ends_on' => '', 'description' => '', 'is_active' => 1]
+    + ($branchesOn ? ['branch_id' => ''] : []);
+$form = $edit ? array_merge($blank, array_intersect_key(array_map(static fn($v) => $v ?? '', $edit), $blank)) : $blank;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
     $id     = (int)($_POST['id'] ?? 0);
     try {
+        if ($id > 0 && ($b = Batch::find($id)) && !Branch::allows(isset($b['branch_id']) ? (int)$b['branch_id'] : null)) {
+            throw new InvalidArgumentException('That batch belongs to another branch.');
+        }
         if ($action === 'save') {
             $form = array_merge($blank, array_intersect_key($_POST, $blank));
             $form['is_active'] = !empty($_POST['is_active']) ? 1 : 0;
@@ -96,6 +106,17 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="b-session">Session <span class="cell-sub">optional</span></label>
                     <input type="text" id="b-session" name="session_label" class="form-control" maxlength="40" placeholder="2026-27" value="<?= e((string)$form['session_label']) ?>">
                 </div>
+                <?php if ($branchesOn): ?>
+                    <div class="form-group">
+                        <label class="form-label" for="b-branch">Branch</label>
+                        <select id="b-branch" name="branch_id" class="form-control">
+                            <?php if (!Branch::limited()): ?><option value="">No branch</option><?php endif; ?>
+                            <?php foreach (Branch::options() as $brId => $brName): ?>
+                                <option value="<?= (int)$brId ?>" <?= (int)$form['branch_id'] === $brId ? 'selected' : '' ?>><?= e($brName) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endif; ?>
             </div>
             <div class="field-row">
                 <div class="form-group">
@@ -149,6 +170,7 @@ require __DIR__ . '/../includes/header.php';
                         <td class="cell-main">
                             <?= e($b['name']) ?><?php if (!empty($b['category'])): ?><span class="bt-badge" title="<?= e((string)$b['category']) ?>"><?= e(Course::label((string)$b['category'])) ?></span><?php endif; ?>
                             <?php if (!empty($b['description'])): ?><span class="bt-sub"><?= e((string)$b['description']) ?></span><?php endif; ?>
+                            <?php if ($branchesOn && !empty($b['branch_id'])): ?><span class="bt-sub">Branch: <?= e(Branch::name((int)$b['branch_id'])) ?></span><?php endif; ?>
                         </td>
                         <td>
                             <?= e((string)($b['session_label'] ?? '')) ?: '<span class="cell-sub">—</span>' ?>

@@ -41,7 +41,8 @@ $page   = max(1, (int)($_GET['page'] ?? 1));
 $limit  = 50;
 $offset = ($page - 1) * $limit;
 
-$where  = ['1=1'];
+// An admin kept to some branches sees only their students' papers (lib/Branch.php).
+$where  = ['1=1' . Branch::andStudentIn('a.student_id')];
 $params = [];
 
 if ($qSearch !== '') {

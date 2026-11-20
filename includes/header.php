@@ -147,7 +147,7 @@ try {
     $navBadges['teacher-doubts'] = Teacher::doubtCounts((int)(Auth::user()['id'] ?? 0))['open'];
   }
   if (Auth::isAdmin()) {
-    $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'");
+    $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'" . Branch::andStudentIn('student_id'));
     $navBadges['messages'] = ContactMessage::waiting();
   }
 } catch (PDOException $navErr) {
@@ -170,6 +170,7 @@ if (Auth::isSuper()) {
       'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
       'super-mail-log' => ['Email log', 'super/mail_log.php'],
       'super-setup'  => ['Site profile', 'super/setup.php'],
+      'super-branches' => ['Branches', 'super/branches.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
       'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],

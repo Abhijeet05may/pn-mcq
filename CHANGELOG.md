@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.17.0 — 20 November 2026
+
+**Migration 045** (run `pn_db_update.php`). Nothing changes until the super
+admin switches branches on.
+
+- Branches, for an institute with several centres (Super admin menu,
+  Branches). Each has a name, short code, address, phone, and optionally its
+  location and a radius, used later for the teachers' punch in and out.
+- Switched on, the batch, student and staff forms ask for the branch, and
+  the Students list can be filtered by it. The student CSV can carry a
+  branch column.
+- Tick branches for an admin on the Staff page and that admin sees only
+  those branches' students, batches, papers and doubts. Admin pages that
+  cannot tell branches apart yet are locked for them unless the super admin
+  opens one for that admin under Control access.
+- Switched off (the default), nothing says "branch" anywhere.
+
 ## 1.16.0 — 20 November 2026
 
 **Migration 044** (run `pn_db_update.php`).

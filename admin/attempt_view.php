@@ -21,6 +21,10 @@ Auth::require(AREA_ADMIN);
 
 $id      = (int)($_GET['id'] ?? 0);
 $attempt = Attempt::find($id);
+// An admin kept to some branches opens only their students' papers (lib/Branch.php).
+if ($attempt && !Branch::allowsStudent(isset($attempt['student_id']) ? (int)$attempt['student_id'] : null)) {
+    $attempt = null;
+}
 
 if (!$attempt) {
     flash('That attempt no longer exists.', 'error');

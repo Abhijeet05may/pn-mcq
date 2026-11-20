@@ -45,7 +45,12 @@ $page   = max(1, (int)($_GET['page'] ?? 1));
 $limit  = 50;
 $offset = ($page - 1) * $limit;
 
-$where  = [Student::typeSql(Student::TYPE_STUDENT)];
+// An admin kept to some branches sees only theirs (lib/Branch.php); others may filter by branch.
+$where  = [Student::typeSql(Student::TYPE_STUDENT) . Branch::andIn('s')];
+$qBranch = Branch::on() ? (int)($_GET['branch'] ?? 0) : 0;
+if ($qBranch > 0 && isset(Branch::options(null, false)[$qBranch])) {
+    $where[] = 's.branch_id = ' . $qBranch;
+}
 $params = [];
 if ($qSearch !== '') {
     $where[] = '(s.roll_no LIKE ? OR s.name LIKE ? OR s.phone LIKE ? OR s.email LIKE ?)';
@@ -72,7 +77,7 @@ $totalPages = max(1, (int)ceil($total / $limit));
 $orderBy = $sortColumn === 'tests' ? 'tests' : 's.' . $sortColumn;
 $students = Db::all(
     "SELECT s.id, s.roll_no, s.name, s.phone, s.email, s.is_active, s.last_login_at, s.created_at,
-            s.signup_source, s.account_type, b.name AS batch_name,
+            s.signup_source, s.account_type, b.name AS batch_name, " . (Branch::ready() ? 's.branch_id,' : '') . "
             " . (Batch::ready() ? '(SELECT COUNT(*) FROM student_batches sb WHERE sb.student_id = s.id AND sb.left_at IS NULL AND sb.batch_id <> COALESCE(s.batch_id, 0))' : '0') . " AS other_batches,
             (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id) AS tests
        FROM students s
@@ -140,6 +145,17 @@ require __DIR__ . '/../includes/header.php';
                     <?php endforeach; ?>
                 </select>
             </div>
+            <?php if (Branch::on() && count(Branch::options(null, false)) > 1): ?>
+                <div class="form-group">
+                    <label class="form-label" for="f-branch">Branch</label>
+                    <select name="branch" id="f-branch" class="form-control">
+                        <option value="">Any</option>
+                        <?php foreach (Branch::options(null, false) as $brId => $brName): ?>
+                            <option value="<?= (int)$brId ?>" <?= $qBranch === $brId ? 'selected' : '' ?>><?= e($brName) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endif; ?>
             <div class="form-group">
                 <label class="form-label" for="f-state">Account</label>
                 <select name="state" id="f-state" class="form-control">
@@ -190,7 +206,7 @@ require __DIR__ . '/../includes/header.php';
                                 <div class="cell-main"><?= e($s['name']) ?></div>
                                 <div class="cell-sub"><?= e($s['phone'] ?: '—') ?> · <?= e($s['email'] ?: '—') ?></div>
                             </td>
-                            <td><?= e($s['batch_name'] ?: '—') ?><?php if ((int)$s['other_batches'] > 0): ?> <span class="cell-sub">+<?= (int)$s['other_batches'] ?> more</span><?php endif; ?></td>
+                            <td><?= e($s['batch_name'] ?: '—') ?><?php if ((int)$s['other_batches'] > 0): ?> <span class="cell-sub">+<?= (int)$s['other_batches'] ?> more</span><?php endif; ?><?php if (Branch::on() && !empty($s['branch_id'])): ?><span class="cell-sub" style="display: block;"><?= e(Branch::name((int)$s['branch_id'])) ?></span><?php endif; ?></td>
                             <td class="num">
                                 <?php if ((int)$s['tests'] > 0): ?>
                                     <a href="<?= e(url('admin/attempts.php?student_id=' . (int)$s['id'])) ?>"><?= (int)$s['tests'] ?></a>

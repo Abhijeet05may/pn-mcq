@@ -43,8 +43,9 @@ final class Batch
         $count = self::ready()
             ? '(SELECT COUNT(*) FROM student_batches sb JOIN students s ON s.id = sb.student_id WHERE sb.batch_id = b.id AND sb.left_at IS NULL AND s.deleted_at IS NULL)'
             : '(SELECT COUNT(*) FROM students s WHERE s.batch_id = b.id AND s.deleted_at IS NULL)';
-        return Db::all("SELECT b.*, $count AS student_count FROM batches b"
-            . ($activeOnly ? ' WHERE b.is_active = 1' : '') . ' ORDER BY b.is_active DESC, b.name');
+        // An admin kept to some branches sees only theirs (lib/Branch.php).
+        return Db::all("SELECT b.*, $count AS student_count FROM batches b WHERE 1=1"
+            . ($activeOnly ? ' AND b.is_active = 1' : '') . Branch::andIn('b') . ' ORDER BY b.is_active DESC, b.name');
     }
 
     public static function find(int $id): ?array
@@ -56,7 +57,7 @@ final class Batch
     public static function options(bool $activeOnly = false): array
     {
         $out = [];
-        foreach (Db::all('SELECT id, name FROM batches' . ($activeOnly ? ' WHERE is_active = 1' : '') . ' ORDER BY name') as $b) {
+        foreach (Db::all('SELECT b.id, b.name FROM batches b WHERE 1=1' . ($activeOnly ? ' AND b.is_active = 1' : '') . Branch::andIn('b') . ' ORDER BY b.name') as $b) {
             $out[(int)$b['id']] = (string)$b['name'];
         }
         return $out;
@@ -182,6 +183,17 @@ final class Batch
             throw new InvalidArgumentException('There is already a batch called "' . $name . '".');
         }
         $row = ['name' => $name, 'is_active' => !empty($in['is_active']) ? 1 : 0];
+        // The branch only when the form sent one (branches on), so switching branches off never wipes it.
+        if (Branch::ready() && array_key_exists('branch_id', $in)) {
+            $bid = (int)$in['branch_id'];
+            if ($bid > 0 && !isset(Branch::options(null, false)[$bid])) {
+                throw new InvalidArgumentException('Choose a branch from the list.');
+            }
+            if ($bid <= 0 && Branch::limited()) {
+                throw new InvalidArgumentException('Choose the branch this batch meets at.');
+            }
+            $row['branch_id'] = $bid > 0 ? $bid : null;
+        }
         if (self::ready()) {
             $row += [
                 'category' => $category !== '' ? $category : null,
@@ -201,11 +213,22 @@ final class Batch
     }
 
     /** Find a batch by name, making it when there is none (the CSV import). */
-    public static function idForName(string $name): int
+    public static function idForName(string $name, ?int $branchId = null): int
     {
         $name = trim((string)preg_replace('/\s+/u', ' ', $name));
-        $id = (int)Db::value('SELECT id FROM batches WHERE name = ?', [$name]);
-        return $id ?: Db::insert('batches', ['name' => mb_substr($name, 0, 80)]);
+        $row = Db::one('SELECT * FROM batches WHERE name = ?', [$name]);
+        if ($row) {
+            // A batch of another branch is not this admin's to fill (lib/Branch.php).
+            if (!Branch::allows(isset($row['branch_id']) ? (int)$row['branch_id'] : null)) {
+                throw new RuntimeException('Batch "' . $name . '" belongs to another branch.');
+            }
+            return (int)$row['id'];
+        }
+        $new = ['name' => mb_substr($name, 0, 80)];
+        if ($branchId && Branch::ready()) {
+            $new['branch_id'] = $branchId;
+        }
+        return Db::insert('batches', $new);
     }
 
     /**
@@ -322,7 +345,7 @@ final class Batch
      */
     public static function candidates(int $batchId, string $q = '', int $limit = 50): array
     {
-        $where = ['s.deleted_at IS NULL', Student::typeSql('student', 's'), 'NOT (' . self::memberSql('s') . ')'];
+        $where = ['s.deleted_at IS NULL' . Branch::andIn('s'), Student::typeSql('student', 's'), 'NOT (' . self::memberSql('s') . ')'];
         $args = [$batchId];
         $q = trim($q);
         if ($q !== '') {

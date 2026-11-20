@@ -102,6 +102,18 @@ final class StaffAccess
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
     ];
 
+    /**
+     * Admin parts that cannot yet tell one branch from another (migration 045).
+     * For an admin kept to some branches they are locked unless the super
+     * admin opens one for that admin (their own value): otherwise they would
+     * show other branches' students.
+     */
+    public const BRANCH_BLIND = [
+        'people.users', 'people.guests', 'people.messages', 'people.notices', 'tests.reports', 'tests.group',
+        'money.plans', 'money.access', 'site.posters', 'site.blog', 'site.course_pages', 'academic.courses',
+        'admin.settings', 'admin.control',
+    ];
+
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
     private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports'];
 
@@ -215,7 +227,11 @@ final class StaffAccess
         $id = (int)($staff['id'] ?? 0);
         $ceiling = self::stored('role:admin', $key) ?? 1;
         if ($role === ROLE_ADMIN) {
-            return (self::personValue($id, $key) ?? $ceiling) === 1;
+            $own = self::personValue($id, $key);
+            if ($own === null && in_array($key, self::BRANCH_BLIND, true) && Branch::limited($staff)) {
+                return false;
+            }
+            return ($own ?? $ceiling) === 1;
         }
         // What admins lack, editors and teachers lack too; a teacher's own
         // parts have no admin above them.

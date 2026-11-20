@@ -230,6 +230,7 @@ $recentAttempts = Db::all(
        FROM quiz_attempts a
        LEFT JOIN chapters c ON c.id = a.chapter_id
        LEFT JOIN exam_patterns p ON p.id = a.pattern_id
+      WHERE 1=1" . Branch::andStudentIn('a.student_id') . "
       ORDER BY a.started_at DESC
       LIMIT 8"
 );

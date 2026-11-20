@@ -543,6 +543,18 @@ final class Student
         } elseif ($id === 0) {
             throw new RuntimeException('A new account needs a password.');
         }
+        // The branch only when the form sent one (migration 045): an import or an
+        // older form, or branches switched off, leaves it as it was.
+        if (Branch::ready() && array_key_exists('branch_id', $in)) {
+            $bid = (int)$in['branch_id'];
+            if ($bid > 0 && !isset(Branch::options(null, false)[$bid])) {
+                throw new RuntimeException('Choose a branch from the list.');
+            }
+            if ($bid <= 0 && Branch::limited()) {
+                throw new RuntimeException('Choose which branch the student belongs to.');
+            }
+            $data['branch_id'] = $bid > 0 ? $bid : null;
+        }
         // The type is written only when the form says (the edit page); an
         // import or an older form leaves it to how the account was made.
         if (isset($in['account_type']) && isset(self::TYPE_LABELS[(string)$in['account_type']])) {

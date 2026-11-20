@@ -46,7 +46,7 @@ $doubts = Db::all(
        LEFT JOIN batches b ON b.id = s.batch_id
        JOIN questions q ON q.id = d.question_id
        LEFT JOIN chapters c ON c.id = q.chapter_id
-      WHERE $where
+      WHERE $where" . Branch::andStudentIn('d.student_id') . "
       ORDER BY d.created_at DESC
       LIMIT 100",
     $params

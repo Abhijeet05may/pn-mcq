@@ -1800,6 +1800,36 @@ no teacher page writes its own scope.
   (`Notices::forStaff()`, filtered by `StaffAccess::allowsPage()`).
 - Test: `tools/test_teacher_panel.php`.
 
+## Later additions (migration 045)
+
+**Branches** (`lib/Branch.php`, the only reader and writer of `branches`,
+`staff_branches` and the `branch_id` of batches and students;
+`super/branches.php`; decision F23). The super admin keeps the list and the
+switch (Control Panel "branches", a setting of its own, `branches_enabled`,
+**off until switched on**). Off, nothing says "branch" and nothing is limited:
+an institute with one centre sees the app as before. Ask `Branch::on()`.
+- A branch has a location and radius (`latitude`, `longitude`, `radius_m`)
+  for the teacher's GPS punch (F24); `Branch::distanceM()` measures.
+- A staff member's branches are `staff_branches`; none means every branch.
+  **An admin with branches is kept to them** (`Branch::scope()`): students,
+  batches, the batch's students, student edit and view, the CSV import,
+  attempts, attempt view, doubts, the dashboard's recent papers, the doubts
+  badge and the bell. Use `Branch::andIn('alias')` for rows with a
+  `branch_id`, `Branch::andStudentIn('col')` for rows pointing at a student
+  (a guest's paper has none, so a kept admin does not see it), and
+  `Branch::allows()` / `allowsStudent()` for one row.
+- Admin pages that cannot yet tell branches apart are in
+  `StaffAccess::BRANCH_BLIND`: locked for a kept admin unless the super admin
+  gives that admin their own value. **A new admin page that shows students
+  is either branch-aware or goes into that list.**
+- A batch's and a student's branch are written only when the form sent one
+  (`Batch::save()`, `Student::save()`), so switching branches off never wipes
+  them; a kept admin must choose one of theirs. `Batch::idForName()` refuses
+  another branch's batch.
+- On the staff page a kept admin sets only their own branches; the others an
+  account had are kept.
+- Test: `tools/test_branches.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

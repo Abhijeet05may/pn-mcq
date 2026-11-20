@@ -110,7 +110,7 @@ final class Notices
             if (Features::visible('doubts')) {
                 $safely(static function () use ($add, $since, $n): void {
                     foreach (Db::all("SELECT d.id, d.question_id, d.created_at, s.name FROM doubts d LEFT JOIN students s ON s.id = d.student_id
-                                       WHERE d.created_at >= ? ORDER BY d.id DESC LIMIT $n", [$since]) as $r) {
+                                       WHERE d.created_at >= ?" . Branch::andStudentIn('d.student_id') . " ORDER BY d.id DESC LIMIT $n", [$since]) as $r) {
                         $add('doubts', 'New doubt', ((string)($r['name'] ?? '') ?: 'A student') . ' asked about question #' . (int)$r['question_id'] . '.',
                             (string)$r['created_at'], 'admin/doubts.php');
                     }
