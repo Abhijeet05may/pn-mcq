@@ -1,0 +1,370 @@
+<?php
+
+/**
+ * Teacher users (Phase 9, migration 063): teachers outside the institute
+ * who buy the paper builder and content (decision F13: they never run
+ * students here). The only reader and writer of tutors.
+ *
+ * A teacher user is not a staff account: they have their own door
+ * (tutor/), their own session key ($_SESSION['tutor']) and sign in only with
+ * a code sent to their email (lib/Otp.php, purpose "tutor"). The same email
+ * may also be a student's (decision F7); the two accounts never meet. They
+ * never see a student, a mark or a phone number.
+ *
+ * Off until the super admin switches it on (Control Panel "tutors"). The
+ * super admin may block one, with a note; a blocked teacher user is out at
+ * once.
+ */
+
+declare(strict_types=1);
+
+final class Tutor
+{
+    public const LOGO_DIR = 'tutors';
+    public const LOGO_BYTES = 1024 * 1024;
+
+    private static ?bool $ready = null;
+
+    public static function ready(): bool
+    {
+        if (self::$ready === null) {
+            try {
+                self::$ready = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tutors'");
+            } catch (PDOException $e) {
+                self::$ready = false;
+            }
+        }
+        return self::$ready;
+    }
+
+    /** Open to teacher users at all: the table is there and the Control Panel switch is on. */
+    public static function on(): bool
+    {
+        return self::ready() && Features::on('tutors');
+    }
+
+    public static function find(int $id): ?array
+    {
+        return $id > 0 ? (Db::one('SELECT * FROM tutors WHERE id = ?', [$id]) ?: null) : null;
+    }
+
+    public static function byEmail(string $email): ?array
+    {
+        return Db::one('SELECT * FROM tutors WHERE email = ?', [mb_strtolower(trim($email))]) ?: null;
+    }
+
+    // ---- making an account and signing in ---------------------------------------------------
+
+    /**
+     * Make the account after the email's code was right. $in: name,
+     * institute_name, phone (optional), about (optional), and consent
+     * (the box that says they read the Privacy Policy and the Terms).
+     */
+    public static function create(string $email, array $in): int
+    {
+        $email = mb_strtolower(trim($email));
+        if (self::byEmail($email)) {
+            throw new InvalidArgumentException('There is already a teacher account with this email. Sign in instead.');
+        }
+        if (empty($in['consent'])) {
+            throw new InvalidArgumentException('Please read and agree to the Privacy Policy and the Terms.');
+        }
+        $row = self::fields($in);
+        $id = Db::insert('tutors', $row + ['email' => $email, 'consent_version' => Privacy::VERSION, 'consent_at' => date('Y-m-d H:i:s')]);
+        Consent::record(['name' => $row['name'], 'email' => $email, 'phone' => $row['phone']], 'tutor', ['age' => 'adult', 'guardian' => null]);
+        return $id;
+    }
+
+    /** Change their own details (not the email: it is the sign-in). */
+    public static function update(int $id, array $in): void
+    {
+        Db::update('tutors', self::fields($in), 'id = ?', [$id]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function fields(array $in): array
+    {
+        $name = Validate::name((string)($in['name'] ?? ''));
+        $institute = trim((string)preg_replace('/\s+/u', ' ', (string)($in['institute_name'] ?? '')));
+        if (mb_strlen($institute) > 160) {
+            throw new InvalidArgumentException('The institute name is up to 160 characters.');
+        }
+        $phone = trim((string)($in['phone'] ?? ''));
+        return [
+            'name' => $name,
+            'institute_name' => $institute !== '' ? $institute : null,
+            'phone' => Validate::phone($phone),
+            'about' => mb_substr(trim((string)preg_replace('/\s+/u', ' ', (string)($in['about'] ?? ''))), 0, 500) ?: null,
+        ];
+    }
+
+    /** Agree again to a changed Privacy Policy. */
+    public static function agree(int $id): void
+    {
+        $t = self::find($id);
+        Db::update('tutors', ['consent_version' => Privacy::VERSION, 'consent_at' => date('Y-m-d H:i:s')], 'id = ?', [$id]);
+        Consent::record(['name' => $t['name'] ?? null, 'email' => $t['email'] ?? null, 'phone' => $t['phone'] ?? null], 'tutor', ['age' => 'adult', 'guardian' => null]);
+    }
+
+    public static function signIn(int $id): void
+    {
+        session_regenerate_id(true);
+        $t = self::find($id);
+        $_SESSION['tutor'] = ['id' => $id, 'name' => (string)$t['name']];
+        Db::update('tutors', ['last_login_at' => date('Y-m-d H:i:s'), 'last_login_ip' => client_ip() ?: null], 'id = ?', [$id]);
+    }
+
+    public static function signOut(): void
+    {
+        unset($_SESSION['tutor'], $_SESSION['tutor_code'], $_SESSION['tutor_new']);
+    }
+
+    /**
+     * The signed-in teacher user, read again on every page: blocked, or the
+     * feature switched off, and they are out at once. A changed Privacy
+     * Policy is agreed to first.
+     */
+    public static function requireTutor(bool $consentPage = false): array
+    {
+        $id = (int)($_SESSION['tutor']['id'] ?? 0);
+        $t = self::on() && $id ? self::find($id) : null;
+        if (!$t || $t['status'] !== 'active') {
+            self::signOut();
+            if ($t && $t['status'] === 'blocked') {
+                flash('This teacher account is closed. Please contact the institute.', 'error');
+            }
+            redirect('tutor/login.php');
+        }
+        if (!$consentPage && $t['consent_version'] !== Privacy::VERSION) {
+            redirect('tutor/consent.php');
+        }
+        return $t;
+    }
+
+    // ---- the logo printed on their papers ------------------------------------------------------
+
+    public static function setLogo(int $id, ?array $file): void
+    {
+        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return;
+        }
+        if (($file['error'] ?? 1) !== UPLOAD_ERR_OK) {
+            throw new InvalidArgumentException('The logo did not upload. Try again.');
+        }
+        if (filesize($file['tmp_name']) > self::LOGO_BYTES) {
+            throw new InvalidArgumentException('The logo is larger than 1 MB.');
+        }
+        // The type comes from the file itself, never its name (rule 8).
+        $info = @getimagesize($file['tmp_name']);
+        $ext = match ($info[2] ?? null) {
+            IMAGETYPE_JPEG => 'jpg',
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_WEBP => 'webp',
+            default        => null,
+        };
+        if ($info === false || $ext === null) {
+            throw new InvalidArgumentException('Only JPG, PNG and WEBP pictures are accepted.');
+        }
+        $dir = UPLOAD_DIR . '/' . self::LOGO_DIR;
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new InvalidArgumentException('Cannot write to the uploads folder.');
+        }
+        $name = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $ok = is_uploaded_file($file['tmp_name'])
+            ? move_uploaded_file($file['tmp_name'], "$dir/$name")
+            : (PHP_SAPI === 'cli' && copy($file['tmp_name'], "$dir/$name")); // tests only
+        if (!$ok) {
+            throw new InvalidArgumentException('Saving the logo failed.');
+        }
+        $old = (string)Db::value('SELECT logo_path FROM tutors WHERE id = ?', [$id]);
+        Db::update('tutors', ['logo_path' => 'uploads/' . self::LOGO_DIR . '/' . $name], 'id = ?', [$id]);
+        self::removeFile($old);
+    }
+
+    public static function removeLogo(int $id): void
+    {
+        $old = (string)Db::value('SELECT logo_path FROM tutors WHERE id = ?', [$id]);
+        Db::update('tutors', ['logo_path' => null], 'id = ?', [$id]);
+        self::removeFile($old);
+    }
+
+    private static function removeFile(?string $stored): void
+    {
+        if (!$stored || !str_starts_with($stored, 'uploads/' . self::LOGO_DIR . '/') || str_contains($stored, '..')) {
+            return;
+        }
+        $path = APP_ROOT . '/' . $stored;
+        if (is_file($path)) {
+            @unlink($path);
+        }
+    }
+
+    // ---- the super admin --------------------------------------------------------------------------
+
+    public static function list(string $status = '', string $q = ''): array
+    {
+        $where = '1=1';
+        $args = [];
+        if (in_array($status, ['active', 'blocked'], true)) {
+            $where .= ' AND status = ?';
+            $args[] = $status;
+        }
+        if (trim($q) !== '') {
+            $where .= ' AND (name LIKE ? OR email LIKE ? OR institute_name LIKE ?)';
+            $like = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], trim($q)) . '%';
+            array_push($args, $like, $like, $like);
+        }
+        return Db::all("SELECT * FROM tutors WHERE $where ORDER BY created_at DESC LIMIT 500", $args);
+    }
+
+    /** Close an account (a note is required) or open it again; a staff log line each. */
+    public static function setBlocked(array $staff, int $id, bool $blocked, string $note = ''): void
+    {
+        $t = self::find($id);
+        if (!$t) {
+            throw new InvalidArgumentException('That teacher account no longer exists.');
+        }
+        $note = mb_substr(trim((string)preg_replace('/\s+/u', ' ', $note)), 0, 500);
+        if ($blocked && $note === '') {
+            throw new InvalidArgumentException('Give the reason for closing the account.');
+        }
+        Db::update('tutors', ['status' => $blocked ? 'blocked' : 'active', 'blocked_note' => $blocked ? $note : null], 'id = ?', [$id]);
+        StaffAudit::log($blocked ? 'tutor.block' : 'tutor.unblock', (string)$t['name'] . ' (' . (string)$t['email'] . ')', $blocked ? ['note' => $note] : [], $staff);
+    }
+
+    // ---- papers: access and limits (migration 064) ----------------------------------------------------
+
+    /** The site's limits when a teacher user has none of their own. */
+    public const DEFAULT_PAPERS_MONTH = 20;
+    public const DEFAULT_PAPER_QUESTIONS = 60;
+
+    /** How lib/PrintPaper.php knows them: an id and the role 'tutor'. */
+    public static function who(array $t): array
+    {
+        return ['id' => (int)$t['id'], 'role' => 'tutor', 'name' => (string)$t['name']];
+    }
+
+    /** Papers a month and questions a paper: their own values, else the site's. */
+    public static function limits(int $id): array
+    {
+        $t = self::find($id) ?? [];
+        $site = static fn(string $k, int $d): int => max(1, (int)(get_setting($k) ?: $d));
+        return [
+            'papers' => !empty($t['papers_month']) ? (int)$t['papers_month'] : $site('tutor_papers_month', self::DEFAULT_PAPERS_MONTH),
+            'questions' => !empty($t['paper_questions']) ? (int)$t['paper_questions'] : $site('tutor_paper_questions', self::DEFAULT_PAPER_QUESTIONS),
+        ];
+    }
+
+    /** Papers started since the first of this month. */
+    public static function papersThisMonth(int $id): int
+    {
+        return (int)Db::value("SELECT COUNT(*) FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? AND created_at >= ?", [$id, date('Y-m-01 00:00:00')]);
+    }
+
+    /**
+     * What the teacher may do with papers now: open (access running), until,
+     * per_month, used, max_questions, can_start, and why not when not.
+     */
+    public static function paperAccess(array $t): array
+    {
+        $lim = self::limits((int)$t['id']);
+        $until = $t['access_until'] ?? null;
+        $open = $until !== null && $until >= date('Y-m-d');
+        $used = self::papersThisMonth((int)$t['id']);
+        $why = !$open
+            ? ($until === null ? 'You do not have access to the paper builder yet. The institute opens it for you.' : 'Your access ended on ' . date('j M Y', (int)strtotime((string)$until)) . '.')
+            : ($used >= $lim['papers'] ? 'You have started all ' . $lim['papers'] . ' papers for this month. More from the first of next month.' : '');
+        return ['open' => $open, 'until' => $until, 'per_month' => $lim['papers'], 'used' => $used, 'max_questions' => $lim['questions'],
+            'can_start' => $open && $used < $lim['papers'], 'why' => $why];
+    }
+
+    /** Why they may not start a paper now, or null. */
+    public static function startBlock(int $id): ?string
+    {
+        $t = self::find($id);
+        if (!$t || $t['status'] !== 'active') {
+            return 'This teacher account is not open.';
+        }
+        $a = self::paperAccess($t);
+        return $a['can_start'] ? null : $a['why'];
+    }
+
+    /**
+     * The super admin opens papers for a teacher until a day, with their own
+     * limits (empty: the site's). A staff log line.
+     */
+    public static function setAccess(array $staff, int $id, string $until, string $papers, string $questions): void
+    {
+        $t = self::find($id);
+        if (!$t) {
+            throw new InvalidArgumentException('That teacher account no longer exists.');
+        }
+        $day = null;
+        if (trim($until) !== '') {
+            $d = DateTime::createFromFormat('!Y-m-d', trim($until));
+            if (!$d || $d->format('Y-m-d') !== trim($until)) {
+                throw new InvalidArgumentException('Choose the last day of access.');
+            }
+            $day = $d->format('Y-m-d');
+        }
+        $num = static function (string $v, int $max, string $what): ?int {
+            $v = trim($v);
+            if ($v === '') {
+                return null;
+            }
+            if (!ctype_digit($v) || (int)$v < 1 || (int)$v > $max) {
+                throw new InvalidArgumentException("$what: a number from 1 to $max, or leave it empty for the usual.");
+            }
+            return (int)$v;
+        };
+        Db::update('tutors', ['access_until' => $day, 'papers_month' => $num($papers, 1000, 'Papers a month'), 'paper_questions' => $num($questions, PrintPaper::MAX_ITEMS, 'Questions a paper')], 'id = ?', [$id]);
+        StaffAudit::log('tutor.access', (string)$t['name'] . ' (' . (string)$t['email'] . ')', ['until' => $day, 'papers' => $papers, 'questions' => $questions], $staff);
+    }
+
+    /**
+     * The chapters teachers may use (decision F4): exactly the ones ticked;
+     * the only writer of chapters.tutor_open. A staff log line.
+     *
+     * @param int[] $chapterIds
+     */
+    public static function setOpenChapters(array $staff, array $chapterIds): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $chapterIds))));
+        Db::run('UPDATE chapters SET tutor_open = 0 WHERE tutor_open = 1' . ($ids ? ' AND id NOT IN (' . implode(',', $ids) . ')' : ''));
+        if ($ids) {
+            Db::run('UPDATE chapters SET tutor_open = 1 WHERE id IN (' . implode(',', $ids) . ')');
+        }
+        StaffAudit::log('tutor.chapters', count($ids) . ' chapters open to teachers', ['chapters' => $ids], $staff);
+        return count($ids);
+    }
+
+    // ---- their own data ------------------------------------------------------------------------------
+
+    /** What we hold about them, for them to keep. */
+    public static function export(int $id): array
+    {
+        $t = self::find($id) ?? [];
+        return [
+            'account' => array_intersect_key($t, array_flip(['name', 'email', 'phone', 'institute_name', 'about', 'status', 'consent_version', 'consent_at', 'last_login_at', 'created_at'])),
+            'consents' => Db::all("SELECT version, created_at FROM consents WHERE context = 'tutor' AND email = ? ORDER BY id", [(string)($t['email'] ?? '')]),
+        ];
+    }
+
+    /** Delete their own account and logo; the record of their agreement loses its identity. */
+    public static function deleteSelf(int $id): void
+    {
+        $t = self::find($id);
+        if (!$t) {
+            return;
+        }
+        self::removeFile((string)$t['logo_path']);
+        Db::run("UPDATE consents SET name = NULL, email = NULL, phone = NULL, withdrawn_at = NOW() WHERE context = 'tutor' AND email = ?", [(string)$t['email']]);
+        Db::run('DELETE FROM otp_codes WHERE target = ?', [(string)$t['email']]);
+        // Their papers go with them (migration 064); the bank's questions stay.
+        if (Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'print_papers' AND COLUMN_NAME = 'owner_kind'")) {
+            Db::run("DELETE FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ?", [$id]);
+        }
+        Db::run('DELETE FROM tutors WHERE id = ?', [$id]);
+        self::signOut();
+    }
+}

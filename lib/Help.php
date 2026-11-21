@@ -710,6 +710,17 @@ final class Help
             ],
         ],
 
+        'super/tutors.php' => [
+            'Teacher users: teachers outside the institute who buy the paper builder and content.',
+            [
+                'They sign up and sign in at tutor/ with a code sent to their email; there is no password. They never see a student, a mark or a phone number.',
+                'Close an account with a note saying why: they are out at once and cannot sign in. Open it again any time. Each change is in Staff activity.',
+                'The whole feature is off until it is switched on in the Control Panel (Teacher users).',
+                'Paper builder: give a teacher access until a day on their row, with papers a month and questions a paper of their own (empty: the usual limits below). When access ends they cannot start papers or add questions; papers made still print.',
+                'Chapters teachers may use: tick only chapters whose questions are wholly the institute\'s own. Teachers see nothing of the others. Their printed papers carry their own institute and logo and a line naming them as licensee.',
+            ],
+        ],
+
         'qbank/verify.php' => [
             'Checking questions: one person writes, another checks.',
             [

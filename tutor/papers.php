@@ -1,0 +1,75 @@
+<?php
+/**
+ * A teacher user's papers (lib/PrintPaper.php for the paper, lib/Tutor.php
+ * for who may: migration 064). Their own papers, and starting one while their
+ * access is open and they have papers left this month.
+ */
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/tutor_shell.php';
+
+$tutor = Tutor::requireTutor();
+$who = Tutor::who($tutor);
+$access = Tutor::paperAccess($tutor);
+$form = ['kind' => 'dpp', 'title' => '', 'header_name' => (string)($tutor['institute_name'] ?: $tutor['name']), 'duration_min' => '', 'instructions' => '', 'show_marks' => 1];
+$error = null;
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $form = array_merge($form, array_intersect_key($_POST, $form), ['show_marks' => empty($_POST['show_marks']) ? 0 : 1]);
+    try {
+        $id = PrintPaper::create($who, $form);
+        flash('Paper started. Add its questions below.');
+        redirect('tutor/paper.php?id=' . $id);
+    } catch (RuntimeException $e) {
+        $error = error_text($e);
+    }
+}
+$list = PrintPaper::listFor($who);
+
+tutor_open('My papers', $tutor, 'papers');
+?>
+<h1 style="margin: 0;">My papers</h1>
+<section class="s-card">
+    <div class="s-label">Your access</div>
+    <?php if ($access['open']): ?>
+        <p style="margin: 6px 0 0;">Open until <b><?= e(date('j M Y', (int)strtotime((string)$access['until']))) ?></b> · <?= (int)$access['used'] ?> of <?= (int)$access['per_month'] ?> papers started this month · up to <?= (int)$access['max_questions'] ?> questions a paper.</p>
+    <?php else: ?>
+        <p style="margin: 6px 0 0;" class="s-muted"><?= e($access['why']) ?></p>
+    <?php endif; ?>
+</section>
+
+<?php if ($access['can_start']): ?>
+    <section class="s-card">
+        <div class="s-label">Start a paper</div>
+        <?php if ($error): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
+        <form method="post" action="<?= e(url('tutor/papers.php')) ?>" style="margin-top: 8px;">
+            <?= csrf_field() ?>
+            <div class="t-field"><label for="tp-title">Title</label><input type="text" id="tp-title" name="title" class="s-input" maxlength="160" required placeholder="DPP 07: Laws of motion" value="<?= e((string)$form['title']) ?>"></div>
+            <div class="t-field"><label for="tp-kind">Kind</label>
+                <select id="tp-kind" name="kind" class="s-select"><?php foreach (PrintPaper::KINDS as $k => $l): ?><option value="<?= e($k) ?>" <?= $form['kind'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+            <div class="t-field"><label for="tp-head">Name at the top of the paper</label><input type="text" id="tp-head" name="header_name" class="s-input" maxlength="160" value="<?= e((string)$form['header_name']) ?>"></div>
+            <div class="t-field"><label for="tp-min">Time in minutes <span class="s-small s-muted">optional</span></label><input type="number" id="tp-min" name="duration_min" class="s-input" min="1" max="600" value="<?= e((string)$form['duration_min']) ?>"></div>
+            <div class="t-field"><label for="tp-ins">Instructions <span class="s-small s-muted">optional, one a line</span></label><textarea id="tp-ins" name="instructions" class="s-input" rows="3" maxlength="4000"><?= e((string)$form['instructions']) ?></textarea></div>
+            <label style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;"><input type="checkbox" name="show_marks" value="1" <?= !empty($form['show_marks']) ? 'checked' : '' ?>> <span>Print the marks beside each question</span></label>
+            <button type="submit" class="s-btn">Start and add questions</button>
+        </form>
+    </section>
+<?php endif; ?>
+
+<section class="s-card">
+    <div class="s-label">Your papers</div>
+    <?php if (!$list): ?>
+        <p class="s-muted">None yet.</p>
+    <?php else: ?>
+        <ul class="t-list" style="margin-top: 8px;">
+            <?php foreach ($list as $p): ?>
+                <li>
+                    <span><a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a><br>
+                        <span class="s-small s-muted"><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> questions · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span></span>
+                    <?php if ((int)$p['items'] > 0): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+<?php tutor_close(); ?>

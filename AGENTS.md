@@ -2363,6 +2363,64 @@ own chapter (`topics`, migration 012), NULL for none.
   filtered.
 - Test: `tools/test_question_verification.php`.
 
+## Later additions (migration 063)
+
+**Teacher users: teachers outside the institute who buy** (`lib/Tutor.php`, the
+only reader and writer of `tutors`; Phase 9, owner's decisions of 21 Nov 2026:
+F13 they only buy the paper builder and content, never run students here; F7
+the same email may also be a student's, with its own sign-in; F4 the owner
+chooses which chapters are sold).
+- **Not a staff account** (an institute teacher is, migration 043): their own
+  door `tutor/` (a top-level folder in `build_release.php`'s `APP_DIRS`), their
+  own session key `$_SESSION['tutor']`, the student pages' look
+  (`includes/tutor_shell.php`). **A teacher user never sees a student, a mark
+  or a phone number.**
+- Sign-in and sign-up are one page (`tutor/login.php`): an email, then a code
+  (`Otp` purpose `tutor`, CAPTCHA form `tutor`); no password. With no account
+  the proven email waits in `$_SESSION['tutor_new']` (never in the form) for
+  `tutor/signup.php`, which records their agreement (`consents` context
+  `tutor`, adults only). `Tutor::requireTutor()` reads the account again on
+  every page: blocked, or the feature off, and they are out; a changed
+  Privacy Policy is agreed to first (`tutor/consent.php`).
+- Their logo (printed on their papers) is stored by our own name, type from
+  the content (rule 8), in `uploads/tutors/`; replacing or removing deletes the
+  old file. They download their data and delete their account
+  (`tutor/account.php`); the agreement row keeps no identity; a student account
+  with the same email is never touched.
+- The super admin lists them and closes an account with a note or opens it
+  again (`super/tutors.php`; `tutor.block` / `tutor.unblock` in `staff_audit`).
+- Control Panel feature `tutors`, its own setting `tutors_enabled`, **off until
+  switched on**. The Privacy Policy names teacher accounts
+  (`Privacy::VERSION` 2026-11-21.8).
+- Test: `tools/test_tutors.php`.
+
+## Later additions (migration 064)
+
+**Teacher users' papers: the chapters sold, and their access** (Phase 9).
+- **`chapters.tutor_open`** (off for every chapter) says which chapters teacher
+  users may take questions from (decision F4: only chapters wholly the
+  institute's own). The super admin ticks them on `super/tutors.php`;
+  `Tutor::setOpenChapters()` is the only writer (`tutor.chapters` in the log).
+- **One paper engine, two kinds of maker:** `print_papers.owner_kind` 'staff'
+  or 'tutor'. `PrintPaper` takes a teacher user as `Tutor::who()` (role
+  'tutor'); `mayOpen()` / `mayChange()` / `listFor()` never cross the kinds,
+  so staff and teacher users never see each other's papers, and a staff id
+  equal to a tutor id opens nothing. A teacher user's chapters are the open
+  ones only (`PrintPaper::chapters()`); `bankSql()` still keeps out passages,
+  copies and a coming group test's questions.
+- **Access** is `tutors.access_until` (the super admin sets it now; a purchase
+  will in 1.37), with papers a month and questions a paper of their own or the
+  site's (`tutor_papers_month`, `tutor_paper_questions`): `Tutor::paperAccess()`
+  and `startBlock()` decide, `PrintPaper::create()` and `room()` enforce
+  (`tutor.access` in the log). Access that ended stops new papers and
+  questions; papers made still print.
+- Their pages: `tutor/papers.php`, `tutor/paper.php`, `tutor/paper_out.php`
+  (the shared `includes/print_paper_out.php` with `$printAs`). Their print
+  carries their own institute and logo, never ours, and a line "Licensed to
+  <name> (<email>) by <institute>" at its foot. Deleting the account deletes
+  their papers.
+- Test: `tools/test_tutor_papers.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

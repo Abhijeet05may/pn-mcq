@@ -7,6 +7,40 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.36.0 — 21 November 2026
+
+**Migrations 063 and 064** (run `pn_db_update.php`). 1.35.0 and 1.36.0 go out
+together.
+
+Teacher users' papers.
+
+- Super admin > Teacher users: tick the chapters teachers may use (none until
+  ticked; only chapters wholly the institute's own should be sold), and give a
+  teacher access to the paper builder until a day, with papers a month and
+  questions a paper (their own, or the usual limits set on the same page).
+- Teachers then build papers under My papers from those chapters only, at
+  random or by hand, with sections and marks, and print them, Set B and the
+  answer key. A question fixed in a coming group test is never offered.
+- The printed paper carries the teacher's own institute name and logo, and a
+  small line at its foot naming them as its licensee.
+- When access ends, new papers and questions stop; papers already made still
+  print.
+## 1.35.0 — 21 November 2026
+
+**Migration 063** (run `pn_db_update.php`).
+
+Teacher users: the first part of selling to teachers outside the institute.
+
+- Teachers sign up and sign in at tutor/ with a code sent to their email;
+  there is no password. They give their name and the institute name printed on
+  their papers, upload a logo, and agree to the Privacy Policy and the Terms.
+  The same email can also be a student's; the two accounts stay separate.
+- Their home says what is coming (papers from the bank, then products to buy).
+  They download their data or delete their account at any time.
+- Super admin > Teacher users: every teacher user, with closing an account
+  (with a note) and opening it again.
+- Off until switched on in the Control Panel (Teacher users). The Privacy
+  Policy names teacher accounts (version 2026-11-21.8).
 ## 1.34.0 — 21 November 2026
 
 **Migration 062** (run `pn_db_update.php`).

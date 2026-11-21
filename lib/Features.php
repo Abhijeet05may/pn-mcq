@@ -39,6 +39,7 @@ final class Features
         'zoom'         => ['Zoom classes', 'institute', 'A Zoom meeting made for a class, and its cloud recording sent to the video host as a lecture. Needs the institute\'s Zoom account. Off until switched on.', 'Teachers and students'],
         'messaging'    => ['SMS and WhatsApp to parents', 'institute', 'Absent alerts to a parent\'s mobile by SMS (MSG91, DLT templates) or WhatsApp (Cloud API), beside the email. Off until switched on.', 'Parents'],
         'crm'          => ['Enquiries and admission', 'institute', 'Enquiries from walk-ins, calls and the Contact page, follow-up days, demo classes, and admission into a student account.', 'Admins'],
+        'tutors'       => ['Teacher users', 'money', 'Teachers outside the institute sign up with an email code to buy the paper builder and content. They never see students. Off until switched on.', 'Outside teachers and the super admin'],
         'parents'      => ['Parent accounts', 'institute', 'Parents and guardians sign in with an email code and follow their child: attendance, homework, results, teachers\' notes. Absent alerts by email.', 'Parents and admins'],
         'class_tests'  => ['Class tests', 'institute', 'Teachers keep their own questions, build tests for their batches and publish the results.', 'Teachers, students and admins'],
         'report_cards' => ['Report cards', 'institute', 'A term of a batch: each student\'s card from published tests, attendance and homework, a teacher\'s remark, published to students and parents and printed.', 'Admins, teachers, students and parents'],
@@ -82,6 +83,7 @@ final class Features
         'print-papers' => 'paper_builder', 'teacher-print-papers' => 'paper_builder',
         'report-cards' => 'report_cards', 'teacher-report-cards' => 'report_cards',
         'parents' => 'parents',
+        'super-tutors' => 'tutors',
         'enquiries' => 'crm',
         'lectures' => 'videos',
         'fees' => 'fees', 'fee-structures' => 'fees',
@@ -99,7 +101,9 @@ final class Features
     /** Features whose switch is a setting of their own, off until switched on (older ones, and branches: F23). */
     private const OWN_SETTING = ['branches' => 'branches_enabled', 'notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled',
         // Outside services (migration 057): off until the owner gives the account and switches them on.
-        'videos' => 'videos_enabled', 'zoom' => 'zoom_enabled', 'messaging' => 'messaging_enabled'];
+        'videos' => 'videos_enabled', 'zoom' => 'zoom_enabled', 'messaging' => 'messaging_enabled',
+        // Teacher users (migration 063): a product to sell, off until the owner opens it.
+        'tutors' => 'tutors_enabled'];
 
     /** The features switched off and opened by the super admin on this request, for the band. */
     private static array $shownOff = [];

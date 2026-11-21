@@ -88,6 +88,8 @@ final class Migrator
         '060_report_cards.sql'           => [['t', 'report_terms'], ['t', 'report_remarks']],
         '061_question_topics.sql'        => [['c', 'questions.topic_id']],
         '062_question_verification.sql'  => [['c', 'questions.verified_at']],
+        '063_tutors.sql'                 => [['t', 'tutors']],
+        '064_tutor_papers.sql'           => [['c', 'chapters.tutor_open']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

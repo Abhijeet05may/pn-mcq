@@ -9,7 +9,8 @@
  *   ?set=B   the questions of each section and the options in another order
  *   ?key=1   the answer key of that set, then the solutions
  */
-$me = Auth::user();
+// A teacher user prints through tutor/paper_out.php, which sets $printAs (migration 064).
+$me = $printAs ?? Auth::user();
 $id = (int)($_GET['id'] ?? 0);
 $paper = PrintPaper::forStaff($me, $id);
 if (!$paper) {
@@ -19,8 +20,10 @@ if (!$paper) {
 $set = ($_GET['set'] ?? 'A') === 'B' ? 'B' : 'A';
 $keyMode = !empty($_GET['key']);
 $L = PrintPaper::layout($paper, $set);
-$logo = brand_logo_url();
-$head = (string)($paper['header_name'] ?: brand_name());
+$byTutor = ($paper['owner_kind'] ?? 'staff') === 'tutor';
+// A teacher user's paper carries their own institute and logo, never ours.
+$logo = $byTutor ? (!empty($paper['owner_logo']) ? image_url((string)$paper['owner_logo']) : null) : brand_logo_url();
+$head = (string)($paper['header_name'] ?: ($byTutor ? ($paper['owner_institute'] ?: $paper['owner_name']) : brand_name()));
 $showMarks = (int)$paper['show_marks'] === 1;
 $self = basename($_SERVER['SCRIPT_NAME'] ?? 'print_paper_out.php') . '?id=' . $id;
 
@@ -182,7 +185,7 @@ $twoUp = static function (array $q, array $order): bool {
         </div>
     <?php endif; ?>
 
-    <div class="foot"><?= e($head) ?> · Paper <?= $id ?> · Set <?= $set ?></div>
+    <div class="foot"><?= e($head) ?> · Paper <?= $id ?> · Set <?= $set ?><?php if ($byTutor): ?> · Licensed to <?= e((string)$paper['owner_name']) ?> (<?= e((string)$paper['owner_email']) ?>) by <?= e(brand_name()) ?><?php endif; ?></div>
 </div>
 
 <script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>

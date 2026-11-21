@@ -18,7 +18,7 @@ declare(strict_types=1);
 
 final class Captcha
 {
-    public const FORMS  = ['guest', 'signup', 'login', 'login_code', 'forgot', 'result', 'contact', 'parent'];
+    public const FORMS  = ['guest', 'signup', 'login', 'login_code', 'forgot', 'result', 'contact', 'parent', 'tutor'];
     private const CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ2345679';   // no 0/O, 1/I/L, 8/B
     private const LEN   = 5;
     private const TTL   = 600;

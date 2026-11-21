@@ -56,14 +56,48 @@ final class PrintPaper
         return (string)($staff['role'] ?? '') === ROLE_TEACHER;
     }
 
+    /** A teacher user (migration 064) rather than a staff member: $who['role'] is 'tutor'. */
+    private static function isTutor(array $who): bool
+    {
+        return (string)($who['role'] ?? '') === 'tutor';
+    }
+
+    /** Whose papers: 'staff' or 'tutor' (owner_id points at admin_users or tutors). */
+    private static function kindOf(array $who): string
+    {
+        return self::isTutor($who) ? 'tutor' : 'staff';
+    }
+
+    private static ?bool $kindReady = null;
+
+    private static function kindReady(): bool
+    {
+        if (self::$kindReady === null) {
+            try {
+                self::$kindReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'print_papers' AND COLUMN_NAME = 'owner_kind'");
+            } catch (PDOException $e) {
+                self::$kindReady = false;
+            }
+        }
+        return self::$kindReady;
+    }
+
+    private static function sameKind(array $who, array $p): bool
+    {
+        return (string)($p['owner_kind'] ?? 'staff') === self::kindOf($who);
+    }
+
     public static function mayOpen(array $staff, array $p): bool
     {
+        if (!self::sameKind($staff, $p)) {
+            return false;
+        }
         return (int)$p['owner_id'] === (int)$staff['id'] || in_array((string)($staff['role'] ?? ''), [ROLE_ADMIN, ROLE_SUPER], true);
     }
 
     public static function mayChange(array $staff, array $p): bool
     {
-        return (int)$p['owner_id'] === (int)$staff['id'];
+        return self::sameKind($staff, $p) && (int)$p['owner_id'] === (int)$staff['id'];
     }
 
     /** The chapters this person may take bank questions from. */
@@ -71,6 +105,10 @@ final class PrintPaper
     {
         if (self::isTeacher($staff)) {
             return TeacherTest::chapters((int)$staff['id']);
+        }
+        // A teacher user: only the chapters the institute opened to teachers (decision F4).
+        if (self::isTutor($staff)) {
+            return Db::all('SELECT id, name, category, subject_id FROM chapters WHERE tutor_open = 1 AND is_visible = 1 ORDER BY category, sort_order, name');
         }
         return Db::all('SELECT id, name, category, subject_id FROM chapters ORDER BY category, sort_order, name');
     }
@@ -107,7 +145,18 @@ final class PrintPaper
 
     public static function create(array $staff, array $in): int
     {
-        return Db::insert('print_papers', self::fields($in) + ['owner_id' => (int)$staff['id']]);
+        $row = self::fields($in) + ['owner_id' => (int)$staff['id']];
+        if (self::isTutor($staff)) {
+            // Within their access and this month's papers (lib/Tutor.php).
+            $why = Tutor::startBlock((int)$staff['id']);
+            if ($why !== null) {
+                throw new InvalidArgumentException($why);
+            }
+        }
+        if (self::kindReady()) {
+            $row['owner_kind'] = self::kindOf($staff);
+        }
+        return Db::insert('print_papers', $row);
     }
 
     public static function update(array $staff, int $id, array $in): void
@@ -159,8 +208,16 @@ final class PrintPaper
 
     public static function find(int $id): ?array
     {
-        return Db::one('SELECT p.*, au.display_name AS owner_name, au.role AS owner_role
-                          FROM print_papers p LEFT JOIN admin_users au ON au.id = p.owner_id WHERE p.id = ?', [$id]) ?: null;
+        if (!self::kindReady()) {
+            return Db::one('SELECT p.*, au.display_name AS owner_name, au.role AS owner_role
+                              FROM print_papers p LEFT JOIN admin_users au ON au.id = p.owner_id WHERE p.id = ?', [$id]) ?: null;
+        }
+        return Db::one("SELECT p.*, COALESCE(au.display_name, tu.name) AS owner_name, COALESCE(au.role, 'tutor') AS owner_role,
+                               tu.email AS owner_email, tu.institute_name AS owner_institute, tu.logo_path AS owner_logo
+                          FROM print_papers p
+                          LEFT JOIN admin_users au ON au.id = p.owner_id AND p.owner_kind = 'staff'
+                          LEFT JOIN tutors tu ON tu.id = p.owner_id AND p.owner_kind = 'tutor'
+                         WHERE p.id = ?", [$id]) ?: null;
     }
 
     /** A paper this person may open, else null. */
@@ -174,10 +231,12 @@ final class PrintPaper
     public static function listFor(array $staff, int $limit = 200): array
     {
         $all = in_array((string)($staff['role'] ?? ''), [ROLE_ADMIN, ROLE_SUPER], true);
+        // Staff and teacher users never see each other's papers (migration 064).
+        $kind = self::kindReady() ? " AND p.owner_kind = '" . self::kindOf($staff) . "'" : '';
         return Db::all('SELECT p.*, au.display_name AS owner_name,
                                (SELECT COUNT(*) FROM print_paper_items i WHERE i.paper_id = p.id) AS items
                           FROM print_papers p LEFT JOIN admin_users au ON au.id = p.owner_id'
-            . ($all ? '' : ' WHERE p.owner_id = ' . (int)$staff['id']) . '
+            . ' WHERE 1=1' . $kind . ($all ? '' : ' AND p.owner_id = ' . (int)$staff['id']) . '
                          ORDER BY (p.owner_id = ' . (int)$staff['id'] . ') DESC, p.updated_at DESC LIMIT ' . max(1, $limit));
     }
 
@@ -186,10 +245,16 @@ final class PrintPaper
     private static function room(int $paperId, int $want): int
     {
         $have = (int)Db::value('SELECT COUNT(*) FROM print_paper_items WHERE paper_id = ?', [$paperId]);
-        if ($have >= self::MAX_ITEMS) {
-            throw new InvalidArgumentException('A paper holds at most ' . self::MAX_ITEMS . ' questions.');
+        $max = self::MAX_ITEMS;
+        // A teacher user's paper holds what their access allows (lib/Tutor.php).
+        $p = self::kindReady() ? Db::one('SELECT owner_kind, owner_id FROM print_papers WHERE id = ?', [$paperId]) : null;
+        if ($p && $p['owner_kind'] === 'tutor') {
+            $max = min($max, Tutor::limits((int)$p['owner_id'])['questions']);
         }
-        return min($want, self::MAX_ITEMS - $have);
+        if ($have >= $max) {
+            throw new InvalidArgumentException('A paper holds at most ' . $max . ' questions.');
+        }
+        return min($want, $max - $have);
     }
 
     private static function nextPos(int $paperId): int

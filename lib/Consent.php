@@ -65,7 +65,7 @@ final class Consent
             'name'             => self::cut($who['name'] ?? null, 120),
             'email'            => self::cut($who['email'] ?? null, 160),
             'phone'            => self::cut($who['phone'] ?? null, 30),
-            'context'          => in_array($context, ['guest', 'signup', 'google', 'account'], true) ? $context : 'account',
+            'context'          => in_array($context, ['guest', 'signup', 'google', 'account', 'tutor'], true) ? $context : 'account',
             'version'          => Privacy::VERSION,
             'age_basis'        => $given['age'] === 'guardian' ? 'guardian' : 'adult',
             'guardian_contact' => self::cut($given['guardian'] ?? null, 160),

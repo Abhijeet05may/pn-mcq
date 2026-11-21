@@ -806,6 +806,39 @@ Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujh
 
 ---
 
+## 19. Phase 9 — bahar ke teacher (owner ne maana, 21 Nov 2026)
+
+### 19.1 Owner ke faisle
+- [x] **F13:** teacher user sirf khareede (paper builder aur content); apne students app par nahi chalayega
+- [x] **F7:** ek email se teacher user aur student dono account, alag sign-in
+- [x] **F4:** bechne wale chapters owner khud chunega (har chapter par switch, default band)
+- [x] Manzoori: teen release 1.35.0 → 1.36.0 → 1.37.0, migration 063, 064, 065
+
+### 19.2 Release 1.35.0 — Teacher user ka account (migration 063) — bana, 21 Nov 2026
+- [x] `tutors`; `lib/Tutor.php` akela reader/writer; naya darwaza `tutor/` (staff nahi)
+- [x] Email code se sign-in/sign-up ek hi page par, CAPTCHA, Privacy/Terms ki manzoori; usi email ka student account alag
+- [x] Profile (naam, institute, mobile, kya padhate hain, logo); data download aur account delete
+- [x] Super admin: Teacher users page, note ke saath band / dobara chalu (staff log me)
+- [x] Control Panel feature `tutors` (default band); Privacy `2026-11-21.8`
+- [x] Test: `tools/test_tutors.php`
+- [ ] Baad me: teachers ke liye Google sign-in; sign-in page ka baayan panel teachers ki baaton ke saath
+
+### 19.3 Release 1.36.0 — Bechne layak bank aur paper builder (migration 064) — bana, 21 Nov 2026
+- [x] `chapters.tutor_open` (default band); super admin Teacher users page par chapters chune (log me)
+- [x] Ek hi paper engine, `print_papers.owner_kind` staff/tutor; staff aur teacher user ek doosre ke papers kabhi nahi dekhte
+- [x] Access: super admin har teacher ko "kab tak" + maheene ke papers + ek paper ke sawaal de (apne ya site ke); 1.37 me khareed yahi tareekh badhayegi (sujhaya default)
+- [x] Teacher user ke pages: My papers, builder (random/haath se, section, marks), print, Set B, answer key; aane wale group test ke sawaal chhupe
+- [x] PDF par teacher ka institute aur logo; neeche "Licensed to naam (email)" line
+- [x] Access khatam: naye paper aur sawaal band, bane papers print hote rahen; account delete par papers bhi
+- [x] 1.35.0 aur 1.36.0 ek saath commit (1.36 ka kaam 1.35 ke suite ke dauraan shuru hua aur files mil gayi)
+- [x] Test: `tools/test_tutor_papers.php`
+
+### 19.4 Release 1.37.0 — Teacher products, pricing, payment (migration 065)
+- [ ] Product/bundle (din, daam, chapters, notes, papers); kai product ek saath
+- [ ] Razorpay/PayU, coupon, receipt; super admin ka vyakti-wise zyada/kam; Privacy/Terms
+
+---
+
 ## 17. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete

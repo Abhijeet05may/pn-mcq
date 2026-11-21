@@ -54,6 +54,7 @@ function captcha_add(string $jar, string $path, array $post): array
         str_ends_with($path, 'r.php') && ($post['action'] ?? '') !== 'forget' => 'result',
         str_ends_with($path, 'student/login.php')  => ($post['action'] ?? '') === 'code' ? 'login_code' : 'login',
         str_ends_with($path, 'parent/login.php') && ($post['step'] ?? '') === 'email' => 'parent',
+        str_ends_with($path, 'tutor/login.php') && ($post['step'] ?? '') === 'email' => 'tutor',
         default => null,
     };
     if ($form !== null) {

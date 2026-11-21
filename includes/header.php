@@ -203,6 +203,7 @@ if (Auth::isSuper()) {
       'super-branches' => ['Branches', 'super/branches.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
       'super-integrations' => ['Integrations', 'super/integrations.php'],
+      'super-tutors' => ['Teacher users', 'super/tutors.php'],
       'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],
       'super-backup' => ['Backup',      'super/backup.php'],
