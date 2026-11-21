@@ -404,9 +404,9 @@ apne aap nahi.
 - [x] Data download, account mitana, Privacy Policy (`Privacy::VERSION` 2026-11-22.2)
 - [x] Test: `tools/test_student_record.php`
 
-### 12.2 Release 1.42.0 — Documents aur ID card (migration 069)
-- [ ] `student_documents`: prakaar (photo ID, marksheet, birth certificate, TC, anya), file deny-all, staff upload, "verified"; student aur parent apne dekhen; Aadhaar number kabhi nahi
-- [ ] ID card: batch ke students, A4 par 8 card, photo, naam, roll, batch, course, valid tak, logo, emergency number; browser se print/PDF
+### 12.2 Release 1.42.0 — Documents aur ID card (migration 069) — bana, 22 Nov 2026
+- [x] `student_documents`: prakaar (photo ID, marksheet, birth certificate, TC, anya), file deny-all, staff upload, "verified"; student aur parent apne dekhen; Aadhaar number kabhi nahi
+- [x] ID card: batch ke students, A4 par 8 card, photo, naam, roll, batch, course, valid tak, logo, emergency number; browser se print/PDF
 
 ### 12.3 Release 1.43.0 — Naya saal / promotion (migration 070)
 - [ ] Batch se naye batch me students le jaana (sab ya chune hue), purane se `left_at`, purana batch band karne ka vikalp; itihaas waisa hi

@@ -78,6 +78,7 @@ final class MyData
             'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
             'teacher_notes'  => self::teacherNotes($id),
             'record'         => StudentRecord::export($id),
+            'documents'      => StudentDocs::export($id),
             'homework'       => Homework::export($id),
             'offline_tests'  => OfflineTest::export($id),
             'report_cards'   => ReportCard::export($id),
@@ -151,6 +152,7 @@ final class MyData
             Db::run('UPDATE quiz_attempts SET student_name = ?, phone = NULL, email = NULL, ip_address = NULL WHERE student_id = ?', [self::DELETED_NAME, $id]);
             Doubts::eraseStudent($id);
             StudentRecord::erase($id);
+            StudentDocs::erase($id);
             Db::run('DELETE FROM doubts WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);

@@ -103,6 +103,7 @@ if ($navAiItems) {
 if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'people', 'label' => 'Students', 'items' => [
     'students'  => ['Students',  'admin/students.php'],
+    'id-cards'  => ['ID cards',  'admin/id_cards.php'],
     'users'     => ['Users',     'admin/users.php'],
     'guests'    => ['Guests',    'admin/guests.php'],
     'parents'   => ['Parents',   'admin/parents.php'],

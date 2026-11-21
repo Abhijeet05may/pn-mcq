@@ -205,6 +205,9 @@ student_shell_start('Profile', 'profile');
                 <?php if ($rec['dob']): ?><li><span class="s-small">Date of birth</span><b><?= e(date('j M Y', (int)strtotime((string)$rec['dob']))) ?></b></li><?php endif; ?>
                 <?php if ($rec['emergency_phone']): ?><li><span class="s-small">Emergency contact</span><b><?= e(implode(' · ', array_filter([(string)$rec['emergency_name'], (string)$rec['emergency_relation'], (string)$rec['emergency_phone']]))) ?></b></li><?php endif; ?>
                 <?php if ($rec['photo']): ?><li><span class="s-small">Photo</span><img src="<?= e(url('student/photo.php')) ?>" alt="Your photo" style="width: 64px; height: 80px; object-fit: cover; border-radius: 8px;"></li><?php endif; ?>
+                <?php foreach (StudentDocs::of($studentId) as $doc): ?>
+                    <li><span class="s-small"><?= e(StudentDocs::KINDS[$doc['kind']] ?? 'Document') ?></span><b><a href="<?= e(url('student/document.php?id=' . (int)$doc['id'])) ?>" target="_blank" rel="noopener"><?= e((string)$doc['title']) ?></a><?= $doc['verified_at'] ? ' <span class="s-small" style="font-weight: 400;">· checked</span>' : '' ?></b></li>
+                <?php endforeach; ?>
             </ul>
             <?php if ($me['email'] && empty($me['email_verified_at']) && Mailer::configured()): ?>
                 <form method="post" style="margin-top: 10px;">

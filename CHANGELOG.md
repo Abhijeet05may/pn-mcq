@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.42.0 — 22 November 2026
+
+**Migration 069** (run `pn_db_update.php`).
+
+A student's documents, and ID cards.
+
+- Student page (admin): Documents. Add a marksheet, birth or transfer
+  certificate, a photo ID (as a picture only) or another document as a PDF or
+  picture; mark it checked against the original; delete it. The student sees
+  them on the Profile and parents on their dashboard; neither can change them.
+  Every step is in Staff activity.
+- Students > ID cards: choose a batch, the last day and the students, then
+  print eight cards to an A4 page (or save as PDF): photo, name, roll and
+  admission number, batch, course, last day and emergency number, with your
+  logo and contact number.
+- Privacy Policy: names documents. Every account is asked to agree again.
 ## 1.41.0 — 22 November 2026
 
 **Migration 068** (run `pn_db_update.php`).

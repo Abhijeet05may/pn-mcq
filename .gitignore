@@ -41,6 +41,7 @@ uploads/answers/*
 uploads/tutors/*
 uploads/doubts/*
 uploads/students/*
+uploads/documents/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

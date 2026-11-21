@@ -202,6 +202,7 @@ final class StaffAccess
         'qbank/note_folders.php' => 'notes.folders', 'qbank/notes_review.php' => 'notes.review',
         'admin/students.php' => 'people.students', 'admin/student_edit.php' => 'people.students',
         'admin/student_import.php' => 'people.students', 'admin/student_view.php' => 'people.students', 'admin/student_photo.php' => 'people.students',
+        'admin/student_doc.php' => 'people.students', 'admin/id_cards.php' => 'people.students',
         'admin/users.php' => 'people.users',
         'admin/guests.php' => 'people.guests',
         'admin/batches.php' => 'people.batches', 'admin/batch_students.php' => 'people.batches',

@@ -92,6 +92,18 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
         <?php endif; ?>
     </section>
 
+    <?php if ($docs = StudentDocs::of((int)$child['id'])): ?>
+        <section class="s-card">
+            <div class="s-label">Documents kept by the institute</div>
+            <ul class="p-list" style="margin-top: 8px;">
+                <?php foreach ($docs as $doc): ?>
+                    <li><span><?= e((string)$doc['title']) ?><br><span class="s-small s-muted"><?= e(StudentDocs::KINDS[$doc['kind']] ?? '') ?><?= $doc['verified_at'] ? ' · checked' : '' ?></span></span>
+                        <a href="<?= e(url('parent/document.php?id=' . (int)$doc['id'])) ?>" target="_blank" rel="noopener">Open</a></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
     <?php if ($v['reports']): ?>
         <section class="s-card">
             <div class="s-label">Report cards</div>

@@ -1,0 +1,10 @@
+# Student documents are personal data: never served from here. Every read goes
+# through PHP (admin/student_doc.php, student/document.php, parent/document.php), which checks
+# who is asking. See lib/StudentDocs.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

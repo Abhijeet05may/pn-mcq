@@ -28,6 +28,11 @@ final class StaffAudit
         'attendance.reject'  => 'Refused an attendance correction',
         'attendance.slack'   => 'Set the minutes for a late or early class',
         'settings.admission' => 'Set how admission numbers start',
+        'document.add'       => 'Added a student\'s document',
+        'document.verify'    => 'Marked a student\'s document checked',
+        'document.unverify'  => 'Took the checked mark off a student\'s document',
+        'document.delete'    => 'Deleted a student\'s document',
+        'idcards.print'      => 'Printed ID cards',
         'classreq.approve'   => 'Approved a teacher\'s request to move a class or have a substitute',
         'classreq.reject'    => 'Refused a teacher\'s request to move a class or have a substitute',
         // A teacher's own work (Phase 10.3, institute_teacher_role.md part 17).

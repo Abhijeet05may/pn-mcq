@@ -42,6 +42,7 @@ final class StudentRecord
     public const PAGES = [
         'admin/student_edit.php' => 'Student details (admin)', 'admin/student_view.php' => 'Student window (admin)',
         'admin/attempt_view.php' => 'A paper (admin)', 'teacher/student.php' => 'Student page (teacher)', 'teacher/attempt.php' => 'A paper (teacher)',
+        'admin/student_doc.php' => 'A document (admin)',
     ];
 
     private static ?bool $ready = null;

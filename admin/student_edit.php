@@ -92,6 +92,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'recor
     redirect('admin/student_edit.php?id=' . $id . '#record');
 }
 
+// The student's documents (lib/StudentDocs.php, migration 069).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['doc_add', 'doc_verify', 'doc_unverify', 'doc_delete'], true) && $id > 0) {
+    if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        flash('The file is larger than this server takes. Nothing was saved.', 'error');
+        redirect('admin/student_edit.php?id=' . $id . '#documents');
+    }
+    csrf_check();
+    try {
+        $docId = (int)($_POST['doc_id'] ?? 0);
+        // A document of another student is never touched from this page.
+        if ($docId && (int)(StudentDocs::find($docId)['student_id'] ?? 0) !== $id) {
+            throw new InvalidArgumentException('That document is not this student\'s.');
+        }
+        match ($_POST['action']) {
+            'doc_add' => StudentDocs::add(Auth::user(), $id, (string)($_POST['kind'] ?? ''), (string)($_POST['title'] ?? ''), $_FILES['file'] ?? null),
+            'doc_verify' => StudentDocs::verify(Auth::user(), $docId, true),
+            'doc_unverify' => StudentDocs::verify(Auth::user(), $docId, false),
+            default => StudentDocs::delete(Auth::user(), $docId),
+        };
+        flash(match ($_POST['action']) { 'doc_add' => 'Document added.', 'doc_delete' => 'Document deleted, with its file.', default => 'Saved.' });
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage(), 'error');
+    } catch (RuntimeException $e) {
+        flash(error_text($e), 'error');
+    }
+    redirect('admin/student_edit.php?id=' . $id . '#documents');
+}
+
 // This student's own feature values, apart from their type (lib/Access.php).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'access' && $id > 0) {
     csrf_check();
@@ -353,6 +381,49 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
     </form>
+<?php endif; ?>
+
+<?php if ($student && StudentDocs::ready()): $docs = StudentDocs::of($id); ?>
+    <div class="panel" id="documents" style="margin-top: var(--space-5);">
+        <div class="panel-head">Documents</div>
+        <?php if ($docs): ?>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Document</th><th>Added</th><th>Checked</th><th class="actions"></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($docs as $d): ?>
+                        <tr>
+                            <td class="cell-main"><a href="<?= e(url('admin/student_doc.php?id=' . (int)$d['id'])) ?>" target="_blank" rel="noopener"><?= e((string)$d['title']) ?></a>
+                                <span class="cell-sub" style="display: block;"><?= e(StudentDocs::KINDS[$d['kind']] ?? '') ?> · <?= e(strtoupper((string)$d['file_ext'])) ?></span></td>
+                            <td class="cell-sub"><?= e(fmt_datetime((string)$d['created_at'])) ?><?= $d['uploaded_name'] ? '<br>' . e((string)$d['uploaded_name']) : '' ?></td>
+                            <td><?= $d['verified_at'] ? '<span class="pill pill-ok">Checked</span><span class="cell-sub" style="display: block;">' . e((string)($d['verified_name'] ?? '')) . '</span>' : '<span class="cell-sub">Not yet</span>' ?></td>
+                            <td class="actions">
+                                <form method="post" action="student_edit.php?id=<?= $id ?>" class="inline-form">
+                                    <?= csrf_field() ?><input type="hidden" name="id" value="<?= $id ?>"><input type="hidden" name="doc_id" value="<?= (int)$d['id'] ?>">
+                                    <button type="submit" name="action" value="<?= $d['verified_at'] ? 'doc_unverify' : 'doc_verify' ?>" class="btn btn-sm"><?= $d['verified_at'] ? 'Take the mark off' : 'Checked against original' ?></button>
+                                    <button type="submit" name="action" value="doc_delete" class="btn btn-sm btn-danger" onclick="return confirm('Delete this document and its file?');">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+        <form method="post" action="student_edit.php?id=<?= $id ?>" enctype="multipart/form-data" class="panel-body">
+            <?= csrf_field() ?><input type="hidden" name="action" value="doc_add"><input type="hidden" name="id" value="<?= $id ?>">
+            <div class="field-row" style="align-items: flex-end;">
+                <div class="form-group"><label class="form-label" for="d-kind">Kind</label>
+                    <select id="d-kind" name="kind" class="form-control"><?php foreach (StudentDocs::KINDS as $dk => $dl): ?><option value="<?= e($dk) ?>"><?= e($dl) ?></option><?php endforeach; ?></select></div>
+                <div class="form-group grow-2"><label class="form-label" for="d-title">Title <span class="cell-sub">optional</span></label>
+                    <input type="text" id="d-title" name="title" class="form-control" maxlength="120" placeholder="Class 10 marksheet"></div>
+                <div class="form-group grow-2"><label class="form-label" for="d-file">File <span class="cell-sub">PDF or a picture, up to <?= e(Notes::size(Homework::maxBytes())) ?></span></label>
+                    <input type="file" id="d-file" name="file" class="form-control" accept=".pdf,.jpg,.jpeg,.png,.webp" required></div>
+                <div class="form-group"><button type="submit" class="btn btn-primary">Add</button></div>
+            </div>
+            <p class="cell-sub" style="margin: 0;">Never type an Aadhaar or other identity number, here or in a title. The student and their parents can open these; they cannot change them.</p>
+        </form>
+    </div>
 <?php endif; ?>
 
 <?php if ($student):

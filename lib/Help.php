@@ -608,6 +608,16 @@ final class Help
                 'Details: date of birth, gender, address, school and class, admission number and date, emergency contact and photo, saved with their own button. Leave the admission number empty and give an admission date: one is made (its start is under Settings). Never type an Aadhaar or other identity number anywhere.',
                 'Teachers of the student\'s batches see the photo and nothing else of the details. The student corrects their own address, school and class on their Profile.',
                 'Opening this page is noted for the super admin (who opened which student\'s record, and when).',
+                'Documents: add a marksheet, birth or transfer certificate, a photo ID (as a picture) or another document as a PDF or picture, mark it checked against the original, or delete it. The student and their parents can open them, not change them. Each step is in Staff activity.',
+            ],
+        ],
+
+        'admin/id_cards.php' => [
+            'ID cards for a batch, eight to an A4 page.',
+            [
+                'Choose the batch and the last day the cards hold (the batch\'s end, or a year from now, unless you change it). Tick some students, or none for everyone.',
+                'Open the cards to print: each shows the photo (or initials), name, roll and admission number, batch, course, the last day and the emergency number from the student\'s details, with your logo and contact number.',
+                'Print or save as PDF from the browser: choose A4 and 100% scale so each card is the size of a bank card. Every print is in Staff activity.',
             ],
         ],
 

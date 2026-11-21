@@ -2612,6 +2612,30 @@ with pictures** (Phase 10.2 of `FULL_PLATFORM_PLAN.md`; decisions F43, F44;
   2026-11-22.2).
 - Test: `tools/test_student_record.php`.
 
+## Later additions (migration 069)
+
+**A student's documents, and ID cards** (Phase 11.2; decision F30: ID cards,
+no certificates yet; owner's choice: staff upload, the student and parents
+only read).
+- **`lib/StudentDocs.php`** is the only reader and writer of
+  `student_documents`: a kind (`KINDS`), a title (an identity number in it is
+  refused), a PDF or picture by content (rule 8) under `uploads/documents/`
+  (deny-all, in `UPLOAD_SUBDIRS`), who added it, and who checked it against the
+  original. Added, checked and deleted on `admin/student_edit.php` (part
+  `people.students`; the page refuses another student's document), each a
+  `staff_audit` line. Read only through `admin/student_doc.php` (branch-aware,
+  logged in `staff_data_views`), `student/document.php` (own) and
+  `parent/document.php` (`Guardian::child()`); listed on the student's Profile
+  and the parent's dashboard. In the data download; deleted with the account.
+- **ID cards** (`admin/id_cards.php`, part `people.students`): a batch of the
+  admin's branches, a last day, every student or those ticked; printed eight to
+  an A4 page from the browser (`includes/id_card_doc.php`, always light, bank
+  card size, photo or initials, admission number, batch, course, emergency
+  number, logo and contact number). Each print is a `staff_audit` line
+  (`idcards.print`).
+- Privacy Policy names documents (`Privacy::VERSION` 2026-11-22.3).
+- Test: `tools/test_documents_idcards.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
