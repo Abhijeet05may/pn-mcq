@@ -82,6 +82,7 @@ final class Migrator
         '054_parents.sql'                => [['t', 'parents'], ['t', 'parent_students']],
         '055_fees.sql'                   => [['t', 'fee_payments'], ['t', 'fee_counters']],
         '056_crm.sql'                    => [['t', 'enquiries'], ['t', 'enquiry_notes']],
+        '057_integrations.sql'           => [['t', 'lectures'], ['c', 'class_sessions.zoom_meeting_id']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

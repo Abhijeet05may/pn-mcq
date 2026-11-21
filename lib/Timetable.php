@@ -174,6 +174,7 @@ final class Timetable
                     'teacher_name' => $sl['teacher_name'], 'cover_id' => null, 'cover_name' => null, 'date' => $date, 'starts_at' => substr((string)$sl['starts_at'], 0, 5),
                     'ends_at' => substr((string)$sl['ends_at'], 0, 5), 'room' => $sl['room'], 'live_link' => $sl['live_link'],
                     'status' => 'scheduled', 'chapter_id' => null, 'chapter_name' => null, 'topic' => null, 'note' => null, 'extra' => false,
+                    'zoom_meeting_id' => null,
                 ];
             }
         }
@@ -197,6 +198,7 @@ final class Timetable
             'ends_at' => substr((string)$s['ends_at'], 0, 5), 'room' => $s['room'], 'live_link' => $s['live_link'], 'status' => $s['status'],
             'chapter_id' => $s['chapter_id'] !== null ? (int)$s['chapter_id'] : null, 'chapter_name' => $s['chapter_name'] ?? null,
             'topic' => $s['topic'], 'note' => $s['note'], 'extra' => $s['slot_id'] === null && (int)$s['created_by_id'] > 0,
+            'zoom_meeting_id' => $s['zoom_meeting_id'] ?? null,
         ];
     }
 
@@ -361,6 +363,24 @@ final class Timetable
      * The class's row, made now if it had none (a scheduled slot class), so
      * attendance has something to hang on (migration 050). Returns its id.
      */
+    /**
+     * A Zoom meeting made for a class (lib/Zoom.php, migration 057): its join
+     * link becomes the class's live link, and its id finds the class when the
+     * recording is ready.
+     */
+    public static function setZoom(array $c, string $meetingId, string $joinUrl): void
+    {
+        $sid = self::ensureSession($c);
+        Db::update('class_sessions', ['zoom_meeting_id' => mb_substr($meetingId, 0, 30), 'live_link' => self::link($joinUrl)], 'id = ?', [$sid]);
+    }
+
+    /** The class a Zoom meeting was made for, with its batch and subject names. */
+    public static function byZoomMeeting(string $meetingId): ?array
+    {
+        return Db::one('SELECT cs.*, b.name AS batch_name, sj.name AS subject_name FROM class_sessions cs JOIN batches b ON b.id = cs.batch_id
+                          LEFT JOIN subjects sj ON sj.id = cs.subject_id WHERE cs.zoom_meeting_id = ? ORDER BY cs.id DESC LIMIT 1', [$meetingId]) ?: null;
+    }
+
     public static function ensureSession(array $c): int
     {
         if ($c['session_id']) {

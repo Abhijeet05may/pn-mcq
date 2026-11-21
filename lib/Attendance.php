@@ -245,6 +245,10 @@ final class Attendance
                 . (!empty($c['starts_at']) ? ' at ' . date('g:i a', (int)strtotime((string)$c['starts_at'])) : '');
             foreach (Guardian::emailsOf($student) as $p) {
                 Notify::absentAlert((string)$p['email'], (string)$p['name'], $child, $class, 'absent:' . $session . ':' . $student);
+                // By SMS or WhatsApp too, where the owner switched it on (lib/Messaging.php).
+                if (!empty($p['phone']) && Messaging::on()) {
+                    Messaging::absentAlert((string)$p['phone'], $child, $class);
+                }
             }
         } catch (Throwable $e) {
             error_log('absent alert: ' . $e->getMessage());

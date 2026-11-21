@@ -33,22 +33,22 @@ build → test → commit + push → upload list.
 ## 1. Badi baatein jo poore plan ko tay karti hain
 
 ### 1.1 Video Hostinger par nahi rahega
-- [ ] Video ek bahar ke **video host** par rahe; app sirf ijazat tay kare aur player dikhaye
+- [x] (v1.29.0) Video ek bahar ke **video host** par rahe (YouTube unlisted / Bunny Stream / VdoCipher); app sirf ijazat tay kare aur player dikhaye
 - [ ] Wajah likhi rahe: 1 ghante ki recording 300 MB–1 GB, mahine me 20–60 GB; shared hosting ki bandwidth/speed; PHP upload limit aur timeout
 
 ### 1.2 "Download na ho sake" — jo sambhav hai
-- [ ] Video ka seedha link kabhi na mile, sirf kuch der chalne wale **signed link**
+- [x] (v1.29.0) Bunny: 2 ghante ka **signed link**; VdoCipher: har view ka one-time code. YouTube unlisted me ye nahi (admin page par likha hai)
 - [ ] Player me download ka button na ho
-- [ ] Video par student ka naam aur mobile ka chalta hua **watermark** (notes jaisa)
-- [ ] DRM (VdoCipher chuna to) — screen recording ko mushkil banata hai
+- [x] (v1.29.0) Player ke upar student ka naam aur roll number (notes jaisa); VdoCipher video ke andar hi naam chalata hai
+- [x] (v1.29.0) DRM (VdoCipher) ka rasta taiyar — owner ka account aane par
 - [ ] Owner ko saaf bataya ja chuka hai: screen recording ko 100% rokna sambhav nahi
 
 ### 1.3 Zoom — shartein
 - [ ] Zoom ka paid plan (Pro ya upar), **cloud recording** ke saath
-- [ ] Zoom me "Server-to-Server OAuth app" banana
-- [ ] Class khatam → Zoom webhook (`recording.completed`) hamari site par
-- [ ] Hamari site video host ko bole "Zoom se khud utha lo" — video hamare server se kabhi nahi guzrega
-- [ ] Har webhook ka signature jaancha jaaye (payment webhook ki tarah)
+- [x] (v1.29.0, code) Zoom "Server-to-Server OAuth app" ki details super admin Integrations page par — app owner banayega
+- [x] (v1.29.0) Class khatam → Zoom webhook (`recording.completed`) `hooks/zoom.php` par
+- [x] (v1.29.0) Hamari site Bunny ko bole "Zoom se khud utha lo" (fetch API) — video hamare server se kabhi nahi guzrega
+- [x] (v1.29.0) Har webhook ka signature (`x-zm-signature`, 5 minute se purana nahi) jaancha jaata hai
 
 ### 1.4 Teachers ko bechne se pehle do khatre
 - [ ] **Copyright:** teacher ko sirf wahi chapters dikhen jo owner khud chune (doosre publishers ki DPP se aaye sawaal nahi)
@@ -58,12 +58,12 @@ build → test → commit + push → upload list.
 
 ## 2. Feature 1 — Zoom integration
 
-- [ ] Super admin page par Zoom ki keys (encrypted, AI keys ki tarah, `Secret`; credentials file wali key jeete)
-- [ ] Timetable me class jodte hi Zoom meeting apne aap bane
-- [ ] Students ko class ke saath join link dikhe
-- [ ] Recording khatam hone par video host par jaaye aur us class se apne aap jud jaaye
+- [x] (v1.29.0) Super admin page par Zoom ki keys (encrypted, `Secret`). Credentials file me sirf test ke address
+- [x] (v1.29.0) Teacher "My classes" se class ki Zoom meeting banaye (har class par apne aap nahi: paise wale plan ki meetings bachane ke liye, sujhaya default)
+- [x] (v1.29.0) Meeting ka link class ka live link ban jaata hai; students ko class ke saath dikhta hai
+- [x] (v1.29.0) Recording khatam hone par Bunny par jaaye aur us class ke batch ka lecture ban jaaye
 - [ ] Students ko "Recorded lecture" me dikhe (access page ke hisaab se)
-- [ ] Webhook signature check + ek recording ek hi baar jude (dobara aaye webhook se duplicate na bane)
+- [x] (v1.29.0) Webhook signature check + ek recording ek hi baar jude (`lectures.source_ref` unique)
 
 ---
 
@@ -404,7 +404,7 @@ Content management:
 - [x] (v1.26.0) Parent ka sign-in: email code (password nahi); mobile OTP ke liye SMS provider chahiye (DLT registration) — abhi `lib/Sms.php` khaali hai
 - [x] (v1.26.0) Under-18 consent me diya parent ka email/mobile student page par sujhaav ke roop me bhara aata hai; staff "Add parent" dabaye tab invite jaata hai
 - [ ] DPDP: parent account bachchon ke data ke liye "verifiable parental consent" ko aur mazboot karta hai — fayda
-- [ ] Absent alert: email abhi; WhatsApp/SMS ke liye provider aur kharcha (F16)
+- [x] (v1.29.0, code) Absent alert: email ke saath SMS (MSG91, DLT template) ya WhatsApp (Cloud API) — owner ka account aane par switch on
 
 ### 13.5 Sabko jodkar — bade sujhaav
 
@@ -740,7 +740,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | ✅ (v1.24.0) Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | ✅ (v1.25.0) **Subjective (F27)** | Test builder ke baad; sabse bada |
-| 8 | Phase 5 parent ✅ (v1.26.0), Phase 6 fees ✅ (v1.27.0, offline), Phase 7 CRM ✅ (v1.28.0), Phase 8 video/Zoom | Pehle ke kram jaise |
+| 8 | ✅ Phase 5 parent (v1.26.0), Phase 6 fees (v1.27.0, offline), Phase 7 CRM (v1.28.0), Phase 8 video/Zoom/SMS (v1.29.0, switch band; owner ke accounts baaki) | Pehle ke kram jaise |
 
 - [x] **Owner ne manzoori di (20 Nov 2026, 09:25):** saare 8 hisse is kram me, bina dobara pooche, aaj 10:01 se shuru. Plan aur schema ki manzoori isi me shamil; AGENTS.md ke baaki niyam waise hi. Pehla kadam: Branches
 

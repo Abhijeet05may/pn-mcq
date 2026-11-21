@@ -35,6 +35,9 @@ final class Features
     public const LIST = [
         'leave'        => ['Leave and substitutes', 'institute', 'Teachers ask for leave; the admin approves it and puts a substitute on each class.', 'Teachers and admins'],
         'fees'         => ['Institute fees', 'institute', 'Fee structures for batches, instalments, payments recorded at the office with receipts, reminders by email.', 'Admins, students and parents'],
+        'videos'       => ['Recorded lectures', 'institute', 'Lectures on unlisted YouTube or a video host (Bunny Stream, VdoCipher), for a batch, with the student\'s name over the player. Off until switched on.', 'Students and admins'],
+        'zoom'         => ['Zoom classes', 'institute', 'A Zoom meeting made for a class, and its cloud recording sent to the video host as a lecture. Needs the institute\'s Zoom account. Off until switched on.', 'Teachers and students'],
+        'messaging'    => ['SMS and WhatsApp to parents', 'institute', 'Absent alerts to a parent\'s mobile by SMS (MSG91, DLT templates) or WhatsApp (Cloud API), beside the email. Off until switched on.', 'Parents'],
         'crm'          => ['Enquiries and admission', 'institute', 'Enquiries from walk-ins, calls and the Contact page, follow-up days, demo classes, and admission into a student account.', 'Admins'],
         'parents'      => ['Parent accounts', 'institute', 'Parents and guardians sign in with an email code and follow their child: attendance, homework, results, teachers\' notes. Absent alerts by email.', 'Parents and admins'],
         'class_tests'  => ['Class tests', 'institute', 'Teachers keep their own questions, build tests for their batches and publish the results.', 'Teachers, students and admins'],
@@ -74,6 +77,7 @@ final class Features
         'class-tests' => 'class_tests', 'teacher-tests' => 'class_tests', 'teacher-questions' => 'class_tests',
         'parents' => 'parents',
         'enquiries' => 'crm',
+        'lectures' => 'videos',
         'fees' => 'fees', 'fee-structures' => 'fees',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
@@ -87,7 +91,9 @@ final class Features
     ];
 
     /** Features whose switch is a setting of their own, off until switched on (older ones, and branches: F23). */
-    private const OWN_SETTING = ['branches' => 'branches_enabled', 'notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled'];
+    private const OWN_SETTING = ['branches' => 'branches_enabled', 'notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled',
+        // Outside services (migration 057): off until the owner gives the account and switches them on.
+        'videos' => 'videos_enabled', 'zoom' => 'zoom_enabled', 'messaging' => 'messaging_enabled'];
 
     /** The features switched off and opened by the super admin on this request, for the band. */
     private static array $shownOff = [];

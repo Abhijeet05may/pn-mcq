@@ -2178,6 +2178,47 @@ writer of `enquiries` and `enquiry_notes`; Phase 7).
   (`Privacy::VERSION` 2026-11-21.4). Control Panel feature `crm`.
 - Test: `tools/test_crm.php`.
 
+## Later additions (migration 057)
+
+**Outside services: recorded lectures, Zoom, SMS and WhatsApp** (Phase 8;
+decisions F2, F3, F16). Each is a Control Panel switch with its own setting,
+**off until switched on** (`Features::OWN_SETTING`: `videos_enabled`,
+`zoom_enabled`, `messaging_enabled`), and needs the owner's own account. Keys
+are the super admin's (`super/integrations.php`), stored only through
+`Secret`, shown as their last four; `INTEG_CRED` in the credentials may only
+point the services' addresses at `tools/integrations_mock.php` for tests. All
+calls go through `lib/HttpJson.php`; a provider's reply is never shown on a
+page. The request formats follow each provider's documentation as of
+Nov 2026: **re-test with the real accounts** when the owner gives them.
+- **Lectures** (`lib/Lectures.php`, the only reader and writer of `lectures`;
+  `admin/lectures.php`, part `academic.lectures`; `student/lectures.php`,
+  `student/lecture.php`). An unlisted YouTube video (no account) or a video on
+  a host (`lib/VideoHost.php`: Bunny Stream, a signed embed link of
+  `LINK_SECONDS`; VdoCipher, a one-time code per view with the student's name
+  drawn on the video). A video never passes through this server. Who may watch
+  is `Lectures::canWatch()` only: published, the feature on, a batch the
+  student is in now, or every institute student. The player's address is made
+  per view (`embed()`), and the page lays the name and roll number over it.
+- **Zoom** (`lib/Zoom.php`): Server-to-Server OAuth. A teacher who runs a class
+  (`Timetable::mayRun()`) makes its meeting on `teacher/classes.php`
+  (`Zoom::forClass()`, once, never for a past or cancelled class), recorded to
+  the cloud; `Timetable::setZoom()` puts its id on the class's row
+  (`class_sessions.zoom_meeting_id`) and its link as the live link.
+  `hooks/zoom.php` (a top-level folder in `APP_DIRS`; registered with Zoom,
+  never move it) takes Zoom's events only with a valid `x-zm-signature` no
+  older than `WEBHOOK_SKEW`, answers `endpoint.url_validation`, and on
+  `recording.completed` asks Bunny to fetch the MP4 itself
+  (`VideoHost::fetch()`, with Zoom's download token) and makes one lecture of
+  the class's batch (`lectures.source_ref` unique).
+- **Messages to parents** (`lib/Messaging.php`): the absent alert by SMS
+  (MSG91 flow, a DLT-approved template) or WhatsApp (Cloud API template),
+  beside the email, from `Attendance::tellParents()`, only while
+  `Messaging::on()`; a failure is logged, never shown, never stops marking.
+  Sign-in codes by SMS stay `lib/Sms.php`'s, not connected.
+- The Privacy Policy names these providers (`Privacy::VERSION` 2026-11-21.5).
+  GST tax invoices are not built (decision F15 open).
+- Test: `tools/test_integrations.php` (through `tools/scratch/run_with_mock.php`).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

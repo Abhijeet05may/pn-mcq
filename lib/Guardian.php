@@ -268,7 +268,7 @@ final class Guardian
         if (!self::ready()) {
             return [];
         }
-        return Db::all('SELECT p.name, p.email FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1 WHERE ps.student_id = ?', [$sid]);
+        return Db::all('SELECT p.name, p.email, p.phone FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1 WHERE ps.student_id = ?', [$sid]);
     }
 
     /** The parent's own data, for them to keep. */

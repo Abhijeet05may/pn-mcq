@@ -165,6 +165,12 @@ define('GOOGLE_CRED', is_array($__cred['google'] ?? null) ? $__cred['google'] : 
 // the gateways' addresses may be set here, 'razorpay_api' and 'payu_url',
 // so a test can point them at tools/pay_mock.php; leave them unset in real use.
 define('PAY_CRED', is_array($__cred['pay'] ?? null) ? $__cred['pay'] : null);
+// Video hosts, Zoom and SMS / WhatsApp (super/integrations.php): the keys
+// are the super admin's. Only the services' addresses may be set here
+// ('bunny_api', 'vdocipher_api', 'zoom_api', 'zoom_oauth', 'msg91_api',
+// 'whatsapp_api'), so a test can point them at tools/integrations_mock.php;
+// leave them unset in real use.
+define('INTEG_CRED', is_array($__cred['integrations'] ?? null) ? $__cred['integrations'] : null);
 // 'staff_2step' => false switches the staff email code off whatever the
 // super admin set (lib/StaffLogin.php): the way back in for whoever holds
 // the server when mail is broken and no recovery code is left.

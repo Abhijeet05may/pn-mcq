@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.29.0 — 21 November 2026
+
+**Migration 057** (run `pn_db_update.php`).
+
+Outside services, each **off until the owner switches it on** in the Control
+Panel, with its details on the super admin's new Integrations page (keys
+stored encrypted).
+
+- Recorded lectures (Courses & batches, Recorded lectures): an unlisted
+  YouTube link, or a video on Bunny Stream (signed links that run out) or
+  VdoCipher (DRM, the student's name drawn on the video). Students of the
+  batch watch under Lectures, with their name and roll number over the player.
+- Zoom classes: a teacher makes a Zoom meeting for a class from My classes;
+  its link goes on the class. When the cloud recording is ready, Zoom tells
+  the site and the recording goes straight to Bunny Stream and becomes a
+  lecture of the class's batch.
+- SMS and WhatsApp to parents: the absent alert also goes to the parent's
+  mobile through MSG91 (DLT template) or the WhatsApp Cloud API.
+- The Privacy Policy names these providers (version 2026-11-21.5): every
+  account is asked to agree again at its next sign-in.
+- Not built: GST tax invoices (they need the institute's GSTIN and its
+  accountant's rules).
+
 ## 1.28.0 — 21 November 2026
 
 **Migration 056** (run `pn_db_update.php`).

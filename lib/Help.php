@@ -771,6 +771,16 @@ final class Help
             ],
         ],
 
+        'admin/lectures.php' => [
+            'Recorded lectures for your batches.',
+            [
+                'Paste an unlisted YouTube link, or a video\'s id on Bunny Stream or VdoCipher once the super admin has set them up under Integrations. Choose the batch, or every institute student.',
+                'Students of the batch see it under Lectures, with their name and roll number laid over the player. A Bunny link runs out after two hours; VdoCipher draws the name on the video itself and blocks downloading. Nothing stops a screen recording, but a copy shows whose it was.',
+                'A Zoom class\'s recording adds itself here when Zoom and Bunny Stream are both set up.',
+                'Deleting a lecture here leaves the video on its host.',
+            ],
+        ],
+
         'admin/enquiries.php' => [
             'People who asked about joining, and what happens next.',
             [
@@ -1125,6 +1135,16 @@ final class Help
                 'A section of a mock paper can be tied to a subject from Marking, so each section draws from the right chapters.',
                 'Students are asked to choose a subject only when more than one has chapters they can see.',
                 'Switching a subject off hides it from the lists without touching its chapters. A subject holding chapters cannot be deleted.',
+            ],
+        ],
+
+        'super/integrations.php' => [
+            'Outside services: video hosts, Zoom, SMS and WhatsApp.',
+            [
+                'Each needs your own account with the provider; the box at the top says what to get. Paste the details and Save: keys are stored encrypted and shown again only as their last four characters. Leave a key box empty to keep the saved one.',
+                'Nothing is used until its switch is on in the Control Panel (Recorded lectures, Zoom classes, SMS and WhatsApp to parents), so you can save and check first.',
+                'Check the Zoom account asks Zoom for a token. Send a test message sends the absent alert template to the mobile you give.',
+                'Give Zoom\'s app the event notification address shown under Zoom. A class\'s recording then goes to Bunny Stream by itself and becomes a lecture of the class\'s batch.',
             ],
         ],
 

@@ -39,6 +39,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Extra class added. The batch\'s students see it in their timetable.');
             redirect('teacher/classes.php?week=' . Timetable::monday((string)$extra['date']));
         }
+        if ($action === 'zoom') {
+            // A Zoom meeting for the class (lib/Zoom.php, migration 057): its link becomes the class's live link.
+            try {
+                Zoom::forClass($me, (string)($_POST['key'] ?? ''));
+                flash('Zoom meeting made. Its link is on the class for the students; it records to the cloud.');
+            } catch (RuntimeException $e) {
+                flash(error_text($e), 'error');
+            }
+            redirect('teacher/classes.php?week=' . $monday);
+        }
         if ($action === 'remove') {
             Timetable::deleteExtra($tid, (int)($_POST['id'] ?? 0));
             flash('Extra class removed.');
@@ -50,6 +60,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $classes = Timetable::forTeacher($tid, $monday, $sunday);
+$zoomOn = Zoom::on();
 $byDay = [];
 foreach ($classes as $c) {
     $byDay[$c['date']][] = $c;
@@ -112,6 +123,10 @@ require __DIR__ . '/../includes/header.php';
                             <?php if ($c['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$c['note']) ?></span><?php endif; ?>
                         </td>
                         <td class="actions">
+                            <?php if ($zoomOn && $c['status'] !== 'cancelled' && empty($c['zoom_meeting_id']) && $date >= $today): ?>
+                                <form method="post" action="classes.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="zoom"><input type="hidden" name="key" value="<?= e($c['key']) ?>">
+                                    <button type="submit" class="btn btn-sm">Make a Zoom meeting</button></form>
+                            <?php endif; ?>
                             <?php if ($attendance && $c['status'] !== 'cancelled' && $date <= $today): ?>
                                 <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
                             <?php endif; ?>
