@@ -376,6 +376,89 @@ final class Batch
         return ['ids' => array_values($found), 'unknown' => $unknown];
     }
 
+    // ---- a new year: moving students on (migration 070) -----------------------------
+
+    private static ?bool $promoReady = null;
+
+    public static function promotionsReady(): bool
+    {
+        if (self::$promoReady === null) {
+            try {
+                self::$promoReady = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'batch_promotions'");
+            } catch (PDOException $e) {
+                self::$promoReady = false;
+            }
+        }
+        return self::$promoReady;
+    }
+
+    /**
+     * Move students of one batch on to another (a new year, the next class):
+     * they join $toId and leave $fromId today; their history in the old batch
+     * (attendance, marks, fees, report cards) stays. $studentIds empty: every
+     * student in it now. $closeOld switches the old batch off. Both batches
+     * must be the admin's (their branches). Returns how many moved. One line
+     * in batch_promotions and in staff_audit. Fees are never moved.
+     */
+    public static function promote(array $staff, int $fromId, int $toId, array $studentIds, bool $closeOld): int
+    {
+        if (!self::promotionsReady()) {
+            throw new InvalidArgumentException('Moving students on needs the database update (migration 070).');
+        }
+        $from = self::find($fromId);
+        $to = self::find($toId);
+        if (!$from || !$to) {
+            throw new InvalidArgumentException('Choose both batches.');
+        }
+        if ($fromId === $toId) {
+            throw new InvalidArgumentException('Choose a different batch to move them to.');
+        }
+        foreach ([$from, $to] as $b) {
+            if (!Branch::allows(isset($b['branch_id']) && $b['branch_id'] !== null ? (int)$b['branch_id'] : null)) {
+                throw new InvalidArgumentException('Batch "' . $b['name'] . '" belongs to another branch.');
+            }
+        }
+        $members = array_map('intval', array_column(self::members($fromId), 'id'));
+        $ids = array_values(array_unique(array_filter(array_map('intval', $studentIds))));
+        if ($ids && array_diff($ids, $members)) {
+            throw new InvalidArgumentException('Choose only students who are in "' . $from['name'] . '" now.');
+        }
+        $ids = $ids ?: $members;
+        if (!$ids) {
+            throw new InvalidArgumentException('"' . $from['name'] . '" has no students to move.');
+        }
+        $by = isset($staff['id']) ? (int)$staff['id'] : null;
+        Db::begin();
+        try {
+            // Join first, then leave, so each student's main batch moves to the new one.
+            self::add($toId, $ids, $by);
+            self::remove($fromId, $ids);
+            if ($closeOld && !array_diff($members, $ids)) {
+                Db::update('batches', ['is_active' => 0], 'id = ?', [$fromId]);
+            }
+            Db::insert('batch_promotions', ['from_batch_id' => $fromId, 'to_batch_id' => $toId, 'students' => count($ids),
+                'student_ids' => json_encode($ids), 'closed_old' => $closeOld && !array_diff($members, $ids) ? 1 : 0, 'done_by' => $by]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        StaffAudit::log('batch.promote', $from['name'] . ' → ' . $to['name'], ['students' => count($ids), 'closed_old' => $closeOld && !array_diff($members, $ids)], $staff);
+        return count($ids);
+    }
+
+    /** Moves made, newest first (within the admin's branches), for the page. */
+    public static function promotions(int $limit = 30): array
+    {
+        if (!self::promotionsReady()) {
+            return [];
+        }
+        return Db::all('SELECT p.*, f.name AS from_name, t.name AS to_name, au.display_name AS done_name FROM batch_promotions p
+                          JOIN batches f ON f.id = p.from_batch_id JOIN batches t ON t.id = p.to_batch_id
+                          LEFT JOIN admin_users au ON au.id = p.done_by
+                         WHERE 1=1' . Branch::andIn('t') . ' ORDER BY p.id DESC LIMIT ' . max(1, $limit));
+    }
+
     // ---- who teaches it (migration 043) ------------------------------------------
 
     private static ?bool $teachersReady = null;

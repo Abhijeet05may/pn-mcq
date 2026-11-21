@@ -408,6 +408,6 @@ apne aap nahi.
 - [x] `student_documents`: prakaar (photo ID, marksheet, birth certificate, TC, anya), file deny-all, staff upload, "verified"; student aur parent apne dekhen; Aadhaar number kabhi nahi
 - [x] ID card: batch ke students, A4 par 8 card, photo, naam, roll, batch, course, valid tak, logo, emergency number; browser se print/PDF
 
-### 12.3 Release 1.43.0 — Naya saal / promotion (migration 070)
-- [ ] Batch se naye batch me students le jaana (sab ya chune hue), purane se `left_at`, purana batch band karne ka vikalp; itihaas waisa hi
-- [ ] `batch_promotions` record aur staff activity; fees apne aap nahi
+### 12.3 Release 1.43.0 — Naya saal / promotion (migration 070) — bana, 22 Nov 2026
+- [x] Batch se naye batch me students le jaana (sab ya chune hue), purane se `left_at`, purana batch band karne ka vikalp; itihaas waisa hi
+- [x] `batch_promotions` record aur staff activity; fees apne aap nahi

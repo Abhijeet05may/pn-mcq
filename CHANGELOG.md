@@ -7,6 +7,19 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.43.0 — 22 November 2026
+
+**Migration 070** (run `pn_db_update.php`).
+
+A new year: move a batch's students on.
+
+- Courses & batches > Move students on: choose the batch, the batch they go
+  to (or make a new one there, on the same course), tick the students (or none
+  for everyone) and whether to switch the old batch off once everyone has
+  moved.
+- Their attendance, marks, fees and report cards in the old batch stay as they
+  are. Fees are not moved: apply the new batch's fee structure under Fees.
+- Every move is listed on the page and in Staff activity.
 ## 1.42.0 — 22 November 2026
 
 **Migration 069** (run `pn_db_update.php`).

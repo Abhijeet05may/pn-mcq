@@ -2636,6 +2636,25 @@ only read).
 - Privacy Policy names documents (`Privacy::VERSION` 2026-11-22.3).
 - Test: `tools/test_documents_idcards.php`.
 
+## Later additions (migration 070)
+
+**A new year: moving a batch's students on** (Phase 11.3).
+- **`Batch::promote()`** (lib/Batch.php stays the only writer of batches and
+  `student_batches`, and is the only reader and writer of `batch_promotions`):
+  chosen students (none: everyone in it now) join the new batch first and then
+  leave the old one, so each one's main batch moves with them; a student not
+  in the old batch, the same batch twice, or a batch of another branch is
+  refused. The old batch is switched off only when asked and everyone has
+  moved. One transaction; one `batch_promotions` line (who, how many, which
+  ids, whether the old was closed) and a `staff_audit` line (`batch.promote`).
+- History stays where it was: attendance, marks, fees and report cards of the
+  old batch are never touched, and **fees are never moved** (the new batch's
+  fee structure is applied under Fees).
+- `admin/batch_promote.php` (part `people.batches`, branch-aware): choose the
+  old batch, the new one or a new batch made there on the same course and
+  branch, the students, and whether to switch the old off; lists the moves.
+- Test: `tools/test_batch_promote.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -33,6 +33,7 @@ final class StaffAudit
         'document.unverify'  => 'Took the checked mark off a student\'s document',
         'document.delete'    => 'Deleted a student\'s document',
         'idcards.print'      => 'Printed ID cards',
+        'batch.promote'      => 'Moved a batch\'s students on to another batch',
         'classreq.approve'   => 'Approved a teacher\'s request to move a class or have a substitute',
         'classreq.reject'    => 'Refused a teacher\'s request to move a class or have a substitute',
         // A teacher's own work (Phase 10.3, institute_teacher_role.md part 17).

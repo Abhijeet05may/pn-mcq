@@ -95,6 +95,7 @@ final class Migrator
         '067_assign_and_doubt_files.sql' => [['t', 'homework_students'], ['t', 'teacher_test_students'], ['c', 'doubts.reply_files']],
         '068_student_record.sql'         => [['t', 'staff_data_views'], ['c', 'students.admission_no']],
         '069_student_documents.sql'      => [['t', 'student_documents']],
+        '070_batch_promotions.sql'       => [['t', 'batch_promotions']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

@@ -120,6 +120,7 @@ if (Auth::isAdmin()) {
     'courses'   => ['Courses',   'admin/courses.php'],
     'subjects'  => ['Subjects',  'admin/subjects.php'],
     'batches'   => ['Batches',   'admin/batches.php'],
+    'batch-promote' => ['Move students on', 'admin/batch_promote.php'],
     'timetable' => ['Timetable', 'admin/timetable.php'],
     'attendance' => ['Attendance', 'admin/attendance.php'],
     'leave'     => ['Leave', 'admin/leave.php'],

@@ -612,6 +612,16 @@ final class Help
             ],
         ],
 
+        'admin/batch_promote.php' => [
+            'A new year: move a batch\'s students on to the next batch.',
+            [
+                'Choose the batch they are in, then the batch they go to, or a new one made here on the same course and branch (give its name, session and days).',
+                'Tick the students to move, or none for everyone. They join the new batch and leave the old one today; those not moved stay.',
+                'Switch the old batch off afterwards, when everyone has moved. Attendance, marks, fees and report cards of the old batch stay as they are.',
+                'Fees are not moved: apply the new batch\'s fee structure under Fees. Put its teachers and timetable in place too. Every move is listed below and in Staff activity.',
+            ],
+        ],
+
         'admin/id_cards.php' => [
             'ID cards for a batch, eight to an A4 page.',
             [

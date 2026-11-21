@@ -205,7 +205,7 @@ final class StaffAccess
         'admin/student_doc.php' => 'people.students', 'admin/id_cards.php' => 'people.students',
         'admin/users.php' => 'people.users',
         'admin/guests.php' => 'people.guests',
-        'admin/batches.php' => 'people.batches', 'admin/batch_students.php' => 'people.batches',
+        'admin/batches.php' => 'people.batches', 'admin/batch_students.php' => 'people.batches', 'admin/batch_promote.php' => 'people.batches',
         'admin/courses.php' => 'academic.courses', 'admin/subjects.php' => 'academic.courses',
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
