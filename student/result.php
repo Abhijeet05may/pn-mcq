@@ -291,15 +291,16 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
             <h2>Where the marks went</h2>
             <ul class="s-list">
                 <?php if ($lost['rushed'][0]): ?>
-                    <li><span>Rushed, then wrong <span class="s-small">— answered much faster than your average</span></span>
+                    <?php // "Not fully right": wrong, or part marks (a JEE Advanced multiple, a written answer). ?>
+                    <li><span>Rushed, not fully right <span class="s-small">— answered much faster than your average</span></span>
                         <b><?= $lost['rushed'][0] ?> Q · −<?= e((string)round($lost['rushed'][1], 2)) ?></b></li>
                 <?php endif; ?>
                 <?php if ($lost['concept'][0]): ?>
-                    <li><span>Took time, still wrong <span class="s-small">— a topic to revise</span></span>
+                    <li><span>Took time, not fully right <span class="s-small">— a topic to revise</span></span>
                         <b><?= $lost['concept'][0] ?> Q · −<?= e((string)round($lost['concept'][1], 2)) ?></b></li>
                 <?php endif; ?>
                 <?php if ($lost['guess'][0]): ?>
-                    <li><span>Guessed wrong</span>
+                    <li><span>Guessed, not fully right</span>
                         <b><?= $lost['guess'][0] ?> Q · −<?= e((string)round($lost['guess'][1], 2)) ?></b></li>
                 <?php endif; ?>
                 <?php if ($report['guesses']['count'] > 0):

@@ -644,8 +644,9 @@ final class Ai
                 'Correct ' . (int)$attempt['correct_count'] . ', part right ' . (int)$attempt['partial_count']
                     . ', wrong ' . (int)$attempt['wrong_count'] . ', of ' . (int)$attempt['total_questions'] . ' questions.',
                 'Time taken: ' . (int)round($report['taken'] / 60) . ' minutes.',
-                'Rushed then wrong: ' . $report['lost']['rushed'][0] . ' questions; took time and still wrong: '
-                    . $report['lost']['concept'][0] . '; guessed wrong: ' . $report['lost']['guess'][0] . '.',
+                // Each count is wrong and part-right answers together.
+                'Rushed, not fully right: ' . $report['lost']['rushed'][0] . ' questions; took time, not fully right: '
+                    . $report['lost']['concept'][0] . '; guessed, not fully right: ' . $report['lost']['guess'][0] . '.',
             ];
             foreach ($report['chapters'] as $c) {
                 $lines[] = 'Chapter ' . $c['name'] . ': ' . (int)$c['correct'] . ' right, ' . (int)$c['wrong'] . ' wrong, '

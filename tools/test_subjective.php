@@ -247,6 +247,7 @@ try {
     $rp = http($sa, 'student/result.php');
     check('the student sees the marks, the word and the model answer', str_contains($rp['body'], '3.5 of 5 marks') && str_contains($rp['body'], 'Good, but give an example.')
         && str_contains($rp['body'], 'Model answer') && str_contains($rp['body'], 'student/answer_file.php?id=' . $fa));
+    check('a part-right written answer is not called wrong where the marks went', str_contains($rp['body'], 'not fully right') && !str_contains($rp['body'], 'still wrong'));
     $tv = http($t, 'teacher/attempt.php?id=' . (int)$papers['A']['id']);
     check('the teacher\'s paper view shows it', $tv['code'] === 200 && str_contains($tv['body'], '3.5 of 5 marks') && str_contains($tv['body'], 'Written answer'));
 
