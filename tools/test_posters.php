@@ -48,6 +48,9 @@ $_SESSION = [];
 $tag = strtoupper(substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 5));
 $made = []; $uid = 0; $eid = 0; $user = 0;
 $all = ['student', 'user', 'guest'];
+$logFile = APP_ROOT . '/logs/app-error.log';
+clearstatcache();
+$logAt = is_file($logFile) ? filesize($logFile) : 0;
 
 try {
     // ---- links ----------------------------------------------------------------------
@@ -161,6 +164,10 @@ try {
     $h = $u->get('student/select.php?mode=practice');
     check('the Practice page shows it too', str_contains($h, 'alt="' . e("ZZ Web $tag") . '"') && clean($h));
     check('the sidebar is on the page, with the current item marked', str_contains($h, 'class="s-sidebar"') && preg_match('/href="[^"]*select\.php\?mode=practice" aria-current="page"/', $h) === 1);
+    // A refused save draws the form again from what was sent: no PHP warning for a field it lacked.
+    clearstatcache();
+    $logged = is_file($logFile) ? (string)file_get_contents($logFile, false, null, $logAt) : '';
+    check('the posters page logged no PHP warning', !str_contains($logged, 'admin' . DIRECTORY_SEPARATOR . 'posters.php') && !str_contains($logged, 'admin/posters.php'));
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' @ ' . $e->getFile() . ':' . $e->getLine());
 } finally {

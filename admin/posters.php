@@ -49,7 +49,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $posters = Posters::all();
 $edit = $editId > 0 ? Posters::find($editId) : null;
 $posted = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save';
-$f = $posted ? $_POST + ['audience' => []] : ($edit ? [
+// A refused save is drawn again from what was sent, which need not carry
+// every field (an unticked box sends nothing).
+$f = $posted ? $_POST + ['title' => '', 'link_url' => '', 'audience' => [], 'starts' => '', 'ends' => '', 'is_active' => 0] : ($edit ? [
     'title' => $edit['title'], 'link_url' => $edit['link_url'],
     'audience' => explode(',', (string)$edit['audience']),
     'starts' => $edit['starts_at'] ? substr((string)$edit['starts_at'], 0, 10) : '',
