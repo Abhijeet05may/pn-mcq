@@ -78,6 +78,7 @@ function nav_icon(string $key): string
         'teacher-questions' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 0 1 4.8.8c0 1.7-2.3 2.2-2.3 3.2M12 16.5h.01"/>',
         'teacher-punch'  => '<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><path d="M9.5 10l1.8 1.8 3.2-3.3"/>',
         'teacher-hours'  => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'teacher-myreport' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
         'attendance'     => '<rect x="4" y="4" width="16" height="17" rx="2"/><path d="M9 2v4M15 2v4M8 13l2.5 2.5L16 10"/>',
         'teacher-classes' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
         'timetable'      => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',

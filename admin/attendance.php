@@ -9,6 +9,10 @@
  * Since 1.38.0 each class's start and end punch shows with the day's, the
  * hours count real class minutes where a class was punched, and the admin
  * sets how many minutes make a class late or early (decision F39).
+ *
+ * Since 1.40.0 the Teacher report tab shows one teacher's month in one place
+ * (lib/TeacherReport.php), the same page the teacher sees as My report;
+ * only teachers this admin may see can be chosen.
  */
 declare(strict_types=1);
 
@@ -18,7 +22,7 @@ Auth::require(AREA_ADMIN);
 Features::guard('attendance');
 
 $me = Auth::user();
-$tabs = ['punches' => 'Punches', 'requests' => 'Corrections', 'hours' => 'Teaching hours', 'students' => 'Students'];
+$tabs = ['punches' => 'Punches', 'requests' => 'Corrections', 'hours' => 'Teaching hours', 'teacher' => 'Teacher report', 'students' => 'Students'];
 $tab = (string)($_GET['tab'] ?? 'punches');
 if (!isset($tabs[$tab])) {
     $tab = 'punches';
@@ -232,6 +236,28 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
     </div>
+
+<?php elseif ($tab === 'teacher'):
+    require_once __DIR__ . '/../includes/teacher_report_view.php';
+    $mine = Attendance::teachers();
+    $pick = (int)($_GET['staff'] ?? ($mine[0]['id'] ?? 0));
+    if (!in_array($pick, array_map('intval', array_column($mine, 'id')), true)) {
+        $pick = (int)($mine[0]['id'] ?? 0);
+    } ?>
+    <form method="get" action="attendance.php" class="panel"><div class="panel-body">
+        <input type="hidden" name="tab" value="teacher">
+        <div class="field-row" style="align-items: flex-end;">
+            <div class="form-group"><label class="form-label" for="tr-staff">Teacher</label>
+                <select id="tr-staff" name="staff" class="form-control">
+                    <?php foreach ($mine as $t): ?><option value="<?= (int)$t['id'] ?>" <?= $pick === (int)$t['id'] ? 'selected' : '' ?>><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
+                </select></div>
+            <div class="form-group"><label class="form-label" for="tr-month">Month</label><input type="month" id="tr-month" name="month" class="form-control" value="<?= e($month) ?>" max="<?= e(date('Y-m')) ?>"></div>
+            <div class="form-group"><button type="submit" class="btn">Show</button></div>
+        </div>
+    </div></form>
+    <?php if (!$pick): ?>
+        <div class="panel"><div class="panel-body"><span class="cell-sub">No teachers yet.</span></div></div>
+    <?php else: teacher_report_view(TeacherReport::month($pick, $month)); endif; ?>
 
 <?php else: $rows = $batchId ? Attendance::batchSummary($batchId, $from, $to) : []; ?>
     <form method="get" action="attendance.php" class="panel"><div class="panel-body">

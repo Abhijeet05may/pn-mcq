@@ -1022,6 +1022,7 @@ final class Help
                 'Corrections: teachers ask for a forgotten punch or a change to an old attendance mark. Approve applies it at once; Refuse needs a word for the teacher. Each decision is kept in the staff activity log.',
                 'Teaching hours: by month, from classes marked Taught (real minutes where the class was started and ended on the punch page) and from punches, with classes started late or ended early. Download the sheet for salaries.',
                 'Each class\'s start and end punch shows under Punches with its batch. Set below how many minutes make a class late or early; nothing is refused for it.',
+                'Teacher report: one teacher\'s month in one place (classes, time, homework, doubts, material, tests), the same page the teacher sees as My report.',
                 'Students: each student\'s share of classes attended in a batch between two days. Present and late count as attended; excused classes are left out.',
                 'Punch locations are cleared after ' . Privacy::PUNCH_LOCATION_MONTHS . ' months; the time and place stay.',
             ],
@@ -1111,7 +1112,17 @@ final class Help
             [
                 'Who sat a test, how many papers, and the average score.',
                 'Weakest chapters first, in the subjects you teach in this batch. A chapter shows once three of its questions were answered.',
-                'Download CSV gives one line per student: roll number, name, tests, average and last test. No mobile or email.',
+                'Download CSV gives one line per student: roll number, name, tests, average and last test. No mobile or email. The admin may switch the sheet off for you (Control access, "Download sheets").',
+            ],
+        ],
+
+        'teacher/my_report.php' => [
+            'Your month in one place.',
+            [
+                'Classes: how many the timetable gave you, taught, cancelled, and any whose day passed with nothing marked; extra classes you added and classes you covered as a substitute.',
+                'Time: teaching hours (from Start class to End class where you punched both), classes started late or ended early, days at work and leave.',
+                'Work: study material uploaded, homework set and checked, doubts answered and how fast, notes on students, class tests sent and tests on paper added.',
+                'The admin sees the same page for each teacher under Attendance, Teacher report.',
             ],
         ],
 

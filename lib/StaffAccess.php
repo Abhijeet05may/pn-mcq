@@ -115,6 +115,7 @@ final class StaffAccess
         'teach.leave'    => ['Leave', 'teach', 'Asking for leave and seeing the answer.', false],
         'teach.tests'    => ['Class tests', 'teach', 'Their own question pool (never the bank), tests for their batches, and publishing the results.', false],
         'teach.cards'    => ['Report cards', 'teach', 'The report cards of their batches: each student\'s term, and writing the remark on it.', false],
+        'teach.export'   => ['Download sheets', 'teach', 'CSV sheets of their students\' marks (decision F45: on until switched off).', false],
         'teach.papers'   => ['Papers to print', 'teach', 'Build a paper from the bank (their subjects) and their own questions, and print it with its answer key.', false],
         'teach.offline'  => ['Offline tests', 'teach', 'Tests sat on paper in their batches: typing the marks, from a list too, and publishing them.', false],
     ];
@@ -125,7 +126,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0, 'bank.verify' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -144,7 +145,7 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
@@ -172,7 +173,7 @@ final class StaffAccess
         'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view', 'bank.papers' => 'bank.view', 'bank.verify' => 'bank.view',
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
         'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
-        'teach.feedback' => 'teach.students', 'teach.publish' => 'teach.materials',
+        'teach.feedback' => 'teach.students', 'teach.publish' => 'teach.materials', 'teach.export' => 'teach.reports',
     ];
 
     /** page => the part it belongs to. Every qbank/ and admin/ page is here or in OPEN_PAGES. */
@@ -252,7 +253,7 @@ final class StaffAccess
      * alone already.
      */
     public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php',
-        'teacher/index.php', 'teacher/profile.php'];
+        'teacher/index.php', 'teacher/profile.php', 'teacher/my_report.php'];
 
     /** Where an editor lands, the first one open to them. */
     private const EDITOR_HOMES = [

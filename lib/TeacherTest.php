@@ -700,6 +700,7 @@ final class TeacherTest
             throw new InvalidArgumentException('Students have already started this test, so it cannot be cancelled.');
         }
         Db::update('teacher_tests', ['status' => 'cancelled'], 'id = ?', [$id]);
+        StaffAudit::log('tests.cancel', (string)$t['title'] . ' (' . self::batchNames($id) . ')');
         return 'cancelled';
     }
 
@@ -809,6 +810,7 @@ final class TeacherTest
         try {
             $t = self::find($id);
             if ($t) {
+                StaffAudit::log('tests.send', (string)$t['title'] . ' (' . self::batchNames($id) . ')', ['opens' => $t['opens_at'], 'closes' => $t['closes_at']]);
                 Notify::classTestNew($t, self::recipients($t));
             }
         } catch (Throwable $e) {
@@ -1361,6 +1363,7 @@ final class TeacherTest
         }
         $mark = Scorer::manual($section, (float)$marks);
         $feedback = mb_substr(trim($feedback), 0, 2000);
+        $before = Db::value('SELECT marks FROM answer_checks WHERE attempt_id = ? AND question_id = ?', [$attemptId, $questionId]);
         Db::begin();
         try {
             Db::run('INSERT INTO attempt_answers (attempt_id, question_id, marks_awarded, result) VALUES (?,?,?,?)
@@ -1374,6 +1377,11 @@ final class TeacherTest
         } catch (Throwable $e) {
             Db::rollback();
             throw $e;
+        }
+        // A first check is ordinary work; marks changed afterwards are kept on record.
+        if ($before !== false && $before !== null && (float)$before !== (float)$mark['marks']) {
+            StaffAudit::log('tests.remark', (string)$t['title'] . ' (paper #' . $attemptId . ', question #' . $questionId . ')',
+                ['from' => (float)$before, 'to' => (float)$mark['marks']], $staff);
         }
     }
 

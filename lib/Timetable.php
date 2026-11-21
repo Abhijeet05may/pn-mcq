@@ -441,6 +441,9 @@ final class Timetable
         if ($status === 'cancelled' && $c['status'] !== 'cancelled') {
             self::tell($c, 'cancelled', $note);
         }
+        if ($status !== $c['status']) {
+            StaffAudit::log('class.mark', $c['batch_name'] . ', ' . $c['date'] . ' ' . $c['starts_at'], ['status' => $status] + ($note !== '' ? ['note' => $note] : []), $staff);
+        }
         if ($status === 'done' && $chapter) {
             // Taught from a chapter: it is under way, unless already done.
             Db::run("INSERT IGNORE INTO syllabus_progress (batch_id, chapter_id, status, started_on, updated_by_id) VALUES (?, ?, 'in_progress', ?, ?)",
@@ -618,6 +621,7 @@ final class Timetable
         if ($why = self::clashOn($date, $start, $end, $batchId, $tid, trim((string)($in['room'] ?? '')) ?: null)) {
             throw new InvalidArgumentException($why);
         }
+        StaffAudit::log('class.extra', (string)Db::value('SELECT name FROM batches WHERE id = ?', [$batchId]) . ', ' . $date . ' ' . substr($start, 0, 5), [], $staff);
         return Db::insert('class_sessions', [
             'slot_id' => null, 'batch_id' => $batchId, 'subject_id' => $subject ?? ($mine !== null && count($mine) === 1 ? $mine[0] : null),
             'teacher_id' => $tid, 'class_date' => $date, 'starts_at' => $start, 'ends_at' => $end,
@@ -637,6 +641,7 @@ final class Timetable
             throw new InvalidArgumentException('This class has been punched: cancel it instead, with a word for the students.');
         }
         Db::run('DELETE FROM class_sessions WHERE id = ?', [$sessionId]);
+        StaffAudit::log('class.extra_delete', (string)Db::value('SELECT name FROM batches WHERE id = ?', [(int)$s['batch_id']]) . ', ' . $s['class_date'] . ' ' . substr((string)$s['starts_at'], 0, 5));
     }
 
     /** Whether the live link is open now: from LIVE_BEFORE_MIN before the start to the end, unless cancelled. */

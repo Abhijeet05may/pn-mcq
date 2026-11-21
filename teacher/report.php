@@ -19,7 +19,8 @@ if (!$batch || !Teacher::hasBatch($tid, $id)) {
     redirect('teacher/index.php');
 }
 
-if (isset($_GET['csv'])) {
+// The sheet is its own part (Phase 10.3, F45): open by default, the admin may shut it.
+if (isset($_GET['csv']) && StaffAccess::allows('teach.export')) {
     $rows = Teacher::students($tid, $id);
     $name = preg_replace('/[^A-Za-z0-9-]+/', '-', (string)$batch['name']) ?: 'batch';
     header('Content-Type: text/csv; charset=utf-8');
@@ -54,7 +55,7 @@ require __DIR__ . '/../includes/header.php';
 
 <p>
     <a class="btn btn-sm" href="<?= e(url('teacher/batch.php?id=' . $id)) ?>">← <?= e((string)$batch['name']) ?></a>
-    <a class="btn btn-sm" href="<?= e(url('teacher/report.php?id=' . $id . '&csv=1')) ?>">Download CSV</a>
+    <?php if (StaffAccess::allows('teach.export')): ?><a class="btn btn-sm" href="<?= e(url('teacher/report.php?id=' . $id . '&csv=1')) ?>">Download CSV</a><?php endif; ?>
 </p>
 
 <div class="stat-grid">

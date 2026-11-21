@@ -386,13 +386,16 @@ final class Teacher
         if (!self::seesStudent($tid, $sid)) {
             throw new InvalidArgumentException('That student is not in your batches.');
         }
-        Db::insert('teacher_feedback', ['student_id' => $sid, 'admin_user_id' => $tid, 'body' => $body, 'show_student' => $showStudent ? 1 : 0]);
+        $id = Db::insert('teacher_feedback', ['student_id' => $sid, 'admin_user_id' => $tid, 'body' => $body, 'show_student' => $showStudent ? 1 : 0]);
+        StaffAudit::log('feedback.add', (string)Db::value('SELECT name FROM students WHERE id = ?', [$sid]) . ' (note #' . $id . ')', ['shown_to_student' => $showStudent]);
     }
 
     /** A teacher deletes only their own note. */
     public static function deleteFeedback(int $tid, int $id): void
     {
-        Db::run('DELETE FROM teacher_feedback WHERE id = ? AND admin_user_id = ?', [$id, $tid]);
+        if (Db::run('DELETE FROM teacher_feedback WHERE id = ? AND admin_user_id = ?', [$id, $tid])->rowCount() === 1) {
+            StaffAudit::log('feedback.delete', 'note #' . $id);
+        }
     }
 
     // ---- notices to their batches (Phase 1.3) -------------------------------------------

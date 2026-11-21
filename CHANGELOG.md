@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.40.0 — 22 November 2026
+
+No migration.
+
+The teacher's own report, a permission for sheets, and a full record of teachers' work.
+
+- My report (teachers): the month in one place. Classes in the timetable,
+  taught, cancelled and any whose day passed with nothing marked; extra and
+  covered classes; teaching hours, late starts and early ends; days at work
+  and leave; study material, homework set and checked, doubts answered and how
+  fast, notes on students, class tests and tests on paper.
+- Attendance (admin): a Teacher report tab shows the same for any teacher.
+- Control access: "Download sheets" for teachers (on by default) decides
+  whether a teacher may download the batch report as CSV.
+- Staff activity now records a teacher's uploads and deletions, homework set,
+  changed or deleted, classes marked, extra classes, and every mark changed
+  after it was first given (homework, attendance, written answers), notes on
+  students, and class tests sent or cancelled.
 ## 1.39.0 — 22 November 2026
 
 **Migration 067** (run `pn_db_update.php`).

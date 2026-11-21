@@ -353,20 +353,20 @@ Aadhaar: `institute_teacher_role.md` ke adhoore hisse (3, 4, 5, 6, 8, 9, 10, 11,
 
 - [x] Test: `tools/test_assign_students.php`, `tools/test_doubt_files.php`, reminders `test_notify` me
 
-### 11.3 Release 1.40.0 — Teacher ki report, export ka hak, poora audit (migration nahi)
+### 11.3 Release 1.40.0 — Teacher ki report, export ka hak, poora audit (migration nahi) — bana, 22 Nov 2026
 
 **Teacher ki apni report (Sec 12)**
-- [ ] `teacher/my_report.php` (apna data, isliye har teacher ke liye khula): mahine ki classes (tay / padhayi / cancel / chhooti hui), late aur jaldi, asli ghante, leave, notes upload, homework diya aur check kiya, doubts hal aur ausat samay, feedback, tests bheje
-- [ ] Admin wahi report har teacher ki (`admin/attendance.php` me ek tab, branches ke hisaab se)
+- [x] `teacher/my_report.php` (apna data, isliye har teacher ke liye khula): mahine ki classes (tay / padhayi / cancel / chhooti hui), late aur jaldi, asli ghante, leave, notes upload, homework diya aur check kiya, doubts hal aur ausat samay, feedback, tests bheje
+- [x] Admin wahi report har teacher ki (`admin/attendance.php` me ek tab, branches ke hisaab se)
 
 **Export ka alag hak (Sec 12, 15B)**
-- [ ] Naya part `teach.export` (default chalu, taaki aaj jaisa rahe; admin band kar sake): teacher ke saare CSV (batch report, offline marks, hours) isi se
+- [x] Naya part `teach.export` (default chalu, taaki aaj jaisa rahe; admin band kar sake): teacher ke saare CSV (batch report, offline marks, hours) isi se
 
 **Poora audit (Sec 17)**
-- [ ] `staff_audit` me naye kaam: material upload/hatana, homework banana/badalna/hatana, homework ke marks badalna, class padhaya/cancel/extra, student ki haazri badalna, feedback likhna/hatana, class test bhejna/cancel, likhit jawab ke marks badalna
-- [ ] Super admin ke Staff activity aur Control access ki list me dikhe
+- [x] `staff_audit` me naye kaam: material upload/hatana, homework banana/badalna/hatana, homework ke marks badalna, class padhaya/cancel/extra, student ki haazri badalna, feedback likhna/hatana, class test bhejna/cancel, likhit jawab ke marks badalna
+- [x] Super admin ke Staff activity aur Control access ki list me dikhe
 
-- [ ] Test: `tools/test_teacher_report.php`, `test_staff_access` (naya part), audit checks
+- [x] Test: `tools/test_teacher_report.php`, `test_staff_access` (naya part), audit checks
 
 ### 11.4 Is phase ke faisle (build se pehle)
 

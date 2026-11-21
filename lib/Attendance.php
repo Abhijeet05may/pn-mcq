@@ -451,6 +451,7 @@ final class Attendance
         $in = array_flip(array_map('intval', $in));
         $session = Timetable::ensureSession($c);
         $n = 0;
+        $changed = 0;
         foreach ($marks as $sid => $status) {
             $sid = (int)$sid;
             if (!isset($in[$sid]) || !isset(self::STATUS[$status])) {
@@ -461,7 +462,14 @@ final class Attendance
             if ($status === 'absent' && $before !== 'absent') {
                 self::tellParents($session, $sid, $c);
             }
+            if ($before !== false && $before !== null && $before !== $status) {
+                $changed++;
+            }
             $n++;
+        }
+        // A first marking is ordinary work; marks changed afterwards are kept on record.
+        if ($changed) {
+            StaffAudit::log('attendance.change', $c['batch_name'] . ', ' . $c['date'] . ' ' . $c['starts_at'], ['changed' => $changed], $staff);
         }
         return $n;
     }

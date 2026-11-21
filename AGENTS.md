@@ -2551,6 +2551,33 @@ with pictures** (Phase 10.2 of `FULL_PLATFORM_PLAN.md`; decisions F43, F44;
   (`Privacy::VERSION` 2026-11-22).
 - Tests: `tools/test_assign_students.php`, `tools/test_doubt_files.php`.
 
+## Later additions (no migration, 1.40.0)
+
+**The teacher's own report, the sheet permission, the full audit**
+(Phase 10.3 of `FULL_PLATFORM_PLAN.md`; decision F45;
+`institute_teacher_role.md` parts 12 and 17).
+- **`lib/TeacherReport.php`** reads a teacher's month and writes nothing:
+  classes planned, taught, cancelled, missed (day passed, nothing marked),
+  extra and covered (`Timetable::forTeacher()`); hours, late, early, leave
+  (`Attendance::hours()`); material uploaded, homework set and checked, doubts
+  answered and their time, notes on students, class tests sent, tests on paper.
+  A part whose table is missing reads as nothing. Drawn by
+  `includes/teacher_report_view.php` on `teacher/my_report.php` (the teacher's
+  own data, so in `StaffAccess::OPEN_PAGES`) and on `admin/attendance.php`
+  (tab "Teacher report", teachers from `Attendance::teachers()`, so kept to the
+  admin's branches).
+- **`teach.export`** ("Download sheets"): a teacher's CSV downloads. On by
+  default (F45), under `teach.reports`; a new teacher CSV checks it.
+- **Audit of a teacher's work** (`StaffAudit::ACTIONS`): material uploaded or
+  deleted, homework set, changed, deleted, and marks changed after a check;
+  a class marked (any change of status), an extra class added or removed;
+  attendance marks changed after the first marking; notes on students written
+  or deleted; class tests sent or cancelled, and written answers' marks changed
+  after a check. A first marking or check is ordinary work and is not logged;
+  a change is. The line is written where the change is made (the lib, or
+  `teacher/materials.php` for `Notes`, which staff share), never stops it.
+- Test: `tools/test_teacher_report.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

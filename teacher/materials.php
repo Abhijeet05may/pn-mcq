@@ -38,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'kind' => $form['kind'], 'batch_id' => (int)$form['batch_id'], 'opens_at' => $form['opens_at'],
                     'status' => $direct ? 'published' : 'pending', 'uploaded_by_id' => $tid,
                 ], $_FILES, (string)$me['name']);
+                StaffAudit::log('material.upload', (string)$form['title'] . ' (' . ($direct ? 'published' : 'waiting for review') . ')', [], $me);
                 flash($direct ? 'Uploaded. The batch\'s students see it now (or from its time).' : 'Uploaded. It reaches the students once an admin or editor approves it.');
                 redirect('teacher/materials.php');
             }
@@ -47,6 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('You can delete only your own uploads that are not yet approved.');
                 }
                 Notes::delete((int)$n['id']);
+                StaffAudit::log('material.delete', 'note #' . (int)$n['id'], [], $me);
                 flash('Deleted, with its file.');
                 redirect('teacher/materials.php');
             }

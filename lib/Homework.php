@@ -76,6 +76,7 @@ final class Homework
         $picked = self::checkStudents($batchId, $in['student_ids'] ?? []);
         $id = Db::insert('homework', $row);
         self::setStudents($id, $picked);
+        StaffAudit::log('homework.set', $row['title'] . ' (homework #' . $id . ')', $picked ? ['students' => count($picked)] : [], $staff);
         try {
             $hw = self::find($id);
             if ($hw && strtotime((string)$hw['due_at']) > time()) {
@@ -97,6 +98,7 @@ final class Homework
             self::setStudents($id, $picked);
         }
         Db::update('homework', $fields, 'id = ?', [$id]);
+        StaffAudit::log('homework.change', $fields['title'] . ' (homework #' . $id . ')');
     }
 
     // ---- who it is for (migration 067) ------------------------------------------------
@@ -215,6 +217,7 @@ final class Homework
         }
         self::remove($hw['file_path']);
         Db::run('DELETE FROM homework WHERE id = ?', [$id]);
+        StaffAudit::log('homework.delete', $hw['title'] . ' (' . $hw['batch_name'] . ')');
     }
 
     /** @return array<string, mixed> the columns a form sets */
@@ -385,6 +388,11 @@ final class Homework
             'status' => $status, 'marks' => $status === 'checked' ? $value : null, 'feedback' => $feedback ?: null,
             'checked_by_id' => $staffId, 'checked_at' => date('Y-m-d H:i:s'),
         ], 'id = ?', [$submissionId]);
+        // A first check is ordinary work; changing marks already given is kept on record.
+        if ($sub['status'] === 'checked' && ($sub['marks'] === null ? null : (float)$sub['marks']) !== ($status === 'checked' ? $value : null)) {
+            StaffAudit::log('homework.remark', $hw['title'] . ' (submission #' . $submissionId . ')',
+                ['from' => $sub['marks'], 'to' => $status === 'checked' ? $value : 'do again']);
+        }
     }
 
     /** A submission (with its homework's batch) by id, for the file pages. */

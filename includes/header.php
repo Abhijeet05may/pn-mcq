@@ -45,6 +45,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-questions' => ['My questions', 'teacher/questions.php'],
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
+    'teacher-myreport' => ['My report', 'teacher/my_report.php'],
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
     'teacher-materials' => ['Study material', 'teacher/materials.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
