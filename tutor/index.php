@@ -19,7 +19,8 @@ tutor_open('Home', $tutor, 'index');
         <p class="s-small" style="margin-bottom: 10px;">Open until <?= e(date('j M Y', (int)strtotime((string)$access['until']))) ?> · <?= (int)$access['used'] ?> of <?= (int)$access['per_month'] ?> papers this month.</p>
         <a class="s-btn" href="<?= e(url('tutor/papers.php')) ?>">My papers</a>
     <?php else: ?>
-        <p class="s-small s-muted" style="margin-bottom: 0;"><?= e($access['why']) ?></p>
+        <p class="s-small s-muted" style="margin-bottom: 10px;"><?= e($access['why']) ?></p>
+        <?php if (TutorShop::products(true)): ?><a class="s-btn" href="<?= e(url('tutor/products.php')) ?>">Buy access</a><?php endif; ?>
     <?php endif; ?>
 </section>
 <section class="s-card">

@@ -721,6 +721,17 @@ final class Help
             ],
         ],
 
+        'super/tutor_products.php' => [
+            'Teacher products: what teacher users buy, and their purchases.',
+            [
+                'A product is days of the paper builder with papers a month, questions a paper and, if you tick any, only those chapters (none ticked: every chapter open to teachers). Its card shows exactly these numbers.',
+                'Teachers pay through the same gateway as students\' plans (Payment settings). A product starts only when the gateway confirms the money, and a receipt is emailed.',
+                'Buying the same product again adds its days after the one held. Different products run together: papers a month are added up, questions a paper are the largest, chapters are all of them.',
+                'Give a product by hand for money taken at the office or a trial, with a note; End stops a purchase today. Both are in Staff activity. A refund itself is made in the gateway\'s dashboard.',
+                'A product someone bought cannot be deleted; take it off sale. The super admin\'s own access on Teacher users, with its own limits, still works beside products and wins where it sets a limit.',
+            ],
+        ],
+
         'qbank/verify.php' => [
             'Checking questions: one person writes, another checks.',
             [

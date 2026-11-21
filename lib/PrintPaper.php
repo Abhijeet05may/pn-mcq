@@ -107,8 +107,15 @@ final class PrintPaper
             return TeacherTest::chapters((int)$staff['id']);
         }
         // A teacher user: only the chapters the institute opened to teachers (decision F4).
+        // Of those, a product bought may name only some (TutorShop::chapterIds()).
         if (self::isTutor($staff)) {
-            return Db::all('SELECT id, name, category, subject_id FROM chapters WHERE tutor_open = 1 AND is_visible = 1 ORDER BY category, sort_order, name');
+            $t = Tutor::find((int)$staff['id']);
+            $only = $t ? TutorShop::chapterIds($t) : [];
+            if ($only === []) {
+                return [];
+            }
+            return Db::all('SELECT id, name, category, subject_id FROM chapters WHERE tutor_open = 1 AND is_visible = 1'
+                . ($only !== null ? ' AND id IN (' . implode(',', array_map('intval', $only)) . ')' : '') . ' ORDER BY category, sort_order, name');
         }
         return Db::all('SELECT id, name, category, subject_id FROM chapters ORDER BY category, sort_order, name');
     }

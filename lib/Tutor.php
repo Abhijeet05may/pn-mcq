@@ -244,14 +244,19 @@ final class Tutor
         return ['id' => (int)$t['id'], 'role' => 'tutor', 'name' => (string)$t['name']];
     }
 
-    /** Papers a month and questions a paper: their own values, else the site's. */
+    /**
+     * Papers a month and questions a paper: their own values (set by the super
+     * admin), else what the products running today give (TutorShop::today()),
+     * else the site's.
+     */
     public static function limits(int $id): array
     {
         $t = self::find($id) ?? [];
         $site = static fn(string $k, int $d): int => max(1, (int)(get_setting($k) ?: $d));
+        $bought = TutorShop::ready() ? TutorShop::today($id) : null;
         return [
-            'papers' => !empty($t['papers_month']) ? (int)$t['papers_month'] : $site('tutor_papers_month', self::DEFAULT_PAPERS_MONTH),
-            'questions' => !empty($t['paper_questions']) ? (int)$t['paper_questions'] : $site('tutor_paper_questions', self::DEFAULT_PAPER_QUESTIONS),
+            'papers' => !empty($t['papers_month']) ? (int)$t['papers_month'] : ($bought ? $bought['papers'] : $site('tutor_papers_month', self::DEFAULT_PAPERS_MONTH)),
+            'questions' => !empty($t['paper_questions']) ? (int)$t['paper_questions'] : ($bought ? $bought['questions'] : $site('tutor_paper_questions', self::DEFAULT_PAPER_QUESTIONS)),
         ];
     }
 
@@ -268,11 +273,22 @@ final class Tutor
     public static function paperAccess(array $t): array
     {
         $lim = self::limits((int)$t['id']);
-        $until = $t['access_until'] ?? null;
-        $open = $until !== null && $until >= date('Y-m-d');
+        $today = date('Y-m-d');
+        $given = $t['access_until'] ?? null;
+        $bought = TutorShop::ready() ? TutorShop::today((int)$t['id']) : null;
+        // The later of the super admin's own grant and what was bought; either opens it.
+        $until = $given;
+        if ($bought !== null && ($until === null || $until < $today || $bought['until'] > $until)) {
+            $until = $bought['until'];
+        }
+        if ($until === null && TutorShop::ready()) {
+            $until = Db::value('SELECT MAX(ends_on) FROM tutor_purchases WHERE tutor_id = ?', [(int)$t['id']]) ?: null;
+        }
+        $open = $until !== null && $until >= $today;
         $used = self::papersThisMonth((int)$t['id']);
+        $shop = TutorShop::ready() && TutorShop::products(true) ? ' Choose a product under Buy access.' : ' The institute opens it for you.';
         $why = !$open
-            ? ($until === null ? 'You do not have access to the paper builder yet. The institute opens it for you.' : 'Your access ended on ' . date('j M Y', (int)strtotime((string)$until)) . '.')
+            ? ($until === null ? 'You do not have access to the paper builder yet.' . $shop : 'Your access ended on ' . date('j M Y', (int)strtotime((string)$until)) . '.' . $shop)
             : ($used >= $lim['papers'] ? 'You have started all ' . $lim['papers'] . ' papers for this month. More from the first of next month.' : '');
         return ['open' => $open, 'until' => $until, 'per_month' => $lim['papers'], 'used' => $used, 'max_questions' => $lim['questions'],
             'can_start' => $open && $used < $lim['papers'], 'why' => $why];
@@ -347,6 +363,7 @@ final class Tutor
         return [
             'account' => array_intersect_key($t, array_flip(['name', 'email', 'phone', 'institute_name', 'about', 'status', 'consent_version', 'consent_at', 'last_login_at', 'created_at'])),
             'consents' => Db::all("SELECT version, created_at FROM consents WHERE context = 'tutor' AND email = ? ORDER BY id", [(string)($t['email'] ?? '')]),
+            'purchases' => TutorShop::ready() ? TutorShop::export($id) : [],
         ];
     }
 

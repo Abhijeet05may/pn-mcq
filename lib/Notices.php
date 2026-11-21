@@ -236,7 +236,7 @@ final class Notices
                 $safely(static function () use ($add, $since, $n): void {
                     foreach (Db::all("SELECT p.id, p.amount_paise, p.paid_at, s.name, pl.name AS plan FROM payments p
                                         LEFT JOIN students s ON s.id = p.student_id LEFT JOIN plans pl ON pl.id = p.plan_id
-                                       WHERE p.status = 'paid' AND p.paid_at >= ? ORDER BY p.paid_at DESC LIMIT $n", [$since]) as $r) {
+                                       WHERE p.status = 'paid' AND p.paid_at >= ?" . (TutorShop::payReady() ? ' AND p.tutor_id IS NULL' : '') . " ORDER BY p.paid_at DESC LIMIT $n", [$since]) as $r) {
                         $add('payments', 'Payment received', ((string)($r['name'] ?? '') ?: 'A user') . ' paid ' . Plans::money((int)$r['amount_paise'])
                             . ((string)($r['plan'] ?? '') !== '' ? ' for ' . $r['plan'] : '') . '.', (string)$r['paid_at'], 'admin/payments.php');
                     }

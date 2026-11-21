@@ -7,6 +7,30 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.37.0 — 21 November 2026
+
+**Migration 065** (run `pn_db_update.php`).
+
+Teacher products: teacher users buy access.
+
+- Super admin > Teacher products: add what teachers can buy, with its price,
+  days, papers a month, questions a paper and, if you like, only some chapters
+  (none ticked: every chapter open to teachers). Take one off sale; one nobody
+  bought can be deleted.
+- Teachers see the products under Buy access and pay online through the same
+  Razorpay or PayU set up for students' plans. Access starts when the payment
+  is confirmed, and a receipt is emailed. Buying the same product again adds its
+  days after the one held; two products run together (their papers a month add
+  up).
+- Give a product by hand (paid at the office, a trial) with a reason, or end a
+  purchase today; both are in Staff activity. The access you set yourself on
+  Teacher users still works beside products.
+- Teachers' payments are listed on the Teacher products page and are not
+  counted in Revenue or the admin's Payments, which stay for students' plans.
+- Terms: a part for teacher accounts (papers are for their own students; the
+  questions are not to be resold). Privacy Policy: names what they buy. Every
+  account is asked to agree again.
+- Not yet: offer codes for products, and notes inside a product.
 ## 1.36.0 — 21 November 2026
 
 **Migrations 063 and 064** (run `pn_db_update.php`). 1.35.0 and 1.36.0 go out

@@ -2421,6 +2421,47 @@ chooses which chapters are sold).
   their papers.
 - Test: `tools/test_tutor_papers.php`.
 
+## Later additions (migration 065)
+
+**Teacher products: what teacher users buy** (`lib/TutorShop.php`, the only
+reader and writer of `tutor_products`, `tutor_product_chapters` and
+`tutor_purchases`; Phase 9). Money is paise, shown with `Plans::money()`.
+- A product is days of the paper builder with papers a month, questions a
+  paper and, if any are ticked, only those chapters (none: every chapter open
+  to teachers; only `tutor_open` chapters can be ticked, and a chapter shut
+  later drops out on read). The super admin keeps them on
+  `super/tutor_products.php` (`tutor.product` in the log); one bought is taken
+  off sale, never deleted. A card's lines come from `TutorShop::lines()`, never
+  free text.
+- **A purchase starts only in `TutorShop::grant()`**: from
+  `Payments::markPaid()` after the gateway's signature and amount are checked,
+  or from the super admin with a reason (`tutor.grant`). It starts today, or the
+  day after the same product held ends; different products run side by side.
+  `TutorShop::end()` (a reason, `tutor.end`) makes it cover up to yesterday.
+- **What a teacher may do is read, never stored**: `Tutor::paperAccess()` and
+  `limits()` take the later end of the super admin's own grant
+  (`tutors.access_until`) and `TutorShop::today()`; their own limits win, then
+  the products' (papers a month added, questions a paper the largest), then the
+  site's. `PrintPaper::chapters()` asks `TutorShop::chapterIds()` (null: every
+  open chapter; the super admin's own grant opens them all).
+- **Payments**: the same table and gateways as plans. A teacher's row has
+  `tutor_id` and `product_id`, `student_id` and `plan_id` NULL;
+  `Payments::startTutor()` makes it and shares `openGateway()` with `start()`.
+  `payments.purchase_id` stays a plan purchase's: a teacher's purchase points
+  back with `tutor_purchases.payment_id`. `pay/return.php` sends a teacher back
+  to `tutor/`; their receipt is the essential `receipt` email. Revenue
+  (`Revenue::scope()`), the admin's Payments page and the admin's bell leave
+  teachers' payments out (`tutor_id IS NULL`); they are listed on the super
+  admin's products page. No offer codes for products yet, and no notes in a
+  product (a teacher user has no notes reader).
+- Teachers buy on `tutor/products.php` ("Buy access" in their menu while a
+  product is on sale or they bought one). Purchases are in their data download
+  and stay when the account is deleted (the institute's accounts, without a
+  name). The Terms have a "Teacher accounts" part (papers for their own
+  students; no resale of questions) and the Privacy Policy names purchases
+  (`Privacy::VERSION` 2026-11-21.9).
+- Test: `tools/test_tutor_products.php` (through `tools/scratch/run_with_mock.php`).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

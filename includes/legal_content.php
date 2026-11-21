@@ -39,7 +39,7 @@ return static function (array $ctx): array {
     $collect[] = 'Only where the institute switches them on: recorded lectures are played from a video host, which receives your name and roll number to show over the video; online classes run on Zoom; and an absent alert may go to your parent\'s mobile by SMS or WhatsApp through a messaging provider. Each such provider works for us under contract and only for that purpose.';
     $collect[] = 'If you ask about joining (at the office, by phone or on the Contact page): your name, mobile, email, the course you asked about and our notes of each conversation, to answer you and follow up. If you do not join, these are deleted ' . Privacy::ENQUIRY_MONTHS . ' months after we last spoke.';
     $collect[] = 'If you pay fees to the institute: what you owe, discounts, and each payment (amount, method, reference, date, receipt number). These are the institute\'s accounts and are kept as the law on accounts requires, even if you delete your account.';
-    $collect[] = 'If you are a teacher with a teacher account (not a student): your name, email, mobile if given, the institute name and logo you put on your papers, what you teach, the papers you build, the Privacy Policy version you agreed to, and your last sign-in time and IP address. You never see a student\x27s details, and students never see yours.';
+    $collect[] = 'If you are a teacher with a teacher account (not a student): your name, email, mobile if given, the institute name and logo you put on your papers, what you teach, the papers you build, the products you buy and your payments for them, the Privacy Policy version you agreed to, and your last sign-in time and IP address. You never see a student\x27s details, and students never see yours.';
     $collect[] = 'If the institute adds your parent or guardian: their name, email and (if given) mobile, so they can sign in. They then see what you see of your attendance, classes, homework, results and teachers\' notes, and get an email if you are marked absent.';
     $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) and your written answers in class tests (what you type and photos of your working), the marks of tests you sit on paper in class, your report cards (worked out from these, with your teacher\'s remark), with your teacher\'s marks, comments and remarks, and notes your teachers write about your progress (they choose which of these you see).';
     $collect[] = 'If you read study notes on the site: which notes you opened and when, to show you the ones you opened lately and to count how often each note is read.';
@@ -91,7 +91,7 @@ return static function (array $ctx): array {
             'Attendance, homework you handed in, your written answers in class tests, marks of tests on paper with their remarks, remarks on your report cards, and teachers\' notes about you: while your account is in use; removed with it (the marks of a class test or a test on paper stay, without your name or the remark, as for any test).',
             'A teacher account: while it is in use; deleted with its logo when you delete it ("My account"), or when we close the service. The record that you agreed to this notice is kept without your name.',
             'Messages sent on the Contact page: ' . Privacy::CONTACT_MONTHS . ' months.',
-            'Records of plans bought and payments: as long as the law on accounts and tax requires, even after an account is deleted, without being used for anything else.',
+            'Records of plans and teachers\' products bought, and of payments: as long as the law on accounts and tax requires, even after an account is deleted, without being used for anything else.',
             'One-time codes: a day. Copies of the emails we send you: ' . Privacy::MAIL_DAYS . ' days. Backups of the database: 14 days.',
         ]],
         ['h2', 'Your rights'],
@@ -129,6 +129,13 @@ return static function (array $ctx): array {
             'Refunds: a plan is a digital service that starts at once, so it is not refunded once it has started. If you were charged twice, or paid and the plan did not start, write to ' . $officer . ' within 7 days with the payment reference and the money will be returned to the way you paid.',
             'Payments are taken by our payment provider. We never see or keep your card, UPI or bank details.',
             'What each plan includes can be seen on the Plans page before you pay. An institute student who is given a plan by the institute follows the institute\'s own terms.',
+        ]],
+        ['h2', 'Teacher accounts'],
+        ['ul', [
+            'A teacher account buys products: access to the paper builder for a number of days, with papers a month, questions a paper and the chapters shown on the product before you pay. Each is paid once and does not renew by itself.',
+            'A product starts as soon as the payment is confirmed. Buying the same product while it runs adds its days after the end of the one you hold; different products run side by side. The refund rule above applies to products as to plans.',
+            'Papers you build are for your own students and classes. You may print them and hand them out, but not sell, publish or share the questions on their own, in print or online. Each printed paper names you as its licensee.',
+            'We may close a teacher account that breaks these terms, after telling you why where we can. Papers you already printed stay yours to use.',
         ]],
         ['h2', 'Your account'],
         ['p', 'You can delete your account at any time from your Profile. We may suspend an account that breaks these terms, after telling you why where we can. The site may be unavailable at times for maintenance.'],

@@ -90,6 +90,7 @@ final class Migrator
         '062_question_verification.sql'  => [['c', 'questions.verified_at']],
         '063_tutors.sql'                 => [['t', 'tutors']],
         '064_tutor_papers.sql'           => [['c', 'chapters.tutor_open']],
+        '065_tutor_products.sql'         => [['t', 'tutor_products'], ['t', 'tutor_purchases'], ['c', 'payments.tutor_id']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

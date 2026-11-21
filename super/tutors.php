@@ -63,7 +63,7 @@ require __DIR__ . '/../includes/header.php';
 <?php else: ?>
     <div class="panel">
         <div class="panel-body">
-            <p style="margin-top: 0;">Teachers outside the institute sign up at <a href="<?= e(url('tutor/login.php')) ?>" target="_blank" rel="noopener"><?= e(public_url('tutor/login.php')) ?></a> with a code sent to their email.
+            <p style="margin-top: 0;"><a class="btn btn-sm" href="<?= e(url('super/tutor_products.php')) ?>" style="float: right;">Teacher products</a>Teachers outside the institute sign up at <a href="<?= e(url('tutor/login.php')) ?>" target="_blank" rel="noopener"><?= e(public_url('tutor/login.php')) ?></a> with a code sent to their email.
                 <?= Tutor::on() ? '' : '<b>It is switched off in the Control Panel</b>, so nobody can sign up or sign in yet.' ?></p>
             <form method="get" action="tutors.php" class="field-row" style="align-items: end;">
                 <div class="form-group grow-2" style="margin-bottom: 0;">
@@ -99,7 +99,8 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= e(date('j M Y', (int)strtotime((string)$t['created_at']))) ?></td>
                             <td><?= $t['last_login_at'] ? e(fmt_datetime((string)$t['last_login_at'])) . ($t['last_login_ip'] ? '<span class="cell-sub" style="display: block;">' . e((string)$t['last_login_ip']) . '</span>' : '') : '<span class="cell-sub">—</span>' ?></td>
                             <td style="min-width: 300px;">
-                                <?php $acc = Tutor::paperAccess($t); ?>
+                                <?php $acc = Tutor::paperAccess($t); $held = TutorShop::active((int)$t['id']); ?>
+                                <?php if ($held): ?><span class="cell-sub" style="display: block;">Bought: <?= e(implode(', ', array_map(static fn($u) => $u['name'] . ' to ' . date('j M', (int)strtotime((string)$u['ends_on'])), $held))) ?></span><?php endif; ?>
                                 <span class="cell-sub" style="display: block;"><?= $acc['open'] ? 'Open until ' . e(date('j M Y', (int)strtotime((string)$acc['until']))) . ' · ' . (int)$acc['used'] . '/' . (int)$acc['per_month'] . ' this month' : ($acc['until'] ? 'Ended ' . e(date('j M Y', (int)strtotime((string)$acc['until']))) : 'No access') ?></span>
                                 <form method="post" action="tutors.php" style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
                                     <?= csrf_field() ?><input type="hidden" name="action" value="access"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">

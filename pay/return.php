@@ -19,7 +19,16 @@ try {
 } catch (Throwable $e) {
     error_log('Payment return: ' . $e->getMessage());
 }
-$purchase = $pay && $pay['purchase_id'] ? Db::one('SELECT ends_at FROM plan_purchases WHERE id = ?', [(int)$pay['purchase_id']]) : null;
+// A teacher user's payment (migration 065) starts a product, not a plan, and goes back to their own pages.
+$forTutor = $pay && !empty($pay['tutor_id']);
+if ($forTutor) {
+    $tp = Db::one('SELECT ends_on FROM tutor_purchases WHERE payment_id = ?', [(int)$pay['id']]);
+    $purchase = $tp ? ['ends_at' => $tp['ends_on'] . ' 23:59:59'] : null;
+} else {
+    $purchase = $pay && $pay['purchase_id'] ? Db::one('SELECT ends_at FROM plan_purchases WHERE id = ?', [(int)$pay['purchase_id']]) : null;
+}
+$home = $forTutor ? url('tutor/index.php') : url('student/home.php');
+$shop = $forTutor ? url('tutor/products.php') : url('student/plans.php');
 $officer = Privacy::officer();
 ?>
 <!DOCTYPE html>
@@ -45,16 +54,16 @@ $officer = Privacy::officer();
                 A receipt is on its way to your email.
             </div>
             <p class="alt-link">Payment reference: <strong><?= e($pay['order_ref']) ?></strong></p>
-            <a class="btn" href="<?= e(url('student/home.php')) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;">Go to my dashboard</a>
+            <a class="btn" href="<?= e($home) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;"><?= $forTutor ? 'Go to my papers' : 'Go to my dashboard' ?></a>
         <?php elseif ($pay && $pay['status'] === 'created'): ?>
             <div class="header-logo"><h1>Payment being confirmed</h1></div>
-            <div class="notice">If money has left your account, your plan starts as soon as the payment company confirms it, usually within a few minutes, and we email you a receipt.</div>
+            <div class="notice">If money has left your account, <?= $forTutor ? 'it starts' : 'your plan starts' ?> as soon as the payment company confirms it, usually within a few minutes, and we email you a receipt.</div>
             <p class="alt-link">Payment reference: <strong><?= e($pay['order_ref']) ?></strong></p>
-            <a class="btn btn-outline" href="<?= e(url('student/plans.php')) ?>" style="text-decoration: none; margin-top: 16px;">Back to plans</a>
+            <a class="btn btn-outline" href="<?= e($shop) ?>" style="text-decoration: none; margin-top: 16px;"><?= $forTutor ? 'Back to products' : 'Back to plans' ?></a>
         <?php else: ?>
             <div class="header-logo"><h1>Payment not completed</h1></div>
-            <div class="notice notice-error" role="alert">The payment did not go through, so your plan has not changed. If money was taken all the same, it is returned to you automatically by the payment company; if it is not, write to <?= e($officer['email'] ?: 'the institute') ?><?= $pay ? ' with the reference ' . e($pay['order_ref']) : '' ?>.</div>
-            <a class="btn" href="<?= e(url('student/plans.php')) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;">Try again</a>
+            <div class="notice notice-error" role="alert">The payment did not go through, so nothing has changed on your account. If money was taken all the same, it is returned to you automatically by the payment company; if it is not, write to <?= e($officer['email'] ?: 'the institute') ?><?= $pay ? ' with the reference ' . e($pay['order_ref']) : '' ?>.</div>
+            <a class="btn" href="<?= e($shop) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;">Try again</a>
         <?php endif; ?>
     </div>
     </main>

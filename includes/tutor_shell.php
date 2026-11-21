@@ -16,7 +16,12 @@ require_once __DIR__ . '/site_footer.php';
 
 function tutor_open(string $title, array $tutor, string $page = 'index'): void
 {
-    $links = ['index' => ['Home', 'tutor/index.php'], 'papers' => ['My papers', 'tutor/papers.php'], 'profile' => ['My profile', 'tutor/profile.php'], 'account' => ['My account', 'tutor/account.php']];
+    $links = ['index' => ['Home', 'tutor/index.php'], 'papers' => ['My papers', 'tutor/papers.php']];
+    // Products to buy (migration 065): offered while one is on sale, and always to someone who bought one.
+    if (TutorShop::ready() && (TutorShop::products(true) || TutorShop::purchases((int)$tutor['id']))) {
+        $links['products'] = ['Buy access', 'tutor/products.php'];
+    }
+    $links += ['profile' => ['My profile', 'tutor/profile.php'], 'account' => ['My account', 'tutor/account.php']];
     ?>
 <!DOCTYPE html>
 <html lang="en">

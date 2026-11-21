@@ -204,6 +204,7 @@ if (Auth::isSuper()) {
       'super-ai'     => ['AI helpers',  'super/ai.php'],
       'super-integrations' => ['Integrations', 'super/integrations.php'],
       'super-tutors' => ['Teacher users', 'super/tutors.php'],
+      'super-tutor-products' => ['Teacher products', 'super/tutor_products.php'],
       'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
       'super-logs'   => ['Error log',   'super/logs.php'],
       'super-backup' => ['Backup',      'super/backup.php'],

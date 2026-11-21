@@ -833,9 +833,15 @@ Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujh
 - [x] 1.35.0 aur 1.36.0 ek saath commit (1.36 ka kaam 1.35 ke suite ke dauraan shuru hua aur files mil gayi)
 - [x] Test: `tools/test_tutor_papers.php`
 
-### 19.4 Release 1.37.0 — Teacher products, pricing, payment (migration 065)
-- [ ] Product/bundle (din, daam, chapters, notes, papers); kai product ek saath
-- [ ] Razorpay/PayU, coupon, receipt; super admin ka vyakti-wise zyada/kam; Privacy/Terms
+### 19.4 Release 1.37.0 — Teacher products, pricing, payment (migration 065) — bana, 21 Nov 2026
+- [x] Product: daam, din, maheene ke papers, ek paper ke sawaal, chune chapters (koi nahi = saare khule); super admin ka page `super/tutor_products.php` (log me); bika hua product delete nahi, sirf sale se hatega
+- [x] Kai product ek saath: papers jud jaate hain, sawaal sabse bade wale ke, chapters sabke; wahi product dobara = pehle wale ke khatam hone ke agle din se
+- [x] Razorpay/PayU wahi jo students ke plans ke liye; product sirf gateway ke signature aur sahi rakam par shuru; receipt email
+- [x] Super admin haath se product de (wajah ke saath) ya aaj khatam kare (log me); apna diya access aur seemaayein pehle jaisi chalti hain, apni seema jeetti hai
+- [x] Teachers ka paisa Revenue, admin ke Payments aur admin ki ghanti me nahi; super admin ke products page par alag
+- [x] Terms me "Teacher accounts" (papers apne students ke liye, sawaal bechna mana); Privacy me khareed (`Privacy::VERSION` 2026-11-21.9)
+- [ ] Baad me: products par offer code; product me notes (teacher user ke liye notes reader chahiye)
+- [x] Test: `tools/test_tutor_products.php` (mock ke saath)
 
 ---
 

@@ -83,7 +83,7 @@ final class Features
         'print-papers' => 'paper_builder', 'teacher-print-papers' => 'paper_builder',
         'report-cards' => 'report_cards', 'teacher-report-cards' => 'report_cards',
         'parents' => 'parents',
-        'super-tutors' => 'tutors',
+        'super-tutors' => 'tutors', 'super-tutor-products' => 'tutors',
         'enquiries' => 'crm',
         'lectures' => 'videos',
         'fees' => 'fees', 'fee-structures' => 'fees',

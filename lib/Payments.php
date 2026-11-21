@@ -127,15 +127,59 @@ final class Payments
             'coupon_id' => $couponRow ? (int)$couponRow['id'] : null,
             'gateway' => $g, 'mode' => self::mode(),
         ]);
+        return self::openGateway($id, $ref, $amount, $plan['name'] . ' · ' . (int)$plan['days'] . ' days', (string)$plan['name'],
+            (string)$s['name'], $email, $phone !== '' ? $phone : (string)$s['phone'], 'Student');
+    }
 
+    /**
+     * Start paying for a teacher user's product (lib/TutorShop.php, migration
+     * 065): the same gateways and return page as a plan. No offer codes yet.
+     *
+     * @return array{kind:string,url?:string,action?:string,fields?:array,payment?:int}
+     * @throws RuntimeException with a message for the teacher
+     */
+    public static function startTutor(int $tutorId, int $productId, string $phone = ''): array
+    {
+        if (!TutorShop::payReady()) {
+            throw new RuntimeException('Run the database update first.');
+        }
+        $t = Tutor::find($tutorId);
+        if (!$t || $t['status'] !== 'active') {
+            throw new RuntimeException('This teacher account is not open.');
+        }
+        $p = TutorShop::product($productId);
+        if (!$p || !(int)$p['is_active']) {
+            throw new RuntimeException('That product is not on sale now.');
+        }
+        $g = self::gateway();
+        if ($g === null || !self::ready()) {
+            throw new RuntimeException('Online payment is not open yet. Please write to the institute.');
+        }
+        $amount = (int)$p['price_paise'];
+        $ref = self::REF_PREFIX . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
+        $id = Db::insert('payments', [
+            'order_ref' => $ref, 'student_id' => null, 'plan_id' => null, 'tutor_id' => $tutorId, 'product_id' => $productId,
+            'list_paise' => $amount, 'amount_paise' => $amount, 'coupon_id' => null,
+            'gateway' => $g, 'mode' => self::mode(),
+        ]);
+        return self::openGateway($id, $ref, $amount, $p['name'] . ' · ' . (int)$p['days'] . ' days', (string)$p['name'],
+            (string)$t['name'], (string)$t['email'], $phone !== '' ? $phone : (string)$t['phone'], 'Teacher');
+    }
+
+    /** Open the gateway for a payment row already made: Razorpay's link, or PayU's form. */
+    private static function openGateway(int $id, string $ref, int $amount, string $description, string $product,
+                                        string $name, string $email, string $phone, string $fallbackName): array
+    {
+        $g = (string)self::gateway();
         try {
             if ($g === 'razorpay') {
                 $k = self::keys('razorpay');
+                $digits = preg_replace('/\D/', '', $phone);
                 $link = self::razorpay('POST', '/payment_links', [
                     'amount' => $amount, 'currency' => 'INR', 'accept_partial' => false,
-                    'reference_id' => $ref, 'description' => mb_substr($plan['name'] . ' · ' . (int)$plan['days'] . ' days', 0, 200),
-                    'customer' => array_filter(['name' => (string)$s['name'], 'email' => $email,
-                        'contact' => preg_match('/^\d{10}$/', (string)$s['phone']) ? '+91' . $s['phone'] : null]),
+                    'reference_id' => $ref, 'description' => mb_substr($description, 0, 200),
+                    'customer' => array_filter(['name' => $name, 'email' => $email,
+                        'contact' => preg_match('/^\d{10}$/', (string)$digits) ? '+91' . $digits : null]),
                     'notify' => ['sms' => false, 'email' => false], 'reminder_enable' => false,
                     'callback_url' => self::returnUrl('razorpay'), 'callback_method' => 'get',
                     'expire_by' => time() + 30 * 60,
@@ -149,14 +193,14 @@ final class Payments
 
             // PayU: its form, posted from the student's browser.
             $k = self::keys('payu');
-            $phone = preg_replace('/\D/', '', $phone !== '' ? $phone : (string)$s['phone']);
+            $phone = preg_replace('/\D/', '', $phone);
             if (!preg_match('/^[6-9]\d{9}$/', (string)$phone)) {
                 throw new RuntimeException('Type your 10-digit mobile number: PayU asks for one.');
             }
             $f = [
                 'key' => $k['key'], 'txnid' => $ref, 'amount' => number_format($amount / 100, 2, '.', ''),
-                'productinfo' => trim(preg_replace('/[^A-Za-z0-9 +\-]/', '', $plan['name']) ?: 'Plan'),
-                'firstname' => trim(preg_replace('/[^\p{L} ]/u', '', explode(' ', trim((string)$s['name']))[0]) ?: 'Student'),
+                'productinfo' => trim(preg_replace('/[^A-Za-z0-9 +\-]/', '', $product) ?: 'Plan'),
+                'firstname' => trim(preg_replace('/[^\p{L} ]/u', '', explode(' ', trim($name))[0]) ?: $fallbackName),
                 'email' => $email, 'phone' => $phone,
                 'surl' => self::returnUrl('payu'), 'furl' => self::returnUrl('payu'),
                 'udf1' => (string)$id, 'udf2' => '', 'udf3' => '', 'udf4' => '', 'udf5' => '',
@@ -306,6 +350,11 @@ final class Payments
         if (!preg_match(self::REF_PATTERN, $ref)) {
             return null;
         }
+        // A teacher user's payment has a product, not a plan (migration 065); plan_name carries its name.
+        if (TutorShop::payReady()) {
+            return Db::one('SELECT pay.*, COALESCE(p.name, tp.name) AS plan_name FROM payments pay LEFT JOIN plans p ON p.id = pay.plan_id
+                              LEFT JOIN tutor_products tp ON tp.id = pay.product_id WHERE pay.order_ref = ?', [$ref]);
+        }
         return Db::one('SELECT pay.*, p.name AS plan_name FROM payments pay JOIN plans p ON p.id = pay.plan_id WHERE pay.order_ref = ?', [$ref]);
     }
 
@@ -326,7 +375,7 @@ final class Payments
             }
             if ($p['status'] === 'paid') {
                 Db::commit();
-                return (int)$p['purchase_id'];
+                return !empty($p['tutor_id']) ? (int)Db::value('SELECT id FROM tutor_purchases WHERE payment_id = ?', [(int)$p['id']]) : (int)$p['purchase_id'];
             }
             if ($amountPaise !== (int)$p['amount_paise']) {
                 Db::update('payments', ['error' => 'Amount ' . $amountPaise . ' paise does not match ' . $p['amount_paise']], 'id = ?', [(int)$p['id']]);
@@ -345,7 +394,15 @@ final class Payments
         $claimed = Db::run("UPDATE payments SET status = 'paid', gateway_payment_id = ?, paid_at = NOW(), error = NULL WHERE id = ? AND status <> 'paid'",
             [mb_substr($gatewayPaymentId, 0, 80), (int)$p['id']])->rowCount();
         if ($claimed === 0) {
-            return (int)Db::value('SELECT purchase_id FROM payments WHERE id = ?', [(int)$p['id']]);
+            return !empty($p['tutor_id']) ? (int)Db::value('SELECT id FROM tutor_purchases WHERE payment_id = ?', [(int)$p['id']])
+                : (int)Db::value('SELECT purchase_id FROM payments WHERE id = ?', [(int)$p['id']]);
+        }
+        // A teacher user's product: its purchase points back at the payment
+        // (payments.purchase_id stays a plan purchase's).
+        if (!empty($p['tutor_id'])) {
+            $purchase = TutorShop::grant((int)$p['tutor_id'], (int)$p['product_id'], 'payment', (int)$p['amount_paise'], (int)$p['id'], 'Ref ' . $ref);
+            self::tutorReceipt((int)$p['id']);
+            return $purchase;
         }
         $purchase = Plans::grant((int)$p['student_id'], (int)$p['plan_id'], 'payment', (int)$p['amount_paise'], (int)$p['id'], 'Ref ' . $ref, 'online payment');
         Db::update('payments', ['purchase_id' => $purchase], 'id = ?', [(int)$p['id']]);
@@ -378,6 +435,28 @@ final class Payments
                 'Payment reference: ' . $r['order_ref'] . ($r['gateway_payment_id'] ? ' (' . self::GATEWAYS[$r['gateway']] . ' ' . $r['gateway_payment_id'] . ')' : '') . '.',
                 'Keep this email as your receipt. If you were charged twice, write to us within 7 days with this reference.',
             ], ['Go to my dashboard', Notify::siteUrl('student/home.php')], 'pay:' . $paymentId);
+        } catch (Throwable $e) {
+            error_log('receipt email: ' . $e->getMessage());
+        }
+    }
+
+    /** A teacher user's receipt by email: essential, so never stopped. */
+    private static function tutorReceipt(int $paymentId): void
+    {
+        try {
+            $r = Db::one('SELECT pay.*, tp.name AS product_name, t.name, t.email, u.starts_on, u.ends_on FROM payments pay
+                            JOIN tutor_products tp ON tp.id = pay.product_id JOIN tutors t ON t.id = pay.tutor_id
+                            LEFT JOIN tutor_purchases u ON u.payment_id = pay.id WHERE pay.id = ?', [$paymentId]);
+            if (!$r || trim((string)$r['email']) === '') {
+                return;
+            }
+            Notify::queue((string)$r['email'], 'receipt', 'Payment received: ' . $r['product_name'], [
+                'Hello ' . $r['name'] . ',',
+                'We have received ' . Plans::money((int)$r['amount_paise']) . ' for ' . $r['product_name'] . '. It runs from '
+                    . date('j M Y', strtotime((string)$r['starts_on'])) . ' to ' . date('j M Y', strtotime((string)$r['ends_on'])) . '.',
+                'Payment reference: ' . $r['order_ref'] . ($r['gateway_payment_id'] ? ' (' . self::GATEWAYS[$r['gateway']] . ' ' . $r['gateway_payment_id'] . ')' : '') . '.',
+                'Keep this email as your receipt. If you were charged twice, write to us within 7 days with this reference.',
+            ], ['Go to my papers', Notify::siteUrl('tutor/index.php')], 'pay:' . $paymentId);
         } catch (Throwable $e) {
             error_log('receipt email: ' . $e->getMessage());
         }
