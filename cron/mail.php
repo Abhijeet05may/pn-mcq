@@ -51,6 +51,16 @@ try {
     // Fee reminders carry no link, so they need no site address (lib/Fees.php).
     $fees = Fees::queueReminders();
     $r = Notify::sendDue();
+    // The bank's problem count, worked out here before it is due so the
+    // admin dashboard never waits the seconds it takes. Never stops the mail.
+    try {
+        $stale = json_decode((string)get_setting('problem_count'), true);
+        if (!is_array($stale) || (int)($stale['at'] ?? 0) < time() - (Question::PROBLEM_COUNT_SECONDS - 300)) {
+            Question::problemIds();
+        }
+    } catch (Throwable $e) {
+        error_log('Problem count failed: ' . $e->getMessage());
+    }
     echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
         $fees ? ", $fees fee reminders queued" : '',
         $mocks ? ", $mocks mock-paper notices queued" : '', $plans ? ", $plans plan reminders queued" : '',

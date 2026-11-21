@@ -707,12 +707,12 @@ final class Question
         }
         if (($f['problem'] ?? '') !== '') {
             // Asked for by name, so worth the full check rather than the
-            // remembered one the dashboard counts from.
+            // remembered count the dashboard shows.
             $badIds = match ($f['problem']) {
                 'aifix'  => AiFixer::pendingQuestionIds(),
                 'aiflag' => AiFixer::flaggedQuestionIds(),
                 'latex'  => AiFixer::latexIssueIds(),
-                default  => self::problemIds(true),
+                default  => self::problemIds(),
             };
             if (empty($badIds)) {
                 $where[] = '1=0';
@@ -730,21 +730,14 @@ final class Question
      * chapter, an answer key pointing at an option that is empty, or
      * LaTeX that cannot be drawn.
      *
-     * The first check touches the disk once for every stored image,
-     * which is thousands of calls on a full bank. The dashboard only
-     * needs a count and is opened many times a day, so the answer is
-     * remembered for ten minutes. Pass $fresh when the list itself is
-     * being shown.
+     * Several seconds on a full bank (a disk check per stored image, a
+     * LaTeX read of every question), so only the list asks for it; the
+     * dashboard reads the count it leaves behind (problemCount()).
      *
      * @return int[]
      */
-    public static function problemIds(bool $fresh = false): array
+    public static function problemIds(): array
     {
-        $cached = $_SESSION['_problem_ids'] ?? null;
-        if (!$fresh && is_array($cached) && ($cached['at'] ?? 0) > time() - 600) {
-            return $cached['ids'];
-        }
-
         $badIds = [];
 
         // Missing files
@@ -821,7 +814,25 @@ final class Question
         }
 
         $badIds = array_values(array_unique(array_map('intval', $badIds)));
-        $_SESSION['_problem_ids'] = ['at' => time(), 'ids' => $badIds];
+        set_setting('problem_count', json_encode(['at' => time(), 'n' => count($badIds)]));
         return $badIds;
+    }
+
+    /** How old the remembered count may be before the dashboard works it out again. */
+    public const PROBLEM_COUNT_SECONDS = 900;
+
+    /**
+     * The number of problemIds(), as last worked out by anyone: by the
+     * Questions list, the five-minute cron job, or a dashboard that found
+     * it too old. Shared by every staff member, so one slow check serves
+     * them all rather than each admin's first visit paying for it.
+     */
+    public static function problemCount(int $maxAge = self::PROBLEM_COUNT_SECONDS): int
+    {
+        $c = json_decode((string)get_setting('problem_count'), true);
+        if (is_array($c) && isset($c['at'], $c['n']) && (int)$c['at'] > time() - $maxAge) {
+            return (int)$c['n'];
+        }
+        return count(self::problemIds());
     }
 }

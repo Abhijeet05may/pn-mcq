@@ -170,7 +170,7 @@ if ($openReports > 0) {
     $todo[] = [$plural($openReports, 'question') . ' reported by students as wrong.', url('qbank/question_reports.php'), 'warn'];
 }
 
-$problemCount = count(Question::problemIds());
+$problemCount = Question::problemCount();
 if ($problemCount > 0) {
     $todo[] = [$plural($problemCount, 'question') . ' with a missing figure, a duplicate, a broken answer or LaTeX that cannot be drawn.', url('qbank/questions.php?problem=1'), 'warn'];
 }
