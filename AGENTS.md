@@ -2219,6 +2219,40 @@ Nov 2026: **re-test with the real accounts** when the owner gives them.
   GST tax invoices are not built (decision F15 open).
 - Test: `tools/test_integrations.php` (through `tools/scratch/run_with_mock.php`).
 
+## Later additions (migration 058)
+
+**Offline tests: marks of tests sat on paper** (`lib/OfflineTest.php`, the only
+reader and writer of `offline_tests` and `offline_marks`; Phase 4 of the ERP
+plan, owner's approval of 21 Nov 2026).
+- A teacher adds a test only for a batch they are on duty in; an admin for any
+  batch of their branches. **Who may do what is `OfflineTest::mayManage()`
+  (type marks, publish: any teacher on duty in the batch, or an admin of its
+  branch) and `mayEdit()` (details and delete: who added it, or an admin, and
+  only before publishing)**, nowhere else.
+- `saveMarks()` takes the rows the sheet showed; one bad value (over the
+  marks, absent with marks, a remark alone, a student not on the roster)
+  refuses the whole sheet. A row with neither marks nor absent is never kept.
+  `importCsv()` (roll number, marks or AB, remark; a heading, tabs and a BOM
+  are fine) saves nothing while any line is wrong. The roster is the batch's
+  students now plus anyone who left with marks; name and roll number only (F8).
+- **Students and parents see a test only once published** (`results_at`) and
+  only while `show_result_to_student` is on: `OfflineTest::forStudent()`
+  decides it for the student's page (`student/marks.php`, "Test marks" in the
+  menu once one is out), the parent's dashboard (`Guardian::overview()`) and
+  the download. Rank counts those who sat it (absent left out). Publishing is
+  once (`offline.publish` in `staff_audit`); a correction after it reaches
+  students at once and is logged (`offline.change`).
+- Pages: `teacher/offline_tests.php`, `teacher/offline_test.php` (part
+  `teach.offline`), `admin/offline_tests.php`, `admin/offline_test.php` (part
+  `academic.offline`, branch-aware), sharing `includes/offline_tests_page.php`
+  and `includes/offline_test_sheet.php`. The teacher's student page lists their
+  batches' tests on paper; the bell tells a teacher when typed marks wait to be
+  published. Control Panel feature `offline_tests`.
+- Erasing an account keeps the marks and removes the remark
+  (`OfflineTest::eraseStudent()`). The Privacy Policy names them
+  (`Privacy::VERSION` 2026-11-21.6).
+- Test: `tools/test_offline_tests.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

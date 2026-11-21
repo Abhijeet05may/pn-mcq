@@ -78,6 +78,7 @@ final class MyData
             'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
             'teacher_notes'  => self::teacherNotes($id),
             'homework'       => Homework::export($id),
+            'offline_tests'  => OfflineTest::export($id),
             'attendance'     => Attendance::export($id),
             'fees'           => Fees::ready() ? Fees::export($id) : [],
             'group_tests'    => Db::all("SELECT g.title, g.starts_at, g.ends_at, m.role, m.added_at FROM group_test_members m JOIN group_tests g ON g.id = m.group_test_id WHERE m.student_id = ? AND g.status <> 'draft' ORDER BY g.starts_at", [$id]),
@@ -149,6 +150,8 @@ final class MyData
             Homework::erase($id);
             // Their written answers in class tests: photos and text; the marks stay (migration 053).
             TeacherTest::eraseStudent($id);
+            // Tests on paper: the marks stay, the teacher's remark goes (migration 058).
+            OfflineTest::eraseStudent($id);
             // Off every parent; a parent left with no child is deleted (migration 054).
             // Fee records stay: they are the institute's accounts (migration 055).
             Guardian::eraseStudent($id);

@@ -42,6 +42,12 @@ $canFeedback = StaffAccess::allows('teach.feedback');
 $notes = $canFeedback ? Teacher::feedback($tid, $sid) : [];
 $canDetail = StaffAccess::allows('teach.attempts');
 $recent = array_reverse(array_slice(array_values(array_filter($attempts, static fn($a) => $a['pct'] !== null)), 0, 12));
+// Tests on paper of this teacher's own batches only, published or not.
+$offline = [];
+if (Features::on('offline_tests') && StaffAccess::allows('teach.offline') && OfflineTest::ready()) {
+    $mine = Teacher::batchIds($tid);
+    $offline = array_values(array_filter(OfflineTest::forStudent($sid, true, 30), static fn($o) => in_array((int)$o['batch_id'], $mine, true)));
+}
 $modes = ['practice' => 'Practice', 'mock' => 'Mock paper', 'group' => 'Group test', 'daily' => 'Daily revision', 'teacher' => 'Class test'];
 
 $pageTitle = (string)$student['name'];
@@ -108,6 +114,30 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             <?php endif; ?>
         </div>
+
+        <?php if ($offline): ?>
+            <div class="panel">
+                <div class="panel-head">Tests on paper <span class="cell-sub">your batches' offline tests</span></div>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Test</th><th>Held on</th><th class="num">Marks</th><th class="num">Rank</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($offline as $o): ?>
+                            <tr>
+                                <td>
+                                    <a href="<?= e(url('teacher/offline_test.php?id=' . (int)$o['id'])) ?>"><?= e((string)$o['title']) ?></a>
+                                    <span class="ts-sub"><?= e(implode(' · ', array_filter([(string)($o['subject_name'] ?? ''), $o['results_at'] === null ? 'not published' : '', (string)($o['remark'] ?? '')]))) ?></span>
+                                </td>
+                                <td><?= e(date('j M Y', (int)strtotime((string)$o['held_on']))) ?></td>
+                                <td class="num"><?= $o['absent'] ? 'Absent' : e(OfflineTest::num((float)$o['marks'])) . ' / ' . e(OfflineTest::num((float)$o['max_marks'])) ?></td>
+                                <td class="num"><?= $o['rank_no'] !== null ? (int)$o['rank_no'] . ' of ' . (int)$o['sat'] : '—' ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
     </div>
 
     <div class="panel">

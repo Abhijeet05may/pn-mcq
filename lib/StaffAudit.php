@@ -30,6 +30,8 @@ final class StaffAudit
         'leave.reject'  => 'Refused leave',
         'leave.cover'   => 'Changed a class\'s substitute',
         'tests.publish' => 'Published a class test\'s results',
+        'offline.publish' => 'Published an offline test\'s results',
+        'offline.change' => 'Changed marks of an offline test already published',
         'parent.link'   => 'Added a parent to a student',
         'parent.unlink' => 'Took a parent off a student',
         'fees.structure' => 'Saved a batch\'s fee structure',

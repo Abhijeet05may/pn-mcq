@@ -74,13 +74,19 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
         <div class="s-label">Test results</div>
         <?php if (get_setting('show_result_to_student') !== '1'): ?>
             <p class="s-muted">The institute shares results separately.</p>
-        <?php elseif (!$v['papers']): ?>
+        <?php elseif (!$v['papers'] && !$v['offline']): ?>
             <p class="s-muted">No results yet.</p>
         <?php else: ?>
             <ul class="p-list" style="margin-top: 8px;">
                 <?php foreach ($v['papers'] as $a): ?>
                     <li><span><?= e(Attempt::title($a)) ?><br><span class="s-small s-muted"><?= e(date('j M Y', (int)strtotime((string)$a['started_at']))) ?> · <?= (int)$a['correct_count'] ?> right, <?= (int)$a['wrong_count'] ?> wrong</span></span>
                         <b><?= e((string)(float)$a['score']) ?> / <?= e((string)(float)$a['max_score']) ?></b></li>
+                <?php endforeach; ?>
+                <?php foreach ($v['offline'] as $o): ?>
+                    <li><span><?= e((string)$o['title']) ?><br><span class="s-small s-muted"><?= e(implode(' · ', array_filter(['On paper', (string)($o['subject_name'] ?? ''), date('j M Y', (int)strtotime((string)$o['held_on'])),
+                            $o['average'] !== null ? 'class average ' . OfflineTest::num((float)$o['average']) : '']))) ?></span>
+                            <?php if ($o['remark']): ?><br><span class="s-small">From the teacher: <?= e((string)$o['remark']) ?></span><?php endif; ?></span>
+                        <b style="white-space: nowrap;"><?= $o['absent'] ? 'Absent' : e(OfflineTest::num((float)$o['marks'])) . ' / ' . e(OfflineTest::num((float)$o['max_marks'])) ?></b></li>
                 <?php endforeach; ?>
             </ul>
         <?php endif; ?>

@@ -39,6 +39,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-classes' => ['My classes', 'teacher/classes.php'],
     'teacher-homework' => ['Homework', 'teacher/homework.php'],
     'teacher-tests'   => ['Class tests', 'teacher/tests.php'],
+    'teacher-offline' => ['Offline tests', 'teacher/offline_tests.php'],
     'teacher-questions' => ['My questions', 'teacher/questions.php'],
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
@@ -123,6 +124,7 @@ if (Auth::isAdmin()) {
     'attempts'  => ['Attempts',  'admin/attempts.php'],
     'group-tests' => ['Group tests', 'admin/group_tests.php'],
     'class-tests' => ['Class tests', 'admin/teacher_tests.php'],
+    'offline-tests' => ['Offline tests', 'admin/offline_tests.php'],
     'reports'   => ['Reports',   'admin/reports.php'],
     'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
   ]];

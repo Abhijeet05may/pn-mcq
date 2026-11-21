@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.30.0 — 21 November 2026
+
+**Migration 058** (run `pn_db_update.php`).
+
+Offline tests: marks of tests sat on paper in the classroom.
+
+- Teachers (My batches > Offline tests) and admins (Courses & batches >
+  Offline tests) add a test for a batch: subject, the day it was held and
+  what it was out of. Marks are typed on one sheet (absent, and a remark the
+  student sees) or taken from a list copied from a spreadsheet or a CSV file.
+- Students and parents see nothing until the results are published. Then the
+  student sees their marks, rank among those who sat it, the class average and
+  the remark under Test marks, and the parent on their dashboard.
+- A teacher's student page shows the student's tests on paper; the bell tells
+  a teacher when typed marks wait to be published.
+- The Privacy Policy names these marks (version 2026-11-21.6): every account
+  is asked to agree again at its next sign-in.
 ## 1.29.1 — 21 November 2026
 
 No migration. Fixes found by a whole-site check of every role's pages.

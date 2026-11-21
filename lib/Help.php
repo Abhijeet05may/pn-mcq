@@ -709,6 +709,43 @@ final class Help
             ],
         ],
 
+        'teacher/offline_tests.php' => [
+            'Tests sat on paper in the classroom, whose marks you type here.',
+            [
+                'Add a test: the batch, the subject, the day it was held and what it was out of. Then type the marks; students and parents see nothing until the results are published.',
+                'Average and "Marks typed" count only the students with marks or "absent".',
+            ],
+        ],
+
+        'teacher/offline_test.php' => [
+            'One offline test: type the marks, then publish them.',
+            [
+                'Type each student\'s marks, or tick Absent, and a remark if you like, then Save marks. A row left empty is not saved, so the sheet can be filled in more than one go.',
+                'A list from a spreadsheet works too: one student a line, roll number, marks (AB for absent), remark. Nothing is saved while any line is wrong; the lines to correct are shown.',
+                'Publish results when the marks are in. Each student then sees their marks, rank among those who sat it, the class average and the remark, and so do their parents. Marks can still be corrected after publishing; students see the change at once.',
+                'Until it is published, whoever added the test (or an admin) can change its title, day and marks, or delete it.',
+            ],
+        ],
+
+        'admin/offline_tests.php' => [
+            'Tests sat on paper in the classroom, whose marks you type here.',
+            [
+                'Add a test: the batch, the subject, the day it was held and what it was out of. Then type the marks; students and parents see nothing until the results are published.',
+                'Average and "Marks typed" count only the students with marks or "absent".',
+                'An admin kept to some branches sees and adds tests for those branches\' batches only.',
+            ],
+        ],
+
+        'admin/offline_test.php' => [
+            'One offline test: type the marks, then publish them.',
+            [
+                'Type each student\'s marks, or tick Absent, and a remark if you like, then Save marks. A row left empty is not saved, so the sheet can be filled in more than one go.',
+                'A list from a spreadsheet works too: one student a line, roll number, marks (AB for absent), remark. Nothing is saved while any line is wrong; the lines to correct are shown.',
+                'Publish results when the marks are in. Each student then sees their marks, rank among those who sat it, the class average and the remark, and so do their parents. Marks can still be corrected after publishing; students see the change at once.',
+                'Until it is published, whoever added the test (or an admin) can change its title, day and marks, or delete it.',
+            ],
+        ],
+
         'teacher/tests.php' => [
             'Class tests for your batches.',
             [

@@ -115,6 +115,14 @@ final class Notices
                     }
                 });
             }
+            if (Features::visible('offline_tests')) {
+                $safely(static function () use ($add, $me): void {
+                    foreach (OfflineTest::waitingToPublish((int)$me) as $t) {
+                        $add('teacher-offline', 'Offline marks to publish', '"' . $t['title'] . '" has marks typed. Students see them once they are published.',
+                            (string)$t['held_on'] . ' 00:00:00', 'teacher/offline_test.php?id=' . (int)$t['id']);
+                    }
+                });
+            }
             if (Features::visible('leave')) {
                 $safely(static function () use ($add, $me, $since): void {
                     foreach (Leave::of($me, 10) as $l) {

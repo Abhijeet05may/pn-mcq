@@ -746,6 +746,31 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 
 ---
 
+## 18. Phase 4 (baaki) — offline marks, paper builder, report card (owner ne maana, 21 Nov 2026)
+
+Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujhaye default (offline marks teacher aur admin dono, paper builder me teacher bank se le sake par passage nahi, report card me abhi grade nahi).
+
+### 18.1 Release 1.30.0 — Offline test ke marks (migration 058) — bana, 21 Nov 2026
+- [x] `offline_tests`, `offline_marks`; `lib/OfflineTest.php` akela reader/writer
+- [x] Teacher apne batch ke liye test banaye; admin apni branch ke kisi bhi batch ke liye
+- [x] Ek sheet par marks, absent, remark; galat value par poori sheet mana; CSV/spreadsheet list (galat line par kuch save nahi)
+- [x] Publish se pehle student/parent ko kuch nahi; publish ek baar, `staff_audit` me; baad ka sudhaar bhi log
+- [x] Student ka "Test marks" page (marks, rank, class average, remark); parent dashboard; teacher ke student page par
+- [x] Teacher ki bell: publish karne layak marks; Control Panel feature `offline_tests`; hak `teach.offline`, `academic.offline`
+- [x] Download me marks; account mitane par marks rahen, remark mite; Privacy `2026-11-21.6`
+- [x] Test: `tools/test_offline_tests.php`
+
+### 18.2 Release 1.31.0 — Paper builder + print/PDF (migration 059)
+- [ ] `papers`, `paper_items`; bank aur teacher pool se sawaal; group test ke jame sawaal chhupe
+- [ ] Print page: A4 do column, KaTeX, figures, answer key alag page, Set B
+- [ ] Editor/admin (`qbank/`) aur teacher (`teacher/`)
+
+### 18.3 Release 1.32.0 — Report card (migration 060)
+- [ ] `report_terms`, `report_remarks`; card padhte waqt joda jaaye
+- [ ] Admin term banaye, teacher remark likhe, admin publish kare; student/parent print
+
+---
+
 ## 17. Pehle se khule kaam (is plan se alag)
 
 - [ ] Live par 1.11.0 upload, `pn_db_update.php` se migration 040, phir file delete
