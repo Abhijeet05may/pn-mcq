@@ -288,3 +288,99 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 | 5 | Phase 13 | online fees — sabse savdhani, alag release |
 | 6 | Phase 15 | online admission (13 ke baad) |
 | 7 | Phase 16, 14 ka baaki, 17 | |
+
+---
+
+## 11. Phase 10 — detail plan (22 Nov 2026, owner ki haan baaki)
+
+Aadhaar: `institute_teacher_role.md` ke adhoore hisse (3, 4, 5, 6, 8, 9, 10, 11,
+12, 17). Teen release, do migration. Har release apne aap me poora, alag upload.
+
+### 11.1 Release 1.38.0 — Class ka punch, late/jaldi, reschedule/substitute request, clash, class ke email (migration 066)
+
+**Class ka punch (Sec 5)** — din ka punch waisa hi rahega (F38 sujhaav: saath me)
+- [ ] `teacher/classes.php` par har class ke saath "Class shuru" / "Class khatam" — phone ki location sirf us pal (punch jaisa, `Attendance::place()`), bina location bhi darj, flag ke saath
+- [ ] Wahi daba sake jo class chalata hai (`Timetable::mayRun()`, substitute bhi); sirf class ke din, shuru se 30 min pehle se khatam ke 2 ghante baad tak
+- [ ] Galat kram mana: ek class do baar shuru nahi, bina shuru khatam nahi, ek saath do class shuru nahi (pehli khatam karo)
+- [ ] Data: `staff_punches.session_id` (naya khaana) — class ka punch usi table me, isliye retention (location 12 mahine), admin ki list aur sudhaar request (`attendance_requests` me session pehle se hai) wahi rahenge
+- [ ] **Late / jaldi:** shuru ka punch class ke samay se `class_late_minutes` (setting, default 5) baad = Late; khatam `class_early_minutes` (default 5) pehle = Jaldi. Admin ki punch list aur teacher ke hours me dikhe
+- [ ] **Teaching hours:** class ke punch ho to asli minute, warna timetable ki lambai (pehle jaisa) aur "punch nahi" ka nishaan — kabhi roka nahi jaayega (class "padhaya" mark karna punch ke bina bhi chalega)
+- [ ] Timestamp kabhi nahi badlega; bhoola hua class punch sudhaar request se (admin haan kare, `correction` place), audit me
+
+**Reschedule aur substitute request (Sec 4, 11)**
+- [ ] Naya table `class_requests`: kind `reschedule` (nayi tareekh, samay, kamra) ya `substitute` (sujhaya teacher, khaali bhi chalega), wajah, status, kisne/kab decide kiya
+- [ ] Teacher apni hi aane wali class ke liye maange (`teacher/classes.php`); ek class par ek hi request khuli; waapas le sake jab tak decide na ho
+- [ ] Admin `admin/timetable.php` par haan/na (na ke saath wajah; branches tak seemit):
+  - reschedule haan = purani class cancel (wajah "Moved to …"), nayi extra class usi teacher ke naam (`Timetable` hi likhega), clash check ke saath
+  - substitute haan = `Timetable::setCover()` (admin teacher badal bhi sake)
+- [ ] Har faisla `staff_audit` me; teacher ki bell me jawab, admin ki bell me khuli requests
+
+**Timetable me clash (Sec 4)**
+- [ ] Slot save, extra class, reschedule aur substitute par mana: ek teacher, ek batch, ya ek kamra (usi branch me) ek samay par do jagah
+- [ ] Pehle se bane clash `admin/timetable.php` par chetavni ki list me (mitaye nahi jaayenge)
+
+**Class ke email (Sec 4, 10)**
+- [ ] `class_today` (optional, Profile switch): subah 7:00 par student ko aaj ki classes ek email me — har class ke liye alag nahi (Hostinger ki email seema)
+- [ ] `class_changed` (optional): class cancel ya reschedule hote hi batch ke students ko (ref me class aur nayi tareekh, ek baar)
+- [ ] Parent ko nahi (F16 ke baad; parent dashboard par class pehle se dikhti hai)
+
+- [ ] Test: `tools/test_class_punch.php`, `tools/test_class_requests.php`; Help, AGENTS, CHANGELOG
+
+### 11.2 Release 1.39.0 — Ek student ko test/homework, topic-wise test, reminders, doubts me photo (migration 067)
+
+**Ek student ko (Sec 6, 9)**
+- [ ] Naye table `homework_students` aur `teacher_test_students`: koi row nahi = poora batch (pehle jaisa); row ho = sirf wahi students (batch ke andar hi)
+- [ ] Teacher form me "Poora batch / Chune hue students" (sirf naam aur roll — F8)
+- [ ] Kaun dekh/sit/jama kar sakta hai: `Homework::canSubmit()` / `forStudent()` aur `TeacherTest::startBlock()` / student ki list — sirf yahin, nayi jagah nahi
+- [ ] Roster, report card aur result ki rank sirf un students par jinhe diya gaya
+
+**Topic-wise class test (Sec 6)**
+- [ ] `TeacherTest::addBank()` me topic chunna (1.33.0 ka `questions.topic_id`); schema nahi
+
+**Test aur homework ke reminder (Sec 10)**
+- [ ] `class_test_new` jab test bheja jaaye; `class_test_due` band hone se ek din pehle, jinhone shuru nahi kiya
+- [ ] `homework_new` jab diya jaaye; `homework_due` due se ek din pehle, jinhone jama nahi kiya
+- [ ] Sab optional, Profile switch; cron se; chune hue students ho to sirf unko
+
+**Doubts (Sec 8)**
+- [ ] Student 3 tak photo/PDF lagaye (`uploads/doubts/` deny-all, type content se, apna naam, phone me hi chhoti photo — homework jaisa)
+- [ ] **Aam doubt** (kisi test ke sawaal ke bina): subject (aur chapter) chunkar — `doubts.question_id` NULL ho sakega, naye `subject_id`, `chapter_id`. Sirf batch wale institute student (sujhaav)
+- [ ] Teacher ke daayre ka niyam: sawaal wala doubt — sawaal ka subject (pehle jaisa); aam doubt — `doubts.subject_id`
+- [ ] Teacher ka jawab photo/PDF ke saath aur ek video link (YouTube unlisted / http(s)) — video file server par nahi
+- [ ] Student "hal ho gaya" kar sake (`closed`); teacher apna khula/hal/jawab ka samay dekhe
+- [ ] File sirf `student/`, `teacher/`, `admin/doubt_file.php` se, apne check ke baad; account mitane par photo mitein; data download me
+- [ ] Privacy Policy me doubt ki photo (`Privacy::VERSION` badhega)
+
+- [ ] Test: `tools/test_assign_students.php`, `tools/test_doubt_files.php`, reminders `test_notify` me
+
+### 11.3 Release 1.40.0 — Teacher ki report, export ka hak, poora audit (migration nahi)
+
+**Teacher ki apni report (Sec 12)**
+- [ ] `teacher/my_report.php` (apna data, isliye har teacher ke liye khula): mahine ki classes (tay / padhayi / cancel / chhooti hui), late aur jaldi, asli ghante, leave, notes upload, homework diya aur check kiya, doubts hal aur ausat samay, feedback, tests bheje
+- [ ] Admin wahi report har teacher ki (`admin/attendance.php` me ek tab, branches ke hisaab se)
+
+**Export ka alag hak (Sec 12, 15B)**
+- [ ] Naya part `teach.export` (default chalu, taaki aaj jaisa rahe; admin band kar sake): teacher ke saare CSV (batch report, offline marks, hours) isi se
+
+**Poora audit (Sec 17)**
+- [ ] `staff_audit` me naye kaam: material upload/hatana, homework banana/badalna/hatana, homework ke marks badalna, class padhaya/cancel/extra, student ki haazri badalna, feedback likhna/hatana, class test bhejna/cancel, likhit jawab ke marks badalna
+- [ ] Super admin ke Staff activity aur Control access ki list me dikhe
+
+- [ ] Test: `tools/test_teacher_report.php`, `test_staff_access` (naya part), audit checks
+
+### 11.4 Is phase ke faisle (build se pehle)
+
+| Faisla | Sawaal | Sujhaav |
+|---|---|---|
+| F38 | Class ka punch din ke punch ke saath ya uski jagah? | saath |
+| F39 | Late / jaldi kitne minute baad? | 5 / 5, admin setting se badle |
+| F40 | Class ka punch zaroori ho (bina punch "padhaya" mana)? | nahi — sirf nishaan, admin dekhe |
+| F41 | Reschedule: hamesha admin ki haan, ya bina clash ke teacher khud? | hamesha admin |
+| F42 | Class ka reminder: subah ek email ya har class se pehle? | subah ek email |
+| F43 | Aam doubt kaun pooch sake? | sirf batch wale institute student |
+| F44 | Teacher ka video jawab: sirf link? | haan, sirf link |
+| F45 | Export ka hak default? | chalu (aaj jaisa) |
+
+**Schema (manzoori chahiye):**
+- 066: `staff_punches.session_id`; naya `class_requests`
+- 067: naye `homework_students`, `teacher_test_students`; `doubts`: `question_id` NULL, naye `subject_id`, `chapter_id`, `files`, `reply_files`, `reply_link`
