@@ -84,6 +84,7 @@ final class Migrator
         '056_crm.sql'                    => [['t', 'enquiries'], ['t', 'enquiry_notes']],
         '057_integrations.sql'           => [['t', 'lectures'], ['c', 'class_sessions.zoom_meeting_id']],
         '058_offline_tests.sql'          => [['t', 'offline_tests'], ['t', 'offline_marks']],
+        '059_print_papers.sql'           => [['t', 'print_papers'], ['t', 'print_paper_items']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

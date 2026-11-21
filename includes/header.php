@@ -40,6 +40,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-homework' => ['Homework', 'teacher/homework.php'],
     'teacher-tests'   => ['Class tests', 'teacher/tests.php'],
     'teacher-offline' => ['Offline tests', 'teacher/offline_tests.php'],
+    'teacher-print-papers' => ['Papers to print', 'teacher/print_papers.php'],
     'teacher-questions' => ['My questions', 'teacher/questions.php'],
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
@@ -58,6 +59,7 @@ $navGroups[] = [
     'topics'    => ['Topics',      'qbank/topics.php'],
     'passages'  => ['Passages',    'qbank/passages.php'],
     'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
+    'print-papers' => ['Papers to print', 'qbank/print_papers.php'],
   ],
 ];
 // Notes are written by the same people as questions; no student data here.

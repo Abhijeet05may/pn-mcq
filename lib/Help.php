@@ -709,6 +709,43 @@ final class Help
             ],
         ],
 
+        'qbank/print_papers.php' => [
+            'Papers to print: a DPP, a practice paper or a test paper made from the bank.',
+            [
+                'Start a paper with its kind, title, time and the name printed at its top, then add its questions.',
+                'Print opens the paper laid out on A4 in two columns. In the print window choose "Save as PDF" for a file to send or share.',
+                'Admins see every paper; editors and teachers see their own.',
+            ],
+        ],
+
+        'qbank/print_paper.php' => [
+            'One paper to print: its questions, sections and marks.',
+            [
+                'Add questions at random from a chapter (kind, level, how many), or choose them from the bank by ticking. A question already on the paper is not added twice.',
+                'Questions a group test still to come has fixed are not offered, nor passage questions, so a printed paper never gives a coming test away.',
+                'Give questions a section (Section A, Physics) and marks; the same section prints under one heading. Move questions up and down to set the order.',
+                'Set B prints the questions of each section and the options in another order, the same every time; its answer key follows. Options drawn inside a figure are never moved.',
+                'Answer key and solutions prints the key of the set, then each worked solution.',
+            ],
+        ],
+
+        'teacher/print_papers.php' => [
+            'Papers to print for your classes, from the bank and your own questions.',
+            [
+                'Start a paper with its kind, title, time and the name printed at its top, then add its questions.',
+                'Print opens the paper laid out on A4 in two columns. In the print window choose "Save as PDF" for a file to send or share.',
+            ],
+        ],
+
+        'teacher/print_paper.php' => [
+            'One paper to print: its questions, sections and marks.',
+            [
+                'Bank questions come from chapters of the subjects you teach: at random (kind, level, how many) or ticked by hand. Your own questions are added from your pool, written answers too, with space left on the paper to write.',
+                'Give questions a section and marks; the same section prints under one heading. Move questions up and down to set the order.',
+                'Set B prints the questions of each section and the options in another order, the same every time; its answer key follows.',
+            ],
+        ],
+
         'teacher/offline_tests.php' => [
             'Tests sat on paper in the classroom, whose marks you type here.',
             [

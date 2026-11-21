@@ -2253,6 +2253,34 @@ plan, owner's approval of 21 Nov 2026).
   (`Privacy::VERSION` 2026-11-21.6).
 - Test: `tools/test_offline_tests.php`.
 
+## Later additions (migration 059)
+
+**Papers to print** (`lib/PrintPaper.php`, the only reader and writer of
+`print_papers` and `print_paper_items`; Phase 4). One engine for editors and
+admins (`qbank/print_papers.php`, part `bank.papers`, editors may hold it,
+under `bank.view`) and teachers (`teacher/print_papers.php`, part
+`teach.papers`), sharing `includes/print_papers_page.php`,
+`includes/print_paper_builder.php` and `includes/print_paper_out.php`.
+- A paper is its maker's: only they change it (`PrintPaper::mayChange()`); an
+  admin may open and print anyone's (`mayOpen()`). Nothing here reaches a
+  student.
+- **What may go on a paper is `PrintPaper::bankSql()`**: a live bank question,
+  not a passage's, not a class test's copy (`Question::bankSql()`), and never
+  one fixed in a group test that has not ended, so a print cannot give a coming
+  test away. A teacher takes bank questions only from chapters of their
+  subjects (`TeacherTest::chapters()`) and pool questions only from their own
+  pool; a written answer prints with space to write.
+- `PrintPaper::layout()` lays out a set: sections in order, the key (letters as
+  printed) and the total. **Set B** reorders each section's questions and the
+  options of single and multiple questions by a hash of the paper and item
+  (the same every time, never `RAND()`), never options drawn in a figure; its
+  key follows. `answer()` is the one place a key line is written.
+- The print page is a document of its own (no staff shell), always light
+  (`data-theme="light"`), A4 in two columns, each section's heading kept with
+  its questions; KaTeX self-hosted. "PDF" is the browser's Save as PDF:
+  Hostinger runs no PDF library. `?key=1` prints the key and the solutions.
+- Control Panel feature `paper_builder`. Test: `tools/test_print_papers.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

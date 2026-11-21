@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.31.0 — 21 November 2026
+
+**Migration 059** (run `pn_db_update.php`).
+
+Papers to print: one paper builder for editors, admins and teachers.
+
+- Question bank > Papers to print (editors and admins) and My batches > Papers
+  to print (teachers): start a DPP, practice paper or test paper, then add
+  questions at random from a chapter (kind, level, how many) or tick them from
+  the bank; teachers can add their own questions too. Sections, marks and the
+  order are set on the same page.
+- Print opens the paper on A4 in two columns with the institute's name and
+  logo, the time, maximum marks, instructions and a name line; maths and
+  figures print as on screen. Save as PDF from the print window for a file.
+- Set B prints the questions and options in another order, with its own answer
+  key. The answer key page adds every worked solution.
+- Questions fixed in a group test still to come are never offered, so a
+  printed paper cannot give it away.
 ## 1.30.0 — 21 November 2026
 
 **Migration 058** (run `pn_db_update.php`).

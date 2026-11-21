@@ -56,6 +56,7 @@ final class StaffAccess
         'bank.reports'   => ['Reported questions', 'bank', 'Mistakes students reported. Shows no student.', true],
         'bank.history'   => ['History and restore', 'bank', 'Earlier versions of a question, and putting one back.', true],
         'bank.publish'   => ['Publish to the live site', 'bank', 'Send chapters from this copy to the live site.', true],
+        'bank.papers'    => ['Papers to print', 'bank', 'Build a DPP or practice paper from the bank and print it, or save it as PDF, with its answer key.', true],
         'bank.demo'      => ['Demo test', 'bank', 'Sit a test as a student would, without saving anything.', true],
         'ai.generator'   => ['AI generator and studio', 'ai', 'AI writes draft questions for a person to review.', true],
         'ai.checker'     => ['AI checker and fixes', 'ai', 'AI checks questions and proposes fixes; also "Split options with AI" in the import.', true],
@@ -111,6 +112,7 @@ final class StaffAccess
         'teach.attendance' => ['Students\' attendance', 'teach', 'Taking attendance in their classes, and asking the admin to correct an old one.', false],
         'teach.leave'    => ['Leave', 'teach', 'Asking for leave and seeing the answer.', false],
         'teach.tests'    => ['Class tests', 'teach', 'Their own question pool (never the bank), tests for their batches, and publishing the results.', false],
+        'teach.papers'   => ['Papers to print', 'teach', 'Build a paper from the bank (their subjects) and their own questions, and print it with its answer key.', false],
         'teach.offline'  => ['Offline tests', 'teach', 'Tests sat on paper in their batches: typing the marks, from a list too, and publishing them.', false],
     ];
 
@@ -120,7 +122,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -139,7 +141,7 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
@@ -150,6 +152,7 @@ final class StaffAccess
         'academic.leave' => 'leave', 'teach.leave' => 'leave',
         'academic.tests' => 'class_tests', 'teach.tests' => 'class_tests',
         'academic.offline' => 'offline_tests', 'teach.offline' => 'offline_tests',
+        'bank.papers' => 'paper_builder', 'teach.papers' => 'paper_builder',
         'people.parents' => 'parents',
         'people.enquiries' => 'crm',
         'academic.lectures' => 'videos',
@@ -162,7 +165,7 @@ final class StaffAccess
     private const PARENT = [
         'bank.edit' => 'bank.view', 'bank.delete' => 'bank.view', 'bank.import' => 'bank.view',
         'bank.chapters' => 'bank.view', 'bank.reports' => 'bank.view', 'bank.history' => 'bank.view',
-        'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view',
+        'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view', 'bank.papers' => 'bank.view',
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
         'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
         'teach.feedback' => 'teach.students', 'teach.publish' => 'teach.materials',
@@ -181,6 +184,7 @@ final class StaffAccess
         'qbank/question_history.php' => 'bank.history',
         'qbank/publish.php' => 'bank.publish', 'qbank/publish_api.php' => 'bank.publish',
         'qbank/demo_test.php' => 'bank.demo',
+        'qbank/print_papers.php' => 'bank.papers', 'qbank/print_paper.php' => 'bank.papers', 'qbank/print_paper_out.php' => 'bank.papers',
         'qbank/ai_generate.php' => 'ai.generator', 'qbank/ai_generate_step.php' => 'ai.generator', 'qbank/ai_review.php' => 'ai.generator',
         'qbank/ai_review_action.php' => 'ai.generator', 'qbank/ai_draft_edit.php' => 'ai.generator', 'qbank/ai_studio.php' => 'ai.generator',
         'qbank/ai_fix_run.php' => 'ai.checker', 'qbank/ai_fixed.php' => 'ai.checker', 'qbank/ai_fix_action.php' => 'ai.checker',
@@ -229,6 +233,7 @@ final class StaffAccess
         'teacher/homework.php' => 'teach.homework', 'teacher/homework_view.php' => 'teach.homework', 'teacher/homework_file.php' => 'teach.homework',
         'teacher/classes.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',
         'teacher/punch.php' => 'teach.punch', 'teacher/hours.php' => 'teach.punch', 'teacher/attendance.php' => 'teach.attendance', 'teacher/leave.php' => 'teach.leave',
+        'teacher/print_papers.php' => 'teach.papers', 'teacher/print_paper.php' => 'teach.papers', 'teacher/print_paper_out.php' => 'teach.papers',
         'teacher/offline_tests.php' => 'teach.offline', 'teacher/offline_test.php' => 'teach.offline',
         'teacher/tests.php' => 'teach.tests', 'teacher/test.php' => 'teach.tests', 'teacher/questions.php' => 'teach.tests', 'teacher/question_edit.php' => 'teach.tests', 'teacher/test_check.php' => 'teach.tests', 'teacher/answer_file.php' => 'teach.tests',
     ];

@@ -760,10 +760,15 @@ Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujh
 - [x] Download me marks; account mitane par marks rahen, remark mite; Privacy `2026-11-21.6`
 - [x] Test: `tools/test_offline_tests.php`
 
-### 18.2 Release 1.31.0 — Paper builder + print/PDF (migration 059)
-- [ ] `papers`, `paper_items`; bank aur teacher pool se sawaal; group test ke jame sawaal chhupe
-- [ ] Print page: A4 do column, KaTeX, figures, answer key alag page, Set B
-- [ ] Editor/admin (`qbank/`) aur teacher (`teacher/`)
+### 18.2 Release 1.31.0 — Paper builder + print/PDF (migration 059) — bana, 21 Nov 2026
+- [x] `print_papers`, `print_paper_items` (naam `papers` nahi: `teacher/papers.php` pehle se students ke papers ka page hai); `lib/PrintPaper.php` akela reader/writer
+- [x] Bank se random (chapter, kind, level, kitne) aur haath se chun kar; teacher ke apne pool se; passage, chhupe, class test ki copy aur aane wale group test ke jame sawaal kabhi nahi
+- [x] Print page: A4 do column, KaTeX, figures, naam aur logo, samay, poore marks, instructions, naam ki line; section ka heading apne sawaalon ke saath
+- [x] Set B (sawaal aur options aage-peeche, hamesha ek jaisa; figure wale options kabhi nahi); uski answer key; solutions ka page
+- [x] Editor/admin (`qbank/`, hak `bank.papers`) aur teacher (`teacher/`, hak `teach.papers`); admin sabke paper dekh/print kar sake, badal nahi
+- [x] Asli bank ke sawaalon se Chrome ka PDF bana kar dekha; Control Panel feature `paper_builder`
+- [x] Test: `tools/test_print_papers.php`
+- [ ] Baad me: passage wale sawaal; teacher users (Phase 9) ke liye maheene ki seema aur PDF par chhupa naam
 
 ### 18.3 Release 1.32.0 — Report card (migration 060)
 - [ ] `report_terms`, `report_remarks`; card padhte waqt joda jaaye

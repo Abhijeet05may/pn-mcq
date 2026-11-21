@@ -1,0 +1,479 @@
+<?php
+
+/**
+ * The paper builder (Phase 4, migration 059): papers to print, made from
+ * the bank by editors and admins (a DPP, a practice paper) and by teachers
+ * from the bank and their own question pool. The only reader and writer of
+ * print_papers and print_paper_items.
+ *
+ * Who may do what is decided here and nowhere else:
+ * - a paper is its maker's: only they change it;
+ * - an admin (and the super admin) may open and print anyone's;
+ * - a teacher takes bank questions only from chapters of the subjects they
+ *   teach, and pool questions only from their own pool;
+ * - a bank question fixed in a group test that has not ended yet is never
+ *   offered, so a printed paper cannot give away a coming test; nor is a
+ *   passage's question, a teacher's test copy or a hidden question.
+ *
+ * Printing is the browser's (Save as PDF): Hostinger runs no PDF library.
+ * Set B shuffles the questions within each section and the options of
+ * single and multiple questions (never options drawn inside a figure), the
+ * same way every time, and its answer key follows.
+ */
+
+declare(strict_types=1);
+
+final class PrintPaper
+{
+    public const KINDS = ['dpp' => 'DPP', 'practice' => 'Practice paper', 'test' => 'Test paper'];
+    public const TYPES = ['single' => 'Single correct', 'multiple' => 'One or more correct', 'numerical' => 'Numerical', 'subjective' => 'Written answer'];
+    public const LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'];
+    /** Questions one paper may hold. */
+    public const MAX_ITEMS = 200;
+    /** Questions added at random at a time. */
+    public const MAX_PICK = 50;
+    /** Bank questions shown per page when choosing by hand. */
+    public const PAGE = 25;
+
+    private static ?bool $ready = null;
+
+    public static function ready(): bool
+    {
+        if (self::$ready === null) {
+            try {
+                self::$ready = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'print_paper_items'");
+            } catch (PDOException $e) {
+                self::$ready = false;
+            }
+        }
+        return self::$ready;
+    }
+
+    // ---- who may -------------------------------------------------------------------------
+
+    private static function isTeacher(array $staff): bool
+    {
+        return (string)($staff['role'] ?? '') === ROLE_TEACHER;
+    }
+
+    public static function mayOpen(array $staff, array $p): bool
+    {
+        return (int)$p['owner_id'] === (int)$staff['id'] || in_array((string)($staff['role'] ?? ''), [ROLE_ADMIN, ROLE_SUPER], true);
+    }
+
+    public static function mayChange(array $staff, array $p): bool
+    {
+        return (int)$p['owner_id'] === (int)$staff['id'];
+    }
+
+    /** The chapters this person may take bank questions from. */
+    public static function chapters(array $staff): array
+    {
+        if (self::isTeacher($staff)) {
+            return TeacherTest::chapters((int)$staff['id']);
+        }
+        return Db::all('SELECT id, name, category, subject_id FROM chapters ORDER BY category, sort_order, name');
+    }
+
+    private static function chapterAllowed(array $staff, int $chapterId): bool
+    {
+        foreach (self::chapters($staff) as $c) {
+            if ((int)$c['id'] === $chapterId) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * SQL true for a bank question (alias q) that may go on a paper: live, not
+     * a passage's, not a class test's copy, and not fixed in a group test
+     * that has not ended.
+     */
+    public static function bankSql(string $q = 'q'): string
+    {
+        $q = preg_replace('/[^a-z0-9_]/i', '', $q);
+        return "$q.is_active = 1 AND $q.passage_id IS NULL AND $q.question_type IN ('single','multiple','numerical') AND " . Question::bankSql($q) . "
+                AND NOT EXISTS (SELECT 1 FROM group_test_questions gq JOIN group_tests g ON g.id = gq.group_test_id
+                                 WHERE gq.question_id = $q.id AND g.status <> 'cancelled' AND g.ends_at > NOW())";
+    }
+
+    // ---- the paper ------------------------------------------------------------------------
+
+    public static function blank(): array
+    {
+        return ['kind' => 'dpp', 'title' => '', 'header_name' => brand_name(), 'duration_min' => '', 'instructions' => '', 'show_marks' => 1];
+    }
+
+    public static function create(array $staff, array $in): int
+    {
+        return Db::insert('print_papers', self::fields($in) + ['owner_id' => (int)$staff['id']]);
+    }
+
+    public static function update(array $staff, int $id, array $in): void
+    {
+        self::own($staff, $id);
+        Db::update('print_papers', self::fields($in), 'id = ?', [$id]);
+    }
+
+    public static function delete(array $staff, int $id): void
+    {
+        self::own($staff, $id);
+        Db::run('DELETE FROM print_papers WHERE id = ?', [$id]);
+    }
+
+    /** @return array<string, mixed> */
+    private static function fields(array $in): array
+    {
+        $title = trim((string)preg_replace('/\s+/u', ' ', (string)($in['title'] ?? '')));
+        if ($title === '' || mb_strlen($title) > 160) {
+            throw new InvalidArgumentException('Give the paper a title of up to 160 characters.');
+        }
+        $kind = (string)($in['kind'] ?? '');
+        if (!isset(self::KINDS[$kind])) {
+            throw new InvalidArgumentException('Choose what kind of paper it is.');
+        }
+        $min = trim((string)($in['duration_min'] ?? ''));
+        if ($min !== '' && (!ctype_digit($min) || (int)$min < 1 || (int)$min > 600)) {
+            throw new InvalidArgumentException('Time: minutes from 1 to 600, or leave it empty.');
+        }
+        $head = trim((string)preg_replace('/\s+/u', ' ', (string)($in['header_name'] ?? '')));
+        return [
+            'kind' => $kind,
+            'title' => $title,
+            'header_name' => mb_substr($head, 0, 160) ?: null,
+            'duration_min' => $min === '' ? null : (int)$min,
+            'instructions' => mb_substr(trim((string)($in['instructions'] ?? '')), 0, 4000) ?: null,
+            'show_marks' => empty($in['show_marks']) ? 0 : 1,
+        ];
+    }
+
+    private static function own(array $staff, int $id): array
+    {
+        $p = self::find($id);
+        if (!$p || !self::mayChange($staff, $p)) {
+            throw new InvalidArgumentException('That paper is not yours to change.');
+        }
+        return $p;
+    }
+
+    public static function find(int $id): ?array
+    {
+        return Db::one('SELECT p.*, au.display_name AS owner_name, au.role AS owner_role
+                          FROM print_papers p LEFT JOIN admin_users au ON au.id = p.owner_id WHERE p.id = ?', [$id]) ?: null;
+    }
+
+    /** A paper this person may open, else null. */
+    public static function forStaff(array $staff, int $id): ?array
+    {
+        $p = self::find($id);
+        return $p && self::mayOpen($staff, $p) ? $p : null;
+    }
+
+    /** Their own papers, newest first; an admin sees everyone's. */
+    public static function listFor(array $staff, int $limit = 200): array
+    {
+        $all = in_array((string)($staff['role'] ?? ''), [ROLE_ADMIN, ROLE_SUPER], true);
+        return Db::all('SELECT p.*, au.display_name AS owner_name,
+                               (SELECT COUNT(*) FROM print_paper_items i WHERE i.paper_id = p.id) AS items
+                          FROM print_papers p LEFT JOIN admin_users au ON au.id = p.owner_id'
+            . ($all ? '' : ' WHERE p.owner_id = ' . (int)$staff['id']) . '
+                         ORDER BY (p.owner_id = ' . (int)$staff['id'] . ') DESC, p.updated_at DESC LIMIT ' . max(1, $limit));
+    }
+
+    // ---- its questions ----------------------------------------------------------------------
+
+    private static function room(int $paperId, int $want): int
+    {
+        $have = (int)Db::value('SELECT COUNT(*) FROM print_paper_items WHERE paper_id = ?', [$paperId]);
+        if ($have >= self::MAX_ITEMS) {
+            throw new InvalidArgumentException('A paper holds at most ' . self::MAX_ITEMS . ' questions.');
+        }
+        return min($want, self::MAX_ITEMS - $have);
+    }
+
+    private static function nextPos(int $paperId): int
+    {
+        return (int)Db::value('SELECT COALESCE(MAX(pos), 0) + 1 FROM print_paper_items WHERE paper_id = ?', [$paperId]);
+    }
+
+    private static function cleanSection(string $s): string
+    {
+        return mb_substr(trim((string)preg_replace('/\s+/u', ' ', $s)), 0, 80);
+    }
+
+    private static function cleanMarks(string $m): ?float
+    {
+        $m = trim(str_replace(',', '.', $m));
+        if ($m === '') {
+            return null;
+        }
+        if (!is_numeric($m) || (float)$m < 0 || (float)$m > 1000) {
+            throw new InvalidArgumentException('Marks: a number from 0 to 1000, or leave it empty.');
+        }
+        return round((float)$m, 2);
+    }
+
+    /** Add chosen bank questions. Returns how many were added. */
+    public static function addBank(array $staff, int $id, array $questionIds, string $section = '', string $marks = ''): int
+    {
+        self::own($staff, $id);
+        $ids = array_values(array_unique(array_filter(array_map('intval', $questionIds))));
+        if (!$ids) {
+            throw new InvalidArgumentException('Tick the questions to add.');
+        }
+        $rows = Db::all('SELECT q.id, q.chapter_id FROM questions q WHERE q.id IN (' . implode(',', $ids) . ') AND ' . self::bankSql('q')
+            . ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)', [$id]);
+        foreach ($rows as $r) {
+            if (!self::chapterAllowed($staff, (int)$r['chapter_id'])) {
+                throw new InvalidArgumentException('A question is from a chapter you cannot use.');
+            }
+        }
+        return self::insert($id, array_map('intval', array_column($rows, 'id')), 'bank_question_id', $section, $marks);
+    }
+
+    /** Add questions at random from one chapter. Returns how many were added. */
+    public static function addRandom(array $staff, int $id, int $chapterId, string $type, string $level, int $count, string $section = '', string $marks = ''): int
+    {
+        self::own($staff, $id);
+        if (!self::chapterAllowed($staff, $chapterId)) {
+            throw new InvalidArgumentException('Choose a chapter you may use.');
+        }
+        if ($count < 1 || $count > self::MAX_PICK) {
+            throw new InvalidArgumentException('Add 1 to ' . self::MAX_PICK . ' questions at a time.');
+        }
+        $sql = 'SELECT q.id FROM questions q WHERE q.chapter_id = ? AND ' . self::bankSql('q')
+            . ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)';
+        $args = [$chapterId, $id];
+        if (in_array($type, ['single', 'multiple', 'numerical'], true)) {
+            $sql .= ' AND q.question_type = ?';
+            $args[] = $type;
+        }
+        if (isset(self::LEVELS[$level])) {
+            $sql .= ' AND q.difficulty = ?';
+            $args[] = $level;
+        }
+        $ids = array_map('intval', array_column(Db::all($sql . ' ORDER BY RAND() LIMIT ' . self::room($id, $count), $args), 'id'));
+        return self::insert($id, $ids, 'bank_question_id', $section, $marks);
+    }
+
+    /** Add questions from the teacher's own pool. Returns how many were added. */
+    public static function addPool(array $staff, int $id, array $poolIds, string $section = '', string $marks = ''): int
+    {
+        self::own($staff, $id);
+        if (!self::isTeacher($staff)) {
+            throw new InvalidArgumentException('Only a teacher has a question pool.');
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', $poolIds))));
+        if (!$ids) {
+            throw new InvalidArgumentException('Tick the questions to add.');
+        }
+        $owned = array_map('intval', array_column(Db::all('SELECT id FROM teacher_questions WHERE owner_id = ? AND id IN (' . implode(',', $ids) . ')', [(int)$staff['id']]), 'id'));
+        if (count($owned) < count($ids)) {
+            throw new InvalidArgumentException('A question is not in your pool.');
+        }
+        $there = array_map('intval', array_column(Db::all('SELECT pool_question_id FROM print_paper_items WHERE paper_id = ? AND pool_question_id IS NOT NULL', [$id]), 'pool_question_id'));
+        return self::insert($id, array_values(array_diff($owned, $there)), 'pool_question_id', $section, $marks);
+    }
+
+    private static function insert(int $id, array $ids, string $col, string $section, string $marks): int
+    {
+        if (!$ids) {
+            return 0;
+        }
+        $ids = array_slice($ids, 0, self::room($id, count($ids)));
+        $sec = self::cleanSection($section);
+        $m = self::cleanMarks($marks);
+        $pos = self::nextPos($id);
+        foreach ($ids as $qid) {
+            Db::insert('print_paper_items', ['paper_id' => $id, 'pos' => $pos++, 'section' => $sec, 'marks' => $m, $col => $qid]);
+        }
+        Db::run('UPDATE print_papers SET updated_at = NOW() WHERE id = ?', [$id]);
+        return count($ids);
+    }
+
+    public static function remove(array $staff, int $id, int $itemId): void
+    {
+        self::own($staff, $id);
+        Db::run('DELETE FROM print_paper_items WHERE id = ? AND paper_id = ?', [$itemId, $id]);
+    }
+
+    /** Move one question up (-1) or down (+1). */
+    public static function move(array $staff, int $id, int $itemId, int $dir): void
+    {
+        self::own($staff, $id);
+        $order = array_map('intval', array_column(Db::all('SELECT id FROM print_paper_items WHERE paper_id = ? ORDER BY pos, id', [$id]), 'id'));
+        $at = array_search($itemId, $order, true);
+        $to = $at === false ? false : $at + ($dir < 0 ? -1 : 1);
+        if ($at === false || $to < 0 || $to >= count($order)) {
+            return;
+        }
+        [$order[$at], $order[$to]] = [$order[$to], $order[$at]];
+        foreach ($order as $i => $item) {
+            Db::run('UPDATE print_paper_items SET pos = ? WHERE id = ?', [$i + 1, $item]);
+        }
+    }
+
+    /** Save every question's section heading and marks at once. $rows: item id => [section, marks]. */
+    public static function saveItems(array $staff, int $id, array $rows): void
+    {
+        self::own($staff, $id);
+        $clean = [];
+        foreach ($rows as $itemId => $r) {
+            $clean[(int)$itemId] = [self::cleanSection((string)($r['section'] ?? '')), self::cleanMarks((string)($r['marks'] ?? ''))];
+        }
+        foreach ($clean as $itemId => [$sec, $m]) {
+            Db::run('UPDATE print_paper_items SET section = ?, marks = ? WHERE id = ? AND paper_id = ?', [$sec, $m, $itemId, $id]);
+        }
+    }
+
+    /**
+     * The questions in order, each with its question row (bank or pool,
+     * named alike), or null when it no longer exists.
+     */
+    public static function items(array $p): array
+    {
+        $rows = Db::all('SELECT * FROM print_paper_items WHERE paper_id = ? ORDER BY pos, id', [(int)$p['id']]);
+        $bank = array_filter(array_column($rows, 'bank_question_id'));
+        $pool = array_filter(array_column($rows, 'pool_question_id'));
+        $bq = $bank ? array_column(Db::all('SELECT q.*, c.name AS chapter_name FROM questions q LEFT JOIN chapters c ON c.id = q.chapter_id
+                                             WHERE q.id IN (' . implode(',', array_map('intval', $bank)) . ')'), null, 'id') : [];
+        $pq = $pool ? array_column(Db::all('SELECT q.*, c.name AS chapter_name FROM teacher_questions q LEFT JOIN chapters c ON c.id = q.chapter_id
+                                             WHERE q.owner_id = ? AND q.id IN (' . implode(',', array_map('intval', $pool)) . ')', [(int)$p['owner_id']]), null, 'id') : [];
+        foreach ($rows as &$r) {
+            $r['from'] = $r['bank_question_id'] ? 'bank' : 'pool';
+            $r['q'] = $r['bank_question_id'] ? ($bq[(int)$r['bank_question_id']] ?? null) : ($pq[(int)$r['pool_question_id']] ?? null);
+            if ($r['q'] !== null && $r['from'] === 'pool' && $r['marks'] === null && $r['q']['question_type'] === 'subjective') {
+                $r['marks'] = $r['q']['marks'];
+            }
+        }
+        return $rows;
+    }
+
+    /**
+     * Bank questions of one chapter to choose from by hand, PAGE at a time:
+     * ['rows' => [...], 'total' => n]. Each row says whether it is already on
+     * the paper.
+     */
+    public static function search(array $staff, array $p, int $chapterId, string $type, string $level, string $text, int $page = 1): array
+    {
+        if (!self::chapterAllowed($staff, $chapterId)) {
+            return ['rows' => [], 'total' => 0];
+        }
+        $where = 'q.chapter_id = ? AND ' . self::bankSql('q');
+        $args = [$chapterId];
+        if (in_array($type, ['single', 'multiple', 'numerical'], true)) {
+            $where .= ' AND q.question_type = ?';
+            $args[] = $type;
+        }
+        if (isset(self::LEVELS[$level])) {
+            $where .= ' AND q.difficulty = ?';
+            $args[] = $level;
+        }
+        $text = trim($text);
+        if ($text !== '') {
+            $where .= ' AND q.question LIKE ?';
+            $args[] = '%' . str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], mb_substr($text, 0, 100)) . '%';
+        }
+        $total = (int)Db::value("SELECT COUNT(*) FROM questions q WHERE $where", $args);
+        $page = max(1, $page);
+        $rows = Db::all("SELECT q.id, q.question, q.question_type, q.difficulty, q.image, q.options_in_figure,
+                                q.option1, q.option2, q.option3, q.option4, q.option5, q.option6,
+                                EXISTS (SELECT 1 FROM print_paper_items i WHERE i.paper_id = ? AND i.bank_question_id = q.id) AS on_paper
+                           FROM questions q WHERE $where ORDER BY q.id LIMIT " . self::PAGE . ' OFFSET ' . (($page - 1) * self::PAGE),
+            array_merge([(int)$p['id']], $args));
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** The teacher's own pool, for ticking. */
+    public static function pool(int $tid): array
+    {
+        return Db::all('SELECT q.id, q.question, q.question_type, q.difficulty, q.marks, c.name AS chapter_name
+                          FROM teacher_questions q LEFT JOIN chapters c ON c.id = q.chapter_id
+                         WHERE q.owner_id = ? ORDER BY q.id DESC LIMIT 300', [$tid]);
+    }
+
+    // ---- printing -----------------------------------------------------------------------------
+
+    /**
+     * The paper as printed, set A or B: sections in order, each a list of
+     * ['n', 'q', 'order' (the option numbers in printed order), 'marks'],
+     * the answer key (number => what to write) and the total marks.
+     */
+    public static function layout(array $p, string $set = 'A'): array
+    {
+        $set = $set === 'B' ? 'B' : 'A';
+        $sections = [];
+        foreach (self::items($p) as $it) {
+            if ($it['q'] === null) {
+                continue;
+            }
+            $sections[$it['section']][] = $it;
+        }
+        $out = [];
+        $key = [];
+        $total = 0.0;
+        $n = 0;
+        foreach ($sections as $name => $list) {
+            if ($set === 'B') {
+                $list = self::shuffled($list, 'q' . $p['id'] . '|' . $name, static fn($it) => (string)$it['id']);
+            }
+            $rows = [];
+            foreach ($list as $it) {
+                $n++;
+                $q = $it['q'];
+                $opts = [];
+                if (in_array($q['question_type'], ['single', 'multiple'], true)) {
+                    for ($i = 1; $i <= 6; $i++) {
+                        $text = (string)($q['option' . $i] ?? '');
+                        $pic = (string)($q['option' . $i . '_image'] ?? '');
+                        if ($text !== '' || $pic !== '' || ((int)$q['options_in_figure'] && $i <= 4)) {
+                            $opts[] = $i;
+                        }
+                    }
+                    if ($set === 'B' && !(int)$q['options_in_figure'] && count($opts) > 1) {
+                        $opts = self::shuffled($opts, 'o' . $p['id'] . '|' . $it['id'], static fn($i) => (string)$i);
+                    }
+                }
+                $rows[] = ['n' => $n, 'item' => $it, 'q' => $q, 'order' => $opts, 'marks' => $it['marks'] !== null ? (float)$it['marks'] : null];
+                $key[$n] = self::answer($q, $opts);
+                $total += (float)($it['marks'] ?? 0);
+            }
+            $out[] = ['name' => (string)$name, 'rows' => $rows];
+        }
+        return ['sections' => $out, 'key' => $key, 'total' => $total, 'count' => $n];
+    }
+
+    /** What the key says for one printed question, with the options as printed. */
+    public static function answer(array $q, array $order): string
+    {
+        $type = (string)$q['question_type'];
+        if ($type === 'numerical') {
+            $tol = (float)($q['numerical_tolerance'] ?? 0);
+            return self::num((float)$q['numerical_answer']) . ($tol > 0 ? ' ± ' . self::num($tol) : '');
+        }
+        if ($type === 'subjective') {
+            return 'Written answer';
+        }
+        $right = parse_options((string)$q['correct_options']);
+        $letters = [];
+        foreach ($order as $pos => $orig) {
+            if (in_array($orig, $right, true)) {
+                $letters[] = '(' . option_letter($pos + 1) . ')';
+            }
+        }
+        return $letters ? implode(' ', $letters) : '—';
+    }
+
+    /** The same order every time for the same seed: sorted by a hash, not by chance. */
+    private static function shuffled(array $list, string $seed, callable $key): array
+    {
+        usort($list, static fn($a, $b) => strcmp(md5($seed . '|' . $key($a)), md5($seed . '|' . $key($b))));
+        return $list;
+    }
+
+    public static function num(float $n): string
+    {
+        return rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
+    }
+}
