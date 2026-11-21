@@ -97,6 +97,13 @@ try {
 
         $q['chapter_id'] = $chapterId;
         $q['category'] = $category;
+        // A topic id from the publishing machine means nothing here: the topic
+        // goes by name (migration 061). An older sender sends no name and
+        // leaves this site's topic as it is.
+        unset($q['topic_id']);
+        if (array_key_exists('topic_name', $q)) {
+            $q['topic_id'] = PublishSync::topicFor($chapterId, (string)$q['topic_name']);
+        }
         $existing = $liveId ? Question::find($liveId) : null;
         // A picture taken off over there comes off here too; one still
         // there arrives as a file and replaces this one.

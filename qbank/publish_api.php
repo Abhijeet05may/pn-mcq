@@ -302,6 +302,9 @@ if ($action === 'publish_batch') {
     };
 
     foreach ($questions as $q) {
+        // Its topic by name: live finds or makes its own (migration 061).
+        $q['topic_name'] = PublishSync::topicName($q);
+        unset($q['topic_id']);
         // Its origin, so live updates the row it was published as.
         $q['publish_hash'] = PublishSync::hash($q);
         $q['past_fingerprints'] = PublishSync::pastFingerprints((int)$q['id'], (string)$q['fingerprint']);

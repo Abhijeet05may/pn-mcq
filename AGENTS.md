@@ -2309,6 +2309,34 @@ under `bank.view`) and teachers (`teacher/print_papers.php`, part
   The Privacy Policy names report cards (`Privacy::VERSION` 2026-11-21.7).
   Control Panel feature `report_cards`. Test: `tools/test_report_cards.php`.
 
+## Later additions (migration 061)
+
+**A topic on each question** (`questions.topic_id`, and on `questions_trash`;
+Phase 4, owner's approval of 21 Nov 2026). A question names one topic of its
+own chapter (`topics`, migration 012), NULL for none.
+- **`Question::save()` writes the topic only when the input carries
+  `topic_id`** (the editor, a restore, publishing): every other caller (Word
+  import, the AI fixer) leaves it as it is. It must be a topic of the
+  question's chapter, else it is not kept; a save into another chapter, the
+  list's bulk "move" and `Topic::delete()` take it off. Many at once:
+  `Question::setTopic()` (only the topic's own chapter's questions, each kept in
+  History), from the Questions list's bulk action (with a chapter chosen) and
+  `qbank/topic_tagging.php` (part `bank.edit`).
+- **"Suggest with AI"** (`Topic::sortQuestions()`, twenty questions a call,
+  generator's model) only fills the tagging page's choices; a topic not in the
+  chapter, or a question not asked about, in the answer is dropped. Nothing is
+  saved until Save. Shown while the AI generator is on.
+- An approved AI draft keeps its topic (`AiGenerator::approve()`).
+- The list filters by topic or "no topic" (`listWhere` `topic`, also the demo
+  test). The result report adds "By topic" (`Attempt::report()['topics']`, two
+  or more), the teacher's batch report "Weakest topics" (`Teacher::topics()`).
+- **Publishing carries a topic by name** (ids differ between machines):
+  `PublishSync::topicName()` on the sender (in the hash only when there is a
+  topic, so untagged questions are not sent again), `PublishSync::topicFor()`
+  on live finds or makes the topic in the chapter. An older sender sends no
+  name and live's topic is left as it is.
+- Test: `tools/test_question_topics.php` (through `tools/scratch/run_with_mock.php`).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

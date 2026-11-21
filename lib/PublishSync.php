@@ -55,7 +55,43 @@ final class PublishSync
         foreach (array_merge(RichText::images((string)$q['question']), RichText::images((string)($q['solution'] ?? ''))) as $m) {
             $parts['markers'][] = self::fileHash($m['path']) . '|' . (string)($m['w'] ?? '');
         }
+        // The topic (migration 061) counts only when there is one, so a
+        // question with none hashes as it always did and is not sent again.
+        $topic = self::topicName($q);
+        if ($topic !== '') {
+            $parts['topic'] = $topic;
+        }
         return sha1(json_encode($parts, JSON_UNESCAPED_UNICODE));
+    }
+
+    /** The question's topic by name ('' for none): ids differ between this machine and live. */
+    public static function topicName(array $q): string
+    {
+        if (array_key_exists('topic_name', $q)) {
+            return (string)$q['topic_name'];
+        }
+        if (empty($q['topic_id']) || !Question::topicReady()) {
+            return '';
+        }
+        return (string)(Db::value('SELECT name FROM topics WHERE id = ?', [(int)$q['topic_id']]) ?? '');
+    }
+
+    /**
+     * On live: the topic of this chapter with the name the publishing machine
+     * sent, made if it is not there yet; null for no topic.
+     */
+    public static function topicFor(int $chapterId, string $name): ?int
+    {
+        $name = Topic::cleanName($name);
+        if ($name === '' || !Question::topicReady()) {
+            return null;
+        }
+        $id = Db::value('SELECT id FROM topics WHERE chapter_id = ? AND name = ?', [$chapterId, $name]);
+        if (!$id) {
+            Topic::addMany($chapterId, [$name]);
+            $id = Db::value('SELECT id FROM topics WHERE chapter_id = ? AND name = ?', [$chapterId, $name]);
+        }
+        return $id ? (int)$id : null;
     }
 
     private static function fileHash(string $rel): string

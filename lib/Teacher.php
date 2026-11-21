@@ -149,6 +149,35 @@ final class Teacher
     }
 
     /** Accuracy by chapter for one student or a batch, weakest first. */
+    /**
+     * A batch's weakest topics (migration 061), as chapters() is for chapters:
+     * questions with a topic only, the last DAYS days, at least three answers.
+     */
+    public static function topics(int $batchId, int $limit = 15, ?array $subjects = null): array
+    {
+        if (!Question::topicReady()) {
+            return [];
+        }
+        $where = "a.status <> 'in_progress' AND aa.result <> 'unattempted' AND a.started_at >= NOW() - INTERVAL " . self::DAYS . ' DAY'
+            . ' AND EXISTS (SELECT 1 FROM student_batches sb WHERE sb.student_id = a.student_id AND sb.batch_id = ? AND sb.left_at IS NULL)'
+            . ($subjects ? ' AND c.subject_id IN (' . implode(',', array_map('intval', $subjects)) . ')' : '');
+        return Db::all(
+            "SELECT tp.id, tp.name, c.name AS chapter, COUNT(*) AS attempted, SUM(aa.result = 'correct') AS correct,
+                    ROUND(100 * SUM(aa.result = 'correct') / COUNT(*), 1) AS pct
+               FROM attempt_answers aa
+               JOIN quiz_attempts a ON a.id = aa.attempt_id
+               JOIN questions q ON q.id = aa.question_id
+               JOIN topics tp ON tp.id = q.topic_id
+               JOIN chapters c ON c.id = q.chapter_id
+              WHERE $where
+              GROUP BY tp.id, tp.name, c.name
+             HAVING COUNT(*) >= 3
+              ORDER BY pct ASC, attempted DESC
+              LIMIT " . max(1, min(50, $limit)),
+            [$batchId]
+        );
+    }
+
     public static function chapters(?int $sid, ?int $batchId = null, int $limit = 15, ?array $subjects = null): array
     {
         $where = "a.status <> 'in_progress' AND aa.result <> 'unattempted' AND a.started_at >= NOW() - INTERVAL " . self::DAYS . ' DAY'
@@ -231,6 +260,7 @@ final class Teacher
             'tests' => (int)($t['tests'] ?? 0),
             'avg' => $t['avg_pct'] !== null ? round((float)$t['avg_pct'], 1) : null,
             'chapters' => self::chapters(null, $batchId, 15, $subjects),
+            'topics' => self::topics($batchId, 15, $subjects),
             'missed' => $missed,
         ];
     }

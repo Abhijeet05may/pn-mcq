@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.33.0 — 21 November 2026
+
+**Migration 061** (run `pn_db_update.php`).
+
+A topic on each question of the bank.
+
+- The question editor has a Topic box with the chapter's own topics. The
+  Questions list filters by topic (or "No topic yet") once a chapter is chosen,
+  shows each question's topic, and can set the topic of many ticked questions.
+- Question bank > Tag topics: a chapter's questions without a topic, twenty at
+  a time, to put on their topics. "Suggest with AI" fills in the choices for a
+  person to check; nothing is saved until Save.
+- Results show "By topic" when a paper's questions have topics, and a
+  teacher's batch report lists the weakest topics.
+- An approved AI question keeps the topic it was written for; publishing to
+  the live site carries the topic by name.
 ## 1.32.0 — 21 November 2026
 
 **Migration 060** (run `pn_db_update.php`).

@@ -79,6 +79,21 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
+<?php if ($rep['topics'] ?? []): ?>
+    <div class="panel">
+        <div class="panel-head">Weakest topics <span class="cell-sub">questions with a topic</span></div>
+        <div class="panel-body">
+            <?php foreach ($rep['topics'] as $c): ?>
+                <div style="margin-bottom: var(--space-3); max-width: 640px;">
+                    <div style="display: flex; justify-content: space-between; gap: 8px;"><span><?= e((string)$c['name']) ?> <span class="cell-sub">· <?= e((string)$c['chapter']) ?></span></span><b><?= e((string)$c['pct']) ?>%</b></div>
+                    <div class="tr-meter" aria-hidden="true"><i style="width: <?= max(0, min(100, (float)$c['pct'])) ?>%;"></i></div>
+                    <span class="cell-sub"><?= (int)$c['correct'] ?> right of <?= (int)$c['attempted'] ?> tried</span>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    </div>
+<?php endif; ?>
+
 <div class="panel">
     <div class="panel-head">Questions most often got wrong</div>
     <?php if (!$rep['missed']): ?>

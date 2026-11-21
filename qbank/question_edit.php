@@ -299,6 +299,21 @@ require __DIR__ . '/../includes/header.php';
           </select>
         </div>
 
+        <?php if (Question::topicReady()):
+          // The chapter's own topics (migration 061); the script below swaps them when the chapter changes.
+          $topicsByChapter = Topic::byChapter(); ?>
+          <div class="form-group" style="flex: 1; min-width: 200px;">
+            <label for="f-topic" class="form-label">Topic <span class="cell-sub">optional</span></label>
+            <select name="topic_id" id="f-topic" class="form-control" data-chosen="<?= (int)($q['topic_id'] ?? 0) ?>">
+              <option value="">— No topic —</option>
+              <?php foreach ($topicsByChapter[(int)($q['chapter_id'] ?? 0)] ?? [] as $t): ?>
+                <option value="<?= (int)$t['id'] ?>" <?= (int)($q['topic_id'] ?? 0) === (int)$t['id'] ? 'selected' : '' ?>><?= e($t['name']) ?></option>
+              <?php endforeach; ?>
+            </select>
+            <script type="application/json" id="f-topic-data"><?= json_encode($topicsByChapter, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE) ?></script>
+          </div>
+        <?php endif; ?>
+
         <div class="form-group" style="flex: 1; min-width: 200px;">
           <label for="f-cat-field" class="form-label">Category</label>
           <select name="category" id="f-cat-field" class="form-control" required>
@@ -432,7 +447,7 @@ require __DIR__ . '/../includes/header.php';
               out.textContent = 'A draft is in the Solution box. Read it and correct it before saving.';
             } else if (kind === 'tags') {
               if (res.difficulty) document.getElementById('f-diff-field').value = res.difficulty;
-              if (res.chapter_id) document.getElementById('f-chap').value = String(res.chapter_id);
+              if (res.chapter_id) { document.getElementById('f-chap').value = String(res.chapter_id); document.getElementById('f-chap').dispatchEvent(new Event('change')); }
               out.textContent = 'Suggested: ' + (res.difficulty || '—') + ', ' + (res.chapter_name || '—') + '. ' + res.reason + ' The fields are filled in; change them if you disagree.';
             } else {
               out.textContent = res.text;
@@ -443,6 +458,28 @@ require __DIR__ . '/../includes/header.php';
   })();
 </script>
 <?php endif; ?>
+
+<script>
+  // A topic belongs to one chapter: the list follows the chapter chosen.
+  (function () {
+    var chap = document.getElementById('f-chap');
+    var sel = document.getElementById('f-topic');
+    var data = document.getElementById('f-topic-data');
+    if (!chap || !sel || !data) return;
+    var byChapter = JSON.parse(data.textContent || '{}');
+    chap.addEventListener('change', function () {
+      var keep = sel.value;
+      while (sel.options.length > 1) sel.remove(1);
+      (byChapter[chap.value] || []).forEach(function (t) {
+        var o = document.createElement('option');
+        o.value = String(t.id);
+        o.textContent = t.name;
+        if (String(t.id) === keep) o.selected = true;
+        sel.appendChild(o);
+      });
+    });
+  })();
+</script>
 
 <style>
   /* Local style adjustments for the form */

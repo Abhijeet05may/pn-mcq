@@ -814,7 +814,7 @@ final class Attempt
                     q.option4_image, q.option5_image, q.option6_image,
                     q.options_in_figure,
                     q.image, q.passage_id, q.source,
-                    c.name AS chapter_name
+                    c.name AS chapter_name" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
                     $answerCols,
                     s.section_no, s.name AS section_name,
                     s.marks_correct, s.marks_wrong, s.marks_unattempted,
@@ -822,6 +822,7 @@ final class Attempt
                FROM attempt_questions aq
                JOIN questions q      ON q.id = aq.question_id
                LEFT JOIN chapters c  ON c.id = q.chapter_id
+               " . (Question::topicReady() ? 'LEFT JOIN topics tp ON tp.id = q.topic_id' : '') . "
                LEFT JOIN exam_sections s ON s.id = aq.section_id
               WHERE aq.attempt_id = ?
               ORDER BY s.sort_order, s.section_no, aq.q_order",
@@ -1135,6 +1136,8 @@ final class Attempt
                   'wrong' => 0, 'skipped' => 0, 'marks' => 0.0, 'max' => 0.0, 'time' => 0];
         $sections = [];
         $chapters = [];
+        // By topic too, for the questions that have one (migration 061).
+        $topics   = [];
         $spent    = 0;
 
         foreach ($questions as $q) {
@@ -1148,8 +1151,12 @@ final class Attempt
             $ck = (string)($q['chapter_name'] ?? 'Other');
             $sections[$sk] ??= ['name' => $q['section_name'] ?? 'Questions'] + $blank;
             $chapters[$ck] ??= ['name' => $ck] + $blank;
+            $tk = (string)($q['topic_name'] ?? '');
+            if ($tk !== '') {
+                $topics[$tk] ??= ['name' => $tk, 'chapter' => $ck] + $blank;
+            }
 
-            foreach ([&$sections[$sk], &$chapters[$ck]] as &$row) {
+            foreach ($tk !== '' ? [&$sections[$sk], &$chapters[$ck], &$topics[$tk]] : [&$sections[$sk], &$chapters[$ck]] as &$row) {
                 $row['total']++;
                 $row['marks'] += $marks;
                 $row['max']   += (float)($q['marks_correct'] ?? 0);
@@ -1203,13 +1210,16 @@ final class Attempt
             $buckets[$key][1] += $lost;
         }
 
-        // Weakest first: the chapter to go back to is the useful line.
-        $chapters = array_values($chapters);
-        usort($chapters, static function (array $x, array $y): int {
+        // Weakest first: the chapter (and topic) to go back to is the useful line.
+        $weakest = static function (array $x, array $y): int {
             $ax = $x['attempted'] ? $x['correct'] / $x['attempted'] : -1;
             $ay = $y['attempted'] ? $y['correct'] / $y['attempted'] : -1;
             return $ax <=> $ay ?: strcmp($x['name'], $y['name']);
-        });
+        };
+        $chapters = array_values($chapters);
+        usort($chapters, $weakest);
+        $topics = array_values($topics);
+        usort($topics, $weakest);
 
         $start = strtotime((string)$attempt['started_at']);
         $end   = strtotime((string)($attempt['submitted_at'] ?? '')) ?: time();
@@ -1243,6 +1253,7 @@ final class Attempt
         return [
             'sections' => array_values($sections),
             'chapters' => $chapters,
+            'topics'   => $topics,
             'taken'    => max(0, $end - $start),
             'spent'    => $spent,
             'rank'     => $rank,

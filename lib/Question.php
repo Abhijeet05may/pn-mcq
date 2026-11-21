@@ -255,6 +255,21 @@ final class Question
             'skeleton_fingerprint' => QuestionMatch::skeletonFingerprint($text),
             'has_latex'     => (has_latex($text) || has_latex($solution)) ? 1 : 0,
         ];
+        // The topic (migration 061) is written only when it was sent: the
+        // editor, a restore, publishing, an approved AI draft. Every other
+        // caller leaves it as it is. It must be a topic of the question's own
+        // chapter; moved to another chapter, the old one comes off.
+        if (self::topicReady()) {
+            if (array_key_exists('topic_id', $in)) {
+                $tid = (int)($in['topic_id'] ?? 0);
+                $row['topic_id'] = $tid > 0 && Db::value('SELECT 1 FROM topics WHERE id = ? AND chapter_id = ?', [$tid, $row['chapter_id']]) ? $tid : null;
+            } elseif ($id) {
+                $was = Db::one('SELECT chapter_id, topic_id FROM questions WHERE id = ?', [$id]);
+                if ($was && $was['topic_id'] !== null && (int)$was['chapter_id'] !== $row['chapter_id']) {
+                    $row['topic_id'] = null;
+                }
+            }
+        }
         // Where a row came from is set once, when it is made, and an edit
         // never changes it. A published row keeps the sender's answer.
         if (!$id) {
@@ -697,6 +712,15 @@ final class Question
             $where[] = 'q.difficulty = ?';
             $params[] = $f['difficulty'];
         }
+        // A topic of the chapter, or 'none' for the questions with no topic yet (migration 061).
+        if (($f['topic'] ?? '') !== '' && self::topicReady()) {
+            if ($f['topic'] === 'none') {
+                $where[] = 'q.topic_id IS NULL';
+            } else {
+                $where[] = 'q.topic_id = ?';
+                $params[] = (int)$f['topic'];
+            }
+        }
         if (($f['visible'] ?? '') !== '') {
             $where[] = 'q.is_active = ?';
             $params[] = $f['visible'] === '1' ? 1 : 0;
@@ -816,6 +840,53 @@ final class Question
         $badIds = array_values(array_unique(array_map('intval', $badIds)));
         set_setting('problem_count', json_encode(['at' => time(), 'n' => count($badIds)]));
         return $badIds;
+    }
+
+    private static ?bool $topicReady = null;
+
+    /** Whether questions carry a topic yet (migration 061). */
+    public static function topicReady(): bool
+    {
+        if (self::$topicReady === null) {
+            try {
+                self::$topicReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'questions' AND COLUMN_NAME = 'topic_id'");
+            } catch (PDOException $e) {
+                self::$topicReady = false;
+            }
+        }
+        return self::$topicReady;
+    }
+
+    /**
+     * Put one topic on many questions (the Questions list, the tagging
+     * page): only on those of the topic's own chapter, each kept in its
+     * History first. Returns how many changed.
+     *
+     * @param int[] $ids
+     */
+    public static function setTopic(array $ids, ?int $topicId, string $why): int
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids || !self::topicReady()) {
+            return 0;
+        }
+        $in = implode(',', $ids);
+        if ($topicId === null) {
+            $hit = array_map('intval', array_column(Db::all("SELECT id FROM questions WHERE id IN ($in) AND topic_id IS NOT NULL"), 'id'));
+        } else {
+            $t = Topic::find($topicId);
+            if (!$t) {
+                throw new InvalidArgumentException('That topic no longer exists.');
+            }
+            $hit = array_map('intval', array_column(Db::all("SELECT id FROM questions WHERE id IN ($in) AND chapter_id = ? AND (topic_id IS NULL OR topic_id <> ?)",
+                [(int)$t['chapter_id'], $topicId]), 'id'));
+        }
+        if (!$hit) {
+            return 0;
+        }
+        self::snapshotMany($hit, $why);
+        Db::run('UPDATE questions SET topic_id = ? WHERE id IN (' . implode(',', $hit) . ')', [$topicId]);
+        return count($hit);
     }
 
     /** How old the remembered count may be before the dashboard works it out again. */

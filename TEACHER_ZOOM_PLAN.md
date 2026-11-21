@@ -779,7 +779,25 @@ Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujh
 - [x] Test: `tools/test_report_cards.php`
 - [ ] Baad me: grade (A/B/C) ke niyam owner de to; batch chhod chuke student ka purana card
 
-**Phase 4 ka baaki (offline marks, paper builder, report card) poora hua: v1.30.0, v1.31.0, v1.32.0.** Abhi baaki: topic mapping aur question verification (dono me `questions` table badlegi; owner ki haan ke baad).
+**Phase 4 ka baaki (offline marks, paper builder, report card) poora hua: v1.30.0, v1.31.0, v1.32.0.**
+
+### 18.4 Phase 4 ka aakhri hissa — owner ki haan (21 Nov 2026)
+- [x] Kram: 1.33.0 topic mapping (migration 061), phir 1.34.0 question verification (migration 062); dono migration ki manzoori
+- [x] AI se topic sujhana: haan (sirf sujhav; editor Save dabaye tab lage)
+- [x] "Only verified questions in papers" setting default **band**
+
+### 18.5 Release 1.33.0 — Sawaal par topic (migration 061) — bana, 21 Nov 2026
+- [x] `questions.topic_id` (aur `questions_trash`); `Question::save()` topic tabhi likhe jab bheja gaya ho, apne chapter ka hi; chapter badle to hat jaaye
+- [x] Editor me topic (chapter ke hisaab se); Questions list me topic filter, "No topic yet", har row me topic, bulk "Set the topic"; move par topic hate
+- [x] Naya page Tag topics: 20-20 sawaal, "Suggest with AI" sirf choices bhare (galat topic ya bina pooche sawaal chhode jaayen)
+- [x] Result page "By topic", teacher ki batch report "Weakest topics"; AI draft approve par topic saath
+- [x] Live par publish: topic naam se (bina topic wale sawaalon ka hash nahi badla); live naam se dhoondhe ya banaye
+- [x] Test: `tools/test_question_topics.php`; `test_aigen_types` me approve ka topic
+
+### 18.6 Release 1.34.0 — Sawaal ki jaanch, maker-checker (migration 062)
+- [ ] `verified_at`, `verified_by` (aur `questions_trash`); hak `bank.verify`; "To verify" kataar
+- [ ] Jisne aakhri baar badla wo khud verify na kare; content badle to verification hate
+- [ ] List filter, dashboard ginti; setting "Only verified questions in papers" (default band)
 
 ---
 

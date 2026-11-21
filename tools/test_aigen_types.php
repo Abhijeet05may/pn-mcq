@@ -69,6 +69,10 @@ try {
     check('topic run: 2 saved, each with the topic', $p['saved'] === 2 && count(array_filter($d, fn($g) => (int)$g['topic_id'] === $t1)) === 2, json_encode($p));
     check('topic reached the writer', str_contains($d[0]['question'], 'On Projectile motion'), $d[0]['question']);
     check('one question per call', (int)AiGenerator::run($run)['gen_calls'] === 2);
+    if (Question::topicReady()) {
+        $tq = Question::find(AiGenerator::approve((int)$d[0]['id'], 1));
+        check('an approved draft keeps its topic on the question (migration 061)', (int)$tq['topic_id'] === $t1, (string)$tq['topic_id']);
+    }
     $run = start(['topic_ids' => [$t1], 'extra' => 'MOCK:offtopic']);
     drive($run);
     $g = drafts($run)[0];

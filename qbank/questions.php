@@ -23,6 +23,10 @@ $q_chapter  = (int)($_GET['chapter_id'] ?? 0);
 $q_category = trim($_GET['category'] ?? '');
 $q_type     = trim($_GET['type'] ?? '');
 $q_diff     = trim($_GET['difficulty'] ?? '');
+// A topic of the chosen chapter, or 'none' (migration 061); only with a chapter chosen.
+$q_topic    = Question::topicReady() && $q_chapter > 0 && preg_match('/^(none|\d+)$/', (string)($_GET['topic'] ?? '')) ? (string)$_GET['topic'] : '';
+$chapterTopics = Question::topicReady() && $q_chapter > 0 ? Topic::forChapter($q_chapter) : [];
+$topicCounts = $chapterTopics ? Topic::questionCounts($q_chapter) : [];
 $q_visible  = trim($_GET['visible'] ?? '');
 // '1' any problem; 'aifix' a fix from the AI fixer waiting; 'aiflag' the
 // AI doubts the answer or finds the question ambiguous; 'latex' maths that
@@ -40,7 +44,7 @@ $offset = ($page - 1) * $limit;
 // questions this list shows.
 [$whereClause, $params] = Question::listWhere([
     'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
-    'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source,
+    'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic,
 ]);
 
 $countRow = Db::one("
@@ -59,7 +63,7 @@ $levelCounts = null;
 if ($q_chapter > 0 || $q_category !== '') {
     [$lw, $lp] = Question::listWhere([
         'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
-        'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source,
+        'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic,
     ]);
     $levelCounts = ['easy' => 0, 'medium' => 0, 'hard' => 0];
     foreach (Db::all("SELECT q.difficulty, COUNT(*) AS n FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id
@@ -85,10 +89,11 @@ $qParams[] = $limit;
 $qParams[] = $offset;
 
 $sql = "
-    SELECT q.*, c.name AS chapter_name, p.content AS passage_content
+    SELECT q.*, c.name AS chapter_name, p.content AS passage_content" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
       FROM questions q
       LEFT JOIN chapters c ON q.chapter_id = c.id
       LEFT JOIN passages p ON p.id = q.passage_id
+      " . (Question::topicReady() ? 'LEFT JOIN topics tp ON tp.id = q.topic_id' : '') . "
      WHERE $whereClause
   ORDER BY q.$sortColumn $sortDir, q.id DESC
      LIMIT ? OFFSET ?
@@ -196,6 +201,19 @@ require __DIR__ . '/../includes/header.php';
         </select>
       </div>
 
+      <?php if ($chapterTopics): ?>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="f-topic" class="form-label">Topic</label>
+          <select name="topic" id="f-topic" class="form-control">
+            <option value="">Any topic</option>
+            <?php foreach ($chapterTopics as $t): ?>
+              <option value="<?= (int)$t['id'] ?>" <?= $q_topic === (string)$t['id'] ? 'selected' : '' ?>><?= e((string)$t['name']) ?> (<?= (int)($topicCounts[(int)$t['id']] ?? 0) ?>)</option>
+            <?php endforeach; ?>
+            <option value="none" <?= $q_topic === 'none' ? 'selected' : '' ?>>No topic yet (<?= (int)($topicCounts[0] ?? 0) ?>)</option>
+          </select>
+        </div>
+      <?php endif; ?>
+
       <div class="form-group" style="margin-bottom: 0;">
         <label for="f-type" class="form-label">Type</label>
         <select name="type" id="f-type" class="form-control">
@@ -288,6 +306,7 @@ require __DIR__ . '/../includes/header.php';
         <option value="medium">Set level: Medium</option>
         <option value="hard">Set level: Hard</option>
         <option value="move">Move to another chapter</option>
+        <?php if ($chapterTopics): ?><option value="topic">Set the topic…</option><?php endif; ?>
       <?php endif; ?>
       <?php if ($canDelete): ?>
         <option value="delete">Move to the recycle bin</option>
@@ -302,6 +321,13 @@ require __DIR__ . '/../includes/header.php';
         <option value="<?= (int)$ch['id'] ?>"><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
       <?php endforeach; ?>
     </select>
+    <?php if ($chapterTopics): ?>
+      <select name="topic_id" id="bulk-topic" class="form-control" style="width: auto; display: none;">
+        <option value="">Choose the topic…</option>
+        <?php foreach ($chapterTopics as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['name']) ?></option><?php endforeach; ?>
+        <option value="none">No topic</option>
+      </select>
+    <?php endif; ?>
     <button type="submit" class="btn btn-primary" id="bulk-apply" disabled>Apply</button>
     <?php if ($canDelete): ?><a href="trash.php" class="btn" style="margin-left: auto;">Recycle bin</a><?php endif; ?>
   </form>
@@ -393,7 +419,7 @@ require __DIR__ . '/../includes/header.php';
                   </div>
                 </template>
               </td>
-              <td><?= e($q['chapter_name'] ?: '—') ?></td>
+              <td><?= e($q['chapter_name'] ?: '—') ?><?php if (!empty($q['topic_name'])): ?><span class="cell-sub" style="display: block;"><?= e((string)$q['topic_name']) ?></span><?php endif; ?></td>
               <td>
                 <span style="font-size: 13px; text-transform: capitalize; color: var(--text-secondary);"><?= e($q['difficulty']) ?></span>
                 <?php if (!$q['is_active']): ?>
@@ -658,6 +684,8 @@ document.addEventListener('DOMContentLoaded', function() {
         all.indeterminate = n > 0 && n < boxes.length;
         chapter.style.display = action.value === 'move' ? '' : 'none';
         chapter.required = action.value === 'move';
+        const topic = document.getElementById('bulk-topic');
+        if (topic) { topic.style.display = action.value === 'topic' ? '' : 'none'; topic.required = action.value === 'topic'; }
     }
     all.addEventListener('change', () => { boxes.forEach(b => { b.checked = all.checked; }); refresh(); });
     boxes.forEach(b => b.addEventListener('change', refresh));

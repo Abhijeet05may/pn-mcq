@@ -187,6 +187,7 @@ final class StaffAccess
         'qbank/question_history.php' => 'bank.history',
         'qbank/publish.php' => 'bank.publish', 'qbank/publish_api.php' => 'bank.publish',
         'qbank/demo_test.php' => 'bank.demo',
+        'qbank/topic_tagging.php' => 'bank.edit',
         'qbank/print_papers.php' => 'bank.papers', 'qbank/print_paper.php' => 'bank.papers', 'qbank/print_paper_out.php' => 'bank.papers',
         'qbank/ai_generate.php' => 'ai.generator', 'qbank/ai_generate_step.php' => 'ai.generator', 'qbank/ai_review.php' => 'ai.generator',
         'qbank/ai_review_action.php' => 'ai.generator', 'qbank/ai_draft_edit.php' => 'ai.generator', 'qbank/ai_studio.php' => 'ai.generator',

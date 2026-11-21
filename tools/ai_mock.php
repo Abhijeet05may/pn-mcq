@@ -179,6 +179,26 @@ if (str_contains($system, 'You divide one multiple-choice question')) {
     $text = json_encode(str_contains($text, 'MOCKSPLIT:none')
         ? ['stem' => null, 'options' => [], 'reason' => 'No labelled options.']
         : ['stem' => $stem, 'options' => $opts, 'reason' => '']);
+} elseif (str_contains($system, 'You sort questions into the topics of a')) {
+    // Topic sorting (Topic::sortQuestions()). A question naming a topic goes on
+    // it; MOCKTOPIC:none gives null, MOCKTOPIC:bogus a topic that is not listed,
+    // anything else the first topic. An extra row for a question not asked is added.
+    preg_match_all('/^T(\d+): (.+)$/m', $user, $tm, PREG_SET_ORDER);
+    preg_match_all('/^Q(\d+): (.*)$/m', $user, $qm, PREG_SET_ORDER);
+    $rows = [];
+    foreach ($qm as [, $qid, $qtext]) {
+        $pick = $tm ? (int)$tm[0][1] : null;
+        foreach ($tm as [, $tid, $tname]) {
+            if (stripos($qtext, trim($tname)) !== false) {
+                $pick = (int)$tid;
+            }
+        }
+        if (str_contains($qtext, 'MOCKTOPIC:none')) $pick = null;
+        if (str_contains($qtext, 'MOCKTOPIC:bogus')) $pick = 987654;
+        $rows[] = ['id' => (int)$qid, 'topic' => $pick];
+    }
+    $rows[] = ['id' => 999999999, 'topic' => $tm ? (int)$tm[0][1] : null];
+    $text = json_encode(['q' => $rows]);
 } elseif (str_contains($system, 'several at a time, to decide which ones need a closer look')) {
     // The fixer's quick check. A question passes unless it carries a
     // MOCKFIX: or MOCKSCREEN:bad word; MOCKFIX:wrongkey answers another

@@ -1617,6 +1617,11 @@ TXT;
                 'batch_id'             => null,
                 'source'               => 'ai',
             ]);
+            // The draft was written for a topic of its chapter: the question keeps it (migration 061).
+            if (Question::topicReady() && !empty($g['topic_id'])
+                && Db::value('SELECT 1 FROM topics WHERE id = ? AND chapter_id = ?', [(int)$g['topic_id'], (int)$g['chapter_id']])) {
+                Db::update('questions', ['topic_id' => (int)$g['topic_id']], 'id = ?', [$qid]);
+            }
             Db::update('ai_gen_questions', [
                 'status'               => 'approved',
                 'approved_question_id' => $qid,

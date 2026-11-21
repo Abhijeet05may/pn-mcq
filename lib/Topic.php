@@ -89,10 +89,93 @@ final class Topic
         Db::update('topics', ['sort_order' => $sortOrder], 'id = ?', [$id]);
     }
 
-    /** Drafts written for it keep their text; they just lose the topic label. */
+    /** Drafts and questions written for it keep their text; they just lose the topic label. */
     public static function delete(int $id): void
     {
+        if (Question::topicReady()) {
+            Db::run('UPDATE questions SET topic_id = NULL WHERE topic_id = ?', [$id]);
+            Db::run('UPDATE questions_trash SET topic_id = NULL WHERE topic_id = ?', [$id]);
+        }
         Db::run('DELETE FROM topics WHERE id = ?', [$id]);
+    }
+
+    /** Questions of the bank on each of a chapter's topics, and with none: topic id (0 for none) => count. */
+    public static function questionCounts(int $chapterId): array
+    {
+        if (!Question::topicReady()) {
+            return [];
+        }
+        return array_map('intval', array_column(Db::all('SELECT COALESCE(q.topic_id, 0) AS t, COUNT(*) AS n FROM questions q
+                                                          WHERE q.chapter_id = ? AND ' . Question::bankSql('q') . ' GROUP BY COALESCE(q.topic_id, 0)', [$chapterId]), 'n', 't'));
+    }
+
+    /** Questions sent to the AI at once to be sorted into topics. */
+    public const SORT_BATCH = 20;
+
+    private const SORT_SYSTEM = <<<'TXT'
+You sort questions into the topics of a {subject} chapter, for teachers preparing students for {exam}.
+You get the chapter's topics, each with its number, and some questions, each with its number. For each question choose the one topic it mainly tests. If none fits, give null.
+Reply with JSON only: {"q":[{"id":<question number>,"topic":<topic number or null>}]}
+TXT;
+
+    /**
+     * The topic the AI would put each question on, from the chapter's own
+     * topics. Staff tool: the choice fills the tagging page for a person to
+     * check, never straight into the bank. Unknown questions and topics in
+     * the answer are dropped.
+     *
+     * @param int[] $questionIds questions of the chapter, at most SORT_BATCH
+     * @return array<int, int|null> question id => topic id (null: none fits)
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function sortQuestions(int $chapterId, array $questionIds): array
+    {
+        $topics = self::forChapter($chapterId);
+        if (!$topics) {
+            throw new RuntimeException('This chapter has no topics yet. Add them under Topics first.');
+        }
+        $ids = array_slice(array_values(array_unique(array_map('intval', $questionIds))), 0, self::SORT_BATCH);
+        if (!$ids) {
+            return [];
+        }
+        $qs = Db::all('SELECT id, question, solution FROM questions WHERE chapter_id = ? AND id IN (' . implode(',', $ids) . ')', [$chapterId]);
+        if (!$qs) {
+            return [];
+        }
+        $ch = Db::one('SELECT c.name, c.category, s.name AS subject FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id WHERE c.id = ?', [$chapterId]);
+        [$provider, $model] = AiGenerator::generatorModel();
+        if (Ai::apiKey($provider) === null) {
+            throw new RuntimeException('There is no API key for ' . Ai::PROVIDERS[$provider]['label'] . '. The super admin adds it under AI helpers.');
+        }
+        [$subject, $exams] = Ai::context(['chapter_id' => $chapterId] + $ch);
+        $user = 'Chapter: ' . $ch['name'] . "\nTopics:\n";
+        foreach ($topics as $t) {
+            $user .= 'T' . (int)$t['id'] . ': ' . $t['name'] . "\n";
+        }
+        $user .= "\nQuestions:\n";
+        foreach ($qs as $q) {
+            $text = mb_substr(trim((string)preg_replace('/\s+/u', ' ', RichText::plain((string)$q['question']))), 0, 600);
+            $user .= 'Q' . (int)$q['id'] . ': ' . $text . "\n";
+        }
+        $user .= "\nUse the numbers without the letters T and Q.";
+        $res = AiClient::call($provider, $model, Ai::fill(self::SORT_SYSTEM, $subject, $exams), $user, [
+            'json' => true, 'max_tokens' => 1500, 'timeout' => 60, 'who' => 'topics:' . $provider,
+        ]);
+        if (!$res['ok'] || !is_array($res['json']['q'] ?? null)) {
+            throw new RuntimeException('The AI did not sort the questions (' . ($res['error'] ?? 'no list in its answer') . '). Try again, or choose the topics by hand.');
+        }
+        $known = array_map('intval', array_column($topics, 'id'));
+        $asked = array_map('intval', array_column($qs, 'id'));
+        $out = [];
+        foreach ($res['json']['q'] as $row) {
+            $qid = (int)preg_replace('/\D/', '', (string)($row['id'] ?? ''));
+            if (!in_array($qid, $asked, true)) {
+                continue;
+            }
+            $tid = ($row['topic'] ?? null) === null ? null : (int)preg_replace('/\D/', '', (string)$row['topic']);
+            $out[$qid] = $tid !== null && in_array($tid, $known, true) ? $tid : null;
+        }
+        return $out;
     }
 
     private const SUGGEST_SYSTEM = <<<'TXT'

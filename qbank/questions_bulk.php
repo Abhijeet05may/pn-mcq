@@ -27,7 +27,7 @@ const BULK_MAX = 500;
 parse_str((string)($_POST['return'] ?? ''), $back);
 $back = array_intersect_key(
     $back,
-    array_flip(['q', 'chapter_id', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'sort', 'dir', 'page'])
+    array_flip(['q', 'chapter_id', 'topic', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'sort', 'dir', 'page'])
 );
 $back = array_filter($back, static fn($v): bool => is_scalar($v) && (string)$v !== '');
 // The AI questions page is the same list; go back to whichever it was.
@@ -89,10 +89,26 @@ switch ($action) {
         // its old one is skipped by every paper drawn from the new
         // chapter, which looks exactly like the move not having worked.
         $n = Db::run(
-            "UPDATE questions SET chapter_id = ?, category = ? WHERE id IN ($in)",
+            "UPDATE questions SET chapter_id = ?, category = ?" . (Question::topicReady() ? ', topic_id = NULL' : '') . " WHERE id IN ($in)",
             array_merge([(int)$chapter['id'], $chapter['category']], $ids)
         )->rowCount();
+        // A topic belongs to the old chapter, so it comes off (migration 061).
         flash("$n question{$s($n)} moved to {$chapter['name']}.");
+        break;
+
+    case 'topic':
+        // One topic of the chapter on the ticked questions of that chapter; each kept in its History.
+        StaffAccess::guard('bank.edit');
+        $raw = (string)($_POST['topic_id'] ?? '');
+        try {
+            if ($raw === '') {
+                throw new InvalidArgumentException('Choose the topic.');
+            }
+            $n = Question::setTopic($ids, $raw === 'none' ? null : (int)$raw, 'list: topic');
+            flash($raw === 'none' ? "Topic taken off $n question{$s($n)}." : "$n question{$s($n)} put on the topic. Questions of another chapter are left as they were.");
+        } catch (InvalidArgumentException $e) {
+            flash($e->getMessage(), 'error');
+        }
         break;
 
     case 'delete':

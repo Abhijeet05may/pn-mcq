@@ -358,6 +358,25 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
         </div>
     <?php endif; ?>
 
+    <?php // By topic, for the questions that have one (migration 061); two or more say something.
+    if (count($report['topics'] ?? []) > 1): ?>
+        <section class="s-card">
+            <h2>By topic</h2>
+            <p class="s-small" style="margin: -4px 0 6px;">Weakest first: fully correct out of attempted.</p>
+            <?php foreach ($report['topics'] as $tp):
+                $acc = $tp['attempted'] ? (int)round(100 * $tp['correct'] / $tp['attempted']) : null; ?>
+                <div class="bd-row">
+                    <div>
+                        <div><?= e($tp['name']) ?></div>
+                        <div class="s-small"><?= e($tp['chapter']) ?> · <?= (int)$tp['correct'] ?> right · <?= (int)$tp['wrong'] ?> wrong · <?= (int)$tp['skipped'] ?> skipped</div>
+                    </div>
+                    <span class="s-bar<?= $acc !== null && $acc < 50 ? ' low' : '' ?>" aria-hidden="true"><span style="width: <?= (int)$acc ?>%"></span></span>
+                    <span class="bd-pct"><?= $acc === null ? '—' : $acc . '%' ?></span>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php
     // Study notes for this paper's chapters, weakest first (lib/Notes.php).
     // A student without notes is shown the links too: the notes page says how to get them.

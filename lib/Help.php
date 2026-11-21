@@ -26,7 +26,7 @@ final class Help
         'qbank/questions.php' => [
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
-                'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, Word import, AI), then press Filter. Clear puts everything back.',
+                'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, Word import, AI), then press Filter. Clear puts everything back. With a chapter chosen, Topic narrows it to one of its topics, or to the questions with no topic yet.',
                 'With a chapter or category chosen, the cards above the filters count its Easy, Medium and Hard questions and the total, with the other filters applied. Click a card to list only that level; Total shows every level again.',
                 'Preview, under each question, opens the whole question in a window: passage, figures, options with the key marked (or the numerical answer) and the solution with its figures. Previous and Next (or the arrow keys) move through the list; Esc closes it.',
                 'A red "LaTeX error" under a question means some of its maths cannot be drawn: a $ never closed, braces that do not match, or a command written outside $ … $. Point at it to see where. In Preview and in the editor the broken part itself is shown in red.',
@@ -34,7 +34,7 @@ final class Help
                 '"Fix with AI", at the bottom of Preview, sends just that question to the AI fixer. Write what looks wrong if you like; the AI checks that first. It shows what it would change, side by side, and its own answer against the key. Accept, edit or reject it there; it is also listed under AI fixes. The key, type, chapter and level are never changed by the AI.',
                 '"Try a demo test", top right, puts 25 random questions from the list as filtered (fewer if fewer are listed, hidden ones included) on the students\' own test screen, two minutes each. Submitting marks it and shows the answers and solutions. It is a preview for staff: nothing is saved and no student sees it.',
                 '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a broken picture or table in the text, LaTeX that cannot be drawn, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page. "LaTeX error" shows only the questions with the red LaTeX error mark.',
-                'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter or delete them all at once. "Fix with AI" sends up to ' . AiFixer::SELECT_MAX . ' ticked questions to the AI checker, with a note of what you doubt.',
+                'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter, set the topic (with a chapter chosen) or delete them all at once. Moving to another chapter takes the topic off. "Fix with AI" sends up to ' . AiFixer::SELECT_MAX . ' ticked questions to the AI checker, with a note of what you doubt.',
                 'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
                 'Delete moves a question to the Recycle bin. It can be restored from there.',
                 'A question that has already been used in a test cannot be deleted, only hidden, so the student\'s paper stays complete.',
@@ -61,6 +61,7 @@ final class Help
                 'An option can be a picture instead of text. Upload it beside that option.',
                 'If all the choices are drawn inside one figure, tick "choices are inside the figure" and upload that figure. Students then pick (a) to (d).',
                 'If the same question already exists in the chapter you are warned before saving, and can still choose to save it.',
+                'Topic is one of the chapter\'s topics (Topics); the list follows the chapter chosen. Results and reports then say which topic is weak. Many questions at once: Tag topics.',
                 'With the AI helpers on, the AI assistant can draft a solution, check the question for mistakes, or suggest its difficulty and chapter. It works on the text in the form (figures are not sent) and changes nothing until you save. Always read a draft before saving it.',
                 'Pictures can sit anywhere in the question or the solution: put the cursor where it should go and press "Insert image here". In the preview each picture has buttons to move it up or down, change its size, replace it or remove it. It shows as [[img:…]] in the box; leave that line as it is.',
                 '"Insert table" adds a table at the cursor and opens a grid to fill in: add or remove rows and columns, merge cells, and turn the header row on or off. "Edit table at cursor" opens it again. Maths in $…$ works inside cells.',
@@ -706,6 +707,16 @@ final class Help
                 'Written answer: give the marks it is worth and a model answer. Students type the answer or add photos of their working, and you mark it by hand after the test.',
                 'When the four choices are drawn in the figure, labelled (a) to (d), tick "The choices are inside the figure" and add the figure; the option boxes may then stay empty.',
                 'Chapters are those of the subjects you teach.',
+            ],
+        ],
+
+        'qbank/topic_tagging.php' => [
+            'Putting the questions of a chapter on its topics.',
+            [
+                'Choose a chapter: its questions with no topic yet come up twenty at a time. Choose each one\'s topic and press Save; those left without a topic come up again.',
+                'Suggest with AI fills in the topics for the twenty shown. Check them: nothing is saved until you press Save.',
+                'A chapter needs its topics first (Topics). A topic on questions lets results and reports say which topic is weak.',
+                'Many questions at once: filter the Questions list by chapter and "No topic yet", tick them and choose "Set the topic".',
             ],
         ],
 

@@ -58,6 +58,7 @@ $navGroups[] = [
     'chapters'  => ['Chapters',    'qbank/chapters.php'],
     'chapter-levels' => ['Chapter levels', 'qbank/chapter_levels.php'],
     'topics'    => ['Topics',      'qbank/topics.php'],
+    'topic-tagging' => ['Tag topics', 'qbank/topic_tagging.php'],
     'passages'  => ['Passages',    'qbank/passages.php'],
     'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
     'print-papers' => ['Papers to print', 'qbank/print_papers.php'],
