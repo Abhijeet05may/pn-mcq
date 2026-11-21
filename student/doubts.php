@@ -6,6 +6,11 @@
  * admin/doubts.php. Only a question from one of the student's own
  * finished papers can be asked about, so this cannot be used to read
  * the answer to a question still to come in a test.
+ *
+ * Since 1.39.0 (migration 067, lib/Doubts.php): up to three photos or PDFs
+ * go with a doubt, the reply may carry pictures and a video link, a
+ * student of a batch may ask about a subject without a test question
+ * (decision F43), and a student marks a doubt clear.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
@@ -27,6 +32,8 @@ if ($questionId && !Notebook::hasMet($studentId, $questionId)) {
 if ($attemptId && (int)Db::value('SELECT student_id FROM quiz_attempts WHERE id = ?', [$attemptId]) !== $studentId) {
     $attemptId = null;
 }
+$general = !$questionId && Doubts::mayAskGeneral($studentId);
+$filesOn = Doubts::filesReady();
 
 // Asked after the AI's explanation: the teacher sees what the student read,
 // taken from the AI's own cache, never from the form.
@@ -46,13 +53,21 @@ $earlier = $questionId ? Db::all(
     [$questionId, $studentId]
 ) : [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+    $error = 'The files are larger than this server takes (' . Notes::size(Homework::maxBytes()) . ' each). Nothing was sent.';
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    $body = trim((string)($_POST['body'] ?? ''));
-    if (!$questionId) {
+    if (($_POST['action'] ?? '') === 'resolve') {
+        try {
+            Doubts::resolve($studentId, (int)($_POST['id'] ?? 0));
+            flash('Marked clear. Glad it helped.');
+        } catch (InvalidArgumentException $e) {
+            flash($e->getMessage(), 'error');
+        }
+        redirect('student/doubts.php');
+    }
+    if (!$questionId && !$general) {
         $error = 'That question cannot be asked about from here.';
-    } elseif (mb_strlen($body) < 5) {
-        $error = 'Write your doubt in a few words, so the teacher knows what to explain.';
     } elseif (($doubtLimit = Access::value('doubts_per_day')) === 0) {
         $error = Access::why('Doubts to a teacher are');
     } elseif ($doubtLimit !== null
@@ -60,37 +75,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // The number a day is the admin's, per account type or plan (lib/Access.php).
         $error = 'You have asked ' . $doubtLimit . ' doubt' . ($doubtLimit === 1 ? '' : 's') . ' today, which is your daily limit. Ask again tomorrow.';
     } else {
-        $id = Db::insert('doubts', [
-            'student_id'  => $studentId,
-            'question_id' => $questionId,
-            'attempt_id'  => $attemptId,
-            'body'        => mb_substr($body, 0, 2000),
-            'ai_reply'    => $aiSaid,
-        ]);
-        // A first answer from the AI while the teacher gets to it, when
-        // the AI helpers are on, unless the AI has already explained it.
-        // A failure here only means no AI reply.
-        if ($aiSaid === null && Ai::forStudent($studentId)) {
-            try {
-                $reply = Ai::doubtReply($studentId, $questionId, $body);
-                if ($reply !== null) {
-                    Db::update('doubts', ['ai_reply' => $reply], 'id = ?', [$id]);
+        try {
+            $body = trim((string)($_POST['body'] ?? ''));
+            $id = Doubts::ask($studentId, [
+                'body' => $body, 'question_id' => $questionId, 'attempt_id' => $attemptId, 'ai_reply' => $aiSaid,
+                'subject_id' => (int)($_POST['subject_id'] ?? 0), 'chapter_id' => (int)($_POST['chapter_id'] ?? 0),
+            ], $filesOn ? Homework::uploads($_FILES['files'] ?? null) : []);
+            // A first answer from the AI while the teacher gets to it, when
+            // the AI helpers are on, unless the AI has already explained it.
+            // A failure here only means no AI reply.
+            if ($questionId && $aiSaid === null && Ai::forStudent($studentId)) {
+                try {
+                    $reply = Ai::doubtReply($studentId, $questionId, $body);
+                    if ($reply !== null) {
+                        Db::update('doubts', ['ai_reply' => $reply], 'id = ?', [$id]);
+                    }
+                } catch (Throwable $e) {
+                    error_log('AI doubt reply failed: ' . $e->getMessage());
                 }
-            } catch (Throwable $e) {
-                error_log('AI doubt reply failed: ' . $e->getMessage());
             }
+            flash('Your doubt has been sent. The reply will appear below.');
+            redirect('student/doubts.php');
+        } catch (InvalidArgumentException $e) {
+            $error = $e->getMessage();
+        } catch (RuntimeException $e) {
+            $error = error_text($e);
         }
-        flash('Your doubt has been sent. The reply will appear below.');
-        redirect('student/doubts.php');
     }
 }
 
 $question = $questionId ? Db::one('SELECT id, question, image FROM questions WHERE id = ?', [$questionId]) : null;
+$subjects = $general ? Doubts::subjectsFor($studentId) : [];
+$chapters = $general ? Doubts::chaptersFor($studentId) : [];
 $mine = Db::all(
-    "SELECT d.*, q.question FROM doubts d JOIN questions q ON q.id = d.question_id
+    "SELECT d.*, q.question" . Doubts::aboutCols() . " FROM doubts d LEFT JOIN questions q ON q.id = d.question_id
       WHERE d.student_id = ? ORDER BY d.created_at DESC LIMIT 50",
     [$studentId]
 );
+$fileLinks = static function (array $d, string $which): string {
+    $out = [];
+    foreach (Doubts::files((string)($which === 'reply' ? ($d['reply_files'] ?? '') : ($d['files'] ?? ''))) as $i => $f) {
+        $out[] = '<a class="s-small" href="' . e(url('student/doubt_file.php?d=' . (int)$d['id'] . '&w=' . $which . '&i=' . $i)) . '" target="_blank" rel="noopener">' . e($f['name']) . '</a>';
+    }
+    return $out ? '<div class="d-files">' . implode(' ', $out) . '</div>' : '';
+};
 
 ob_start(); ?>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
@@ -106,6 +134,7 @@ ob_start(); ?>
     textarea.s-input { min-height: 110px; padding: 10px 12px; resize: vertical; }
     .d-before { display: flex; flex-direction: column; gap: 10px; border-color: var(--s-ok); }
     details.d-reply summary { cursor: pointer; }
+    .d-files { display: flex; gap: 10px; flex-wrap: wrap; white-space: normal; }
 </style>
 <?php
 student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
@@ -113,7 +142,7 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
 <main class="s-main narrow">
     <div class="s-head">
         <h1>Doubts</h1>
-        <p>Ask about any question from a test you have finished. A teacher replies here.</p>
+        <p>Ask about any question from a test you have finished<?= $general ? ', or about anything in a subject' : '' ?>. A teacher replies here.</p>
     </div>
 
     <?php if ($question && $earlier): ?>
@@ -127,19 +156,39 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
         </section>
     <?php endif; ?>
 
-    <?php if ($question): ?>
-        <form method="post" action="doubts.php" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+    <?php if ($question || $general): ?>
+        <form method="post" action="doubts.php" class="s-card" style="display: flex; flex-direction: column; gap: 12px;" enctype="multipart/form-data">
             <?= csrf_field() ?>
-            <input type="hidden" name="question_id" value="<?= (int)$question['id'] ?>">
-            <?php if ($attemptId): ?><input type="hidden" name="attempt_id" value="<?= (int)$attemptId ?>"><?php endif; ?>
-            <?php if ($fromAi): ?><input type="hidden" name="from" value="ai"><?php endif; ?>
-            <div class="s-label">Your doubt about</div>
-            <div style="overflow-wrap: anywhere;"><?= rich($question['question']) ?></div>
-            <?php if ($aiSaid !== null): ?>
-                <details class="d-reply ai" open>
-                    <summary><b style="display: inline;">What the AI explained</b> · your teacher will see this too</summary>
-                    <div style="margin-top: 6px;"><?= e($aiSaid) ?></div>
-                </details>
+            <?php if ($question): ?>
+                <input type="hidden" name="question_id" value="<?= (int)$question['id'] ?>">
+                <?php if ($attemptId): ?><input type="hidden" name="attempt_id" value="<?= (int)$attemptId ?>"><?php endif; ?>
+                <?php if ($fromAi): ?><input type="hidden" name="from" value="ai"><?php endif; ?>
+                <div class="s-label">Your doubt about</div>
+                <div style="overflow-wrap: anywhere;"><?= rich($question['question']) ?></div>
+                <?php if ($aiSaid !== null): ?>
+                    <details class="d-reply ai" open>
+                        <summary><b style="display: inline;">What the AI explained</b> · your teacher will see this too</summary>
+                        <div style="margin-top: 6px;"><?= e($aiSaid) ?></div>
+                    </details>
+                <?php endif; ?>
+            <?php else: ?>
+                <div class="s-label">Ask a doubt</div>
+                <div class="s-field">
+                    <label for="d-subject">Subject</label>
+                    <select id="d-subject" name="subject_id" class="s-input" required>
+                        <?php if (count($subjects) > 1): ?><option value="">Choose</option><?php endif; ?>
+                        <?php foreach ($subjects as $sj): ?><option value="<?= (int)$sj['id'] ?>" <?= (int)($_POST['subject_id'] ?? 0) === (int)$sj['id'] ? 'selected' : '' ?>><?= e((string)$sj['name']) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <?php if ($chapters): ?>
+                    <div class="s-field">
+                        <label for="d-chapter">Chapter <span class="s-muted">optional</span></label>
+                        <select id="d-chapter" name="chapter_id" class="s-input">
+                            <option value="0">—</option>
+                            <?php foreach ($chapters as $ch): ?><option value="<?= (int)$ch['id'] ?>" <?= (int)($_POST['chapter_id'] ?? 0) === (int)$ch['id'] ? 'selected' : '' ?>><?= e((string)$ch['name']) ?></option><?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endif; ?>
             <?php endif; ?>
             <?php if ($error): ?><div class="s-note bad"><?= e($error) ?></div><?php endif; ?>
             <div class="s-field">
@@ -147,6 +196,12 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
                 <textarea id="d-body" name="body" class="s-input" maxlength="2000" required
                           placeholder="For example: why is the friction force taken upwards here?"><?= e((string)($_POST['body'] ?? ($aiSaid !== null ? 'I read the AI\'s explanation and still do not understand: ' : ''))) ?></textarea>
             </div>
+            <?php if ($filesOn): ?>
+                <div class="s-field">
+                    <label for="d-files">Photo or PDF <span class="s-muted">optional, up to <?= Doubts::MAX_FILES ?>: your working, or the question from your book</span></label>
+                    <input type="file" id="d-files" name="files[]" class="s-input" multiple accept=".jpg,.jpeg,.png,.webp,.pdf,image/*,application/pdf">
+                </div>
+            <?php endif; ?>
             <button type="submit" class="s-btn">Send doubt</button>
         </form>
     <?php elseif ($error): ?>
@@ -156,7 +211,7 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
     <section class="s-card">
         <h2>My doubts</h2>
         <?php if (!$mine): ?>
-            <p class="s-muted">None yet. Use "Ask a doubt" under a question on a result page or in your notebook.</p>
+            <p class="s-muted">None yet. Use "Ask a doubt" under a question on a result page or in your notebook<?= $general ? ', or ask above' : '' ?>.</p>
         <?php else: ?>
             <ul class="s-list">
                 <?php foreach ($mine as $d): ?>
@@ -164,16 +219,30 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
                         <div style="display: flex; justify-content: space-between; gap: 8px;">
                             <span class="s-small"><?= e(fmt_datetime($d['created_at'])) ?></span>
                             <span class="s-pill <?= $d['status'] === 'answered' ? 'ok' : ($d['status'] === 'open' ? 'warn' : '') ?>">
-                                <?= $d['status'] === 'answered' ? 'Answered' : ($d['status'] === 'open' ? 'Waiting for teacher' : 'Closed') ?>
+                                <?= $d['status'] === 'answered' ? 'Answered' : ($d['status'] === 'open' ? 'Waiting for teacher' : (!empty($d['resolved_at']) ? 'Clear' : 'Closed')) ?>
                             </span>
                         </div>
-                        <div class="d-q"><?= rich($d['question']) ?></div>
+                        <?php if ($d['question'] !== null): ?>
+                            <div class="d-q"><?= rich($d['question']) ?></div>
+                        <?php else: ?>
+                            <div class="s-small s-muted"><?= e(Doubts::about($d)) ?></div>
+                        <?php endif; ?>
                         <div style="white-space: pre-wrap;"><?= e($d['body']) ?></div>
+                        <?= $fileLinks($d, 'ask') ?>
                         <?php if ($d['reply']): ?>
-                            <div class="d-reply teacher"><b>Teacher</b><?= e($d['reply']) ?></div>
+                            <div class="d-reply teacher"><b>Teacher</b><?= e($d['reply']) ?>
+                                <?= $fileLinks($d, 'reply') ?>
+                                <?php if (!empty($d['reply_link'])): ?><div class="d-files"><a class="s-small" href="<?= e((string)$d['reply_link']) ?>" target="_blank" rel="noopener noreferrer">Watch the explanation</a></div><?php endif; ?>
+                            </div>
                         <?php endif; ?>
                         <?php if ($d['ai_reply']): ?>
                             <div class="d-reply ai"><b>AI tutor · check with your teacher if unsure</b><?= e($d['ai_reply']) ?></div>
+                        <?php endif; ?>
+                        <?php if ($d['status'] === 'answered'): ?>
+                            <form method="post" action="doubts.php">
+                                <?= csrf_field() ?><input type="hidden" name="action" value="resolve"><input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
+                                <button type="submit" class="s-btn quiet sm">It is clear now</button>
+                            </form>
                         <?php endif; ?>
                     </li>
                 <?php endforeach; ?>

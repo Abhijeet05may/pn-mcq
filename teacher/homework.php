@@ -16,7 +16,7 @@ $me = Auth::user();
 $tid = (int)$me['id'];
 $errors = [];
 $batches = array_filter(Batch::ofTeacher($tid), static fn($b) => (int)$b['is_active'] === 1);
-$blank = ['batch_id' => 0, 'subject_id' => 0, 'title' => '', 'instructions' => '', 'due' => date('Y-m-d', strtotime('+2 days')) . 'T21:00', 'allow_late' => 1, 'max_marks' => ''];
+$blank = ['batch_id' => 0, 'subject_id' => 0, 'title' => '', 'instructions' => '', 'due' => date('Y-m-d', strtotime('+2 days')) . 'T21:00', 'allow_late' => 1, 'max_marks' => '', 'student_ids' => []];
 $form = $blank;
 $editId = (int)($_GET['edit'] ?? 0);
 $editing = $editId ? Homework::forTeacher($tid, $editId) : null;
@@ -26,7 +26,8 @@ if ($editing && (int)$editing['created_by_id'] !== $tid) {
 if ($editing) {
     $form = ['batch_id' => (int)$editing['batch_id'], 'subject_id' => (int)$editing['subject_id'], 'title' => (string)$editing['title'],
         'instructions' => (string)$editing['instructions'], 'due' => date('Y-m-d\TH:i', (int)strtotime((string)$editing['due_at'])),
-        'allow_late' => (int)$editing['allow_late'], 'max_marks' => $editing['max_marks'] !== null ? Homework::num((float)$editing['max_marks']) : ''];
+        'allow_late' => (int)$editing['allow_late'], 'max_marks' => $editing['max_marks'] !== null ? Homework::num((float)$editing['max_marks']) : '',
+        'student_ids' => Homework::studentIds((int)$editing['id'])];
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,7 +39,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = (int)($_POST['id'] ?? 0);
         try {
             if ($action === 'save') {
-                $form = array_merge($blank, array_intersect_key($_POST, $blank), ['allow_late' => empty($_POST['allow_late']) ? 0 : 1]);
+                $form = array_merge($blank, array_intersect_key($_POST, $blank), ['allow_late' => empty($_POST['allow_late']) ? 0 : 1,
+                    'student_ids' => array_map('intval', (array)($_POST['student_ids'] ?? []))]);
                 if ($id > 0) {
                     Homework::update($tid, $id, $form);
                     flash('Homework changed.');
@@ -75,6 +77,13 @@ if ($mySubjects !== null) {
     $subjects = array_values(array_filter($subjects, static fn($s) => in_array((int)$s['id'], $mySubjects, true)));
 }
 $list = Homework::listForTeacher($tid);
+// Each batch's students, for "Only some students" (migration 067).
+$rosters = [];
+foreach ($batches as $b) {
+    if (!$editing || (int)$b['id'] === (int)$form['batch_id']) {
+        $rosters[(int)$b['id']] = ['name' => (string)$b['name'], 'students' => Batch::members((int)$b['id'])];
+    }
+}
 
 $pageTitle = 'Homework';
 $area      = AREA_TEACHER;
@@ -140,6 +149,10 @@ require __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
                 </div>
                 <label class="check-inline"><input type="checkbox" name="allow_late" value="1" <?= !empty($form['allow_late']) ? 'checked' : '' ?>> <span>Take it after the due time, marked late (off: handing in stops then)</span></label>
+                <?php if (Homework::assignReady() && $rosters):
+                    require_once __DIR__ . '/../includes/pick_students.php';
+                    pick_students($rosters, (array)$form['student_ids'], 'Leave all unticked for everyone in the batch. Ticked students must be in the batch chosen above.');
+                endif; ?>
                 <div style="margin-top: 12px; display: flex; gap: 8px;">
                     <button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Set homework' ?></button>
                     <?php if ($editing): ?><a class="btn" href="<?= e(url('teacher/homework.php')) ?>">Cancel</a><?php endif; ?>

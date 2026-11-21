@@ -39,6 +39,7 @@ uploads/staff/*
 uploads/homework/*
 uploads/answers/*
 uploads/tutors/*
+uploads/doubts/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

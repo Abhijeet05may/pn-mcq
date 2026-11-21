@@ -92,6 +92,7 @@ final class Migrator
         '064_tutor_papers.sql'           => [['c', 'chapters.tutor_open']],
         '065_tutor_products.sql'         => [['t', 'tutor_products'], ['t', 'tutor_purchases'], ['c', 'payments.tutor_id']],
         '066_class_punch.sql'            => [['t', 'class_requests'], ['c', 'staff_punches.session_id']],
+        '067_assign_and_doubt_files.sql' => [['t', 'homework_students'], ['t', 'teacher_test_students'], ['c', 'doubts.reply_files']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

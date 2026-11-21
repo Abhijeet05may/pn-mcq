@@ -17,6 +17,11 @@
  * Files live in uploads/homework/ (deny-all); every read comes through a
  * page that asked one of the checks below first. A handed-in file is the
  * student's personal data: in their download, deleted when they erase.
+ *
+ * Since migration 067 work may be for chosen students of the batch
+ * (homework_students; no row: the whole batch). Who it is for is
+ * assignedSql() and nowhere else: the student's list, the roster, the
+ * counts and the emails all use it.
  */
 
 declare(strict_types=1);
@@ -68,14 +73,128 @@ final class Homework
             $row += ['file_path' => $f['path'], 'file_name' => $f['name'], 'file_ext' => $f['ext']];
         }
         $row += ['batch_id' => $batchId, 'created_by_id' => $tid, 'is_active' => 1];
-        return Db::insert('homework', $row);
+        $picked = self::checkStudents($batchId, $in['student_ids'] ?? []);
+        $id = Db::insert('homework', $row);
+        self::setStudents($id, $picked);
+        try {
+            $hw = self::find($id);
+            if ($hw && strtotime((string)$hw['due_at']) > time()) {
+                Notify::homeworkNew($hw, self::recipients($hw));
+            }
+        } catch (Throwable $e) {
+            error_log('Homework email failed: ' . $e->getMessage());
+        }
+        return $id;
     }
 
-    /** Change the teacher's own work: wording, due time, late rule, marks. The sheet stays. */
+    /** Change the teacher's own work: wording, due time, late rule, marks, who it is for. The sheet stays. */
     public static function update(int $tid, int $id, array $in): void
     {
         $hw = self::own($tid, $id);
-        Db::update('homework', self::fields($tid, (int)$hw['batch_id'], $in), 'id = ?', [$id]);
+        $fields = self::fields($tid, (int)$hw['batch_id'], $in);
+        if (array_key_exists('student_ids', $in)) {
+            $picked = self::checkStudents((int)$hw['batch_id'], $in['student_ids']);
+            self::setStudents($id, $picked);
+        }
+        Db::update('homework', $fields, 'id = ?', [$id]);
+    }
+
+    // ---- who it is for (migration 067) ------------------------------------------------
+
+    private static ?bool $assignReady = null;
+
+    public static function assignReady(): bool
+    {
+        if (self::$assignReady === null) {
+            try {
+                self::$assignReady = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'homework_students'");
+            } catch (PDOException $e) {
+                self::$assignReady = false;
+            }
+        }
+        return self::$assignReady;
+    }
+
+    /**
+     * SQL true when work $h (an alias) is for the student $sid (an SQL
+     * expression: '?' or a column): no chosen students, or they are one.
+     */
+    public static function assignedSql(string $h, string $sid): string
+    {
+        if (!self::assignReady()) {
+            return '1=1';
+        }
+        $h = preg_replace('/[^a-z0-9_]/i', '', $h);
+        return "(NOT EXISTS (SELECT 1 FROM homework_students ha WHERE ha.homework_id = $h.id)
+                 OR EXISTS (SELECT 1 FROM homework_students ha WHERE ha.homework_id = $h.id AND ha.student_id = $sid))";
+    }
+
+    /** The chosen students of a piece of work; empty: the whole batch. */
+    public static function studentIds(int $id): array
+    {
+        return self::assignReady() ? array_map('intval', array_column(Db::all('SELECT student_id FROM homework_students WHERE homework_id = ?', [$id]), 'student_id')) : [];
+    }
+
+    /** @param mixed $ids @return list<int> chosen students, each in the batch now */
+    private static function checkStudents(int $batchId, $ids): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array)$ids))));
+        if (!$ids) {
+            return [];
+        }
+        if (!self::assignReady()) {
+            throw new InvalidArgumentException('Choosing students needs the database update (migration 067).');
+        }
+        $members = array_map('intval', array_column(Batch::members($batchId), 'id'));
+        if (array_diff($ids, $members)) {
+            throw new InvalidArgumentException('Choose only students of that batch.');
+        }
+        return $ids;
+    }
+
+    /** @param list<int> $ids */
+    private static function setStudents(int $id, array $ids): void
+    {
+        if (!self::assignReady()) {
+            return;
+        }
+        Db::run('DELETE FROM homework_students WHERE homework_id = ?', [$id]);
+        foreach ($ids as $sid) {
+            Db::insert('homework_students', ['homework_id' => $id, 'student_id' => $sid]);
+        }
+    }
+
+    /** Students the work is for, with an email: for the emails. */
+    public static function recipients(array $hw): array
+    {
+        return Db::all("SELECT s.id, s.name, s.email FROM students s
+                         WHERE s.is_active = 1 AND s.deleted_at IS NULL AND s.email IS NOT NULL AND s.email <> ''
+                           AND " . Batch::memberSql('s') . ' AND ' . str_replace('h.id', '?', self::assignedSql('h', 's.id')),
+            array_merge([(int)$hw['batch_id']], self::assignReady() ? [(int)$hw['id'], (int)$hw['id']] : []));
+    }
+
+    /**
+     * Work due within the next day: each student it is for who has handed
+     * nothing in is reminded once (Notify kind homework_due).
+     *
+     * @return int emails queued
+     */
+    public static function queueDueReminders(?int $now = null): int
+    {
+        $now ??= time();
+        if (!self::ready() || !Features::on('homework')) {
+            return 0;
+        }
+        $n = 0;
+        foreach (Db::all('SELECT h.*, b.name AS batch_name, sj.name AS subject_name FROM homework h JOIN batches b ON b.id = h.batch_id
+                           LEFT JOIN subjects sj ON sj.id = h.subject_id
+                          WHERE h.is_active = 1 AND b.is_active = 1 AND h.due_at > ? AND h.due_at <= ?',
+                     [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 86400)]) as $hw) {
+            $done = array_flip(array_map('intval', array_column(Db::all('SELECT student_id FROM homework_submissions WHERE homework_id = ?', [(int)$hw['id']]), 'student_id')));
+            $left = array_values(array_filter(self::recipients($hw), static fn($r) => !isset($done[(int)$r['id']])));
+            $n += Notify::homeworkDue($hw, $left);
+        }
+        return $n;
     }
 
     /** Close (no more handing in) or open again. */
@@ -167,7 +286,8 @@ final class Homework
     }
 
     private const COUNTS = '(SELECT COUNT(*) FROM student_batches sb JOIN students s ON s.id = sb.student_id
-                               WHERE sb.batch_id = h.batch_id AND sb.left_at IS NULL AND s.deleted_at IS NULL) AS students,
+                               WHERE sb.batch_id = h.batch_id AND sb.left_at IS NULL AND s.deleted_at IS NULL
+                                 AND {ASSIGNED}) AS students,
                             (SELECT COUNT(*) FROM homework_submissions x WHERE x.homework_id = h.id) AS handed_in,
                             (SELECT COUNT(*) FROM homework_submissions x WHERE x.homework_id = h.id AND x.status = \'submitted\') AS to_check';
 
@@ -179,7 +299,7 @@ final class Homework
             return [];
         }
         return Db::all(
-            'SELECT h.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name, ' . self::COUNTS . '
+            'SELECT h.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name, ' . self::counts() . '
                FROM homework h JOIN batches b ON b.id = h.batch_id
                LEFT JOIN subjects sj ON sj.id = h.subject_id
                LEFT JOIN admin_users au ON au.id = h.created_by_id
@@ -197,7 +317,7 @@ final class Homework
             $params[] = $batchId;
         }
         return Db::all(
-            'SELECT h.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name, ' . self::COUNTS . "
+            'SELECT h.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name, ' . self::counts() . "
                FROM homework h JOIN batches b ON b.id = h.batch_id
                LEFT JOIN subjects sj ON sj.id = h.subject_id
                LEFT JOIN admin_users au ON au.id = h.created_by_id
@@ -205,9 +325,16 @@ final class Homework
               ORDER BY h.due_at DESC, h.id DESC LIMIT " . max(1, $limit), $params);
     }
 
+    /** The counts' SQL, with how many students the work is for. */
+    private static function counts(): string
+    {
+        $chosen = self::assignReady() ? '(SELECT COUNT(*) FROM homework_students hc WHERE hc.homework_id = h.id) > 0' : '0';
+        return str_replace('{ASSIGNED}', self::assignedSql('h', 's.id'), self::COUNTS) . ", $chosen AS chosen";
+    }
+
     /**
-     * The batch's students now, each with what they handed in (or nothing).
-     * Name and roll number only (decision F8).
+     * The batch's students now that the work is for, each with what they
+     * handed in (or nothing). Name and roll number only (decision F8).
      */
     public static function roster(array $hw): array
     {
@@ -218,9 +345,9 @@ final class Homework
                JOIN students s ON s.id = sb.student_id AND s.deleted_at IS NULL
                LEFT JOIN homework_submissions x ON x.homework_id = ? AND x.student_id = s.id
                LEFT JOIN admin_users au ON au.id = x.checked_by_id
-              WHERE sb.batch_id = ? AND sb.left_at IS NULL
+              WHERE sb.batch_id = ? AND sb.left_at IS NULL AND ' . str_replace('h.id', '?', self::assignedSql('h', 's.id')) . '
               ORDER BY (x.status = \'submitted\') DESC, s.name, s.roll_no',
-            [(int)$hw['id'], (int)$hw['batch_id']]);
+            array_merge([(int)$hw['id'], (int)$hw['batch_id']], self::assignReady() ? [(int)$hw['id'], (int)$hw['id']] : []));
         foreach ($rows as &$r) {
             $r['files'] = self::files($r['files']);
         }
@@ -303,8 +430,8 @@ final class Homework
                FROM homework h JOIN batches b ON b.id = h.batch_id
                LEFT JOIN subjects sj ON sj.id = h.subject_id
                LEFT JOIN homework_submissions x ON x.homework_id = h.id AND x.student_id = ?
-              WHERE h.batch_id IN (' . implode(',', $ids) . ')
-              ORDER BY h.due_at DESC, h.id DESC LIMIT 200', [$sid]);
+              WHERE h.batch_id IN (' . implode(',', $ids) . ') AND ' . self::assignedSql('h', '?') . '
+              ORDER BY h.due_at DESC, h.id DESC LIMIT 200', self::assignReady() ? [$sid, $sid] : [$sid]);
         foreach ($rows as &$r) {
             $r['files'] = self::files($r['files']);
             $r['can_submit'] = self::canSubmit($r) === null;
@@ -445,9 +572,9 @@ final class Homework
     }
 
     /** Send one of our files; the caller has checked who is asking. */
-    public static function send(string $stored, string $name, string $ext, bool $inline): void
+    public static function send(string $stored, string $name, string $ext, bool $inline, string $dir = self::DIR): void
     {
-        $path = self::path($stored);
+        $path = self::path($stored, $dir);
         if ($path === null || !is_file($path)) {
             http_response_code(404);
             exit('This file is missing.');
@@ -476,8 +603,13 @@ final class Homework
         return rtrim(rtrim(number_format($n, 2, '.', ''), '0'), '.');
     }
 
-    /** @return array{path:string,name:string,ext:string} */
-    private static function store(array $file, array $types, string $fallback): array
+    /**
+     * Keep an uploaded file under uploads/$dir with our own name, its type
+     * from the content (rule 8). lib/Doubts.php keeps its pictures this way.
+     *
+     * @return array{path:string,name:string,ext:string}
+     */
+    public static function store(array $file, array $types, string $fallback, string $dir = self::DIR): array
     {
         $err = (int)($file['error'] ?? UPLOAD_ERR_NO_FILE);
         if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
@@ -500,7 +632,8 @@ final class Homework
                 ? 'The sheet must be a PDF, a Word (.docx) file or a JPG, PNG or WEBP picture.'
                 : 'Hand in a photo (JPG, PNG or WEBP) or a PDF.');
         }
-        $dir = UPLOAD_DIR . '/' . self::DIR;
+        $sub = preg_replace('/[^a-z_]/', '', $dir);
+        $dir = UPLOAD_DIR . '/' . $sub;
         if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
             throw new RuntimeException('Cannot write to the uploads folder.');
         }
@@ -513,21 +646,21 @@ final class Homework
         }
         $base = (string)preg_replace('/[^\p{L}\p{N} ._()-]+/u', '', pathinfo((string)($file['name'] ?? ''), PATHINFO_FILENAME));
         $base = trim(mb_substr($base, 0, 100)) ?: $fallback;
-        return ['path' => 'uploads/' . self::DIR . '/' . $name, 'name' => $base . '.' . $ext, 'ext' => $ext];
+        return ['path' => 'uploads/' . $sub . '/' . $name, 'name' => $base . '.' . $ext, 'ext' => $ext];
     }
 
     /** The full path of one of our files, or null for anything else. */
-    private static function path(?string $stored): ?string
+    private static function path(?string $stored, string $dir = self::DIR): ?string
     {
-        if (!$stored || str_contains($stored, '..') || !str_starts_with($stored, 'uploads/' . self::DIR . '/')) {
+        if (!$stored || str_contains($stored, '..') || !str_starts_with($stored, 'uploads/' . $dir . '/')) {
             return null;
         }
         return APP_ROOT . '/' . $stored;
     }
 
-    private static function remove(?string $stored): void
+    public static function remove(?string $stored, string $dir = self::DIR): void
     {
-        $path = self::path($stored);
+        $path = self::path($stored, $dir);
         if ($path !== null && is_file($path)) {
             @unlink($path);
         }

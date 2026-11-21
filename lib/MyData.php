@@ -72,7 +72,7 @@ final class MyData
             'sign_ins'       => Db::all('SELECT method, ip_address, user_agent, created_at FROM student_logins WHERE student_id = ? ORDER BY id', [$id]),
             'devices'        => Db::all('SELECT device, ip_address, last_ip, method, created_at, last_seen_at FROM student_sessions WHERE student_id = ? ORDER BY id', [$id]),
             'tests'          => $tests,
-            'doubts'         => Db::all('SELECT question_id, body AS your_question, reply AS teacher_reply, status, created_at, replied_at FROM doubts WHERE student_id = ? ORDER BY id', [$id]),
+            'doubts'         => self::doubts($id),
             'notebook'       => Db::all('SELECT question_id, bookmarked, understood_at FROM student_questions WHERE student_id = ? ORDER BY question_id', [$id]),
             'plans'          => Db::all('SELECT p.name AS plan, pp.starts_at, pp.ends_at, pp.source, pp.amount_paise FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id WHERE pp.student_id = ? ORDER BY pp.id', [$id]),
             'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
@@ -104,6 +104,20 @@ final class MyData
     }
 
     /** Every note a teacher wrote about them, and whether it was shown to them; never who wrote it. */
+    /** The student's doubts, with the names of the files on each (never who answered). */
+    private static function doubts(int $id): array
+    {
+        $extra = Doubts::filesReady() ? ', subject_id, chapter_id, files, reply_files, reply_link, resolved_at' : '';
+        $rows = Db::all("SELECT question_id, body AS your_question, reply AS teacher_reply, status, created_at, replied_at$extra FROM doubts WHERE student_id = ? ORDER BY id", [$id]);
+        foreach ($rows as &$r) {
+            if (array_key_exists('files', $r)) {
+                $r['files'] = array_column(Doubts::files($r['files']), 'name');
+                $r['reply_files'] = array_column(Doubts::files($r['reply_files']), 'name');
+            }
+        }
+        return $rows;
+    }
+
     private static function teacherNotes(int $id): array
     {
         try {
@@ -134,6 +148,7 @@ final class MyData
                 'is_active' => 0, 'deleted_at' => date('Y-m-d H:i:s'),
             ], 'id = ?', [$id]);
             Db::run('UPDATE quiz_attempts SET student_name = ?, phone = NULL, email = NULL, ip_address = NULL WHERE student_id = ?', [self::DELETED_NAME, $id]);
+            Doubts::eraseStudent($id);
             Db::run('DELETE FROM doubts WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);

@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.39.0 — 22 November 2026
+
+**Migration 067** (run `pn_db_update.php`).
+
+Homework and class tests for chosen students, topic-wise tests, reminders, and doubts with pictures.
+
+- Homework and class tests: "Only some students" ticks the students the work
+  or test is for; nothing ticked means the whole batch, as before. Only they
+  see it, sit or hand it in, are counted, emailed and have it on their report
+  card.
+- Class tests: add bank questions from one topic of a chapter.
+- Students are emailed when homework or a class test is set for them, and a day
+  before it is due or closes if they have not done it (each can be switched off
+  on the Profile).
+- Doubts: a student adds up to three photos or PDFs; a student of a batch can
+  also ask about a subject (and a chapter) without a test question. The
+  teacher's reply can carry its own photos or PDF and a video link. The student
+  marks a doubt clear. Teachers see how many they answered and how fast.
+- Privacy Policy: names doubt pictures and the new emails. Every account is
+  asked to agree again.
 ## 1.38.0 — 22 November 2026
 
 **Migration 066** (run `pn_db_update.php`).

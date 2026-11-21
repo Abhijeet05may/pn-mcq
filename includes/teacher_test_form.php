@@ -42,6 +42,10 @@ $detailsOnly = $editing && $editing['status'] !== 'draft';
                     <label class="check-inline"><input type="checkbox" name="batch_ids[]" value="<?= (int)$b['id'] ?>" <?= in_array((int)$b['id'], array_map('intval', (array)$form['batch_ids']), true) ? 'checked' : '' ?>> <span><?= e((string)$b['name']) ?></span></label>
                 <?php endforeach; ?>
             </div>
+            <?php if (!empty($rosters) && TeacherTest::assignReady()):
+                require_once __DIR__ . '/pick_students.php';
+                pick_students($rosters, (array)($form['student_ids'] ?? []), 'Leave all unticked for everyone in the ticked batches. Ticked students must be in a ticked batch.');
+            endif; ?>
         </div>
         <div class="form-group">
             <span class="form-label">Marking <span class="cell-sub">for a correct answer, and for a wrong one (0 or minus); a blank scores 0</span></span>

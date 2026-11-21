@@ -39,6 +39,11 @@ final class Notify
         // Classes of the student's batches (lib/Timetable.php, Phase 10.1).
         'class_today'    => ['label' => 'Today\'s classes (one email each morning)', 'optional' => true, 'student' => true],
         'class_changed'  => ['label' => 'A class of mine is cancelled or moved', 'optional' => true, 'student' => true],
+        // Homework and class tests (lib/Homework.php, lib/TeacherTest.php, Phase 10.2).
+        'homework_new'   => ['label' => 'Homework is set for me', 'optional' => true, 'student' => true],
+        'homework_due'   => ['label' => 'Homework I have not handed in is due within a day', 'optional' => true, 'student' => true],
+        'class_test_new' => ['label' => 'A class test is set for me', 'optional' => true, 'student' => true],
+        'class_test_due' => ['label' => 'A class test I have not sat closes within a day', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
         // To a parent or guardian (lib/Guardian.php, migration 054).
         'parent_invite'  => ['label' => 'A parent account is made for a student', 'optional' => false, 'student' => false],
@@ -400,17 +405,18 @@ final class Notify
     {
         $d = Db::one(
             'SELECT d.id, d.reply, s.name, s.email, q.question
-               FROM doubts d JOIN students s ON s.id = d.student_id JOIN questions q ON q.id = d.question_id
+               FROM doubts d JOIN students s ON s.id = d.student_id LEFT JOIN questions q ON q.id = d.question_id
               WHERE d.id = ? AND s.deleted_at IS NULL',
             [$doubtId]
         );
         if (!$d || trim((string)$d['email']) === '' || trim((string)$d['reply']) === '') {
             return false;
         }
-        $q = mb_strimwidth(trim(preg_replace('/\s+/u', ' ', RichText::plain((string)$d['question']))), 0, 160, '…');
+        // A doubt with no test question (migration 067) is quoted by what the student wrote.
+        $q = mb_strimwidth(trim(preg_replace('/\s+/u', ' ', $d['question'] !== null ? RichText::plain((string)$d['question']) : (string)Db::value('SELECT body FROM doubts WHERE id = ?', [$doubtId]))), 0, 160, '…');
         return self::queue((string)$d['email'], 'doubt_answered', 'Your doubt has an answer', [
             'Hello ' . $d['name'] . ',',
-            'A teacher has answered your doubt about this question:',
+            $d['question'] !== null ? 'A teacher has answered your doubt about this question:' : 'A teacher has answered your doubt:',
             '"' . $q . '"',
             // Who answered is for the admin only (Phase 1.2), never in the student's email.
             'Your teacher wrote: ' . mb_strimwidth((string)$d['reply'], 0, 1200, '…'),
@@ -478,6 +484,79 @@ final class Notify
                 'Your ' . $label . ' (' . $c['batch_name'] . ') ' . ($what === 'moved' ? 'has been moved.' : 'is cancelled.'),
                 $note,
             ], self::canLink() ? ['See my timetable', self::siteUrl('student/timetable.php')] : null, $ref)) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /**
+     * New homework, to each student it is for ($to: id, name, email).
+     *
+     * @return int emails queued
+     */
+    public static function homeworkNew(array $hw, array $to): int
+    {
+        if (!Features::on('homework')) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($to as $st) {
+            if (self::queue((string)$st['email'], 'homework_new', 'New homework: ' . $hw['title'], [
+                'Hello ' . $st['name'] . ',',
+                'Your teacher has set homework' . ($hw['subject_name'] ? ' in ' . $hw['subject_name'] : '') . ': ' . $hw['title'] . '.',
+                'It is due on ' . date('l j M, g:i a', (int)strtotime((string)$hw['due_at'])) . '.',
+            ], self::canLink() ? ['See the homework', self::siteUrl('student/homework.php')] : null, 'hw:new:' . (int)$hw['id'])) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** Homework due within a day, to each student who has not handed it in. */
+    public static function homeworkDue(array $hw, array $to): int
+    {
+        $n = 0;
+        foreach ($to as $st) {
+            if (self::queue((string)$st['email'], 'homework_due', 'Homework due ' . date('D g:i a', (int)strtotime((string)$hw['due_at'])) . ': ' . $hw['title'], [
+                'Hello ' . $st['name'] . ',',
+                'You have not handed in "' . $hw['title'] . '" yet. It is due on ' . date('l j M, g:i a', (int)strtotime((string)$hw['due_at'])) . '.',
+            ], self::canLink() ? ['Hand it in', self::siteUrl('student/homework.php')] : null, 'hw:due:' . (int)$hw['id'])) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** A class test sent, to each student it is for. */
+    public static function classTestNew(array $t, array $to): int
+    {
+        if (!Features::on('class_tests')) {
+            return 0;
+        }
+        $n = 0;
+        foreach ($to as $st) {
+            if (self::queue((string)$st['email'], 'class_test_new', 'Class test: ' . $t['title'], [
+                'Hello ' . $st['name'] . ',',
+                'Your teacher has set a class test: ' . $t['title'] . '.',
+                'It opens on ' . date('l j M, g:i a', (int)strtotime((string)$t['opens_at'])) . ' and closes on ' . date('l j M, g:i a', (int)strtotime((string)$t['closes_at']))
+                    . '. You get ' . (int)$t['duration_min'] . ' minutes once you start.',
+            ], self::canLink() ? ['See my class tests', self::siteUrl('student/tests.php')] : null, 'ctest:new:' . (int)$t['id'])) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** A class test closing within a day, to each student who has not started it. */
+    public static function classTestDue(array $t, array $to): int
+    {
+        $n = 0;
+        foreach ($to as $st) {
+            if (self::queue((string)$st['email'], 'class_test_due', 'Class test closes ' . date('D g:i a', (int)strtotime((string)$t['closes_at'])) . ': ' . $t['title'], [
+                'Hello ' . $st['name'] . ',',
+                'You have not sat "' . $t['title'] . '" yet. It closes on ' . date('l j M, g:i a', (int)strtotime((string)$t['closes_at'])) . '.',
+            ], self::canLink() ? ['Sit the test', self::siteUrl('student/tests.php')] : null, 'ctest:due:' . (int)$t['id'])) {
                 $n++;
             }
         }

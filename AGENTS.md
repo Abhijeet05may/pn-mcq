@@ -2508,6 +2508,49 @@ F38–F42; `institute_teacher_role.md` parts 4, 5 and 11).
 - Tests: `tools/test_class_punch.php` (uses the clock: 01:00–22:00),
   `tools/test_class_requests.php`.
 
+## Later additions (migration 067)
+
+**Work and tests for chosen students, topic-wise picks, reminders, doubts
+with pictures** (Phase 10.2 of `FULL_PLATFORM_PLAN.md`; decisions F43, F44;
+`institute_teacher_role.md` parts 6, 8, 9 and 10).
+- **Chosen students:** `homework_students` (only `lib/Homework.php`) and
+  `teacher_test_students` (only `lib/TeacherTest.php`). No row: the whole
+  batch, as before. Who it is for is `Homework::assignedSql()` /
+  `TeacherTest::assignedSql()` and nowhere else; it is asked *with* the batch
+  check, never instead of it (the student's list, `canSubmit()` through
+  `forStudentOne()`, `TeacherTest::forBatchOf()` / `startBlock()`, the rosters,
+  the counts, the emails, and `ReportCard::cards()`, which leaves a test or
+  homework off a card it was not for). A chosen student must be in the batch
+  (a test: in one of its batches). The pages draw the boxes with
+  `includes/pick_students.php` (name and roll number only, F8).
+- **Topic-wise bank picks:** `TeacherTest::addBank()` takes a topic of the
+  chosen chapter (`questions.topic_id`, migration 061); one of another chapter
+  is refused.
+- **Emails** (optional, Profile switches): `homework_new` (on `create()`),
+  `homework_due` and `class_test_due` (from `cron/mail.php`, a day before, to
+  those who have not handed in / started), `class_test_new` (on `send()`). Each
+  goes only to the students it is for (`recipients()`), once per piece of work
+  (ref `hw:new:<id>`, `ctest:due:<id>`…), and never stops the action.
+- **Doubts** (`lib/Doubts.php`): a student adds up to `Doubts::MAX_FILES`
+  photos or PDFs (`Doubts::ask()`); a student of a batch may ask about a
+  subject and chapter with no test question (`question_id` NULL,
+  `subject_id`, `chapter_id`; `mayAskGeneral()`); the reply may carry its own
+  files and an https video link (`Doubts::answer()`, anything else refused);
+  the student marks a doubt clear (`resolve()`, `resolved_at`); a teacher sees
+  their own count and time (`Doubts::mine()`). A doubt's subject for a
+  teacher's scope is its question's chapter's, else `d.subject_id`
+  (`Teacher::doubtSql()`, read from `d` alone: MariaDB 10.4 returns nothing
+  when a subquery's LEFT JOIN names a column of an outer LEFT JOINed table).
+  **Every query over doubts LEFT JOINs `questions`.**
+- Files live in `uploads/doubts/` (deny-all, in `build_release.php`'s
+  `UPLOAD_SUBDIRS`), stored by `Homework::store()` with a folder (our name,
+  type from content, rule 8) and read only through `student/`, `teacher/` and
+  `admin/doubt_file.php`, each after its own check. In the data download
+  (names); deleted with the account (`Doubts::eraseStudent()` from
+  `MyData::erase()`). The Privacy Policy names them and the new emails
+  (`Privacy::VERSION` 2026-11-22).
+- Tests: `tools/test_assign_students.php`, `tools/test_doubt_files.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

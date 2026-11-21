@@ -4,6 +4,9 @@
  * Students' doubts about questions, and the teacher's replies.
  *
  * In admin/ because each doubt names the student who asked it.
+ *
+ * Since 1.39.0 a doubt may have no test question, and files on the doubt
+ * and the reply, and a video link (lib/Doubts.php, migration 067).
  */
 
 declare(strict_types=1);
@@ -20,10 +23,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'reply') {
         try {
             // Kept by account (lib/Doubts.php); an email too, when the student has one.
-            $mailed = Doubts::answer($id, (string)($_POST['reply'] ?? ''), Auth::user());
+            $mailed = Doubts::answer($id, (string)($_POST['reply'] ?? ''), Auth::user(), Homework::uploads($_FILES['files'] ?? null),
+                isset($_POST['reply_link']) ? (string)$_POST['reply_link'] : null);
             flash('Reply sent. The student sees it on their Doubts page' . ($mailed ? ' and gets an email' : '') . '.');
         } catch (InvalidArgumentException $e) {
             flash($e->getMessage(), 'error');
+        } catch (RuntimeException $e) {
+            flash(error_text($e), 'error');
         }
     } elseif ($action === 'close') {
         Db::update('doubts', ['status' => 'closed'], 'id = ?', [$id]);
@@ -40,11 +46,11 @@ $params = $status === 'all' ? [] : [$status];
 
 $doubts = Db::all(
     "SELECT d.*, s.name AS student_name, s.roll_no, b.name AS batch_name,
-            q.id AS qid, q.question, c.name AS chapter_name
+            q.id AS qid, q.question, c.name AS chapter_name" . Doubts::aboutCols() . "
        FROM doubts d
        JOIN students s ON s.id = d.student_id
        LEFT JOIN batches b ON b.id = s.batch_id
-       JOIN questions q ON q.id = d.question_id
+       LEFT JOIN questions q ON q.id = d.question_id
        LEFT JOIN chapters c ON c.id = q.chapter_id
       WHERE $where" . Branch::andStudentIn('d.student_id') . "
       ORDER BY d.created_at DESC
@@ -108,12 +114,26 @@ require __DIR__ . '/../includes/header.php';
             <span class="cell-sub"><?= e(fmt_datetime($d['created_at'])) ?></span>
         </div>
         <div class="panel-body">
-            <p class="hint" style="margin-top: 0;">
-                <?= e($d['chapter_name'] ?? '') ?> ·
-                <a href="<?= e(url('qbank/question_edit.php?id=' . (int)$d['qid'])) ?>">Question #<?= (int)$d['qid'] ?></a>
-            </p>
-            <div class="tex" style="margin-bottom: var(--space-3);"><?= rich($d['question'], true) ?></div>
-            <div class="notice notice-info" style="white-space: pre-wrap;"><strong>Doubt:</strong> <?= e($d['body']) ?></div>
+            <?php if ($d['qid'] !== null): ?>
+                <p class="hint" style="margin-top: 0;">
+                    <?= e($d['chapter_name'] ?? '') ?> ·
+                    <a href="<?= e(url('qbank/question_edit.php?id=' . (int)$d['qid'])) ?>">Question #<?= (int)$d['qid'] ?></a>
+                </p>
+                <div class="tex" style="margin-bottom: var(--space-3);"><?= rich($d['question'], true) ?></div>
+            <?php else: ?>
+                <p class="hint" style="margin-top: 0;"><?= e(Doubts::about($d)) ?> · not about a test question</p>
+            <?php endif; ?>
+            <div class="notice notice-info" style="white-space: pre-wrap;"><strong>Doubt:</strong> <?= e($d['body']) ?></div>            <?php $links = [];
+            foreach (['ask' => 'The student\'s file', 'reply' => 'Reply file'] as $w => $label) {
+                foreach (Doubts::files((string)($w === 'reply' ? ($d['reply_files'] ?? '') : ($d['files'] ?? ''))) as $i => $f) {
+                    $links[] = '<a href="' . e(url('admin/doubt_file.php?d=' . (int)$d['id'] . '&w=' . $w . '&i=' . $i)) . '" target="_blank" rel="noopener">' . e($label . ': ' . $f['name']) . '</a>';
+                }
+            }
+            if (!empty($d['reply_link'])) {
+                $links[] = '<a href="' . e((string)$d['reply_link']) . '" target="_blank" rel="noopener noreferrer">Video link</a>';
+            } ?>
+            <?php if ($links): ?><p class="hint" style="display: flex; gap: 12px; flex-wrap: wrap;"><?= implode('', $links) ?></p><?php endif; ?>
+
             <?php if ($d['ai_reply']): ?>
                 <details style="margin: var(--space-3) 0;">
                     <summary class="hint" style="cursor: pointer;">The AI's first reply, which the student has seen</summary>
@@ -126,7 +146,7 @@ require __DIR__ . '/../includes/header.php';
             <?php endif; ?>
 
             <?php if ($d['status'] !== 'closed'): ?>
-                <form method="post" action="doubts.php" style="margin-top: var(--space-3);">
+                <form method="post" action="doubts.php" style="margin-top: var(--space-3);" enctype="multipart/form-data">
                     <?= csrf_field() ?>
                     <input type="hidden" name="id" value="<?= (int)$d['id'] ?>">
                     <input type="hidden" name="status_filter" value="<?= e($status) ?>">
@@ -134,6 +154,18 @@ require __DIR__ . '/../includes/header.php';
                         <label class="form-label" for="r-<?= (int)$d['id'] ?>"><?= $d['reply'] ? 'Change the reply' : 'Reply' ?></label>
                         <textarea id="r-<?= (int)$d['id'] ?>" name="reply" class="form-control" rows="3" maxlength="4000"><?= e((string)$d['reply']) ?></textarea>
                     </div>
+                    <?php if (Doubts::filesReady()): ?>
+                        <div class="field-row">
+                            <div class="form-group">
+                                <label class="form-label" for="rf-<?= (int)$d['id'] ?>">Photo or PDF <span class="cell-sub">optional, up to <?= Doubts::MAX_FILES ?>; new ones replace the reply's</span></label>
+                                <input type="file" id="rf-<?= (int)$d['id'] ?>" name="files[]" class="form-control" multiple accept=".jpg,.jpeg,.png,.webp,.pdf">
+                            </div>
+                            <div class="form-group grow-2">
+                                <label class="form-label" for="rl-<?= (int)$d['id'] ?>">Video link <span class="cell-sub">optional: an unlisted YouTube video or any https page</span></label>
+                                <input type="url" id="rl-<?= (int)$d['id'] ?>" name="reply_link" class="form-control" maxlength="500" placeholder="https://" value="<?= e((string)($d['reply_link'] ?? '')) ?>">
+                            </div>
+                        </div>
+                    <?php endif; ?>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         <button type="submit" name="action" value="reply" class="btn btn-primary btn-sm">Send reply</button>
                         <button type="submit" name="action" value="close" class="btn btn-sm">Close without reply</button>

@@ -267,13 +267,20 @@ final class Teacher
 
     // ---- doubts -----------------------------------------------------------------------
 
-    /** SQL true when doubt d (with question q joined) is the teacher's; one "?" for the teacher. */
+    /**
+     * SQL true when doubt d (with question q left-joined) is the teacher's;
+     * one "?" for the teacher. Its subject is the question's chapter's, or,
+     * for a doubt with no question (migration 067), the one the student named.
+     */
     private static function doubtSql(): string
     {
+        // The question's subject read from d alone: MariaDB 10.4 returns nothing when a
+        // subquery's LEFT JOIN names a column of an outer LEFT JOINed table (q).
+        $ofQuestion = '(SELECT c_d.subject_id FROM questions q_d JOIN chapters c_d ON c_d.id = q_d.chapter_id WHERE q_d.id = d.question_id)';
+        $subject = Doubts::filesReady() ? "COALESCE($ofQuestion, d.subject_id)" : $ofQuestion;
         return "EXISTS (SELECT 1 FROM student_batches sb_d JOIN batch_teachers bt_d ON bt_d.batch_id = sb_d.batch_id
-                         LEFT JOIN chapters c_d ON c_d.id = q.chapter_id
                          WHERE sb_d.student_id = d.student_id AND sb_d.left_at IS NULL AND bt_d.admin_user_id = ? AND " . self::onDutySql('bt_d') . "
-                           AND (bt_d.subject_id = 0 OR bt_d.subject_id = c_d.subject_id))";
+                           AND (bt_d.subject_id = 0 OR bt_d.subject_id = $subject))";
     }
 
     /** The teacher's doubts, newest first: the student's name and roll number, never more. */
@@ -283,10 +290,11 @@ final class Teacher
         $args = $status === 'all' ? [$tid] : [$status, $tid];
         return Db::all(
             "SELECT d.id, d.question_id, d.attempt_id, d.body, d.ai_reply, d.reply, d.status, d.created_at, d.replied_at,
-                    s.name AS student_name, s.roll_no, q.question, c.name AS chapter_name
+                    s.name AS student_name, s.roll_no, q.question, c.name AS chapter_name" . Doubts::aboutCols()
+                    . (Doubts::filesReady() ? ', d.files, d.reply_files, d.reply_link, d.resolved_at' : ", NULL AS files, NULL AS reply_files, NULL AS reply_link, NULL AS resolved_at") . "
                FROM doubts d
                JOIN students s ON s.id = d.student_id AND s.deleted_at IS NULL
-               JOIN questions q ON q.id = d.question_id
+               LEFT JOIN questions q ON q.id = d.question_id
                LEFT JOIN chapters c ON c.id = q.chapter_id
               WHERE $where AND " . self::doubtSql() . "
               ORDER BY d.created_at DESC LIMIT 100",
@@ -299,7 +307,7 @@ final class Teacher
     {
         $out = ['open' => 0, 'answered' => 0, 'closed' => 0];
         try {
-            foreach (Db::all('SELECT d.status, COUNT(*) AS n FROM doubts d JOIN questions q ON q.id = d.question_id
+            foreach (Db::all('SELECT d.status, COUNT(*) AS n FROM doubts d LEFT JOIN questions q ON q.id = d.question_id
                                JOIN students s ON s.id = d.student_id AND s.deleted_at IS NULL
                               WHERE ' . self::doubtSql() . ' GROUP BY d.status', [$tid]) as $r) {
                 $out[(string)$r['status']] = (int)$r['n'];
@@ -312,7 +320,7 @@ final class Teacher
 
     public static function seesDoubt(int $tid, int $doubtId): bool
     {
-        return (bool)Db::value('SELECT 1 FROM doubts d JOIN questions q ON q.id = d.question_id WHERE d.id = ? AND ' . self::doubtSql(), [$doubtId, $tid]);
+        return (bool)Db::value('SELECT 1 FROM doubts d LEFT JOIN questions q ON q.id = d.question_id WHERE d.id = ? AND ' . self::doubtSql(), [$doubtId, $tid]);
     }
 
     // ---- students who need attention (Phase 1.3) ----------------------------------------

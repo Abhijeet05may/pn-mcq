@@ -21,6 +21,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'multi_partial' => empty($_POST['multi_partial']) ? 0 : 1,
         'shuffle' => empty($_POST['shuffle']) ? 0 : 1,
         'batch_ids' => array_map('intval', (array)($_POST['batch_ids'] ?? [])),
+        'student_ids' => array_map('intval', (array)($_POST['student_ids'] ?? [])),
     ]);
     try {
         $id = TeacherTest::save($tid, $form);
@@ -32,6 +33,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $list = TeacherTest::forTeacher($tid);
+// Each batch's students, for "Only some students" (migration 067).
+$rosters = [];
+foreach ($batches as $b) {
+    $rosters[(int)$b['id']] = ['name' => (string)$b['name'], 'students' => Batch::members((int)$b['id'])];
+}
 $stateLabel = ['draft' => 'Draft', 'cancelled' => 'Cancelled', 'upcoming' => 'Opens later', 'open' => 'Open now', 'closed' => 'Closed'];
 
 $pageTitle = 'Class tests';

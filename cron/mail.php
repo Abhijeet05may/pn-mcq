@@ -37,6 +37,7 @@ try {
     $groups = 0;
     $notes = 0;
     $classes = 0;
+    $due = 0;
     $wait = '';
     if (Notify::canLink()) {
         $mocks = Notify::queueMockOpenings();
@@ -46,6 +47,8 @@ try {
         $notes = Notify::queueNewNotes();
         // The day's classes, once each morning (Phase 10.1).
         $classes = Notify::queueClassToday();
+        // Homework and class tests closing within a day, to those who have not done them (Phase 10.2).
+        $due = Homework::queueDueReminders() + TeacherTest::queueDueReminders();
     } else {
         $wait = '. Mock-paper, group-test, new-notes, classes-of-the-day and summary emails wait: save the site address on Sign-in & email';
     }
@@ -64,8 +67,9 @@ try {
     } catch (Throwable $e) {
         error_log('Problem count failed: ' . $e->getMessage());
     }
-    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
         $classes ? ", $classes today's-classes emails queued" : '',
+        $due ? ", $due homework and class-test reminders queued" : '',
         $fees ? ", $fees fee reminders queued" : '',
         $mocks ? ", $mocks mock-paper notices queued" : '', $plans ? ", $plans plan reminders queued" : '',
         $groups ? ", $groups group-test reminders queued" : '', $notes ? ", $notes new-notes emails queued" : '', $digest ? ', staff summary queued' : '',

@@ -257,6 +257,13 @@ final class ReportCard
                 $classMarks[(int)$a['teacher_test_id']][(int)$a['student_id']] = [(float)$a['score'], (float)$a['max_score']];
             }
         }
+        // A class test for chosen students only is left off the others' cards (migration 067).
+        $chosenFor = [];
+        if ($classIds && TeacherTest::assignReady()) {
+            foreach (Db::all('SELECT test_id, student_id FROM teacher_test_students WHERE test_id IN (' . implode(',', array_map('intval', $classIds)) . ')') as $r) {
+                $chosenFor[(int)$r['test_id']][(int)$r['student_id']] = true;
+            }
+        }
         $paperMarks = [];
         $paperIds = array_column(array_filter($tests, static fn($t) => $t['kind'] === 'paper'), 'id');
         if ($paperIds) {
@@ -276,8 +283,16 @@ final class ReportCard
         }
         $hwSet = 0;
         $hw = [];
+        $hwChosen = [];
         if (Homework::ready()) {
-            $hwSet = (int)Db::value('SELECT COUNT(*) FROM homework WHERE batch_id = ? AND DATE(due_at) BETWEEN ? AND ?', [$batch, $from, $to]);
+            $hwIds = array_map('intval', array_column(Db::all('SELECT id FROM homework WHERE batch_id = ? AND DATE(due_at) BETWEEN ? AND ?', [$batch, $from, $to]), 'id'));
+            $hwSet = count($hwIds);
+            // Work for chosen students counts only for them (migration 067).
+            if ($hwIds && Homework::assignReady()) {
+                foreach (Db::all('SELECT homework_id, student_id FROM homework_students WHERE homework_id IN (' . implode(',', $hwIds) . ')') as $r) {
+                    $hwChosen[(int)$r['homework_id']][(int)$r['student_id']] = true;
+                }
+            }
             foreach (Db::all("SELECT x.student_id, COUNT(*) AS handed FROM homework_submissions x JOIN homework h ON h.id = x.homework_id
                                WHERE h.batch_id = ? AND DATE(h.due_at) BETWEEN ? AND ? AND x.student_id IN ($in) GROUP BY x.student_id", [$batch, $from, $to]) as $r) {
                 $hw[(int)$r['student_id']] = (int)$r['handed'];
@@ -293,6 +308,9 @@ final class ReportCard
             $got = 0.0;
             $out = 0.0;
             foreach ($tests as $t) {
+                if ($t['kind'] === 'class' && isset($chosenFor[$t['id']]) && !isset($chosenFor[$t['id']][$sid])) {
+                    continue;
+                }
                 $marks = null;
                 $max = $t['max'];
                 $state = 'not_sat';
@@ -326,7 +344,7 @@ final class ReportCard
                 'subjects' => $subjects,
                 'overall' => ['marks' => $got, 'out_of' => $out, 'pct' => $out > 0 ? round($got / $out * 100, 1) : null],
                 'attendance' => ['marked' => $marked, 'attended' => $attended, 'pct' => $marked > 0 ? (int)round($attended / $marked * 100) : null],
-                'homework' => ['set' => $hwSet, 'handed' => $hw[$sid] ?? 0],
+                'homework' => ['set' => $hwSet - count(array_filter($hwChosen, static fn($who) => !isset($who[$sid]))), 'handed' => $hw[$sid] ?? 0],
                 'remark' => $remarks[$sid]['body'] ?? null,
                 'remark_by' => $remarks[$sid]['writer'] ?? null,
                 'rank' => null,

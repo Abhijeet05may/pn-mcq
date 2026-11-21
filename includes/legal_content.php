@@ -30,7 +30,7 @@ return static function (array $ctx): array {
         'Your name, and the email address and mobile number you give us. A mobile number is optional unless a test asks for it.',
         'For an account: your roll number, batch and password (stored only as a one-way hash, never readable, even by us).',
         'Your tests: the answers you choose, your marks, the time you take, how sure you said you were, and how often you left the test screen.',
-        'What you write to us: doubts you ask, mistakes you report in a question, and anything you type into the AI teacher.',
+        'What you write to us: doubts you ask (with any photo or PDF you add to them), mistakes you report in a question, and anything you type into the AI teacher.',
         'For security: the IP address and the kind of device and browser you use when you sign in and when you start a test.',
     ];
     if ($ctx['google']) {
@@ -73,7 +73,7 @@ return static function (array $ctx): array {
             'To prevent cheating, misuse and attacks on the site, which is why sign-ins and test starts record the IP address and device.',
             'To answer your doubts, your messages from the Contact page, and fix questions you report.',
             'To run your classes if you are in a batch: the timetable, attendance, homework and your teachers\' feedback.',
-            'To email you your result after each test, and when a teacher answers your doubt, a new mock paper opens, new study notes are added (once a day) or your plan is about to end. Every such email has a link that stops them, and your Profile has the same switches.',
+            'To email you your result after each test, and when a teacher answers your doubt, a new mock paper opens, new study notes are added (once a day) or your plan is about to end; and, for the students of a batch, the day\'s classes each morning, a class cancelled or moved, homework or a class test set for you, and one closing within a day that you have not done. Every such email has a link that stops them, and your Profile has the same switches.',
             'To improve our questions from totals and averages, never by singling you out.',
         ]],
         ['p', 'We use your data only with your consent, given when you tick the box on our forms, or where the law allows it without consent (for example to meet a legal duty). We do not sell your data, show you advertising, or build a profile of you for anyone else.'],

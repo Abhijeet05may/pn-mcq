@@ -24,6 +24,11 @@ $errors = [];
 $batches = array_filter(Batch::ofTeacher($tid), static fn($b) => (int)$b['is_active'] === 1);
 $form = TeacherTest::form($test);
 $back = 'teacher/test.php?id=' . $id;
+// Each batch's students, for "Only some students" (migration 067).
+$rosters = [];
+foreach ($batches as $b) {
+    $rosters[(int)$b['id']] = ['name' => (string)$b['name'], 'students' => Batch::members((int)$b['id'])];
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -35,6 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'multi_partial' => empty($_POST['multi_partial']) ? 0 : 1,
                     'shuffle' => empty($_POST['shuffle']) ? 0 : 1,
                     'batch_ids' => array_map('intval', (array)($_POST['batch_ids'] ?? [])),
+                    'student_ids' => array_map('intval', (array)($_POST['student_ids'] ?? [])),
                 ]);
                 TeacherTest::save($tid, $form, $id);
                 flash('Saved.');
@@ -44,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 flash($n ? $n . ' question' . ($n === 1 ? '' : 's') . ' added.' : 'Nothing new was added.');
                 redirect($back . '#paper');
             case 'add_bank':
-                $n = TeacherTest::addBank($tid, $id, (int)($_POST['chapter_id'] ?? 0), (string)($_POST['type'] ?? ''), (string)($_POST['level'] ?? ''), (int)($_POST['count'] ?? 0));
+                $n = TeacherTest::addBank($tid, $id, (int)($_POST['chapter_id'] ?? 0), (string)($_POST['type'] ?? ''), (string)($_POST['level'] ?? ''), (int)($_POST['count'] ?? 0), (int)($_POST['topic_id'] ?? 0));
                 flash($n ? $n . ' question' . ($n === 1 ? '' : 's') . ' added from the bank.' : 'The bank has no more questions of that kind in that chapter.', $n ? 'success' : 'error');
                 redirect($back . '#paper');
             case 'remove':
@@ -76,6 +82,11 @@ $isDraft = $test['status'] === 'draft';
 $items = TeacherTest::items($id);
 $counts = TeacherTest::counts($items);
 $chapters = TeacherTest::chapters($tid);
+// Topics of those chapters, for a topic-wise pick (migration 061).
+$topics = [];
+if ($chapters && Question::topicReady()) {
+    $topics = Db::all('SELECT t.id, t.name, c.name AS chapter_name FROM topics t JOIN chapters c ON c.id = t.chapter_id WHERE t.chapter_id IN (' . implode(',', array_map('intval', array_column($chapters, 'id'))) . ') ORDER BY c.name, t.sort_order, t.name');
+}
 $stateLabel = ['draft' => 'Draft: no student sees it', 'cancelled' => 'Cancelled', 'upcoming' => 'Sent: opens later', 'open' => 'Open now', 'closed' => 'Closed'];
 
 if ($isDraft) {
@@ -266,13 +277,22 @@ require __DIR__ . '/../includes/header.php';
                         <?php foreach (TeacherTest::LEVELS as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?>
                     </select>
                 </div>
+                <?php if ($topics): ?>
+                    <div class="form-group">
+                        <label class="form-label" for="b-topic">Topic</label>
+                        <select id="b-topic" name="topic_id" class="form-control">
+                            <option value="0">Any</option>
+                            <?php foreach ($topics as $tp): ?><option value="<?= (int)$tp['id'] ?>"><?= e((string)$tp['chapter_name'] . ': ' . $tp['name']) ?></option><?php endforeach; ?>
+                        </select>
+                    </div>
+                <?php endif; ?>
                 <div class="form-group">
                     <label class="form-label" for="b-n">How many</label>
                     <input type="number" id="b-n" name="count" class="form-control" min="1" max="<?= TeacherTest::MAX_BANK_PICK ?>" value="5" required>
                 </div>
                 <div class="form-group"><button type="submit" class="btn">Add at random</button></div>
             </form>
-            <p class="cell-sub" style="margin-bottom: 0;">Picked at random from the bank, never one already in the paper. Remove any you do not want and add again.</p>
+            <p class="cell-sub" style="margin-bottom: 0;">Picked at random from the bank, never one already in the paper. A topic must be of the chosen chapter. Remove any you do not want and add again.</p>
         </div>
     </div>
 <?php endif; ?>

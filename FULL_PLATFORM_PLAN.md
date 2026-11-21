@@ -326,32 +326,32 @@ Aadhaar: `institute_teacher_role.md` ke adhoore hisse (3, 4, 5, 6, 8, 9, 10, 11,
 
 - [x] Test: `tools/test_class_punch.php`, `tools/test_class_requests.php`; Help, AGENTS, CHANGELOG
 
-### 11.2 Release 1.39.0 — Ek student ko test/homework, topic-wise test, reminders, doubts me photo (migration 067)
+### 11.2 Release 1.39.0 — Ek student ko test/homework, topic-wise test, reminders, doubts me photo (migration 067) — bana, 22 Nov 2026
 
 **Ek student ko (Sec 6, 9)**
-- [ ] Naye table `homework_students` aur `teacher_test_students`: koi row nahi = poora batch (pehle jaisa); row ho = sirf wahi students (batch ke andar hi)
-- [ ] Teacher form me "Poora batch / Chune hue students" (sirf naam aur roll — F8)
-- [ ] Kaun dekh/sit/jama kar sakta hai: `Homework::canSubmit()` / `forStudent()` aur `TeacherTest::startBlock()` / student ki list — sirf yahin, nayi jagah nahi
-- [ ] Roster, report card aur result ki rank sirf un students par jinhe diya gaya
+- [x] Naye table `homework_students` aur `teacher_test_students`: koi row nahi = poora batch (pehle jaisa); row ho = sirf wahi students (batch ke andar hi)
+- [x] Teacher form me "Poora batch / Chune hue students" (sirf naam aur roll — F8)
+- [x] Kaun dekh/sit/jama kar sakta hai: `Homework::canSubmit()` / `forStudent()` aur `TeacherTest::startBlock()` / student ki list — sirf yahin, nayi jagah nahi
+- [x] Roster, report card aur result ki rank sirf un students par jinhe diya gaya
 
 **Topic-wise class test (Sec 6)**
-- [ ] `TeacherTest::addBank()` me topic chunna (1.33.0 ka `questions.topic_id`); schema nahi
+- [x] `TeacherTest::addBank()` me topic chunna (1.33.0 ka `questions.topic_id`); schema nahi
 
 **Test aur homework ke reminder (Sec 10)**
-- [ ] `class_test_new` jab test bheja jaaye; `class_test_due` band hone se ek din pehle, jinhone shuru nahi kiya
-- [ ] `homework_new` jab diya jaaye; `homework_due` due se ek din pehle, jinhone jama nahi kiya
-- [ ] Sab optional, Profile switch; cron se; chune hue students ho to sirf unko
+- [x] `class_test_new` jab test bheja jaaye; `class_test_due` band hone se ek din pehle, jinhone shuru nahi kiya
+- [x] `homework_new` jab diya jaaye; `homework_due` due se ek din pehle, jinhone jama nahi kiya
+- [x] Sab optional, Profile switch; cron se; chune hue students ho to sirf unko
 
 **Doubts (Sec 8)**
-- [ ] Student 3 tak photo/PDF lagaye (`uploads/doubts/` deny-all, type content se, apna naam, phone me hi chhoti photo — homework jaisa)
-- [ ] **Aam doubt** (kisi test ke sawaal ke bina): subject (aur chapter) chunkar — `doubts.question_id` NULL ho sakega, naye `subject_id`, `chapter_id`. Sirf batch wale institute student (sujhaav)
-- [ ] Teacher ke daayre ka niyam: sawaal wala doubt — sawaal ka subject (pehle jaisa); aam doubt — `doubts.subject_id`
-- [ ] Teacher ka jawab photo/PDF ke saath aur ek video link (YouTube unlisted / http(s)) — video file server par nahi
-- [ ] Student "hal ho gaya" kar sake (`closed`); teacher apna khula/hal/jawab ka samay dekhe
-- [ ] File sirf `student/`, `teacher/`, `admin/doubt_file.php` se, apne check ke baad; account mitane par photo mitein; data download me
-- [ ] Privacy Policy me doubt ki photo (`Privacy::VERSION` badhega)
+- [x] Student 3 tak photo/PDF lagaye (`uploads/doubts/` deny-all, type content se, apna naam, phone me hi chhoti photo — homework jaisa)
+- [x] **Aam doubt** (kisi test ke sawaal ke bina): subject (aur chapter) chunkar — `doubts.question_id` NULL ho sakega, naye `subject_id`, `chapter_id`. Sirf batch wale institute student (sujhaav)
+- [x] Teacher ke daayre ka niyam: sawaal wala doubt — sawaal ka subject (pehle jaisa); aam doubt — `doubts.subject_id`
+- [x] Teacher ka jawab photo/PDF ke saath aur ek video link (YouTube unlisted / http(s)) — video file server par nahi
+- [x] Student "hal ho gaya" kar sake (`closed`); teacher apna khula/hal/jawab ka samay dekhe
+- [x] File sirf `student/`, `teacher/`, `admin/doubt_file.php` se, apne check ke baad; account mitane par photo mitein; data download me
+- [x] Privacy Policy me doubt ki photo (`Privacy::VERSION` badhega)
 
-- [ ] Test: `tools/test_assign_students.php`, `tools/test_doubt_files.php`, reminders `test_notify` me
+- [x] Test: `tools/test_assign_students.php`, `tools/test_doubt_files.php`, reminders `test_notify` me
 
 ### 11.3 Release 1.40.0 — Teacher ki report, export ka hak, poora audit (migration nahi)
 

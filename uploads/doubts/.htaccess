@@ -1,0 +1,10 @@
+# Doubt pictures are personal data: never served from here. Every read goes
+# through PHP (student/, teacher/ and admin/doubt_file.php), which checks
+# who is asking. See lib/Doubts.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

@@ -865,13 +865,15 @@ final class Help
                 'New test: give it a title, the batches, when it opens and closes, the minutes for the paper and the marking for each kind of question. It starts as a draft that no student sees.',
                 'Open a test to build its paper from your questions and from the bank, then Send. Students of those batches see it under Class tests and may sit it once while it is open.',
                 'A student who starts late gets the paper\'s time or until the close, whichever is less.',
+                'Only some students: tick the students it is for (each in a ticked batch); nothing ticked means everyone in the batches. Others neither see it nor have it on their report card.',
+                'The students it is for are emailed when it is sent and, if they have not started it, a day before it closes.',
             ],
         ],
 
         'teacher/test.php' => [
             'One class test: its paper, and then its results.',
             [
-                'While it is a draft, add questions from your pool (tick and Add) or at random from the bank (chapter, kind, level, how many), and remove any. Shuffle gives each student the questions of each kind in their own order.',
+                'While it is a draft, add questions from your pool (tick and Add) or at random from the bank (chapter, kind, level, a topic of the chapter, how many), and remove any. Shuffle gives each student the questions of each kind in their own order.',
                 'Send fixes the paper. Until the test opens you may still change its title, instructions and times; a sent test nobody has started may be cancelled.',
                 'Results: who has sat it, marks and rank. Students see nothing of their marks until you press Publish results, which you can do once the test has closed and every written answer has its marks. Each student is then emailed their result.',
                 'A paper with written questions is sat on the Modern screen. Check written answers opens them one question at a time.',
@@ -1065,6 +1067,8 @@ final class Help
                 'The batch\'s students see it under Homework and hand it in as photos or a PDF, or write the answer.',
                 'Untick "Take it after the due time" to stop handing in at that time; ticked, late work is kept and marked late. Close stops handing in at once.',
                 'Every teacher of the batch sees its homework and may check it. Only whoever set it changes or deletes it; deleting removes everything handed in.',
+                'Only some students: tick the students it is for; nothing ticked means the whole batch. Only they see it, are emailed and are counted.',
+                'The students it is for are emailed when it is set and, if they have not handed it in, a day before it is due.',
             ],
         ],
 
@@ -1116,7 +1120,9 @@ final class Help
             [
                 'Write a reply and send it. The student sees it as from their teacher and gets an email if they have one; your name is shown only to the admin.',
                 '"Close without reply" puts a doubt away; Reopen brings it back.',
-                'If the student asked from a paper, "Their paper" opens it question by question.',
+                'If the student asked from a paper, "Their paper" opens it question by question. A doubt not about a test question names the subject (and chapter) the student chose.',
+                'The student may add photos or a PDF; open them from the links. Your reply may carry up to ' . Doubts::MAX_FILES . ' photos or PDFs of your own and a video link (an unlisted YouTube video or any https page).',
+                'At the top: how many you answered in the last 30 days and how long after asking, on average.',
             ],
         ],
 
@@ -1137,6 +1143,7 @@ final class Help
                 'Your reply appears on the student\'s Doubts page, and the student gets an email the first time a doubt is answered (if their account has an email and they have not stopped these). Close a doubt that needs no reply.',
                 'With the AI helpers on, the student also got a first answer from the AI; it is shown here folded up, so you can correct it if it was wrong.',
                 'Open the question to fix it if the doubt shows a mistake in it.',
+                'A student of a batch may also ask about a subject without a test question. Photos or PDFs the student added, and those on a reply, open from the links; a reply may carry its own and a video link.',
             ],
         ],
 

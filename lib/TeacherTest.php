@@ -281,7 +281,7 @@ final class TeacherTest
         return [
             'title' => '', 'instructions' => '', 'opens' => $day . 'T10:00', 'closes' => $day . 'T22:00', 'duration_min' => 60,
             'marks_single_c' => 4, 'marks_single_w' => -1, 'marks_multi_c' => 4, 'marks_multi_w' => -2, 'multi_partial' => 1,
-            'marks_num_c' => 4, 'marks_num_w' => 0, 'shuffle' => 1, 'batch_ids' => [],
+            'marks_num_c' => 4, 'marks_num_w' => 0, 'shuffle' => 1, 'batch_ids' => [], 'student_ids' => [],
         ];
     }
 
@@ -298,6 +298,7 @@ final class TeacherTest
         $f['opens'] = date('Y-m-d\TH:i', (int)strtotime((string)$t['opens_at']));
         $f['closes'] = date('Y-m-d\TH:i', (int)strtotime((string)$t['closes_at']));
         $f['batch_ids'] = self::batchIds((int)$t['id']);
+        $f['student_ids'] = self::studentIds((int)$t['id']);
         return $f;
     }
 
@@ -367,6 +368,20 @@ final class TeacherTest
                     throw new InvalidArgumentException('Choose only batches you teach.');
                 }
             }
+            // Chosen students (migration 067): each in one of the chosen batches; none: everyone in them.
+            $studentIds = array_values(array_unique(array_filter(array_map('intval', (array)($in['student_ids'] ?? [])))));
+            if ($studentIds) {
+                if (!self::assignReady()) {
+                    throw new InvalidArgumentException('Choosing students needs the database update (migration 067).');
+                }
+                $members = [];
+                foreach ($batchIds as $b) {
+                    array_push($members, ...array_map('intval', array_column(Batch::members($b), 'id')));
+                }
+                if (array_diff($studentIds, $members)) {
+                    throw new InvalidArgumentException('Choose only students of the chosen batches.');
+                }
+            }
         }
 
         Db::begin();
@@ -384,6 +399,12 @@ final class TeacherTest
                 Db::run('DELETE FROM teacher_test_batches WHERE test_id = ?', [$id]);
                 foreach ($batchIds as $b) {
                     Db::insert('teacher_test_batches', ['test_id' => $id, 'batch_id' => $b]);
+                }
+            }
+            if (isset($studentIds) && self::assignReady()) {
+                Db::run('DELETE FROM teacher_test_students WHERE test_id = ?', [$id]);
+                foreach ($studentIds as $sid) {
+                    Db::insert('teacher_test_students', ['test_id' => $id, 'student_id' => $sid]);
                 }
             }
             Db::commit();
@@ -413,6 +434,76 @@ final class TeacherTest
     public static function batchIds(int $id): array
     {
         return array_map('intval', array_column(Db::all('SELECT batch_id FROM teacher_test_batches WHERE test_id = ?', [$id]), 'batch_id'));
+    }
+
+    // ---- who it is for (migration 067) ----------------------------------------------------
+
+    private static ?bool $assignReady = null;
+
+    public static function assignReady(): bool
+    {
+        if (self::$assignReady === null) {
+            try {
+                self::$assignReady = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'teacher_test_students'");
+            } catch (PDOException $e) {
+                self::$assignReady = false;
+            }
+        }
+        return self::$assignReady;
+    }
+
+    /**
+     * SQL true when test $t (an alias) is for the student $sid (an SQL
+     * expression): no chosen students, or they are one. Asked with the
+     * batch check, never instead of it.
+     */
+    public static function assignedSql(string $t, string $sid): string
+    {
+        if (!self::assignReady()) {
+            return '1=1';
+        }
+        $t = preg_replace('/[^a-z0-9_]/i', '', $t);
+        return "(NOT EXISTS (SELECT 1 FROM teacher_test_students ts WHERE ts.test_id = $t.id)
+                 OR EXISTS (SELECT 1 FROM teacher_test_students ts WHERE ts.test_id = $t.id AND ts.student_id = $sid))";
+    }
+
+    /** The chosen students of a test; empty: everyone in its batches. */
+    public static function studentIds(int $id): array
+    {
+        return self::assignReady() ? array_map('intval', array_column(Db::all('SELECT student_id FROM teacher_test_students WHERE test_id = ?', [$id]), 'student_id')) : [];
+    }
+
+    /** Students the test is for now, with an email: for the emails. */
+    public static function recipients(array $t): array
+    {
+        $assigned = str_replace('t.id', '?', self::assignedSql('t', 's.id'));
+        return Db::all("SELECT s.id, s.name, s.email FROM students s
+                         WHERE s.is_active = 1 AND s.deleted_at IS NULL AND s.email IS NOT NULL AND s.email <> ''
+                           AND EXISTS (SELECT 1 FROM student_batches sb JOIN teacher_test_batches tb ON tb.batch_id = sb.batch_id
+                                        WHERE sb.student_id = s.id AND sb.left_at IS NULL AND tb.test_id = ?)
+                           AND $assigned", array_merge([(int)$t['id']], self::assignReady() ? [(int)$t['id'], (int)$t['id']] : []));
+    }
+
+    /**
+     * Open tests closing within the next day: each student it is for who
+     * has not started is reminded once (Notify kind class_test_due).
+     *
+     * @return int emails queued
+     */
+    public static function queueDueReminders(?int $now = null): int
+    {
+        $now ??= time();
+        if (!self::ready() || !Features::on('class_tests')) {
+            return 0;
+        }
+        $n = 0;
+        foreach (Db::all("SELECT * FROM teacher_tests WHERE status = 'sent' AND opens_at <= ? AND closes_at > ? AND closes_at <= ?",
+                     [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 86400)]) as $t) {
+            $sat = array_flip(array_map('intval', array_column(Db::all('SELECT student_id FROM quiz_attempts WHERE teacher_test_id = ? AND student_id IS NOT NULL', [(int)$t['id']]), 'student_id')));
+            $left = array_values(array_filter(self::recipients($t), static fn($r) => !isset($sat[(int)$r['id']])));
+            $n += Notify::classTestDue($t, $left);
+        }
+        return $n;
     }
 
     public static function batchNames(int $id): string
@@ -545,10 +636,11 @@ final class TeacherTest
     }
 
     /**
-     * Add bank questions picked at random from one chapter, of a kind and a
-     * level if chosen, never one already in the paper or a passage's.
+     * Add bank questions picked at random from one chapter, of a kind, a
+     * level and a topic of the chapter if chosen, never one already in the
+     * paper or a passage's.
      */
-    public static function addBank(int $tid, int $id, int $chapterId, string $type, string $level, int $count): int
+    public static function addBank(int $tid, int $id, int $chapterId, string $type, string $level, int $count, int $topicId = 0): int
     {
         self::draft($tid, $id);
         if (!self::chapterAllowed($tid, $chapterId)) {
@@ -570,6 +662,14 @@ final class TeacherTest
         if (isset(self::LEVELS[$level])) {
             $sql .= ' AND q.difficulty = ?';
             $args[] = $level;
+        }
+        if ($topicId > 0) {
+            // A topic of this chapter only (migration 061).
+            if (!Question::topicReady() || !Db::value('SELECT 1 FROM topics WHERE id = ? AND chapter_id = ?', [$topicId, $chapterId])) {
+                throw new InvalidArgumentException('Choose a topic of that chapter.');
+            }
+            $sql .= ' AND q.topic_id = ?';
+            $args[] = $topicId;
         }
         $ids = array_map('intval', array_column(Db::all($sql . ' ORDER BY RAND() LIMIT ' . $count, $args), 'id'));
         $pos = self::nextPos($id);
@@ -705,6 +805,15 @@ final class TeacherTest
             Db::rollback();
             throw $e;
         }
+        // The students it is for are told (optional kind class_test_new); never stops the send.
+        try {
+            $t = self::find($id);
+            if ($t) {
+                Notify::classTestNew($t, self::recipients($t));
+            }
+        } catch (Throwable $e) {
+            error_log('Class test email failed: ' . $e->getMessage());
+        }
     }
 
     /** The frozen copy a sent paper serves: never active, never in the bank's pages. */
@@ -747,10 +856,14 @@ final class TeacherTest
         return $now < strtotime((string)$t['closes_at']) ? 'open' : 'closed';
     }
 
-    /** Whether the student is in one of the test's batches now. */
+    /** Whether the test is for the student: in one of its batches now, and one of its chosen students if it has any. */
     public static function forBatchOf(array $t, int $sid): bool
     {
-        return (bool)array_intersect(self::batchIds((int)$t['id']), Batch::idsOf($sid));
+        if (!array_intersect(self::batchIds((int)$t['id']), Batch::idsOf($sid))) {
+            return false;
+        }
+        $chosen = self::studentIds((int)$t['id']);
+        return !$chosen || in_array($sid, $chosen, true);
     }
 
     /** The student's paper for this test, if they started one. */
@@ -775,9 +888,10 @@ final class TeacherTest
                            LEFT JOIN admin_users au ON au.id = t.teacher_id
                            LEFT JOIN quiz_attempts a ON a.id = (SELECT MAX(x.id) FROM quiz_attempts x WHERE x.teacher_test_id = t.id AND x.student_id = ?)
                           WHERE t.status = 'sent'
-                            AND (a.id IS NOT NULL OR EXISTS (SELECT 1 FROM teacher_test_batches tb WHERE tb.test_id = t.id AND tb.batch_id IN ($in)))
+                            AND (a.id IS NOT NULL OR (EXISTS (SELECT 1 FROM teacher_test_batches tb WHERE tb.test_id = t.id AND tb.batch_id IN ($in))
+                                                      AND " . self::assignedSql('t', '?') . "))
                             AND t.closes_at >= NOW() - INTERVAL " . self::LIST_DAYS . ' DAY
-                          ORDER BY t.closes_at < NOW(), t.opens_at, t.id', [$sid]);
+                          ORDER BY t.closes_at < NOW(), t.opens_at, t.id', self::assignReady() ? [$sid, $sid] : [$sid]);
         return $rows;
     }
 
@@ -897,9 +1011,11 @@ final class TeacherTest
                            FROM students s
                            LEFT JOIN quiz_attempts a ON a.id = (SELECT MAX(x.id) FROM quiz_attempts x WHERE x.teacher_test_id = ? AND x.student_id = s.id)
                           WHERE s.deleted_at IS NULL
-                            AND (a.id IS NOT NULL OR EXISTS (SELECT 1 FROM student_batches sb JOIN teacher_test_batches tb ON tb.batch_id = sb.batch_id
-                                                              WHERE sb.student_id = s.id AND sb.left_at IS NULL AND tb.test_id = ?))
-                          ORDER BY (a.status IS NULL OR a.status = 'in_progress'), a.score DESC, s.name", [(int)$t['id'], (int)$t['id']]);
+                            AND (a.id IS NOT NULL OR (EXISTS (SELECT 1 FROM student_batches sb JOIN teacher_test_batches tb ON tb.batch_id = sb.batch_id
+                                                              WHERE sb.student_id = s.id AND sb.left_at IS NULL AND tb.test_id = ?)
+                                                      AND " . str_replace('t.id', '?', self::assignedSql('t', 's.id')) . "))
+                          ORDER BY (a.status IS NULL OR a.status = 'in_progress'), a.score DESC, s.name",
+            array_merge([(int)$t['id'], (int)$t['id']], self::assignReady() ? [(int)$t['id'], (int)$t['id']] : []));
         $rank = 0;
         $last = null;
         $n = 0;
