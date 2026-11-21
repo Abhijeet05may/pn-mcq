@@ -69,7 +69,13 @@
             ok(fresh('input[type=radio][name=opt]'), 'found a single-correct question');
             var r = $$('input[name=opt]');
             var before = __log.length;
+            var answered0 = num('#count-ans') + num('#count-mark-ans');
             r[0].click();
+            // Shown at once, without moving on: on the last question there is
+            // no Save & Next to redraw the palette.
+            var palBtn = $$('#palette-grid button')[QuizEngine.current().localIdx];
+            ok(/pal-(answered|marked-answered)/.test(palBtn.className) && num('#count-ans') + num('#count-mark-ans') === answered0 + 1,
+                'a choice shows in the palette and the counts at once (' + palBtn.className + ')');
             await wait(700);
             ok(__log.length > before && lastItem(function (i) { return i.a === r[0].value; }) !== null, 'option click saved without Save & Next');
 
@@ -104,8 +110,9 @@
             await wait(100);
             ok(num('#count-mark') === mk + 1, 'Mark & Next without an answer counts as marked');
             ok(fresh('input[name=opt]'), 'found another unanswered question');
-            $$('input[name=opt]')[0].click();
+            // Read before the choice: the counts follow a choice at once.
             var ma = num('#count-mark-ans');
+            $$('input[name=opt]')[0].click();
             $('#btn-mark-next').click();
             await wait(100);
             ok(num('#count-mark-ans') === ma + 1, 'Mark & Next with an answer counts as marked and answered');

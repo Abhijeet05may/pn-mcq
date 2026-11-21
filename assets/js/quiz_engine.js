@@ -596,6 +596,9 @@ const QuizEngine = (function () {
         if (timeUp || !saveOnChange) return;
         readCurrentAnswer();
         queueSave(allQuestions[currentQuestionIdx]);
+        // The palette and counts follow at once; on the last question there
+        // is no Save & Next to move on and redraw them.
+        ui.refresh();
         clearTimeout(pickTimer);
         pickTimer = setTimeout(flush, 400);
     }
@@ -607,6 +610,7 @@ const QuizEngine = (function () {
         pickTimer = setTimeout(() => {
             readCurrentAnswer();
             queueSave(allQuestions[currentQuestionIdx]);
+            ui.refresh();
             flush();
         }, 1000);
     }
