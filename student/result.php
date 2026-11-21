@@ -57,6 +57,9 @@ foreach (Db::all('SELECT question_id FROM question_reports WHERE attempt_id = ?'
 }
 
 $aiOn = $showResult && Ai::forStudent(Student::id());
+// A class test's written answers: the photos and the teacher's marks and word (migration 053).
+$answerFiles = $showResult && $attempt['mode'] === 'teacher' ? TeacherTest::files($attemptId) : [];
+$answerChecks = $showResult && $attempt['mode'] === 'teacher' ? TeacherTest::checks($attemptId) : [];
 // A guest's way back to this result (and the email with it, sent once).
 $resultLink = Student::id() === null ? ResultLink::ensure($attempt) : null;
 $bookmarked = [];
@@ -86,7 +89,7 @@ $mistakeTypes = Student::id() !== null && $showResult
     ? array_column(Db::all('SELECT question_id, mistake_type FROM attempt_answers WHERE attempt_id = ?', [$attemptId]), 'mistake_type', 'question_id')
     : [];
 $skipped = max(0, (int)$attempt['total_questions'] - (int)$attempt['attempted_count']);
-$resultLabel = ['correct' => 'Correct', 'partial' => 'Partly right', 'wrong' => 'Wrong', 'unattempted' => 'Skipped'];
+$resultLabel = ['correct' => 'Correct', 'partial' => 'Partly right', 'wrong' => 'Wrong', 'unattempted' => 'Skipped', 'pending' => 'Being checked'];
 $resultPill  = ['correct' => 'ok', 'partial' => 'warn', 'wrong' => 'bad', 'unattempted' => ''];
 
 ob_start(); ?>
@@ -122,6 +125,12 @@ ob_start(); ?>
     .ans-line dd { margin: 0; font-weight: 600; }
     .sol { background: var(--s-primary-soft); border-radius: var(--s-radius); padding: 12px 14px; }
     .passage { background: var(--s-sunken); border-radius: var(--s-radius); padding: 12px 14px; font-size: 14px; }
+    .written-mine, .written-check { display: grid; gap: 8px; }
+    .written-text { padding: 10px 12px; background: var(--s-sunken); border-radius: var(--s-radius); }
+    .written-shots { display: flex; gap: 8px; flex-wrap: wrap; }
+    .written-shots img { width: 120px; height: 120px; object-fit: cover; border-radius: var(--s-radius); border: 1px solid var(--s-line); background: var(--s-figure-bg); }
+    .written-check { padding: 10px 12px; border-radius: var(--s-radius); background: var(--s-ok-soft); }
+    .written-check .s-label { display: block; }
     .report summary { cursor: pointer; color: var(--s-ink-dim); font-size: 14px; }
     .report form { display: grid; gap: 8px; margin-top: 10px; padding: 12px; background: var(--s-sunken); border-radius: var(--s-radius); }
     .report textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--s-line); border-radius: var(--s-radius); width: 100%; }
@@ -403,7 +412,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                 <div>
                     <div class="s-row-title">Question <?= $idx + 1 ?></div>
                     <div class="s-small">
-                        <?= e($q['section_name'] ?? 'Section') ?> · <?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?>
+                        <?= e($q['section_name'] ?? 'Section') ?> · <?= e($q['question_type'] === 'subjective' ? 'Written answer' : (QUESTION_TYPES[$q['question_type']] ?? $q['question_type'])) ?>
                         <?php if (!empty($ans['time_spent_sec'])): ?> · <?= e(fmt_duration((int)$ans['time_spent_sec'])) ?><?php endif; ?>
                     </div>
                 </div>
@@ -426,7 +435,28 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                     <img src="<?= e(image_url($q['image'])) ?>" alt="Figure">
                 <?php endif; ?>
 
-                <?php if ($q['question_type'] === 'numerical'): ?>
+                <?php if ($q['question_type'] === 'subjective'):
+                    $check = $answerChecks[(int)$q['id']] ?? null;
+                    $photos = $answerFiles[(int)$q['id']] ?? []; ?>
+                    <div class="written-mine">
+                        <div class="s-label">Your answer</div>
+                        <?php if (trim((string)$given) !== ''): ?><div class="written-text"><?= nl2br(e((string)$given)) ?></div><?php endif; ?>
+                        <?php if ($photos): ?>
+                            <div class="written-shots">
+                                <?php foreach ($photos as $i => $f): ?>
+                                    <a href="<?= e(url('student/answer_file.php?id=' . (int)$f['id'])) ?>" target="_blank" rel="noopener"><img src="<?= e(url('student/answer_file.php?id=' . (int)$f['id'])) ?>" alt="Photo <?= $i + 1 ?> of your working" loading="lazy"></a>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (trim((string)$given) === '' && !$photos): ?><p class="s-small" style="margin: 0;">You did not answer this one.</p><?php endif; ?>
+                    </div>
+                    <?php if ($check): ?>
+                        <div class="written-check">
+                            <b><?= e(TeacherTest::num((float)$check['marks'])) ?> of <?= e(TeacherTest::num((float)$q['marks_correct'])) ?> marks</b>
+                            <?php if (trim((string)$check['feedback']) !== ''): ?><div><span class="s-label">From your teacher</span><?= nl2br(e((string)$check['feedback'])) ?></div><?php endif; ?>
+                        </div>
+                    <?php endif; ?>
+                <?php elseif ($q['question_type'] === 'numerical'): ?>
                     <dl class="ans-line">
                         <dt>Your answer</dt><dd><?= $given === '' || $given === null ? 'None' : e($given) ?></dd>
                         <dt>Correct</dt><dd><?= e((float)$q['numerical_answer'] . ' ± ' . (float)$q['numerical_tolerance']) ?></dd>
@@ -466,7 +496,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
 
                 <?php if ($showSolutions && ($q['solution'] || $q['solution_image'])): ?>
                     <div class="sol">
-                        <div class="s-label">Solution</div>
+                        <div class="s-label"><?= $q['question_type'] === 'subjective' ? 'Model answer' : 'Solution' ?></div>
                         <?php if ($q['solution']): ?>
                             <div><?= rich($q['solution']) ?></div>
                         <?php endif; ?>

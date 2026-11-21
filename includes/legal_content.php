@@ -36,7 +36,7 @@ return static function (array $ctx): array {
     if ($ctx['google']) {
         $collect[] = 'If you choose "Continue with Google": your name, email address and Google\'s account number for you. We never see your Google password.';
     }
-    $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) with your teacher\'s marks and comments, and notes your teachers write about your progress (they choose which of these you see).';
+    $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) and your written answers in class tests (what you type and photos of your working), with your teacher\'s marks and comments, and notes your teachers write about your progress (they choose which of these you see).';
     $collect[] = 'If you read study notes on the site: which notes you opened and when, to show you the ones you opened lately and to count how often each note is read.';
     $collect[] = 'If you write to us on the Contact page: your name, the email address or mobile number you give, the topic and your message.';
     $collect[] = 'If you buy a plan: which plan, when, the amount and the payment provider\'s reference for it. Never your card, UPI or bank details.';
@@ -60,7 +60,7 @@ return static function (array $ctx): array {
         ['p', "{$b}{$where} is the Data Fiduciary for the personal data on this website: we decide why and how it is used. Questions or complaints go to {$officer}."],
         ['h2', 'What we collect'],
         ['ul', $collect],
-        ['p', 'We do not collect your GPS location, your contacts, photos, Aadhaar or any government ID. We do not ask for more than these purposes need.'],
+        ['p', 'We do not collect your GPS location, your contacts, the photos on your phone (only a photo you choose to hand in), Aadhaar or any government ID. We do not ask for more than these purposes need.'],
         ['h2', 'Why we use it'],
         ['ul', [
             'To run your tests and show your results, rank and mistakes. A guest who gives an email or mobile number gets a link to come back to their result, opened only with those details.',
@@ -83,7 +83,7 @@ return static function (array $ctx): array {
             'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name. A guest who was given a link to their result keeps it, with those details, until they delete them ("Delete my details" on the result page) or ask us.',
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
             'Which study notes you opened: while your account is in use; removed with it.',
-            'Attendance, homework you handed in, and teachers\' notes about you: while your account is in use; removed with it.',
+            'Attendance, homework you handed in, your written answers in class tests, and teachers\' notes about you: while your account is in use; removed with it (the marks of a class test stay, without your name, as for any test).',
             'Messages sent on the Contact page: ' . Privacy::CONTACT_MONTHS . ' months.',
             'Records of plans bought and payments: as long as the law on accounts and tax requires, even after an account is deleted, without being used for anything else.',
             'One-time codes: a day. Copies of the emails we send you: ' . Privacy::MAIL_DAYS . ' days. Backups of the database: 14 days.',

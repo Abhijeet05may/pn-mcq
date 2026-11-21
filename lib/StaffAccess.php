@@ -186,7 +186,7 @@ final class StaffAccess
         'admin/courses.php' => 'academic.courses', 'admin/subjects.php' => 'academic.courses',
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
-        'admin/teacher_tests.php' => 'academic.tests', 'admin/teacher_test.php' => 'academic.tests',
+        'admin/teacher_tests.php' => 'academic.tests', 'admin/teacher_test.php' => 'academic.tests', 'admin/teacher_test_check.php' => 'academic.tests', 'admin/answer_file.php' => 'academic.tests',
         'admin/doubts.php' => 'people.doubts',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
@@ -213,7 +213,7 @@ final class StaffAccess
         'teacher/homework.php' => 'teach.homework', 'teacher/homework_view.php' => 'teach.homework', 'teacher/homework_file.php' => 'teach.homework',
         'teacher/classes.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',
         'teacher/punch.php' => 'teach.punch', 'teacher/hours.php' => 'teach.punch', 'teacher/attendance.php' => 'teach.attendance', 'teacher/leave.php' => 'teach.leave',
-        'teacher/tests.php' => 'teach.tests', 'teacher/test.php' => 'teach.tests', 'teacher/questions.php' => 'teach.tests', 'teacher/question_edit.php' => 'teach.tests',
+        'teacher/tests.php' => 'teach.tests', 'teacher/test.php' => 'teach.tests', 'teacher/questions.php' => 'teach.tests', 'teacher/question_edit.php' => 'teach.tests', 'teacher/test_check.php' => 'teach.tests', 'teacher/answer_file.php' => 'teach.tests',
     ];
 
     /**

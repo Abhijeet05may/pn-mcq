@@ -99,6 +99,8 @@ const QuizEngine = (function () {
                 seq: parseInt(ans.client_seq || 0),
                 timeSpent: parseInt(ans.time_spent_sec || 0),
                 confidence: ans.confidence || null,
+                // Photos of a written answer (class tests): kept on the server only.
+                files: (QUIZ_DATA.files && QUIZ_DATA.files[qId]) || [],
                 secMarks: sec
             });
         });
@@ -218,9 +220,66 @@ const QuizEngine = (function () {
 
     const STATES = ['answered', 'not-answered', 'marked', 'marked-answered', 'not-visited'];
 
+    // A written answer may be photos alone.
+    function answered(qObj) {
+        return qObj.answer !== '' || qObj.files.length > 0;
+    }
+
+    // ---------------------------------------------------------------
+    // Photos of a written answer (class tests, migration 053). Made
+    // smaller on the phone first, so a 4 MB camera picture goes up as a
+    // few hundred kilobytes; sent at once, never queued, because a photo
+    // cannot wait in localStorage. The demo keeps nothing.
+    function shrink(file) {
+        return new Promise(resolve => {
+            const url = URL.createObjectURL(file);
+            const img = new Image();
+            img.onload = () => {
+                const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+                const c = document.createElement('canvas');
+                c.width = Math.round(img.naturalWidth * k);
+                c.height = Math.round(img.naturalHeight * k);
+                c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+                URL.revokeObjectURL(url);
+                c.toBlob(b => resolve(b || file), 'image/jpeg', 0.8);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+            img.src = url;
+        });
+    }
+
+    function photoRequest(qObj, fill) {
+        if (DEMO) return Promise.reject(new Error('Photos are not kept in the demo test.'));
+        if (timeUp) return Promise.reject(new Error('Time is up.'));
+        const fd = new FormData();
+        fd.append('csrf_token', csrfToken);
+        fd.append('attempt_id', attemptId);
+        fd.append('question_id', qObj.qId);
+        fill(fd);
+        return fetch('answer_photo.php', { method: 'POST', body: fd, credentials: 'same-origin' })
+            .then(r => r.json())
+            .catch(() => ({ ok: false, error: 'The photo could not be sent. Check the connection and try again.' }))
+            .then(res => {
+                if (!res.ok) throw new Error(res.error || 'The photo could not be kept.');
+                qObj.files = res.files || [];
+                ui.refresh();
+                return qObj.files;
+            });
+    }
+
+    function addPhoto(file) {
+        const qObj = allQuestions[currentQuestionIdx];
+        return shrink(file).then(blob => photoRequest(qObj, fd => fd.append('photo', blob, 'answer.jpg')));
+    }
+
+    function removePhoto(fileId) {
+        const qObj = allQuestions[currentQuestionIdx];
+        return photoRequest(qObj, fd => { fd.append('action', 'remove'); fd.append('file_id', fileId); });
+    }
+
     function getQuestionStatus(qObj) {
         if (!qObj.isVisited) return 'not-visited';
-        const hasAnswer = qObj.answer !== '';
+        const hasAnswer = answered(qObj);
         if (qObj.isMarked && hasAnswer) return 'marked-answered';
         if (qObj.isMarked && !hasAnswer) return 'marked';
         if (hasAnswer) return 'answered';
@@ -596,7 +655,7 @@ const QuizEngine = (function () {
         flush();
 
         const rows = sections.map((sec, sIdx) => ({ name: sec.name, c: counts(sIdx) }));
-        const left = allQuestions.filter(x => x.answer === '').length;
+        const left = allQuestions.filter(x => !answered(x)).length;
         const n = pendingCount();
         let note = left === 0
             ? 'Every question has an answer.'
@@ -747,6 +806,8 @@ const QuizEngine = (function () {
         isLastSection: isLastSection,
         canEndSection: () => !!TIMING && !!TIMING.early && !timeUp && !isLastSection(),
         nextSection: nextSection,
+        addPhoto: addPhoto,
+        removePhoto: removePhoto,
         cleanNumber: cleanNumber,
         esc: esc,
         storeGet: storeGet,

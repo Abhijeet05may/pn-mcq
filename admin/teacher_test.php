@@ -85,6 +85,12 @@ require __DIR__ . '/../includes/header.php';
                 <span class="cell-sub">Published <?= e(fmt_datetime((string)$test['results_at'])) ?></span>
             <?php endif; ?>
         </div>
+        <div class="panel-body" style="padding-top: 0;">
+            <?php if ($written = TeacherTest::writtenQuestions($test)): $waiting = TeacherTest::pendingCount($id); ?>
+                <p style="margin: 12px 0 0;"><a class="btn btn-sm <?= $waiting ? 'btn-primary' : '' ?>" href="<?= e(url('admin/teacher_test_check.php?id=' . $id)) ?>">Check written answers</a>
+                    <span class="cell-sub"><?= $waiting ? $waiting . ' waiting for marks; results can be published once all are checked.' : 'Every written answer handed in so far is checked.' ?></span></p>
+            <?php endif; ?>
+        </div>
         <?php if ($roster): ?>
             <div class="table-wrap">
                 <table class="table">
@@ -95,7 +101,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= $r['rank'] !== null ? (int)$r['rank'] : '<span class="cell-sub">—</span>' ?></td>
                             <td class="cell-main"><?= e((string)$r['name']) ?><?php if ($r['roll_no']): ?> <span class="cell-sub"><?= e((string)$r['roll_no']) ?></span><?php endif; ?></td>
                             <td><?php if ($r['status'] === null): ?><span class="cell-sub">Not started</span><?php elseif ($r['status'] === 'in_progress'): ?><span class="pill pill-warn">Sitting it</span><?php else: ?><?= e(fmt_datetime((string)$r['submitted_at'])) ?><?php endif; ?></td>
-                            <td><?= $r['rank'] !== null ? '<b>' . e(TeacherTest::num((float)$r['score'])) . '</b> / ' . e(TeacherTest::num((float)$r['max_score'])) : '' ?></td>
+                            <td><?= $r['rank'] !== null ? '<b>' . e(TeacherTest::num((float)$r['score'])) . '</b> / ' . e(TeacherTest::num((float)$r['max_score'])) : '' ?><?php if ((int)($r['to_check'] ?? 0) > 0): ?> <span class="pill pill-warn"><?= (int)$r['to_check'] ?> to check</span><?php endif; ?></td>
                             <td><?= $r['rank'] !== null ? (int)$r['correct_count'] . ' / ' . (int)$r['wrong_count'] . ' / ' . max(0, (int)$r['total_questions'] - (int)$r['attempted_count']) : '' ?></td>
                             <td class="actions"><?php if ($r['rank'] !== null): ?><a class="btn btn-sm" href="<?= e(url('admin/attempt_view.php?id=' . (int)$r['attempt_id'])) ?>">Paper</a><?php endif; ?></td>
                         </tr>

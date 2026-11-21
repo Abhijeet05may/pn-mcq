@@ -15,6 +15,8 @@ final class Scorer
     public const PARTIAL     = 'partial';
     public const WRONG       = 'wrong';
     public const UNATTEMPTED = 'unattempted';
+    /** A written answer not yet checked by a person (decision F27). */
+    public const PENDING     = 'pending';
 
     /**
      * Mark one answer.
@@ -27,6 +29,14 @@ final class Scorer
     public static function mark(array $question, array $section, ?string $answer): array
     {
         $answer = $answer === null ? '' : trim($answer);
+
+        // A written answer (a class test only) has no key: it waits for its
+        // teacher's marks (manual()). Photos alone count as an answer.
+        if (($question['question_type'] ?? '') === 'subjective') {
+            return $answer !== '' || !empty($question['has_files'])
+                ? self::out(0.0, self::PENDING)
+                : self::out((float)$section['marks_unattempted'], self::UNATTEMPTED);
+        }
 
         if ($answer === '') {
             return self::out((float)$section['marks_unattempted'], self::UNATTEMPTED);
@@ -135,6 +145,22 @@ final class Scorer
         return 0.0;
     }
 
+    /**
+     * The marks a teacher gave a written answer, from 0 to the section's
+     * full marks, as a result: full marks correct, some partial, none wrong.
+     *
+     * @throws InvalidArgumentException outside that range
+     */
+    public static function manual(array $section, float $marks): array
+    {
+        $full = (float)$section['marks_correct'];
+        if ($marks < 0 || $marks > $full + 0.0001) {
+            throw new InvalidArgumentException('Marks must be from 0 to ' . rtrim(rtrim(number_format($full, 2), '0'), '.') . '.');
+        }
+        $marks = round($marks, 2);
+        return self::out($marks, $marks >= $full ? self::CORRECT : ($marks > 0 ? self::PARTIAL : self::WRONG));
+    }
+
     private static function out(float $marks, string $result): array
     {
         return ['marks' => $marks, 'result' => $result];
@@ -143,6 +169,9 @@ final class Scorer
     /** Plain-language marking summary, shown to the student before they start. */
     public static function describe(array $section): string
     {
+        if (($section['question_type'] ?? '') === 'subjective') {
+            return 'Up to ' . rtrim(rtrim(number_format((float)$section['marks_correct'], 2), '0'), '.') . ' marks · checked by your teacher';
+        }
         $bits = ['+' . rtrim(rtrim(number_format((float)$section['marks_correct'], 2), '0'), '.')
                  . ' correct'];
 

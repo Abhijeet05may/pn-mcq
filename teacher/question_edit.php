@@ -23,7 +23,7 @@ $chapters = TeacherTest::chapters($tid);
 $errors = [];
 $q = $old ?? ['question_type' => 'single', 'chapter_id' => (int)($_GET['chapter'] ?? 0), 'question' => '', 'image' => null, 'options_in_figure' => 0,
     'option1' => '', 'option2' => '', 'option3' => '', 'option4' => '', 'correct_options' => '', 'numerical_answer' => '', 'numerical_tolerance' => '',
-    'solution' => '', 'solution_image' => null, 'difficulty' => 'medium'];
+    'solution' => '', 'solution_image' => null, 'difficulty' => 'medium', 'marks' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -132,6 +132,16 @@ require __DIR__ . '/../includes/header.php';
             </div>
         </div>
 
+        <div id="written-area" class="tq-section" style="display: none;">
+            <div class="field-row">
+                <div class="form-group">
+                    <label for="f-marks" class="form-label">Marks it is worth</label>
+                    <input type="number" step="0.5" min="0.5" max="100" name="marks" id="f-marks" class="form-control" value="<?= e($q['marks'] ?? '' ? TeacherTest::num((float)$q['marks']) : '') ?>">
+                </div>
+            </div>
+            <p class="cell-sub" style="margin: 0;">Students type the answer or add photos of their working; you give the marks by hand after the test. Write a model answer below: students see it with your marks once you publish the results.</p>
+        </div>
+
         <div class="tq-section">
             <div class="form-group">
                 <label for="f-solution" class="form-label">Solution <span class="cell-sub">optional; students see it after you publish the results</span></label>
@@ -163,14 +173,23 @@ require __DIR__ . '/../includes/header.php';
 <script src="<?= e(asset_url('assets/js/rich-text.js')) ?>"></script>
 <script src="<?= e(asset_url('assets/js/qbank.js')) ?>"></script>
 <script>
-  // Tick boxes say "s" only for one-or-more questions.
+  // Tick boxes say "s" only for one-or-more questions. A written answer has
+  // no options and no key, only the marks it is worth (qbank.js knows
+  // nothing of it, so this runs after it).
   (function () {
     function note() {
       var t = document.querySelector('input[name="question_type"]:checked');
-      document.querySelectorAll('.tq-multi-note').forEach(function (n) { n.hidden = !t || t.value !== 'multiple'; });
+      var type = t ? t.value : '';
+      document.querySelectorAll('.tq-multi-note').forEach(function (n) { n.hidden = type !== 'multiple'; });
+      var written = type === 'subjective';
+      document.getElementById('written-area').style.display = written ? 'block' : 'none';
+      if (written) {
+        document.getElementById('options-area').style.display = 'none';
+        document.getElementById('numerical-area').style.display = 'none';
+      }
     }
     document.querySelectorAll('input[name="question_type"]').forEach(function (r) { r.addEventListener('change', note); });
-    note();
+    window.addEventListener('load', note);
   })();
 </script>
 <style>

@@ -47,6 +47,10 @@
 
     function readAnswer() {
         const qObj = E.current();
+        if (qObj.q.question_type === 'subjective') {
+            const box = document.getElementById('ans-written');
+            return box ? box.value.trim() : undefined;
+        }
         if (qObj.q.question_type === 'numerical') {
             const inp = document.getElementById('ans-numerical');
             if (!inp) return undefined;
@@ -59,6 +63,23 @@
             if (c.checked) selected.push(c.value);
         });
         return selected.join(',');
+    }
+
+    // The photos of a written answer, each with a way to take it off.
+    function photosHtml(qObj) {
+        return qObj.files.map((f, i) => `<figure class="written-photo">
+            <a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="Photo ${i + 1} of your working"></a>
+            <button type="button" class="written-remove" data-file="${esc(f.id)}" aria-label="Remove photo ${i + 1}">Remove</button>
+        </figure>`).join('');
+    }
+
+    function redrawPhotos() {
+        const qObj = E.current();
+        const box = document.getElementById('written-photos');
+        if (!qObj || !box) return;
+        box.innerHTML = photosHtml(qObj);
+        const add = document.querySelector('.written-add');
+        if (add) add.hidden = qObj.files.length >= 3;
     }
 
     function renderQuestionArea() {
@@ -91,7 +112,20 @@
             html += `<div class="q-image"><img src="${esc(q.image)}" alt="Figure"></div>`;
         }
 
-        if (q.question_type === 'numerical') {
+        if (q.question_type === 'subjective') {
+            // A written answer (class tests): typed, or photos of the working,
+            // or both. The engine sends the photos; this only draws them.
+            html += `<textarea id="ans-written" class="written-input" rows="7" maxlength="4000"
+                placeholder="Write your answer here" aria-label="Your answer">${esc(qObj.answer)}</textarea>
+            <div class="written-photos" id="written-photos">${photosHtml(qObj)}</div>
+            <div class="written-add-row">
+                <label class="written-add"${qObj.files.length >= 3 ? ' hidden' : ''}>
+                    <input type="file" id="ans-photo" accept="image/*" hidden>
+                    Add a photo of your working
+                </label>
+                <span class="written-hint" id="written-hint">Up to 3 photos. Your teacher checks this answer by hand.</span>
+            </div>`;
+        } else if (q.question_type === 'numerical') {
             // As on the real exam: the answer is entered on the pad only.
             // readonly keeps the keyboard (and a phone's own keypad) out;
             // the pad writes the value and fires the same input event.
@@ -143,13 +177,16 @@
         }
 
         // How sure the student is. Optional, never marked; the result page
-        // uses it to tell a lucky guess from a real gap.
-        html += `<div class="confidence" role="group" aria-label="How sure are you?">
-        <span class="confidence-label">How sure?</span>`;
-        [['sure', 'Sure'], ['unsure', '50-50'], ['guess', 'Guess']].forEach(([v, l]) => {
-            html += `<button type="button" class="conf-chip${qObj.confidence === v ? ' is-on' : ''}" data-conf="${v}" aria-pressed="${qObj.confidence === v}">${l}</button>`;
-        });
-        html += `</div>`;
+        // uses it to tell a lucky guess from a real gap. Not for a written
+        // answer, which a teacher reads.
+        if (q.question_type !== 'subjective') {
+            html += `<div class="confidence" role="group" aria-label="How sure are you?">
+            <span class="confidence-label">How sure?</span>`;
+            [['sure', 'Sure'], ['unsure', '50-50'], ['guess', 'Guess']].forEach(([v, l]) => {
+                html += `<button type="button" class="conf-chip${qObj.confidence === v ? ' is-on' : ''}" data-conf="${v}" aria-pressed="${qObj.confidence === v}">${l}</button>`;
+            });
+            html += `</div>`;
+        }
 
         area.innerHTML = html;
         if (window.renderMathInElement) {
@@ -209,6 +246,8 @@
     function refresh() {
         updateCounts();
         renderPaletteGrid();
+        // The engine changed a written answer's photos.
+        redrawPhotos();
     }
 
     function showOverlay(title, text) {
@@ -271,6 +310,32 @@
     });
     qArea.addEventListener('paste', ev => {
         if (ev.target.id === 'ans-numerical') ev.preventDefault();
+    });
+
+    // A written answer: typed text is saved once the student pauses; a photo
+    // goes up at once through the engine.
+    qArea.addEventListener('input', ev => {
+        if (!E.isTimeUp() && ev.target.id === 'ans-written') E.answerTyped();
+    });
+    qArea.addEventListener('change', ev => {
+        if (ev.target.id !== 'ans-photo' || !ev.target.files || !ev.target.files[0] || E.isTimeUp()) return;
+        const hint = document.getElementById('written-hint');
+        const add = document.querySelector('.written-add');
+        if (add) add.classList.add('is-busy');
+        if (hint) { hint.textContent = 'Sending the photo…'; hint.classList.remove('is-warning'); }
+        E.addPhoto(ev.target.files[0])
+            .then(() => { if (hint) hint.textContent = 'Photo added. Up to 3 photos.'; })
+            .catch(err => { if (hint) { hint.textContent = err.message; hint.classList.add('is-warning'); } })
+            .then(() => { ev.target.value = ''; if (add) add.classList.remove('is-busy'); redrawPhotos(); });
+    });
+    qArea.addEventListener('click', ev => {
+        const btn = ev.target.closest('.written-remove');
+        if (!btn || E.isTimeUp()) return;
+        btn.disabled = true;
+        const hint = document.getElementById('written-hint');
+        E.removePhoto(btn.getAttribute('data-file'))
+            .catch(err => { if (hint) { hint.textContent = err.message; hint.classList.add('is-warning'); } })
+            .then(redrawPhotos);
     });
 
     qArea.addEventListener('input', ev => {

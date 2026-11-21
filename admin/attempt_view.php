@@ -32,6 +32,10 @@ if (!$attempt) {
 }
 
 $questions = Attempt::questions($id, true);
+// A class test's written answers (migration 053).
+$writtenFiles = ($attempt['mode'] ?? '') === 'teacher' ? TeacherTest::files($id) : [];
+$writtenChecks = ($attempt['mode'] ?? '') === 'teacher' ? TeacherTest::checks($id) : [];
+$writtenFilePage = 'admin/answer_file.php';
 $answers   = Attempt::answers($id, true);
 $passages  = Attempt::passages($questions);
 
@@ -198,7 +202,7 @@ foreach ($questions as $idx => $q):
             <div>
                 Question <?= $idx + 1 ?>
                 <span class="pill pill-type-<?= e($q['question_type']) ?>">
-                    <?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?>
+                    <?= e(QUESTION_TYPES[$q['question_type']] ?? (TeacherTest::TYPES[$q['question_type']] ?? $q['question_type'])) ?>
                 </span>
                 <?php if ($ans && $ans['is_marked']): ?>
                     <span class="pill pill-warn">Flagged for review</span>
@@ -233,7 +237,9 @@ foreach ($questions as $idx => $q):
                 <img class="review-img" src="<?= e(image_url($q['image'])) ?>" alt="Question figure">
             <?php endif; ?>
 
-            <?php if ($q['question_type'] === 'numerical'): ?>
+            <?php if ($q['question_type'] === 'subjective'): ?>
+                <?php require __DIR__ . '/../includes/written_answer_staff.php'; ?>
+            <?php elseif ($q['question_type'] === 'numerical'): ?>
                 <div class="numeric-compare">
                     <div class="numeric-box">
                         <div class="cell-sub">Their answer</div>

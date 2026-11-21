@@ -15,6 +15,8 @@ csrf_check();
 $id = (int)($_POST['id'] ?? 0);
 
 if ($id > 0) {
+    // Photos of written answers (migration 053): their rows go with the paper, the files here.
+    TeacherTest::eraseAttempt($id);
     Db::run('DELETE FROM attempt_answers WHERE attempt_id = ?', [$id]);
     Db::run('DELETE FROM attempt_questions WHERE attempt_id = ?', [$id]);
     // A guest's link to this paper has nothing left to open.

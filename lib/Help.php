@@ -702,6 +702,7 @@ final class Help
             [
                 'Write maths between dollar signs, for example $\\frac{1}{2}mv^2$; the box below each field shows how students will see it.',
                 'Single correct: tick one option. One or more correct: tick every correct option. Numerical: give the answer and, if you like, how far off still counts (tolerance).',
+                'Written answer: give the marks it is worth and a model answer. Students type the answer or add photos of their working, and you mark it by hand after the test.',
                 'When the four choices are drawn in the figure, labelled (a) to (d), tick "The choices are inside the figure" and add the figure; the option boxes may then stay empty.',
                 'Chapters are those of the subjects you teach.',
             ],
@@ -721,8 +722,25 @@ final class Help
             [
                 'While it is a draft, add questions from your pool (tick and Add) or at random from the bank (chapter, kind, level, how many), and remove any. Shuffle gives each student the questions of each kind in their own order.',
                 'Send fixes the paper. Until the test opens you may still change its title, instructions and times; a sent test nobody has started may be cancelled.',
-                'Results: who has sat it, marks and rank. Students see nothing of their marks until you press Publish results, which you can do once the test has closed. Each student is then emailed their result.',
+                'Results: who has sat it, marks and rank. Students see nothing of their marks until you press Publish results, which you can do once the test has closed and every written answer has its marks. Each student is then emailed their result.',
+                'A paper with written questions is sat on the Modern screen. Check written answers opens them one question at a time.',
                 'Open a student\'s paper to go through it question by question.',
+            ],
+        ],
+
+        'teacher/test_check.php' => [
+            'Mark the written answers of a class test.',
+            [
+                'Choose a question at the top; each student\'s answer is below it, typed text and photos (open a photo to see it full size). Those waiting come first.',
+                'Type the marks, from 0 to what the question is worth, and if you like a word for the student. Save marks saves every answer with marks typed in; a blank box is left as it is.',
+                'Marks can be changed any time. The paper\'s score is added up again at once. Students see the marks and your word, as "From your teacher", once the results are published.',
+            ],
+        ],
+
+        'admin/teacher_test_check.php' => [
+            'Mark the written answers of a teacher\'s class test.',
+            [
+                'The same page the teacher uses, for when the teacher cannot. Who gave the marks is kept.',
             ],
         ],
 

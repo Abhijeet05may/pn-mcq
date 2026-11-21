@@ -37,6 +37,7 @@ uploads/notes/*
 uploads/notes_thumbs/*
 uploads/staff/*
 uploads/homework/*
+uploads/answers/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

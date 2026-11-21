@@ -105,6 +105,10 @@ final class Notices
             });
             if (Features::visible('class_tests')) {
                 $safely(static function () use ($add, $me): void {
+                    foreach (TeacherTest::toCheck((int)$me) as $t) {
+                        $add('teacher-tests', 'Written answers to check', (int)$t['n'] . ' in "' . $t['title'] . '" wait for your marks.',
+                            (string)$t['last_at'], 'teacher/test_check.php?id=' . (int)$t['id']);
+                    }
                     foreach (TeacherTest::waitingToPublish((int)$me) as $t) {
                         $add('teacher-tests', 'Results to publish', '"' . $t['title'] . '" has closed. Students see their marks once you publish them.',
                             (string)$t['closes_at'], 'teacher/test.php?id=' . (int)$t['id']);

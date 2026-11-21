@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.25.0 — 21 November 2026
+
+**Migration 053** (run `pn_db_update.php`).
+
+- Written answers in class tests. A teacher writes a "Written answer"
+  question with the marks it is worth and a model answer.
+- Students type the answer, or add up to three photos of their working; the
+  test screen makes each photo smaller before it goes up. A paper with a
+  written question is sat on the Modern screen.
+- The teacher (or an admin) gives marks and a word for each answer on Check
+  written answers; the paper is added up again at once. Results can be
+  published only when every written answer has its marks; students then see
+  their marks, the word ("From your teacher") and the model answer.
+- Photos are kept where only the student, the test's teacher and the admin
+  can open them, and are deleted with the account.
+- The Privacy Policy names written answers (version 2026-11-21): every
+  account is asked to agree again at its next sign-in.
+
 ## 1.24.0 — 21 November 2026
 
 **Migration 052** (run `pn_db_update.php`).

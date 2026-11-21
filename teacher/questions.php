@@ -80,7 +80,7 @@ require __DIR__ . '/../includes/header.php';
                     <tr>
                         <td class="cell-main" style="max-width: 520px;">
                             <div><?= e(mb_strimwidth(RichText::plain((string)$q['question']), 0, 220, '…')) ?></div>
-                            <span class="cell-sub"><?= e(TeacherTest::LEVELS[$q['difficulty']] ?? '') ?> · answer <?= e($q['question_type'] === 'numerical' ? TeacherTest::num((float)$q['numerical_answer']) : implode(', ', array_map(static fn(int $n): string => '(' . option_letter($n) . ')', parse_options((string)$q['correct_options'])))) ?><?= $q['image'] ? ' · figure' : '' ?></span>
+                            <span class="cell-sub"><?= e(TeacherTest::LEVELS[$q['difficulty']] ?? '') ?> · <?= e($q['question_type'] === 'subjective' ? TeacherTest::num((float)$q['marks']) . ' marks, checked by hand' : 'answer ' . ($q['question_type'] === 'numerical' ? TeacherTest::num((float)$q['numerical_answer']) : implode(', ', array_map(static fn(int $n): string => '(' . option_letter($n) . ')', parse_options((string)$q['correct_options']))))) ?><?= $q['image'] ? ' · figure' : '' ?></span>
                         </td>
                         <td><?= e((string)$q['chapter_name']) ?></td>
                         <td><?= e(TeacherTest::TYPES[$q['question_type']] ?? '') ?></td>

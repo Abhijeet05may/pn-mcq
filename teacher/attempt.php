@@ -23,6 +23,10 @@ if (!$attempt) {
 }
 
 $questions = Attempt::questions($id, true);
+// A class test's written answers (migration 053).
+$writtenFiles = ($attempt['mode'] ?? '') === 'teacher' ? TeacherTest::files($id) : [];
+$writtenChecks = ($attempt['mode'] ?? '') === 'teacher' ? TeacherTest::checks($id) : [];
+$writtenFilePage = 'teacher/answer_file.php';
 $answers   = Attempt::answers($id, true);
 $passages  = Attempt::passages($questions);
 $mistakes  = [];
@@ -91,7 +95,7 @@ foreach ($questions as $idx => $q):
         <div class="panel-head review-head">
             <div>
                 Question <?= $idx + 1 ?>
-                <span class="pill pill-type-<?= e($q['question_type']) ?>"><?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?></span>
+                <span class="pill pill-type-<?= e($q['question_type']) ?>"><?= e(QUESTION_TYPES[$q['question_type']] ?? (TeacherTest::TYPES[$q['question_type']] ?? $q['question_type'])) ?></span>
                 <?php if ($ans && $ans['is_marked']): ?><span class="pill pill-warn">Marked for review</span><?php endif; ?>
                 <?php if (!empty($ans['time_spent_sec'])): ?><span class="cell-sub"><?= e(fmt_duration((int)$ans['time_spent_sec'])) ?></span><?php endif; ?>
                 <?php if (!empty($ans['confidence']) && isset($sure[$ans['confidence']])): ?><span class="cell-sub">· <?= e($sure[$ans['confidence']]) ?></span><?php endif; ?>
@@ -114,7 +118,9 @@ foreach ($questions as $idx => $q):
             <div class="tex review-text"><?= rich($q['question'], true) ?></div>
             <?php if (!empty($q['image'])): ?><img class="review-img" src="<?= e(image_url($q['image'])) ?>" alt="Question figure"><?php endif; ?>
 
-            <?php if ($q['question_type'] === 'numerical'): ?>
+            <?php if ($q['question_type'] === 'subjective'): ?>
+                <?php require __DIR__ . '/../includes/written_answer_staff.php'; ?>
+            <?php elseif ($q['question_type'] === 'numerical'): ?>
                 <div class="numeric-compare">
                     <div class="numeric-box">
                         <div class="cell-sub">Their answer</div>

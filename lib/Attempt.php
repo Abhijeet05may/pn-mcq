@@ -915,6 +915,10 @@ final class Attempt
         if (!in_array($confidence, ['sure', 'unsure', 'guess'], true)) {
             $confidence = null;
         }
+        // A written answer (migration 053) is the only long one; the column holds 4000.
+        if ($answer !== null) {
+            $answer = mb_substr($answer, 0, 4000);
+        }
         $attempt = self::find($id);
         if (!$attempt || !self::acceptsAnswers($attempt)) {
             return false;
@@ -1023,6 +1027,10 @@ final class Attempt
         try {
             foreach ($questions as $q) {
                 $given = $answers[(int)$q['id']]['answer_value'] ?? null;
+                // A written answer may be photos alone (lib/TeacherTest.php).
+                if ($q['question_type'] === 'subjective') {
+                    $q['has_files'] = TeacherTest::hasFiles($id, (int)$q['id']);
+                }
                 $mark  = Scorer::mark($q, $q, $given);
 
                 $score += $mark['marks'];
@@ -1060,6 +1068,23 @@ final class Attempt
             throw $e;
         }
         self::mailResult($id);
+    }
+
+    /**
+     * Add a closed paper up again from its stored marks, after a teacher
+     * marked a written answer (TeacherTest::check()). Every question has a
+     * row since submit(), each with the marks Scorer gave it.
+     */
+    public static function recount(int $id): void
+    {
+        $t = Db::one("SELECT COALESCE(SUM(marks_awarded), 0) AS score,
+                             SUM(result = 'correct') AS c, SUM(result = 'partial') AS p, SUM(result = 'wrong') AS w,
+                             SUM(result <> 'unattempted') AS att
+                        FROM attempt_answers WHERE attempt_id = ?", [$id]);
+        Db::update('quiz_attempts', [
+            'score' => (float)$t['score'], 'correct_count' => (int)$t['c'], 'partial_count' => (int)$t['p'],
+            'wrong_count' => (int)$t['w'], 'attempted_count' => (int)$t['att'],
+        ], "id = ? AND status <> 'in_progress'", [$id]);
     }
 
     /**

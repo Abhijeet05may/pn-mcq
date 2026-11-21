@@ -313,7 +313,7 @@ require __DIR__ . '/../includes/header.php';
                     <div>
                         <strong>Question <?= $idx + 1 ?></strong>
                         <span class="pill pill-type-<?= e($q['question_type']) ?>" style="margin-left: 8px;">
-                            <?= e(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']) ?>
+                            <?= e(QUESTION_TYPES[$q['question_type']] ?? (TeacherTest::TYPES[$q['question_type']] ?? $q['question_type'])) ?>
                         </span>
                     </div>
                     <div class="review-marks">

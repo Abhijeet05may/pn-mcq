@@ -166,6 +166,10 @@ require __DIR__ . '/../includes/header.php';
                 <div><div class="cell-sub">Top score</div><b style="font-size: 22px;"><?= $sum['top'] !== null ? e(TeacherTest::num($sum['top'])) : '—' ?></b></div>
             </div>
             <?php if (!$test['results_at']): ?><p class="cell-sub" style="margin-bottom: 0;">Students see none of their marks until you publish.</p><?php endif; ?>
+            <?php if ($written = TeacherTest::writtenQuestions($test)): $waiting = TeacherTest::pendingCount($id); ?>
+                <p style="margin: 12px 0 0;"><a class="btn btn-sm <?= $waiting ? 'btn-primary' : '' ?>" href="<?= e(url('teacher/test_check.php?id=' . $id)) ?>">Check written answers</a>
+                    <span class="cell-sub"><?= $waiting ? $waiting . ' waiting for marks; results can be published once all are checked.' : 'Every written answer handed in so far is checked.' ?></span></p>
+            <?php endif; ?>
         </div>
         <?php if ($roster): ?>
             <div class="table-wrap">
@@ -177,7 +181,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= $r['rank'] !== null ? (int)$r['rank'] : '<span class="cell-sub">—</span>' ?></td>
                             <td class="cell-main"><?= e((string)$r['name']) ?><?php if ($r['roll_no']): ?> <span class="cell-sub"><?= e((string)$r['roll_no']) ?></span><?php endif; ?></td>
                             <td><?php if ($r['status'] === null): ?><span class="cell-sub">Not started</span><?php elseif ($r['status'] === 'in_progress'): ?><span class="pill pill-warn">Sitting it</span><?php else: ?><?= e(fmt_datetime((string)$r['submitted_at'])) ?><?php endif; ?></td>
-                            <td><?= $r['rank'] !== null ? '<b>' . e(TeacherTest::num((float)$r['score'])) . '</b> / ' . e(TeacherTest::num((float)$r['max_score'])) : '' ?></td>
+                            <td><?= $r['rank'] !== null ? '<b>' . e(TeacherTest::num((float)$r['score'])) . '</b> / ' . e(TeacherTest::num((float)$r['max_score'])) : '' ?><?php if ((int)($r['to_check'] ?? 0) > 0): ?> <span class="pill pill-warn"><?= (int)$r['to_check'] ?> to check</span><?php endif; ?></td>
                             <td><?= $r['rank'] !== null ? (int)$r['correct_count'] . ' / ' . (int)$r['wrong_count'] . ' / ' . max(0, (int)$r['total_questions'] - (int)$r['attempted_count']) : '' ?></td>
                             <td class="actions"><?php if ($r['rank'] !== null && Teacher::attempt($tid, (int)$r['attempt_id'])): ?><a class="btn btn-sm" href="<?= e(url('teacher/attempt.php?id=' . (int)$r['attempt_id'])) ?>">Paper</a><?php endif; ?></td>
                         </tr>
@@ -252,7 +256,7 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="b-type">Kind</label>
                     <select id="b-type" name="type" class="form-control">
                         <option value="">Any</option>
-                        <?php foreach (TeacherTest::TYPES as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?>
+                        <?php foreach (array_intersect_key(TeacherTest::TYPES, array_flip(TeacherTest::BANK_TYPES)) as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?>
                     </select>
                 </div>
                 <div class="form-group">

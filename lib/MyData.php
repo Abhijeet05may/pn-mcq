@@ -146,6 +146,8 @@ final class MyData
             }
             // Homework they handed in, files too (migration 048).
             Homework::erase($id);
+            // Their written answers in class tests: photos and text; the marks stay (migration 053).
+            TeacherTest::eraseStudent($id);
             Attendance::erase($id);
             // Out of every batch too (migration 042).
             Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);

@@ -198,6 +198,34 @@ body {
     box-shadow: 0 0 0 3px var(--s-primary-soft);
 }
 
+/* A written answer in a class test (migration 053): a box and photos. */
+.written-input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 150px;
+    padding: var(--space-3);
+    border: 2px solid var(--s-line-soft);
+    border-radius: var(--s-radius);
+    font: inherit;
+    font-size: calc(16px * var(--q-scale, 1));
+    line-height: 1.5;
+    resize: vertical;
+    background: var(--s-card);
+    color: var(--s-ink);
+}
+.written-input:focus { outline: none; border-color: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
+.written-photos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+.written-photos:empty { display: none; }
+.written-photo { margin: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.written-photo img { width: 110px; height: 110px; object-fit: cover; border-radius: var(--s-radius); border: 1px solid var(--s-line-soft); background: var(--s-figure-bg); }
+.written-remove { font: inherit; font-size: 13px; padding: 2px 8px; border: 1px solid var(--s-line-soft); border-radius: var(--s-radius); background: var(--s-card); color: var(--s-ink-dim); cursor: pointer; }
+.written-add-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.written-add { display: inline-flex; align-items: center; padding: 8px 14px; border: 2px dashed var(--s-primary); border-radius: var(--s-radius); color: var(--s-primary); font-weight: 600; cursor: pointer; }
+.written-add[hidden] { display: none; }
+.written-add.is-busy { opacity: 0.6; pointer-events: none; }
+.written-hint { font-size: 13px; color: var(--s-ink-dim); }
+.written-hint.is-warning { color: var(--s-danger); }
+
 .quiz-footer {
     padding: var(--space-3) var(--space-5);
     background: var(--s-chrome-bg);

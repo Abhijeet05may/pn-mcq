@@ -29,7 +29,9 @@ $paperRemove = $paperRemove ?? null;
                 </div>
                 <div class="tt-q-text"><?= rich((string)$q['question'], true) ?></div>
                 <?php if (!empty($q['image'])): ?><div class="tt-fig"><img src="<?= e(image_url((string)$q['image'])) ?>" alt="Figure"></div><?php endif; ?>
-                <?php if ($q['question_type'] === 'numerical'): ?>
+                <?php if ($q['question_type'] === 'subjective'): ?>
+                    <p class="tt-ans">Written answer, worth <b><?= e(TeacherTest::num((float)($q['marks'] ?? 0))) ?></b> marks, checked by hand.</p>
+                <?php elseif ($q['question_type'] === 'numerical'): ?>
                     <p class="tt-ans">Answer: <b><?= e(TeacherTest::num((float)$q['numerical_answer'])) ?></b><?= (float)($q['numerical_tolerance'] ?? 0) > 0 ? ' ± ' . e(TeacherTest::num((float)$q['numerical_tolerance'])) : '' ?></p>
                 <?php else:
                     $right = parse_options((string)$q['correct_options']); ?>
@@ -48,7 +50,7 @@ $paperRemove = $paperRemove ?? null;
                     </ul>
                 <?php endif; ?>
                 <?php if (trim((string)($q['solution'] ?? '')) !== '' || !empty($q['solution_image'])): ?>
-                    <details class="tt-sol"><summary>Solution</summary>
+                    <details class="tt-sol"><summary><?= $q['question_type'] === 'subjective' ? 'Model answer' : 'Solution' ?></summary>
                         <?= rich((string)$q['solution'], true) ?>
                         <?php if (!empty($q['solution_image'])): ?><div class="tt-fig"><img src="<?= e(image_url((string)$q['solution_image'])) ?>" alt="Solution figure"></div><?php endif; ?>
                     </details>

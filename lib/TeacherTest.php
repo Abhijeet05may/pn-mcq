@@ -23,13 +23,27 @@
  * doubts and the AI teacher then work unchanged; is_active 0 keeps the copies
  * out of everything a student is dealt, and Question::bankSql() out of the
  * staff's bank pages.
+ *
+ * Written answers (migration 053, decision F27) are a class test's alone: a
+ * person checks them. The student types or adds photos of their working
+ * (answer_files, uploads/answers/, deny-all); Scorer leaves them pending; the
+ * test's teacher or an admin gives marks and a word (check(), answer_checks),
+ * and results cannot be published while any wait. Also the only reader and
+ * writer of answer_files and answer_checks.
  */
 
 declare(strict_types=1);
 
 final class TeacherTest
 {
-    public const TYPES = ['single' => 'Single correct', 'multiple' => 'One or more correct', 'numerical' => 'Numerical'];
+    public const TYPES = ['single' => 'Single correct', 'multiple' => 'One or more correct', 'numerical' => 'Numerical', 'subjective' => 'Written answer'];
+    /** What the bank holds and a test may draw from it (never a written one, never a passage's). */
+    public const BANK_TYPES = ['single', 'multiple', 'numerical'];
+    /** Photos a student may add to one written answer, and their folder. */
+    public const MAX_FILES = 3;
+    public const FILE_DIR = 'uploads/answers';
+    /** Bytes per photo as it arrives (the test screen makes it smaller first). */
+    public const MAX_FILE_BYTES = 6 * 1024 * 1024;
     public const LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'];
     public const STATUS = ['draft' => 'Draft', 'sent' => 'Sent', 'cancelled' => 'Cancelled'];
     /** Questions in one paper. */
@@ -139,7 +153,7 @@ final class TeacherTest
         if ($question === '' || mb_strlen($question) > 20000) {
             throw new InvalidArgumentException('Write the question (up to 20,000 characters).');
         }
-        $inFigure = $type !== 'numerical' && !empty($in['options_in_figure']);
+        $inFigure = in_array($type, ['single', 'multiple'], true) && !empty($in['options_in_figure']);
 
         $row = [
             'chapter_id' => $chapterId,
@@ -152,7 +166,14 @@ final class TeacherTest
             'correct_options' => null, 'numerical_answer' => null, 'numerical_tolerance' => 0,
         ];
 
-        if ($type === 'numerical') {
+        $row['marks'] = null;
+        if ($type === 'subjective') {
+            $m = trim((string)($in['marks'] ?? ''));
+            if (!is_numeric($m) || (float)$m <= 0 || (float)$m > 100) {
+                throw new InvalidArgumentException('Give the marks the written answer is worth: more than 0, up to 100.');
+            }
+            $row['marks'] = round((float)$m, 2);
+        } elseif ($type === 'numerical') {
             $ans = trim((string)($in['numerical_answer'] ?? ''));
             $tol = trim((string)($in['numerical_tolerance'] ?? ''));
             if ($ans === '' || !is_numeric($ans)) {
@@ -460,6 +481,12 @@ final class TeacherTest
             } elseif ($r['bank_question_id'] !== null) {
                 $q = Db::one('SELECT q.*, c.name AS chapter_name FROM questions q LEFT JOIN chapters c ON c.id = q.chapter_id WHERE q.id = ?', [(int)$r['bank_question_id']]);
             }
+            if ($q) {
+                // What a written question is worth: its section once sent, else the pool's.
+                $q['marks'] = $r['section_id'] !== null
+                    ? Db::value('SELECT marks_correct FROM exam_sections WHERE id = ?', [(int)$r['section_id']])
+                    : ($q['marks'] ?? null);
+            }
             $out[] = $r + ['from' => $r['pool_question_id'] !== null ? 'pool' : 'bank', 'q' => $q];
         }
         return $out;
@@ -536,7 +563,7 @@ final class TeacherTest
                    AND q.question_type IN ('single','multiple','numerical')
                    AND q.id NOT IN (SELECT bank_question_id FROM teacher_test_items WHERE test_id = ? AND bank_question_id IS NOT NULL)";
         $args = [$chapterId, $id];
-        if (isset(self::TYPES[$type])) {
+        if (in_array($type, self::BANK_TYPES, true)) {
             $sql .= ' AND q.question_type = ?';
             $args[] = $type;
         }
@@ -626,7 +653,8 @@ final class TeacherTest
                 'opens_at' => $t['opens_at'],
                 'closes_at' => $t['closes_at'],
                 'max_attempts' => 1,
-                'ui_allowed' => 'both',
+                // A written answer is typed and photographed on the Modern screen only.
+                'ui_allowed' => isset($counts['subjective']) ? 'modern' : 'both',
                 'ui_default' => 'modern',
             ]);
             $marks = [
@@ -637,6 +665,9 @@ final class TeacherTest
             $sectionOf = [];
             $no = 0;
             foreach ($counts as $type => $n) {
+                if ($type === 'subjective') {
+                    continue;
+                }
                 $no++;
                 $sectionOf[$type] = Db::insert('exam_sections', [
                     'pattern_id' => $patternId, 'section_no' => $no, 'name' => self::TYPES[$type], 'question_type' => $type,
@@ -644,9 +675,29 @@ final class TeacherTest
                     'marks_unattempted' => 0, 'partial_scheme' => $marks[$type][2], 'sort_order' => $no,
                 ]);
             }
+            // Written questions: a section for each value they are worth, so
+            // the paper's full marks add up section by section as ever.
+            $byMarks = [];
+            foreach ($items as $i) {
+                if ($i['q']['question_type'] === 'subjective') {
+                    $byMarks[self::num((float)$i['q']['marks'])][] = $i;
+                }
+            }
+            ksort($byMarks, SORT_NUMERIC);
+            $writtenOf = [];
+            foreach ($byMarks as $m => $rows) {
+                $no++;
+                $writtenOf[$m] = Db::insert('exam_sections', [
+                    'pattern_id' => $patternId, 'section_no' => $no, 'name' => 'Written answer, ' . $m . ' mark' . ((float)$m === 1.0 ? '' : 's'),
+                    'question_type' => 'subjective', 'question_count' => count($rows), 'marks_correct' => (float)$m, 'marks_wrong' => 0,
+                    'marks_unattempted' => 0, 'partial_scheme' => 'none', 'sort_order' => $no,
+                ]);
+            }
             foreach ($items as $i) {
                 $qid = $i['from'] === 'bank' ? (int)$i['bank_question_id'] : self::copy($i['q']);
-                Db::update('teacher_test_items', ['question_id' => $qid], 'id = ?', [(int)$i['id']]);
+                $type = (string)$i['q']['question_type'];
+                $section = $type === 'subjective' ? $writtenOf[self::num((float)$i['q']['marks'])] : $sectionOf[$type];
+                Db::update('teacher_test_items', ['question_id' => $qid, 'section_id' => $section], 'id = ?', [(int)$i['id']]);
             }
             Db::update('teacher_tests', ['status' => 'sent', 'pattern_id' => $patternId, 'sent_at' => date('Y-m-d H:i:s')], 'id = ?', [$id]);
             Db::commit();
@@ -773,8 +824,7 @@ final class TeacherTest
         if (empty($t['pattern_id'])) {
             return [];
         }
-        return Db::all('SELECT s.*, (SELECT COUNT(*) FROM teacher_test_items i JOIN questions q ON q.id = i.question_id
-                                      WHERE i.test_id = ? AND q.question_type = s.question_type) AS question_count
+        return Db::all('SELECT s.*, (SELECT COUNT(*) FROM teacher_test_items i WHERE i.test_id = ? AND i.section_id = s.id) AS question_count
                           FROM exam_sections s WHERE s.pattern_id = ? ORDER BY s.sort_order, s.section_no', [(int)$t['id'], (int)$t['pattern_id']]);
     }
 
@@ -802,13 +852,13 @@ final class TeacherTest
             }
             $sectionOf = [];
             foreach (Pattern::sections((int)$pattern['id']) as $s) {
-                $sectionOf[(string)$s['question_type']] = (int)$s['id'];
+                $sectionOf[(int)$s['id']] = (int)$s['id'];
             }
             $bySection = [];
             $chapters = [];
-            foreach (Db::all('SELECT i.question_id, q.question_type, q.chapter_id FROM teacher_test_items i JOIN questions q ON q.id = i.question_id
+            foreach (Db::all('SELECT i.question_id, i.section_id, q.chapter_id FROM teacher_test_items i JOIN questions q ON q.id = i.question_id
                                WHERE i.test_id = ? ORDER BY i.pos, i.id', [(int)$t['id']]) as $r) {
-                $section = $sectionOf[(string)$r['question_type']] ?? null;
+                $section = $sectionOf[(int)$r['section_id']] ?? null;
                 if ($section === null) {
                     continue;
                 }
@@ -842,7 +892,8 @@ final class TeacherTest
     {
         $rows = Db::all("SELECT s.id, s.name, s.roll_no,
                                 a.id AS attempt_id, a.status, a.score, a.max_score, a.correct_count, a.wrong_count,
-                                a.attempted_count, a.total_questions, a.submitted_at, a.started_at
+                                a.attempted_count, a.total_questions, a.submitted_at, a.started_at,
+                                (SELECT COUNT(*) FROM attempt_answers aa WHERE aa.attempt_id = a.id AND aa.result = 'pending') AS to_check
                            FROM students s
                            LEFT JOIN quiz_attempts a ON a.id = (SELECT MAX(x.id) FROM quiz_attempts x WHERE x.teacher_test_id = ? AND x.student_id = s.id)
                           WHERE s.deleted_at IS NULL
@@ -899,6 +950,10 @@ final class TeacherTest
         if (time() < strtotime((string)$t['closes_at']) + Attempt::GRACE_SECONDS) {
             return 'Results can be published once the test has closed (' . fmt_datetime((string)$t['closes_at']) . ').';
         }
+        $n = self::pendingCount((int)$t['id']);
+        if ($n > 0) {
+            return $n . ' written answer' . ($n === 1 ? '' : 's') . ' still to check before the results can be published.';
+        }
         return null;
     }
 
@@ -918,6 +973,11 @@ final class TeacherTest
         }
         foreach (Db::all("SELECT id FROM quiz_attempts WHERE teacher_test_id = ? AND status = 'in_progress'", [$id]) as $a) {
             Attempt::submit((int)$a['id'], true);
+        }
+        // A paper closed just now may hold written answers nobody has checked.
+        $why = self::publishBlock($t);
+        if ($why !== null) {
+            throw new InvalidArgumentException($why);
         }
         $claimed = Db::run('UPDATE teacher_tests SET results_at = NOW(), results_by = ? WHERE id = ? AND results_at IS NULL', [(int)$staff['id'], $id])->rowCount();
         if (!$claimed) {
@@ -945,6 +1005,262 @@ final class TeacherTest
                          AND closes_at <= NOW() AND closes_at >= NOW() - INTERVAL 30 DAY ORDER BY closes_at DESC LIMIT 20", [$tid]);
     }
 
+    // ---- written answers (migration 053) ------------------------------------------------
+
+    /** Whether the student added photos to this written answer. */
+    public static function hasFiles(int $attemptId, int $questionId): bool
+    {
+        try {
+            return (bool)Db::value('SELECT 1 FROM answer_files WHERE attempt_id = ? AND question_id = ? LIMIT 1', [$attemptId, $questionId]);
+        } catch (PDOException $e) {
+            return false;
+        }
+    }
+
+    /** @return array<int, list<array>> question id => its photos, oldest first */
+    public static function files(int $attemptId): array
+    {
+        $out = [];
+        try {
+            foreach (Db::all('SELECT * FROM answer_files WHERE attempt_id = ? ORDER BY id', [$attemptId]) as $f) {
+                $out[(int)$f['question_id']][] = $f;
+            }
+        } catch (PDOException $e) {
+        }
+        return $out;
+    }
+
+    /** The photos of an attempt as the test screen holds them: id and address. */
+    public static function filesForScreen(int $attemptId): array
+    {
+        $out = [];
+        foreach (self::files($attemptId) as $qid => $rows) {
+            foreach ($rows as $f) {
+                $out[$qid][] = ['id' => (int)$f['id'], 'url' => url('student/answer_file.php?id=' . (int)$f['id'])];
+            }
+        }
+        return $out;
+    }
+
+    /** A written question of this running paper, or why not. */
+    private static function writtenOf(array $attempt, int $questionId): void
+    {
+        if ($attempt['mode'] !== 'teacher' || !Attempt::acceptsAnswers($attempt)) {
+            throw new InvalidArgumentException('This paper no longer takes answers.');
+        }
+        if (Db::value("SELECT q.question_type FROM attempt_questions aq JOIN questions q ON q.id = aq.question_id
+                        WHERE aq.attempt_id = ? AND aq.question_id = ?", [(int)$attempt['id'], $questionId]) !== 'subjective') {
+            throw new InvalidArgumentException('Photos go with a written question only.');
+        }
+    }
+
+    /**
+     * Keep a photo of the student's working for one written question of
+     * their running paper. Type from the content (rule 8), our own name.
+     *
+     * @throws InvalidArgumentException with a message for the screen
+     */
+    public static function addFile(array $attempt, int $questionId, ?array $file): void
+    {
+        self::writtenOf($attempt, $questionId);
+        if (count(self::files((int)$attempt['id'])[$questionId] ?? []) >= self::MAX_FILES) {
+            throw new InvalidArgumentException('Up to ' . self::MAX_FILES . ' photos for one answer. Remove one to add another.');
+        }
+        if (!$file || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file((string)$file['tmp_name'])) {
+            throw new InvalidArgumentException('The photo did not arrive. Try again.');
+        }
+        $bytes = (int)filesize((string)$file['tmp_name']);
+        if ($bytes <= 0 || $bytes > self::MAX_FILE_BYTES) {
+            throw new InvalidArgumentException('That photo is too large.');
+        }
+        $info = @getimagesize((string)$file['tmp_name']);
+        $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+        if ($ext === null) {
+            throw new InvalidArgumentException('That is not a photo (JPG, PNG or WEBP).');
+        }
+        $dir = APP_ROOT . '/' . self::FILE_DIR;
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true)) {
+            throw new RuntimeException('The photo could not be kept.');
+        }
+        $name = (int)$attempt['id'] . '_' . $questionId . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        if (!move_uploaded_file((string)$file['tmp_name'], $dir . '/' . $name)) {
+            throw new RuntimeException('The photo could not be kept.');
+        }
+        Db::insert('answer_files', ['attempt_id' => (int)$attempt['id'], 'question_id' => $questionId, 'path' => self::FILE_DIR . '/' . $name, 'bytes' => $bytes]);
+    }
+
+    /** Take a photo off the student's running paper. */
+    public static function removeFile(array $attempt, int $fileId): void
+    {
+        $f = Db::one('SELECT * FROM answer_files WHERE id = ? AND attempt_id = ?', [$fileId, (int)$attempt['id']]);
+        if (!$f) {
+            throw new InvalidArgumentException('That photo is not on this paper.');
+        }
+        self::writtenOf($attempt, (int)$f['question_id']);
+        Db::run('DELETE FROM answer_files WHERE id = ?', [$fileId]);
+        self::unlinkFile((string)$f['path']);
+    }
+
+    private static function unlinkFile(string $path): void
+    {
+        $full = APP_ROOT . '/' . $path;
+        if (str_starts_with($path, self::FILE_DIR . '/') && is_file($full)) {
+            @unlink($full);
+        }
+    }
+
+    /** One photo with its paper, for the pages that send it after their own check. */
+    public static function file(int $id): ?array
+    {
+        return $id > 0 ? Db::one('SELECT f.*, a.student_id, a.teacher_test_id FROM answer_files f JOIN quiz_attempts a ON a.id = f.attempt_id WHERE f.id = ?', [$id]) : null;
+    }
+
+    /** Send a photo inline. The asking page has checked who is asking. */
+    public static function sendFile(array $f): void
+    {
+        $path = APP_ROOT . '/' . (string)$f['path'];
+        if (!str_starts_with((string)$f['path'], self::FILE_DIR . '/') || !is_file($path)) {
+            http_response_code(404);
+            exit('This photo is missing.');
+        }
+        $ext = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+        while (ob_get_level() > 0) {
+            ob_end_clean();
+        }
+        header('Content-Type: ' . (['jpg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'][$ext] ?? 'application/octet-stream'));
+        header('Content-Length: ' . (string)filesize($path));
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: private, no-store');
+        header("Content-Security-Policy: default-src 'none'; sandbox");
+        readfile($path);
+        exit;
+    }
+
+    /** Remove a student's written answers, photos and text (erasing the account); the marks stay. */
+    public static function eraseStudent(int $studentId): void
+    {
+        try {
+            Db::run("UPDATE attempt_answers aa JOIN quiz_attempts a ON a.id = aa.attempt_id JOIN questions q ON q.id = aa.question_id
+                        SET aa.answer_value = NULL WHERE a.student_id = ? AND q.question_type = 'subjective'", [$studentId]);
+            foreach (Db::all('SELECT f.id, f.path FROM answer_files f JOIN quiz_attempts a ON a.id = f.attempt_id WHERE a.student_id = ?', [$studentId]) as $f) {
+                Db::run('DELETE FROM answer_files WHERE id = ?', [(int)$f['id']]);
+                self::unlinkFile((string)$f['path']);
+            }
+        } catch (PDOException $e) {
+        }
+    }
+
+    /** Remove the photos of one paper (deleting it). */
+    public static function eraseAttempt(int $attemptId): void
+    {
+        foreach (self::files($attemptId) as $rows) {
+            foreach ($rows as $f) {
+                self::unlinkFile((string)$f['path']);
+            }
+        }
+    }
+
+    /** Written answers of a test's closed papers that wait for marks. */
+    public static function pendingCount(int $testId): int
+    {
+        return (int)Db::value("SELECT COUNT(*) FROM attempt_answers aa JOIN quiz_attempts a ON a.id = aa.attempt_id
+                                WHERE a.teacher_test_id = ? AND a.status <> 'in_progress' AND aa.result = 'pending'", [$testId]);
+    }
+
+    /** The teacher's tests with written answers waiting, for the bell. */
+    public static function toCheck(int $tid): array
+    {
+        return Db::all("SELECT t.id, t.title, COUNT(*) AS n, MAX(a.submitted_at) AS last_at
+                           FROM teacher_tests t JOIN quiz_attempts a ON a.teacher_test_id = t.id
+                           JOIN attempt_answers aa ON aa.attempt_id = a.id AND aa.result = 'pending'
+                          WHERE t.teacher_id = ? AND a.status <> 'in_progress'
+                          GROUP BY t.id, t.title ORDER BY last_at DESC LIMIT 20", [$tid]);
+    }
+
+    /** The written questions of a sent test, in paper order, with how many wait and how many are checked. */
+    public static function writtenQuestions(array $t): array
+    {
+        return Db::all("SELECT i.question_id, q.question, s.marks_correct AS marks,
+                               (SELECT COUNT(*) FROM attempt_answers aa JOIN quiz_attempts a ON a.id = aa.attempt_id
+                                 WHERE a.teacher_test_id = i.test_id AND a.status <> 'in_progress' AND aa.question_id = i.question_id AND aa.result = 'pending') AS waiting,
+                               (SELECT COUNT(*) FROM answer_checks c JOIN quiz_attempts a ON a.id = c.attempt_id
+                                 WHERE a.teacher_test_id = i.test_id AND c.question_id = i.question_id) AS checked
+                          FROM teacher_test_items i JOIN questions q ON q.id = i.question_id
+                          LEFT JOIN exam_sections s ON s.id = i.section_id
+                         WHERE i.test_id = ? AND q.question_type = 'subjective' ORDER BY i.pos, i.id", [(int)$t['id']]);
+    }
+
+    /**
+     * Every closed paper's answer to one written question: name and roll
+     * number only (F8), the typed answer, the photos and any marks given.
+     */
+    public static function answersTo(array $t, int $questionId): array
+    {
+        $rows = Db::all("SELECT a.id AS attempt_id, s.name, s.roll_no, aa.answer_value, aa.result, c.marks, c.feedback, c.checked_at
+                           FROM quiz_attempts a
+                           JOIN students s ON s.id = a.student_id
+                           JOIN attempt_answers aa ON aa.attempt_id = a.id AND aa.question_id = ?
+                           LEFT JOIN answer_checks c ON c.attempt_id = a.id AND c.question_id = aa.question_id
+                          WHERE a.teacher_test_id = ? AND a.status <> 'in_progress'
+                          ORDER BY aa.result <> 'pending', s.name", [$questionId, (int)$t['id']]);
+        foreach ($rows as &$r) {
+            $r['files'] = self::files((int)$r['attempt_id'])[$questionId] ?? [];
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /** The teacher's marks and words on a paper's written answers: question id => row. */
+    public static function checks(int $attemptId): array
+    {
+        try {
+            return array_column(Db::all('SELECT * FROM answer_checks WHERE attempt_id = ?', [$attemptId]), null, 'question_id');
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Mark one written answer: marks from 0 to its section's full marks
+     * (Scorer::manual()) and an optional word for the student; the paper is
+     * added up again. The test's teacher, or an admin who may manage it.
+     */
+    public static function check(array $staff, array $t, int $attemptId, int $questionId, string $marks, string $feedback): void
+    {
+        if (!self::mayManage($staff, $t)) {
+            throw new InvalidArgumentException('That test is not yours to check.');
+        }
+        $a = Attempt::find($attemptId);
+        if (!$a || (int)$a['teacher_test_id'] !== (int)$t['id'] || $a['status'] === 'in_progress') {
+            throw new InvalidArgumentException('That paper is not a finished paper of this test.');
+        }
+        $section = Db::one("SELECT s.* FROM attempt_questions aq JOIN exam_sections s ON s.id = aq.section_id JOIN questions q ON q.id = aq.question_id
+                             WHERE aq.attempt_id = ? AND aq.question_id = ? AND q.question_type = 'subjective'", [$attemptId, $questionId]);
+        if (!$section) {
+            throw new InvalidArgumentException('That is not a written question of this paper.');
+        }
+        $marks = trim($marks);
+        if (!is_numeric($marks)) {
+            throw new InvalidArgumentException('Give the marks as a number.');
+        }
+        $mark = Scorer::manual($section, (float)$marks);
+        $feedback = mb_substr(trim($feedback), 0, 2000);
+        Db::begin();
+        try {
+            Db::run('INSERT INTO attempt_answers (attempt_id, question_id, marks_awarded, result) VALUES (?,?,?,?)
+                     ON DUPLICATE KEY UPDATE marks_awarded = VALUES(marks_awarded), result = VALUES(result)',
+                [$attemptId, $questionId, $mark['marks'], $mark['result']]);
+            Db::run('INSERT INTO answer_checks (attempt_id, question_id, marks, feedback, checked_by, checked_at) VALUES (?,?,?,?,?,NOW())
+                     ON DUPLICATE KEY UPDATE marks = VALUES(marks), feedback = VALUES(feedback), checked_by = VALUES(checked_by), checked_at = NOW()',
+                [$attemptId, $questionId, $mark['marks'], $feedback !== '' ? $feedback : null, (int)$staff['id']]);
+            Attempt::recount($attemptId);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+    }
+
     public static function num(float $v): string
     {
         return rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
@@ -953,6 +1269,9 @@ final class TeacherTest
     /** "+4 / -1" for a kind of question. */
     public static function marking(array $t, string $type): string
     {
+        if ($type === 'subjective') {
+            return 'marks set for each, checked by hand';
+        }
         [$c, $w] = match ($type) {
             'multiple' => [$t['marks_multi_c'], $t['marks_multi_w']],
             'numerical' => [$t['marks_num_c'], $t['marks_num_w']],

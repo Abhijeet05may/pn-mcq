@@ -52,6 +52,8 @@ $quizData = [
     'answers'     => $answers,
     // Each section on its own clock, or null for one clock (SectionClock).
     'timing'      => SectionClock::payload($attemptId),
+    // Photos of written answers, a class test's only (migration 053).
+    'files'       => $attempt['mode'] === 'teacher' ? TeacherTest::filesForScreen($attemptId) : [],
 ];
 $candidateName = $_SESSION['student']['name'];
 $submitAction = 'submit.php';

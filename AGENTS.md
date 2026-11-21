@@ -2053,6 +2053,38 @@ only reader and writer of `teacher_questions`, `teacher_tests`,
   feature `class_tests`.
 - Test: `tools/test_teacher_tests.php`.
 
+## Later additions (migration 053)
+
+**Written answers in class tests** (decision F27; `lib/TeacherTest.php` is the
+only reader and writer of `answer_files` and `answer_checks`).
+- `question_type = 'subjective'` exists only in a teacher's pool and in a class
+  test's copies: a person must check it, so practice, mock, group and daily
+  papers never carry one (the bank has none). A pool question has `marks`;
+  sent, each mark value gets a section of its own (`teacher_test_items.section_id`),
+  so full marks still add up section by section. A paper with one is Modern
+  only (`ui_allowed`).
+- The answer is typed (`attempt_answers.answer_value`, now up to 4000) and/or
+  photos (`answer_files`, at most `TeacherTest::MAX_FILES`). **Photos go up
+  through the engine** (`QuizEngine.addPhoto()` / `removePhoto()`, made smaller
+  on the phone first) to `student/answer_photo.php`, while the paper takes
+  answers; type from the content, our name, `uploads/answers/` (deny-all). Read
+  only through `student/`, `teacher/` and `admin/answer_file.php`, each after
+  its own check. Photos alone are an answer (`answered()` in the engine,
+  `has_files` for `Scorer`).
+- `Scorer::mark()` gives a written answer `PENDING` (0 marks) or blank;
+  `Scorer::manual()` turns a teacher's marks (0 to the section's full marks)
+  into correct, partial or wrong. `TeacherTest::check()` (the test's teacher or
+  an admin who may manage it) stores the marks and word in `answer_checks` and
+  `Attempt::recount()` adds the paper up again. MCQ marking is unchanged.
+- `TeacherTest::publishBlock()` refuses while any written answer is pending,
+  checked again after `publish()` closes running papers. The student's result
+  shows their answer, photos, marks, the word as "From your teacher" and the
+  model answer (the solution).
+- Erasing an account deletes the photos and the typed text and keeps the marks
+  (`TeacherTest::eraseStudent()`); deleting a paper deletes its photos. The
+  Privacy Policy names written answers (`Privacy::VERSION` 2026-11-21).
+- Test: `tools/test_subjective.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

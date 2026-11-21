@@ -714,12 +714,12 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 - [x] Bell me "review ke liye content"; approve/reject ka record Staff activity me
 
 **F27 Subjective sawaal** (sabse bada kaam)
-- [ ] Naya prakaar: jawab likhkar ya **kaagaz ki photo** se (phone me hi chhoti karke)
-- [ ] Marking haath se: teacher marks aur feedback deta hai; tab tak result "jaanch baaki"
-- [ ] Sirf staff/teacher ke tests me (practice ya apne aap bante papers me nahi, kyunki wahan jaanchne wala koi nahi)
-- [ ] Rank aur result sab sawaal jaanche jaane ke baad
-- [ ] `Scorer` me naya rasta; MCQ ki marking bilkul na badle
-- [ ] Photos ki jagah: Hostinger ki seema — size aur sankhya ki limit
+- [x] (v1.25.0) Naya prakaar "Written answer": jawab likhkar ya **kaagaz ki photo** se (phone me hi 1600px JPEG banakar, 3 tak)
+- [x] (v1.25.0) Marking haath se: teacher (ya admin) marks aur feedback deta hai (Check written answers); tab tak jawab `pending`
+- [x] (v1.25.0) Sirf class tests me (teacher ka pool); practice, mock, group aur daily me nahi. Aise paper sirf Modern screen par (sujhaya default)
+- [x] (v1.25.0) Result publish tabhi jab har likhit jawab ke marks ho jaayein; rank uske baad
+- [x] (v1.25.0) `Scorer` me naya rasta (`PENDING`, `manual()`); MCQ ki marking bilkul nahi badli
+- [x] (v1.25.0) Photos ki jagah: 3 photo/jawab, 6 MB tak aate hain (phone par chhoti hokar ~200-400 KB), `uploads/answers/` deny-all; account mitane par photo aur likha jawab mit jaata hai
 
 **F28 Leave / substitute**
 - [x] (v1.23.0) Teacher leave maange (tareekh, kaaran, prakaar, aadha din); admin haan/na kare (na ke saath wajah)
@@ -737,7 +737,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 4 | ✅ (v1.22.0) Phase 3: class session — **GPS punch (F24)** + students ki haazri, sudhaar request, teaching hours | Timetable par tika |
 | 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | ✅ (v1.24.0) Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
-| 7 | **Subjective (F27)** | Test builder ke baad; sabse bada |
+| 7 | ✅ (v1.25.0) **Subjective (F27)** | Test builder ke baad; sabse bada |
 | 8 | Phase 5 parent, Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
 
 - [x] **Owner ne manzoori di (20 Nov 2026, 09:25):** saare 8 hisse is kram me, bina dobara pooche, aaj 10:01 se shuru. Plan aur schema ki manzoori isi me shamil; AGENTS.md ke baaki niyam waise hi. Pehla kadam: Branches
