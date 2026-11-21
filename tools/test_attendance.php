@@ -199,7 +199,7 @@ try {
     $hp = http($t, 'teacher/hours.php');
     check('the teacher\'s hours page', $hp['code'] === 200 && str_contains($hp['body'], '1 h 30 min') && str_contains($hp['body'], '4 h 30 min'));
     $csv = http($ad, 'admin/attendance.php?tab=hours&csv=1');
-    check('the admin\'s sheet', str_contains($csv['body'], '"ZZ at t",1,90,1,270,1'), substr($csv['body'], 0, 300));
+    check('the admin\'s sheet', str_contains($csv['body'], '"ZZ at t",1,90,1,0,0,1,270,1'), substr($csv['body'], 0, 300));
     foreach (['punches', 'hours', 'students'] as $tb) {
         $pg = http($ad, "admin/attendance.php?tab=$tb&batch=$b1&flagged=1");
         if (!($pg['code'] === 200 && ($tb !== 'punches' || (str_contains($pg['body'], 'No location') && !str_contains($pg['body'], 'At the branch'))))) {

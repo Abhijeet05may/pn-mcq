@@ -98,11 +98,152 @@ final class Timetable
             'live_link' => self::link((string)($in['live_link'] ?? '')),
             'valid_from' => $from, 'valid_to' => $to, 'is_active' => empty($in['is_active']) ? 0 : 1,
         ];
+        if ($row['is_active'] && ($why = self::slotClash($id, $batchId, $day, $start, $end, $row['teacher_id'], $row['room'], $from, $to))) {
+            throw new InvalidArgumentException($why);
+        }
         if ($id > 0) {
             Db::update('class_slots', $row, 'id = ?', [$id]);
             return $id;
         }
         return Db::insert('class_slots', $row + ['batch_id' => $batchId, 'created_by_id' => $staffId]);
+    }
+
+    // ---- clashes (Phase 10.1) ----------------------------------------------------------------
+
+    private static function overlaps(string $s1, string $e1, string $s2, string $e2): bool
+    {
+        return substr($s1, 0, 5) < substr($e2, 0, 5) && substr($s2, 0, 5) < substr($e1, 0, 5);
+    }
+
+    /** batch id => branch id (null: no branch), for the room check. */
+    private static function branches(): array
+    {
+        $out = [];
+        foreach (Db::all('SELECT * FROM batches') as $b) {
+            $out[(int)$b['id']] = isset($b['branch_id']) && $b['branch_id'] !== null ? (int)$b['branch_id'] : null;
+        }
+        return $out;
+    }
+
+    private static function sameRoom(?string $a, ?string $b): bool
+    {
+        $a = mb_strtolower(trim((string)$a));
+        return $a !== '' && $a === mb_strtolower(trim((string)$b));
+    }
+
+    /**
+     * Why a weekly slot would clash with another in the timetable, or null:
+     * the same batch, the same teacher, or the same room of the same branch,
+     * on the same weekday at overlapping times, while both hold.
+     */
+    public static function slotClash(int $exceptId, int $batchId, int $weekday, string $start, string $end, ?int $teacherId, ?string $room, ?string $from, ?string $to): ?string
+    {
+        $rows = Db::all(
+            'SELECT sl.*, b.name AS batch_name FROM class_slots sl JOIN batches b ON b.id = sl.batch_id
+              WHERE sl.id <> ? AND sl.is_active = 1 AND b.is_active = 1 AND sl.weekday = ? AND sl.starts_at < ? AND sl.ends_at > ?',
+            [$exceptId, $weekday, $end, $start]);
+        $branch = self::branches();
+        $at = static fn(array $r): string => self::time(substr((string)$r['starts_at'], 0, 5)) . ' – ' . self::time(substr((string)$r['ends_at'], 0, 5));
+        foreach ($rows as $r) {
+            // Both must hold on some day: their first and last days overlap.
+            if (($r['valid_to'] !== null && $from !== null && $r['valid_to'] < $from) || ($r['valid_from'] !== null && $to !== null && $r['valid_from'] > $to)) {
+                continue;
+            }
+            $day = self::DAYS[$weekday] . ' ' . $at($r);
+            if ((int)$r['batch_id'] === $batchId) {
+                return 'This batch already has a class on ' . $day . '.';
+            }
+            if ($teacherId !== null && $r['teacher_id'] !== null && (int)$r['teacher_id'] === $teacherId) {
+                return 'That teacher already teaches ' . $r['batch_name'] . ' on ' . $day . '.';
+            }
+            if (self::sameRoom($room, $r['room']) && ($branch[$batchId] ?? null) === ($branch[(int)$r['batch_id']] ?? null)) {
+                return 'Room ' . $r['room'] . ' is taken by ' . $r['batch_name'] . ' on ' . $day . '.';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Why a class on one day would clash, or null: another class of the
+     * same batch, a class the same teacher runs (as its teacher or its
+     * substitute), or the same room of the same branch, at overlapping
+     * times. Cancelled classes and the class itself ($exceptKey) do not
+     * count. $batchId 0 checks the teacher only (a substitute).
+     */
+    public static function clashOn(string $date, string $start, string $end, int $batchId, ?int $teacherId, ?string $room, ?string $exceptKey = null, ?int $exceptSession = null): ?string
+    {
+        $ids = array_map('intval', array_column(Db::all('SELECT id FROM batches WHERE is_active = 1'), 'id'));
+        $branch = self::branches();
+        foreach (self::classes($ids, $date, $date) as $c) {
+            if ($c['status'] === 'cancelled' || ($exceptKey !== null && $c['key'] === $exceptKey)
+                || ($exceptSession !== null && $c['session_id'] === $exceptSession) || !self::overlaps($start, $end, $c['starts_at'], $c['ends_at'])) {
+                continue;
+            }
+            $at = date('D j M', (int)strtotime($date)) . ', ' . self::time($c['starts_at']) . ' – ' . self::time($c['ends_at']);
+            if ($batchId > 0 && $c['batch_id'] === $batchId) {
+                return 'This batch already has a class then (' . $at . ').';
+            }
+            $runner = $c['cover_id'] ?? $c['teacher_id'];
+            if ($teacherId !== null && $runner !== null && $runner === $teacherId) {
+                return 'That teacher already has a class with ' . $c['batch_name'] . ' then (' . $at . ').';
+            }
+            if ($batchId > 0 && self::sameRoom($room, $c['room']) && ($branch[$batchId] ?? null) === ($branch[$c['batch_id']] ?? null)) {
+                return 'Room ' . $c['room'] . ' is taken by ' . $c['batch_name'] . ' then (' . $at . ').';
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Clashes already in the coming days, for the admin to sort out: each
+     * pair of overlapping classes (same batch, same teacher, or same room
+     * of a branch) where at least one is of $batchIds. Nothing is changed.
+     *
+     * @param list<int> $batchIds
+     * @return list<string>
+     */
+    public static function clashesAhead(array $batchIds, int $days = 14, int $limit = 20): array
+    {
+        $mine = array_flip(array_map('intval', $batchIds));
+        if (!$mine) {
+            return [];
+        }
+        $ids = array_map('intval', array_column(Db::all('SELECT id FROM batches WHERE is_active = 1'), 'id'));
+        $branch = self::branches();
+        $byDay = [];
+        foreach (self::classes($ids, date('Y-m-d'), date('Y-m-d', strtotime('+' . max(1, $days) . ' days'))) as $c) {
+            if ($c['status'] !== 'cancelled') {
+                $byDay[$c['date']][] = $c;
+            }
+        }
+        $out = [];
+        foreach ($byDay as $date => $list) {
+            $n = count($list);
+            for ($i = 0; $i < $n; $i++) {
+                for ($j = $i + 1; $j < $n; $j++) {
+                    [$a, $b] = [$list[$i], $list[$j]];
+                    if ((!isset($mine[$a['batch_id']]) && !isset($mine[$b['batch_id']])) || !self::overlaps($a['starts_at'], $a['ends_at'], $b['starts_at'], $b['ends_at'])) {
+                        continue;
+                    }
+                    $ra = $a['cover_id'] ?? $a['teacher_id'];
+                    $rb = $b['cover_id'] ?? $b['teacher_id'];
+                    $why = match (true) {
+                        $a['batch_id'] === $b['batch_id'] => 'two classes of ' . $a['batch_name'],
+                        $ra !== null && $ra === $rb => 'one teacher (' . ($a['cover_id'] !== null ? $a['cover_name'] : $a['teacher_name']) . ') in ' . $a['batch_name'] . ' and ' . $b['batch_name'],
+                        self::sameRoom($a['room'], $b['room']) && ($branch[$a['batch_id']] ?? null) === ($branch[$b['batch_id']] ?? null)
+                            => 'room ' . $a['room'] . ' for ' . $a['batch_name'] . ' and ' . $b['batch_name'],
+                        default => '',
+                    };
+                    if ($why !== '') {
+                        $out[] = date('D j M', (int)strtotime($date)) . ', ' . self::time(max($a['starts_at'], $b['starts_at'])) . ': ' . $why . '.';
+                        if (count($out) >= $limit) {
+                            return $out;
+                        }
+                    }
+                }
+            }
+        }
+        return $out;
     }
 
     /** Remove a slot from the timetable; classes already marked keep their record. */
@@ -174,7 +315,7 @@ final class Timetable
                     'teacher_name' => $sl['teacher_name'], 'cover_id' => null, 'cover_name' => null, 'date' => $date, 'starts_at' => substr((string)$sl['starts_at'], 0, 5),
                     'ends_at' => substr((string)$sl['ends_at'], 0, 5), 'room' => $sl['room'], 'live_link' => $sl['live_link'],
                     'status' => 'scheduled', 'chapter_id' => null, 'chapter_name' => null, 'topic' => null, 'note' => null, 'extra' => false,
-                    'zoom_meeting_id' => null,
+                    'zoom_meeting_id' => null, 'created_by' => null,
                 ];
             }
         }
@@ -198,7 +339,7 @@ final class Timetable
             'ends_at' => substr((string)$s['ends_at'], 0, 5), 'room' => $s['room'], 'live_link' => $s['live_link'], 'status' => $s['status'],
             'chapter_id' => $s['chapter_id'] !== null ? (int)$s['chapter_id'] : null, 'chapter_name' => $s['chapter_name'] ?? null,
             'topic' => $s['topic'], 'note' => $s['note'], 'extra' => $s['slot_id'] === null && (int)$s['created_by_id'] > 0,
-            'zoom_meeting_id' => $s['zoom_meeting_id'] ?? null,
+            'zoom_meeting_id' => $s['zoom_meeting_id'] ?? null, 'created_by' => $s['created_by_id'] !== null ? (int)$s['created_by_id'] : null,
         ];
     }
 
@@ -297,6 +438,9 @@ final class Timetable
                 'class_date' => $c['date'], 'starts_at' => $c['starts_at'] . ':00', 'ends_at' => $c['ends_at'] . ':00', 'room' => $c['room'],
             ]);
         }
+        if ($status === 'cancelled' && $c['status'] !== 'cancelled') {
+            self::tell($c, 'cancelled', $note);
+        }
         if ($status === 'done' && $chapter) {
             // Taught from a chapter: it is under way, unless already done.
             Db::run("INSERT IGNORE INTO syllabus_progress (batch_id, chapter_id, status, started_on, updated_by_id) VALUES (?, ?, 'in_progress', ?, ?)",
@@ -339,6 +483,9 @@ final class Timetable
             if ($coverId === $c['teacher_id']) {
                 $coverId = null;
             }
+            if ($coverId !== null && ($why = self::clashOn($c['date'], $c['starts_at'], $c['ends_at'], 0, $coverId, null, $c['key']))) {
+                throw new InvalidArgumentException($why);
+            }
         }
         Db::update('class_sessions', ['cover_id' => $coverId], 'id = ?', [self::ensureSession($c)]);
         return $c;
@@ -357,6 +504,63 @@ final class Timetable
         }
         Db::update('class_sessions', ['status' => 'cancelled', 'note' => $note, 'marked_by_id' => $adminId, 'marked_at' => date('Y-m-d H:i:s')],
             'id = ?', [self::ensureSession($c)]);
+        if ($c['status'] !== 'cancelled') {
+            self::tell($c, 'cancelled', $note);
+        }
+    }
+
+    /**
+     * Move a class to another day and time (a teacher's request the admin
+     * approved, lib/ClassChange.php): the class is cancelled with a word
+     * saying where it went, and a class is made at the new time for the
+     * same batch, subject and teacher (its substitute, if it had one).
+     * Returns the new class's id. The caller holds the transaction.
+     */
+    public static function moveClass(int $adminId, array $c, string $date, string $start, string $end, ?string $room): int
+    {
+        if (!self::adminBatch((int)$c['batch_id'])) {
+            throw new InvalidArgumentException('That class is no longer in the timetable.');
+        }
+        if ($c['status'] !== 'scheduled') {
+            throw new InvalidArgumentException('That class has already been ' . ($c['status'] === 'done' ? 'taught' : 'cancelled') . '.');
+        }
+        $date = self::date($date, 'The new day');
+        [$start, $end] = self::times(substr($start, 0, 5), substr($end, 0, 5));
+        if (!$date || strtotime($date . ' ' . $start) <= time()) {
+            throw new InvalidArgumentException('Choose a new time that has not passed.');
+        }
+        $room = $room !== null && trim($room) !== '' ? mb_substr(trim($room), 0, 60) : $c['room'];
+        $runner = $c['cover_id'] ?? $c['teacher_id'];
+        if ($why = self::clashOn($date, $start, $end, (int)$c['batch_id'], $runner, $room, $c['key'])) {
+            throw new InvalidArgumentException($why);
+        }
+        $where = date('D j M', (int)strtotime($date)) . ' at ' . self::time(substr($start, 0, 5));
+        Db::update('class_sessions', ['status' => 'cancelled', 'note' => 'Moved to ' . $where . '.', 'marked_by_id' => $adminId, 'marked_at' => date('Y-m-d H:i:s')],
+            'id = ?', [self::ensureSession($c)]);
+        $id = Db::insert('class_sessions', [
+            'slot_id' => null, 'batch_id' => $c['batch_id'], 'subject_id' => $c['subject_id'], 'teacher_id' => $runner,
+            'class_date' => $date, 'starts_at' => $start, 'ends_at' => $end, 'room' => $room, 'live_link' => $c['live_link'], 'status' => 'scheduled',
+            'note' => 'Moved from ' . date('D j M', (int)strtotime($c['date'])) . ' at ' . self::time($c['starts_at']) . '.', 'created_by_id' => $adminId,
+        ]);
+        self::tell($c, 'moved', 'Moved to ' . $where . ($room ? ', ' . $room : '') . '.', $date . ' ' . substr($start, 0, 5));
+        return $id;
+    }
+
+    /**
+     * The batch's students are told a class coming up was cancelled or
+     * moved (Notify kind class_changed, optional). A past class is not
+     * news. A mail problem never stops the change.
+     */
+    private static function tell(array $c, string $what, string $note, string $to = ''): void
+    {
+        if ($c['date'] < date('Y-m-d')) {
+            return;
+        }
+        try {
+            Notify::classChanged($c, $what, $note, $to);
+        } catch (Throwable $e) {
+            error_log('Class change email failed: ' . $e->getMessage());
+        }
     }
 
     /**
@@ -411,6 +615,9 @@ final class Timetable
         if ($subject !== null && $mine !== null && !in_array($subject, $mine, true)) {
             throw new InvalidArgumentException('Choose a subject you teach in that batch.');
         }
+        if ($why = self::clashOn($date, $start, $end, $batchId, $tid, trim((string)($in['room'] ?? '')) ?: null)) {
+            throw new InvalidArgumentException($why);
+        }
         return Db::insert('class_sessions', [
             'slot_id' => null, 'batch_id' => $batchId, 'subject_id' => $subject ?? ($mine !== null && count($mine) === 1 ? $mine[0] : null),
             'teacher_id' => $tid, 'class_date' => $date, 'starts_at' => $start, 'ends_at' => $end,
@@ -425,6 +632,9 @@ final class Timetable
         $s = Db::one('SELECT * FROM class_sessions WHERE id = ?', [$sessionId]);
         if (!$s || $s['slot_id'] !== null || (int)$s['created_by_id'] !== $tid || $s['status'] === 'done') {
             throw new InvalidArgumentException('You can remove only an extra class you added and have not yet taught.');
+        }
+        if (Attendance::classReady() && Db::value('SELECT 1 FROM staff_punches WHERE session_id = ?', [$sessionId])) {
+            throw new InvalidArgumentException('This class has been punched: cancel it instead, with a word for the students.');
         }
         Db::run('DELETE FROM class_sessions WHERE id = ?', [$sessionId]);
     }
@@ -530,7 +740,7 @@ final class Timetable
     }
 
     /** @return array{string,string} start and end as H:i:00 */
-    private static function times(string $start, string $end): array
+    public static function times(string $start, string $end): array
     {
         if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $start) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $end)) {
             throw new InvalidArgumentException('Give the start and end time.');
@@ -541,7 +751,7 @@ final class Timetable
         return [$start . ':00', $end . ':00'];
     }
 
-    private static function date(string $v, string $what): ?string
+    public static function date(string $v, string $what): ?string
     {
         $v = trim($v);
         if ($v === '') {

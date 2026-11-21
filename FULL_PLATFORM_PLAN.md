@@ -296,35 +296,35 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 Aadhaar: `institute_teacher_role.md` ke adhoore hisse (3, 4, 5, 6, 8, 9, 10, 11,
 12, 17). Teen release, do migration. Har release apne aap me poora, alag upload.
 
-### 11.1 Release 1.38.0 — Class ka punch, late/jaldi, reschedule/substitute request, clash, class ke email (migration 066)
+### 11.1 Release 1.38.0 — Class ka punch, late/jaldi, reschedule/substitute request, clash, class ke email (migration 066) — bana, 22 Nov 2026
 
 **Class ka punch (Sec 5)** — din ka punch waisa hi rahega (F38 sujhaav: saath me)
-- [ ] `teacher/classes.php` par har class ke saath "Class shuru" / "Class khatam" — phone ki location sirf us pal (punch jaisa, `Attendance::place()`), bina location bhi darj, flag ke saath
-- [ ] Wahi daba sake jo class chalata hai (`Timetable::mayRun()`, substitute bhi); sirf class ke din, shuru se 30 min pehle se khatam ke 2 ghante baad tak
-- [ ] Galat kram mana: ek class do baar shuru nahi, bina shuru khatam nahi, ek saath do class shuru nahi (pehli khatam karo)
-- [ ] Data: `staff_punches.session_id` (naya khaana) — class ka punch usi table me, isliye retention (location 12 mahine), admin ki list aur sudhaar request (`attendance_requests` me session pehle se hai) wahi rahenge
-- [ ] **Late / jaldi:** shuru ka punch class ke samay se `class_late_minutes` (setting, default 5) baad = Late; khatam `class_early_minutes` (default 5) pehle = Jaldi. Admin ki punch list aur teacher ke hours me dikhe
-- [ ] **Teaching hours:** class ke punch ho to asli minute, warna timetable ki lambai (pehle jaisa) aur "punch nahi" ka nishaan — kabhi roka nahi jaayega (class "padhaya" mark karna punch ke bina bhi chalega)
-- [ ] Timestamp kabhi nahi badlega; bhoola hua class punch sudhaar request se (admin haan kare, `correction` place), audit me
+- [x] `teacher/classes.php` par har class ke saath "Class shuru" / "Class khatam" — phone ki location sirf us pal (punch jaisa, `Attendance::place()`), bina location bhi darj, flag ke saath
+- [x] Wahi daba sake jo class chalata hai (`Timetable::mayRun()`, substitute bhi); sirf class ke din, shuru se 30 min pehle se khatam ke 2 ghante baad tak
+- [x] Galat kram mana: ek class do baar shuru nahi, bina shuru khatam nahi, ek saath do class shuru nahi (pehli khatam karo)
+- [x] Data: `staff_punches.session_id` (naya khaana) — class ka punch usi table me, isliye retention (location 12 mahine), admin ki list aur sudhaar request (`attendance_requests` me session pehle se hai) wahi rahenge
+- [x] **Late / jaldi:** shuru ka punch class ke samay se `class_late_minutes` (setting, default 5) baad = Late; khatam `class_early_minutes` (default 5) pehle = Jaldi. Admin ki punch list aur teacher ke hours me dikhe
+- [x] **Teaching hours:** class ke punch ho to asli minute, warna timetable ki lambai (pehle jaisa) aur "punch nahi" ka nishaan — kabhi roka nahi jaayega (class "padhaya" mark karna punch ke bina bhi chalega)
+- [x] Timestamp kabhi nahi badlega; bhoola hua class punch sudhaar request se (admin haan kare, `correction` place), audit me
 
 **Reschedule aur substitute request (Sec 4, 11)**
-- [ ] Naya table `class_requests`: kind `reschedule` (nayi tareekh, samay, kamra) ya `substitute` (sujhaya teacher, khaali bhi chalega), wajah, status, kisne/kab decide kiya
-- [ ] Teacher apni hi aane wali class ke liye maange (`teacher/classes.php`); ek class par ek hi request khuli; waapas le sake jab tak decide na ho
-- [ ] Admin `admin/timetable.php` par haan/na (na ke saath wajah; branches tak seemit):
+- [x] Naya table `class_requests`: kind `reschedule` (nayi tareekh, samay, kamra) ya `substitute` (sujhaya teacher, khaali bhi chalega), wajah, status, kisne/kab decide kiya
+- [x] Teacher apni hi aane wali class ke liye maange (`teacher/classes.php`); ek class par ek hi request khuli; waapas le sake jab tak decide na ho
+- [x] Admin `admin/timetable.php` par haan/na (na ke saath wajah; branches tak seemit):
   - reschedule haan = purani class cancel (wajah "Moved to …"), nayi extra class usi teacher ke naam (`Timetable` hi likhega), clash check ke saath
   - substitute haan = `Timetable::setCover()` (admin teacher badal bhi sake)
-- [ ] Har faisla `staff_audit` me; teacher ki bell me jawab, admin ki bell me khuli requests
+- [x] Har faisla `staff_audit` me; teacher ki bell me jawab, admin ki bell me khuli requests
 
 **Timetable me clash (Sec 4)**
-- [ ] Slot save, extra class, reschedule aur substitute par mana: ek teacher, ek batch, ya ek kamra (usi branch me) ek samay par do jagah
-- [ ] Pehle se bane clash `admin/timetable.php` par chetavni ki list me (mitaye nahi jaayenge)
+- [x] Slot save, extra class, reschedule aur substitute par mana: ek teacher, ek batch, ya ek kamra (usi branch me) ek samay par do jagah
+- [x] Pehle se bane clash `admin/timetable.php` par chetavni ki list me (mitaye nahi jaayenge)
 
 **Class ke email (Sec 4, 10)**
-- [ ] `class_today` (optional, Profile switch): subah 7:00 par student ko aaj ki classes ek email me — har class ke liye alag nahi (Hostinger ki email seema)
-- [ ] `class_changed` (optional): class cancel ya reschedule hote hi batch ke students ko (ref me class aur nayi tareekh, ek baar)
-- [ ] Parent ko nahi (F16 ke baad; parent dashboard par class pehle se dikhti hai)
+- [x] `class_today` (optional, Profile switch): subah 7:00 par student ko aaj ki classes ek email me — har class ke liye alag nahi (Hostinger ki email seema)
+- [x] `class_changed` (optional): class cancel ya reschedule hote hi batch ke students ko (ref me class aur nayi tareekh, ek baar)
+- [x] Parent ko nahi (F16 ke baad; parent dashboard par class pehle se dikhti hai)
 
-- [ ] Test: `tools/test_class_punch.php`, `tools/test_class_requests.php`; Help, AGENTS, CHANGELOG
+- [x] Test: `tools/test_class_punch.php`, `tools/test_class_requests.php`; Help, AGENTS, CHANGELOG
 
 ### 11.2 Release 1.39.0 — Ek student ko test/homework, topic-wise test, reminders, doubts me photo (migration 067)
 

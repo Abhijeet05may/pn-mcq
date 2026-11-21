@@ -5,6 +5,10 @@
  * stand out), corrections teachers asked for, teaching hours by month
  * (and as a sheet), and students' attendance by batch. An admin kept to
  * some branches sees their staff and batches only.
+ *
+ * Since 1.38.0 each class's start and end punch shows with the day's, the
+ * hours count real class minutes where a class was punched, and the admin
+ * sets how many minutes make a class late or early (decision F39).
  */
 declare(strict_types=1);
 
@@ -21,7 +25,16 @@ if (!isset($tabs[$tab])) {
 }
 $errors = [];
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'slack') {
+    csrf_check();
+    try {
+        Attendance::setSlack($me, (int)($_POST['late'] ?? -1), (int)($_POST['early'] ?? -1));
+        flash('Saved.');
+        redirect('admin/attendance.php?tab=punches');
+    } catch (InvalidArgumentException $e) {
+        $errors[] = $e->getMessage();
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     try {
         $approve = ($_POST['decision'] ?? '') === 'approve';
@@ -43,10 +56,11 @@ if ($tab === 'hours' && isset($_GET['csv'])) {
     header('Content-Disposition: attachment; filename="teaching-hours-' . $month . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, ['Teacher', 'Classes taught', 'Teaching minutes', 'Days punched in', 'Minutes at work', 'Punches away or without location', 'Days on leave']);
+    fputcsv($out, ['Teacher', 'Classes taught', 'Teaching minutes', 'Taught without a class punch', 'Classes started late', 'Classes ended early',
+        'Days punched in', 'Minutes at work', 'Punches away or without location', 'Days on leave']);
     $safe = static fn(string $v): string => preg_match('/^[=+\-@]/', $v) ? "'" . $v : $v;
     foreach (Attendance::hoursAll($month) as $r) {
-        fputcsv($out, [$safe($r['name']), $r['classes'], $r['class_minutes'], $r['days'], $r['work_minutes'], $r['flags'], $r['leave_days']]);
+        fputcsv($out, [$safe($r['name']), $r['classes'], $r['class_minutes'], $r['no_punch'], $r['late'], $r['early'], $r['days'], $r['work_minutes'], $r['flags'], $r['leave_days']]);
     }
     fclose($out);
     exit;
@@ -105,7 +119,12 @@ require __DIR__ . '/../includes/header.php';
                         <tr>
                             <td><?= e(fmt_datetime((string)$p['punched_at'])) ?></td>
                             <td><?= e((string)$p['staff_name']) ?></td>
-                            <td><?= $p['kind'] === 'in' ? 'In' : 'Out' ?></td>
+                            <td><?php if (!empty($p['session_id'])):
+                                    $late = $p['kind'] === 'in' && $p['class_date'] && Attendance::isLate((string)$p['class_date'], (string)$p['class_starts'], (string)$p['punched_at']);
+                                    $early = $p['kind'] === 'out' && $p['class_date'] && Attendance::isEarly((string)$p['class_date'], (string)$p['class_ends'], (string)$p['punched_at']); ?>
+                                    <?= $p['kind'] === 'in' ? 'Class start' : 'Class end' ?><?= $late ? ' <span class="pill pill-warn">Late</span>' : '' ?><?= $early ? ' <span class="pill pill-warn">Early</span>' : '' ?>
+                                    <span class="cell-sub" style="display: block;"><?= e((string)$p['class_batch']) ?><?= $p['class_starts'] ? ', ' . e(Timetable::time(substr((string)$p['class_starts'], 0, 5)) . ' – ' . Timetable::time(substr((string)$p['class_ends'], 0, 5))) : '' ?></span>
+                                <?php else: ?><?= $p['kind'] === 'in' ? 'In' : 'Out' ?><?php endif; ?></td>
                             <td><span class="pill<?= $flag ? ' pill-warn' : ($p['place'] === 'inside' ? ' pill-ok' : '') ?>"><?= e(Attendance::PLACES[$p['place']] ?? '') ?></span>
                                 <span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($p['branch_name'] ?? ''),
                                     $p['distance_m'] !== null ? number_format((int)$p['distance_m']) . ' m away' : '',
@@ -119,6 +138,19 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
     </div>
+    <?php if (Attendance::classReady()): ?>
+    <form method="post" action="attendance.php?tab=punches" class="panel"><div class="panel-body">
+        <?= csrf_field() ?><input type="hidden" name="action" value="slack">
+        <div class="field-row" style="align-items: flex-end;">
+            <div class="form-group"><label class="form-label" for="sl-late">A class started late after (minutes)</label>
+                <input type="number" id="sl-late" name="late" class="form-control" min="0" max="<?= Attendance::SLACK_MAX ?>" value="<?= Attendance::lateMinutes() ?>"></div>
+            <div class="form-group"><label class="form-label" for="sl-early">A class ended early before its end by (minutes)</label>
+                <input type="number" id="sl-early" name="early" class="form-control" min="0" max="<?= Attendance::SLACK_MAX ?>" value="<?= Attendance::earlyMinutes() ?>"></div>
+            <div class="form-group"><button type="submit" class="btn">Save</button></div>
+        </div>
+        <span class="cell-sub">Teachers start and end each class on their punch page. These minutes only mark a class late or early; nothing is refused.</span>
+    </div></form>
+    <?php endif; ?>
 
 <?php elseif ($tab === 'requests'): $rows = Attendance::requests(''); ?>
     <div class="panel">
@@ -134,7 +166,10 @@ require __DIR__ . '/../includes/header.php';
                         <tr>
                             <td><?= e(fmt_datetime((string)$r['created_at'])) ?></td>
                             <td><?= e((string)$r['staff_name']) ?></td>
-                            <td><?php if ($r['kind'] === 'punch'): ?>
+                            <td><?php if ($r['kind'] === 'punch' && $r['session_id'] !== null): ?>
+                                    Class <?= $r['punch_kind'] === 'in' ? 'start' : 'end' ?> at <?= e(fmt_datetime((string)$r['punch_at'])) ?>
+                                    <span class="cell-sub" style="display: block;"><?= e((string)$r['batch_name']) ?>, <?= e(date('j M', (int)strtotime((string)$r['class_date']))) ?> <?= e(Timetable::time(substr((string)$r['starts_at'], 0, 5))) ?></span>
+                                <?php elseif ($r['kind'] === 'punch'): ?>
                                     Punch <?= $r['punch_kind'] === 'in' ? 'in' : 'out' ?> at <?= e(fmt_datetime((string)$r['punch_at'])) ?>
                                 <?php else: ?>
                                     <?= e((string)$r['student_name']) ?> <span class="cell-sub"><?= e((string)$r['roll_no']) ?></span>:
@@ -178,13 +213,14 @@ require __DIR__ . '/../includes/header.php';
         <?php else: ?>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Teacher</th><th>Classes taught</th><th>Teaching hours</th><th>Days punched in</th><th>Time at work</th><th>Leave</th><th>Flags</th></tr></thead>
+                    <thead><tr><th>Teacher</th><th>Classes taught</th><th>Teaching hours</th><th>Late / early</th><th>Days punched in</th><th>Time at work</th><th>Leave</th><th>Flags</th></tr></thead>
                     <tbody>
                     <?php foreach ($rows as $r): ?>
                         <tr>
                             <td class="cell-main"><a href="<?= e(url('admin/attendance.php?tab=punches&staff=' . $r['id'] . '&from=' . $mFrom . '&to=' . min($mTo, date('Y-m-d')))) ?>"><?= e($r['name']) ?></a></td>
                             <td><?= $r['classes'] ?></td>
-                            <td><?= e(Attendance::duration($r['class_minutes'])) ?></td>
+                            <td><?= e(Attendance::duration($r['class_minutes'])) ?><?php if ($r['no_punch']): ?><span class="cell-sub" style="display: block;"><?= $r['no_punch'] ?> without a class punch</span><?php endif; ?></td>
+                            <td><?= $r['late'] || $r['early'] ? '<span class="pill pill-warn">' . $r['late'] . ' / ' . $r['early'] . '</span>' : '<span class="cell-sub">0 / 0</span>' ?></td>
                             <td><?= $r['days'] ?></td>
                             <td><?= e(Attendance::duration($r['work_minutes'])) ?></td>
                             <td><?= $r['leave_days'] ? e(rtrim(rtrim(number_format($r['leave_days'], 1), '0'), '.')) . ' d' : '<span class="cell-sub">0</span>' ?></td>

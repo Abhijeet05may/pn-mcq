@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.38.0 — 22 November 2026
+
+**Migration 066** (run `pn_db_update.php`).
+
+Teachers: a punch for each class, and requests to move a class or have a substitute.
+
+- Punch page: today's classes, each with Start class and End class. The
+  location is taken at the press, as for the day's punch, which stays as it
+  was. A class started more than 5 minutes late or ended 5 minutes early is
+  marked; the admin changes the minutes on Attendance. Nothing is refused for
+  it, and marking a class Taught still works without these punches.
+- Teaching hours count a class from its start to its end punch; a taught class
+  without them counts its timetable time and shows "no punch". The hours page
+  lists class by class; the admin's sheet adds late, early and no punch.
+- Forgot a class punch? Ask the admin on the punch page; it is added when they
+  approve it.
+- My classes: "Ask to change" on a class still to come, to move it to another
+  day and time or to have a substitute. The admin approves or refuses on
+  Timetable; a moved class is cancelled with a word saying where it went, and
+  the new class appears for the batch.
+- The timetable refuses a clash: the same batch, the same teacher, or the same
+  room of a branch at overlapping times. Clashes already there in the next two
+  weeks are listed on Timetable.
+- Students get an email when a class of theirs is cancelled or moved, and one
+  email each morning with the day's classes (both can be switched off on the
+  Profile).
 ## 1.37.0 — 21 November 2026
 
 **Migration 065** (run `pn_db_update.php`).

@@ -2462,6 +2462,52 @@ reader and writer of `tutor_products`, `tutor_product_chapters` and
   (`Privacy::VERSION` 2026-11-21.9).
 - Test: `tools/test_tutor_products.php` (through `tools/scratch/run_with_mock.php`).
 
+## Later additions (migration 066)
+
+**A punch for each class, requests to move a class or have a substitute,
+clashes, class emails** (Phase 10.1 of `FULL_PLATFORM_PLAN.md`; decisions
+F38–F42; `institute_teacher_role.md` parts 4, 5 and 11).
+- **A class's punch is a row of `staff_punches` with `session_id`** (the
+  day's punch has none, and keeps working beside it). `Attendance` stays the
+  only writer: `classPunch()` (Start class / End class on `teacher/punch.php`,
+  location taken at the press by `assets/js/punch.js`, which now serves every
+  `form[data-punch]`), asked through `whyNotClassPunch()` and nowhere else: the
+  class's runner (`Timetable::mayRun()`, a substitute too), on its day, from
+  `CLASS_BEFORE_MIN` before to `CLASS_AFTER_MIN` after, start once, end once
+  after the start, never two classes open at once. Every query about the day's
+  punch adds `dayOnly()`. Never a foreign key: a punch is never deleted, and an
+  extra class once punched cannot be removed.
+- **Late and early are worked out on read** (`isLate()`, `isEarly()`) against
+  the class's own times and the admin's minutes (`class_late_minutes`,
+  `class_early_minutes`, default 5, set on `admin/attendance.php` with a
+  `staff_audit` line). Nothing is refused for them (F40).
+- **Teaching hours** (`Attendance::classLog()`, `hours()`): a taught class
+  counts from start to end where both punches exist, else its timetable length
+  and "no punch". A forgotten class punch is a punch request with the class
+  (`askClassPunch()`); `decide()` adds it with its `session_id`.
+- **Requests** (`lib/ClassChange.php`, the only reader and writer of
+  `class_requests`): a teacher asks to move a class still to come (new day,
+  time, room) or for a substitute (suggested or not), one open per class, and
+  may withdraw it. The admin always decides (F41) on `admin/timetable.php`,
+  kept to their branches; approving applies in the same transaction through
+  `Timetable::moveClass()` (the class cancelled with "Moved to …", a class made
+  at the new time for its runner) or `Timetable::setCover()`. A clash refuses
+  the approval and leaves it waiting. `classreq.approve` / `classreq.reject`.
+- **Clashes** are refused in one place each: `Timetable::slotClash()` for a
+  weekly slot (`saveSlot()`), `Timetable::clashOn()` for a class on a day
+  (`addExtra()`, `moveClass()`, `setCover()`): the same batch, the same
+  teacher (its runner), or the same room of the same branch at overlapping
+  times. Clashes already there are listed, never changed
+  (`clashesAhead()`, top of `admin/timetable.php`).
+- **Emails** (optional, Profile switches): `class_changed` when a class to come
+  is cancelled or moved (`Timetable::tell()` → `Notify::classChanged()`, every
+  student of the batch now, never stopping the change); `class_today` once each
+  morning from `Notify::CLASS_HOUR` (`queueClassToday()` from `cron/mail.php`,
+  the day kept in `class_today_sent`). Parents are not emailed (F16).
+- The bell: the admin sees requests waiting; a teacher sees the answers.
+- Tests: `tools/test_class_punch.php` (uses the clock: 01:00–22:00),
+  `tools/test_class_requests.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

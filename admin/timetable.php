@@ -5,6 +5,11 @@
  * days it holds. Teachers mark each class taught or cancelled; this page
  * also shows the week as it went, and the batch's syllabus progress. An
  * admin kept to some branches plans their batches only.
+ *
+ * Since 1.38.0: teachers' requests to move a class or have a substitute
+ * are decided here (lib/ClassChange.php), a class that would clash with
+ * another (same batch, teacher, or room of a branch) is refused, and
+ * clashes already in the next two weeks are listed.
  */
 declare(strict_types=1);
 
@@ -43,6 +48,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash((int)($_POST['id'] ?? 0) ? 'Class changed.' : 'Class added to the timetable.');
             redirect('admin/timetable.php?batch=' . $batchId);
         }
+        if ($action === 'decide') {
+            $approve = ($_POST['decision'] ?? '') === 'approve';
+            ClassChange::decide($me, (int)($_POST['id'] ?? 0), $approve, (string)($_POST['note'] ?? ''), (int)($_POST['cover_id'] ?? 0));
+            flash($approve ? 'Approved and done. The teacher sees it; the students see the change in their timetable.' : 'Refused. The teacher sees why.');
+            redirect('admin/timetable.php?batch=' . $batchId . '#requests');
+        }
         if ($action === 'delete') {
             Timetable::deleteSlot((int)($_POST['id'] ?? 0));
             flash('Removed from the timetable. Classes already marked keep their record.');
@@ -50,10 +61,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } catch (InvalidArgumentException $e) {
         $errors[] = $e->getMessage();
-        $editId = (int)($_POST['id'] ?? 0);
+        // Only a slot form keeps its slot open; other forms post other ids.
+        $editId = $action === 'save' ? (int)($_POST['id'] ?? 0) : $editId;
     }
 }
 
+$requests = ClassChange::list('', 30);
+$requests = array_values(array_filter($requests, static fn($r) => $r['status'] === 'pending' || strtotime((string)$r['decided_at']) > strtotime('-14 days')));
+$clashes = Timetable::clashesAhead(array_map('intval', array_column($batches, 'id')));
 $slots = $batchId ? Timetable::slots($batchId) : [];
 $monday = Timetable::monday((string)($_GET['week'] ?? ''));
 $week = $batchId ? Timetable::classes([$batchId], $monday, date('Y-m-d', strtotime($monday . ' +6 days'))) : [];
@@ -85,6 +100,53 @@ require __DIR__ . '/../includes/header.php';
         </select>
         <noscript><button type="submit" class="btn btn-sm">Show</button></noscript>
     </form>
+
+    <?php if ($clashes): ?>
+        <div class="notice notice-warn">
+            <b>Clashes in the next two weeks.</b> Change a class below, or put a substitute on it.
+            <ul style="margin: 6px 0 0;"><?php foreach ($clashes as $cl): ?><li><?= e($cl) ?></li><?php endforeach; ?></ul>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($requests): ?>
+    <div class="panel" id="requests">
+        <div class="panel-head">Teachers' requests</div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Teacher</th><th>Class</th><th>Asked for</th><th>Why</th><th>Answer</th></tr></thead>
+                <tbody>
+                <?php foreach ($requests as $r): ?>
+                    <tr>
+                        <td class="cell-main"><?= e((string)$r['staff_name']) ?></td>
+                        <td><?= e((string)$r['batch_name']) ?><span class="cell-sub" style="display: block;"><?= e(ClassChange::when($r) . ($r['subject_name'] ? ' · ' . $r['subject_name'] : '')) ?></span></td>
+                        <td><?= e(ClassChange::asked($r)) ?></td>
+                        <td class="cell-sub"><?= e((string)$r['reason']) ?></td>
+                        <td>
+                            <?php if ($r['status'] === 'pending'): ?>
+                                <form method="post" action="timetable.php" style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                                    <?= csrf_field() ?><input type="hidden" name="action" value="decide"><input type="hidden" name="batch" value="<?= $batchId ?>"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>">
+                                    <?php if ($r['kind'] === 'substitute'): ?>
+                                        <select name="cover_id" class="form-control" style="max-width: 180px;" aria-label="Substitute">
+                                            <option value="0"><?= $r['cover_id'] ? 'As asked: ' . e((string)$r['cover_name']) : 'Choose the substitute' ?></option>
+                                            <?php foreach ($teachers as $t): if ((int)$t['id'] === (int)$r['staff_id']) continue; ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
+                                        </select>
+                                    <?php endif; ?>
+                                    <input type="text" name="note" class="form-control" maxlength="255" placeholder="Word for the teacher" style="max-width: 180px;" aria-label="Word for the teacher">
+                                    <button type="submit" name="decision" value="approve" class="btn btn-sm btn-primary">Approve</button>
+                                    <button type="submit" name="decision" value="reject" class="btn btn-sm btn-danger">Refuse</button>
+                                </form>
+                            <?php else: ?>
+                                <span class="pill<?= $r['status'] === 'approved' ? ' pill-ok' : ($r['status'] === 'rejected' ? ' pill-danger' : '') ?>"><?= e(ClassChange::STATUS[$r['status']] ?? '') ?></span>
+                                <span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($r['decided_by'] ?? ''), (string)($r['decision_note'] ?? '')]))) ?></span>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <div class="panel">
         <div class="panel-head">Weekly timetable of <?= e((string)$batch['name']) ?></div>

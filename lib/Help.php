@@ -990,7 +990,8 @@ final class Help
             [
                 'Press the button: the page asks your phone for its location once, then saves the punch with where you were. Allow location when the phone asks.',
                 'No location (refused, switched off, or too slow) still saves the punch, as "No location". Away from your branch saves it as "Away from the branch". The admin sees both.',
-                'Forgot to punch? Ask the admin below with the time and why; it is added when they approve it.',
+                'Today\'s classes: press Start class when you begin and End class when you finish. The location is taken the same way. A start more than the admin\'s minutes after the class\'s time shows as late, an end before its time as early. Marking a class Taught works without these punches too.',
+                'Forgot to punch? Ask the admin below with the time and why (for a class, choose the class and Start or End); it is added when they approve it.',
             ],
         ],
 
@@ -1006,7 +1007,8 @@ final class Help
         'teacher/hours.php' => [
             'Your month: classes taught and time at work.',
             [
-                'Teaching hours add up the classes you marked Taught on My classes, by their timetable length.',
+                'Teaching hours add up the classes you marked Taught on My classes: from Start class to End class where you punched both, by their timetable length otherwise.',
+                'Class by class shows each class\'s punches, and whether it started late or ended early.',
                 'Time at work runs from each day\'s first punch in to its last punch out. A day without a punch out has no time.',
             ],
         ],
@@ -1016,7 +1018,8 @@ final class Help
             [
                 'Punches: each punch with its place. "Away from the branch" and "No location" stand out; tick "Only away or without location" to see just those. A punch is checked against the location and radius of the teacher\'s branch, set under Branches.',
                 'Corrections: teachers ask for a forgotten punch or a change to an old attendance mark. Approve applies it at once; Refuse needs a word for the teacher. Each decision is kept in the staff activity log.',
-                'Teaching hours: by month, from classes marked Taught and from punches. Download the sheet for salaries.',
+                'Teaching hours: by month, from classes marked Taught (real minutes where the class was started and ended on the punch page) and from punches, with classes started late or ended early. Download the sheet for salaries.',
+                'Each class\'s start and end punch shows under Punches with its batch. Set below how many minutes make a class late or early; nothing is refused for it.',
                 'Students: each student\'s share of classes attended in a batch between two days. Present and late count as attended; excused classes are left out.',
                 'Punch locations are cleared after ' . Privacy::PUNCH_LOCATION_MONTHS . ' months; the time and place stay.',
             ],
@@ -1028,7 +1031,9 @@ final class Help
                 'You see the classes named for you, and those of your batches with no teacher named.',
                 'Mark: on the day or after, press Taught with the chapter and topic; the chapter then shows as in progress on Syllabus progress. Cancel class needs a word for the students, who see it in their timetable.',
                 'The live class link opens for students ' . Timetable::LIVE_BEFORE_MIN . ' minutes before the class and closes at its end. Change it under Mark.',
-                'Add an extra class for one of your batches below; you can remove it until it is taught.',
+                'Add an extra class for one of your batches below; you can remove it until it is taught. A class that would clash with another of yours, or of the batch, is refused.',
+                'Ask to change, on a class still to come: move it to another day and time, or have a substitute take it (suggest one, or leave it to the admin). The admin decides; the answer shows under My requests and in your bell. Withdraw a request while it waits.',
+                'Start / end, on today\'s classes, opens your punch page.',
             ],
         ],
 
@@ -1048,6 +1053,8 @@ final class Help
                 'A teacher left as "Any teacher of the batch" lets every teacher of it mark the class. First and last day limit a class to a term; switch one off to keep it without showing it.',
                 'Teachers mark each class taught or cancelled; the week below shows what happened, and the syllabus progress shows how far the batch has got.',
                 'Removing a class from the timetable keeps the record of classes already marked.',
+                'A class that would clash is refused: the same batch, the same teacher, or the same room of a branch at overlapping times. Clashes already in the next two weeks are listed at the top.',
+                'Teachers\' requests: a move or a substitute a teacher asked for. Approve makes the change at once (a moved class is cancelled with a word saying where it went, and the batch\'s students are emailed); Refuse needs a word for the teacher. Each decision is kept in the staff activity log.',
             ],
         ],
 

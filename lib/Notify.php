@@ -36,6 +36,9 @@ final class Notify
         'new_notes'      => ['label' => 'New study notes are added (once a day)', 'optional' => true, 'student' => true],
         'group_reminder' => ['label' => 'A group test I am in is about to start', 'optional' => true, 'student' => true],
         'new_device'     => ['label' => 'My account is signed in on a new device', 'optional' => true, 'student' => true],
+        // Classes of the student's batches (lib/Timetable.php, Phase 10.1).
+        'class_today'    => ['label' => 'Today\'s classes (one email each morning)', 'optional' => true, 'student' => true],
+        'class_changed'  => ['label' => 'A class of mine is cancelled or moved', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
         // To a parent or guardian (lib/Guardian.php, migration 054).
         'parent_invite'  => ['label' => 'A parent account is made for a student', 'optional' => false, 'student' => false],
@@ -449,6 +452,92 @@ final class Notify
             $child . ' was marked absent from ' . $class . '.',
             'If this is a mistake, please contact the institute.',
         ], self::canLink() ? ['See attendance', self::siteUrl('parent/index.php')] : null, $ref);
+    }
+
+    /**
+     * A class coming up was cancelled ($what 'cancelled') or moved
+     * ('moved', $to the new day and time): every student of the batch now,
+     * once per class, change and new time. $note is the word the students
+     * read on their timetable.
+     *
+     * @return int emails queued
+     */
+    public static function classChanged(array $c, string $what, string $note, string $to = ''): int
+    {
+        if (!Features::on('timetable')) {
+            return 0;
+        }
+        $label = trim(($c['subject_name'] ? $c['subject_name'] . ' ' : '') . 'class') . ' on ' . date('D j M', (int)strtotime($c['date'])) . ' at ' . Timetable::time($c['starts_at']);
+        $subject = ($what === 'moved' ? 'Class moved: ' : 'Class cancelled: ') . $label;
+        $ref = mb_substr('class:' . (int)$c['batch_id'] . ':' . $c['date'] . ':' . $c['starts_at'] . ':' . $what . ($to !== '' ? ':' . $to : ''), 0, 80);
+        $n = 0;
+        foreach (Db::all("SELECT s.id, s.name, s.email FROM students s WHERE s.is_active = 1 AND s.deleted_at IS NULL AND s.email IS NOT NULL AND s.email <> '' AND "
+                         . Batch::memberSql('s'), [(int)$c['batch_id']]) as $st) {
+            if (self::queue((string)$st['email'], 'class_changed', $subject, [
+                'Hello ' . $st['name'] . ',',
+                'Your ' . $label . ' (' . $c['batch_name'] . ') ' . ($what === 'moved' ? 'has been moved.' : 'is cancelled.'),
+                $note,
+            ], self::canLink() ? ['See my timetable', self::siteUrl('student/timetable.php')] : null, $ref)) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
+    /** The hour the day's classes are sent (decision F42: one email each morning). */
+    public const CLASS_HOUR = 7;
+
+    /**
+     * Once a day, from CLASS_HOUR: each student with an email gets the day's
+     * classes of their batches in one email (none on a day without classes).
+     * The day is remembered (setting class_today_sent), so the job does the
+     * work once however often it runs.
+     *
+     * @return int emails queued
+     */
+    public static function queueClassToday(?int $now = null): int
+    {
+        $now ??= time();
+        $today = date('Y-m-d', $now);
+        if (!Features::on('timetable') || !Timetable::ready() || (int)date('G', $now) < self::CLASS_HOUR || get_setting('class_today_sent') === $today) {
+            return 0;
+        }
+        $ids = array_map('intval', array_column(Db::all('SELECT id FROM batches WHERE is_active = 1'), 'id'));
+        $byBatch = [];
+        foreach (Timetable::classes($ids, $today, $today) as $c) {
+            if ($c['status'] !== 'cancelled') {
+                $byBatch[$c['batch_id']][] = $c;
+            }
+        }
+        $people = [];
+        foreach ($byBatch as $batchId => $list) {
+            foreach (Db::all("SELECT s.id, s.name, s.email FROM students s WHERE s.is_active = 1 AND s.deleted_at IS NULL AND s.email IS NOT NULL AND s.email <> '' AND "
+                             . Batch::memberSql('s'), [$batchId]) as $st) {
+                $people[(int)$st['id']] ??= ['name' => (string)$st['name'], 'email' => (string)$st['email'], 'classes' => []];
+                array_push($people[(int)$st['id']]['classes'], ...$list);
+            }
+        }
+        $n = 0;
+        foreach ($people as $p) {
+            usort($p['classes'], static fn($a, $b) => [$a['starts_at'], $a['batch_name']] <=> [$b['starts_at'], $b['batch_name']]);
+            $lines = [];
+            foreach ($p['classes'] as $c) {
+                $lines[] = '• ' . Timetable::time($c['starts_at']) . ' – ' . Timetable::time($c['ends_at']) . '  '
+                    . implode(', ', array_filter([(string)($c['subject_name'] ?? ''), (string)$c['batch_name'], (string)($c['room'] ?? '')]))
+                    . ($c['live_link'] ? ' (live)' : '');
+            }
+            $count = count($p['classes']);
+            if (self::queue($p['email'], 'class_today', $count === 1 ? 'Your class today' : 'Your ' . $count . ' classes today', [
+                'Hello ' . $p['name'] . ',',
+                'Your classes for ' . date('l j M', $now) . ':',
+                implode("\n", $lines),
+                'A live class link opens ' . Timetable::LIVE_BEFORE_MIN . ' minutes before the class, on your timetable.',
+            ], ['See my timetable', self::siteUrl('student/timetable.php')], 'classes:' . $today)) {
+                $n++;
+            }
+        }
+        set_setting('class_today_sent', $today);
+        return $n;
     }
 
     /** A fee instalment coming due ($stage 'soon') or a day late ('late'). Once per instalment, stage and address. */

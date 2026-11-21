@@ -16,6 +16,12 @@
  *   approved request changes it.
  * - Teaching hours are the classes a teacher marked taught; time at work is
  *   the first punch in to the last punch out of each day.
+ * - Since migration 066 a class has its own punch too (staff_punches with
+ *   session_id): its start and end, taken like the day's punch, by whoever
+ *   runs the class. A taught class with both counts its real minutes, one
+ *   without counts its timetable length and is shown as "no punch"; it is
+ *   never refused (decision F40). Late and early are worked out on read
+ *   against the class's own times and the admin's minutes (F39).
  */
 
 declare(strict_types=1);
@@ -30,7 +36,35 @@ final class Attendance
     public const PLACES = ['inside' => 'At the branch', 'outside' => 'Away from the branch', 'no_location' => 'No location',
         'no_branch' => 'No branch to check', 'correction' => 'Added by correction'];
 
+    /** A class may be punched from this many minutes before it starts... */
+    public const CLASS_BEFORE_MIN = 30;
+    /** ...until this many minutes after it was due to end. */
+    public const CLASS_AFTER_MIN = 120;
+    /** Late / early minutes when the admin has set none (F39). */
+    public const SLACK_DEFAULT = 5;
+    public const SLACK_MAX = 60;
+
     private static ?bool $ready = null;
+    private static ?bool $classReady = null;
+
+    /** Whether migration 066 (a punch for each class) has run. */
+    public static function classReady(): bool
+    {
+        if (self::$classReady === null) {
+            try {
+                self::$classReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'staff_punches' AND COLUMN_NAME = 'session_id'");
+            } catch (PDOException $e) {
+                self::$classReady = false;
+            }
+        }
+        return self::$classReady;
+    }
+
+    /** SQL keeping only the day's punches (not a class's), for alias $a. */
+    private static function dayOnly(string $a = ''): string
+    {
+        return self::classReady() ? ' AND ' . ($a !== '' ? $a . '.' : '') . 'session_id IS NULL' : '';
+    }
 
     public static function ready(): bool
     {
@@ -114,15 +148,217 @@ final class Attendance
 
     public static function lastToday(int $staffId): ?array
     {
-        return Db::one('SELECT * FROM staff_punches WHERE staff_id = ? AND punched_at >= CURDATE() ORDER BY punched_at DESC, id DESC LIMIT 1', [$staffId]) ?: null;
+        return Db::one('SELECT * FROM staff_punches WHERE staff_id = ? AND punched_at >= CURDATE()' . self::dayOnly() . ' ORDER BY punched_at DESC, id DESC LIMIT 1', [$staffId]) ?: null;
     }
 
-    /** One staff member's punches between two days (Y-m-d, both included), newest first. */
-    public static function punches(int $staffId, string $from, string $to): array
+    /**
+     * One staff member's punches between two days (Y-m-d, both included),
+     * newest first; a class's punch carries its batch and time.
+     */
+    public static function punches(int $staffId, string $from, string $to, bool $dayOnly = false): array
     {
-        return Db::all('SELECT p.*, b.name AS branch_name FROM staff_punches p LEFT JOIN branches b ON b.id = p.branch_id
-                         WHERE p.staff_id = ? AND p.punched_at >= ? AND p.punched_at < ? + INTERVAL 1 DAY ORDER BY p.punched_at DESC, p.id DESC',
+        return Db::all('SELECT p.*, b.name AS branch_name' . self::classCols() . ' FROM staff_punches p LEFT JOIN branches b ON b.id = p.branch_id' . self::classJoin() . '
+                         WHERE p.staff_id = ? AND p.punched_at >= ? AND p.punched_at < ? + INTERVAL 1 DAY' . ($dayOnly ? self::dayOnly('p') : '') . ' ORDER BY p.punched_at DESC, p.id DESC',
             [$staffId, $from, $to]);
+    }
+
+    private static function classCols(): string
+    {
+        return self::classReady()
+            ? ', cb.name AS class_batch, cs.class_date AS class_date, cs.starts_at AS class_starts, cs.ends_at AS class_ends'
+            : ', NULL AS session_id, NULL AS class_batch, NULL AS class_date, NULL AS class_starts, NULL AS class_ends';
+    }
+
+    private static function classJoin(): string
+    {
+        return self::classReady() ? ' LEFT JOIN class_sessions cs ON cs.id = p.session_id LEFT JOIN batches cb ON cb.id = cs.batch_id' : '';
+    }
+
+    // ---- a class's punch (migration 066) ------------------------------------------------------------
+
+    /** Minutes after a class's start that a start punch is late (setting class_late_minutes). */
+    public static function lateMinutes(): int
+    {
+        $v = get_setting('class_late_minutes');
+        return $v === null || $v === '' ? self::SLACK_DEFAULT : max(0, min((int)$v, self::SLACK_MAX));
+    }
+
+    /** Minutes before a class's end that an end punch is early (setting class_early_minutes). */
+    public static function earlyMinutes(): int
+    {
+        $v = get_setting('class_early_minutes');
+        return $v === null || $v === '' ? self::SLACK_DEFAULT : max(0, min((int)$v, self::SLACK_MAX));
+    }
+
+    /** The admin sets the late and early minutes. */
+    public static function setSlack(array $admin, int $late, int $early): void
+    {
+        if ($late < 0 || $late > self::SLACK_MAX || $early < 0 || $early > self::SLACK_MAX) {
+            throw new InvalidArgumentException('Give minutes from 0 to ' . self::SLACK_MAX . '.');
+        }
+        set_setting('class_late_minutes', (string)$late);
+        set_setting('class_early_minutes', (string)$early);
+        StaffAudit::log('attendance.slack', 'Late after ' . $late . ' min, early ' . $early . ' min', [], $admin);
+    }
+
+    /**
+     * Why this teacher cannot punch this class now, or null. $kind: in
+     * (class starts) or out (class ends).
+     */
+    public static function whyNotClassPunch(int $tid, ?array $c, string $kind, ?int $now = null): ?string
+    {
+        $now ??= time();
+        if (!$c || !Timetable::mayRun($tid, $c)) {
+            return 'That class is not one of yours.';
+        }
+        if ($c['status'] === 'cancelled') {
+            return 'That class is cancelled.';
+        }
+        if ($c['date'] !== date('Y-m-d', $now)) {
+            return 'A class is punched on its own day.';
+        }
+        $start = strtotime($c['date'] . ' ' . $c['starts_at']);
+        $end = strtotime($c['date'] . ' ' . $c['ends_at']);
+        if ($now < $start - self::CLASS_BEFORE_MIN * 60) {
+            return 'You can start this class from ' . date('g:i a', $start - self::CLASS_BEFORE_MIN * 60) . '.';
+        }
+        if ($now > $end + self::CLASS_AFTER_MIN * 60) {
+            return 'This class ended over ' . intdiv(self::CLASS_AFTER_MIN, 60) . ' hours ago. Ask for a correction below.';
+        }
+        $st = $c['session_id'] ? (self::classState($tid, [(int)$c['session_id']])[(int)$c['session_id']] ?? []) : [];
+        if ($kind === 'in') {
+            if (!empty($st['in'])) {
+                return 'You have already started this class.';
+            }
+            $open = self::openClass($tid);
+            if ($open && (int)$open['session_id'] !== (int)$c['session_id']) {
+                return 'End your class with ' . $open['batch_name'] . ' first.';
+            }
+        } elseif ($kind === 'out') {
+            if (empty($st['in'])) {
+                return 'Start the class first.';
+            }
+            if (!empty($st['out'])) {
+                return 'You have already ended this class.';
+            }
+        } else {
+            return 'Start or end the class.';
+        }
+        return null;
+    }
+
+    /** Start (in) or end (out) a class now, with the phone's location or none. */
+    public static function classPunch(array $staff, string $key, string $kind, ?float $lat, ?float $lng, ?int $acc, string $note = ''): array
+    {
+        if (!self::classReady()) {
+            throw new InvalidArgumentException('Class punches need the database update (migration 066).');
+        }
+        $tid = (int)$staff['id'];
+        $c = Timetable::byKey($key);
+        if ($why = self::whyNotClassPunch($tid, $c, $kind)) {
+            throw new InvalidArgumentException($why);
+        }
+        if ($lat !== null && ($lat < -90 || $lat > 90 || $lng === null || $lng < -180 || $lng > 180)) {
+            $lat = $lng = null;
+        }
+        $row = ['staff_id' => $tid, 'kind' => $kind, 'session_id' => Timetable::ensureSession($c), 'punched_at' => date('Y-m-d H:i:s'),
+            'latitude' => $lat, 'longitude' => $lat !== null ? $lng : null, 'accuracy_m' => $lat !== null && $acc !== null ? max(0, min($acc, 100000)) : null,
+            'note' => mb_substr(trim($note), 0, 255) ?: null, 'ip_address' => client_ip() ?: null,
+            'user_agent' => mb_substr((string)($_SERVER['HTTP_USER_AGENT'] ?? ''), 0, 255) ?: null];
+        $row += self::place($tid, $lat, $lng, $acc);
+        $row['id'] = Db::insert('staff_punches', $row);
+        $row['late'] = $kind === 'in' && self::isLate($c['date'], $c['starts_at'], $row['punched_at']);
+        $row['early'] = $kind === 'out' && self::isEarly($c['date'], $c['ends_at'], $row['punched_at']);
+        return $row;
+    }
+
+    /** The class this teacher started and has not ended, today, or null. */
+    public static function openClass(int $tid): ?array
+    {
+        if (!self::classReady()) {
+            return null;
+        }
+        return Db::one("SELECT p.session_id, b.name AS batch_name FROM staff_punches p
+                          JOIN class_sessions cs ON cs.id = p.session_id JOIN batches b ON b.id = cs.batch_id
+                         WHERE p.staff_id = ? AND p.kind = 'in' AND p.punched_at >= CURDATE() AND cs.status <> 'cancelled'
+                           AND NOT EXISTS (SELECT 1 FROM staff_punches o WHERE o.staff_id = p.staff_id AND o.session_id = p.session_id AND o.kind = 'out')
+                         ORDER BY p.punched_at DESC LIMIT 1", [$tid]) ?: null;
+    }
+
+    /**
+     * Each class's first start and last end punch by this teacher.
+     *
+     * @param list<int> $sessionIds
+     * @return array<int, array{in:?string,out:?string,in_place:?string,out_place:?string}>
+     */
+    public static function classState(int $tid, array $sessionIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $sessionIds))));
+        if (!$ids || !self::classReady()) {
+            return [];
+        }
+        $out = [];
+        foreach (Db::all('SELECT session_id, kind, punched_at, place FROM staff_punches WHERE staff_id = ? AND session_id IN (' . implode(',', $ids) . ')
+                           ORDER BY punched_at, id', [$tid]) as $p) {
+            $s = (int)$p['session_id'];
+            $out[$s] ??= ['in' => null, 'out' => null, 'in_place' => null, 'out_place' => null];
+            if ($p['kind'] === 'in' && $out[$s]['in'] === null) {
+                $out[$s]['in'] = (string)$p['punched_at'];
+                $out[$s]['in_place'] = (string)$p['place'];
+            }
+            if ($p['kind'] === 'out') {
+                $out[$s]['out'] = (string)$p['punched_at'];
+                $out[$s]['out_place'] = (string)$p['place'];
+            }
+        }
+        return $out;
+    }
+
+    /** $start: H:i or H:i:s on $date; $at: Y-m-d H:i:s. */
+    public static function isLate(string $date, string $start, string $at): bool
+    {
+        return strtotime($at) > strtotime($date . ' ' . substr($start, 0, 5)) + self::lateMinutes() * 60;
+    }
+
+    public static function isEarly(string $date, string $end, string $at): bool
+    {
+        return strtotime($at) < strtotime($date . ' ' . substr($end, 0, 5)) - self::earlyMinutes() * 60;
+    }
+
+    /**
+     * One teacher's classes in a month: every class they marked taught, and
+     * every class they punched, each with its punches, real minutes, late
+     * and early. Newest first.
+     *
+     * @return list<array{session_id:int,date:string,starts_at:string,ends_at:string,batch_name:string,status:string,taught:bool,in:?string,out:?string,planned:int,minutes:int,punched:bool,late:bool,early:bool,flagged:bool}>
+     */
+    public static function classLog(int $tid, string $month): array
+    {
+        [$from, $to] = self::monthRange($month);
+        $sql = "SELECT cs.id, cs.class_date, cs.starts_at, cs.ends_at, cs.status, cs.marked_by_id, b.name AS batch_name
+                  FROM class_sessions cs JOIN batches b ON b.id = cs.batch_id
+                 WHERE cs.class_date BETWEEN ? AND ? AND ((cs.status = 'done' AND cs.marked_by_id = ?)";
+        $params = [$from, $to, $tid];
+        if (self::classReady()) {
+            $sql .= ' OR EXISTS (SELECT 1 FROM staff_punches p WHERE p.session_id = cs.id AND p.staff_id = ?)';
+            $params[] = $tid;
+        }
+        $rows = Db::all($sql . ') ORDER BY cs.class_date DESC, cs.starts_at DESC', $params);
+        $state = self::classState($tid, array_column($rows, 'id'));
+        $out = [];
+        foreach ($rows as $r) {
+            $s = $state[(int)$r['id']] ?? ['in' => null, 'out' => null, 'in_place' => null, 'out_place' => null];
+            $planned = (int)round((strtotime((string)$r['ends_at']) - strtotime((string)$r['starts_at'])) / 60);
+            $real = $s['in'] && $s['out'] && $s['out'] > $s['in'] ? (int)round((strtotime($s['out']) - strtotime($s['in'])) / 60) : null;
+            $out[] = ['session_id' => (int)$r['id'], 'date' => (string)$r['class_date'], 'starts_at' => substr((string)$r['starts_at'], 0, 5),
+                'ends_at' => substr((string)$r['ends_at'], 0, 5), 'batch_name' => (string)$r['batch_name'], 'status' => (string)$r['status'],
+                'taught' => $r['status'] === 'done' && (int)$r['marked_by_id'] === $tid, 'in' => $s['in'], 'out' => $s['out'],
+                'planned' => $planned, 'minutes' => $real ?? $planned, 'punched' => $real !== null,
+                'late' => $s['in'] !== null && self::isLate((string)$r['class_date'], (string)$r['starts_at'], $s['in']),
+                'early' => $s['out'] !== null && self::isEarly((string)$r['class_date'], (string)$r['ends_at'], $s['out']),
+                'flagged' => in_array($s['in_place'], ['outside', 'no_location'], true) || in_array($s['out_place'], ['outside', 'no_location'], true)];
+        }
+        return $out;
     }
 
     /**
@@ -140,9 +376,9 @@ final class Attendance
         if ($flagged) {
             $where .= " AND p.place IN ('outside', 'no_location')";
         }
-        return Db::all("SELECT p.*, au.display_name AS staff_name, b.name AS branch_name
+        return Db::all("SELECT p.*, au.display_name AS staff_name, b.name AS branch_name" . self::classCols() . "
                           FROM staff_punches p JOIN admin_users au ON au.id = p.staff_id
-                          LEFT JOIN branches b ON b.id = p.branch_id
+                          LEFT JOIN branches b ON b.id = p.branch_id" . self::classJoin() . "
                          WHERE $where ORDER BY p.punched_at DESC, p.id DESC LIMIT 500", $params);
     }
 
@@ -331,6 +567,40 @@ final class Attendance
             'punch_at' => $t->format('Y-m-d H:i:00'), 'reason' => self::reason($reason)]);
     }
 
+    /**
+     * A teacher asks for a class's start or end punch they forgot ($at:
+     * H:i on the class's day). Kept as a punch request with the class
+     * (session_id), applied only when the admin approves it.
+     */
+    public static function askClassPunch(array $staff, string $key, string $kind, string $at, string $reason): int
+    {
+        if (!self::classReady()) {
+            throw new InvalidArgumentException('Class punches need the database update (migration 066).');
+        }
+        $tid = (int)$staff['id'];
+        $c = Timetable::byKey($key);
+        if (!$c || !Timetable::mayRun($tid, $c) || $c['status'] === 'cancelled') {
+            throw new InvalidArgumentException('That class is not one of yours.');
+        }
+        if (!in_array($kind, ['in', 'out'], true)) {
+            throw new InvalidArgumentException('Choose the start or the end of the class.');
+        }
+        $t = DateTime::createFromFormat('!Y-m-d H:i', $c['date'] . ' ' . $at);
+        if (!$t || $t->format('H:i') !== $at || $t->getTimestamp() > time() || $c['date'] < date('Y-m-d', strtotime('-' . self::PUNCH_BACK_DAYS . ' days'))) {
+            throw new InvalidArgumentException('Give the time on the class\'s day, in the last ' . self::PUNCH_BACK_DAYS . ' days and not in the future.');
+        }
+        $sid = Timetable::ensureSession($c);
+        $st = self::classState($tid, [$sid])[$sid] ?? [];
+        if (!empty($st[$kind])) {
+            throw new InvalidArgumentException('That punch is already there.');
+        }
+        if (Db::value("SELECT 1 FROM attendance_requests WHERE staff_id = ? AND kind = 'punch' AND session_id = ? AND punch_kind = ? AND status = 'pending'", [$tid, $sid, $kind])) {
+            throw new InvalidArgumentException('You have already asked for that punch.');
+        }
+        return Db::insert('attendance_requests', ['staff_id' => $tid, 'kind' => 'punch', 'punch_kind' => $kind, 'session_id' => $sid,
+            'punch_at' => $t->format('Y-m-d H:i:00'), 'reason' => self::reason($reason)]);
+    }
+
     /** A teacher asks to change a student's attendance in one of their classes after the days they may. */
     public static function askStudent(array $staff, string $key, int $studentId, string $status, string $reason): int
     {
@@ -411,8 +681,10 @@ final class Attendance
                 [$approve ? 'approved' : 'rejected', (int)$admin['id'], $note ?: null, $id])->rowCount();
             if ($claimed === 1 && $approve) {
                 if ($r['kind'] === 'punch') {
+                    // A class's punch keeps its class (migration 066); the day's has none.
                     Db::insert('staff_punches', ['staff_id' => (int)$r['staff_id'], 'kind' => $r['punch_kind'], 'punched_at' => $r['punch_at'],
-                        'place' => 'correction', 'note' => mb_substr('Approved: ' . $r['reason'], 0, 255)]);
+                        'place' => 'correction', 'note' => mb_substr('Approved: ' . $r['reason'], 0, 255)]
+                        + (self::classReady() && $r['session_id'] !== null ? ['session_id' => (int)$r['session_id']] : []));
                 } else {
                     self::write((int)$r['session_id'], (int)$r['student_id'], (string)$r['new_status'], (int)$r['staff_id']);
                 }
@@ -430,17 +702,28 @@ final class Attendance
 
     /**
      * One teacher's month ('Y-m'): classes they marked taught and their
-     * minutes, and each day's first punch in to last punch out.
+     * minutes (real minutes where the class was punched, the timetable's
+     * otherwise), how many were punched late or ended early, and each
+     * day's first punch in to last punch out.
      *
-     * @return array{classes:int,class_minutes:int,days:list<array{day:string,in:?string,out:?string,minutes:int,flags:int}>,work_minutes:int,leave_days:float}
+     * @return array{classes:int,class_minutes:int,no_punch:int,late:int,early:int,log:list<array>,days:list<array{day:string,in:?string,out:?string,minutes:int,flags:int}>,work_minutes:int,leave_days:float}
      */
     public static function hours(int $tid, string $month): array
     {
         [$from, $to] = self::monthRange($month);
-        $c = Db::one("SELECT COUNT(*) AS n, COALESCE(SUM(TIMESTAMPDIFF(MINUTE, starts_at, ends_at)), 0) AS m FROM class_sessions
-                       WHERE status = 'done' AND marked_by_id = ? AND class_date BETWEEN ? AND ?", [$tid, $from, $to]);
+        $log = self::classLog($tid, $month);
+        $c = ['n' => 0, 'm' => 0, 'none' => 0, 'late' => 0, 'early' => 0];
+        foreach ($log as $l) {
+            if ($l['taught']) {
+                $c['n']++;
+                $c['m'] += $l['minutes'];
+                $c['none'] += $l['punched'] ? 0 : 1;
+            }
+            $c['late'] += $l['late'] ? 1 : 0;
+            $c['early'] += $l['early'] ? 1 : 0;
+        }
         $days = [];
-        foreach (array_reverse(self::punches($tid, $from, $to)) as $p) {
+        foreach (array_reverse(self::punches($tid, $from, $to, true)) as $p) {
             $d = substr((string)$p['punched_at'], 0, 10);
             $days[$d] ??= ['day' => $d, 'in' => null, 'out' => null, 'minutes' => 0, 'flags' => 0];
             if ($p['kind'] === 'in' && $days[$d]['in'] === null) {
@@ -460,8 +743,8 @@ final class Attendance
                 $work += $d['minutes'];
             }
         }
-        return ['classes' => (int)$c['n'], 'class_minutes' => (int)$c['m'], 'days' => array_values($days), 'work_minutes' => $work,
-            'leave_days' => Leave::daysIn($tid, $month)];
+        return ['classes' => $c['n'], 'class_minutes' => $c['m'], 'no_punch' => $c['none'], 'late' => $c['late'], 'early' => $c['early'], 'log' => $log,
+            'days' => array_values($days), 'work_minutes' => $work, 'leave_days' => Leave::daysIn($tid, $month)];
     }
 
     /** Every teacher the admin may see, for one month. */
@@ -471,6 +754,7 @@ final class Attendance
         foreach (self::teachers() as $t) {
             $h = self::hours((int)$t['id'], $month);
             $out[] = ['id' => (int)$t['id'], 'name' => (string)$t['display_name'], 'classes' => $h['classes'], 'class_minutes' => $h['class_minutes'],
+                'no_punch' => $h['no_punch'], 'late' => $h['late'], 'early' => $h['early'],
                 'days' => count(array_filter($h['days'], static fn($d) => $d['in'] !== null)), 'work_minutes' => $h['work_minutes'],
                 'flags' => array_sum(array_column($h['days'], 'flags')), 'leave_days' => $h['leave_days']];
         }

@@ -5,6 +5,10 @@
  * teacher named. Each is marked taught (chapter and topic), cancelled (a
  * word for the students) or left scheduled, and carries its live class
  * link. An extra class is added here too.
+ *
+ * A class still to come can be asked to move or to have a substitute
+ * (lib/ClassChange.php, migration 066); the admin decides. Today's classes
+ * are started and ended on the punch page.
  */
 declare(strict_types=1);
 
@@ -49,6 +53,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('teacher/classes.php?week=' . $monday);
         }
+        if ($action === 'ask') {
+            ClassChange::ask($me, (string)($_POST['key'] ?? ''), [
+                'kind' => (string)($_POST['kind'] ?? ''), 'reason' => (string)($_POST['reason'] ?? ''),
+                'new_date' => (string)($_POST['new_date'] ?? ''), 'new_starts_at' => (string)($_POST['new_starts_at'] ?? ''),
+                'new_ends_at' => (string)($_POST['new_ends_at'] ?? ''), 'new_room' => (string)($_POST['new_room'] ?? ''),
+                'cover_id' => (int)($_POST['cover_id'] ?? 0),
+            ]);
+            flash('Sent to the admin. You will see the answer here and in your bell.');
+            redirect('teacher/classes.php?week=' . $monday . '#requests');
+        }
+        if ($action === 'withdraw') {
+            ClassChange::withdraw($tid, (int)($_POST['id'] ?? 0));
+            flash('Request withdrawn.');
+            redirect('teacher/classes.php?week=' . $monday . '#requests');
+        }
         if ($action === 'remove') {
             Timetable::deleteExtra($tid, (int)($_POST['id'] ?? 0));
             flash('Extra class removed.');
@@ -76,6 +95,17 @@ if ($mySubjects !== null) {
     $subjects = array_values(array_filter($subjects, static fn($s) => in_array((int)$s['id'], $mySubjects, true)));
 }
 $today = date('Y-m-d');
+// Requests to move a class or have a substitute (migration 066), and the punch for each class.
+$asking = ClassChange::ready();
+$requests = $asking ? ClassChange::of($tid) : [];
+$waiting = [];
+foreach ($requests as $r) {
+    if ($r['status'] === 'pending') {
+        $waiting[(int)$r['session_id']] = true;
+    }
+}
+$colleagues = $asking ? Db::all("SELECT id, display_name FROM admin_users WHERE role = 'teacher' AND is_active = 1 AND id <> ? ORDER BY display_name", [$tid]) : [];
+$punchHere = Attendance::classReady() && Features::on('attendance') && StaffAccess::allowsPage('teacher/punch.php');
 // Students' attendance is its own part (migration 050).
 $attendance = Features::on('attendance') && Attendance::ready() && StaffAccess::allowsPage('teacher/attendance.php');
 $pill =static fn(string $s): string => match ($s) {
@@ -127,6 +157,9 @@ require __DIR__ . '/../includes/header.php';
                                 <form method="post" action="classes.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="zoom"><input type="hidden" name="key" value="<?= e($c['key']) ?>">
                                     <button type="submit" class="btn btn-sm">Make a Zoom meeting</button></form>
                             <?php endif; ?>
+                            <?php if ($punchHere && $date === $today && $c['status'] !== 'cancelled'): ?>
+                                <a class="btn btn-sm" href="<?= e(url('teacher/punch.php')) ?>#classes">Start / end</a>
+                            <?php endif; ?>
                             <?php if ($attendance && $c['status'] !== 'cancelled' && $date <= $today): ?>
                                 <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
                             <?php endif; ?>
@@ -153,7 +186,41 @@ require __DIR__ . '/../includes/header.php';
                                     </div>
                                 </form>
                             </details>
-                            <?php if ($c['extra'] && $c['status'] !== 'done'): ?>
+                            <?php if ($asking && $c['status'] === 'scheduled' && strtotime($c['date'] . ' ' . $c['starts_at']) > time()): ?>
+                                <?php if ($c['session_id'] && isset($waiting[$c['session_id']])): ?>
+                                    <span class="pill">Request waiting</span>
+                                <?php else: ?>
+                                    <details class="tt-mark">
+                                        <summary class="btn btn-sm">Ask to change</summary>
+                                        <form method="post" action="classes.php" class="tt-form">
+                                            <?= csrf_field() ?>
+                                            <input type="hidden" name="action" value="ask"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+                                            <label class="cell-sub">What
+                                                <select name="kind" class="form-control">
+                                                    <option value="reschedule">Move it to another time</option>
+                                                    <option value="substitute">A substitute takes it</option>
+                                                </select>
+                                            </label>
+                                            <label class="cell-sub">New day (to move) <input type="date" name="new_date" class="form-control" min="<?= e($today) ?>"></label>
+                                            <span style="display: flex; gap: 6px;">
+                                                <label class="cell-sub">From <input type="time" name="new_starts_at" class="form-control"></label>
+                                                <label class="cell-sub">To <input type="time" name="new_ends_at" class="form-control"></label>
+                                            </span>
+                                            <label class="cell-sub">Room <span>(optional)</span> <input type="text" name="new_room" class="form-control" maxlength="60"></label>
+                                            <label class="cell-sub">Substitute (for a substitute)
+                                                <select name="cover_id" class="form-control">
+                                                    <option value="0">Let the admin choose</option>
+                                                    <?php foreach ($colleagues as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
+                                                </select>
+                                            </label>
+                                            <label class="cell-sub">Why <input type="text" name="reason" class="form-control" maxlength="500" required placeholder="Board exam duty that morning"></label>
+                                            <button type="submit" class="btn btn-sm btn-primary">Ask the admin</button>
+                                        </form>
+                                    </details>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php // Only the teacher who added an extra class removes it; a class the admin moved here stays. ?>
+                            <?php if ($c['extra'] && ($c['created_by'] ?? null) === $tid && $c['status'] !== 'done'): ?>
                                 <form method="post" action="classes.php" class="inline-form" onsubmit="return confirm('Remove this extra class?');">
                                     <?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="id" value="<?= (int)$c['session_id'] ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
                                     <button type="submit" class="btn btn-sm btn-danger">Remove</button>
@@ -167,6 +234,36 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 </div>
+
+<?php if ($requests): ?>
+<div class="panel" id="requests">
+    <div class="panel-head">My requests</div>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>Class</th><th>Asked for</th><th>Why</th><th>Answer</th></tr></thead>
+            <tbody>
+            <?php foreach ($requests as $r): ?>
+                <tr>
+                    <td class="cell-main"><?= e((string)$r['batch_name']) ?><span class="cell-sub" style="display: block;"><?= e(ClassChange::when($r)) ?></span></td>
+                    <td><?= e(ClassChange::asked($r)) ?></td>
+                    <td class="cell-sub"><?= e((string)$r['reason']) ?></td>
+                    <td>
+                        <span class="pill<?= $r['status'] === 'approved' ? ' pill-ok' : ($r['status'] === 'rejected' ? ' pill-danger' : '') ?>"><?= e(ClassChange::STATUS[$r['status']] ?? '') ?></span>
+                        <?php if ($r['decision_note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$r['decision_note']) ?></span><?php endif; ?>
+                        <?php if ($r['status'] === 'pending'): ?>
+                            <form method="post" action="classes.php" class="inline-form">
+                                <?= csrf_field() ?><input type="hidden" name="action" value="withdraw"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+                                <button type="submit" class="btn btn-sm">Withdraw</button>
+                            </form>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>
+<?php endif; ?>
 
 <div class="panel">
     <div class="panel-head">Add an extra class</div>

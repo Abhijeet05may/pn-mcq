@@ -152,6 +152,18 @@ final class Notices
                     }
                 });
             }
+            if (Features::visible('timetable')) {
+                // Answers to their requests to move a class or have a substitute (migration 066).
+                $safely(static function () use ($add, $me, $since): void {
+                    foreach (ClassChange::of($me, 10) as $r) {
+                        if (in_array($r['status'], ['approved', 'rejected'], true) && (string)($r['decided_at'] ?? '') >= $since) {
+                            $add('teacher-classes', $r['status'] === 'approved' ? 'Request approved' : 'Request refused',
+                                $r['batch_name'] . ', ' . ClassChange::when($r) . ': ' . ClassChange::asked($r) . ($r['decision_note'] ? '. ' . $r['decision_note'] : '.'),
+                                (string)$r['decided_at'], 'teacher/classes.php#requests');
+                        }
+                    }
+                });
+            }
             if (Features::visible('attendance')) {
                 $safely(static function () use ($add, $me, $since): void {
                     foreach (Attendance::requestsOf($me, 10) as $r) {
@@ -197,6 +209,14 @@ final class Notices
                     foreach (array_slice(Leave::list('pending'), 0, 10) as $l) {
                         $add('leave', 'Leave asked for', (string)$l['staff_name'] . ': ' . Leave::when($l) . ', ' . Leave::length($l) . '.',
                             (string)$l['created_at'], 'admin/leave.php?id=' . (int)$l['id']);
+                    }
+                });
+            }
+            if (Features::visible('timetable')) {
+                $safely(static function () use ($add): void {
+                    foreach (ClassChange::list('pending', 10) as $r) {
+                        $add('timetable', $r['kind'] === 'reschedule' ? 'Class move asked for' : 'Substitute asked for',
+                            $r['staff_name'] . ': ' . $r['batch_name'] . ', ' . ClassChange::when($r) . '.', (string)$r['created_at'], 'admin/timetable.php#requests');
                     }
                 });
             }
