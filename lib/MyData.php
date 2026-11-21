@@ -152,6 +152,8 @@ final class MyData
             // Off every parent; a parent left with no child is deleted (migration 054).
             // Fee records stay: they are the institute's accounts (migration 055).
             Guardian::eraseStudent($id);
+            // The enquiry the account was made from (migration 056).
+            Enquiry::eraseStudent($id);
             Attendance::erase($id);
             // Out of every batch too (migration 042).
             Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);

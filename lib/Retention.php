@@ -40,6 +40,7 @@ final class Retention
         $out['failed_sign_ins'] = Db::run('DELETE FROM login_attempts WHERE attempted_at < ?', [$at(Privacy::FAILED_LOGIN_DAYS * $day)])->rowCount();
         $out['codes'] = Db::run('DELETE FROM otp_codes WHERE created_at < ?', [$at($day)])->rowCount();
         $out['contact_messages'] = ContactMessage::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::CONTACT_MONTHS . ' months', $now)));
+        $out['enquiries'] = Enquiry::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::ENQUIRY_MONTHS . ' months', $now)));
         $out['punch_locations'] = Attendance::clearOldLocations(date('Y-m-d H:i:s', strtotime('-' . Privacy::PUNCH_LOCATION_MONTHS . ' months', $now)));
         $out['emails'] = Db::run('DELETE FROM mail_queue WHERE created_at < ?', [$at(Privacy::MAIL_DAYS * $day)])->rowCount();
         // A result link whose paper was deleted has nothing left to open.

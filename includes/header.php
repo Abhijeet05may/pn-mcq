@@ -99,6 +99,7 @@ if (Auth::isAdmin()) {
     'users'     => ['Users',     'admin/users.php'],
     'guests'    => ['Guests',    'admin/guests.php'],
     'parents'   => ['Parents',   'admin/parents.php'],
+    'enquiries' => ['Enquiries', 'admin/enquiries.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'messages'  => ['Messages',  'admin/messages.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],

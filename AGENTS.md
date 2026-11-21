@@ -2152,6 +2152,32 @@ in `lib/Plans.php`.
 - Not yet (decision F15): online payment of fees, late fees, GST invoices.
 - Test: `tools/test_fees.php`.
 
+## Later additions (migration 056)
+
+**Enquiries, follow-up and admission** (`lib/Enquiry.php`, the only reader and
+writer of `enquiries` and `enquiry_notes`; Phase 7).
+- Staff with the part `people.enquiries` (`admin/enquiries.php`,
+  `admin/enquiry.php`), kept to their branches; an enquiry of no branch is
+  everyone's. Teachers never see one. A name and a mobile or an email are
+  required (`Validate`).
+- Every state change (`setStatus()`: follow-up with a day, demo class with a
+  time, lost with a reason) is a note on the enquiry's story; a call or note
+  moves a new one to contacted. Follow-ups due today or earlier feed the
+  admin's bell (`dueCount()`).
+- A Contact page message becomes one enquiry once (`fromMessage()`,
+  `contact_message_id` unique), from a button on `admin/messages.php`;
+  `ContactMessage` stays the only writer of its table.
+- **Admission goes through `Enquiry::admit()`**: `Student::save()` in the
+  chosen batch (its branch, a generated password shown once from the
+  session), and `Guardian::link()` when a parent's email is given; a
+  `staff_audit` line. An admitted enquiry is never deleted and keeps
+  `student_id`; erasing that account deletes it (`eraseStudent()`).
+- Personal data of people who are not students: `Retention` deletes an
+  enquiry not admitted `Privacy::ENQUIRY_MONTHS` after its last change
+  (`purgeOld()`; a note counts as a change). The Privacy Policy says so
+  (`Privacy::VERSION` 2026-11-21.4). Control Panel feature `crm`.
+- Test: `tools/test_crm.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -164,6 +164,15 @@ final class Notices
 
         // ---- students, doubts, money, messages: admins and the super admin ----------
         if ($admin) {
+            if (Features::visible('crm')) {
+                $safely(static function () use ($add): void {
+                    $n = Enquiry::ready() ? Enquiry::dueCount() : 0;
+                    if ($n > 0) {
+                        $add('enquiries', 'Follow-ups due', $n . ' enquir' . ($n === 1 ? 'y waits' : 'ies wait') . ' for a call today or earlier.',
+                            date('Y-m-d') . ' 08:00:00', 'admin/enquiries.php?state=due');
+                    }
+                });
+            }
             if (Features::visible('leave')) {
                 $safely(static function () use ($add): void {
                     foreach (array_slice(Leave::list('pending'), 0, 10) as $l) {

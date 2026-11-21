@@ -41,6 +41,8 @@ final class StaffAudit
         'fees.delete'   => 'Deleted an unpaid fee account',
         'fees.pay'      => 'Recorded a fee payment',
         'fees.reverse'  => 'Reversed a fee payment',
+        'enquiry.admit' => 'Admitted a student from an enquiry',
+        'enquiry.delete' => 'Deleted an enquiry',
     ];
 
     /**

@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.28.0 — 21 November 2026
+
+**Migration 056** (run `pn_db_update.php`).
+
+- Enquiries, under Students: people who asked about joining, from a walk-in,
+  a call, a referral or the Contact page ("Make it an enquiry" on Messages).
+- Each enquiry has its story of calls and notes, the next follow-up day, a
+  demo class, who looks after it, and "lost" with a reason. Follow-ups due
+  today or earlier are listed and counted in the bell.
+- Admit: choose the batch and a roll number; the student account is made at
+  once (its password shown once) and, with the parent's email, the parent
+  account too.
+- An enquiry that does not join is deleted 24 months after the last note.
+  The Privacy Policy says so (version 2026-11-21.4): every account is asked
+  to agree again at its next sign-in.
+- Control Panel switch: Enquiries and admission. Control access part:
+  Enquiries.
+
 ## 1.27.0 — 21 November 2026
 
 **Migration 055** (run `pn_db_update.php`).

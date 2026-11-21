@@ -771,6 +771,24 @@ final class Help
             ],
         ],
 
+        'admin/enquiries.php' => [
+            'People who asked about joining, and what happens next.',
+            [
+                'New enquiry: a walk-in or a call, with a mobile or an email, the course, and the day to follow up. A Contact page message becomes one with "Make it an enquiry" on Messages.',
+                'Follow-ups due lists those to call today or earlier; the bell says how many. Open one to note the call and set what comes next.',
+                'An enquiry that does not join is deleted ' . Privacy::ENQUIRY_MONTHS . ' months after the last note, as the Privacy Policy says.',
+            ],
+        ],
+
+        'admin/enquiry.php' => [
+            'One enquiry: its story, what comes next, and admission.',
+            [
+                'Add a call or a note each time you speak; the first one moves a new enquiry to Contacted.',
+                'Set the next follow-up day, book a demo class, or mark it lost with a reason. Every change goes on the story.',
+                'Admit: choose the batch and a roll number. The student account is made at once and its password shown once, to give the student. Add the parent\'s email to make the parent account too.',
+            ],
+        ],
+
         'admin/parents.php' => [
             'Parents and guardians with an account.',
             [

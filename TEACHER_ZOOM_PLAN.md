@@ -434,9 +434,9 @@ Content management:
 - [ ] Site profile (`super/setup.php`) ka preset modules bhi chune
 
 **F. CRM — enquiry se admission tak (naya).**
-- [ ] Enquiry (contact form, homepage, walk-in, phone) → follow-up → demo class → admission → student account → parent account
-- [ ] Enquiry kahan se aayi (source), kisne follow-up kiya, agla follow-up kab
-- [ ] Contact form ke messages (031) enquiry ban sakein
+- [x] (v1.28.0) Enquiry (contact form, walk-in, phone, referral) → follow-up → demo class → admission → student account → parent account. Homepage par alag enquiry form abhi nahi (Contact page hi)
+- [x] (v1.28.0) Enquiry kahan se aayi (source), kisne follow-up kiya (har note par naam), agla follow-up kab (bell me ginti)
+- [x] (v1.28.0) Contact form ke messages (031) enquiry ban sakein (ek message se ek hi)
 
 **G. Personal data bahut badhega (DPDP).**
 - [ ] Parent, pata, janm tithi, fees, attendance — zyadatar bachchon ka data
@@ -740,7 +740,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | ✅ (v1.24.0) Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | ✅ (v1.25.0) **Subjective (F27)** | Test builder ke baad; sabse bada |
-| 8 | Phase 5 parent ✅ (v1.26.0), Phase 6 fees ✅ (v1.27.0, offline), Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
+| 8 | Phase 5 parent ✅ (v1.26.0), Phase 6 fees ✅ (v1.27.0, offline), Phase 7 CRM ✅ (v1.28.0), Phase 8 video/Zoom | Pehle ke kram jaise |
 
 - [x] **Owner ne manzoori di (20 Nov 2026, 09:25):** saare 8 hisse is kram me, bina dobara pooche, aaj 10:01 se shuru. Plan aur schema ki manzoori isi me shamil; AGENTS.md ke baaki niyam waise hi. Pehla kadam: Branches
 

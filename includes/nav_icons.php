@@ -27,6 +27,7 @@ function nav_icon(string $key): string
         'guests'         => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0" stroke-dasharray="3 3"/>',
         'fees'           => '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
         'fee-structures' => '<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11M14 13h3M14 16h3"/>',
+        'enquiries'      => '<path d="M4 4h16v12H8l-4 4z"/><path d="M9 9h6M9 12h4"/>',
         'parents'        => '<circle cx="8" cy="7" r="3.5"/><path d="M2 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="11" r="2.5"/><path d="M14 20.5a3.5 3.5 0 0 1 7 0"/>',
         'course-pages'   => '<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5M8 8h4"/>',
         'blog'           => '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',

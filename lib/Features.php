@@ -35,6 +35,7 @@ final class Features
     public const LIST = [
         'leave'        => ['Leave and substitutes', 'institute', 'Teachers ask for leave; the admin approves it and puts a substitute on each class.', 'Teachers and admins'],
         'fees'         => ['Institute fees', 'institute', 'Fee structures for batches, instalments, payments recorded at the office with receipts, reminders by email.', 'Admins, students and parents'],
+        'crm'          => ['Enquiries and admission', 'institute', 'Enquiries from walk-ins, calls and the Contact page, follow-up days, demo classes, and admission into a student account.', 'Admins'],
         'parents'      => ['Parent accounts', 'institute', 'Parents and guardians sign in with an email code and follow their child: attendance, homework, results, teachers\' notes. Absent alerts by email.', 'Parents and admins'],
         'class_tests'  => ['Class tests', 'institute', 'Teachers keep their own questions, build tests for their batches and publish the results.', 'Teachers, students and admins'],
         'attendance'   => ['Attendance', 'institute', 'Teachers punch in and out with their phone\'s location, take students\' attendance in each class and see their teaching hours.', 'Students, teachers and admins'],
@@ -72,6 +73,7 @@ final class Features
         'leave' => 'leave', 'teacher-leave' => 'leave',
         'class-tests' => 'class_tests', 'teacher-tests' => 'class_tests', 'teacher-questions' => 'class_tests',
         'parents' => 'parents',
+        'enquiries' => 'crm',
         'fees' => 'fees', 'fee-structures' => 'fees',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',

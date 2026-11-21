@@ -116,6 +116,12 @@ require __DIR__ . '/../includes/header.php';
                 <input type="hidden" name="status_filter" value="<?= e($filter) ?>">
                 <button type="submit" name="action" value="delete" class="btn btn-sm btn-danger">Delete</button>
             </form>
+            <?php if (Features::visible('crm') && Enquiry::ready() && StaffAccess::allows('people.enquiries')): ?>
+                <form method="post" action="<?= e(url('admin/enquiries.php')) ?>" class="inline-form" style="margin-top: var(--space-2);">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="from_message"><input type="hidden" name="message_id" value="<?= (int)$m['id'] ?>">
+                    <button type="submit" class="btn btn-sm">Make it an enquiry</button>
+                </form>
+            <?php endif; ?>
         </div>
     </div>
 <?php endforeach; ?>

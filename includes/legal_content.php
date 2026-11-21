@@ -36,6 +36,7 @@ return static function (array $ctx): array {
     if ($ctx['google']) {
         $collect[] = 'If you choose "Continue with Google": your name, email address and Google\'s account number for you. We never see your Google password.';
     }
+    $collect[] = 'If you ask about joining (at the office, by phone or on the Contact page): your name, mobile, email, the course you asked about and our notes of each conversation, to answer you and follow up. If you do not join, these are deleted ' . Privacy::ENQUIRY_MONTHS . ' months after we last spoke.';
     $collect[] = 'If you pay fees to the institute: what you owe, discounts, and each payment (amount, method, reference, date, receipt number). These are the institute\'s accounts and are kept as the law on accounts requires, even if you delete your account.';
     $collect[] = 'If the institute adds your parent or guardian: their name, email and (if given) mobile, so they can sign in. They then see what you see of your attendance, classes, homework, results and teachers\' notes, and get an email if you are marked absent.';
     $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) and your written answers in class tests (what you type and photos of your working), with your teacher\'s marks and comments, and notes your teachers write about your progress (they choose which of these you see).';
