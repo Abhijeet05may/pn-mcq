@@ -220,10 +220,35 @@ final class Attendance
             if (!isset($in[$sid]) || !isset(self::STATUS[$status])) {
                 continue;
             }
+            $before = Db::value('SELECT status FROM student_attendance WHERE session_id = ? AND student_id = ?', [$session, $sid]);
             self::write($session, $sid, (string)$status, $tid);
+            if ($status === 'absent' && $before !== 'absent') {
+                self::tellParents($session, $sid, $c);
+            }
             $n++;
         }
         return $n;
+    }
+
+    /**
+     * A student newly marked absent: an email to each parent with an
+     * account (lib/Guardian.php), once per class. Never stops the marking.
+     */
+    private static function tellParents(int $session, int $student, array $c): void
+    {
+        try {
+            if (!Features::on('parents') || !Guardian::ready()) {
+                return;
+            }
+            $child = (string)Db::value('SELECT name FROM students WHERE id = ?', [$student]);
+            $class = 'the ' . (!empty($c['subject_name']) ? $c['subject_name'] . ' ' : '') . 'class of ' . ($c['batch_name'] ?? 'the batch') . ' on ' . date('D j M', (int)strtotime((string)$c['date']))
+                . (!empty($c['starts_at']) ? ' at ' . date('g:i a', (int)strtotime((string)$c['starts_at'])) : '');
+            foreach (Guardian::emailsOf($student) as $p) {
+                Notify::absentAlert((string)$p['email'], (string)$p['name'], $child, $class, 'absent:' . $session . ':' . $student);
+            }
+        } catch (Throwable $e) {
+            error_log('absent alert: ' . $e->getMessage());
+        }
     }
 
     private static function write(int $session, int $student, string $status, int $by): void

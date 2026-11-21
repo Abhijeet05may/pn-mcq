@@ -148,6 +148,8 @@ final class MyData
             Homework::erase($id);
             // Their written answers in class tests: photos and text; the marks stay (migration 053).
             TeacherTest::eraseStudent($id);
+            // Off every parent; a parent left with no child is deleted (migration 054).
+            Guardian::eraseStudent($id);
             Attendance::erase($id);
             // Out of every batch too (migration 042).
             Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);

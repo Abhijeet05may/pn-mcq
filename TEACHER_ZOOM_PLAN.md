@@ -389,20 +389,20 @@ Content management:
 - [ ] Zoom class ki attendance Zoom ki participant list se apne aap (Phase C ke baad) — teacher sirf theek kare
 
 ### 13.4 Owner ke roles — Parent / Guardian
-- [ ] Bachche ki attendance
-- [ ] Test scores
-- [ ] Homework status
-- [ ] Fees aur baaki rakam
-- [ ] Teacher ka feedback
-- [ ] Padhai ki progress
-- [ ] PTM booking
-- [ ] Institute ke notifications
-- [ ] Absent hone par alert
+- [x] (v1.26.0) Bachche ki attendance
+- [x] (v1.26.0) Test scores (wahi jo bachcha dekh sakta hai; class test publish ke baad)
+- [x] (v1.26.0) Homework status
+- [ ] Fees aur baaki rakam (Phase 6 me)
+- [x] (v1.26.0) Teacher ka feedback (sirf jo bachche ko dikhaya gaya, teacher ka naam nahi)
+- [ ] Padhai ki progress (syllabus progress parent ko abhi nahi) — baad me
+- [ ] PTM booking — baad me
+- [x] (v1.26.0) Institute ke notifications (bachche ke batch ke notices)
+- [x] (v1.26.0) Absent hone par alert (email, ek class par ek baar; SMS/WhatsApp F16 ke baad)
 
 **Sujhaav:**
-- [ ] Ek parent ke kai bachche (bhai-behen) — ek account, bachcha chunne ka switch
-- [ ] Parent ka sign-in: email code abhi chalega; mobile OTP ke liye SMS provider chahiye (DLT registration) — abhi `lib/Sms.php` khaali hai
-- [ ] Under-18 consent me parent ka email/mobile **pehle se liya jaata hai** (migration 018) — wahin se parent ko invite bhejo
+- [x] (v1.26.0) Ek parent ke kai bachche (bhai-behen) — ek account (email se), bachcha chunne ka switch
+- [x] (v1.26.0) Parent ka sign-in: email code (password nahi); mobile OTP ke liye SMS provider chahiye (DLT registration) — abhi `lib/Sms.php` khaali hai
+- [x] (v1.26.0) Under-18 consent me diya parent ka email/mobile student page par sujhaav ke roop me bhara aata hai; staff "Add parent" dabaye tab invite jaata hai
 - [ ] DPDP: parent account bachchon ke data ke liye "verifiable parental consent" ko aur mazboot karta hai — fayda
 - [ ] Absent alert: email abhi; WhatsApp/SMS ke liye provider aur kharcha (F16)
 
@@ -423,7 +423,7 @@ Content management:
 **C. Accounts — kaun kis table me.**
 - [ ] Roles ab: super admin, admin, editor, institute teacher, (accountant), teacher user, parent, institute student, user, guest
 - [ ] Sujhaav (F12 ka sudhaar): **institute teacher = staff account** (`admin_users` me naya role) — staff security (IP, lock, email code, sign-in history, bell) muft mil jaati hai. **Teacher user** (bahar ka, khareedne wala) = alag account, khud sign-up. Dono `/teacher/` me, hak alag
-- [ ] Parent = naya alag account, bachchon se juda
+- [x] (v1.26.0) Parent = naya alag account (`parents`, `parent_students`), bachchon se juda
 
 **D. Bahar ka teacher kya hai (F13).**
 - [ ] Sujhaav: sirf content aur paper builder khareedne wala. Agar wo apne students bhi chalaye to app "har teacher ka apna chhota institute" (multi-tenant) ban jaata hai — bahut bada kaam, alag product. Abhi nahi
@@ -738,7 +738,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | ✅ (v1.24.0) Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | ✅ (v1.25.0) **Subjective (F27)** | Test builder ke baad; sabse bada |
-| 8 | Phase 5 parent, Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
+| 8 | Phase 5 parent ✅ (v1.26.0), Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
 
 - [x] **Owner ne manzoori di (20 Nov 2026, 09:25):** saare 8 hisse is kram me, bina dobara pooche, aaj 10:01 se shuru. Plan aur schema ki manzoori isi me shamil; AGENTS.md ke baaki niyam waise hi. Pehla kadam: Branches
 

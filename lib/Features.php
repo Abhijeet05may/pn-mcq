@@ -34,6 +34,7 @@ final class Features
     /** key => [label, group, what it is, who uses it] */
     public const LIST = [
         'leave'        => ['Leave and substitutes', 'institute', 'Teachers ask for leave; the admin approves it and puts a substitute on each class.', 'Teachers and admins'],
+        'parents'      => ['Parent accounts', 'institute', 'Parents and guardians sign in with an email code and follow their child: attendance, homework, results, teachers\' notes. Absent alerts by email.', 'Parents and admins'],
         'class_tests'  => ['Class tests', 'institute', 'Teachers keep their own questions, build tests for their batches and publish the results.', 'Teachers, students and admins'],
         'attendance'   => ['Attendance', 'institute', 'Teachers punch in and out with their phone\'s location, take students\' attendance in each class and see their teaching hours.', 'Students, teachers and admins'],
         'timetable'    => ['Timetable and classes', 'institute', 'Each batch\'s weekly timetable, live class links, classes marked taught or cancelled, and syllabus progress.', 'Students, teachers and admins'],
@@ -69,6 +70,7 @@ final class Features
         'attendance' => 'attendance', 'teacher-punch' => 'attendance', 'teacher-hours' => 'attendance',
         'leave' => 'leave', 'teacher-leave' => 'leave',
         'class-tests' => 'class_tests', 'teacher-tests' => 'class_tests', 'teacher-questions' => 'class_tests',
+        'parents' => 'parents',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
     ];

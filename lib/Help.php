@@ -744,6 +744,15 @@ final class Help
             ],
         ],
 
+        'admin/parents.php' => [
+            'Parents and guardians with an account.',
+            [
+                'Add a parent on the student\'s own page, under Parents and guardians: name, email, mobile if you like, and how they are related. One parent can have several children; use the same email for each.',
+                'A parent signs in at the parent sign-in page with a code sent to their email (no password), and sees only their own children: attendance, the week\'s classes, homework, results the student may see, the teachers\' notes the student sees, and notices. Never a teacher\'s name.',
+                'A parent is emailed when their child is marked absent. Taking the last child off a parent deletes the parent\'s account.',
+            ],
+        ],
+
         'admin/teacher_tests.php' => [
             'Every teacher\'s class tests.',
             [

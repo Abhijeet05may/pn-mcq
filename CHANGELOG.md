@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.26.0 — 21 November 2026
+
+**Migration 054** (run `pn_db_update.php`).
+
+- Parent accounts. On a student's page, under Parents and guardians, staff add
+  a parent: name, email, mobile if wanted, and how they are related. One
+  parent can have several children. The parent is emailed how to sign in.
+- Parents sign in at the parent sign-in page with a code sent to their email
+  (no password). They see only their own children, and of each only what the
+  child sees: attendance, the week's classes, homework, results the child may
+  see, the teachers' notes the child sees, and notices. Never a teacher's name.
+- A parent is emailed when their child is marked absent from a class.
+- Parents can download what is kept about them and delete their own account.
+  Taking the last child off a parent, or erasing the child's account, deletes
+  the parent's account.
+- Admins see every parent under People, Parents. Teachers never see parents.
+- Control Panel switch: Parent accounts. Control access part: Parents.
+- The Privacy Policy names parent accounts (version 2026-11-21.2): every
+  account is asked to agree again at its next sign-in.
+
 ## 1.25.0 — 21 November 2026
 
 **Migration 053** (run `pn_db_update.php`).

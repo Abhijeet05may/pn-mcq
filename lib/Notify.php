@@ -37,6 +37,9 @@ final class Notify
         'group_reminder' => ['label' => 'A group test I am in is about to start', 'optional' => true, 'student' => true],
         'new_device'     => ['label' => 'My account is signed in on a new device', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
+        // To a parent or guardian (lib/Guardian.php, migration 054).
+        'parent_invite'  => ['label' => 'A parent account is made for a student', 'optional' => false, 'student' => false],
+        'absent_alert'   => ['label' => 'A parent: my child was marked absent', 'optional' => true, 'student' => false],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
@@ -424,6 +427,26 @@ final class Notify
             Attempt::scoreLine($attempt) . ' Time taken: ' . $mins . ' min.',
             'Every answer, with its solution and where your marks went, is on your dashboard.',
         ], ['See my result', self::siteUrl('student/home.php')], 'result:' . (int)$attempt['id']);
+    }
+
+    /** A parent added to a student: how to sign in. Once per parent and child. */
+    public static function parentInvite(string $email, string $name, string $child): bool
+    {
+        return self::queue($email, 'parent_invite', 'Your parent account on ' . brand_name(), [
+            'Hello ' . $name . ',',
+            brand_name() . ' has made a parent account for you, so you can follow ' . $child . '\'s classes, attendance, homework and test results.',
+            'To sign in, open the parent sign-in page and enter this email address. We send you a code each time; there is no password to remember.',
+        ], self::canLink() ? ['Parent sign-in', self::siteUrl('parent/login.php')] : null, 'parent:' . md5(mb_strtolower($email) . '|' . $child));
+    }
+
+    /** A parent told their child was marked absent from a class. Once per class and child. */
+    public static function absentAlert(string $email, string $name, string $child, string $class, string $ref): bool
+    {
+        return self::queue($email, 'absent_alert', $child . ' was absent: ' . $class, [
+            'Hello ' . $name . ',',
+            $child . ' was marked absent from ' . $class . '.',
+            'If this is a mistake, please contact the institute.',
+        ], self::canLink() ? ['See attendance', self::siteUrl('parent/index.php')] : null, $ref);
     }
 
     /** A new account: say hello and where things are. Once per account. */

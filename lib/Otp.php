@@ -30,7 +30,7 @@ final class Otp
     /** Staff sign in with a code every time (StaffLogin), so more a day. */
     public const PER_TARGET_DAY_STAFF = 30;
 
-    public const PURPOSES = ['guest', 'signup', 'login', 'reset', 'verify', 'staff'];
+    public const PURPOSES = ['guest', 'signup', 'login', 'reset', 'verify', 'staff', 'parent'];
 
     /** How an address is compared: an email in lower case, a phone by its last ten digits. */
     public static function normalise(string $channel, string $target): string
@@ -194,6 +194,7 @@ final class Otp
             'login'  => 'to sign in',
             'reset'  => 'to set a new password',
             'staff'  => 'to sign in to the staff area',
+            'parent' => 'to sign in as a parent',
             default  => 'to confirm this email address',
         };
         $mins = (int)(self::TTL / 60);

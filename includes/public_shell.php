@@ -386,7 +386,7 @@ function pub_close(): void
     </div>
     <div class="h-wrap h-foot-base">
         <p>© <?= date('Y') ?> <?= e($brand) ?>. Exam names belong to the bodies that conduct them; this site is not connected with any of them.</p>
-        <p><a href="<?= e(url('sitemap.xml')) ?>">Sitemap</a> · <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
+        <p><a href="<?= e(url('sitemap.xml')) ?>">Sitemap</a><?php if (Guardian::on() && Db::value('SELECT 1 FROM parents LIMIT 1')): ?> · <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a><?php endif; ?> · <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
     </div>
 </footer>
 

@@ -36,6 +36,7 @@ return static function (array $ctx): array {
     if ($ctx['google']) {
         $collect[] = 'If you choose "Continue with Google": your name, email address and Google\'s account number for you. We never see your Google password.';
     }
+    $collect[] = 'If the institute adds your parent or guardian: their name, email and (if given) mobile, so they can sign in. They then see what you see of your attendance, classes, homework, results and teachers\' notes, and get an email if you are marked absent.';
     $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) and your written answers in class tests (what you type and photos of your working), with your teacher\'s marks and comments, and notes your teachers write about your progress (they choose which of these you see).';
     $collect[] = 'If you read study notes on the site: which notes you opened and when, to show you the ones you opened lately and to count how often each note is read.';
     $collect[] = 'If you write to us on the Contact page: your name, the email address or mobile number you give, the topic and your message.';

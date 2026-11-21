@@ -79,6 +79,7 @@ final class Migrator
         '051_leave.sql'                  => [['t', 'staff_leaves'], ['c', 'class_sessions.cover_id']],
         '052_teacher_tests.sql'          => [['t', 'teacher_tests'], ['c', 'quiz_attempts.result_hidden']],
         '053_subjective.sql'             => [['t', 'answer_checks'], ['c', 'teacher_questions.marks']],
+        '054_parents.sql'                => [['t', 'parents'], ['t', 'parent_students']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

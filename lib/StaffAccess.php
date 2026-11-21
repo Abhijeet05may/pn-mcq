@@ -69,6 +69,7 @@ final class StaffAccess
         'people.batches' => ['Batches', 'academic', 'Making batches, their course and dates, and putting students in them.', false],
         'academic.courses' => ['Courses and subjects', 'academic', 'Adding, renaming and switching off courses and subjects. They shape every student page.', false],
         'academic.leave' => ['Leave and substitutes', 'academic', 'Approving teachers\' leave and putting substitutes on their classes.', false],
+        'people.parents' => ['Parents', 'people', 'Adding parents and guardians to students, and seeing their details.', false],
         'academic.tests' => ['Class tests', 'academic', 'Every teacher\'s class tests, their papers and results, and publishing results.', false],
         'academic.attendance' => ['Attendance and hours', 'academic', 'Teachers\' punches and their places, corrections, teaching hours and students\' attendance.', false],
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
@@ -143,6 +144,7 @@ final class StaffAccess
         'academic.attendance' => 'attendance', 'teach.punch' => 'attendance', 'teach.attendance' => 'attendance',
         'academic.leave' => 'leave', 'teach.leave' => 'leave',
         'academic.tests' => 'class_tests', 'teach.tests' => 'class_tests',
+        'people.parents' => 'parents',
         'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
@@ -187,6 +189,7 @@ final class StaffAccess
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
         'admin/teacher_tests.php' => 'academic.tests', 'admin/teacher_test.php' => 'academic.tests', 'admin/teacher_test_check.php' => 'academic.tests', 'admin/answer_file.php' => 'academic.tests',
+        'admin/parents.php' => 'people.parents',
         'admin/doubts.php' => 'people.doubts',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',

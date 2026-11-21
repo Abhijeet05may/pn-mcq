@@ -1,0 +1,124 @@
+<?php
+/**
+ * A parent's view of one child (lib/Guardian.php, migration 054): only
+ * what the child sees: attendance, the week's classes, homework, results
+ * the child may see, notes a teacher chose to show, notices.
+ */
+require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/parent_shell.php';
+
+$parent = Guardian::requireParent();
+$pid = (int)$parent['id'];
+$children = Guardian::children($pid);
+$childId = (int)($_GET['child'] ?? ($_SESSION['parent']['child'] ?? 0));
+$child = Guardian::child($pid, $childId) ?? $children[0];
+$_SESSION['parent']['child'] = (int)$child['id'];
+$v = Guardian::overview((int)$child['id']);
+$statusLabel = ['absent' => 'Absent', 'late' => 'Late'];
+$hwLabel = ['submitted' => 'Handed in', 'checked' => 'Checked', 'redo' => 'Do again'];
+
+parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
+?>
+<div>
+    <h1 style="margin: 0;"><?= e((string)$child['name']) ?></h1>
+    <p class="s-muted" style="margin: 4px 0 0;"><?= e(Guardian::RELATIONS[$child['relation']] ?? '') ?> · <?= $v['batches'] !== '' ? e($v['batches']) : 'Not in a batch yet' ?></p>
+</div>
+
+<div class="p-grid">
+    <?php if (Features::on('attendance')): ?>
+        <section class="s-card">
+            <div class="s-label">Attendance</div>
+            <?php if (!$v['attendance']): ?>
+                <p class="s-muted">No attendance marked yet.</p>
+            <?php else: ?>
+                <ul class="p-list" style="margin-top: 8px;">
+                    <?php foreach ($v['attendance'] as $a): ?>
+                        <li><span><?= e((string)$a['batch_name']) ?><br><span class="s-small s-muted"><?= $a['attended'] ?> of <?= $a['marked'] ?> classes · <?= $a['absent'] ?> absent</span></span>
+                            <span class="p-big"><?= $a['pct'] !== null ? $a['pct'] . '%' : '—' ?></span></li>
+                    <?php endforeach; ?>
+                </ul>
+                <?php if (!empty($v['absences'])): ?>
+                    <div class="s-label" style="margin-top: 12px;">Absent or late lately</div>
+                    <ul class="p-list" style="margin-top: 6px;">
+                        <?php foreach ($v['absences'] as $x): ?>
+                            <li><span><?= e(date('D j M', (int)strtotime((string)$x['class_date']))) ?> · <?= e((string)$x['batch_name']) ?></span><span class="s-pill <?= $x['status'] === 'absent' ? 'bad' : 'warn' ?>"><?= e($statusLabel[$x['status']] ?? $x['status']) ?></span></li>
+                        <?php endforeach; ?>
+                    </ul>
+                <?php endif; ?>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if (Features::on('timetable')): ?>
+        <section class="s-card">
+            <div class="s-label">Classes this week</div>
+            <?php if (!$v['classes']): ?>
+                <p class="s-muted">No classes on the timetable this week.</p>
+            <?php else: ?>
+                <ul class="p-list" style="margin-top: 8px;">
+                    <?php foreach ($v['classes'] as $c): ?>
+                        <li><span><?= e(date('D j M', (int)strtotime((string)$c['date']))) ?>, <?= e(date('g:i a', (int)strtotime((string)$c['starts_at']))) ?><br>
+                            <span class="s-small s-muted"><?= e(trim(($c['subject_name'] ?? '') . ' · ' . $c['batch_name'], ' ·')) ?></span></span>
+                            <?php if ($c['status'] === 'cancelled'): ?><span class="s-pill bad">Cancelled</span><?php elseif ($c['status'] === 'taught'): ?><span class="s-pill ok">Held</span><?php endif; ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <section class="s-card">
+        <div class="s-label">Test results</div>
+        <?php if (get_setting('show_result_to_student') !== '1'): ?>
+            <p class="s-muted">The institute shares results separately.</p>
+        <?php elseif (!$v['papers']): ?>
+            <p class="s-muted">No results yet.</p>
+        <?php else: ?>
+            <ul class="p-list" style="margin-top: 8px;">
+                <?php foreach ($v['papers'] as $a): ?>
+                    <li><span><?= e(Attempt::title($a)) ?><br><span class="s-small s-muted"><?= e(date('j M Y', (int)strtotime((string)$a['started_at']))) ?> · <?= (int)$a['correct_count'] ?> right, <?= (int)$a['wrong_count'] ?> wrong</span></span>
+                        <b><?= e((string)(float)$a['score']) ?> / <?= e((string)(float)$a['max_score']) ?></b></li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
+
+    <?php if (Features::on('homework')): ?>
+        <section class="s-card">
+            <div class="s-label">Homework</div>
+            <?php if (!$v['homework']): ?>
+                <p class="s-muted">No homework set yet.</p>
+            <?php else: ?>
+                <ul class="p-list" style="margin-top: 8px;">
+                    <?php foreach ($v['homework'] as $h):
+                        $late = $h['status'] === null && strtotime((string)$h['due_at']) < time(); ?>
+                        <li><span><?= e((string)$h['title']) ?><br><span class="s-small s-muted">Due <?= e(fmt_datetime((string)$h['due_at'])) ?><?= $h['marks'] !== null && $h['max_marks'] !== null ? ' · ' . e((string)(float)$h['marks']) . ' / ' . e((string)(float)$h['max_marks']) : '' ?></span></span>
+                            <span class="s-pill <?= $h['status'] === 'checked' ? 'ok' : ($h['status'] === 'redo' || $late ? 'bad' : ($h['status'] === 'submitted' ? 'live' : 'warn')) ?>"><?= e($h['status'] !== null ? ($hwLabel[$h['status']] ?? $h['status']) : ($late ? 'Not handed in' : 'To do')) ?></span></li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($v['notes']): ?>
+        <section class="s-card">
+            <div class="s-label">From the teacher</div>
+            <div style="display: grid; gap: 8px; margin-top: 8px;">
+                <?php foreach ($v['notes'] as $n): ?>
+                    <div class="p-note"><?= e((string)$n['body']) ?><div class="s-small s-muted" style="margin-top: 4px;"><?= e(date('j M Y', (int)strtotime((string)$n['created_at']))) ?></div></div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php if ($v['notices']): ?>
+        <section class="s-card">
+            <div class="s-label">Notices</div>
+            <div style="display: grid; gap: 8px; margin-top: 8px;">
+                <?php foreach ($v['notices'] as $n): ?>
+                    <div><b><?= e((string)$n['title']) ?></b><div class="s-small"><?= nl2br(e((string)$n['body'])) ?></div></div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+</div>
+<?php parent_close(); ?>

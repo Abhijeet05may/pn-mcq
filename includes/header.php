@@ -98,6 +98,7 @@ if (Auth::isAdmin()) {
     'students'  => ['Students',  'admin/students.php'],
     'users'     => ['Users',     'admin/users.php'],
     'guests'    => ['Guests',    'admin/guests.php'],
+    'parents'   => ['Parents',   'admin/parents.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'messages'  => ['Messages',  'admin/messages.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],

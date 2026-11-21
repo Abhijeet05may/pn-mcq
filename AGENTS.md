@@ -2085,6 +2085,35 @@ only reader and writer of `answer_files` and `answer_checks`).
   Privacy Policy names written answers (`Privacy::VERSION` 2026-11-21).
 - Test: `tools/test_subjective.php`.
 
+## Later additions (migration 054)
+
+**Parents and guardians** (`lib/Guardian.php`, the only reader and writer of
+`parents` and `parent_students`; "Parent" is a word PHP keeps; Phase 5).
+- Staff with the part `people.parents` add a parent on `admin/student_edit.php`
+  (`Guardian::link()`: by email, one account for several children, kept to the
+  admin's branches, a `staff_audit` line, an essential `parent_invite` email)
+  and take one off (`unlink()`). A parent left with no child is deleted, and so
+  when the child's account is erased (`Guardian::eraseStudent()` from
+  `MyData::erase()`). `admin/parents.php` lists them. **Teachers never see a
+  parent** (F8); parents are personal data, `admin/` only.
+- Parents have their own door, `parent/` (a top-level folder in
+  `build_release.php`'s `APP_DIRS`), and their own session key
+  (`$_SESSION['parent']`). They sign in only with an email code (`Otp` purpose
+  `parent`, CAPTCHA form `parent`); the page answers alike for any email and
+  sends a code only to a parent's (`Guardian::canSignIn()`). Every parent page
+  starts with `Guardian::requireParent()`, which reads the account again.
+- **A parent sees only what their child sees** (`Guardian::overview()`):
+  attendance, the week's classes, homework, results through
+  `Attempt::shownSql()` and `show_result_to_student`, the teachers' notes with
+  `show_student`, without the writer, and the batches' notices. Never another
+  student: a child id from the address is checked with `Guardian::child()`.
+- A newly absent mark (`Attendance::mark()`) queues the optional
+  `absent_alert` to each parent, once per class and child; it never stops the
+  marking. Parents download their data and delete their account on
+  `parent/account.php`. Control Panel feature `parents`. The Privacy Policy
+  names parent accounts (`Privacy::VERSION` 2026-11-21.2).
+- Test: `tools/test_parents.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
