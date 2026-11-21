@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.29.1 — 21 November 2026
+
+No migration. Fixes found by a whole-site check of every role's pages.
+
+- The admin dashboard no longer waits three to five seconds for the count of
+  questions with a problem: the count is worked out once for all staff (by the
+  five-minute mail job, or the Questions list) instead of in each admin's own
+  session.
+- Result page: "Where the marks went" says "not fully right" instead of
+  "wrong", since it counts part-right answers (a written answer marked 4 of 5,
+  a JEE Advanced multiple with part marks) as well.
+- Test screen (Modern): the palette and counts change the moment an answer is
+  picked or typed, not only on moving on. On the last question, where Save &
+  Next is greyed out, an answered question showed as not answered.
+- Posters: no PHP warning in the error log when a save is refused.
+
 ## 1.29.0 — 21 November 2026
 
 **Migration 057** (run `pn_db_update.php`).

@@ -336,6 +336,7 @@ final class Help
                 'The four numbers at the top open the page behind them when clicked.',
                 'Point at a bar or a coloured segment to see the exact figure. The chart can also be shown as a table.',
                 '"Needs attention" is sorted with the most serious first. Each line is a link to where it can be dealt with.',
+                'The count of questions with a problem is worked out every few minutes, so it can be a little behind a change just made; its link opens the list as it is now.',
                 '"Weakest chapters" counts only questions students chose to answer, over the last 30 days.',
                 'Opening this page also closes any test whose time ran out while the student was away.',
             ],
