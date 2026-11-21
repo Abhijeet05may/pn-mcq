@@ -66,6 +66,10 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
         </section>
     <?php endif; ?>
 
+    <?php if (Fees::on() && ($feeAccounts = Fees::accountsOf((int)$child['id']))): $feeReceiptPage = 'parent/fee_receipt.php'; ?>
+        <div style="display: grid; gap: 14px;"><?php require __DIR__ . '/../includes/fee_accounts_view.php'; ?></div>
+    <?php endif; ?>
+
     <section class="s-card">
         <div class="s-label">Test results</div>
         <?php if (get_setting('show_result_to_student') !== '1'): ?>

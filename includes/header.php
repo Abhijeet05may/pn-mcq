@@ -127,6 +127,8 @@ if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'money', 'label' => 'Plans & money', 'items' => [
     'plans'     => ['Plans',     'admin/plans.php'],
     'payments'  => ['Payments',  'admin/payments.php'],
+    'fees'      => ['Fees',      'admin/fees.php'],
+    'fee-structures' => ['Fee structures', 'admin/fee_structures.php'],
     'access'    => ['Feature access', 'admin/access.php'],
   ]];
   $navGroups[] = ['key' => 'admin', 'label' => 'Admin', 'items' => [

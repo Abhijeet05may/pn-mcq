@@ -80,6 +80,7 @@ final class Migrator
         '052_teacher_tests.sql'          => [['t', 'teacher_tests'], ['c', 'quiz_attempts.result_hidden']],
         '053_subjective.sql'             => [['t', 'answer_checks'], ['c', 'teacher_questions.marks']],
         '054_parents.sql'                => [['t', 'parents'], ['t', 'parent_students']],
+        '055_fees.sql'                   => [['t', 'fee_payments'], ['t', 'fee_counters']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

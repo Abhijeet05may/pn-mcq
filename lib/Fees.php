@@ -1,0 +1,583 @@
+<?php
+
+/**
+ * Institute fees (Phase 6, migration 055). The only reader and writer of
+ * fee_structures, student_fees, fee_installments, fee_payments and
+ * fee_counters. Money is paise everywhere; only pages show rupees
+ * (Plans::money()). Paid plans for users stay in lib/Plans.php.
+ *
+ * Rules kept here and nowhere else:
+ * - a payment is never changed or deleted. A mistake is put right by a
+ *   reversal: a new row with the negative amount, pointing at the one it
+ *   undoes (once only), with a reason and its own receipt number;
+ * - receipt numbers come from one counter taken under a lock, so they run
+ *   in order with no gaps and never repeat;
+ * - payments fill instalments in due-date order; a discount comes off the
+ *   last instalments first;
+ * - staff need the part money.fees and are kept to their branches;
+ *   teachers never see fees; a student and their parents see their own.
+ * Offline money only for now: online payment of fees, late fees and GST
+ * invoices wait (decision F15, recorded in the plan).
+ */
+
+declare(strict_types=1);
+
+final class Fees
+{
+    public const METHODS = ['cash' => 'Cash', 'upi' => 'UPI', 'cheque' => 'Cheque', 'bank' => 'Bank transfer', 'card' => 'Card', 'other' => 'Other'];
+    public const MAX_INSTALLMENTS = 24;
+    /** Days before a due date the reminder goes. */
+    public const REMIND_BEFORE_DAYS = 3;
+
+    private static ?bool $ready = null;
+
+    public static function ready(): bool
+    {
+        if (self::$ready === null) {
+            try {
+                self::$ready = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'fee_counters'");
+            } catch (PDOException $e) {
+                self::$ready = false;
+            }
+        }
+        return self::$ready;
+    }
+
+    public static function on(): bool
+    {
+        return self::ready() && Features::on('fees');
+    }
+
+    public static function money(int $paise): string
+    {
+        return ($paise < 0 ? '−' : '') . Plans::money(abs($paise));
+    }
+
+    /** Rupees as typed to paise, more than zero; null when not a sum. */
+    public static function paise(string $rupees): ?int
+    {
+        $p = Plans::paise($rupees);
+        return $p !== null && $p > 0 ? $p : null;
+    }
+
+    // ---- instalments from a form ---------------------------------------------------------
+
+    /**
+     * Instalment rows from the form's parallel lists (label[], due[], amount[])
+     * that add up to $total. Empty rows are skipped.
+     *
+     * @return list<array{label:string,due_on:string,amount_paise:int}>
+     */
+    public static function parseInstallments(array $labels, array $dues, array $amounts, int $total): array
+    {
+        $out = [];
+        foreach ($amounts as $i => $a) {
+            $a = trim((string)$a);
+            $label = trim((string)($labels[$i] ?? ''));
+            $due = trim((string)($dues[$i] ?? ''));
+            if ($a === '' && $label === '' && $due === '') {
+                continue;
+            }
+            $p = self::paise($a);
+            $d = DateTime::createFromFormat('!Y-m-d', $due);
+            if ($p === null || !$d) {
+                throw new InvalidArgumentException('Each instalment needs a due date and an amount in rupees.');
+            }
+            $out[] = ['label' => mb_substr($label !== '' ? $label : 'Instalment ' . (count($out) + 1), 0, 80), 'due_on' => $d->format('Y-m-d'), 'amount_paise' => $p];
+        }
+        if (!$out) {
+            $out[] = ['label' => 'Full fee', 'due_on' => date('Y-m-d'), 'amount_paise' => $total];
+        }
+        if (count($out) > self::MAX_INSTALLMENTS) {
+            throw new InvalidArgumentException('At most ' . self::MAX_INSTALLMENTS . ' instalments.');
+        }
+        $sum = array_sum(array_column($out, 'amount_paise'));
+        if ($sum !== $total) {
+            throw new InvalidArgumentException('The instalments add up to ' . self::money($sum) . ', not the total of ' . self::money($total) . '.');
+        }
+        usort($out, static fn($a, $b) => strcmp($a['due_on'], $b['due_on']));
+        return $out;
+    }
+
+    // ---- structures (a batch's fees) -------------------------------------------------------
+
+    /** The structures of batches the admin may see. */
+    public static function structures(): array
+    {
+        return Db::all('SELECT fs.*, b.name AS batch_name,
+                               (SELECT COUNT(*) FROM student_fees sf WHERE sf.structure_id = fs.id) AS applied
+                          FROM fee_structures fs JOIN batches b ON b.id = fs.batch_id
+                         WHERE 1=1' . Branch::andIn('b') . ' ORDER BY fs.is_active DESC, b.name, fs.title');
+    }
+
+    public static function structure(int $id): ?array
+    {
+        $s = $id > 0 ? Db::one('SELECT fs.*, b.name AS batch_name, b.branch_id FROM fee_structures fs JOIN batches b ON b.id = fs.batch_id WHERE fs.id = ?', [$id]) : null;
+        if ($s) {
+            $s['rows'] = json_decode((string)$s['installments'], true) ?: [];
+        }
+        return $s;
+    }
+
+    private static function batchAllowed(int $batchId): array
+    {
+        $b = Batch::find($batchId);
+        if (!$b || !Branch::allows($b['branch_id'] !== null ? (int)$b['branch_id'] : null)) {
+            throw new InvalidArgumentException('Choose one of your batches.');
+        }
+        return $b;
+    }
+
+    /** Make or change a batch's fee structure. Students' accounts already made keep their own figures. */
+    public static function saveStructure(array $staff, array $in, ?int $id = null): int
+    {
+        $b = self::batchAllowed((int)($in['batch_id'] ?? 0));
+        $title = trim((string)preg_replace('/\s+/u', ' ', (string)($in['title'] ?? '')));
+        if ($title === '' || mb_strlen($title) > 120) {
+            throw new InvalidArgumentException('Give the fee a title of up to 120 characters, for example "Annual fee 2026-27".');
+        }
+        $total = self::paise((string)($in['total'] ?? ''));
+        if ($total === null) {
+            throw new InvalidArgumentException('Give the total in rupees.');
+        }
+        $rows = self::parseInstallments((array)($in['label'] ?? []), (array)($in['due'] ?? []), (array)($in['amount'] ?? []), $total);
+        $row = ['batch_id' => (int)$b['id'], 'title' => $title, 'total_paise' => $total, 'installments' => json_encode($rows), 'is_active' => empty($in['inactive']) ? 1 : 0];
+        if ($id) {
+            if (!self::structure($id)) {
+                throw new InvalidArgumentException('That fee structure is not there.');
+            }
+            Db::update('fee_structures', $row, 'id = ?', [$id]);
+        } else {
+            $id = Db::insert('fee_structures', $row + ['created_by' => (int)$staff['id']]);
+        }
+        StaffAudit::log('fees.structure', $title . ' (' . $b['name'] . ')', ['total' => $total], $staff);
+        return (int)$id;
+    }
+
+    /** Give every student now in the batch an account from the structure, once each. */
+    public static function applyStructure(array $staff, int $id): int
+    {
+        $s = self::structure($id);
+        if (!$s || !Branch::allows($s['branch_id'] !== null ? (int)$s['branch_id'] : null)) {
+            throw new InvalidArgumentException('That fee structure is not one you can use.');
+        }
+        if (!(int)$s['is_active']) {
+            throw new InvalidArgumentException('That fee structure is switched off.');
+        }
+        $students = Db::all('SELECT s.id FROM students s WHERE s.deleted_at IS NULL AND ' . Batch::memberSql('s') . '
+                               AND NOT EXISTS (SELECT 1 FROM student_fees sf WHERE sf.student_id = s.id AND sf.structure_id = ?)', [(int)$s['batch_id'], $id]);
+        foreach ($students as $st) {
+            self::create((int)$st['id'], $s['title'], (int)$s['total_paise'], $s['rows'], (int)$staff['id'], $id, (int)$s['batch_id']);
+        }
+        if ($students) {
+            StaffAudit::log('fees.apply', $s['title'] . ' (' . $s['batch_name'] . ')', ['students' => count($students)], $staff);
+        }
+        return count($students);
+    }
+
+    private static function create(int $sid, string $title, int $total, array $rows, int $by, ?int $structure = null, ?int $batch = null): int
+    {
+        Db::begin();
+        try {
+            $fid = Db::insert('student_fees', ['student_id' => $sid, 'structure_id' => $structure, 'batch_id' => $batch, 'title' => $title, 'total_paise' => $total, 'created_by' => $by]);
+            foreach ($rows as $r) {
+                Db::insert('fee_installments', ['student_fee_id' => $fid, 'label' => $r['label'], 'due_on' => $r['due_on'], 'amount_paise' => (int)$r['amount_paise']]);
+            }
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        return $fid;
+    }
+
+    // ---- one student's accounts --------------------------------------------------------------
+
+    private static function studentAllowed(int $sid): array
+    {
+        $s = Db::one('SELECT id, name, roll_no, branch_id FROM students WHERE id = ?', [$sid]);
+        if (!$s || !Branch::allowsStudent($sid)) {
+            throw new InvalidArgumentException('That student is not one you can see.');
+        }
+        return $s;
+    }
+
+    /** A fee written for one student by hand (a one-off, a fee not of a batch). */
+    public static function addManual(array $staff, int $sid, array $in): int
+    {
+        self::studentAllowed($sid);
+        $title = trim((string)preg_replace('/\s+/u', ' ', (string)($in['title'] ?? '')));
+        if ($title === '' || mb_strlen($title) > 120) {
+            throw new InvalidArgumentException('Give the fee a title of up to 120 characters.');
+        }
+        $total = self::paise((string)($in['total'] ?? ''));
+        if ($total === null) {
+            throw new InvalidArgumentException('Give the total in rupees.');
+        }
+        $rows = self::parseInstallments((array)($in['label'] ?? []), (array)($in['due'] ?? []), (array)($in['amount'] ?? []), $total);
+        $fid = self::create($sid, $title, $total, $rows, (int)$staff['id']);
+        StaffAudit::log('fees.create', $title . ' for student #' . $sid, ['total' => $total], $staff);
+        return $fid;
+    }
+
+    public static function account(int $feeId): ?array
+    {
+        $f = $feeId > 0 ? Db::one('SELECT sf.*, s.name AS student_name, s.roll_no, b.name AS batch_name FROM student_fees sf
+                                     JOIN students s ON s.id = sf.student_id LEFT JOIN batches b ON b.id = sf.batch_id WHERE sf.id = ?', [$feeId]) : null;
+        return $f ? self::work($f) : null;
+    }
+
+    /** A student's accounts, worked out: instalments with what is paid of each, payments, totals. */
+    public static function accountsOf(int $sid): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        return array_map([self::class, 'work'], Db::all('SELECT sf.*, s.name AS student_name, s.roll_no, b.name AS batch_name FROM student_fees sf
+                                                           JOIN students s ON s.id = sf.student_id LEFT JOIN batches b ON b.id = sf.batch_id
+                                                          WHERE sf.student_id = ? ORDER BY sf.status, sf.created_at DESC', [$sid]));
+    }
+
+    /**
+     * Fill in an account: payable after discount, paid, balance, each
+     * instalment's state (paid, part, due, overdue) and what is overdue now.
+     */
+    private static function work(array $f): array
+    {
+        $inst = Db::all('SELECT * FROM fee_installments WHERE student_fee_id = ? ORDER BY due_on, id', [(int)$f['id']]);
+        $pays = Db::all('SELECT p.*, au.display_name AS recorded_name FROM fee_payments p LEFT JOIN admin_users au ON au.id = p.recorded_by
+                          WHERE p.student_fee_id = ? ORDER BY p.id', [(int)$f['id']]);
+        $paid = (int)array_sum(array_column($pays, 'amount_paise'));
+        // The discount comes off the last instalments first.
+        $discount = min((int)$f['discount_paise'], (int)$f['total_paise']);
+        for ($i = count($inst) - 1; $i >= 0 && $discount > 0; $i--) {
+            $cut = min($discount, (int)$inst[$i]['amount_paise']);
+            $inst[$i]['payable'] = (int)$inst[$i]['amount_paise'] - $cut;
+            $discount -= $cut;
+        }
+        $left = $paid;
+        $today = date('Y-m-d');
+        $overdue = 0;
+        $next = null;
+        foreach ($inst as &$r) {
+            $r['payable'] = $r['payable'] ?? (int)$r['amount_paise'];
+            $r['paid'] = min($left, $r['payable']);
+            $left -= $r['paid'];
+            $r['owed'] = $r['payable'] - $r['paid'];
+            $r['state'] = $r['owed'] === 0 ? 'paid' : ($r['due_on'] < $today ? 'overdue' : ($r['paid'] > 0 ? 'part' : 'due'));
+            if ($r['state'] === 'overdue') {
+                $overdue += $r['owed'];
+            }
+            if ($r['owed'] > 0 && $next === null) {
+                $next = $r;
+            }
+        }
+        unset($r);
+        $reversed = [];
+        foreach ($pays as $p) {
+            if ($p['reverses_id'] !== null) {
+                $reversed[(int)$p['reverses_id']] = $p;
+            }
+        }
+        foreach ($pays as &$p) {
+            $p['reversed_by'] = $reversed[(int)$p['id']] ?? null;
+        }
+        unset($p);
+        $payable = (int)$f['total_paise'] - min((int)$f['discount_paise'], (int)$f['total_paise']);
+        return $f + [
+            'installments' => $inst, 'payments' => $pays, 'payable' => $payable, 'paid' => $paid,
+            'balance' => $payable - $paid, 'overdue' => $f['status'] === 'open' ? $overdue : 0, 'next' => $f['status'] === 'open' ? $next : null,
+        ];
+    }
+
+    /** A staff member's own access to one account. */
+    private static function accountFor(array $staff, int $feeId): array
+    {
+        $f = self::account($feeId);
+        if (!$f) {
+            throw new InvalidArgumentException('That fee account is not there.');
+        }
+        self::studentAllowed((int)$f['student_id']);
+        return $f;
+    }
+
+    /** Set an account's discount (a scholarship, a concession), with a word for the record. */
+    public static function setDiscount(array $staff, int $feeId, string $rupees, string $note): void
+    {
+        $f = self::accountFor($staff, $feeId);
+        $rupees = trim($rupees);
+        $d = $rupees === '' || $rupees === '0' ? 0 : self::paise($rupees);
+        if ($d === null || $d > (int)$f['total_paise']) {
+            throw new InvalidArgumentException('The discount must be a sum in rupees, no more than the total.');
+        }
+        if ((int)$f['total_paise'] - $d < $f['paid']) {
+            throw new InvalidArgumentException('That discount would leave less to pay than has been paid. Reverse a payment first.');
+        }
+        $note = mb_substr(trim($note), 0, 200);
+        if ($d > 0 && $note === '') {
+            throw new InvalidArgumentException('Say why the discount is given (scholarship, sibling, staff child...).');
+        }
+        Db::update('student_fees', ['discount_paise' => $d, 'discount_note' => $d > 0 ? $note : null], 'id = ?', [$feeId]);
+        StaffAudit::log('fees.discount', $f['title'] . ' — ' . $f['student_name'], ['from' => (int)$f['discount_paise'], 'to' => $d, 'note' => $note], $staff);
+    }
+
+    /** Close an account (nothing more is asked for) or open it again. */
+    public static function setOpen(array $staff, int $feeId, bool $open): void
+    {
+        $f = self::accountFor($staff, $feeId);
+        Db::update('student_fees', ['status' => $open ? 'open' : 'closed'], 'id = ?', [$feeId]);
+        StaffAudit::log('fees.' . ($open ? 'reopen' : 'close'), $f['title'] . ' — ' . $f['student_name'], [], $staff);
+    }
+
+    /** Delete an account made by mistake: only while nothing was ever paid on it. */
+    public static function delete(array $staff, int $feeId): void
+    {
+        $f = self::accountFor($staff, $feeId);
+        if ($f['payments']) {
+            throw new InvalidArgumentException('Money has been recorded on this account, so it is kept. Close it instead.');
+        }
+        Db::run('DELETE FROM student_fees WHERE id = ?', [$feeId]);
+        StaffAudit::log('fees.delete', $f['title'] . ' — ' . $f['student_name'], ['total' => (int)$f['total_paise']], $staff);
+    }
+
+    // ---- money in ---------------------------------------------------------------------------------
+
+    /** The next receipt number, under the counter's own lock. Inside the caller's transaction. */
+    private static function nextReceipt(): string
+    {
+        Db::run("INSERT INTO fee_counters (name, value) VALUES ('receipt', LAST_INSERT_ID(1)) ON DUPLICATE KEY UPDATE value = LAST_INSERT_ID(value + 1)");
+        $n = (int)Db::value('SELECT LAST_INSERT_ID()');
+        $prefix = preg_replace('/[^A-Za-z0-9\/-]/', '', (string)(get_setting('fee_receipt_prefix') ?: 'R-'));
+        return $prefix . str_pad((string)$n, 6, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * Record money received on an account. Never more than the balance (a
+     * mistyped extra zero is the usual slip).
+     *
+     * @return int the payment's id
+     */
+    public static function pay(array $staff, int $feeId, array $in): int
+    {
+        $f = self::accountFor($staff, $feeId);
+        if ($f['status'] !== 'open') {
+            throw new InvalidArgumentException('This account is closed. Open it again to record money on it.');
+        }
+        $amount = self::paise((string)($in['amount'] ?? ''));
+        if ($amount === null) {
+            throw new InvalidArgumentException('Give the amount received in rupees.');
+        }
+        if ($amount > $f['balance']) {
+            throw new InvalidArgumentException('That is more than the ' . self::money($f['balance']) . ' still to pay.');
+        }
+        $method = isset(self::METHODS[$in['method'] ?? '']) ? (string)$in['method'] : '';
+        if ($method === '') {
+            throw new InvalidArgumentException('Choose how it was paid.');
+        }
+        $on = DateTime::createFromFormat('!Y-m-d', (string)($in['paid_on'] ?? ''));
+        if (!$on || $on->format('Y-m-d') > date('Y-m-d') || $on->format('Y-m-d') < date('Y-m-d', strtotime('-1 year'))) {
+            throw new InvalidArgumentException('Choose the day it was paid: today or earlier, within a year.');
+        }
+        $ref = mb_substr(trim((string)($in['reference'] ?? '')), 0, 80);
+        if (in_array($method, ['upi', 'cheque', 'bank', 'card'], true) && $ref === '') {
+            throw new InvalidArgumentException('Give the reference: the UPI or bank transaction number, or the cheque number.');
+        }
+        Db::begin();
+        try {
+            // Two clerks at once must not both take the last balance: lock the account first.
+            Db::value('SELECT id FROM student_fees WHERE id = ? FOR UPDATE', [$feeId]);
+            $paid = (int)Db::value('SELECT COALESCE(SUM(amount_paise), 0) FROM fee_payments WHERE student_fee_id = ?', [$feeId]);
+            if ($amount > $f['payable'] - $paid) {
+                throw new InvalidArgumentException('That is more than is still to pay.');
+            }
+            $id = Db::insert('fee_payments', [
+                'student_fee_id' => $feeId, 'student_id' => (int)$f['student_id'], 'receipt_no' => self::nextReceipt(),
+                'amount_paise' => $amount, 'method' => $method, 'reference' => $ref !== '' ? $ref : null,
+                'paid_on' => $on->format('Y-m-d'), 'note' => mb_substr(trim((string)($in['note'] ?? '')), 0, 255) ?: null, 'recorded_by' => (int)$staff['id'],
+            ]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        StaffAudit::log('fees.pay', $f['title'] . ' — ' . $f['student_name'], ['paise' => $amount, 'method' => $method], $staff);
+        return $id;
+    }
+
+    /** Undo a payment recorded by mistake: a reversal with a reason, once. */
+    public static function reverse(array $staff, int $paymentId, string $reason): int
+    {
+        $p = Db::one('SELECT * FROM fee_payments WHERE id = ?', [$paymentId]);
+        if (!$p || $p['reverses_id'] !== null || (int)$p['amount_paise'] <= 0) {
+            throw new InvalidArgumentException('That payment cannot be reversed.');
+        }
+        $f = self::accountFor($staff, (int)$p['student_fee_id']);
+        $reason = mb_substr(trim($reason), 0, 255);
+        if ($reason === '') {
+            throw new InvalidArgumentException('Say why the payment is reversed.');
+        }
+        Db::begin();
+        try {
+            if (Db::value('SELECT 1 FROM fee_payments WHERE reverses_id = ? FOR UPDATE', [$paymentId])) {
+                throw new InvalidArgumentException('That payment is already reversed.');
+            }
+            $id = Db::insert('fee_payments', [
+                'student_fee_id' => (int)$p['student_fee_id'], 'student_id' => (int)$p['student_id'], 'receipt_no' => self::nextReceipt(),
+                'amount_paise' => -(int)$p['amount_paise'], 'method' => $p['method'], 'reference' => $p['receipt_no'],
+                'paid_on' => date('Y-m-d'), 'note' => $reason, 'reverses_id' => $paymentId, 'recorded_by' => (int)$staff['id'],
+            ]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        StaffAudit::log('fees.reverse', $f['title'] . ' — ' . $f['student_name'] . ' (' . $p['receipt_no'] . ')', ['paise' => (int)$p['amount_paise'], 'reason' => $reason], $staff);
+        return $id;
+    }
+
+    /** One payment with its account, student and the balance left after it, for a receipt. */
+    public static function receipt(int $paymentId): ?array
+    {
+        $p = $paymentId > 0 ? Db::one('SELECT p.*, au.display_name AS recorded_name FROM fee_payments p LEFT JOIN admin_users au ON au.id = p.recorded_by WHERE p.id = ?', [$paymentId]) : null;
+        if (!$p) {
+            return null;
+        }
+        $f = self::account((int)$p['student_fee_id']);
+        $upTo = (int)Db::value('SELECT COALESCE(SUM(amount_paise), 0) FROM fee_payments WHERE student_fee_id = ? AND id <= ?', [(int)$p['student_fee_id'], $paymentId]);
+        $p['account'] = $f;
+        $p['balance_after'] = $f['payable'] - $upTo;
+        $p['reversal_of'] = $p['reverses_id'] ? Db::value('SELECT receipt_no FROM fee_payments WHERE id = ?', [(int)$p['reverses_id']]) : null;
+        return $p;
+    }
+
+    /** "Two thousand five hundred rupees and fifty paise", in the Indian system (lakh, crore). */
+    public static function words(int $paise): string
+    {
+        $rupees = intdiv(abs($paise), 100);
+        $p = abs($paise) % 100;
+        $out = ($rupees === 0 ? 'Zero' : ucfirst(self::indian($rupees))) . ' rupee' . ($rupees === 1 ? '' : 's');
+        if ($p > 0) {
+            $out .= ' and ' . self::indian($p) . ' paise';
+        }
+        return $out . ' only';
+    }
+
+    private static function indian(int $n): string
+    {
+        $ones = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+        $tens = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+        $two = static fn(int $x): string => $x < 20 ? $ones[$x] : $tens[intdiv($x, 10)] . ($x % 10 ? '-' . $ones[$x % 10] : '');
+        $parts = [];
+        foreach ([[10000000, 'crore'], [100000, 'lakh'], [1000, 'thousand'], [100, 'hundred']] as [$unit, $name]) {
+            if ($n >= $unit) {
+                $q = intdiv($n, $unit);
+                $parts[] = ($q >= 100 ? self::indian($q) : $two($q)) . ' ' . $name;
+                $n %= $unit;
+            }
+        }
+        if ($n > 0) {
+            $parts[] = ($parts ? 'and ' : '') . $two($n);
+        }
+        return implode(' ', $parts);
+    }
+
+    // ---- lists ------------------------------------------------------------------------------------
+
+    /**
+     * Every open or closed account for the admin's list, kept to their
+     * branches, worked out, with a filter: overdue, due (anything left), paid.
+     */
+    public static function overview(int $batchId = 0, string $state = '', string $q = ''): array
+    {
+        $sql = 'SELECT sf.id FROM student_fees sf JOIN students s ON s.id = sf.student_id WHERE 1=1' . Branch::andStudentIn('sf.student_id');
+        $args = [];
+        if ($batchId > 0) {
+            $sql .= ' AND (sf.batch_id = ? OR ' . Batch::memberSql('s') . ')';
+            array_push($args, $batchId, $batchId);
+        }
+        $q = trim($q);
+        if ($q !== '') {
+            $sql .= ' AND (s.name LIKE ? OR s.roll_no LIKE ? OR sf.title LIKE ?)';
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            array_push($args, $like, $like, $like);
+        }
+        $out = [];
+        foreach (Db::all($sql . ' ORDER BY s.name, sf.id LIMIT 2000', $args) as $r) {
+            $a = self::account((int)$r['id']);
+            $keep = match ($state) {
+                'overdue' => $a['overdue'] > 0,
+                'due' => $a['status'] === 'open' && $a['balance'] > 0,
+                'paid' => $a['balance'] <= 0,
+                default => true,
+            };
+            if ($keep) {
+                $out[] = $a;
+            }
+        }
+        return $out;
+    }
+
+    /** Money received between two days, net of reversals, for the admin's day book. */
+    public static function received(string $from, string $to): array
+    {
+        return Db::all('SELECT p.*, s.name AS student_name, s.roll_no, sf.title FROM fee_payments p
+                          JOIN student_fees sf ON sf.id = p.student_fee_id JOIN students s ON s.id = p.student_id
+                         WHERE p.paid_on BETWEEN ? AND ?' . Branch::andStudentIn('p.student_id') . ' ORDER BY p.paid_on, p.id', [$from, $to]);
+    }
+
+    /** Whether a student has any fee account, for their menu. */
+    public static function hasAny(int $sid): bool
+    {
+        return self::ready() && (bool)Db::value('SELECT 1 FROM student_fees WHERE student_id = ? LIMIT 1', [$sid]);
+    }
+
+    /** The student's own fees, for their download. Fee records are kept when an account is erased: they are the institute's accounts. */
+    public static function export(int $sid): array
+    {
+        return array_map(static fn($a) => [
+            'title' => $a['title'], 'total' => $a['total_paise'] / 100, 'discount' => $a['discount_paise'] / 100, 'paid' => $a['paid'] / 100,
+            'payments' => array_map(static fn($p) => ['receipt' => $p['receipt_no'], 'amount' => $p['amount_paise'] / 100, 'paid_on' => $p['paid_on'], 'method' => $p['method']], $a['payments']),
+        ], self::accountsOf($sid));
+    }
+
+    // ---- reminders ------------------------------------------------------------------------------------
+
+    /**
+     * Queue reminders (cron/mail.php): REMIND_BEFORE_DAYS before an
+     * instalment's due date and the day after it, while money is owed on it,
+     * to the student's email and each parent's. Once per instalment and stage.
+     */
+    public static function queueReminders(): int
+    {
+        if (!self::on()) {
+            return 0;
+        }
+        $soon = date('Y-m-d', strtotime('+' . self::REMIND_BEFORE_DAYS . ' days'));
+        $late = date('Y-m-d', strtotime('-1 day'));
+        $n = 0;
+        foreach (Db::all("SELECT DISTINCT fi.student_fee_id FROM fee_installments fi JOIN student_fees sf ON sf.id = fi.student_fee_id AND sf.status = 'open'
+                           WHERE fi.due_on IN (?, ?)", [$soon, $late]) as $row) {
+            $a = self::account((int)$row['student_fee_id']);
+            foreach ($a['installments'] as $i) {
+                if ($i['owed'] <= 0 || !in_array($i['due_on'], [$soon, $late], true)) {
+                    continue;
+                }
+                $stage = $i['due_on'] === $soon ? 'soon' : 'late';
+                $to = [];
+                $email = (string)Db::value('SELECT email FROM students WHERE id = ? AND deleted_at IS NULL', [(int)$a['student_id']]);
+                if ($email !== '') {
+                    $to[] = [$email, (string)$a['student_name']];
+                }
+                foreach (Guardian::emailsOf((int)$a['student_id']) as $p) {
+                    $to[] = [(string)$p['email'], (string)$p['name']];
+                }
+                foreach ($to as [$addr, $name]) {
+                    if (Notify::feeReminder($addr, $name, (string)$a['student_name'], (string)$a['title'], (string)$i['label'], self::money($i['owed']), (string)$i['due_on'], $stage, 'fee:' . (int)$i['id'] . ':' . $stage)) {
+                        $n++;
+                    }
+                }
+            }
+        }
+        return $n;
+    }
+}

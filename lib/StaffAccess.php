@@ -85,6 +85,7 @@ final class StaffAccess
         'site.blog'      => ['Blog', 'site', 'Writing and publishing articles.', false],
         'site.course_pages' => ['Course pages', 'site', 'The public page of each course.', false],
         'money.plans'    => ['Plans, payments and codes', 'money', 'Paid plans, payments, payment settings, offer and redeem codes.', false],
+        'money.fees'     => ['Institute fees', 'money', 'Fee structures, students\' fee accounts, recording payments and receipts, reversals.', false],
         'money.access'   => ['Student feature access', 'money', 'What guests, users, institute students and each plan may use.', false],
         'admin.staff'    => ['Editors and teachers', 'admin', 'Making and changing editor and teacher accounts.', false],
         'admin.control'  => ['Control access', 'admin', 'Locking and unlocking parts of the staff side for editors and teachers (this page).', false],
@@ -145,6 +146,7 @@ final class StaffAccess
         'academic.leave' => 'leave', 'teach.leave' => 'leave',
         'academic.tests' => 'class_tests', 'teach.tests' => 'class_tests',
         'people.parents' => 'parents',
+        'money.fees' => 'fees',
         'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
@@ -190,6 +192,7 @@ final class StaffAccess
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
         'admin/teacher_tests.php' => 'academic.tests', 'admin/teacher_test.php' => 'academic.tests', 'admin/teacher_test_check.php' => 'academic.tests', 'admin/answer_file.php' => 'academic.tests',
         'admin/parents.php' => 'people.parents',
+        'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',
         'admin/doubts.php' => 'people.doubts',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',

@@ -744,6 +744,33 @@ final class Help
             ],
         ],
 
+        'admin/fee_structures.php' => [
+            'A batch\'s fees: title, total and instalments.',
+            [
+                'Make one for a batch, with its instalments and due dates (they must add up to the total). Apply to the batch gives every student now in it an account; a student who joins later gets it the next time you press Apply.',
+                'Changing a structure changes no account already made. A student\'s own account (discount, a different amount) is changed on their fee page.',
+            ],
+        ],
+
+        'admin/fees.php' => [
+            'Every student\'s fees, and the money received.',
+            [
+                'Students\' accounts: what is to be paid, paid, left and overdue, by batch or state, with a CSV. Open one to record money.',
+                'Money received: every receipt between two days (the day book), by method, with a CSV. A reversal shows as a minus amount.',
+                'Students and their parents get an email ' . Fees::REMIND_BEFORE_DAYS . ' days before an instalment is due and the day after, while it is unpaid.',
+            ],
+        ],
+
+        'admin/fee_student.php' => [
+            'One student\'s fees: instalments, payments and receipts.',
+            [
+                'Record money received: amount, how (cash, UPI, cheque, bank, card), the reference for anything but cash, and the day. It fills the instalments in due-date order and makes a numbered receipt to print.',
+                'A payment is never changed or deleted. If one was wrong, Reverse it with a reason: a credit note with its own number undoes it, and both stay on the record. Then record it again correctly.',
+                'A discount (scholarship, sibling) needs a reason and comes off the last instalments first. Close an account when nothing more is to be asked for; an account with no payment made by mistake can be deleted.',
+                'Every change is kept in the staff activity log.',
+            ],
+        ],
+
         'admin/parents.php' => [
             'Parents and guardians with an account.',
             [

@@ -48,8 +48,11 @@ try {
     }
     // Tries with usernames that are no account, at most once an hour.
     $unknown = StaffLogin::queueUnknownDigest();
+    // Fee reminders carry no link, so they need no site address (lib/Fees.php).
+    $fees = Fees::queueReminders();
     $r = Notify::sendDue();
-    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+    echo sprintf("Mail: %d sent, %d to retry, %d failed%s%s%s%s%s%s%s%s%s\n", $r['sent'], $r['retry'], $r['failed'],
+        $fees ? ", $fees fee reminders queued" : '',
         $mocks ? ", $mocks mock-paper notices queued" : '', $plans ? ", $plans plan reminders queued" : '',
         $groups ? ", $groups group-test reminders queued" : '', $notes ? ", $notes new-notes emails queued" : '', $digest ? ', staff summary queued' : '',
         $unknown ? ", $unknown unknown-username tries reported" : '',

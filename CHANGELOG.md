@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.27.0 — 21 November 2026
+
+**Migration 055** (run `pn_db_update.php`).
+
+- Institute fees, under Plans & money. Fee structures: a batch's fee with its
+  instalments and due dates; Apply gives every student now in the batch an
+  account.
+- A student's fee page: record money received at the office (cash, UPI,
+  cheque, bank transfer, card, with the reference), which fills the
+  instalments in due-date order and makes a numbered receipt to print, with
+  the amount in words. A fee can also be added by hand.
+- A payment is never changed or deleted: a mistake is undone by a reversal
+  with a reason, a credit note with its own number. Discounts need a reason.
+- Fees: every account with what is paid, left and overdue, and the money
+  received between two days, each with a CSV.
+- Students see their fees and receipts under Fees; parents see them on their
+  dashboard. Both get an email three days before an instalment is due and
+  the day after, while it is unpaid.
+- Control Panel switch: Institute fees. Control access part: Institute fees.
+- The Privacy Policy names fee records (version 2026-11-21.3): every account
+  is asked to agree again at its next sign-in.
+- Not yet: paying fees online, late fees and GST invoices.
+
 ## 1.26.0 — 21 November 2026
 
 **Migration 054** (run `pn_db_update.php`).

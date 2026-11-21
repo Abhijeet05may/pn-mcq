@@ -40,6 +40,8 @@ final class Notify
         // To a parent or guardian (lib/Guardian.php, migration 054).
         'parent_invite'  => ['label' => 'A parent account is made for a student', 'optional' => false, 'student' => false],
         'absent_alert'   => ['label' => 'A parent: my child was marked absent', 'optional' => true, 'student' => false],
+        // Institute fees (lib/Fees.php, migration 055): a service message, so no stop link.
+        'fee_reminder'   => ['label' => 'A fee instalment is due or late', 'optional' => false, 'student' => false],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
@@ -447,6 +449,20 @@ final class Notify
             $child . ' was marked absent from ' . $class . '.',
             'If this is a mistake, please contact the institute.',
         ], self::canLink() ? ['See attendance', self::siteUrl('parent/index.php')] : null, $ref);
+    }
+
+    /** A fee instalment coming due ($stage 'soon') or a day late ('late'). Once per instalment, stage and address. */
+    public static function feeReminder(string $email, string $name, string $child, string $fee, string $label, string $owed, string $due, string $stage, string $ref): bool
+    {
+        $when = date('j M Y', (int)strtotime($due));
+        $whose = mb_strtolower(trim($name)) === mb_strtolower(trim($child)) ? 'your' : $child . '\'s';
+        return self::queue($email, 'fee_reminder', $stage === 'soon' ? 'Fee due on ' . $when . ': ' . $owed : 'Fee overdue since ' . $when . ': ' . $owed, [
+            'Hello ' . $name . ',',
+            $stage === 'soon'
+                ? 'This is a reminder that ' . $owed . ' of ' . $whose . ' ' . $fee . ' (' . $label . ') is due on ' . $when . '.'
+                : $owed . ' of ' . $whose . ' ' . $fee . ' (' . $label . ') was due on ' . $when . ' and is still to be paid.',
+            'Please pay at the institute office. If you have already paid, thank you, and please ignore this email.',
+        ], null, $ref);
     }
 
     /** A new account: say hello and where things are. Once per account. */

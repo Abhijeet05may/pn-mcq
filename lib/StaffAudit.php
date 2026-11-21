@@ -32,6 +32,15 @@ final class StaffAudit
         'tests.publish' => 'Published a class test\'s results',
         'parent.link'   => 'Added a parent to a student',
         'parent.unlink' => 'Took a parent off a student',
+        'fees.structure' => 'Saved a batch\'s fee structure',
+        'fees.apply'    => 'Applied fees to a batch\'s students',
+        'fees.create'   => 'Added a fee for a student',
+        'fees.discount' => 'Changed a fee discount',
+        'fees.close'    => 'Closed a fee account',
+        'fees.reopen'   => 'Opened a fee account again',
+        'fees.delete'   => 'Deleted an unpaid fee account',
+        'fees.pay'      => 'Recorded a fee payment',
+        'fees.reverse'  => 'Reversed a fee payment',
     ];
 
     /**

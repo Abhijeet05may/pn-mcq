@@ -453,12 +453,12 @@ Content management:
 - [ ] Cron har 5 minute — reminders aur alerts ke liye kaafi
 
 **I. Fees (sabse savdhani wala hissa).**
-- [ ] Fee structure batch ke hisaab se, kishtein (installments), chhoot/scholarship, late fee
-- [ ] Online (maujooda Razorpay/PayU) aur offline (cash/UPI/cheque — admin ya accountant darj kare)
-- [ ] Receipt number lagatar, kabhi delete nahi — galti ho to ulti entry (reverse), record rahe
+- [x] (v1.27.0) Fee structure batch ke hisaab se, kishtein (installments), chhoot/scholarship (wajah ke saath). Late fee abhi nahi — baad me
+- [x] (v1.27.0, offline) Offline (cash/UPI/cheque/bank/card — admin darj kare, reference ke saath). Online (Razorpay/PayU se fees) abhi nahi — baad me
+- [x] (v1.27.0) Receipt number lagatar (lock ke saath, prefix setting `fee_receipt_prefix`), kabhi delete nahi — galti ho to ulti entry (credit note, apna number), record rahe
 - [ ] GST invoice agar institute GST me darj hai (F15)
-- [ ] Baaki fees ki yaad (email, parent ko bhi)
-- [ ] B2C plans (users) aur institute fees alag rahen — dono paise `paise` me hi
+- [x] (v1.27.0) Baaki fees ki yaad (email: due se 3 din pehle aur due ke agle din; student aur parent dono)
+- [x] (v1.27.0) B2C plans (users) aur institute fees alag (`lib/Plans.php` / `lib/Fees.php`) — dono paise `paise` me hi
 
 **J. Exam hissa jo badhana hai.**
 - [ ] Offline (pen-paper) test ke marks teacher darj kare — coaching me bahut chalta hai
@@ -487,9 +487,11 @@ Content management:
 - [ ] **F13. Bahar ka teacher** sirf content/paper builder khareede (sujhaav), ya apne students bhi chalaye
 - [x] **F14. Institute teacher ka account** → staff account (`admin_users` me role `teacher`) (owner, 20 Nov 2026)
 - [ ] **F15. Fees:** institute GST me darj hai? Offline paisa kaun darj kare — admin, ya accountant role
+  - Sujhaya default liya (v1.27.0): GST invoice band; offline paisa admin darj kare (part `money.fees`). Owner GST number de to invoice baad me
 - [ ] **F16. Parent ko sandesh:** abhi sirf email; WhatsApp/SMS provider baad me (kharcha + DLT)
 - [x] **F17. Sabse pehle kaunsa hissa** → Phase 0 (neenv), phir Phase 1 (owner, 20 Nov 2026)
 - [ ] **F18. Accountant / front desk role** chahiye?
+  - Sujhaya default liya (v1.27.0): alag role abhi nahi; Control access me kisi admin ko sirf fees de sakte hain
 - [x] **F19. Homework:** → student photo/PDF jama kare, ya likh kar jawab de; teacher marks + feedback ya "dobara karo" (sujhaya default, owner ki 20 Nov 2026 wali ijaazat se; v1.20.0)
 - [x] **F20. Course aur subject banana** → admin ko bhi milega; super admin F9 se rok sake; AGENTS.md ka niyam badlega (owner, 20 Nov 2026)
 - [x] **F21. Ek student kai batch me** → Haan, alag jod-table (owner, 20 Nov 2026)
@@ -738,7 +740,7 @@ Aadhaar: owner ki file `institute_teacher_role.md` (16 hisse). Owner ke faisle n
 | 5 | ✅ (v1.23.0) **Leave / substitute (F28)** | Timetable aur punch par tika |
 | 6 | ✅ (v1.24.0) Phase 4: teacher ka test builder, **alag pool (F25)**, batch ko test, test-wise result | |
 | 7 | ✅ (v1.25.0) **Subjective (F27)** | Test builder ke baad; sabse bada |
-| 8 | Phase 5 parent ✅ (v1.26.0), Phase 6 fees, Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
+| 8 | Phase 5 parent ✅ (v1.26.0), Phase 6 fees ✅ (v1.27.0, offline), Phase 7 CRM, Phase 8 video/Zoom | Pehle ke kram jaise |
 
 - [x] **Owner ne manzoori di (20 Nov 2026, 09:25):** saare 8 hisse is kram me, bina dobara pooche, aaj 10:01 se shuru. Plan aur schema ki manzoori isi me shamil; AGENTS.md ke baaki niyam waise hi. Pehla kadam: Branches
 

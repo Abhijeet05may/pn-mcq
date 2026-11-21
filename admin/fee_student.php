@@ -1,0 +1,209 @@
+<?php
+/**
+ * One student's fees for the admin (lib/Fees.php, Phase 6): each account's
+ * instalments and payments, recording money received (with a receipt),
+ * reversing a payment made by mistake, the discount, closing an account,
+ * and a fee added by hand. Kept to the admin's branches.
+ */
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_ADMIN);
+Features::guard('fees');
+
+$me = Auth::user();
+$sid = (int)($_GET['id'] ?? 0);
+$student = Db::one('SELECT id, name, roll_no, deleted_at FROM students WHERE id = ?', [$sid]);
+if (!$student || !Branch::allowsStudent($sid)) {
+    flash('That student is not one you can see.', 'error');
+    redirect('admin/fees.php');
+}
+$errors = [];
+$open = (int)($_POST['fee_id'] ?? 0);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    $action = (string)($_POST['action'] ?? '');
+    $back = 'admin/fee_student.php?id=' . $sid;
+    try {
+        switch ($action) {
+            case 'pay':
+                $pid = Fees::pay($me, $open, $_POST);
+                flash('Payment recorded: receipt ' . Db::value('SELECT receipt_no FROM fee_payments WHERE id = ?', [$pid]) . '.');
+                redirect($back . '&receipt=' . $pid . '#fee' . $open);
+            case 'reverse':
+                Fees::reverse($me, (int)($_POST['payment_id'] ?? 0), (string)($_POST['reason'] ?? ''));
+                flash('Payment reversed. Both entries stay on the record.');
+                redirect($back . '#fee' . $open);
+            case 'discount':
+                Fees::setDiscount($me, $open, (string)($_POST['discount'] ?? ''), (string)($_POST['discount_note'] ?? ''));
+                flash('Discount saved.');
+                redirect($back . '#fee' . $open);
+            case 'close':
+            case 'reopen':
+                Fees::setOpen($me, $open, $action === 'reopen');
+                flash($action === 'reopen' ? 'Account open again.' : 'Account closed: nothing more is asked for on it.');
+                redirect($back . '#fee' . $open);
+            case 'delete':
+                Fees::delete($me, $open);
+                flash('Fee account deleted.');
+                redirect($back);
+            case 'add':
+                $fid = Fees::addManual($me, $sid, $_POST);
+                flash('Fee added.');
+                redirect($back . '#fee' . $fid);
+        }
+    } catch (InvalidArgumentException $e) {
+        $errors[] = $e->getMessage();
+    }
+}
+
+$accounts = Fees::accountsOf($sid);
+$justPaid = (int)($_GET['receipt'] ?? 0);
+$stateLabel = ['paid' => ['ok', 'Paid'], 'part' => ['warn', 'Part paid'], 'due' => ['', 'Due'], 'overdue' => ['danger', 'Overdue']];
+$feeRows = [];
+
+$pageTitle = 'Fees: ' . $student['name'];
+$navKey    = 'fees';
+require __DIR__ . '/../includes/header.php';
+?>
+<?php foreach ($errors as $err): ?>
+    <div class="notice notice-error"><?= e($err) ?></div>
+<?php endforeach; ?>
+<?php if ($justPaid): ?>
+    <div class="notice notice-success">Receipt ready: <a href="<?= e(url('admin/fee_receipt.php?id=' . $justPaid)) ?>" target="_blank" rel="noopener">open and print it</a>.</div>
+<?php endif; ?>
+
+<p style="margin-top: 0;"><a href="<?= e(url('admin/fees.php')) ?>">&lsaquo; All fees</a> · <a href="<?= e(url('admin/student_edit.php?id=' . $sid)) ?>">Student's page</a><?= $student['roll_no'] ? ' · Roll ' . e((string)$student['roll_no']) : '' ?></p>
+
+<?php if (!$accounts): ?>
+    <div class="panel"><div class="panel-body"><span class="cell-sub">No fee for this student yet. Apply a batch's fee structure, or add a fee below.</span></div></div>
+<?php endif; ?>
+
+<?php foreach ($accounts as $a): $fid = (int)$a['id']; ?>
+    <div class="panel" id="fee<?= $fid ?>">
+        <div class="panel-head" style="display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span><?= e((string)$a['title']) ?><?= $a['batch_name'] ? ' <span class="cell-sub">' . e((string)$a['batch_name']) . '</span>' : '' ?><?= $a['status'] === 'closed' ? ' <span class="pill">closed</span>' : '' ?></span>
+            <span>
+                <b><?= e(Fees::money($a['paid'])) ?></b> paid of <?= e(Fees::money($a['payable'])) ?>
+                <?= $a['balance'] > 0 ? ' · <b>' . e(Fees::money($a['balance'])) . '</b> left' : ' · <span class="pill pill-ok">Paid in full</span>' ?>
+                <?= $a['overdue'] > 0 ? ' <span class="pill pill-danger">' . e(Fees::money($a['overdue'])) . ' overdue</span>' : '' ?>
+            </span>
+        </div>
+        <div class="panel-body">
+            <?php if ((int)$a['discount_paise'] > 0): ?><p class="cell-sub" style="margin-top: 0;">Total <?= e(Fees::money((int)$a['total_paise'])) ?>, discount <?= e(Fees::money((int)$a['discount_paise'])) ?>: <?= e((string)$a['discount_note']) ?></p><?php endif; ?>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Instalment</th><th>Due</th><th>Amount</th><th>Paid</th><th>State</th></tr></thead>
+                    <tbody>
+                    <?php foreach ($a['installments'] as $i): $st = $stateLabel[$i['state']]; ?>
+                        <tr><td><?= e((string)$i['label']) ?></td><td><?= e(date('j M Y', (int)strtotime((string)$i['due_on']))) ?></td>
+                            <td><?= e(Fees::money($i['payable'])) ?><?= $i['payable'] !== (int)$i['amount_paise'] ? ' <span class="cell-sub">(of ' . e(Fees::money((int)$i['amount_paise'])) . ')</span>' : '' ?></td>
+                            <td><?= e(Fees::money($i['paid'])) ?></td><td><span class="pill <?= $st[0] ? 'pill-' . $st[0] : '' ?>"><?= e($st[1]) ?></span></td></tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+
+            <?php if ($a['payments']): ?>
+                <h4 style="margin: 16px 0 6px;">Payments</h4>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>How</th><th>Recorded by</th><th class="actions"></th></tr></thead>
+                        <tbody>
+                        <?php foreach ($a['payments'] as $p): $neg = (int)$p['amount_paise'] < 0; ?>
+                            <tr class="<?= $p['reversed_by'] ? 'row-muted' : '' ?>">
+                                <td><?= e((string)$p['receipt_no']) ?></td>
+                                <td><?= e(date('j M Y', (int)strtotime((string)$p['paid_on']))) ?></td>
+                                <td style="<?= $neg ? 'color: var(--state-danger);' : '' ?>"><?= e(Fees::money((int)$p['amount_paise'])) ?></td>
+                                <td class="cell-sub"><?= $neg ? 'Reversal of ' . e((string)$p['reference']) . ': ' . e((string)$p['note']) : e(Fees::METHODS[$p['method']] ?? $p['method']) . ($p['reference'] ? ' · ' . e((string)$p['reference']) : '') . ($p['note'] ? ' · ' . e((string)$p['note']) : '') ?><?= $p['reversed_by'] ? ' <span class="pill">reversed</span>' : '' ?></td>
+                                <td class="cell-sub"><?= e((string)($p['recorded_name'] ?? '')) ?></td>
+                                <td class="actions">
+                                    <a class="btn btn-sm" href="<?= e(url('admin/fee_receipt.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Receipt</a>
+                                    <?php if (!$neg && !$p['reversed_by']): ?>
+                                        <details class="inline-details"><summary class="btn btn-sm">Reverse</summary>
+                                            <form method="post" action="fee_student.php?id=<?= $sid ?>" class="fee-mini">
+                                                <?= csrf_field() ?><input type="hidden" name="action" value="reverse"><input type="hidden" name="fee_id" value="<?= $fid ?>"><input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>">
+                                                <input type="text" name="reason" class="form-control" maxlength="255" required placeholder="Why: entered twice, cheque bounced...">
+                                                <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Reverse this payment? Both entries stay on the record.');">Reverse it</button>
+                                            </form>
+                                        </details>
+                                    <?php endif; ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+
+            <?php if ($a['status'] === 'open' && $a['balance'] > 0): ?>
+                <h4 style="margin: 16px 0 6px;">Record money received</h4>
+                <form method="post" action="fee_student.php?id=<?= $sid ?>" class="field-row" style="align-items: flex-end;">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="pay"><input type="hidden" name="fee_id" value="<?= $fid ?>">
+                    <div class="form-group"><label class="form-label" for="p-amt<?= $fid ?>">Amount (₹)</label>
+                        <input type="text" id="p-amt<?= $fid ?>" name="amount" class="form-control" inputmode="decimal" required placeholder="<?= e(rtrim(rtrim(number_format(($a['next']['owed'] ?? $a['balance']) / 100, 2, '.', ''), '0'), '.')) ?>"></div>
+                    <div class="form-group"><label class="form-label" for="p-m<?= $fid ?>">How</label>
+                        <select id="p-m<?= $fid ?>" name="method" class="form-control" required><?php foreach (Fees::METHODS as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                    <div class="form-group"><label class="form-label" for="p-ref<?= $fid ?>">Reference <span class="cell-sub">UPI, bank or cheque number</span></label>
+                        <input type="text" id="p-ref<?= $fid ?>" name="reference" class="form-control" maxlength="80"></div>
+                    <div class="form-group"><label class="form-label" for="p-on<?= $fid ?>">Paid on</label>
+                        <input type="date" id="p-on<?= $fid ?>" name="paid_on" class="form-control" required value="<?= e(date('Y-m-d')) ?>" max="<?= e(date('Y-m-d')) ?>"></div>
+                    <div class="form-group grow-2"><label class="form-label" for="p-note<?= $fid ?>">Note <span class="cell-sub">optional</span></label>
+                        <input type="text" id="p-note<?= $fid ?>" name="note" class="form-control" maxlength="255"></div>
+                    <div class="form-group"><button type="submit" class="btn btn-primary">Record and make a receipt</button></div>
+                </form>
+            <?php endif; ?>
+
+            <details style="margin-top: 14px;"><summary class="cell-sub" style="cursor: pointer;">Discount, close or delete</summary>
+                <form method="post" action="fee_student.php?id=<?= $sid ?>" class="field-row" style="align-items: flex-end; margin-top: 8px;">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="discount"><input type="hidden" name="fee_id" value="<?= $fid ?>">
+                    <div class="form-group"><label class="form-label" for="d-amt<?= $fid ?>">Discount (₹)</label>
+                        <input type="text" id="d-amt<?= $fid ?>" name="discount" class="form-control" inputmode="decimal" value="<?= (int)$a['discount_paise'] ? e(rtrim(rtrim(number_format((int)$a['discount_paise'] / 100, 2, '.', ''), '0'), '.')) : '' ?>"></div>
+                    <div class="form-group grow-2"><label class="form-label" for="d-note<?= $fid ?>">Why</label>
+                        <input type="text" id="d-note<?= $fid ?>" name="discount_note" class="form-control" maxlength="200" value="<?= e((string)$a['discount_note']) ?>" placeholder="Scholarship, sibling, staff child..."></div>
+                    <div class="form-group"><button type="submit" class="btn">Save discount</button></div>
+                </form>
+                <div style="display: flex; gap: 8px; margin-top: 8px;">
+                    <form method="post" action="fee_student.php?id=<?= $sid ?>" class="inline-form">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="<?= $a['status'] === 'open' ? 'close' : 'reopen' ?>"><input type="hidden" name="fee_id" value="<?= $fid ?>">
+                        <button type="submit" class="btn btn-sm"><?= $a['status'] === 'open' ? 'Close the account' : 'Open it again' ?></button>
+                    </form>
+                    <?php if (!$a['payments']): ?>
+                        <form method="post" action="fee_student.php?id=<?= $sid ?>" class="inline-form" onsubmit="return confirm('Delete this fee account? It has no payments.');">
+                            <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="fee_id" value="<?= $fid ?>">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete (made by mistake)</button>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            </details>
+        </div>
+    </div>
+<?php endforeach; ?>
+
+<?php if ($student['deleted_at'] === null): ?>
+    <details class="panel" id="add" <?= $errors && ($_POST['action'] ?? '') === 'add' ? 'open' : '' ?>>
+        <summary class="panel-head" style="cursor: pointer;">Add a fee by hand</summary>
+        <div class="panel-body">
+            <form method="post" action="fee_student.php?id=<?= $sid ?>#add">
+                <?= csrf_field() ?><input type="hidden" name="action" value="add">
+                <div class="field-row">
+                    <div class="form-group grow-2"><label class="form-label" for="a-title">Title</label><input type="text" id="a-title" name="title" class="form-control" maxlength="120" required placeholder="Test series fee, books"></div>
+                    <div class="form-group"><label class="form-label" for="a-total">Total (₹)</label><input type="text" id="a-total" name="total" class="form-control" inputmode="decimal" required></div>
+                </div>
+                <?php require __DIR__ . '/../includes/fee_installments_field.php'; ?>
+                <button type="submit" class="btn btn-primary" style="margin-top: 12px;">Add the fee</button>
+            </form>
+        </div>
+    </details>
+<?php endif; ?>
+
+<style>
+    .inline-details { display: inline-block; }
+    .inline-details > summary { list-style: none; display: inline-flex; }
+    .inline-details > summary::-webkit-details-marker { display: none; }
+    .fee-mini { display: flex; gap: 6px; margin-top: 6px; min-width: 300px; }
+</style>
+
+<?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -2114,6 +2114,44 @@ only reader and writer of `answer_files` and `answer_checks`).
   names parent accounts (`Privacy::VERSION` 2026-11-21.2).
 - Test: `tools/test_parents.php`.
 
+## Later additions (migration 055)
+
+**Institute fees** (`lib/Fees.php`, the only reader and writer of
+`fee_structures`, `student_fees`, `fee_installments`, `fee_payments` and
+`fee_counters`; Phase 6). Money is paise, as for plans; users' paid plans stay
+in `lib/Plans.php`.
+- A batch's fee structure (`admin/fee_structures.php`): title, total and
+  instalments that must add up (`Fees::parseInstallments()`). Apply makes each
+  student now in the batch an account, once (`UNIQUE (student_id,
+  structure_id)`); changing a structure changes no account already made. A fee
+  can also be added by hand on `admin/fee_student.php`.
+- **A payment is never changed or deleted.** `Fees::pay()` (never more than
+  the balance, under a row lock; a reference for anything but cash) and
+  `Fees::reverse()` (a reason, once, a new row with the negative amount and
+  `reverses_id`) are the only writers of `fee_payments`. Every row takes the
+  next number from `fee_counters` (`nextReceipt()`, inside the transaction),
+  with the prefix setting `fee_receipt_prefix`. An account with any payment is
+  closed, never deleted.
+- An account is worked out on read (`Fees::account()` / `accountsOf()`):
+  the discount comes off the last instalments, payments fill them in due-date
+  order, and each is paid, part, due or overdue.
+- Staff need the part `money.fees` and are kept to their branches (students'
+  `branch_id`); teachers never see fees. Every change is a `staff_audit` line.
+  `admin/fees.php`: accounts and the day book, with CSVs.
+- Receipts print from `includes/fee_receipt.php` (amount in words,
+  `Fees::words()`, Indian system), opened by `admin/`, `student/` and
+  `parent/fee_receipt.php`, each after its own check. Students see
+  `student/fees.php` (Fees in the menu only with an account); parents see the
+  fees on their dashboard.
+- `Fees::queueReminders()` (from `cron/mail.php`, no link so no site address
+  needed): the essential `fee_reminder`, `REMIND_BEFORE_DAYS` before a due date
+  and the day after, to the student and each parent, once per instalment and
+  stage. Fee records stay when an account is erased (the institute's
+  accounts); they are in the download. Control Panel feature `fees`. The
+  Privacy Policy names them (`Privacy::VERSION` 2026-11-21.3).
+- Not yet (decision F15): online payment of fees, late fees, GST invoices.
+- Test: `tools/test_fees.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
