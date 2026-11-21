@@ -770,9 +770,16 @@ Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujh
 - [x] Test: `tools/test_print_papers.php`
 - [ ] Baad me: passage wale sawaal; teacher users (Phase 9) ke liye maheene ki seema aur PDF par chhupa naam
 
-### 18.3 Release 1.32.0 — Report card (migration 060)
-- [ ] `report_terms`, `report_remarks`; card padhte waqt joda jaaye
-- [ ] Admin term banaye, teacher remark likhe, admin publish kare; student/parent print
+### 18.3 Release 1.32.0 — Report card (migration 060) — bana, 21 Nov 2026
+- [x] `report_terms`, `report_remarks`; `lib/ReportCard.php` akela reader/writer; card kabhi save nahi, padhte waqt joda jaata hai
+- [x] Card me: term ke published class tests aur offline tests (subject-wise aur kul pratishat, absent/not sat dikhte hain par ginte nahi), batch me rank, haazri, homework
+- [x] Admin term banaye aur publish kare (ek baar, `staff_audit`); teacher apne batch ke cards par remark likhe
+- [x] Student aur parent publish ke baad apna card dekhen aur print karen (A4, naam, logo, signature ki jagah); staff ek ya poore batch ke card print kare
+- [x] Download me remark; account mitane par remark mite; Privacy `2026-11-21.7`; Control Panel feature `report_cards`
+- [x] Test: `tools/test_report_cards.php`
+- [ ] Baad me: grade (A/B/C) ke niyam owner de to; batch chhod chuke student ka purana card
+
+**Phase 4 ka baaki (offline marks, paper builder, report card) poora hua: v1.30.0, v1.31.0, v1.32.0.** Abhi baaki: topic mapping aur question verification (dono me `questions` table badlegi; owner ki haan ke baad).
 
 ---
 

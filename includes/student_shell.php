@@ -36,6 +36,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'practice' => '<path d="M4 5h16M4 12h16M4 19h10"/>',
         'groups'   => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
         'mock'     => '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',
+        'report-cards' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h5M8 16h3M15 15l1.5 1.5L19 14"/>',
         'offline-marks' => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h4"/>',
         'class-tests' => '<path d="M9 3h6v3H9z"/><path d="M15 4.5h3a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h3"/><path d="M8.5 12l2 2 4-4M8.5 17.5h7"/>',
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
@@ -106,6 +107,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         // Marks of tests sat on paper (migration 058): only once one is published.
         if (Features::on('offline_tests') && OfflineTest::hasAny((int)Student::id())) {
             $groups['Learn'][] = ['offline-marks', 'Test marks', url('student/marks.php')];
+        }
+        // A batch's report cards (migration 060): only once one is published.
+        if (Features::on('report_cards') && ReportCard::ready() && ReportCard::forStudent((int)Student::id())) {
+            $groups['Learn'][] = ['report-cards', 'Report cards', url('student/report_cards.php')];
         }
         if (Features::on('group_tests')) {
             $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];

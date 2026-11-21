@@ -74,6 +74,7 @@ final class StaffAccess
         'people.enquiries' => ['Enquiries', 'people', 'Enquiries, follow-up, demo classes and admitting a student.', false],
         'people.parents' => ['Parents', 'people', 'Adding parents and guardians to students, and seeing their details.', false],
         'academic.tests' => ['Class tests', 'academic', 'Every teacher\'s class tests, their papers and results, and publishing results.', false],
+        'academic.cards' => ['Report cards', 'academic', 'Terms of a batch, the report cards worked out from tests, attendance and homework, remarks, publishing and printing.', false],
         'academic.offline' => ['Offline tests', 'academic', 'Tests sat on paper: adding one for any batch, typing its marks and publishing them.', false],
         'academic.attendance' => ['Attendance and hours', 'academic', 'Teachers\' punches and their places, corrections, teaching hours and students\' attendance.', false],
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
@@ -112,6 +113,7 @@ final class StaffAccess
         'teach.attendance' => ['Students\' attendance', 'teach', 'Taking attendance in their classes, and asking the admin to correct an old one.', false],
         'teach.leave'    => ['Leave', 'teach', 'Asking for leave and seeing the answer.', false],
         'teach.tests'    => ['Class tests', 'teach', 'Their own question pool (never the bank), tests for their batches, and publishing the results.', false],
+        'teach.cards'    => ['Report cards', 'teach', 'The report cards of their batches: each student\'s term, and writing the remark on it.', false],
         'teach.papers'   => ['Papers to print', 'teach', 'Build a paper from the bank (their subjects) and their own questions, and print it with its answer key.', false],
         'teach.offline'  => ['Offline tests', 'teach', 'Tests sat on paper in their batches: typing the marks, from a list too, and publishing them.', false],
     ];
@@ -122,7 +124,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -141,7 +143,7 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
@@ -153,6 +155,7 @@ final class StaffAccess
         'academic.tests' => 'class_tests', 'teach.tests' => 'class_tests',
         'academic.offline' => 'offline_tests', 'teach.offline' => 'offline_tests',
         'bank.papers' => 'paper_builder', 'teach.papers' => 'paper_builder',
+        'academic.cards' => 'report_cards', 'teach.cards' => 'report_cards',
         'people.parents' => 'parents',
         'people.enquiries' => 'crm',
         'academic.lectures' => 'videos',
@@ -201,6 +204,7 @@ final class StaffAccess
         'admin/courses.php' => 'academic.courses', 'admin/subjects.php' => 'academic.courses',
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
+        'admin/report_cards.php' => 'academic.cards', 'admin/report_card.php' => 'academic.cards', 'admin/report_card_print.php' => 'academic.cards',
         'admin/offline_tests.php' => 'academic.offline', 'admin/offline_test.php' => 'academic.offline',
         'admin/teacher_tests.php' => 'academic.tests', 'admin/teacher_test.php' => 'academic.tests', 'admin/teacher_test_check.php' => 'academic.tests', 'admin/answer_file.php' => 'academic.tests',
         'admin/parents.php' => 'people.parents',
@@ -233,6 +237,7 @@ final class StaffAccess
         'teacher/homework.php' => 'teach.homework', 'teacher/homework_view.php' => 'teach.homework', 'teacher/homework_file.php' => 'teach.homework',
         'teacher/classes.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',
         'teacher/punch.php' => 'teach.punch', 'teacher/hours.php' => 'teach.punch', 'teacher/attendance.php' => 'teach.attendance', 'teacher/leave.php' => 'teach.leave',
+        'teacher/report_cards.php' => 'teach.cards', 'teacher/report_card.php' => 'teach.cards', 'teacher/report_card_print.php' => 'teach.cards',
         'teacher/print_papers.php' => 'teach.papers', 'teacher/print_paper.php' => 'teach.papers', 'teacher/print_paper_out.php' => 'teach.papers',
         'teacher/offline_tests.php' => 'teach.offline', 'teacher/offline_test.php' => 'teach.offline',
         'teacher/tests.php' => 'teach.tests', 'teacher/test.php' => 'teach.tests', 'teacher/questions.php' => 'teach.tests', 'teacher/question_edit.php' => 'teach.tests', 'teacher/test_check.php' => 'teach.tests', 'teacher/answer_file.php' => 'teach.tests',

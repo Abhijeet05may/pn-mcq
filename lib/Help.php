@@ -709,6 +709,40 @@ final class Help
             ],
         ],
 
+        'admin/report_cards.php' => [
+            'Report cards: one term of one batch at a time.',
+            [
+                'Add a term with its batch and its first and last day. The cards are worked out from what the app already holds in those days: published class tests and offline tests, attendance in the batch\'s classes and homework.',
+                'Teachers of the batch write their remark on each card; you can too. Publish when the cards are ready: each student and their parents can then open and print their own.',
+                'An admin kept to some branches sees and adds terms for those branches\' batches only.',
+            ],
+        ],
+
+        'admin/report_card.php' => [
+            'One term: every student\'s card at a glance.',
+            [
+                'Marks are the share of the tests each student sat; an absence or a test not sat is shown on the card but not counted. Rank is on that share, in the batch.',
+                'Write the remarks and Save remarks; an emptied box removes a remark. Remarks can still be changed after publishing.',
+                'A mark that looks wrong is corrected where it was entered (the class test or the offline test); the card follows at once.',
+                'Print every card prints the whole batch, one card a page. Publish the cards to let students and parents see them; until then the term can be changed or deleted.',
+            ],
+        ],
+
+        'teacher/report_cards.php' => [
+            'Report cards of your batches.',
+            [
+                'The admin adds a term for a batch. Open it to see each student\'s term and write your remark on their card.',
+            ],
+        ],
+
+        'teacher/report_card.php' => [
+            'One term: every student\'s card at a glance, and your remarks.',
+            [
+                'Marks are the share of the tests each student sat; rank is on that share, in the batch. Attendance and homework are from the term\'s days.',
+                'Write a remark for each student and Save remarks. Students and parents see it once the admin publishes the cards, without your name, as "Teacher\'s remark".',
+            ],
+        ],
+
         'qbank/print_papers.php' => [
             'Papers to print: a DPP, a practice paper or a test paper made from the bank.',
             [

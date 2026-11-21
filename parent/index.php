@@ -92,6 +92,18 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
         <?php endif; ?>
     </section>
 
+    <?php if ($v['reports']): ?>
+        <section class="s-card">
+            <div class="s-label">Report cards</div>
+            <ul class="p-list" style="margin-top: 8px;">
+                <?php foreach ($v['reports'] as $rt): ?>
+                    <li><span><?= e((string)$rt['title']) ?><br><span class="s-small s-muted"><?= e(date('j M Y', (int)strtotime((string)$rt['starts_on']))) ?> to <?= e(date('j M Y', (int)strtotime((string)$rt['ends_on']))) ?></span></span>
+                        <a href="<?= e(url('parent/report_card.php?child=' . (int)$child['id'] . '&id=' . (int)$rt['id'])) ?>">Open</a></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; ?>
+
     <?php if (Features::on('homework')): ?>
         <section class="s-card">
             <div class="s-label">Homework</div>

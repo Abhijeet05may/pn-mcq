@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.32.0 — 21 November 2026
+
+**Migration 060** (run `pn_db_update.php`).
+
+Report cards: a batch's term on one page per student.
+
+- Admins (Courses & batches > Report cards) add a term for a batch with its
+  first and last day. Each card is worked out from what the app already holds
+  in those days: published class tests and offline tests (marks by subject and
+  in all, absences shown), rank in the batch, attendance and homework.
+- Teachers of the batch write a remark on each card (My batches > Report
+  cards). The admin publishes the cards when they are ready.
+- Students (Report cards) and parents (their dashboard) then open and print
+  their own card, A4, with the institute's name and logo, a note for every
+  card and places to sign. Staff print one card or the whole batch.
+- The Privacy Policy names report cards (version 2026-11-21.7): every account
+  is asked to agree again at its next sign-in.
 ## 1.31.0 — 21 November 2026
 
 **Migration 059** (run `pn_db_update.php`).

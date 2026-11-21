@@ -225,7 +225,7 @@ final class Guardian
      */
     public static function overview(int $sid): array
     {
-        $out = ['batches' => Batch::namesOf($sid), 'attendance' => [], 'classes' => [], 'homework' => [], 'papers' => [], 'offline' => [], 'notes' => [], 'notices' => []];
+        $out = ['batches' => Batch::namesOf($sid), 'attendance' => [], 'classes' => [], 'homework' => [], 'papers' => [], 'offline' => [], 'reports' => [], 'notes' => [], 'notices' => []];
         if (Features::on('attendance') && Attendance::ready()) {
             $out['attendance'] = Attendance::studentSummary($sid);
             $out['absences'] = Db::all("SELECT cs.class_date, cs.batch_id, b.name AS batch_name, sa.status
@@ -246,6 +246,10 @@ final class Guardian
         // Tests sat on paper (migration 058): published ones only, as the child sees them.
         if (Features::on('offline_tests')) {
             $out['offline'] = OfflineTest::forStudent($sid, false, 15);
+        }
+        // Published report cards (migration 060).
+        if (Features::on('report_cards')) {
+            $out['reports'] = ReportCard::forStudent($sid);
         }
         try {
             $out['notes'] = Db::all('SELECT body, created_at FROM teacher_feedback WHERE student_id = ? AND show_student = 1 ORDER BY id DESC LIMIT 5', [$sid]);

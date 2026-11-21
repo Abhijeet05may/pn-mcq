@@ -2281,6 +2281,34 @@ under `bank.view`) and teachers (`teacher/print_papers.php`, part
   Hostinger runs no PDF library. `?key=1` prints the key and the solutions.
 - Control Panel feature `paper_builder`. Test: `tools/test_print_papers.php`.
 
+## Later additions (migration 060)
+
+**Report cards** (`lib/ReportCard.php`, the only reader and writer of
+`report_terms` and `report_remarks`; Phase 4).
+- An admin (kept to their branches) adds a term for a batch with its first and
+  last day (`admin/report_cards.php`, part `academic.cards`), publishes it once
+  (`report.publish` in `staff_audit`), and may change or delete it only before.
+  A teacher on duty in the batch reads its cards and writes remarks
+  (`teacher/report_cards.php`, part `teach.cards`). **Who may do what is
+  `ReportCard::mayManage()` and `mayRemark()`**, nowhere else.
+- **A card is never stored.** `ReportCard::cards()` works every card of the term
+  out on read: the batch's published class tests (closed in the term; subject
+  from its questions' chapters, else "Mixed") and published offline tests held
+  in it; marks, absent or not sat; each subject's and the whole term's share of
+  the tests sat; rank in the batch on that share; attendance in the batch's
+  classes and homework due in the term. A mark corrected at its source changes
+  the card. Only the batch's students now have a card.
+- Students (`student/report_cards.php`, "Report cards" in the menu once one is
+  out) and parents (dashboard, `parent/report_card.php`) see a term only once
+  published and only while `show_result_to_student` is on
+  (`ReportCard::forStudent()`, `termForStudent()`), and only their own card.
+- Every card prints from one document, `includes/report_card_doc.php` (A4, one
+  card a page, always light), opened by the staff, student and parent print
+  pages after their own check. The remark prints without its writer's name.
+- Remarks are in the student's download and deleted when the account is erased.
+  The Privacy Policy names report cards (`Privacy::VERSION` 2026-11-21.7).
+  Control Panel feature `report_cards`. Test: `tools/test_report_cards.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
