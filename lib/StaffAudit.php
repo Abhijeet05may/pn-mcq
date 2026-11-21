@@ -27,6 +27,7 @@ final class StaffAudit
         'attendance.approve' => 'Approved an attendance correction',
         'attendance.reject'  => 'Refused an attendance correction',
         'attendance.slack'   => 'Set the minutes for a late or early class',
+        'settings.admission' => 'Set how admission numbers start',
         'classreq.approve'   => 'Approved a teacher\'s request to move a class or have a substitute',
         'classreq.reject'    => 'Refused a teacher\'s request to move a class or have a substitute',
         // A teacher's own work (Phase 10.3, institute_teacher_role.md part 17).

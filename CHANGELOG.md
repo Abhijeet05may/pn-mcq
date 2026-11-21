@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.41.0 — 22 November 2026
+
+**Migration 068** (run `pn_db_update.php`).
+
+A student's full record, and who opened it.
+
+- Student page (admin): Details with date of birth, gender, address, school
+  and class, admission number and date, emergency contact and photo. An
+  admission number is made when you give an admission date with no number
+  (Settings: how numbers start); a student admitted from an enquiry gets one
+  at once. The CSV import takes these too.
+- Teachers see a student's photo on their student page, nothing else of the
+  details. Students see their details on the Profile and correct their own
+  address, school and class.
+- Super admin: "Who opened records" lists each time staff opened a student's
+  page, window or paper. Kept 24 months.
+- No Aadhaar or other identity number is kept. The data download has the
+  record; deleting an account empties it and deletes the photo. Privacy Policy
+  updated; every account is asked to agree again.
 ## 1.40.0 — 22 November 2026
 
 No migration.

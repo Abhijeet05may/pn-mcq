@@ -33,6 +33,16 @@ if (Auth::isSuper()) {
     $allowedKeys[] = 'student_login';
 }
 
+// The start of admission numbers (lib/StudentRecord.php, migration 068): letters and digits only.
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'admission_prefix') {
+    csrf_check();
+    $prefix = strtoupper(substr((string)preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['admission_prefix'] ?? '')), 0, 12));
+    set_setting('admission_prefix', $prefix !== '' ? $prefix : 'ADM');
+    StaffAudit::log('settings.admission', 'Admission numbers start ' . ($prefix !== '' ? $prefix : 'ADM'));
+    flash('Saved. The next admission number is ' . StudentRecord::nextAdmissionNo() . '.', 'success');
+    redirect('admin/settings.php#admission');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'exam_banks') {
     csrf_check();
     ExamBank::save((array)($_POST['exam_banks'] ?? []));
@@ -287,6 +297,23 @@ require __DIR__ . '/../includes/header.php';
                 <button type="submit" class="btn btn-primary">Save settings</button>
             </div>
         </form>
+
+        <?php if (StudentRecord::ready()): ?>
+        <div class="panel" id="admission">
+            <div class="st-head">
+                <span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10h4M7 14h6M15 10h2"/></svg></span>
+                <div><h2>Admission numbers</h2><p>Made for a student admitted from an enquiry, or given an admission date with no number: the start below, the year and a running number. You may still type one by hand on the student's page.</p></div>
+            </div>
+            <form method="post" action="settings.php" class="field-row" style="align-items: flex-end; padding: 0 var(--space-5) var(--space-4);">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="admission_prefix">
+                <div class="form-group"><label class="form-label" for="adm-prefix">Start</label>
+                    <input type="text" id="adm-prefix" name="admission_prefix" class="form-control" maxlength="12" value="<?= e((string)(get_setting('admission_prefix') ?: 'ADM')) ?>"></div>
+                <div class="form-group"><span class="cell-sub">Next: <?= e(StudentRecord::nextAdmissionNo()) ?></span></div>
+                <div class="form-group"><button type="submit" class="btn">Save</button></div>
+            </form>
+        </div>
+        <?php endif; ?>
 
         <div class="panel" id="exam-banks">
             <div class="st-head">

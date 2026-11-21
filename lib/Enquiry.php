@@ -292,6 +292,8 @@ final class Enquiry
             throw new InvalidArgumentException(error_text($ex));
         }
         Db::update('enquiries', ['status' => 'admitted', 'student_id' => $sid, 'batch_id' => $batch, 'next_follow_up' => null], 'id = ?', [$id]);
+        // Today is the admission: its number and date (migration 068).
+        StudentRecord::admit($sid);
         self::note($staff, $id, 'Admitted to ' . $b['name'] . ', roll number ' . Db::value('SELECT roll_no FROM students WHERE id = ?', [$sid]), 'status');
         $pEmail = trim((string)($in['parent_email'] ?? ''));
         if ($pEmail !== '' && Guardian::ready()) {

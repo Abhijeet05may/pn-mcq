@@ -2578,6 +2578,40 @@ with pictures** (Phase 10.2 of `FULL_PLATFORM_PLAN.md`; decisions F43, F44;
   `teacher/materials.php` for `Notes`, which staff share), never stops it.
 - Test: `tools/test_teacher_report.php`.
 
+## Later additions (migration 068)
+
+**A student's full record, and who opened it** (Phase 11.1 of
+`FULL_PLATFORM_PLAN.md`; decision F29; F8 kept: teachers see the photo only).
+- **`lib/StudentRecord.php`** is the only writer of the record columns of
+  `students` (`dob`, `gender`, `address`, `school`, `class_level`,
+  `admission_no` unique, `admitted_on`, `emergency_name` / `relation` /
+  `phone`, `photo`) and the only reader and writer of `staff_data_views`. The
+  account (roll, name, mobile, email, batch, password) stays
+  `Student::save()`'s. **No Aadhaar or other identity number is ever kept.**
+- Staff save the record on `admin/student_edit.php` (its own form) and through
+  the CSV import (a row with a wrong detail is skipped whole); a student
+  corrects only address, school and class (`selfUpdate()`, Profile).
+- **Admission numbers**: typed (must be free) or made by `nextAdmissionNo()`
+  under a lock: the setting `admission_prefix` (admin Settings, default ADM),
+  the year and a running number. Made when an admission date is given with no
+  number, and by `StudentRecord::admit()` from `Enquiry::admit()`.
+- **The photo**: JPG, PNG or WEBP by content, up to `PHOTO_BYTES`, our name,
+  `uploads/students/` (deny-all, in `UPLOAD_SUBDIRS`); read only through
+  `admin/student_photo.php` (branch-aware), `teacher/student_photo.php`
+  (`Teacher::seesStudent()`) and `student/photo.php`. A teacher sees nothing
+  else of the record.
+- **Who opened a record**: `StudentRecord::viewed()` on the admin's student
+  page and window, an admin's or teacher's view of a student's paper and the
+  teacher's student page (a key of `StudentRecord::PAGES`); one line per
+  person, student and page in `VIEW_GAP_MIN` minutes. Read on
+  `super/data_views.php` (super admin only); deleted after
+  `Privacy::DATA_VIEW_MONTHS` by `Retention`. A new page that shows a student's
+  record calls `viewed()` and joins `PAGES`.
+- In the data download (`record`); emptied, with the photo deleted, by
+  `MyData::erase()`. The Privacy Policy names it all (`Privacy::VERSION`
+  2026-11-22.2).
+- Test: `tools/test_student_record.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -199,6 +199,7 @@ if (Auth::isSuper()) {
       'super-admins' => ['Admins',      'super/admins.php'],
       'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
       'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
+      'super-data-views' => ['Who opened records', 'super/data_views.php'],
       'super-mail-log' => ['Email log', 'super/mail_log.php'],
       'super-setup'  => ['Site profile', 'super/setup.php'],
       'super-branches' => ['Branches', 'super/branches.php'],

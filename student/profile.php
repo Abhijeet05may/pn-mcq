@@ -55,6 +55,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Address, school and class: the student corrects them (lib/StudentRecord.php, migration 068).
+    if ($action === 'record') {
+        try {
+            StudentRecord::selfUpdate($studentId, $_POST);
+            flash('Your details are saved.');
+            redirect('student/profile.php#details');
+        } catch (InvalidArgumentException $e) {
+            $errors[] = $e->getMessage();
+        }
+    }
+
     if ($action === 'download') {
         $data = MyData::export($studentId);
         header('Content-Type: application/json; charset=utf-8');
@@ -189,6 +200,11 @@ student_shell_start('Profile', 'profile');
                 <li><span class="s-small">Phone</span><b><?= e($me['phone'] ?: '—') ?></b></li>
                 <li><span class="s-small">Email</span><b style="overflow-wrap: anywhere;"><?= e($me['email'] ?: '—') ?><?php if ($me['email']): ?>
                     <span class="s-small" style="font-weight: 400;"> · <?= !empty($me['email_verified_at']) ? 'confirmed' : 'not confirmed' ?></span><?php endif; ?></b></li>
+                <?php $rec = StudentRecord::of($studentId);
+                if ($rec['admission_no']): ?><li><span class="s-small">Admission</span><b><?= e((string)$rec['admission_no']) ?><?= $rec['admitted_on'] ? ', ' . e(date('j M Y', (int)strtotime((string)$rec['admitted_on']))) : '' ?></b></li><?php endif; ?>
+                <?php if ($rec['dob']): ?><li><span class="s-small">Date of birth</span><b><?= e(date('j M Y', (int)strtotime((string)$rec['dob']))) ?></b></li><?php endif; ?>
+                <?php if ($rec['emergency_phone']): ?><li><span class="s-small">Emergency contact</span><b><?= e(implode(' · ', array_filter([(string)$rec['emergency_name'], (string)$rec['emergency_relation'], (string)$rec['emergency_phone']]))) ?></b></li><?php endif; ?>
+                <?php if ($rec['photo']): ?><li><span class="s-small">Photo</span><img src="<?= e(url('student/photo.php')) ?>" alt="Your photo" style="width: 64px; height: 80px; object-fit: cover; border-radius: 8px;"></li><?php endif; ?>
             </ul>
             <?php if ($me['email'] && empty($me['email_verified_at']) && Mailer::configured()): ?>
                 <form method="post" style="margin-top: 10px;">
@@ -235,6 +251,27 @@ student_shell_start('Profile', 'profile');
                 <p class="s-small" style="margin: 0;"><?= Student::showsRoll($me) ? 'Roll number and batch are set by your institute. To change your email, write to them.' : 'To change your email, write to the institute.' ?></p>
                 <button type="submit" class="s-btn">Save</button>
             </form>
+            <?php if (StudentRecord::ready() && Student::type($me) === Student::TYPE_STUDENT): ?>
+                <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="action" value="record">
+                    <h2 style="margin: 0;">Address and school</h2>
+                    <div class="s-field">
+                        <label for="my-addr">Address</label>
+                        <input type="text" id="my-addr" name="address" class="s-input" maxlength="300" autocomplete="street-address" value="<?= e((string)($rec['address'] ?? '')) ?>">
+                    </div>
+                    <div class="s-field">
+                        <label for="my-school">School</label>
+                        <input type="text" id="my-school" name="school" class="s-input" maxlength="160" value="<?= e((string)($rec['school'] ?? '')) ?>">
+                    </div>
+                    <div class="s-field">
+                        <label for="my-class">Class</label>
+                        <input type="text" id="my-class" name="class_level" class="s-input" maxlength="40" value="<?= e((string)($rec['class_level'] ?? '')) ?>" placeholder="Class 11">
+                    </div>
+                    <p class="s-small" style="margin: 0;">Date of birth, admission number, emergency contact and photo are kept by your institute; ask them to change these.</p>
+                    <button type="submit" class="s-btn">Save</button>
+                </form>
+            <?php endif; ?>
     </section>
 
     <?php if ($isUser): ?>

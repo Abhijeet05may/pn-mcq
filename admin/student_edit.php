@@ -6,6 +6,11 @@
  * A password is shown once, on the page right after it is set, so it
  * can be read out or written on a slip. It is stored only as a hash and
  * cannot be shown again; a forgotten one is replaced, not recovered.
+ *
+ * Since 1.41.0 the student's record (date of birth, gender, address,
+ * school, admission number and date, emergency contact, photo) is its own
+ * form, saved by lib/StudentRecord.php, and opening this page is logged
+ * for the super admin (staff_data_views).
  */
 
 declare(strict_types=1);
@@ -69,6 +74,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
     redirect('admin/student_edit.php?id=' . $id . '#parents');
 }
 
+// The student's record (lib/StudentRecord.php, migration 068).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'record' && $id > 0) {
+    if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+        flash('The photo is larger than this server takes. Nothing was saved.', 'error');
+        redirect('admin/student_edit.php?id=' . $id . '#record');
+    }
+    csrf_check();
+    try {
+        StudentRecord::save(Auth::user(), $id, $_POST, $_FILES['photo'] ?? null, !empty($_POST['remove_photo']));
+        flash('Details saved.');
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage(), 'error');
+    } catch (RuntimeException $e) {
+        flash(error_text($e), 'error');
+    }
+    redirect('admin/student_edit.php?id=' . $id . '#record');
+}
+
 // This student's own feature values, apart from their type (lib/Access.php).
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'access' && $id > 0) {
     csrf_check();
@@ -120,6 +143,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+if ($student && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    StudentRecord::viewed(Auth::user(), $id, 'admin/student_edit.php');
+}
+$record = $student ? StudentRecord::of($id) : [];
 $batches = Student::batchOptions();
 $form['batch_ids'] ??= $student ? Batch::idsOf($id) : [];
 // Switched-off batches are offered only to a student already in one.
@@ -273,6 +300,60 @@ require __DIR__ . '/../includes/header.php';
         <button type="submit" class="btn btn-primary"><?= $id > 0 ? 'Save changes' : 'Add student' ?></button>
     </div>
 </form>
+
+<?php if ($student && StudentRecord::ready()): ?>
+    <form method="post" action="student_edit.php?id=<?= $id ?>" enctype="multipart/form-data" class="panel" id="record" style="margin-top: var(--space-5);">
+        <div class="panel-head">Details</div>
+        <div class="panel-body">
+            <?= csrf_field() ?>
+            <input type="hidden" name="action" value="record"><input type="hidden" name="id" value="<?= $id ?>">
+            <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; align-items: flex-start;">
+                <div style="width: 120px; text-align: center;">
+                    <?php if (!empty($record['photo'])): ?>
+                        <img src="<?= e(url('admin/student_photo.php?id=' . $id)) ?>" alt="Photo of <?= e((string)$student['name']) ?>" style="width: 120px; height: 150px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border);">
+                        <label class="check-inline cell-sub"><input type="checkbox" name="remove_photo" value="1"> <span>Remove</span></label>
+                    <?php else: ?>
+                        <div class="cell-sub" style="width: 120px; height: 150px; border: 1px dashed var(--border); border-radius: var(--radius); display: flex; align-items: center; justify-content: center;">No photo</div>
+                    <?php endif; ?>
+                </div>
+                <div style="flex: 1; min-width: 260px;">
+                    <div class="field-row">
+                        <div class="form-group"><label class="form-label" for="r-adm">Admission number <span class="cell-sub">empty: made for you</span></label>
+                            <input type="text" id="r-adm" name="admission_no" class="form-control" maxlength="30" value="<?= e((string)($record['admission_no'] ?? '')) ?>" placeholder="<?= e(StudentRecord::nextAdmissionNo()) ?>"></div>
+                        <div class="form-group"><label class="form-label" for="r-on">Admitted on</label>
+                            <input type="date" id="r-on" name="admitted_on" class="form-control" value="<?= e((string)($record['admitted_on'] ?? '')) ?>"></div>
+                        <div class="form-group"><label class="form-label" for="r-dob">Date of birth</label>
+                            <input type="date" id="r-dob" name="dob" class="form-control" value="<?= e((string)($record['dob'] ?? '')) ?>" max="<?= e(date('Y-m-d')) ?>"></div>
+                        <div class="form-group"><label class="form-label" for="r-g">Gender</label>
+                            <select id="r-g" name="gender" class="form-control"><option value="">—</option>
+                                <?php foreach (StudentRecord::GENDERS as $gk => $gl): ?><option value="<?= e($gk) ?>" <?= ($record['gender'] ?? '') === $gk ? 'selected' : '' ?>><?= e($gl) ?></option><?php endforeach; ?>
+                            </select></div>
+                    </div>
+                    <div class="field-row">
+                        <div class="form-group grow-2"><label class="form-label" for="r-school">School</label>
+                            <input type="text" id="r-school" name="school" class="form-control" maxlength="160" value="<?= e((string)($record['school'] ?? '')) ?>"></div>
+                        <div class="form-group"><label class="form-label" for="r-class">Class</label>
+                            <input type="text" id="r-class" name="class_level" class="form-control" maxlength="40" value="<?= e((string)($record['class_level'] ?? '')) ?>" placeholder="Class 11"></div>
+                    </div>
+                    <div class="form-group"><label class="form-label" for="r-addr">Address</label>
+                        <input type="text" id="r-addr" name="address" class="form-control" maxlength="300" value="<?= e((string)($record['address'] ?? '')) ?>"></div>
+                    <div class="field-row">
+                        <div class="form-group grow-2"><label class="form-label" for="r-en">Emergency contact</label>
+                            <input type="text" id="r-en" name="emergency_name" class="form-control" maxlength="80" value="<?= e((string)($record['emergency_name'] ?? '')) ?>"></div>
+                        <div class="form-group"><label class="form-label" for="r-er">Relation</label>
+                            <input type="text" id="r-er" name="emergency_relation" class="form-control" maxlength="40" value="<?= e((string)($record['emergency_relation'] ?? '')) ?>" placeholder="Mother"></div>
+                        <div class="form-group"><label class="form-label" for="r-ep">Their mobile</label>
+                            <input type="tel" id="r-ep" name="emergency_phone" class="form-control" maxlength="10" inputmode="numeric" value="<?= e((string)($record['emergency_phone'] ?? '')) ?>"></div>
+                    </div>
+                    <div class="form-group"><label class="form-label" for="r-photo">Photo <span class="cell-sub">JPG, PNG or WEBP, up to <?= e(Notes::size(StudentRecord::PHOTO_BYTES)) ?>; a new one replaces the old</span></label>
+                        <input type="file" id="r-photo" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp"></div>
+                    <p class="cell-sub" style="margin-top: 0;">No Aadhaar or other identity number is kept here. Teachers of the student's batches see the photo, nothing else of these details.</p>
+                    <button type="submit" class="btn btn-primary">Save details</button>
+                </div>
+            </div>
+        </div>
+    </form>
+<?php endif; ?>
 
 <?php if ($student):
     $own = Access::saved('person:' . $id);

@@ -45,7 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $cols = [];
             foreach ($header as $i => $h) {
                 $key = strtolower(trim(str_replace([' ', '.'], ['_', ''], (string)$h)));
-                $key = ['roll' => 'roll_no', 'rollno' => 'roll_no', 'roll_number' => 'roll_no', 'mobile' => 'phone'][$key] ?? $key;
+                $key = ['roll' => 'roll_no', 'rollno' => 'roll_no', 'roll_number' => 'roll_no', 'mobile' => 'phone',
+                    'class' => 'class_level', 'admission' => 'admission_no', 'date_of_birth' => 'dob'][$key] ?? $key;
                 $cols[$key] = $i;
             }
             if (!isset($cols['roll_no'], $cols['name'])) {
@@ -108,11 +109,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         }
                         $in['batch_id'] = $batchIds[$bk];
                     }
-                    Student::save(0, $in, $password);
+                    $newId = Student::save(0, $in, $password);
+                    // The record's columns, where the sheet has them (lib/StudentRecord.php, migration 068).
+                    $rec = [];
+                    foreach (StudentRecord::FIELDS as $rk) {
+                        if (isset($cols[$rk]) && $get($rk) !== '') {
+                            $rec[$rk] = $rk === 'gender' ? strtolower($get($rk)) : $get($rk);
+                        }
+                    }
+                    if ($rec && StudentRecord::ready()) {
+                        StudentRecord::save(Auth::user(), $newId, $rec);
+                    }
                     Db::commit();
                     $results[] = ['line' => $line, 'roll' => $roll, 'name' => $in['name'], 'ok' => true,
                                   'password' => $typed === '' ? $password : null];
-                } catch (RuntimeException $e) {
+                } catch (RuntimeException | InvalidArgumentException $e) {
                     Db::rollback();
                     if ($newBatch) {
                         unset($batchIds[$bk]);
@@ -222,6 +233,11 @@ require __DIR__ . '/../includes/header.php';
             The first row holds the headings. <strong>roll_no</strong> and <strong>name</strong> are needed;
             <strong>phone</strong>, <strong>email</strong>, <strong>batch</strong> and <strong>password</strong> are optional.
             Leave password empty and one is made for each student. In Excel, use Save As → "CSV UTF-8".
+            <?php if (StudentRecord::ready()): ?>
+                Details may follow too: <strong>dob</strong> and <strong>admitted_on</strong> (as 2009-04-23), <strong>gender</strong> (female, male, other or undisclosed),
+                <strong>address</strong>, <strong>school</strong>, <strong>class</strong>, <strong>admission_no</strong> (empty with an admitted_on: one is made),
+                <strong>emergency_name</strong>, <strong>emergency_relation</strong> and <strong>emergency_phone</strong>. A row with a wrong detail is skipped whole.
+            <?php endif; ?>
         </p>
         <pre class="hint" style="background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); overflow-x: auto;">roll_no,name,phone,email,batch,password
 JEE27-001,Aarav Sharma,9810000001,,JEE 2027 Morning,

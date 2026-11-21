@@ -384,3 +384,30 @@ Aadhaar: `institute_teacher_role.md` ke adhoore hisse (3, 4, 5, 6, 8, 9, 10, 11,
 **Schema (manzoori chahiye):**
 - 066: `staff_punches.session_id`; naya `class_requests`
 - 067: naye `homework_students`, `teacher_test_students`; `doubts`: `question_id` NULL, naye `subject_id`, `chapter_id`, `files`, `reply_files`, `reply_link`
+
+---
+
+## 12. Phase 11 — detail plan (22 Nov 2026, owner ne maana)
+
+Faisle: **F29** saare khaane; **F30** sirf ID card (certificate abhi nahi);
+teacher ko sirf photo; documents sirf staff upload kare. Admission prefix admin
+setting me; "data kisne dekha" sirf super admin, 24 mahine; promotion par fees
+apne aap nahi.
+
+### 12.1 Release 1.41.0 — Student ki details, photo, "data kisne dekha" (migration 068) — bana, 22 Nov 2026
+- [x] Naye khaane: janm tithi, ling ("nahi batana" bhi), pata, school, class, admission number (unique) aur tareekh, emergency contact, photo — `lib/StudentRecord.php`
+- [x] Admission number: prefix (Settings) + saal + kram, lock ke saath; enquiry se admission par apne aap
+- [x] Photo: content se type, apna naam, 2 MB, `uploads/students/` deny-all; admin, us batch ka teacher aur student hi dekhe
+- [x] Student Profile par details; pata, school, class khud sudhaare
+- [x] CSV import me details (galat detail wali line poori chhoot jaaye)
+- [x] "Data kisne dekha": admin ka student page/window, paper, teacher ka student page; super admin ka page; 24 mahine baad mite
+- [x] Data download, account mitana, Privacy Policy (`Privacy::VERSION` 2026-11-22.2)
+- [x] Test: `tools/test_student_record.php`
+
+### 12.2 Release 1.42.0 — Documents aur ID card (migration 069)
+- [ ] `student_documents`: prakaar (photo ID, marksheet, birth certificate, TC, anya), file deny-all, staff upload, "verified"; student aur parent apne dekhen; Aadhaar number kabhi nahi
+- [ ] ID card: batch ke students, A4 par 8 card, photo, naam, roll, batch, course, valid tak, logo, emergency number; browser se print/PDF
+
+### 12.3 Release 1.43.0 — Naya saal / promotion (migration 070)
+- [ ] Batch se naye batch me students le jaana (sab ya chune hue), purane se `left_at`, purana batch band karne ka vikalp; itihaas waisa hi
+- [ ] `batch_promotions` record aur staff activity; fees apne aap nahi

@@ -40,6 +40,7 @@ uploads/homework/*
 uploads/answers/*
 uploads/tutors/*
 uploads/doubts/*
+uploads/students/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

@@ -605,6 +605,9 @@ final class Help
                 'Recent tests at the bottom open the full paper, as from Attempts.',
                 'Feature access for this student: tick a feature to give this student their own value, apart from their type, until a date or until you change it. Untick to go back to what their type gives.',
                 'Type: an "Institute student" is one you assign, with no free-plan limits and no plan needed; a "User" made their own account and has the free limits or a paid plan. Accounts you add or import are institute students. When someone who signed up joins a course, set them to Institute student; their tests and notebook stay. They stay one until you change it back.',
+                'Details: date of birth, gender, address, school and class, admission number and date, emergency contact and photo, saved with their own button. Leave the admission number empty and give an admission date: one is made (its start is under Settings). Never type an Aadhaar or other identity number anywhere.',
+                'Teachers of the student\'s batches see the photo and nothing else of the details. The student corrects their own address, school and class on their Profile.',
+                'Opening this page is noted for the super admin (who opened which student\'s record, and when).',
             ],
         ],
 
@@ -615,6 +618,7 @@ final class Help
                 'A roll number that already has an account is skipped, never changed, so importing the same file twice does no harm.',
                 'A batch named in the file is created if it does not exist yet.',
                 'Where the password is left empty, one is made. They are listed once, after the import; use "Download passwords" before leaving the page.',
+                'Details may come too (dob, gender, address, school, class, admission_no, admitted_on and the emergency contact); a row with a wrong detail is skipped whole, so fix it and import that row again.',
             ],
         ],
 
@@ -1392,6 +1396,15 @@ final class Help
                 'Filter by what was done, by who did it, or by dates.',
                 'Nothing here is deleted on a schedule, so a change made months ago can still be traced.',
                 'Changes are made under Control access; the Admins column there is yours alone.',
+            ],
+        ],
+
+        'super/data_views.php' => [
+            'Who opened which student\'s record. Only you see this page.',
+            [
+                'A line each time a member of staff opens a student\'s page, the student window, or one of their papers, with the time and the IP address; at most one line per person, student and page in ' . StudentRecord::VIEW_GAP_MIN . ' minutes.',
+                'Look up a student by name, roll or admission number, or a member of staff, between two dates.',
+                'Lines are deleted after ' . Privacy::DATA_VIEW_MONTHS . ' months; the Privacy Policy tells students so.',
             ],
         ],
 

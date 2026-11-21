@@ -4,6 +4,9 @@
  * marks over time and weakest chapters. Name and roll number only, never a
  * mobile or an email (F8). Each paper opens question by question when the
  * teacher has "Attempts in detail".
+ *
+ * Since 1.41.0 the student's photo shows (the only part of their record a
+ * teacher sees), and opening the page is logged for the super admin.
  */
 declare(strict_types=1);
 
@@ -17,6 +20,9 @@ $student = Teacher::student($tid, $sid);
 if (!$student) {
     flash('That student is not in your batches.', 'error');
     redirect('teacher/index.php');
+}
+if ($_SERVER['REQUEST_METHOD'] === 'GET') {
+    StudentRecord::viewed(Auth::user(), $sid, 'teacher/student.php');
 }
 // A note on the student (Phase 1.3), the teacher's own.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -69,6 +75,7 @@ require __DIR__ . '/../includes/header.php';
 </style>
 
 <p>
+    <?php if (StudentRecord::hasPhoto($sid)): ?><img src="<?= e(url('teacher/student_photo.php?id=' . $sid)) ?>" alt="Photo of <?= e((string)$student['name']) ?>" style="width: 56px; height: 70px; object-fit: cover; border-radius: var(--radius); vertical-align: middle; margin-right: var(--space-2); border: 1px solid var(--border);"><?php endif; ?>
     <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a>
     <span class="cell-sub" style="margin-left: var(--space-2);">Roll <?= e((string)$student['roll_no']) ?> · <?= e(implode(', ', $student['batches'])) ?><?= $student['is_active'] ? '' : ' · account switched off' ?></span>
 </p>

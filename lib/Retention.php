@@ -42,6 +42,8 @@ final class Retention
         $out['contact_messages'] = ContactMessage::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::CONTACT_MONTHS . ' months', $now)));
         $out['enquiries'] = Enquiry::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::ENQUIRY_MONTHS . ' months', $now)));
         $out['punch_locations'] = Attendance::clearOldLocations(date('Y-m-d H:i:s', strtotime('-' . Privacy::PUNCH_LOCATION_MONTHS . ' months', $now)));
+        // Who opened which student's record (migration 068).
+        $out['data_views'] = StudentRecord::purgeViews(date('Y-m-d H:i:s', strtotime('-' . Privacy::DATA_VIEW_MONTHS . ' months', $now)));
         $out['emails'] = Db::run('DELETE FROM mail_queue WHERE created_at < ?', [$at(Privacy::MAIL_DAYS * $day)])->rowCount();
         // A result link whose paper was deleted has nothing left to open.
         $out['dead_links'] = Db::run('DELETE l FROM result_links l LEFT JOIN quiz_attempts a ON a.id = l.attempt_id WHERE a.id IS NULL')->rowCount();

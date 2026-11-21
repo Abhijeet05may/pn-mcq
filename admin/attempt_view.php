@@ -53,6 +53,10 @@ $showSolutions = get_setting('show_solutions_after') !== '0';
 $pageTitle = 'Attempt #' . (int)$attempt['id'];
 $area      = AREA_ADMIN;
 $navKey    = 'attempts';
+if (!empty($attempt['student_id'])) {
+    // Opening a student's paper is logged for the super admin (migration 068).
+    StudentRecord::viewed(Auth::user(), (int)$attempt['student_id'], 'admin/attempt_view.php');
+}
 require __DIR__ . '/../includes/header.php';
 ?>
 

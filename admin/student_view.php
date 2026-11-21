@@ -21,6 +21,10 @@ $s = $id > 0 ? Db::one('SELECT s.*, b.name AS batch_name FROM students s LEFT JO
 if ($s && !Branch::allows(isset($s['branch_id']) ? (int)$s['branch_id'] : null)) {
     $s = null;
 }
+if ($s && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    // Opening a student's record is logged for the super admin (migration 068).
+    StudentRecord::viewed(Auth::user(), (int)$s['id'], 'admin/student_view.php');
+}
 if (!$s) {
     http_response_code(404);
     if ($part) {
@@ -109,6 +113,16 @@ ob_start();
         <dt>Agreement</dt><dd><?= $s['consent_at'] ? 'Version ' . e((string)$s['consent_version']) . ', ' . e(fmt_datetime((string)$s['consent_at'])) : 'Not given yet' ?></dd>
         <dt>Open doubts</dt><dd><?= $openDoubts && Features::visible('doubts') ? '<a href="' . e(url('admin/doubts.php')) . '">' . $openDoubts . '</a>' : (int)$openDoubts ?></dd>
     </dl>
+    <?php $rec = StudentRecord::of((int)$s['id']);
+    if (array_filter($rec)): ?>
+        <h3 class="sv-h">Details</h3>
+        <dl class="sv-dl">
+            <?php if ($rec['admission_no']): ?><dt>Admission</dt><dd><?= e((string)$rec['admission_no']) ?><?= $rec['admitted_on'] ? ', ' . e(date('j M Y', (int)strtotime((string)$rec['admitted_on']))) : '' ?></dd><?php endif; ?>
+            <?php if ($rec['dob']): ?><dt>Date of birth</dt><dd><?= e(date('j M Y', (int)strtotime((string)$rec['dob']))) ?></dd><?php endif; ?>
+            <?php if ($rec['school'] || $rec['class_level']): ?><dt>School</dt><dd><?= e(implode(', ', array_filter([(string)$rec['school'], (string)$rec['class_level']]))) ?></dd><?php endif; ?>
+            <?php if ($rec['emergency_phone']): ?><dt>Emergency</dt><dd><?= e(implode(' · ', array_filter([(string)$rec['emergency_name'], (string)$rec['emergency_relation'], (string)$rec['emergency_phone']]))) ?></dd><?php endif; ?>
+        </dl>
+    <?php endif; ?>
 
     <div class="sv-hrow">
         <h3 class="sv-h">Signed-in devices <span class="hint"><?= count($devices) ?><?= $limit !== null ? ' of ' . $limit : '' ?></span></h3>

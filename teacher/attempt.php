@@ -42,6 +42,10 @@ $tabs = (int)($attempt['tab_switches'] ?? 0);
 $pageTitle = Attempt::title($attempt);
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-home';
+if (!empty($attempt['student_id'])) {
+    // Opening a student's paper is logged for the super admin (migration 068).
+    StudentRecord::viewed(Auth::user(), (int)$attempt['student_id'], 'teacher/attempt.php');
+}
 require __DIR__ . '/../includes/header.php';
 ?>
 
