@@ -15,6 +15,7 @@ $allowedKeys = [
     'exam_ui_strict_save',
     'exam_ui_keypad_only',
     'exam_ui_show_confidence',
+    'verified_only',
 ];
 // The test-screen settings are read by the student's screen as they
 // stand, so only a listed value is stored.
@@ -23,6 +24,7 @@ $choices = [
     'exam_ui_strict_save'     => ['0', '1'],
     'exam_ui_keypad_only'     => ['0', '1'],
     'exam_ui_show_confidence' => ['0', '1'],
+    'verified_only'           => ['0', '1'],
 ];
 // "Required" turns every guest away at once, so how students get in is
 // the super admin's to change. An admin's form does not show it, and a
@@ -220,6 +222,9 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <?= $switch('show_result_to_student', 'Show the result', 'The score, the answers and the review straight after submitting. Off: the student sees only that the test was submitted, and their own page shows no scores or Retry.') ?>
                 <?= $switch('show_solutions_after', 'Show worked solutions', 'The written solutions and their figures in the review. Off: right and wrong are still shown.') ?>
+                <?php if (Question::verifyReady()): $vc = Question::verifyCounts(); ?>
+                    <?= $switch('verified_only', 'Only checked questions in papers', 'Practice, mock, daily, group and class test papers, and papers to print, draw only questions verified under Check questions (' . $vc['verified'] . ' of ' . ($vc['verified'] + $vc['waiting'] + $vc['back']) . ' now). Turn it on once enough are checked, or papers come out short.', '0') ?>
+                <?php endif; ?>
                 <?= $switch('leaderboard_enabled', 'Leaderboard on mock results', 'The top 10 of the student\'s batch: signed-in students only, names only, best score each. Rank and percentile stay either way.') ?>
             </div>
 

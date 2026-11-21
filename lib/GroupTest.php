@@ -614,7 +614,7 @@ final class GroupTest
         }
         $find = static function (bool $sameLevel) use ($g, $row): ?int {
             $sql = 'SELECT q.id FROM questions q JOIN chapters c ON c.id = q.chapter_id
-                     WHERE q.is_active = 1 AND c.is_visible = 1 AND q.chapter_id = ? AND q.question_type = ?
+                     WHERE q.is_active = 1' . Question::verifiedSql('q') . ' AND c.is_visible = 1 AND q.chapter_id = ? AND q.question_type = ?
                        AND q.id NOT IN (SELECT question_id FROM group_test_questions WHERE group_test_id = ?)';
             $params = [(int)$row['chapter_id'], $row['question_type'], (int)$g['id']];
             if ($sameLevel) {

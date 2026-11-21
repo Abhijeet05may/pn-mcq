@@ -794,10 +794,15 @@ Owner ki haan: plan aur migration 058, 059, 060, isi kram me; chhote faisle sujh
 - [x] Live par publish: topic naam se (bina topic wale sawaalon ka hash nahi badla); live naam se dhoondhe ya banaye
 - [x] Test: `tools/test_question_topics.php`; `test_aigen_types` me approve ka topic
 
-### 18.6 Release 1.34.0 — Sawaal ki jaanch, maker-checker (migration 062)
-- [ ] `verified_at`, `verified_by` (aur `questions_trash`); hak `bank.verify`; "To verify" kataar
-- [ ] Jisne aakhri baar badla wo khud verify na kare; content badle to verification hate
-- [ ] List filter, dashboard ginti; setting "Only verified questions in papers" (default band)
+### 18.6 Release 1.34.0 — Sawaal ki jaanch, maker-checker (migration 062) — bana, 21 Nov 2026
+- [x] `edited_by`, `verified_at`, `verified_by`, `verify_note` (aur `questions_trash`); `edited_by` isliye joda ki pehle sawaal par likhne wale ka naam hi nahi tha
+- [x] Hak `bank.verify`; page Check questions: ek-ek sawaal, key aur solution ke saath; Verified / note ke saath Send back / Skip
+- [x] Jisne aakhri baar badla wo khud verify na kare; content badle (editor, import, publish, AI fixer, restore) to verification aur note hatein; level/chapter/topic/chhupana se nahi
+- [x] List me Checked filter aur Verified/Sent back pill; editor me note ka banner; likhne wale ki bell
+- [x] Setting "Only checked questions in papers" (admin Settings, default band): practice, mock, group, class test ka bank aur papers to print
+- [x] Test: `tools/test_question_verification.php`
+
+**Phase 4 poora hua (21 Nov 2026): v1.30.0 se v1.34.0.**
 
 ---
 

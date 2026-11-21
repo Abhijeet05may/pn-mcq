@@ -61,6 +61,7 @@ $navGroups[] = [
     'topic-tagging' => ['Tag topics', 'qbank/topic_tagging.php'],
     'passages'  => ['Passages',    'qbank/passages.php'],
     'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
+    'verify'    => ['Check questions', 'qbank/verify.php'],
     'print-papers' => ['Papers to print', 'qbank/print_papers.php'],
   ],
 ];

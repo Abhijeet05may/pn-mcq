@@ -87,6 +87,7 @@ final class Migrator
         '059_print_papers.sql'           => [['t', 'print_papers'], ['t', 'print_paper_items']],
         '060_report_cards.sql'           => [['t', 'report_terms'], ['t', 'report_remarks']],
         '061_question_topics.sql'        => [['c', 'questions.topic_id']],
+        '062_question_verification.sql'  => [['c', 'questions.verified_at']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

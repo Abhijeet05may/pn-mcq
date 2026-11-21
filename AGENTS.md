@@ -2337,6 +2337,32 @@ own chapter (`topics`, migration 012), NULL for none.
   name and live's topic is left as it is.
 - Test: `tools/test_question_topics.php` (through `tools/scratch/run_with_mock.php`).
 
+## Later additions (migration 062)
+
+**Checking questions: one person writes, another verifies** (maker-checker;
+`questions.edited_by`, `verified_at`, `verified_by`, `verify_note`, and on
+`questions_trash`; Phase 4).
+- **Every writer of what a student sees records who changed it and takes a
+  verification off** (`Question::contentChanged()` over `CONTENT_FIELDS`, then
+  `Question::changedBy()`): `Question::save()` (editor, import, publishing),
+  the AI fixer's two writes, and `restoreRevision()` (which never carries an
+  old version's verification back). A change of level, chapter, topic or
+  visibility keeps it. A new writer of content goes through these, never a
+  bare UPDATE.
+- `Question::verify()` and `sendBack()` (a note is required) are the only
+  writers of the rest; `verifyBlock()` refuses the person who changed it last
+  and a class test's copy. `qbank/verify.php` (part `bank.verify`, editors may
+  hold it) offers one question at a time, never one the person changed last.
+  The list filters by Checked and marks Verified / Sent back; the editor shows
+  the note or the verification; the writer's bell says when one came back.
+- **"Only checked questions in papers"** (setting `verified_only`, admin
+  Settings, **off by default**): `Question::verifiedSql()` is added to every
+  picker of students' papers (practice and mock in `Attempt`, group tests,
+  class tests' bank questions, `PrintPaper::bankSql()`). A new picker adds it
+  too. Retry and the notebook re-serve questions already sat and are not
+  filtered.
+- Test: `tools/test_question_verification.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

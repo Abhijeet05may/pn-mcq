@@ -62,6 +62,8 @@ function nav_icon(string $key): string
         // A sheet with lines and a tick: report cards.
         'report-cards' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h5M8 16h3M15 15l1.5 1.5L19 14"/>',
         'teacher-report-cards' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h5M8 16h3M15 15l1.5 1.5L19 14"/>',
+        // A shield with a tick: checking questions.
+        'verify' => '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
         // A tag: putting questions on their topics.
         'topic-tagging' => '<path d="M4 4h7l9 9-7 7-9-9z"/><circle cx="8" cy="8" r="1.4"/>',
         // A printer: papers to print.

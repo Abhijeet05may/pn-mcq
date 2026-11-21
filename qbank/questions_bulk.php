@@ -27,7 +27,7 @@ const BULK_MAX = 500;
 parse_str((string)($_POST['return'] ?? ''), $back);
 $back = array_intersect_key(
     $back,
-    array_flip(['q', 'chapter_id', 'topic', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'sort', 'dir', 'page'])
+    array_flip(['q', 'chapter_id', 'topic', 'verified', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'sort', 'dir', 'page'])
 );
 $back = array_filter($back, static fn($v): bool => is_scalar($v) && (string)$v !== '');
 // The AI questions page is the same list; go back to whichever it was.

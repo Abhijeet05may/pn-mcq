@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.34.0 — 21 November 2026
+
+**Migration 062** (run `pn_db_update.php`).
+
+Checking questions: one person writes, another verifies.
+
+- Question bank > Check questions: one question at a time with its key and
+  solution, and Verified, Send back (with a note) or Skip. Nobody is offered a
+  question they changed last.
+- A question sent back shows the note in the Questions list, in the editor
+  and on its writer's bell. Any change to what a student sees (text, options,
+  key, solution, pictures) takes a verification off, so it is checked again; a
+  change of level, chapter, topic or visibility does not.
+- The Questions list filters by Verified, Not checked yet and Sent back.
+- Admin Settings > "Only checked questions in papers": when on, practice,
+  mock, group and class test papers and papers to print draw only verified
+  questions. It is off until the admin turns it on.
 ## 1.33.0 — 21 November 2026
 
 **Migration 061** (run `pn_db_update.php`).

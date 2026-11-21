@@ -56,6 +56,7 @@ final class StaffAccess
         'bank.reports'   => ['Reported questions', 'bank', 'Mistakes students reported. Shows no student.', true],
         'bank.history'   => ['History and restore', 'bank', 'Earlier versions of a question, and putting one back.', true],
         'bank.publish'   => ['Publish to the live site', 'bank', 'Send chapters from this copy to the live site.', true],
+        'bank.verify'    => ['Check questions', 'bank', 'Verify questions someone else wrote, or send them back with a note. Nobody checks a question they changed last.', true],
         'bank.papers'    => ['Papers to print', 'bank', 'Build a DPP or practice paper from the bank and print it, or save it as PDF, with its answer key.', true],
         'bank.demo'      => ['Demo test', 'bank', 'Sit a test as a student would, without saving anything.', true],
         'ai.generator'   => ['AI generator and studio', 'ai', 'AI writes draft questions for a person to review.', true],
@@ -126,7 +127,7 @@ final class StaffAccess
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
         'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
-        'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0,
+        'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0, 'bank.verify' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
     ];
 
@@ -168,7 +169,7 @@ final class StaffAccess
     private const PARENT = [
         'bank.edit' => 'bank.view', 'bank.delete' => 'bank.view', 'bank.import' => 'bank.view',
         'bank.chapters' => 'bank.view', 'bank.reports' => 'bank.view', 'bank.history' => 'bank.view',
-        'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view', 'bank.papers' => 'bank.view',
+        'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view', 'bank.papers' => 'bank.view', 'bank.verify' => 'bank.view',
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
         'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
         'teach.feedback' => 'teach.students', 'teach.publish' => 'teach.materials',
@@ -188,6 +189,7 @@ final class StaffAccess
         'qbank/publish.php' => 'bank.publish', 'qbank/publish_api.php' => 'bank.publish',
         'qbank/demo_test.php' => 'bank.demo',
         'qbank/topic_tagging.php' => 'bank.edit',
+        'qbank/verify.php' => 'bank.verify',
         'qbank/print_papers.php' => 'bank.papers', 'qbank/print_paper.php' => 'bank.papers', 'qbank/print_paper_out.php' => 'bank.papers',
         'qbank/ai_generate.php' => 'ai.generator', 'qbank/ai_generate_step.php' => 'ai.generator', 'qbank/ai_review.php' => 'ai.generator',
         'qbank/ai_review_action.php' => 'ai.generator', 'qbank/ai_draft_edit.php' => 'ai.generator', 'qbank/ai_studio.php' => 'ai.generator',

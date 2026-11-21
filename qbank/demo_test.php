@@ -94,6 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'type'       => trim((string)($g['type'] ?? '')),
         'difficulty' => trim((string)($g['difficulty'] ?? '')),
         'topic'      => (int)($g['chapter_id'] ?? 0) > 0 && preg_match('/^(none|\d+)$/', (string)($g['topic'] ?? '')) ? (string)$g['topic'] : '',
+        'verified'   => in_array($g['verified'] ?? '', ['yes', 'no', 'back'], true) ? (string)$g['verified'] : '',
         'visible'    => trim((string)($g['visible'] ?? '')),
         'problem'    => in_array($g['problem'] ?? '', ['1', 'aifix', 'aiflag', 'latex'], true) ? (string)$g['problem'] : '',
         'source'     => $list === 'ai' ? 'ai' : (in_array($g['source'] ?? '', $sources, true) ? (string)$g['source'] : ''),

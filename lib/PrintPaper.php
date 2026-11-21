@@ -93,7 +93,7 @@ final class PrintPaper
     public static function bankSql(string $q = 'q'): string
     {
         $q = preg_replace('/[^a-z0-9_]/i', '', $q);
-        return "$q.is_active = 1 AND $q.passage_id IS NULL AND $q.question_type IN ('single','multiple','numerical') AND " . Question::bankSql($q) . "
+        return "$q.is_active = 1" . Question::verifiedSql($q) . " AND $q.passage_id IS NULL AND $q.question_type IN ('single','multiple','numerical') AND " . Question::bankSql($q) . "
                 AND NOT EXISTS (SELECT 1 FROM group_test_questions gq JOIN group_tests g ON g.id = gq.group_test_id
                                  WHERE gq.question_id = $q.id AND g.status <> 'cancelled' AND g.ends_at > NOW())";
     }

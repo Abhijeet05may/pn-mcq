@@ -1030,6 +1030,10 @@ TXT;
         Db::begin();
         try {
             $rev = Question::snapshot((int)$q['id'], 'ai fix', $fixId);
+            // A fix changes what a student sees: it is checked again (migration 062).
+            if (Question::contentChanged($q, $row)) {
+                $row += Question::changedBy();
+            }
             Db::update('questions', $row, 'id = ?', [(int)$q['id']]);
             Db::update('ai_fixes', [
                 'status' => $status,
@@ -1290,6 +1294,10 @@ TXT;
         Db::begin();
         try {
             $rev = Question::snapshot((int)$q['id'], 'ai fix', $fixId);
+            // A fix changes what a student sees: it is checked again (migration 062).
+            if (Question::contentChanged($q, $row)) {
+                $row += Question::changedBy();
+            }
             Db::update('questions', $row, 'id = ?', [(int)$q['id']]);
             $upd = [
                 'parts_done' => implode(',', array_unique(array_merge(self::partsDone($fix), [$part]))),

@@ -710,6 +710,15 @@ final class Help
             ],
         ],
 
+        'qbank/verify.php' => [
+            'Checking questions: one person writes, another checks.',
+            [
+                'One question at a time, with its key and solution. Verified passes it; Send back needs a note saying what is wrong, which its writer sees in the list, the editor and their bell; Skip leaves it for later.',
+                'A question you changed last is never offered to you, so nobody checks their own work. Any later change to what a student sees (text, options, key, solution, pictures) takes the verification off, and it comes back here.',
+                'With "Only checked questions in papers" on (admin Settings), students\' papers draw verified questions only. It is off until the admin turns it on.',
+            ],
+        ],
+
         'qbank/topic_tagging.php' => [
             'Putting the questions of a chapter on its topics.',
             [

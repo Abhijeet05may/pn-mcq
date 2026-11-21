@@ -105,6 +105,16 @@ require __DIR__ . '/../includes/header.php';
       </div>
     <?php endif; ?>
 
+    <?php // Checking (migration 062): what a checker said, or that it passed.
+    if ($id && Question::verifyReady() && ($vrow = Question::find($id))):
+      $checker = $vrow['verified_by'] ? (string)(Db::value('SELECT display_name FROM admin_users WHERE id = ?', [(int)$vrow['verified_by']]) ?? 'a checker') : 'a checker';
+      if (!empty($vrow['verify_note']) && empty($vrow['verified_at'])): ?>
+        <div class="notice notice-warn" style="margin-bottom: var(--space-4);"><strong>Sent back by <?= e($checker) ?>:</strong> <?= e((string)$vrow['verify_note']) ?> <span class="cell-sub">Put it right and save: it goes back to be checked.</span></div>
+      <?php elseif (!empty($vrow['verified_at'])): ?>
+        <div class="notice notice-success" style="margin-bottom: var(--space-4);">Verified by <?= e($checker) ?> on <?= e(fmt_datetime((string)$vrow['verified_at'])) ?>. <span class="cell-sub">Changing the text, options, key, solution or a picture takes the verification off.</span></div>
+      <?php endif;
+    endif; ?>
+
     <form method="post" action="" enctype="multipart/form-data" id="question-form">
       <?= csrf_field() ?>
 

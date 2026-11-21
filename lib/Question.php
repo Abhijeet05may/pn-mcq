@@ -350,6 +350,11 @@ final class Question
             }
         }
 
+        // Who changed what a student sees, and a verification that no longer
+        // holds for the new content (migration 062).
+        if (self::verifyReady() && (!$existing || self::contentChanged($existing, $row))) {
+            $row += self::changedBy();
+        }
         if ($id) {
             // The question as it was, so this edit can be undone.
             self::snapshot($id, 'edited');
@@ -357,6 +362,128 @@ final class Question
             return $id;
         }
         return Db::insert('questions', $row);
+    }
+
+    // ---- checking: one person writes, another verifies (migration 062) -----
+
+    /** What a student sees: a change here takes a verification off. */
+    public const CONTENT_FIELDS = ['question_type', 'question', 'option1', 'option2', 'option3', 'option4', 'option5', 'option6',
+        'options_in_figure', 'correct_options', 'numerical_answer', 'numerical_tolerance', 'solution', 'image', 'solution_image',
+        'option1_image', 'option2_image', 'option3_image', 'option4_image', 'option5_image', 'option6_image', 'passage_id'];
+
+    private static ?bool $verifyReady = null;
+
+    public static function verifyReady(): bool
+    {
+        if (self::$verifyReady === null) {
+            try {
+                self::$verifyReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'questions' AND COLUMN_NAME = 'verified_at'");
+            } catch (PDOException $e) {
+                self::$verifyReady = false;
+            }
+        }
+        return self::$verifyReady;
+    }
+
+    /** Whether $new (some or all columns) changes anything a student sees in $old. */
+    public static function contentChanged(array $old, array $new): bool
+    {
+        foreach (self::CONTENT_FIELDS as $f) {
+            if (!array_key_exists($f, $new)) {
+                continue;
+            }
+            $a = $old[$f] ?? null;
+            $b = $new[$f];
+            if (in_array($f, ['numerical_answer', 'numerical_tolerance'], true)) {
+                $a = $a === null || $a === '' ? null : (float)$a;
+                $b = $b === null || $b === '' ? null : (float)$b;
+            } else {
+                $a = (string)$a;
+                $b = (string)$b;
+            }
+            if ($a !== $b) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The columns a content change writes: who made it, and no verification. */
+    public static function changedBy(): array
+    {
+        if (!self::verifyReady()) {
+            return [];
+        }
+        $by = Auth::user()['id'] ?? null;
+        return ['edited_by' => $by !== null ? (int)$by : null, 'verified_at' => null, 'verified_by' => null, 'verify_note' => null];
+    }
+
+    /** SQL added to every picker of students' papers: with verified_only on, verified questions only. */
+    public static function verifiedSql(string $alias = 'q'): string
+    {
+        if (!self::verifyReady() || get_setting('verified_only') !== '1') {
+            return '';
+        }
+        return ' AND ' . preg_replace('/[^a-z0-9_]/i', '', $alias) . '.verified_at IS NOT NULL';
+    }
+
+    /** Why this person may not verify this question, or null. */
+    public static function verifyBlock(array $staff, array $q): ?string
+    {
+        if (!self::verifyReady()) {
+            return 'Run the database update first (migration 062).';
+        }
+        if ($q['source'] === 'teacher') {
+            return 'A class test\'s copy is not part of the bank.';
+        }
+        if ($q['edited_by'] !== null && (int)$q['edited_by'] === (int)$staff['id']) {
+            return 'You changed this question last, so someone else checks it.';
+        }
+        return null;
+    }
+
+    /** Passed: verified now, by this person. */
+    public static function verify(array $staff, int $id): void
+    {
+        $q = self::find($id);
+        if (!$q) {
+            throw new InvalidArgumentException('That question no longer exists.');
+        }
+        $why = self::verifyBlock($staff, $q);
+        if ($why !== null) {
+            throw new InvalidArgumentException($why);
+        }
+        Db::update('questions', ['verified_at' => date('Y-m-d H:i:s'), 'verified_by' => (int)$staff['id'], 'verify_note' => null], 'id = ?', [$id]);
+    }
+
+    /** Sent back with a note for whoever wrote it; not verified. */
+    public static function sendBack(array $staff, int $id, string $note): void
+    {
+        $q = self::find($id);
+        if (!$q) {
+            throw new InvalidArgumentException('That question no longer exists.');
+        }
+        $why = self::verifyBlock($staff, $q);
+        if ($why !== null) {
+            throw new InvalidArgumentException($why);
+        }
+        $note = mb_substr(trim((string)preg_replace('/\s+/u', ' ', $note)), 0, 500);
+        if ($note === '') {
+            throw new InvalidArgumentException('Say what is wrong, so it can be put right.');
+        }
+        Db::update('questions', ['verified_at' => null, 'verified_by' => (int)$staff['id'], 'verify_note' => $note], 'id = ?', [$id]);
+    }
+
+    /** Waiting, sent back and verified, in the bank (optionally one chapter). */
+    public static function verifyCounts(int $chapterId = 0): array
+    {
+        if (!self::verifyReady()) {
+            return ['waiting' => 0, 'back' => 0, 'verified' => 0];
+        }
+        $r = Db::one('SELECT SUM(q.verified_at IS NULL AND q.verify_note IS NULL) AS waiting, SUM(q.verified_at IS NULL AND q.verify_note IS NOT NULL) AS back,
+                             SUM(q.verified_at IS NOT NULL) AS verified
+                        FROM questions q WHERE ' . self::bankSql('q') . ($chapterId > 0 ? ' AND q.chapter_id = ' . $chapterId : ''));
+        return ['waiting' => (int)$r['waiting'], 'back' => (int)$r['back'], 'verified' => (int)$r['verified']];
     }
 
     // ---- revisions --------------------------------------------------------
@@ -413,6 +540,11 @@ final class Question
         $row = array_intersect_key($snap, array_flip(array_diff($cols, ['id', 'created_at', 'updated_at'])));
         if (!empty($row['passage_id']) && !Db::value('SELECT 1 FROM passages WHERE id = ?', [(int)$row['passage_id']])) {
             $row['passage_id'] = null;
+        }
+        // The version's own verification is not carried back; a change of content is a change (migration 062).
+        unset($row['edited_by'], $row['verified_at'], $row['verified_by'], $row['verify_note']);
+        if (self::contentChanged(self::find($id), $row)) {
+            $row += self::changedBy();
         }
         self::snapshot($id, 'before restore');
         Db::update('questions', $row, 'id = ?', [$id]);
@@ -720,6 +852,14 @@ final class Question
                 $where[] = 'q.topic_id = ?';
                 $params[] = (int)$f['topic'];
             }
+        }
+        // Checked: 'yes' verified, 'no' waiting, 'back' sent back (migration 062).
+        if (($f['verified'] ?? '') !== '' && self::verifyReady()) {
+            $where[] = match ($f['verified']) {
+                'yes'  => 'q.verified_at IS NOT NULL',
+                'back' => 'q.verified_at IS NULL AND q.verify_note IS NOT NULL',
+                default => 'q.verified_at IS NULL AND q.verify_note IS NULL',
+            };
         }
         if (($f['visible'] ?? '') !== '') {
             $where[] = 'q.is_active = ?';

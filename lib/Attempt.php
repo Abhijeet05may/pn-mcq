@@ -664,7 +664,7 @@ final class Attempt
         $sql = "SELECT q.id, q.passage_id
                   FROM questions q
                   JOIN chapters c ON c.id = q.chapter_id
-                 WHERE q.is_active = 1
+                 WHERE q.is_active = 1" . Question::verifiedSql('q') . "
                    AND c.is_visible = 1
                    AND " . ExamBank::sqlIn($category, 'q.category', $params) . "
                    AND q.question_type = 'passage'
@@ -710,7 +710,7 @@ final class Attempt
 
         $params = [];
         $sql = 'SELECT q.id FROM questions q JOIN chapters c ON c.id = q.chapter_id
-                 WHERE q.is_active = 1 AND c.is_visible = 1
+                 WHERE q.is_active = 1' . Question::verifiedSql('q') . ' AND c.is_visible = 1
                    AND ' . ExamBank::sqlIn($category, 'q.category', $params) . ' AND q.question_type = ?
                    AND q.difficulty IN (' . implode(',', array_fill(0, count($difficulties), '?')) . ')';
         $params = array_merge($params, [$section['question_type']], $difficulties);
@@ -746,7 +746,7 @@ final class Attempt
             $sql = 'SELECT q.id
                       FROM questions q
                       JOIN chapters c ON c.id = q.chapter_id
-                     WHERE q.is_active = 1
+                     WHERE q.is_active = 1' . Question::verifiedSql('q') . '
                        AND c.is_visible = 1
                        AND ' . ExamBank::sqlIn($category, 'q.category', $params) . '
                        AND q.question_type = ?';

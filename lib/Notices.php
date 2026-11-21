@@ -85,6 +85,17 @@ final class Notices
             });
         }
 
+        // ---- the bank: questions this person changed and a checker sent back (migration 062) ----
+        if (in_array($role, [ROLE_EDITOR, ROLE_ADMIN, ROLE_SUPER], true) && Question::verifyReady()) {
+            $safely(static function () use ($add, $me): void {
+                $r = Db::one('SELECT COUNT(*) AS n, MAX(updated_at) AS at FROM questions q WHERE q.edited_by = ? AND q.verified_at IS NULL AND q.verify_note IS NOT NULL AND ' . Question::bankSql('q'), [$me]);
+                if ((int)($r['n'] ?? 0) > 0) {
+                    $add('verify', 'Questions sent back', (int)$r['n'] . ' question' . ((int)$r['n'] === 1 ? '' : 's') . ' you changed came back from checking with a note.',
+                        (string)$r['at'], 'qbank/questions.php?verified=back');
+                }
+            });
+        }
+
         // ---- an institute teacher: their own students only (lib/Teacher.php) ----------
         if ($role === ROLE_TEACHER) {
             if (Features::visible('doubts')) {

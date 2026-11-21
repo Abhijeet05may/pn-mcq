@@ -25,6 +25,8 @@ $q_type     = trim($_GET['type'] ?? '');
 $q_diff     = trim($_GET['difficulty'] ?? '');
 // A topic of the chosen chapter, or 'none' (migration 061); only with a chapter chosen.
 $q_topic    = Question::topicReady() && $q_chapter > 0 && preg_match('/^(none|\d+)$/', (string)($_GET['topic'] ?? '')) ? (string)$_GET['topic'] : '';
+// Checked or not (migration 062).
+$q_verified = Question::verifyReady() && in_array($_GET['verified'] ?? '', ['yes', 'no', 'back'], true) ? (string)$_GET['verified'] : '';
 $chapterTopics = Question::topicReady() && $q_chapter > 0 ? Topic::forChapter($q_chapter) : [];
 $topicCounts = $chapterTopics ? Topic::questionCounts($q_chapter) : [];
 $q_visible  = trim($_GET['visible'] ?? '');
@@ -44,7 +46,7 @@ $offset = ($page - 1) * $limit;
 // questions this list shows.
 [$whereClause, $params] = Question::listWhere([
     'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
-    'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic,
+    'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
 ]);
 
 $countRow = Db::one("
@@ -63,7 +65,7 @@ $levelCounts = null;
 if ($q_chapter > 0 || $q_category !== '') {
     [$lw, $lp] = Question::listWhere([
         'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
-        'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic,
+        'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
     ]);
     $levelCounts = ['easy' => 0, 'medium' => 0, 'hard' => 0];
     foreach (Db::all("SELECT q.difficulty, COUNT(*) AS n FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id
@@ -244,6 +246,18 @@ require __DIR__ . '/../includes/header.php';
         </select>
       </div>
 
+      <?php if (Question::verifyReady()): ?>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="f-verified" class="form-label">Checked</label>
+          <select name="verified" id="f-verified" class="form-control">
+            <option value="">Any</option>
+            <option value="yes" <?= $q_verified === 'yes' ? 'selected' : '' ?>>Verified</option>
+            <option value="no" <?= $q_verified === 'no' ? 'selected' : '' ?>>Not checked yet</option>
+            <option value="back" <?= $q_verified === 'back' ? 'selected' : '' ?>>Sent back</option>
+          </select>
+        </div>
+      <?php endif; ?>
+
       <div class="form-group" style="margin-bottom: 0;">
         <label for="f-prob" class="form-label" style="color: var(--state-danger);">Has problem</label>
         <select name="problem" id="f-prob" class="form-control">
@@ -374,6 +388,11 @@ require __DIR__ . '/../includes/header.php';
                 <?php if (isset($aiFixed[(int)$q['id']])): ?>
                   <a class="pill" style="margin-top: var(--space-1);" href="<?= e(url('qbank/question_history.php?id=' . (int)$q['id'])) ?>"
                      title="An AI fix changed this question. Open History to see or undo it.">AI fixed</a>
+                <?php endif; ?>
+                <?php if (!empty($q['verified_at'])): ?>
+                  <span class="pill pill-ok" style="margin-top: var(--space-1);" title="Checked and passed by another person">Verified</span>
+                <?php elseif (!empty($q['verify_note'])): ?>
+                  <span class="pill pill-warn" style="margin-top: var(--space-1);" title="<?= e((string)$q['verify_note']) ?>">Sent back</span>
                 <?php endif; ?>
                 <?php if (($latexIssue = AiFixer::latexIssue($q, $katexFailures ??= AiFixer::katexFailures())) !== null): ?>
                   <span class="pill pill-danger" style="margin-top: var(--space-1);" title="<?= e($latexIssue) ?>">LaTeX error</span>

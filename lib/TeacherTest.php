@@ -559,7 +559,7 @@ final class TeacherTest
         }
         $count = self::room($id, $count);
         $sql = "SELECT q.id FROM questions q JOIN chapters c ON c.id = q.chapter_id
-                 WHERE q.chapter_id = ? AND q.is_active = 1 AND c.is_visible = 1 AND q.passage_id IS NULL
+                 WHERE q.chapter_id = ? AND q.is_active = 1" . Question::verifiedSql('q') . " AND c.is_visible = 1 AND q.passage_id IS NULL
                    AND q.question_type IN ('single','multiple','numerical')
                    AND q.id NOT IN (SELECT bank_question_id FROM teacher_test_items WHERE test_id = ? AND bank_question_id IS NOT NULL)";
         $args = [$chapterId, $id];
