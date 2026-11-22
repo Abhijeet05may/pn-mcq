@@ -7,6 +7,18 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.43.1 — 22 November 2026
+
+No migration. Two fixes found by the full check after 1.43.0.
+
+- Teacher accounts (outside teachers): signing up without ticking the
+  agreement, or giving a logo that is not a picture, showed an error page
+  instead of saying what was wrong. Every teacher-account page now shows the
+  message (since 1.35.0).
+- My report / Teacher report: a weekly class added to the timetable without a
+  first day was counted in the weeks before it was added, as "day passed, not
+  marked". Those weeks are no longer counted.
+
 ## 1.43.0 — 22 November 2026
 
 **Migration 070** (run `pn_db_update.php`).

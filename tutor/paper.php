@@ -66,7 +66,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Paper deleted.');
             redirect('tutor/papers.php');
         }
-    } catch (RuntimeException $e) {
+    } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
     }
 }

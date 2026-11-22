@@ -106,6 +106,10 @@ try {
     check('homework set and checked, doubts and their time, notes', $w['homework_set'] === 1 && $w['homework_checked'] === 1 && $w['doubts'] === 1
         && abs((float)$w['doubt_hours'] - 2.0) < 0.01 && $w['feedback'] === 1, json_encode($w));
     check('another month is empty', TeacherReport::month($staff['t'], '2026-08')['classes']['planned'] === 0);
+    // A weekly slot put in today reaches back over earlier weeks; those were never planned, so never "missed".
+    Timetable::saveSlot($staff['ad'], 0, ['batch_id' => $b1, 'weekday' => (int)date('N'), 'starts_at' => '22:30', 'ends_at' => '23:00', 'teacher_id' => $staff['t'], 'is_active' => 1]);
+    $now = TeacherReport::month($staff['t'], date('Y-m'))['classes'];
+    check('a slot added today counts no earlier week as missed', $now['missed'] === 0 && $now['planned'] >= 1, json_encode($now));
 
     // ---- the pages --------------------------------------------------------------------------------
     $sign = static function (string $k) use ($pw, $tag, &$jars): string {
@@ -209,6 +213,7 @@ try {
     foreach ($batches as $id) {
         Db::run('DELETE FROM homework WHERE batch_id = ?', [$id]);
         Db::run('DELETE FROM class_sessions WHERE batch_id = ?', [$id]);
+        Db::run('DELETE FROM class_slots WHERE batch_id = ?', [$id]);
         Db::run('DELETE FROM batch_teachers WHERE batch_id = ?', [$id]);
         Db::run('DELETE FROM batches WHERE id = ?', [$id]);
     }

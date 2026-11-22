@@ -25,7 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Tutor::setLogo($id, $_FILES['logo'] ?? null);
         flash('Saved.');
         redirect('tutor/profile.php');
-    } catch (RuntimeException $e) {
+    } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
     }
 }

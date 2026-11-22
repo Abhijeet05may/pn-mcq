@@ -30,7 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         Tutor::signIn($id);
         flash('Your teacher account is ready.');
         redirect('tutor/index.php');
-    } catch (RuntimeException $e) {
+    } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
     }
 }

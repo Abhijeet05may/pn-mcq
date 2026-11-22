@@ -116,8 +116,8 @@ try {
     check('the right code, with no account yet, goes on to make one', str_contains($r['loc'], 'tutor/signup.php'));
     $su = http($t, 'tutor/signup.php');
     check('the sign-up page shows the proven email', $su['code'] === 200 && str_contains($su['body'], $email));
-    http($t, 'tutor/signup.php', ['_csrf' => csrf($su['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag"]);
-    check('without agreeing, no account', !Tutor::byEmail($email));
+    $na = http($t, 'tutor/signup.php', ['_csrf' => csrf($su['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag"]);
+    check('without agreeing, no account, and the page says why', !Tutor::byEmail($email) && $na['code'] === 200 && str_contains($na['body'], 'agree to the Privacy Policy'));
     http($t, 'tutor/signup.php', ['_csrf' => csrf($su['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '12345', 'consent' => '1']);
     check('a bad mobile is refused', !Tutor::byEmail($email));
     $r = http($t, 'tutor/signup.php', ['_csrf' => csrf($su['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '9876501234', 'about' => 'Physics, Class 11 and 12', 'consent' => '1']);
@@ -135,8 +135,8 @@ try {
     file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
     $fake = sys_get_temp_dir() . "/zz_tu_$tag.png.php";
     file_put_contents($fake, '<?php echo 1;');
-    http($t, 'tutor/profile.php', ['_csrf' => csrf($pr['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '', 'about' => '', 'logo' => new CURLFile($fake, 'image/png', 'logo.png')], true);
-    check('a logo that is not a picture is refused', Tutor::byEmail($email)['logo_path'] === null);
+    $bl = http($t, 'tutor/profile.php', ['_csrf' => csrf($pr['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '', 'about' => '', 'logo' => new CURLFile($fake, 'image/png', 'logo.png')], true);
+    check('a logo that is not a picture is refused, and the page says why', Tutor::byEmail($email)['logo_path'] === null && $bl['code'] === 200 && str_contains($bl['body'], 'Only JPG, PNG and WEBP'));
     $pr = http($t, 'tutor/profile.php');
     http($t, 'tutor/profile.php', ['_csrf' => csrf($pr['body']), 'name' => 'Ravi K', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '', 'about' => 'Physics', 'logo' => new CURLFile($png, 'image/png', 'logo.php')], true);
     $tu = Tutor::byEmail($email);

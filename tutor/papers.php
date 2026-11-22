@@ -20,7 +20,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = PrintPaper::create($who, $form);
         flash('Paper started. Add its questions below.');
         redirect('tutor/paper.php?id=' . $id);
-    } catch (RuntimeException $e) {
+    } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
     }
 }

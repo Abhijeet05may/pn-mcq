@@ -61,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['tutor_code'] = ['email' => $email, 'at' => time()];
             redirect('tutor/login.php');
         }
-    } catch (RuntimeException $e) {
+    } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
         $pending = $_SESSION['tutor_code'] ?? null;
     }

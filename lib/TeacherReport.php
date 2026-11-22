@@ -43,7 +43,13 @@ final class TeacherReport
 
         if (Timetable::ready()) {
             $safe(static function () use (&$out, $tid, $from, $to, $today): void {
+                // A weekly slot with no first day reaches back over every week; a class
+                // before the slot was put in the timetable was never planned, so not missed.
+                $madeOn = array_column(Db::all('SELECT id, DATE(created_at) AS d FROM class_slots'), 'd', 'id');
                 foreach (Timetable::forTeacher($tid, $from, $to) as $c) {
+                    if ($c['session_id'] === null && $c['slot_id'] !== null && isset($madeOn[$c['slot_id']]) && $c['date'] < $madeOn[$c['slot_id']]) {
+                        continue;
+                    }
                     $out['classes']['planned']++;
                     if ($c['status'] === 'cancelled') {
                         $out['classes']['cancelled']++;
