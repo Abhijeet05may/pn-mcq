@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.47.0 — 22 November 2026
+
+**Migration 074** (run `pn_db_update.php`).
+
+Institute fees paid online.
+
+- Students and parents pay fees through the same Razorpay or PayU account as
+  plans: the next instalment, everything overdue, or the whole balance. The
+  institute bears the gateway's charge.
+- The money is recorded on the fee account only after the payment company
+  confirms it, with the next receipt number of the same series, once even if
+  the confirmation arrives twice. The receipt goes by email to whoever paid and
+  to the student.
+- Fees, Paid online (admin): every online fee payment, accounts that received
+  more than they owe (to return), a payment that did not reach its account
+  (put it there), and refunds (the receipt is reversed).
+- Plan revenue and the plan Payments page leave fee payments out.
+- Control Panel: Online fees (off until switched on; needs Payment settings).
+  Privacy Policy updated; every account is asked to agree again.
 ## 1.46.1 — 22 November 2026
 
 No migration.

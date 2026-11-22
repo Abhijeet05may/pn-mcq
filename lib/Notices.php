@@ -215,6 +215,21 @@ final class Notices
                     }
                 });
             }
+            // Fees paid online (migration 074), and accounts that received more than they owe.
+            if (Features::visible('fees') && Fees::onlineReady() && StaffAccess::allowsPage('admin/fees.php')) {
+                $safely(static function () use ($add, $since): void {
+                    foreach (array_slice(Fees::onlinePayments('paid'), 0, 10) as $p) {
+                        if ((string)$p['paid_at'] >= $since) {
+                            $add('fees', 'Fees paid online', (string)$p['student_name'] . ': ' . Fees::money((int)$p['amount_paise']) . ' towards ' . $p['title'] . ($p['error'] ? ' (not yet on the account)' : '') . '.',
+                                (string)$p['paid_at'], 'admin/fees.php?tab=online');
+                        }
+                    }
+                    $n = count(Fees::overpaid());
+                    if ($n > 0) {
+                        $add('fees', 'Fees to return', $n . ' fee account' . ($n === 1 ? ' has' : 's have') . ' received more than is due.', date('Y-m-d') . ' 08:00:00', 'admin/fees.php?tab=online');
+                    }
+                });
+            }
             if (Features::visible('leave')) {
                 $safely(static function () use ($add): void {
                     foreach (array_slice(Leave::list('pending'), 0, 10) as $l) {
@@ -282,7 +297,7 @@ final class Notices
                 $safely(static function () use ($add, $since, $n): void {
                     foreach (Db::all("SELECT p.id, p.amount_paise, p.paid_at, s.name, pl.name AS plan FROM payments p
                                         LEFT JOIN students s ON s.id = p.student_id LEFT JOIN plans pl ON pl.id = p.plan_id
-                                       WHERE p.status = 'paid' AND p.paid_at >= ?" . (TutorShop::payReady() ? ' AND p.tutor_id IS NULL' : '') . " ORDER BY p.paid_at DESC LIMIT $n", [$since]) as $r) {
+                                       WHERE p.status = 'paid' AND p.plan_id IS NOT NULL AND p.paid_at >= ?" . (TutorShop::payReady() ? ' AND p.tutor_id IS NULL' : '') . " ORDER BY p.paid_at DESC LIMIT $n", [$since]) as $r) {
                         $add('payments', 'Payment received', ((string)($r['name'] ?? '') ?: 'A user') . ' paid ' . Plans::money((int)$r['amount_paise'])
                             . ((string)($r['plan'] ?? '') !== '' ? ' for ' . $r['plan'] : '') . '.', (string)$r['paid_at'], 'admin/payments.php');
                     }

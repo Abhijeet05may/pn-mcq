@@ -34,6 +34,7 @@ final class Features
     /** key => [label, group, what it is, who uses it] */
     public const LIST = [
         'leave'        => ['Leave and substitutes', 'institute', 'Teachers ask for leave; the admin approves it and puts a substitute on each class.', 'Teachers and admins'],
+        'fees_online'  => ['Online fees', 'institute', 'Students and parents pay fee instalments online through the gateway set up under Payment settings; the receipt comes by email. Needs Institute fees.', 'Students, parents and admins'],
         'fees'         => ['Institute fees', 'institute', 'Fee structures for batches, instalments, payments recorded at the office with receipts, reminders by email.', 'Admins, students and parents'],
         'videos'       => ['Recorded lectures', 'institute', 'Lectures on unlisted YouTube or a video host (Bunny Stream, VdoCipher), for a batch, with the student\'s name over the player. Off until switched on.', 'Students and admins'],
         'zoom'         => ['Zoom classes', 'institute', 'A Zoom meeting made for a class, and its cloud recording sent to the video host as a lecture. Needs the institute\'s Zoom account. Off until switched on.', 'Teachers and students'],
@@ -107,7 +108,9 @@ final class Features
         // Outside services (migration 057): off until the owner gives the account and switches them on.
         'videos' => 'videos_enabled', 'zoom' => 'zoom_enabled', 'messaging' => 'messaging_enabled',
         // Teacher users (migration 063): a product to sell, off until the owner opens it.
-        'tutors' => 'tutors_enabled'];
+        'tutors' => 'tutors_enabled',
+        // Fees paid online (migration 074): real money, off until the admin's gateway is ready and it is switched on.
+        'fees_online' => 'fees_online_enabled'];
 
     /** The features switched off and opened by the super admin on this request, for the band. */
     private static array $shownOff = [];

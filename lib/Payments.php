@@ -1,8 +1,11 @@
 <?php
 
 /**
- * Online payment for plans (migration 026), through Razorpay or PayU, as
- * the admin sets on admin/payment_settings.php.
+ * Online payment for plans (migration 026), teacher users' products
+ * (migration 065) and institute fees (migration 074), through Razorpay or
+ * PayU, as the admin sets on admin/payment_settings.php. A fee payment's row
+ * has student_fee_id and the payer, and no student_id or plan_id, so every
+ * reader of plan payments leaves it out.
  *
  * The student pays on the gateway's own page: Razorpay through a Payment
  * Link (we redirect to it), PayU through its hosted form (we post to it).
@@ -164,6 +167,62 @@ final class Payments
         ]);
         return self::openGateway($id, $ref, $amount, $p['name'] . ' · ' . (int)$p['days'] . ' days', (string)$p['name'],
             (string)$t['name'], (string)$t['email'], $phone !== '' ? $phone : (string)$t['phone'], 'Teacher');
+    }
+
+    /**
+     * Start paying institute fees online (migration 074, F46, F47): the
+     * student, or a parent of theirs, pays one of Fees::payChoices() on one
+     * account. The amount is fixed here, never taken from the browser, and
+     * no charge is added (the institute bears the gateway's fee).
+     *
+     * @param string $payerKind 'student' or 'parent'
+     * @return array{kind:string,url?:string,action?:string,fields?:array,payment?:int}
+     * @throws RuntimeException with a message for the payer
+     */
+    public static function startFee(string $payerKind, int $payerId, int $feeId, string $choice, string $phone = ''): array
+    {
+        if (!Fees::onlineOn()) {
+            throw new RuntimeException('Paying fees online is not open. Please pay at the institute office.');
+        }
+        $f = Fees::account($feeId);
+        if (!$f) {
+            throw new RuntimeException('That fee account is not there.');
+        }
+        if ($payerKind === 'student') {
+            $payer = Db::one('SELECT name, email, phone FROM students WHERE id = ? AND is_active = 1 AND deleted_at IS NULL', [$payerId]);
+            if (!$payer || (int)$f['student_id'] !== $payerId) {
+                throw new RuntimeException('That fee account is not yours.');
+            }
+        } elseif ($payerKind === 'parent') {
+            $payer = Guardian::find($payerId);
+            if (!$payer || !(int)$payer['is_active'] || !Guardian::child($payerId, (int)$f['student_id'])) {
+                throw new RuntimeException('That fee account is not your child\'s.');
+            }
+        } else {
+            throw new RuntimeException('Sign in to pay.');
+        }
+        if ($f['status'] !== 'open') {
+            throw new RuntimeException('This fee account is closed. Please ask the institute office.');
+        }
+        $choices = Fees::payChoices($f);
+        if (!isset($choices[$choice])) {
+            throw new RuntimeException('Choose what to pay: the next instalment, everything overdue or the whole balance.');
+        }
+        $email = trim((string)$payer['email']);
+        if ($email === '') {
+            throw new RuntimeException('Add an email to your account first: the receipt is sent to it.');
+        }
+        $g = (string)self::gateway();
+        $amount = $choices[$choice];
+        $ref = self::REF_PREFIX . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
+        $id = Db::insert('payments', [
+            'order_ref' => $ref, 'student_id' => null, 'plan_id' => null, 'student_fee_id' => $feeId,
+            'payer_kind' => $payerKind, 'payer_id' => $payerId,
+            'list_paise' => $amount, 'amount_paise' => $amount, 'coupon_id' => null,
+            'gateway' => $g, 'mode' => self::mode(),
+        ]);
+        return self::openGateway($id, $ref, $amount, 'Fees: ' . $f['title'] . ' · ' . $f['student_name'], 'Fees',
+            (string)$payer['name'], $email, $phone !== '' ? $phone : (string)($payer['phone'] ?? ''), $payerKind === 'parent' ? 'Parent' : 'Student');
     }
 
     /** Open the gateway for a payment row already made: Razorpay's link, or PayU's form. */
@@ -375,7 +434,7 @@ final class Payments
             }
             if ($p['status'] === 'paid') {
                 Db::commit();
-                return !empty($p['tutor_id']) ? (int)Db::value('SELECT id FROM tutor_purchases WHERE payment_id = ?', [(int)$p['id']]) : (int)$p['purchase_id'];
+                return self::outcome($p);
             }
             if ($amountPaise !== (int)$p['amount_paise']) {
                 Db::update('payments', ['error' => 'Amount ' . $amountPaise . ' paise does not match ' . $p['amount_paise']], 'id = ?', [(int)$p['id']]);
@@ -394,8 +453,22 @@ final class Payments
         $claimed = Db::run("UPDATE payments SET status = 'paid', gateway_payment_id = ?, paid_at = NOW(), error = NULL WHERE id = ? AND status <> 'paid'",
             [mb_substr($gatewayPaymentId, 0, 80), (int)$p['id']])->rowCount();
         if ($claimed === 0) {
-            return !empty($p['tutor_id']) ? (int)Db::value('SELECT id FROM tutor_purchases WHERE payment_id = ?', [(int)$p['id']])
-                : (int)Db::value('SELECT purchase_id FROM payments WHERE id = ?', [(int)$p['id']]);
+            return self::outcome($p);
+        }
+        // Institute fees (migration 074): the money goes on the fee account with the
+        // next receipt number. It is never refused, since it has been taken; if it
+        // cannot be recorded the row says so and the office records it.
+        if (!empty($p['student_fee_id'])) {
+            $p['gateway_payment_id'] = $gatewayPaymentId;
+            try {
+                $fp = Fees::payOnline($p);
+            } catch (Throwable $e) {
+                Db::update('payments', ['error' => mb_substr('Paid, but not yet on the fee account: ' . error_text($e), 0, 255)], 'id = ?', [(int)$p['id']]);
+                error_log('Fee payment ' . $ref . ': ' . $e->getMessage());
+                return null;
+            }
+            self::feeReceipt((int)$p['id'], $fp);
+            return $fp;
         }
         // A teacher user's product: its purchase points back at the payment
         // (payments.purchase_id stays a plan purchase's).
@@ -411,6 +484,19 @@ final class Payments
         }
         self::receipt((int)$p['id']);
         return $purchase;
+    }
+
+    /** What a payment already paid gave: the fee payment, the teacher's purchase or the plan purchase. */
+    private static function outcome(array $p): ?int
+    {
+        if (!empty($p['student_fee_id'])) {
+            $id = (int)Db::value('SELECT id FROM fee_payments WHERE payment_id = ?', [(int)$p['id']]);
+            return $id ?: null;
+        }
+        if (!empty($p['tutor_id'])) {
+            return (int)Db::value('SELECT id FROM tutor_purchases WHERE payment_id = ?', [(int)$p['id']]);
+        }
+        return (int)Db::value('SELECT purchase_id FROM payments WHERE id = ?', [(int)$p['id']]);
     }
 
     public static function markFailed(string $ref, string $why): void
@@ -459,6 +545,43 @@ final class Payments
             ], ['Go to my papers', Notify::siteUrl('tutor/index.php')], 'pay:' . $paymentId);
         } catch (Throwable $e) {
             error_log('receipt email: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Fees paid online: the receipt by email to whoever paid and to the
+     * student (essential, so never stopped). The receipt itself prints from
+     * the fees page.
+     */
+    private static function feeReceipt(int $paymentId, int $feePaymentId): void
+    {
+        try {
+            $pay = Db::one('SELECT * FROM payments WHERE id = ?', [$paymentId]);
+            $r = Fees::receipt($feePaymentId);
+            if (!$pay || !$r || !$r['account']) {
+                return;
+            }
+            $f = $r['account'];
+            $to = [];
+            if ($pay['payer_kind'] === 'parent' && ($par = Guardian::find((int)$pay['payer_id']))) {
+                $to[] = [(string)$par['name'], (string)$par['email'], 'parent/index.php?child=' . (int)$f['student_id']];
+            }
+            $st = Db::one('SELECT name, email FROM students WHERE id = ?', [(int)$f['student_id']]);
+            if ($st && trim((string)$st['email']) !== '') {
+                $to[] = [(string)$st['name'], (string)$st['email'], 'student/fees.php'];
+            }
+            $after = (int)$r['balance_after'];
+            foreach ($to as [$name, $email, $link]) {
+                Notify::queue($email, 'receipt', 'Fees received: ' . Fees::money((int)$pay['amount_paise']), [
+                    'Hello ' . $name . ',',
+                    'We have received ' . Fees::money((int)$pay['amount_paise']) . ' towards ' . $f['title'] . ' for ' . $f['student_name'] . '. Receipt number ' . $r['receipt_no'] . '.',
+                    $after > 0 ? 'Still to pay on this account: ' . Fees::money($after) . '.'
+                        : ($after < 0 ? 'This is ' . Fees::money(-$after) . ' more than was due; the institute office will return it.' : 'Nothing more is due on this account.'),
+                    'Payment reference: ' . $pay['order_ref'] . ' (' . self::GATEWAYS[$pay['gateway']] . ' ' . $pay['gateway_payment_id'] . '). The receipt prints from the fees page.',
+                ], ['See the receipt', Notify::siteUrl($link)], 'pay:' . $paymentId);
+            }
+        } catch (Throwable $e) {
+            error_log('fee receipt email: ' . $e->getMessage());
         }
     }
 

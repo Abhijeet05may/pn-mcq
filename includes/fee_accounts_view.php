@@ -3,8 +3,11 @@
  * A student's fee accounts as the student and their parents see them
  * (student/fees.php, parent/index.php): what is paid and left, each
  * instalment, and the receipts. Expects $feeAccounts (Fees::accountsOf())
- * and $feeReceiptPage ('student/fee_receipt.php').
+ * and $feeReceiptPage ('student/fee_receipt.php'); $feePayPage ('student/fee_pay.php')
+ * shows the online choices while fees may be paid online (migration 074), and
+ * $feePayerPhone says whether PayU must ask for a mobile number.
  */
+$feeOnline = !empty($feePayPage) && Fees::onlineOn();
 $feeState = ['paid' => ['ok', 'Paid'], 'part' => ['warn', 'Part paid'], 'due' => ['', 'Due'], 'overdue' => ['bad', 'Overdue']];
 ?>
 <?php foreach ($feeAccounts as $fa): ?>
@@ -14,7 +17,24 @@ $feeState = ['paid' => ['ok', 'Paid'], 'part' => ['warn', 'Part paid'], 'due' =>
                 <div class="s-small s-muted"><?= e(Fees::money($fa['paid'])) ?> paid of <?= e(Fees::money($fa['payable'])) ?><?= (int)$fa['discount_paise'] > 0 ? ' (after a discount of ' . e(Fees::money((int)$fa['discount_paise'])) . ')' : '' ?></div></div>
             <div class="fee-acc-left"><?= $fa['balance'] > 0 ? e(Fees::money($fa['balance'])) . '<small>left</small>' : '<span class="s-pill ok">Paid in full</span>' ?></div>
         </div>
-        <?php if ($fa['overdue'] > 0): ?><div class="s-note bad" style="margin: 0;"><?= e(Fees::money($fa['overdue'])) ?> is overdue. Please pay at the institute office.</div><?php endif; ?>
+        <?php if ($fa['overdue'] > 0): ?><div class="s-note bad" style="margin: 0;"><?= e(Fees::money($fa['overdue'])) ?> is overdue. <?= $feeOnline ? 'Pay online below, or at the institute office.' : 'Please pay at the institute office.' ?></div><?php endif; ?>
+        <?php if ($fa['overpaid'] > 0): ?><div class="s-note" style="margin: 0;"><?= e(Fees::money($fa['overpaid'])) ?> more than was due has been received. The institute office will return it.</div><?php endif; ?>
+        <?php $feeChoices = $feeOnline ? Fees::payChoices($fa) : []; if ($feeChoices): $fid = (int)$fa['id']; ?>
+            <form method="post" action="<?= e(url($feePayPage)) ?>" class="fee-pay">
+                <?= csrf_field() ?><input type="hidden" name="fee" value="<?= $fid ?>">
+                <div class="s-label">Pay online</div>
+                <?php $first = true; foreach ($feeChoices as $k => $paise): ?>
+                    <label class="s-check" for="fp-<?= $fid ?>-<?= e($k) ?>"><input type="radio" id="fp-<?= $fid ?>-<?= e($k) ?>" name="choice" value="<?= e($k) ?>" <?= $first ? 'checked' : '' ?>>
+                        <span><?= e(Fees::PAY_CHOICES[$k]) ?><?= $k === 'next' && $fa['next'] ? ' (' . e((string)$fa['next']['label']) . ')' : '' ?>: <b><?= e(Fees::money($paise)) ?></b></span></label>
+                <?php $first = false; endforeach; ?>
+                <?php if (Payments::gateway() === 'payu' && !preg_match('/^[6-9]\d{9}$/', (string)($feePayerPhone ?? ''))): ?>
+                    <div class="s-field"><label for="fp-phone-<?= $fid ?>">Mobile number (PayU asks for one)</label>
+                        <input type="tel" id="fp-phone-<?= $fid ?>" name="phone" class="s-input" required maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}" data-rule="phone"></div>
+                <?php endif; ?>
+                <button type="submit" class="s-btn">Pay with <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
+                <p class="s-small s-muted" style="margin: 0;">You pay on the payment company's own page. The receipt comes by email once the payment is confirmed, and shows here.</p>
+            </form>
+        <?php endif; ?>
         <ul class="fee-list">
             <?php foreach ($fa['installments'] as $i): $st = $feeState[$i['state']]; ?>
                 <li><span><?= e((string)$i['label']) ?><br><span class="s-small s-muted">Due <?= e(date('j M Y', (int)strtotime((string)$i['due_on']))) ?> · <?= e(Fees::money($i['payable'])) ?></span></span>
@@ -40,4 +60,6 @@ $feeState = ['paid' => ['ok', 'Paid'], 'part' => ['warn', 'Part paid'], 'due' =>
     .fee-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
     .fee-list li { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; border-bottom: 1px solid var(--s-line); padding-bottom: 8px; }
     .fee-list li:last-child { border-bottom: 0; padding-bottom: 0; }
+    .fee-pay { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--s-line); border-radius: var(--s-radius, 10px); background: var(--s-sunken); }
+    .fee-pay .s-btn { justify-self: start; }
 </style>

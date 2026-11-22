@@ -2,7 +2,7 @@
 /**
  * Where the student comes back from the gateway (lib/Payments.php):
  * Razorpay by GET, PayU by POST. The gateway's signature is checked here,
- * on the server; the plan starts only if it holds. Needs no session: a
+ * on the server; the plan starts (or the fees are recorded) only if it holds. Needs no session: a
  * cross-site POST from PayU arrives without our cookie.
  */
 require_once __DIR__ . '/../config/config.php';
@@ -29,6 +29,15 @@ if ($forTutor) {
 }
 $home = $forTutor ? url('tutor/index.php') : url('student/home.php');
 $shop = $forTutor ? url('tutor/products.php') : url('student/plans.php');
+// Institute fees paid online (migration 074): back to the fees, with the receipt number.
+$forFee = $pay && !empty($pay['student_fee_id']);
+$feePaid = null;
+$acct = null;
+if ($forFee) {
+    $feePaid = Fees::forPayment((int)$pay['id']);
+    $acct = Fees::account((int)$pay['student_fee_id']);
+    $home = $shop = $pay['payer_kind'] === 'parent' ? url('parent/index.php?child=' . (int)($acct['student_id'] ?? 0)) : url('student/fees.php');
+}
 $officer = Privacy::officer();
 ?>
 <!DOCTYPE html>
@@ -49,17 +58,24 @@ $officer = Privacy::officer();
     <div class="card">
         <?php if ($pay && $pay['status'] === 'paid'): ?>
             <div class="header-logo"><h1>Payment received</h1></div>
+            <?php if ($forFee): ?>
+                <div class="notice notice-success" role="status">
+                    <strong><?= e(Fees::money((int)$pay['amount_paise'])) ?></strong> received towards <?= e((string)($acct['title'] ?? 'the fees')) ?>.
+                    <?= $feePaid ? 'Receipt ' . e((string)$feePaid['receipt_no']) . ' is on its way to your email.' : 'It goes on the fee account shortly, and the receipt follows by email.' ?>
+                </div>
+            <?php else: ?>
             <div class="notice notice-success" role="status">
                 <strong><?= e($pay['plan_name']) ?></strong> is on<?= $purchase ? ' until ' . e(date('j M Y, g:i a', strtotime((string)$purchase['ends_at']))) : '' ?>.
                 A receipt is on its way to your email.
             </div>
+            <?php endif; ?>
             <p class="alt-link">Payment reference: <strong><?= e($pay['order_ref']) ?></strong></p>
-            <a class="btn" href="<?= e($home) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;"><?= $forTutor ? 'Go to my papers' : 'Go to my dashboard' ?></a>
+            <a class="btn" href="<?= e($home) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;"><?= $forFee ? 'Back to fees' : ($forTutor ? 'Go to my papers' : 'Go to my dashboard') ?></a>
         <?php elseif ($pay && $pay['status'] === 'created'): ?>
             <div class="header-logo"><h1>Payment being confirmed</h1></div>
-            <div class="notice">If money has left your account, <?= $forTutor ? 'it starts' : 'your plan starts' ?> as soon as the payment company confirms it, usually within a few minutes, and we email you a receipt.</div>
+            <div class="notice">If money has left your account, <?= $forFee ? 'it goes on the fee account' : ($forTutor ? 'it starts' : 'your plan starts') ?> as soon as the payment company confirms it, usually within a few minutes, and we email you a receipt.</div>
             <p class="alt-link">Payment reference: <strong><?= e($pay['order_ref']) ?></strong></p>
-            <a class="btn btn-outline" href="<?= e($shop) ?>" style="text-decoration: none; margin-top: 16px;"><?= $forTutor ? 'Back to products' : 'Back to plans' ?></a>
+            <a class="btn btn-outline" href="<?= e($shop) ?>" style="text-decoration: none; margin-top: 16px;"><?= $forFee ? 'Back to fees' : ($forTutor ? 'Back to products' : 'Back to plans') ?></a>
         <?php else: ?>
             <div class="header-logo"><h1>Payment not completed</h1></div>
             <div class="notice notice-error" role="alert">The payment did not go through, so nothing has changed on your account. If money was taken all the same, it is returned to you automatically by the payment company; if it is not, write to <?= e($officer['email'] ?: 'the institute') ?><?= $pay ? ' with the reference ' . e($pay['order_ref']) : '' ?>.</div>

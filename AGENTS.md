@@ -2149,7 +2149,8 @@ in `lib/Plans.php`.
   stage. Fee records stay when an account is erased (the institute's
   accounts); they are in the download. Control Panel feature `fees`. The
   Privacy Policy names them (`Privacy::VERSION` 2026-11-21.3).
-- Not yet (decision F15): online payment of fees, late fees, GST invoices.
+- Online payment of fees came with migration 074 (below). Not yet (decision
+  F15): late fees, GST invoices.
 - Test: `tools/test_fees.php`.
 
 ## Later additions (migration 056)
@@ -2782,6 +2783,45 @@ students and parents may start, the admin may read every conversation).
   Policy names them (`Privacy::VERSION` 2026-11-22.5). Control Panel features
   `calendar` and `ptm` (meetings also need `parents`).
 - Test: `tools/test_calendar_ptm.php`.
+
+## Later additions (migration 074)
+
+**Institute fees paid online** (Phase 13.1 of `FULL_PLATFORM_PLAN.md`;
+decisions F46: the next instalment, everything overdue or the whole balance,
+never a sum of one's own; F47: the institute bears the gateway's charge).
+- The same gateways, keys and `payments` table as plans. A fee payment's row
+  has `student_fee_id`, `payer_kind` ('student' or 'parent') and `payer_id`,
+  and **no `student_id` or `plan_id`**, so plan readers leave it out; every
+  reader of plan payments (Revenue, the plan Payments page, the bell) adds
+  `plan_id IS NOT NULL`. A new reader of plan payments does too.
+- `Payments::startFee()` fixes the amount from `Fees::payChoices()` on the
+  server (never from the browser), checks the payer (the student, or a parent
+  through `Guardian::child()`) and an open account, and opens the gateway
+  through `openGateway()`. Pages: `student/fee_pay.php`, `parent/fee_pay.php`
+  (`includes/pay_go.php` redirects or posts PayU's form); the choices are drawn
+  in `includes/fee_accounts_view.php` when the page sets `$feePayPage`.
+- **Fee money is recorded only by `Fees::payOnline()`, which only
+  `Payments::markPaid()` calls** after the gateway's signature and the amount
+  are checked and the row is claimed. It takes the next receipt number of the
+  same series, method `online`, the gateway's reference, `recorded_by` NULL,
+  `fee_payments.payment_id` (unique: one gateway payment, one receipt). It is
+  never refused (the money is taken): a sum past the balance is kept and listed
+  by `Fees::overpaid()` to return; if it cannot be recorded the row's `error`
+  says so and the office presses "Put on the account" (`Fees::recordMissing()`,
+  a `staff_audit` line). The office can never record `online` by hand
+  (`Fees::officeMethods()`).
+- Receipts: the essential `receipt` email to whoever paid and to the student
+  (ref `pay:<id>`); the receipt prints from the fees page as before.
+- `admin/fees.php?tab=online` ("Paid online", kept to branches): every online
+  fee payment, the accounts to refund, "Put on the account", and "Refunded"
+  (`Fees::refundOnline()`: the refund is made in the gateway's dashboard; this
+  reverses the receipt and marks the payment refunded). An account with any
+  online payment row is never deleted.
+- Control Panel `fees_online`, its own setting `fees_online_enabled`, **off
+  until switched on**; `Fees::onlineOn()` also needs fees on and
+  `Payments::ready()`. The Privacy Policy names it (`Privacy::VERSION`
+  2026-11-22.6).
+- Test: `tools/test_fees_online.php` (through `tools/scratch/run_with_mock.php`).
 
 ## Design
 

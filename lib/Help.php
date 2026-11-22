@@ -529,7 +529,8 @@ final class Help
             [
                 'Test mode uses the gateway\'s test keys and no real money; Live takes real payments. A Razorpay test key cannot be saved with Live, nor a live key with Test.',
                 'Secrets are stored encrypted and never shown again beyond their last four characters. Leave a box empty to keep what is saved.',
-                'Add the webhook address in the gateway\'s dashboard, so a plan starts even if a student closes the page before coming back.',
+                'Add the webhook address in the gateway\'s dashboard, so a plan starts (or fees paid online are recorded) even if a student closes the page before coming back.',
+                'The same gateway takes institute fees once Online fees is switched on in the Control Panel; the institute bears the gateway\'s charge.',
                 'Links back from the gateway use the site address set by the super admin on Sign-in & email, or this page\'s own address.',
             ],
         ],
@@ -934,6 +935,8 @@ final class Help
             [
                 'Students\' accounts: what is to be paid, paid, left and overdue, by batch or state, with a CSV. Open one to record money.',
                 'Money received: every receipt between two days (the day book), by method, with a CSV. A reversal shows as a minus amount.',
+                'Paid online: fees students and parents paid through the gateway (while Online fees is on in the Control Panel). Each is recorded with the next receipt number only after the payment company confirms it, and the receipt goes by email. If a payment came in but did not reach the account, press Put on the account. After refunding one in the payment company\'s dashboard, press Refunded with its reference: the receipt is reversed.',
+                'An account that received more than it owes (an online payment and cash at the office for the same instalment) is listed at the top of Paid online, to return.',
                 'Students and their parents get an email ' . Fees::REMIND_BEFORE_DAYS . ' days before an instalment is due and the day after, while it is unpaid.',
             ],
         ],

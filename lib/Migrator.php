@@ -99,6 +99,7 @@ final class Migrator
         '071_chat.sql'                   => [['t', 'chat_threads'], ['t', 'chat_members'], ['t', 'chat_messages']],
         '072_inbox_bulk.sql'             => [['t', 'bulk_messages'], ['c', 'students.notices_seen_at'], ['c', 'parents.notices_seen_at']],
         '073_calendar_ptm.sql'           => [['t', 'calendar_events'], ['t', 'ptm_days'], ['t', 'ptm_teachers'], ['t', 'ptm_bookings']],
+        '074_fees_online.sql'            => [['c', 'payments.student_fee_id'], ['c', 'payments.payer_kind'], ['c', 'fee_payments.payment_id']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

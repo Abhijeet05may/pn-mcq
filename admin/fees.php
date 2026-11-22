@@ -2,7 +2,8 @@
 /**
  * Institute fees for the admin (lib/Fees.php, Phase 6): every student's
  * account with what is paid, left and overdue, and the money received
- * between two days (the day book), each with a CSV. Kept to the admin's
+ * between two days (the day book), each with a CSV, and the fees paid online
+ * (migration 074): what came in, what failed, refunds. Kept to the admin's
  * branches.
  */
 declare(strict_types=1);
@@ -12,7 +13,25 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 Features::guard('fees');
 
-$tab = ($_GET['tab'] ?? '') === 'received' ? 'received' : 'accounts';
+$tab = match ($_GET['tab'] ?? '') { 'received' => 'received', 'online' => Fees::onlineReady() ? 'online' : 'accounts', default => 'accounts' };
+$onStatus = in_array($_GET['status'] ?? '', ['created', 'paid', 'failed', 'refunded'], true) ? (string)$_GET['status'] : '';
+
+// Online payments (migration 074): a paid one the account missed, or a refund made at the payment company.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    csrf_check();
+    try {
+        if (($_POST['action'] ?? '') === 'record') {
+            Fees::recordMissing(Auth::user(), (int)($_POST['payment'] ?? 0));
+            flash('The payment is on the account, with a receipt.');
+        } elseif (($_POST['action'] ?? '') === 'refund') {
+            Fees::refundOnline(Auth::user(), (int)($_POST['payment'] ?? 0), (string)($_POST['reason'] ?? ''));
+            flash('Reversed and marked refunded.');
+        }
+    } catch (InvalidArgumentException | RuntimeException $e) {
+        flash(error_text($e), 'error');
+    }
+    redirect('admin/fees.php?tab=online');
+}
 $batchId = (int)($_GET['batch'] ?? 0);
 $state = in_array($_GET['state'] ?? '', ['overdue', 'due', 'paid'], true) ? (string)$_GET['state'] : '';
 $q = trim((string)($_GET['q'] ?? ''));
@@ -39,6 +58,9 @@ if ($tab === 'accounts') {
             $sum[$k] += (int)$a[$k];
         }
     }
+} elseif ($tab === 'online') {
+    $rows = Fees::onlinePayments($onStatus);
+    $over = Fees::overpaid();
 } else {
     $rows = Fees::received($from, $to);
     if ($csv) {
@@ -68,6 +90,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="tabs" role="tablist" style="margin-bottom: var(--space-4); display: flex; gap: 8px;">
     <a class="btn <?= $tab === 'accounts' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/fees.php')) ?>">Students' accounts</a>
     <a class="btn <?= $tab === 'received' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/fees.php?tab=received')) ?>">Money received</a>
+    <?php if (Fees::onlineReady()): ?><a class="btn <?= $tab === 'online' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/fees.php?tab=online')) ?>">Paid online</a><?php endif; ?>
 </div>
 
 <?php if ($tab === 'accounts'): ?>
@@ -124,6 +147,74 @@ require __DIR__ . '/../includes/header.php';
                     </tbody>
                 </table>
             </div>
+        <?php endif; ?>
+    </div>
+<?php elseif ($tab === 'online'): ?>
+    <?php if (!Fees::onlineOn()): ?>
+        <div class="notice">Students and parents cannot pay online now: <?= !Payments::ready() ? 'the payment gateway is not set up (Payment settings)' : 'Online fees is switched off in the Control Panel' ?>. Payments already started still arrive here.</div>
+    <?php endif; ?>
+    <?php if ($over): ?>
+        <div class="panel">
+            <div class="panel-head">More received than due: to return</div>
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Student</th><th>Fee</th><th>Extra</th></tr></thead>
+                <tbody>
+                <?php foreach ($over as $o): ?>
+                    <tr><td class="cell-main"><a href="<?= e(url('admin/fee_student.php?id=' . (int)$o['student_id'])) ?>"><?= e((string)$o['student_name']) ?></a> <span class="cell-sub"><?= e((string)$o['roll_no']) ?></span></td>
+                        <td><?= e((string)$o['title']) ?></td><td><b><?= e(Fees::money((int)$o['extra_paise'])) ?></b></td></tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
+            <p class="panel-body cell-sub" style="margin: 0;">Return the extra from the payment company's dashboard (or in cash), then reverse the online payment below with the refund's reference.</p>
+        </div>
+    <?php endif; ?>
+    <div class="panel">
+        <div class="panel-body">
+            <form method="get" action="fees.php" class="field-row" style="align-items: flex-end;">
+                <input type="hidden" name="tab" value="online">
+                <div class="form-group"><label class="form-label" for="o-st">Status</label>
+                    <select id="o-st" name="status" class="form-control">
+                        <option value="">Every one</option>
+                        <?php foreach (['paid' => 'Received', 'created' => 'Started, not finished', 'failed' => 'Failed', 'refunded' => 'Refunded'] as $k => $label): ?><option value="<?= e($k) ?>" <?= $onStatus === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
+                    </select></div>
+                <div class="form-group"><button type="submit" class="btn">Show</button></div>
+            </form>
+        </div>
+        <?php if (!$rows): ?>
+            <div class="panel-body"><span class="cell-sub">No online fee payments yet.</span></div>
+        <?php else: ?>
+            <div class="table-wrap"><table class="table">
+                <thead><tr><th>Started</th><th>Student and fee</th><th>Paid by</th><th>Amount</th><th>Status</th><th>Receipt</th><th class="actions"></th></tr></thead>
+                <tbody>
+                <?php foreach ($rows as $p): ?>
+                    <tr>
+                        <td><?= e(fmt_datetime((string)$p['created_at'])) ?><span class="cell-sub" style="display: block;"><?= e((string)$p['order_ref']) ?><?= $p['mode'] === 'test' ? ' · test' : '' ?></span></td>
+                        <td class="cell-main"><a href="<?= e(url('admin/fee_student.php?id=' . (int)$p['student_id'])) ?>"><?= e((string)$p['student_name']) ?></a>
+                            <span class="cell-sub" style="display: block;"><?= e((string)$p['title']) ?></span></td>
+                        <td><?= e((string)($p['payer_name'] ?? '')) ?> <span class="cell-sub">(<?= $p['payer_kind'] === 'parent' ? 'parent' : 'student' ?>)</span></td>
+                        <td><b><?= e(Fees::money((int)$p['amount_paise'])) ?></b></td>
+                        <td><span class="pill<?= $p['status'] === 'paid' ? ' pill-live' : ($p['status'] === 'failed' ? ' pill-danger' : '') ?>"><?= e(['paid' => 'Received', 'created' => 'Not finished', 'failed' => 'Failed', 'refunded' => 'Refunded'][$p['status']] ?? $p['status']) ?></span>
+                            <?php if ($p['error']): ?><span class="cell-sub" style="display: block;"><?= e((string)$p['error']) ?></span><?php endif; ?>
+                            <?php if ($p['gateway_payment_id']): ?><span class="cell-sub" style="display: block;"><?= e(Payments::GATEWAYS[$p['gateway']] ?? '') ?> <?= e((string)$p['gateway_payment_id']) ?></span><?php endif; ?>
+                            <?php if ($p['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$p['note']) ?></span><?php endif; ?></td>
+                        <td><?php if ($p['fee_payment_id']): ?><a href="<?= e(url('admin/fee_receipt.php?id=' . (int)$p['fee_payment_id'])) ?>" target="_blank" rel="noopener"><?= e((string)$p['receipt_no']) ?></a><?= $p['reversed'] ? ' <span class="pill">reversed</span>' : '' ?><?php endif; ?></td>
+                        <td class="actions">
+                            <?php if ($p['status'] === 'paid' && !$p['fee_payment_id']): ?>
+                                <form method="post" action="fees.php?tab=online" class="inline-form"><?= csrf_field() ?><input type="hidden" name="action" value="record"><input type="hidden" name="payment" value="<?= (int)$p['id'] ?>">
+                                    <button type="submit" class="btn btn-sm btn-primary">Put on the account</button></form>
+                            <?php elseif ($p['status'] === 'paid' && !$p['reversed']): ?>
+                                <details><summary class="btn btn-sm">Refunded</summary>
+                                    <form method="post" action="fees.php?tab=online" style="margin-top: 6px; display: grid; gap: 6px;"><?= csrf_field() ?><input type="hidden" name="action" value="refund"><input type="hidden" name="payment" value="<?= (int)$p['id'] ?>">
+                                        <label class="cell-sub" for="rf-<?= (int)$p['id'] ?>">Refund reference and reason</label>
+                                        <input type="text" id="rf-<?= (int)$p['id'] ?>" name="reason" class="form-control" maxlength="200" required>
+                                        <button type="submit" class="btn btn-sm btn-danger">Reverse and mark refunded</button></form>
+                                </details>
+                            <?php endif; ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table></div>
         <?php endif; ?>
     </div>
 <?php else: ?>

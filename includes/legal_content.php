@@ -41,7 +41,7 @@ return static function (array $ctx): array {
     }
     $collect[] = 'Only where the institute switches them on: recorded lectures are played from a video host, which receives your name and roll number to show over the video; online classes run on Zoom; and an absent alert may go to your parent\'s mobile by SMS or WhatsApp through a messaging provider. Each such provider works for us under contract and only for that purpose.';
     $collect[] = 'If you ask about joining (at the office, by phone or on the Contact page): your name, mobile, email, the course you asked about and our notes of each conversation, to answer you and follow up. If you do not join, these are deleted ' . Privacy::ENQUIRY_MONTHS . ' months after we last spoke.';
-    $collect[] = 'If you pay fees to the institute: what you owe, discounts, and each payment (amount, method, reference, date, receipt number). These are the institute\'s accounts and are kept as the law on accounts requires, even if you delete your account.';
+    $collect[] = 'If you pay fees to the institute: what you owe, discounts, and each payment (amount, method, reference, date, receipt number, and for a payment made online who paid it and the payment provider\'s reference). These are the institute\'s accounts and are kept as the law on accounts requires, even if you delete your account.';
     $collect[] = 'If you are a teacher with a teacher account (not a student): your name, email, mobile if given, the institute name and logo you put on your papers, what you teach, the papers you build, the products you buy and your payments for them, the Privacy Policy version you agreed to, and your last sign-in time and IP address. You never see a student\x27s details, and students never see yours.';
     $collect[] = 'If the institute adds your parent or guardian: their name, email and (if given) mobile, so they can sign in. They then see what you see of your attendance, classes, homework, results and teachers\' notes, and get an email if you are marked absent.';
     $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) and your written answers in class tests (what you type and photos of your working), the marks of tests you sit on paper in class, your report cards (worked out from these, with your teacher\'s remark), with your teacher\'s marks, comments and remarks, and notes your teachers write about your progress (they choose which of these you see).';
@@ -53,7 +53,7 @@ return static function (array $ctx): array {
     $share = [
         'Our hosting provider, which runs the website and its database for us.',
         'Our email service, to send you sign-in codes and the emails described above.',
-        'Our payment provider, only when you buy a plan: your name, email, mobile and the amount, so it can take the payment.',
+        'Our payment provider, only when you buy a plan or pay fees online: your name, email, mobile and the amount, so it can take the payment. We never see or keep your card, UPI or bank details.',
     ];
     if ($ctx['google']) {
         $share[] = 'Google, only if you choose to sign in with Google.';

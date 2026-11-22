@@ -16,15 +16,24 @@
  *   last instalments first;
  * - staff need the part money.fees and are kept to their branches;
  *   teachers never see fees; a student and their parents see their own.
- * Offline money only for now: online payment of fees, late fees and GST
- * invoices wait (decision F15, recorded in the plan).
+ * - money paid online (migration 074, decisions F46, F47) is recorded only by
+ *   payOnline(), which only Payments::markPaid() calls, after the gateway's
+ *   signature and the amount are checked; a student or parent may pay the
+ *   next instalment, everything overdue or the whole balance (payChoices()),
+ *   never a sum of their own. Money that comes in is never refused: a sum
+ *   past the balance (cash taken at the office meanwhile) is kept and listed
+ *   for a refund (overpaid()).
+ * Late fees and GST invoices wait (Phase 13.2, decision F15).
  */
 
 declare(strict_types=1);
 
 final class Fees
 {
-    public const METHODS = ['cash' => 'Cash', 'upi' => 'UPI', 'cheque' => 'Cheque', 'bank' => 'Bank transfer', 'card' => 'Card', 'other' => 'Other'];
+    public const METHODS = ['cash' => 'Cash', 'upi' => 'UPI', 'cheque' => 'Cheque', 'bank' => 'Bank transfer', 'card' => 'Card', 'other' => 'Other',
+        'online' => 'Online (payment gateway)'];
+    /** The choices a student or parent has when paying online (F46). */
+    public const PAY_CHOICES = ['next' => 'Next instalment', 'overdue' => 'Everything overdue', 'all' => 'The whole balance'];
     public const MAX_INSTALLMENTS = 24;
     /** Days before a due date the reminder goes. */
     public const REMIND_BEFORE_DAYS = 3;
@@ -46,6 +55,33 @@ final class Fees
     public static function on(): bool
     {
         return self::ready() && Features::on('fees');
+    }
+
+    private static ?bool $onlineReady = null;
+
+    /** Migration 074 has run. */
+    public static function onlineReady(): bool
+    {
+        if (self::$onlineReady === null) {
+            try {
+                self::$onlineReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'payments' AND COLUMN_NAME = 'student_fee_id'");
+            } catch (PDOException $e) {
+                self::$onlineReady = false;
+            }
+        }
+        return self::$onlineReady;
+    }
+
+    /** Students and parents may pay online now: fees on, the switch on, a gateway set up. */
+    public static function onlineOn(): bool
+    {
+        return self::on() && self::onlineReady() && Features::on('fees_online') && Payments::ready();
+    }
+
+    /** The ways the office records money by hand: every method but the gateway's. */
+    public static function officeMethods(): array
+    {
+        return array_diff_key(self::METHODS, ['online' => 1]);
     }
 
     public static function money(int $paise): string
@@ -287,6 +323,7 @@ final class Fees
         return $f + [
             'installments' => $inst, 'payments' => $pays, 'payable' => $payable, 'paid' => $paid,
             'balance' => $payable - $paid, 'overdue' => $f['status'] === 'open' ? $overdue : 0, 'next' => $f['status'] === 'open' ? $next : null,
+            'overpaid' => max(0, $paid - $payable),
         ];
     }
 
@@ -336,6 +373,10 @@ final class Fees
         if ($f['payments']) {
             throw new InvalidArgumentException('Money has been recorded on this account, so it is kept. Close it instead.');
         }
+        // An online payment started on it may still come in.
+        if (self::onlineReady() && Db::value('SELECT 1 FROM payments WHERE student_fee_id = ? LIMIT 1', [$feeId])) {
+            throw new InvalidArgumentException('An online payment was started on this account, so it is kept. Close it instead.');
+        }
         Db::run('DELETE FROM student_fees WHERE id = ?', [$feeId]);
         StaffAudit::log('fees.delete', $f['title'] . ' — ' . $f['student_name'], ['total' => (int)$f['total_paise']], $staff);
     }
@@ -370,7 +411,8 @@ final class Fees
         if ($amount > $f['balance']) {
             throw new InvalidArgumentException('That is more than the ' . self::money($f['balance']) . ' still to pay.');
         }
-        $method = isset(self::METHODS[$in['method'] ?? '']) ? (string)$in['method'] : '';
+        // Online money is recorded only by payOnline(), after the gateway's own check.
+        $method = isset(self::officeMethods()[$in['method'] ?? '']) ? (string)$in['method'] : '';
         if ($method === '') {
             throw new InvalidArgumentException('Choose how it was paid.');
         }
@@ -433,6 +475,149 @@ final class Fees
         }
         StaffAudit::log('fees.reverse', $f['title'] . ' — ' . $f['student_name'] . ' (' . $p['receipt_no'] . ')', ['paise' => (int)$p['amount_paise'], 'reason' => $reason], $staff);
         return $id;
+    }
+
+    // ---- money paid online (migration 074) ---------------------------------------------------------
+
+    /**
+     * What a student or parent may pay online on a worked-out account (F46):
+     * [choice => paise], the next instalment, everything overdue and the whole
+     * balance, each at least ₹1, a sum offered once (under its first name).
+     */
+    public static function payChoices(array $f): array
+    {
+        if ($f['status'] !== 'open' || $f['balance'] < 100) {
+            return [];
+        }
+        $out = [];
+        foreach (['next' => (int)($f['next']['owed'] ?? 0), 'overdue' => (int)$f['overdue'], 'all' => (int)$f['balance']] as $k => $paise) {
+            if ($paise >= 100 && $paise <= $f['balance'] && !in_array($paise, $out, true)) {
+                $out[$k] = $paise;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Record money the gateway has confirmed. Called only by
+     * Payments::markPaid(), after the signature and the amount are checked
+     * and the payment row is claimed; never from a page. Never refused: the
+     * money has been taken. Once per payment row (a unique key).
+     *
+     * @return int the fee payment's id
+     */
+    public static function payOnline(array $payment): int
+    {
+        Db::begin();
+        try {
+            $f = Db::one('SELECT * FROM student_fees WHERE id = ? FOR UPDATE', [(int)$payment['student_fee_id']]);
+            if (!$f) {
+                throw new RuntimeException('The fee account of payment ' . $payment['order_ref'] . ' is not there.');
+            }
+            $have = Db::value('SELECT id FROM fee_payments WHERE payment_id = ?', [(int)$payment['id']]);
+            if ($have) {
+                Db::commit();
+                return (int)$have;
+            }
+            $by = ($payment['payer_kind'] ?? '') === 'parent' ? 'a parent' : 'the student';
+            $id = Db::insert('fee_payments', [
+                'student_fee_id' => (int)$f['id'], 'student_id' => (int)$f['student_id'], 'receipt_no' => self::nextReceipt(),
+                'amount_paise' => (int)$payment['amount_paise'], 'method' => 'online',
+                'reference' => mb_substr(Payments::GATEWAYS[$payment['gateway']] . ' ' . (string)$payment['gateway_payment_id'], 0, 80),
+                'paid_on' => date('Y-m-d'), 'note' => mb_substr('Paid online by ' . $by . ', order ' . $payment['order_ref'], 0, 255),
+                'recorded_by' => null, 'payment_id' => (int)$payment['id'],
+            ]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        return $id;
+    }
+
+    /**
+     * The office has refunded an online payment in the gateway's own
+     * dashboard: reverse its fee payment (if not already) and mark the
+     * payment refunded. The reason is required.
+     */
+    public static function refundOnline(array $staff, int $paymentRowId, string $reason): void
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw new InvalidArgumentException('Say why, with the refund\'s reference from the payment company.');
+        }
+        $fp = Db::one('SELECT * FROM fee_payments WHERE payment_id = ?', [$paymentRowId]);
+        if (!$fp) {
+            throw new InvalidArgumentException('That online payment has no fee payment to refund.');
+        }
+        if (!Db::value('SELECT 1 FROM fee_payments WHERE reverses_id = ?', [(int)$fp['id']])) {
+            self::reverse($staff, (int)$fp['id'], 'Refunded online: ' . $reason);
+        }
+        Payments::markRefunded($paymentRowId, $reason, (string)($staff['name'] ?? 'staff'));
+    }
+
+    /** Accounts that have received more than they owe (an online payment met cash at the office), for a refund. */
+    public static function overpaid(): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        return Db::all('SELECT sf.id, sf.title, sf.student_id, s.name AS student_name, s.roll_no,
+                               SUM(p.amount_paise) - (sf.total_paise - LEAST(sf.discount_paise, sf.total_paise)) AS extra_paise
+                          FROM student_fees sf JOIN students s ON s.id = sf.student_id JOIN fee_payments p ON p.student_fee_id = sf.id
+                         WHERE 1=1' . Branch::andStudentIn('sf.student_id') . '
+                         GROUP BY sf.id HAVING extra_paise > 0 ORDER BY sf.id DESC LIMIT 200');
+    }
+
+    /**
+     * Online fee payments, newest first, for the admin (kept to their
+     * branches); $status one of created, paid, failed, refunded, or '' for all.
+     */
+    public static function onlinePayments(string $status = ''): array
+    {
+        if (!self::onlineReady()) {
+            return [];
+        }
+        $args = [];
+        $sql = "SELECT pay.id, pay.order_ref, pay.amount_paise, pay.gateway, pay.mode, pay.gateway_payment_id, pay.status, pay.error, pay.note,
+                       pay.created_at, pay.paid_at, pay.payer_kind, sf.id AS fee_id, sf.title, sf.student_id, s.name AS student_name, s.roll_no,
+                       fp.id AS fee_payment_id, fp.receipt_no, (SELECT 1 FROM fee_payments r WHERE r.reverses_id = fp.id) AS reversed,
+                       CASE WHEN pay.payer_kind = 'parent' THEN (SELECT par.name FROM parents par WHERE par.id = pay.payer_id) ELSE s.name END AS payer_name
+                  FROM payments pay JOIN student_fees sf ON sf.id = pay.student_fee_id JOIN students s ON s.id = sf.student_id
+                  LEFT JOIN fee_payments fp ON fp.payment_id = pay.id
+                 WHERE 1=1" . Branch::andStudentIn('sf.student_id');
+        if (in_array($status, ['created', 'paid', 'failed', 'refunded'], true)) {
+            $sql .= ' AND pay.status = ?';
+            $args[] = $status;
+        }
+        return Db::all($sql . ' ORDER BY pay.id DESC LIMIT 300', $args);
+    }
+
+    /**
+     * A paid online payment that did not reach its fee account (an error on
+     * the way): the office puts it there. Only a row the gateway confirmed
+     * (status paid is set by Payments::markPaid() alone).
+     */
+    public static function recordMissing(array $staff, int $paymentRowId): int
+    {
+        $p = self::onlineReady() ? Db::one('SELECT * FROM payments WHERE id = ?', [$paymentRowId]) : null;
+        if (!$p || empty($p['student_fee_id']) || $p['status'] !== 'paid') {
+            throw new InvalidArgumentException('That is not a paid online fee payment.');
+        }
+        $f = self::accountFor($staff, (int)$p['student_fee_id']);
+        if (Db::value('SELECT 1 FROM fee_payments WHERE payment_id = ?', [$paymentRowId])) {
+            throw new InvalidArgumentException('It is already on the account.');
+        }
+        $id = self::payOnline($p);
+        Db::update('payments', ['error' => null], 'id = ?', [$paymentRowId]);
+        StaffAudit::log('fees.online_record', $f['title'] . ' — ' . $f['student_name'] . ' (' . $p['order_ref'] . ')', ['paise' => (int)$p['amount_paise']], $staff);
+        return $id;
+    }
+
+    /** The fee payment an online payment gave, if any: id and receipt number. */
+    public static function forPayment(int $paymentRowId): ?array
+    {
+        return self::onlineReady() ? Db::one('SELECT id, receipt_no, student_fee_id FROM fee_payments WHERE payment_id = ?', [$paymentRowId]) : null;
     }
 
     /** One payment with its account, student and the balance left after it, for a receipt. */

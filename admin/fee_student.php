@@ -145,7 +145,7 @@ require __DIR__ . '/../includes/header.php';
                     <div class="form-group"><label class="form-label" for="p-amt<?= $fid ?>">Amount (₹)</label>
                         <input type="text" id="p-amt<?= $fid ?>" name="amount" class="form-control" inputmode="decimal" required placeholder="<?= e(rtrim(rtrim(number_format(($a['next']['owed'] ?? $a['balance']) / 100, 2, '.', ''), '0'), '.')) ?>"></div>
                     <div class="form-group"><label class="form-label" for="p-m<?= $fid ?>">How</label>
-                        <select id="p-m<?= $fid ?>" name="method" class="form-control" required><?php foreach (Fees::METHODS as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
+                        <select id="p-m<?= $fid ?>" name="method" class="form-control" required><?php foreach (Fees::officeMethods() as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
                     <div class="form-group"><label class="form-label" for="p-ref<?= $fid ?>">Reference <span class="cell-sub">UPI, bank or cheque number</span></label>
                         <input type="text" id="p-ref<?= $fid ?>" name="reference" class="form-control" maxlength="80"></div>
                     <div class="form-group"><label class="form-label" for="p-on<?= $fid ?>">Paid on</label>

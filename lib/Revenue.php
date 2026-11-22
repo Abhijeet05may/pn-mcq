@@ -21,6 +21,8 @@ final class Revenue
         if (TutorShop::payReady()) {
             $where[] = 'pay.tutor_id IS NULL';
         }
+        // Institute fees paid online (migration 074) are the fees' own money (admin/fees.php).
+        $where[] = 'pay.plan_id IS NOT NULL';
         if (!$withTest) {
             $where[] = "pay.mode = 'live'";
         }

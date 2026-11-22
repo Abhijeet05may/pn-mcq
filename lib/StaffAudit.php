@@ -35,6 +35,7 @@ final class StaffAudit
         'idcards.print'      => 'Printed ID cards',
         'batch.promote'      => 'Moved a batch\'s students on to another batch',
         'bulk.send'          => 'Sent a message to many',
+        'fees.online_record' => 'Put an online fee payment on its account',
         'calendar.add'       => 'Added to the calendar',
         'calendar.change'    => 'Changed a calendar entry',
         'calendar.delete'    => 'Took an entry off the calendar',

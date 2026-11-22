@@ -33,7 +33,7 @@ $rows = Db::all(
 );
 // Plans only: teacher users' products are the super admin's (super/tutor_products.php).
 $sum = Db::one("SELECT COUNT(*) n, COALESCE(SUM(amount_paise), 0) total FROM payments WHERE status = 'paid' AND paid_at >= DATE_FORMAT(NOW(), '%Y-%m-01')"
-    . (TutorShop::payReady() ? ' AND tutor_id IS NULL' : ''));
+    . (TutorShop::payReady() ? ' AND tutor_id IS NULL' : '') . ' AND plan_id IS NOT NULL');
 
 $pageTitle = 'Payments';
 $area      = AREA_ADMIN;

@@ -66,7 +66,7 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
         </section>
     <?php endif; ?>
 
-    <?php if (Fees::on() && ($feeAccounts = Fees::accountsOf((int)$child['id']))): $feeReceiptPage = 'parent/fee_receipt.php'; ?>
+    <?php if (Fees::on() && ($feeAccounts = Fees::accountsOf((int)$child['id']))): $feeReceiptPage = 'parent/fee_receipt.php'; $feePayPage = 'parent/fee_pay.php'; $feePayerPhone = (string)($parent['phone'] ?? ''); ?>
         <div style="display: grid; gap: 14px;"><?php require __DIR__ . '/../includes/fee_accounts_view.php'; ?></div>
     <?php endif; ?>
 

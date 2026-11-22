@@ -445,26 +445,26 @@ bhare, late fee, institute ka kharcha/aamdani khata, aur (F31 haan ho to)
 staff salary. Chaar release, chaar migration; GST invoice F15 ka intezaar.
 Har release apne aap me poora, alag upload.
 
-### 14.1 Release 1.47.0 — Online fees (migration 074)
+### 14.1 Release 1.47.0 — Online fees (migration 074) — bana, 22 Nov 2026
 
 **Bharna**
-- [ ] Student (`student/fees.php`) aur parent (dashboard ke fee card se) "Online bharein": agli kisht / sab baaki (overdue) / poora baaki (F46). Rakam shuru me hi tay, baaki se zyada kabhi nahi
-- [ ] `Payments::startFee()`: plans wala hi rasta (`openGateway()`, `OR…` order number, Razorpay Payment Link / PayU hosted form); hamare page par gateway ki script nahi, card ka koi detail yahan nahi
-- [ ] Parent sirf apne bachche ki fees (`Guardian::child()`); band (closed) account par nahi
+- [x] Student (`student/fees.php`) aur parent (dashboard ke fee card se) "Online bharein": agli kisht / sab baaki (overdue) / poora baaki (F46). Rakam shuru me hi tay, baaki se zyada kabhi nahi
+- [x] `Payments::startFee()`: plans wala hi rasta (`openGateway()`, `OR…` order number, Razorpay Payment Link / PayU hosted form); hamare page par gateway ki script nahi, card ka koi detail yahan nahi
+- [x] Parent sirf apne bachche ki fees (`Guardian::child()`); band (closed) account par nahi
 
 **Paisa milna — sirf ek jagah**
-- [ ] `Payments::markPaid()` ki nayi shaakh: gateway ka signature aur rakam jaanch ke baad hi `Fees::payOnline()` — `fee_payments` me wahi receipt number series (`fee_counters`), method `online`, reference gateway payment id, `recorded_by` khaali ("online")
-- [ ] Ek hi baar: return aur webhook dono aayein to bhi ek receipt (row ka status ek UPDATE se claim, jaise plans)
-- [ ] Beech me office ne cash le liya aur online rakam baaki se zyada ho gayi: paisa phir bhi darj, account par "zyada mila — lautana hai", admin ki ghanti me
-- [ ] Receipt: wahi `includes/fee_receipt.php` (print/PDF), aur bharne wale ko aur student ko essential `receipt` email
+- [x] `Payments::markPaid()` ki nayi shaakh: gateway ka signature aur rakam jaanch ke baad hi `Fees::payOnline()` — `fee_payments` me wahi receipt number series (`fee_counters`), method `online`, reference gateway payment id, `recorded_by` khaali ("online")
+- [x] Ek hi baar: return aur webhook dono aayein to bhi ek receipt (row ka status ek UPDATE se claim, jaise plans)
+- [x] Beech me office ne cash le liya aur online rakam baaki se zyada ho gayi: paisa phir bhi darj, account par "zyada mila — lautana hai", admin ki ghanti me
+- [x] Receipt: wahi `includes/fee_receipt.php` (print/PDF), aur bharne wale ko aur student ko essential `receipt` email
 
 **Office ke liye**
-- [ ] `admin/fees.php` me tab "Online": intezaar, mila, fail; day book me online wali entry gateway ke reference ke saath
-- [ ] Plans ka Payments page aur Revenue fee wali rows nahi ginenge (jaise teacher users ki)
-- [ ] Refund: gateway ke dashboard se haath se, phir `Fees::reverse()` wajah ke saath (pehle se hai); payment row `refunded`
-- [ ] Control Panel `fees_online` (apni setting, band jab tak chalu na karein); payment settings poori hon tabhi button dikhe
-- [ ] Privacy Policy: fees bhi gateway se (`Privacy::VERSION`)
-- [ ] Test: `tools/test_fees_online.php` (`tools/pay_mock.php` se): galat signature, rakam mismatch, do baar webhook = ek receipt, doosre bachche ki fees mana, band account mana, zyada rakam ka flag
+- [x] `admin/fees.php` me tab "Online": intezaar, mila, fail; day book me online wali entry gateway ke reference ke saath
+- [x] Plans ka Payments page aur Revenue fee wali rows nahi ginenge (jaise teacher users ki)
+- [x] Refund: gateway ke dashboard se haath se, phir `Fees::reverse()` wajah ke saath (pehle se hai); payment row `refunded`
+- [x] Control Panel `fees_online` (apni setting, band jab tak chalu na karein); payment settings poori hon tabhi button dikhe
+- [x] Privacy Policy: fees bhi gateway se (`Privacy::VERSION`)
+- [x] Test: `tools/test_fees_online.php` (`tools/pay_mock.php` se): galat signature, rakam mismatch, do baar webhook = ek receipt, doosre bachche ki fees mana, band account mana, zyada rakam ka flag
 
 ### 14.2 Release 1.48.0 — Late fee (migration 075)
 - [ ] Niyam fee structure par (F48): kisht ki tareekh ke X din baad ek baar fixed rakam, poore account par adhik se adhik Y; apply karte waqt account me copy (structure badalne se purane account nahi badlte — aaj ka niyam)
