@@ -67,12 +67,13 @@ final class Features
         'blog'         => ['Blog', 'public', 'Articles on the public site, written under Students, Blog.', 'Public and staff'],
         'course_pages' => ['Course pages', 'public', 'A public page for each course.', 'Public and staff'],
         'pricing'      => ['Pricing page', 'public', 'The public page of plans and prices (needs plans on).', 'Public'],
+        'bulk'         => ['Message to many', 'institute', 'Admins send one notice or email to a batch\'s students or parents, every student or parent, or enquiries.', 'Admins, students and parents'],
         'contact'      => ['Contact page', 'public', 'The public form, and its inbox under Students, Messages.', 'Public and staff'],
     ];
 
     /** Staff menu keys (includes/header.php) and the feature each belongs to. */
     public const NAV = [
-        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'chat' => 'chat', 'teacher-chat' => 'chat', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
+        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'chat' => 'chat', 'teacher-chat' => 'chat', 'bulk' => 'bulk', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
         'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
         'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes', 'notes-review' => 'notes', 'teacher-materials' => 'notes',
         'homework' => 'homework', 'teacher-homework' => 'homework',

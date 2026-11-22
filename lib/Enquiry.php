@@ -57,6 +57,21 @@ final class Enquiry
         return " AND ($a.branch_id IS NULL OR $a.branch_id IN (" . implode(',', array_map('intval', $scope)) . '))';
     }
 
+    /**
+     * Enquiries a message to many reaches (lib/Bulk.php), in the admin's
+     * branches: one state, or '' for every one still open (not admitted, not lost).
+     */
+    public static function forBulk(string $status = ''): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        if ($status === '') {
+            return Db::all("SELECT e.id, e.name, e.email FROM enquiries e WHERE e.status NOT IN ('admitted', 'lost')" . self::scopeSql('e'));
+        }
+        return Db::all('SELECT e.id, e.name, e.email FROM enquiries e WHERE e.status = ?' . self::scopeSql('e'), [$status]);
+    }
+
     public static function find(int $id): ?array
     {
         $e = $id > 0 ? Db::one('SELECT e.*, b.name AS batch_name, au.display_name AS assigned_name, s.name AS student_name, s.roll_no

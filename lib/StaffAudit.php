@@ -34,6 +34,7 @@ final class StaffAudit
         'document.delete'    => 'Deleted a student\'s document',
         'idcards.print'      => 'Printed ID cards',
         'batch.promote'      => 'Moved a batch\'s students on to another batch',
+        'bulk.send'          => 'Sent a message to many',
         'chat.close'         => 'Closed a conversation',
         'chat.reopen'        => 'Opened a conversation again',
         'classreq.approve'   => 'Approved a teacher\'s request to move a class or have a substitute',

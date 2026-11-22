@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.45.0 — 22 November 2026
+
+**Migration 072** (run `pn_db_update.php`).
+
+An inbox for students and parents, and messages to many at once.
+
+- Students have an Inbox (a bell in the top bar and in the menu): homework set
+  or checked, a class cancelled, a class test set or its result out, a doubt
+  answered, a fee due soon or late, notices, report cards, marks on paper and
+  unread messages, newest first. Opening it marks everything seen.
+- Parents have the same for each child, with absent marks, in the top bar.
+- Admins can send one message to many (Students, Message to many): a batch's
+  students or parents, every institute student or parent, or enquiries in a
+  state, as a notice in the app, an email, or both. The page shows how many it
+  reaches before sending. Emails carry the link to stop them, and the site
+  sends at most 500 a day this way. Kept to the admin's branches; every message
+  is listed on the page and in Staff activity.
+- Control Panel: Message to many (on until switched off). Control access:
+  Message to many for admins. Students can switch these emails off on the
+  Profile.
 ## 1.44.0 — 22 November 2026
 
 **Migration 071** (run `pn_db_update.php`).

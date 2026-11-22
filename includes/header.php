@@ -113,6 +113,7 @@ if (Auth::isAdmin()) {
     'chat'      => ['Conversations', 'admin/chat.php'],
     'messages'  => ['Messages',  'admin/messages.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],
+    'bulk'      => ['Message to many', 'admin/bulk.php'],
     'posters'   => ['Posters',   'admin/posters.php'],
     'blog'      => ['Blog',      'admin/blog.php'],
     'course-pages' => ['Course pages', 'admin/course_pages.php'],

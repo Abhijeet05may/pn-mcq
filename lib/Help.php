@@ -1181,6 +1181,15 @@ final class Help
             ],
         ],
 
+        'admin/bulk.php' => [
+            'One notice or email to many people at once.',
+            [
+                'To: a batch\'s students or parents, every institute student or parent, or enquiries in a state. An admin kept to some branches reaches only those branches.',
+                'A notice in the app is the batch\'s notice, so its students and their parents both see it. A notice to every student is for an admin of every branch.',
+                'An email goes to each address once, with the link to stop these emails; anyone who stopped them is left out. The whole site sends at most 500 a day this way.',
+                'Check who it reaches first, then send. Every message sent is listed below and in Staff activity.',
+            ],
+        ],
         'admin/chat.php' => [
             'Conversations with students, parents and teachers.',
             [

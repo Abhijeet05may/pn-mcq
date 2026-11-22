@@ -81,6 +81,7 @@ final class StaffAccess
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
         'academic.homework' => ['Homework', 'academic', 'What teachers set each batch and what students handed in (reading only).', false],
         'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
+        'people.bulk'    => ['Message to many', 'people', 'Notices and emails to a batch\'s students or parents, every student or parent, or enquiries.', false],
         'people.chat'    => ['Conversations', 'people', 'Messages with students, parents and teachers; reading every conversation about a student (decision F32).', false],
         'people.messages' => ['Contact messages', 'people', 'The inbox of the public Contact page.', false],
         'people.notices' => ['Notices to students', 'people', 'Announcements on the student dashboard.', false],
@@ -164,7 +165,7 @@ final class StaffAccess
         'people.enquiries' => 'crm',
         'academic.lectures' => 'videos',
         'money.fees' => 'fees',
-        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.chat' => 'chat', 'teach.messages' => 'chat', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
+        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.chat' => 'chat', 'people.bulk' => 'bulk', 'teach.messages' => 'chat', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
 
@@ -218,7 +219,7 @@ final class StaffAccess
         'admin/enquiries.php' => 'people.enquiries', 'admin/enquiry.php' => 'people.enquiries',
         'admin/lectures.php' => 'academic.lectures',
         'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',
-        'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat',
+        'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat', 'admin/bulk.php' => 'people.bulk',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
         'admin/patterns.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',

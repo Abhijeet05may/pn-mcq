@@ -65,6 +65,17 @@ final class Guardian
                          WHERE ps.student_id = ? ORDER BY p.name', [$sid]);
     }
 
+    /** The parents in use of these students, each once (lib/Bulk.php): id, name, email. */
+    public static function ofStudents(array $sids): array
+    {
+        $sids = array_values(array_unique(array_filter(array_map('intval', $sids))));
+        if (!$sids || !self::ready()) {
+            return [];
+        }
+        return Db::all('SELECT DISTINCT p.id, p.name, p.email FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1
+                         WHERE ps.student_id IN (' . implode(',', $sids) . ') ORDER BY p.name');
+    }
+
     /** Every parent, for the admin's list, kept to their branches by the children's. */
     public static function all(string $q = ''): array
     {

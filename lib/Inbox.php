@@ -1,0 +1,236 @@
+<?php
+
+/**
+ * What is new for a student or a parent (Phase 12.2, migration 072): their
+ * inbox and the count beside it. Read from the tables that already hold each
+ * event, never written on the event, so nothing is missed (the staff bell,
+ * lib/Notices.php, works the same way). The only writer of
+ * students.notices_seen_at and parents.notices_seen_at.
+ *
+ * A student sees: homework set or checked, a class of theirs cancelled, a
+ * class test sent or its result out, a doubt answered, a fee due or late, a
+ * notice, a report card or marks on paper out, and messages not read. A
+ * parent sees the same of each child that the child would see (and an
+ * absent mark), never another student. Each item is as the student's own
+ * pages show it: results only while results are shown, homework only if it
+ * is for them, and so on, because each reader below is the owning lib's.
+ */
+
+declare(strict_types=1);
+
+final class Inbox
+{
+    /** How far back an event is news. */
+    public const DAYS = 21;
+    public const LIMIT = 40;
+    /** The count beside the inbox is worked out at most this often per session. */
+    public const COUNT_SECONDS = 60;
+
+    private static ?bool $ready = null;
+
+    public static function ready(): bool
+    {
+        if (self::$ready === null) {
+            try {
+                self::$ready = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'parents' AND COLUMN_NAME = 'notices_seen_at'");
+            } catch (PDOException $e) {
+                self::$ready = false;
+            }
+        }
+        return self::$ready;
+    }
+
+    /**
+     * A student's news, newest first: [key, title, text, at, link]. $parent
+     * true words it for their parent and links to the parent's pages.
+     */
+    public static function forStudent(int $sid, bool $parent = false): array
+    {
+        $items = [];
+        $since = date('Y-m-d H:i:s', strtotime('-' . self::DAYS . ' days'));
+        $add = static function (string $key, string $title, string $text, ?string $at, string $link) use (&$items, $since): void {
+            if ($at && $at >= $since) {
+                $items[] = ['key' => $key, 'title' => $title, 'text' => $text, 'at' => $at, 'link' => $link];
+            }
+        };
+        $safe = static function (callable $f): void {
+            try {
+                $f();
+            } catch (PDOException $e) {
+                error_log('inbox: ' . $e->getMessage());
+            }
+        };
+        $home = $parent ? 'parent/index.php?child=' . $sid : null;
+        $batches = Batch::idsOf($sid);
+
+        if (Features::on('homework') && Homework::ready() && $batches) {
+            $safe(static function () use ($add, $sid, $parent, $home): void {
+                foreach (Homework::forStudent($sid) as $h) {
+                    if ((int)$h['is_active'] !== 1) {
+                        continue;
+                    }
+                    $add('homework', 'Homework set', $h['title'] . ' · due ' . date('D j M, g:i a', (int)strtotime((string)$h['due_at'])), (string)$h['created_at'], $home ?? 'student/homework.php');
+                    if (!$parent && in_array($h['status'], ['checked', 'redo'], true)) {
+                        $add('homework', $h['status'] === 'redo' ? 'Homework to do again' : 'Homework checked', (string)$h['title'], (string)$h['checked_at'], 'student/homework.php');
+                    }
+                }
+            });
+        }
+        if (Features::on('timetable') && Timetable::ready() && $batches) {
+            $safe(static function () use ($add, $batches, $home): void {
+                $in = implode(',', array_map('intval', $batches));
+                foreach (Db::all("SELECT cs.class_date, cs.starts_at, cs.note, cs.marked_at, b.name AS batch_name, sj.name AS subject_name FROM class_sessions cs
+                                   JOIN batches b ON b.id = cs.batch_id LEFT JOIN subjects sj ON sj.id = cs.subject_id
+                                  WHERE cs.batch_id IN ($in) AND cs.status = 'cancelled' AND cs.class_date >= CURDATE() ORDER BY cs.marked_at DESC LIMIT 10") as $c) {
+                    $add('timetable', 'Class cancelled', trim(($c['subject_name'] ?? '') . ' ' . date('D j M', (int)strtotime((string)$c['class_date'])) . ' at ' . Timetable::time(substr((string)$c['starts_at'], 0, 5)))
+                        . ($c['note'] ? ': ' . $c['note'] : ''), (string)$c['marked_at'], $home ?? 'student/timetable.php');
+                }
+            });
+        }
+        if (Features::on('class_tests') && TeacherTest::ready() && $batches) {
+            $safe(static function () use ($add, $sid, $home): void {
+                $rows = TeacherTest::forStudent($sid);
+                $sent = $rows ? array_column(Db::all('SELECT id, sent_at FROM teacher_tests WHERE id IN (' . implode(',', array_map('intval', array_column($rows, 'id'))) . ')'), 'sent_at', 'id') : [];
+                foreach ($rows as $t) {
+                    $add('class-tests', 'Class test set', $t['title'] . ' · opens ' . date('D j M, g:i a', (int)strtotime((string)$t['opens_at'])), (string)($sent[$t['id']] ?? ''), $home ?? 'student/tests.php');
+                    if ($t['results_at'] && $t['attempt_id'] && !(int)$t['result_hidden'] && get_setting('show_result_to_student') === '1') {
+                        $add('class-tests', 'Result out', (string)$t['title'], (string)$t['results_at'], $home ?? 'student/tests.php');
+                    }
+                }
+            });
+        }
+        if (!$parent && Features::on('doubts')) {
+            $safe(static function () use ($add, $sid): void {
+                foreach (Db::all("SELECT replied_at FROM doubts WHERE student_id = ? AND reply IS NOT NULL AND replied_at IS NOT NULL ORDER BY replied_at DESC LIMIT 5", [$sid]) as $d) {
+                    $add('doubts', 'Doubt answered', 'A teacher answered your doubt.', (string)$d['replied_at'], 'student/doubts.php');
+                }
+            });
+        }
+        if (Features::on('fees') && Fees::ready()) {
+            $safe(static function () use ($add, $sid, $parent, $home): void {
+                foreach (Fees::accountsOf($sid) as $f) {
+                    $n = $f['next'];
+                    if (!$n) {
+                        continue;
+                    }
+                    $soon = $n['due_on'] <= date('Y-m-d', strtotime('+7 days'));
+                    if ($n['state'] === 'overdue' || $soon) {
+                        $add('fees', $n['state'] === 'overdue' ? 'Fee overdue' : 'Fee due soon', $f['title'] . ': ' . Fees::money((int)$n['owed']) . ' due ' . date('j M', (int)strtotime((string)$n['due_on'])),
+                            date('Y-m-d 00:00:00', min(time(), (int)strtotime((string)$n['due_on']) - ($n['state'] === 'overdue' ? 0 : 7 * 86400))), $home ?? 'student/fees.php');
+                    }
+                }
+            });
+        }
+        $safe(static function () use ($add, $batches, $home): void {
+            $where = 'batch_id IS NULL' . ($batches ? ' OR batch_id IN (' . implode(',', array_map('intval', $batches)) . ')' : '');
+            foreach (Db::all("SELECT title, created_at FROM announcements WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > NOW()) AND ($where) ORDER BY created_at DESC LIMIT 10") as $a) {
+                $add('notices', 'Notice', (string)$a['title'], (string)$a['created_at'], $home ?? 'student/home.php');
+            }
+        });
+        if (Features::on('report_cards') && ReportCard::ready()) {
+            $safe(static function () use ($add, $sid, $parent, $home): void {
+                foreach (ReportCard::forStudent($sid) as $r) {
+                    $add('report-cards', 'Report card out', (string)$r['title'], (string)($r['published_at'] ?? ''), $parent ? 'parent/report_card.php?child=' . $sid . '&id=' . (int)$r['id'] : 'student/report_cards.php');
+                }
+            });
+        }
+        if (Features::on('offline_tests') && OfflineTest::ready()) {
+            $safe(static function () use ($add, $sid, $home): void {
+                foreach (OfflineTest::forStudent($sid, false, 10) as $o) {
+                    $add('offline-marks', 'Marks out', (string)$o['title'], (string)($o['results_at'] ?? ''), $home ?? 'student/marks.php');
+                }
+            });
+        }
+        if ($parent && Features::on('attendance') && Attendance::ready()) {
+            $safe(static function () use ($add, $sid, $home): void {
+                foreach (Db::all("SELECT sa.marked_at, cs.class_date, cs.starts_at, b.name AS batch_name FROM student_attendance sa JOIN class_sessions cs ON cs.id = sa.session_id
+                                   JOIN batches b ON b.id = cs.batch_id WHERE sa.student_id = ? AND sa.status = 'absent' ORDER BY sa.marked_at DESC LIMIT 5", [$sid]) as $a) {
+                    $add('attendance', 'Absent', $a['batch_name'] . ', ' . date('D j M', (int)strtotime((string)$a['class_date'])) . ' at ' . Timetable::time(substr((string)$a['starts_at'], 0, 5)),
+                        (string)$a['marked_at'], (string)$home);
+                }
+            });
+        }
+        return $items;
+    }
+
+    /** A signed-in student's inbox: their news and their unread messages. */
+    public static function student(int $sid): array
+    {
+        $items = self::forStudent($sid);
+        if (Chat::on()) {
+            $n = Chat::unreadCount(Chat::studentViewer($sid));
+            if ($n > 0) {
+                $at = (string)Db::value("SELECT MAX(x.created_at) FROM chat_members m JOIN chat_messages x ON x.thread_id = m.thread_id
+                                          WHERE m.member_kind = 'student' AND m.member_id = ? AND NOT (x.sender_kind = 'student' AND x.sender_id = ?) AND x.id > m.last_read_id", [$sid, $sid]);
+                $items[] = ['key' => 'messages', 'title' => 'New messages', 'text' => $n . ' message' . ($n === 1 ? '' : 's') . ' to read.', 'at' => $at, 'link' => 'student/chat.php'];
+            }
+        }
+        return self::sorted($items);
+    }
+
+    /** A parent's inbox: each child's news (named), and their unread messages. */
+    public static function parent(array $parent): array
+    {
+        $items = [];
+        $children = Guardian::children((int)$parent['id']);
+        foreach ($children as $c) {
+            foreach (self::forStudent((int)$c['id'], true) as $it) {
+                $it['text'] = (count($children) > 1 ? $c['name'] . ': ' : '') . $it['text'];
+                $items[] = $it;
+            }
+        }
+        if (Chat::on()) {
+            $n = Chat::unreadCount(Chat::parentViewer($parent));
+            if ($n > 0) {
+                $items[] = ['key' => 'messages', 'title' => 'New messages', 'text' => $n . ' message' . ($n === 1 ? '' : 's') . ' to read.', 'at' => date('Y-m-d H:i:s'), 'link' => 'parent/chat.php'];
+            }
+        }
+        return self::sorted($items);
+    }
+
+    private static function sorted(array $items): array
+    {
+        usort($items, static fn($a, $b) => strcmp((string)$b['at'], (string)$a['at']));
+        return array_slice($items, 0, self::LIMIT);
+    }
+
+    /** When the person last opened their inbox, or null. */
+    public static function seenAt(string $kind, int $id): ?string
+    {
+        if (!self::ready()) {
+            return null;
+        }
+        $v = Db::value('SELECT notices_seen_at FROM ' . ($kind === 'parent' ? 'parents' : 'students') . ' WHERE id = ?', [$id]);
+        return $v ? (string)$v : null;
+    }
+
+    /** The person has seen everything up to now. */
+    public static function markSeen(string $kind, int $id): void
+    {
+        if (self::ready()) {
+            Db::run('UPDATE ' . ($kind === 'parent' ? 'parents' : 'students') . ' SET notices_seen_at = NOW() WHERE id = ?', [$id]);
+        }
+        $_SESSION['inbox_count'] = ['who' => $kind . ':' . $id, 'at' => time(), 'n' => 0];
+    }
+
+    /** Items newer than when the person last looked. */
+    public static function newCount(array $items, ?string $seen): int
+    {
+        return count(array_filter($items, static fn($it) => $seen === null || (string)$it['at'] > $seen));
+    }
+
+    /** The count beside the inbox, worked out at most once a minute per session. */
+    public static function badge(string $kind, int $id, callable $items): int
+    {
+        if (!self::ready()) {
+            return 0;
+        }
+        $c = $_SESSION['inbox_count'] ?? null;
+        if (is_array($c) && $c['who'] === $kind . ':' . $id && $c['at'] > time() - self::COUNT_SECONDS) {
+            return (int)$c['n'];
+        }
+        $n = self::newCount($items(), self::seenAt($kind, $id));
+        $_SESSION['inbox_count'] = ['who' => $kind . ':' . $id, 'at' => time(), 'n' => $n];
+        return $n;
+    }
+}

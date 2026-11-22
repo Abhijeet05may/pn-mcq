@@ -2699,6 +2699,40 @@ students and parents may start, the admin may read every conversation).
   2026-11-22.4).
 - Test: `tools/test_chat.php`.
 
+## Later additions (migration 072)
+
+**Students' and parents' inbox, and messages to many** (Phase 12.2 of
+`FULL_PLATFORM_PLAN.md`).
+- **`lib/Inbox.php`** reads what is new for a student or a parent from the
+  tables that already hold it, never written on the event (like the staff
+  bell): homework of their batch, a class of theirs cancelled, a class test
+  set or its result out, a doubt answered, a fee due within a week or late, a
+  notice, a report card or marks on paper out, unread messages; a parent gets
+  each child's (named when there are several) and absent marks, never the
+  child's doubts. **Each item comes from the owning lib's own student read**
+  (`Homework::forStudent()`, `TeacherTest::forStudent()`, `Fees::accountsOf()`,
+  `ReportCard::forStudent()`, `OfflineTest::forStudent()`), so it shows only
+  what the student's own pages show (results hidden stay hidden). A new kind of
+  news is one more block in `Inbox::forStudent()`, through such a read.
+- `students.notices_seen_at` and `parents.notices_seen_at` are written only by
+  `Inbox::markSeen()` (the one exception to `Guardian` owning `parents`), when
+  the inbox page is opened. The count beside it (`Inbox::badge()`, the bell in
+  the student top bar, Inbox in the menu, Inbox in the parent's top bar) is
+  worked out at most once a minute per session.
+- **`lib/Bulk.php`** is the only reader and writer of `bulk_messages`
+  (`admin/bulk.php`, part `people.bulk`, Control Panel feature `bulk`). Who a
+  message reaches is `Bulk::recipients()` and nowhere else, kept to the admin's
+  branches: a batch's students or parents (`Guardian::ofStudents()`), every
+  institute student or parent, or enquiries in a state (`Enquiry::forBulk()`;
+  never admitted ones). A notice is an announcement: the batch's for a batch
+  audience (its students and parents see it), no batch for every student (an
+  admin kept to no branch only); parents and enquiries are reached by email
+  only. Emails are the optional kind `bulk` with the stop link, one per address
+  (ref `bulk:<id>`), at most `Bulk::DAILY_EMAILS` a day for the site. The page
+  checks first and sends on a second press with the checked form kept in the
+  session. Each send is a `staff_audit` line (`bulk.send`).
+- Test: `tools/test_inbox_bulk.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

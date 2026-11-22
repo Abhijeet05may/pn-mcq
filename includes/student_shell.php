@@ -46,6 +46,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'homework' => '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>',
         'lectures' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
         'notes'    => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+        'inbox'    => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
         'messages' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
@@ -90,11 +91,16 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     // The sidebar, in groups. The phone tab bar takes the first five
     // places a student goes most; the rest are in the drawer.
     $groups = [];
+    // What is new for an account (lib/Inbox.php, migration 072): worked out at most once a minute.
+    $inboxCount = $signedIn && Inbox::ready() ? Inbox::badge('student', (int)Student::id(), static fn() => Inbox::student((int)Student::id())) : null;
     if ($signedIn) {
         $groups['Learn'] = [
             ['home', 'Home', url('student/home.php')],
             ['practice', 'Practice', url('student/select.php?mode=practice')],
         ];
+        if ($inboxCount !== null) {
+            array_splice($groups['Learn'], 1, 0, [['inbox', 'Inbox', url('student/inbox.php'), $inboxCount]]);
+        }
         if (DailySet::available()) {
             $today = DailySet::today((int)Student::id());
             $groups['Learn'][] = ['daily', 'Daily revision', url('student/daily.php'),
@@ -295,6 +301,9 @@ function student_shell_start(string $title, string $active = '', array $opts = [
     <div class="s-topbar-in">
         <?= $brand ?>
         <div class="s-top-right">
+            <?php if ($inboxCount !== null): ?>
+                <a class="s-icon-btn s-bell" href="<?= e(url('student/inbox.php')) ?>" aria-label="Inbox<?= $inboxCount ? ', ' . (int)$inboxCount . ' new' : '' ?>"><?= $svg('inbox') ?><?php if ($inboxCount): ?><span class="s-bell-n" aria-hidden="true"><?= $inboxCount > 9 ? '9+' : (int)$inboxCount ?></span><?php endif; ?></a>
+            <?php endif; ?>
             <?= theme_button() ?>
             <button type="button" class="s-icon-btn" data-drawer-open aria-controls="s-sidebar" aria-expanded="false" aria-label="Open the menu"><?= $svg('menu') ?></button>
         </div>
