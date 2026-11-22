@@ -624,7 +624,7 @@ final class Notify
     }
 
     /** A fee instalment coming due ($stage 'soon') or a day late ('late'). Once per instalment, stage and address. */
-    public static function feeReminder(string $email, string $name, string $child, string $fee, string $label, string $owed, string $due, string $stage, string $ref): bool
+    public static function feeReminder(string $email, string $name, string $child, string $fee, string $label, string $owed, string $due, string $stage, string $ref, string $note = ''): bool
     {
         $when = date('j M Y', (int)strtotime($due));
         $whose = mb_strtolower(trim($name)) === mb_strtolower(trim($child)) ? 'your' : $child . '\'s';
@@ -633,7 +633,8 @@ final class Notify
             $stage === 'soon'
                 ? 'This is a reminder that ' . $owed . ' of ' . $whose . ' ' . $fee . ' (' . $label . ') is due on ' . $when . '.'
                 : $owed . ' of ' . $whose . ' ' . $fee . ' (' . $label . ') was due on ' . $when . ' and is still to be paid.',
-            'Please pay at the institute office. If you have already paid, thank you, and please ignore this email.',
+            ...($note !== '' ? [$note] : []),
+            (Fees::onlineOn() ? 'Pay online from the fees page, or at the institute office.' : 'Please pay at the institute office.') . ' If you have already paid, thank you, and please ignore this email.',
         ], null, $ref);
     }
 

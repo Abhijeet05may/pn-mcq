@@ -21,6 +21,7 @@ if (!$student || !Branch::allowsStudent($sid)) {
 }
 $errors = [];
 $open = (int)($_POST['fee_id'] ?? 0);
+$rupeesOf = static fn($p): string => $p !== null && (int)$p > 0 ? rtrim(rtrim(number_format((int)$p / 100, 2, '.', ''), '0'), '.') : '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -49,6 +50,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 Fees::delete($me, $open);
                 flash('Fee account deleted.');
                 redirect($back);
+            case 'waive':
+                Fees::waive($me, (int)($_POST['charge_id'] ?? 0), (string)($_POST['reason'] ?? ''));
+                flash('Late fee waived. Both entries stay on the record.');
+                redirect($back . '#fee' . $open);
+            case 'late_rule':
+                Fees::setLateRule($me, $open, $_POST);
+                flash('Late-fee rule saved. Late fees already added stay.');
+                redirect($back . '#fee' . $open);
             case 'add':
                 $fid = Fees::addManual($me, $sid, $_POST);
                 flash('Fee added.');
@@ -105,6 +114,45 @@ require __DIR__ . '/../includes/header.php';
                     </tbody>
                 </table>
             </div>
+
+            <?php if (Fees::lateReady() && $a['charges']): ?>
+                <h4 style="margin: 16px 0 6px;">Late fees</h4>
+                <div class="table-wrap">
+                    <table class="table">
+                        <thead><tr><th>For</th><th>Charged</th><th>Amount</th><th>Paid</th><th>State</th><th class="actions"></th></tr></thead>
+                        <tbody>
+                        <?php foreach ($a['charges'] as $c): ?>
+                            <tr><td><?= e((string)$c['label']) ?><span class="cell-sub" style="display: block;"><?= e((string)$c['reason']) ?></span></td>
+                                <td><?= e(date('j M Y', (int)strtotime((string)$c['charged_on']))) ?></td>
+                                <td><?= e(Fees::money((int)$c['amount_paise'])) ?></td><td><?= e(Fees::money($c['paid'])) ?></td>
+                                <td><?php if ($c['waived']): ?><span class="pill">Waived</span><span class="cell-sub" style="display: block;"><?= e((string)$c['waived']['reason']) ?></span>
+                                    <?php else: $st = $stateLabel[$c['state']]; ?><span class="pill <?= $st[0] ? 'pill-' . $st[0] : '' ?>"><?= e($st[1]) ?></span><?php endif; ?></td>
+                                <td class="actions"><?php if (!$c['waived']): ?>
+                                    <details><summary class="btn btn-sm">Waive</summary>
+                                        <form method="post" action="fee_student.php?id=<?= $sid ?>" class="fee-mini">
+                                            <?= csrf_field() ?><input type="hidden" name="action" value="waive"><input type="hidden" name="fee_id" value="<?= $fid ?>"><input type="hidden" name="charge_id" value="<?= (int)$c['id'] ?>">
+                                            <input type="text" name="reason" class="form-control" maxlength="200" required placeholder="Why it is waived" aria-label="Why it is waived">
+                                            <button type="submit" class="btn btn-sm">Waive it</button>
+                                        </form>
+                                    </details>
+                                <?php endif; ?></td></tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php endif; ?>
+            <?php if (Fees::lateReady()): $lr = $rupeesOf; ?>
+                <details style="margin-top: 10px;">
+                    <summary class="cell-sub" style="cursor: pointer;">Late fee: <?= e(Fees::lateRuleText($a) ?: 'none') ?></summary>
+                    <form method="post" action="fee_student.php?id=<?= $sid ?>" class="field-row" style="align-items: flex-end; margin-top: 8px;">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="late_rule"><input type="hidden" name="fee_id" value="<?= $fid ?>">
+                        <div class="form-group"><label class="form-label" for="lf<?= $fid ?>">Per instalment (₹)</label><input type="text" id="lf<?= $fid ?>" name="late_fee" class="form-control" inputmode="decimal" value="<?= e($lr($a['late_fee_paise'])) ?>" placeholder="None"></div>
+                        <div class="form-group"><label class="form-label" for="ld<?= $fid ?>">Days after due</label><input type="number" id="ld<?= $fid ?>" name="late_days" class="form-control" min="0" max="365" value="<?= e((string)(int)$a['late_grace_days']) ?>"></div>
+                        <div class="form-group"><label class="form-label" for="lc<?= $fid ?>">At most (₹)</label><input type="text" id="lc<?= $fid ?>" name="late_cap" class="form-control" inputmode="decimal" value="<?= e($lr($a['late_cap_paise'])) ?>" placeholder="No limit"></div>
+                        <div class="form-group"><button type="submit" class="btn">Save rule</button></div>
+                    </form>
+                </details>
+            <?php endif; ?>
 
             <?php if ($a['payments']): ?>
                 <h4 style="margin: 16px 0 6px;">Payments</h4>

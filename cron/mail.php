@@ -59,6 +59,8 @@ try {
     // Tries with usernames that are no account, at most once an hour.
     $unknown = StaffLogin::queueUnknownDigest();
     // Fee reminders carry no link, so they need no site address (lib/Fees.php).
+    // Late fees due today (migration 075), before the reminders that mention them.
+    Fees::applyLateFees();
     $fees = Fees::queueReminders();
     $r = Notify::sendDue();
     // The bank's problem count, worked out here before it is due so the

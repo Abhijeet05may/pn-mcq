@@ -927,6 +927,7 @@ final class Help
             [
                 'Make one for a batch, with its instalments and due dates (they must add up to the total). Apply to the batch gives every student now in it an account; a student who joins later gets it the next time you press Apply.',
                 'Changing a structure changes no account already made. A student\'s own account (discount, a different amount) is changed on their fee page.',
+                'Late fee (optional): a fixed sum on each instalment still unpaid a number of days after its due date, once per instalment, up to a most per account. It is added every morning and copied to each account made from the structure.',
             ],
         ],
 
@@ -947,6 +948,7 @@ final class Help
                 'Record money received: amount, how (cash, UPI, cheque, bank, card), the reference for anything but cash, and the day. It fills the instalments in due-date order and makes a numbered receipt to print.',
                 'A payment is never changed or deleted. If one was wrong, Reverse it with a reason: a credit note with its own number undoes it, and both stay on the record. Then record it again correctly.',
                 'A discount (scholarship, sibling) needs a reason and comes off the last instalments first. Close an account when nothing more is to be asked for; an account with no payment made by mistake can be deleted.',
+                'Late fees are added every morning by the account\'s rule (open "Late fee" under the account to change it). One is never deleted: Waive it with a reason, and both entries stay. Payments fill instalments and late fees together, in date order.',
                 'Every change is kept in the staff activity log.',
             ],
         ],

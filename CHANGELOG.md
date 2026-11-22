@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.48.0 — 22 November 2026
+
+**Migration 075** (run `pn_db_update.php`).
+
+Late fees.
+
+- A fee structure can carry a late fee: a fixed sum on each instalment still
+  unpaid a number of days after its due date, once per instalment, up to a most
+  per account. It is copied to each student's account, where it can be changed.
+- Late fees are added every morning and become part of what is owed: payments
+  fill instalments and late fees in date order, online payments include them,
+  and receipts count them.
+- A late fee is never deleted: the admin waives it with a reason, and both
+  entries stay (in Staff activity).
+- Fee reminders say when a late fee will be added. Students and parents see
+  late fees and the rule on their fees page.
 ## 1.47.0 — 22 November 2026
 
 **Migration 074** (run `pn_db_update.php`).

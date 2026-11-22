@@ -2149,8 +2149,8 @@ in `lib/Plans.php`.
   stage. Fee records stay when an account is erased (the institute's
   accounts); they are in the download. Control Panel feature `fees`. The
   Privacy Policy names them (`Privacy::VERSION` 2026-11-21.3).
-- Online payment of fees came with migration 074 (below). Not yet (decision
-  F15): late fees, GST invoices.
+- Online payment of fees came with migration 074, late fees with 075 (below).
+  Not yet (decision F15): GST invoices.
 - Test: `tools/test_fees.php`.
 
 ## Later additions (migration 056)
@@ -2822,6 +2822,32 @@ never a sum of one's own; F47: the institute bears the gateway's charge).
   `Payments::ready()`. The Privacy Policy names it (`Privacy::VERSION`
   2026-11-22.6).
 - Test: `tools/test_fees_online.php` (through `tools/scratch/run_with_mock.php`).
+
+## Later additions (migration 075)
+
+**Late fees** (Phase 13.2 of `FULL_PLATFORM_PLAN.md`; decision F48: a fixed
+sum once per instalment, a set number of days after its due date, up to a
+most per account; the admin may waive one with a reason). `lib/Fees.php`
+stays the only reader and writer.
+- The rule is `late_grace_days`, `late_fee_paise`, `late_cap_paise`, on
+  `fee_structures` and copied to each account made from it (a structure
+  change touches no account already made); an account's own rule is changed on
+  `admin/fee_student.php` (`Fees::setLateRule()`, `fees.late_rule`). Typed
+  through `Fees::parseLateRule()`, worded by `Fees::lateRuleText()`.
+- **A late fee is charged only by `Fees::applyLateFees()`** (from
+  `cron/mail.php`, before the reminders): each instalment of an open account
+  still owed after its days gets one `fee_charges` row (kind `late`, unique per
+  instalment), cut to what the account's most leaves. Never changed or
+  deleted; a waiver is its own row (kind `waiver`, the amount negative, a
+  reason, once per instalment, `fees.waive`), so a waived instalment is never
+  charged again.
+- `Fees::work()` adds late fees to what is payable (`charges`, `late_total`):
+  each is due the day it is charged, and payments fill instalments and late
+  fees together in date order. So the balance, overdue, `next`, the online
+  choices, the receipt's balance, the inbox and `overpaid()` all count them.
+- The fee reminder warns of a late fee still to come; the student, parent and
+  admin views list late fees and the rule; the data download lists them.
+- Test: `tools/test_late_fee.php`.
 
 ## Design
 

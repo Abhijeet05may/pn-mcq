@@ -466,13 +466,13 @@ Har release apne aap me poora, alag upload.
 - [x] Privacy Policy: fees bhi gateway se (`Privacy::VERSION`)
 - [x] Test: `tools/test_fees_online.php` (`tools/pay_mock.php` se): galat signature, rakam mismatch, do baar webhook = ek receipt, doosre bachche ki fees mana, band account mana, zyada rakam ka flag
 
-### 14.2 Release 1.48.0 — Late fee (migration 075)
-- [ ] Niyam fee structure par (F48): kisht ki tareekh ke X din baad ek baar fixed rakam, poore account par adhik se adhik Y; apply karte waqt account me copy (structure badalne se purane account nahi badlte — aaj ka niyam)
-- [ ] Naya `fee_charges`: account, kisht, rakam, kind `late` / `waiver`, wajah; har kisht par late fee ek hi baar (unique)
-- [ ] `Fees::applyLateFees()` roz `cron/mail.php` se; koi row kabhi mitegi nahi — admin maaf kare to ulti (minus) row, wajah ke saath, `staff_audit` me
-- [ ] Account ka hisaab (`Fees::work()`) charges ke saath: kisht, phir uski late fee, tareekh ke kram me; online "poora baaki" isme apne aap aa jaata hai
-- [ ] Student/parent ko dikhe, receipt par line, reminder email me "is tareekh ke baad ₹X late fee"
-- [ ] Test: `tools/test_late_fee.php`
+### 14.2 Release 1.48.0 — Late fee (migration 075) — bana, 22 Nov 2026
+- [x] Niyam fee structure par (F48): kisht ki tareekh ke X din baad ek baar fixed rakam, poore account par adhik se adhik Y; apply karte waqt account me copy (structure badalne se purane account nahi badlte — aaj ka niyam)
+- [x] Naya `fee_charges`: account, kisht, rakam, kind `late` / `waiver`, wajah; har kisht par late fee ek hi baar (unique)
+- [x] `Fees::applyLateFees()` roz `cron/mail.php` se; koi row kabhi mitegi nahi — admin maaf kare to ulti (minus) row, wajah ke saath, `staff_audit` me
+- [x] Account ka hisaab (`Fees::work()`) charges ke saath: kisht, phir uski late fee, tareekh ke kram me; online "poora baaki" isme apne aap aa jaata hai
+- [x] Student/parent ko dikhe, receipt par line, reminder email me "is tareekh ke baad ₹X late fee"
+- [x] Test: `tools/test_late_fee.php`
 
 ### 14.3 Release 1.49.0 — Kharcha / aamdani khata (migration 076)
 - [ ] `ledger_categories` (aamdani/kharcha; shuru me kiraya, bijli, salary, stationery, marketing, internet, marammat, anya) — admin badle

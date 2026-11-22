@@ -18,6 +18,9 @@ $editing = $editId ? Fees::structure($editId) : null;
 $form = $editing
     ? ['batch_id' => (int)$editing['batch_id'], 'title' => (string)$editing['title'], 'total' => rtrim(rtrim(number_format((int)$editing['total_paise'] / 100, 2, '.', ''), '0'), '.'), 'inactive' => (int)$editing['is_active'] ? 0 : 1]
     : ['batch_id' => (int)($_GET['batch'] ?? 0), 'title' => '', 'total' => '', 'inactive' => 0];
+// The late-fee rule (migration 075), in rupees as typed.
+$rupeesOf = static fn($p): string => $p !== null && (int)$p > 0 ? rtrim(rtrim(number_format((int)$p / 100, 2, '.', ''), '0'), '.') : '';
+$form += ['late_fee' => $rupeesOf($editing['late_fee_paise'] ?? null), 'late_days' => (string)(int)($editing['late_grace_days'] ?? 0), 'late_cap' => $rupeesOf($editing['late_cap_paise'] ?? null)];
 $feeRows = $editing ? $editing['rows'] : [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -117,6 +120,20 @@ require __DIR__ . '/../includes/header.php';
                         <input type="text" id="fs-total" name="total" class="form-control" inputmode="decimal" required value="<?= e((string)$form['total']) ?>">
                     </div>
                 </div>
+                <?php if (Fees::lateReady()): ?>
+                    <fieldset style="border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; margin: 0 0 12px;">
+                        <legend class="cell-sub">Late fee (optional)</legend>
+                        <div class="field-row">
+                            <div class="form-group"><label class="form-label" for="fs-lf">Late fee per instalment (₹)</label>
+                                <input type="text" id="fs-lf" name="late_fee" class="form-control" inputmode="decimal" value="<?= e((string)$form['late_fee']) ?>" placeholder="None"></div>
+                            <div class="form-group"><label class="form-label" for="fs-ld">Days after the due date</label>
+                                <input type="number" id="fs-ld" name="late_days" class="form-control" min="0" max="365" value="<?= e((string)$form['late_days']) ?>"></div>
+                            <div class="form-group"><label class="form-label" for="fs-lc">At most per account (₹)</label>
+                                <input type="text" id="fs-lc" name="late_cap" class="form-control" inputmode="decimal" value="<?= e((string)$form['late_cap']) ?>" placeholder="No limit"></div>
+                        </div>
+                        <span class="cell-sub">Charged once on each instalment still unpaid that many days after its due date, every morning. Leave the fee empty for none. Accounts already made keep their own rule.</span>
+                    </fieldset>
+                <?php endif; ?>
                 <?php require __DIR__ . '/../includes/fee_installments_field.php'; ?>
                 <?php if ($editing): ?>
                     <label class="check-inline" style="margin-top: 10px;"><input type="checkbox" name="inactive" value="1" <?= $form['inactive'] ? 'checked' : '' ?>> <span>Switched off: not applied to new students</span></label>

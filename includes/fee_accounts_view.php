@@ -40,7 +40,12 @@ $feeState = ['paid' => ['ok', 'Paid'], 'part' => ['warn', 'Part paid'], 'due' =>
                 <li><span><?= e((string)$i['label']) ?><br><span class="s-small s-muted">Due <?= e(date('j M Y', (int)strtotime((string)$i['due_on']))) ?> · <?= e(Fees::money($i['payable'])) ?></span></span>
                     <span class="s-pill <?= $st[0] ?>"><?= e($st[1]) ?><?= $i['state'] === 'part' ? ': ' . e(Fees::money($i['owed'])) . ' left' : '' ?></span></li>
             <?php endforeach; ?>
+            <?php foreach (($fa['charges'] ?? []) as $c): $st = $c['waived'] ? ['', 'Waived'] : $feeState[$c['state']]; ?>
+                <li><span><?= e((string)$c['label']) ?><br><span class="s-small s-muted">Added <?= e(date('j M Y', (int)strtotime((string)$c['charged_on']))) ?> · <?= e(Fees::money((int)$c['amount_paise'])) ?></span></span>
+                    <span class="s-pill <?= $st[0] ?>"><?= e($st[1]) ?></span></li>
+            <?php endforeach; ?>
         </ul>
+        <?php if ($lateRule = Fees::lateRuleText($fa)): ?><p class="s-small s-muted" style="margin: 0;">Late fee: <?= e($lateRule) ?>.</p><?php endif; ?>
         <?php if ($fa['payments']): ?>
             <div class="s-label" style="margin-top: 4px;">Receipts</div>
             <ul class="fee-list">

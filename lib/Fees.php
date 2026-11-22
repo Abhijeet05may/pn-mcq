@@ -23,7 +23,11 @@
  *   never a sum of their own. Money that comes in is never refused: a sum
  *   past the balance (cash taken at the office meanwhile) is kept and listed
  *   for a refund (overpaid()).
- * Late fees and GST invoices wait (Phase 13.2, decision F15).
+ * - a late fee (migration 075, F48) is charged once per instalment by
+ *   applyLateFees(), never changed or deleted; a waiver is its own row with a
+ *   reason. Late fees are part of what is payable and are filled in date order
+ *   with the instalments.
+ * GST invoices wait (decision F15).
  */
 
 declare(strict_types=1);
@@ -178,6 +182,9 @@ final class Fees
         }
         $rows = self::parseInstallments((array)($in['label'] ?? []), (array)($in['due'] ?? []), (array)($in['amount'] ?? []), $total);
         $row = ['batch_id' => (int)$b['id'], 'title' => $title, 'total_paise' => $total, 'installments' => json_encode($rows), 'is_active' => empty($in['inactive']) ? 1 : 0];
+        if (self::lateReady()) {
+            $row += self::parseLateRule($in);
+        }
         if ($id) {
             if (!self::structure($id)) {
                 throw new InvalidArgumentException('That fee structure is not there.');
@@ -203,7 +210,8 @@ final class Fees
         $students = Db::all('SELECT s.id FROM students s WHERE s.deleted_at IS NULL AND ' . Batch::memberSql('s') . '
                                AND NOT EXISTS (SELECT 1 FROM student_fees sf WHERE sf.student_id = s.id AND sf.structure_id = ?)', [(int)$s['batch_id'], $id]);
         foreach ($students as $st) {
-            self::create((int)$st['id'], $s['title'], (int)$s['total_paise'], $s['rows'], (int)$staff['id'], $id, (int)$s['batch_id']);
+            self::create((int)$st['id'], $s['title'], (int)$s['total_paise'], $s['rows'], (int)$staff['id'], $id, (int)$s['batch_id'],
+                self::lateReady() ? array_intersect_key($s, array_flip(['late_grace_days', 'late_fee_paise', 'late_cap_paise'])) : []);
         }
         if ($students) {
             StaffAudit::log('fees.apply', $s['title'] . ' (' . $s['batch_name'] . ')', ['students' => count($students)], $staff);
@@ -211,11 +219,11 @@ final class Fees
         return count($students);
     }
 
-    private static function create(int $sid, string $title, int $total, array $rows, int $by, ?int $structure = null, ?int $batch = null): int
+    private static function create(int $sid, string $title, int $total, array $rows, int $by, ?int $structure = null, ?int $batch = null, array $late = []): int
     {
         Db::begin();
         try {
-            $fid = Db::insert('student_fees', ['student_id' => $sid, 'structure_id' => $structure, 'batch_id' => $batch, 'title' => $title, 'total_paise' => $total, 'created_by' => $by]);
+            $fid = Db::insert('student_fees', ['student_id' => $sid, 'structure_id' => $structure, 'batch_id' => $batch, 'title' => $title, 'total_paise' => $total, 'created_by' => $by] + $late);
             foreach ($rows as $r) {
                 Db::insert('fee_installments', ['student_fee_id' => $fid, 'label' => $r['label'], 'due_on' => $r['due_on'], 'amount_paise' => (int)$r['amount_paise']]);
             }
@@ -291,24 +299,61 @@ final class Fees
             $inst[$i]['payable'] = (int)$inst[$i]['amount_paise'] - $cut;
             $discount -= $cut;
         }
+        foreach ($inst as &$r) {
+            $r['payable'] = $r['payable'] ?? (int)$r['amount_paise'];
+        }
+        unset($r);
+        // Late fees (migration 075): each is due the day it is charged; a waived
+        // one is nothing. Payments fill instalments and late fees together, in
+        // date order, an instalment before a late fee of the same day.
+        $late = [];
+        if (self::lateReady()) {
+            $labels = array_column($inst, 'label', 'id');
+            $charges = Db::all('SELECT * FROM fee_charges WHERE student_fee_id = ? ORDER BY charged_on, id', [(int)$f['id']]);
+            $waivers = [];
+            foreach ($charges as $c) {
+                if ($c['kind'] === 'waiver') {
+                    $waivers[(int)$c['installment_id']] = $c;
+                }
+            }
+            foreach ($charges as $c) {
+                if ($c['kind'] === 'late') {
+                    $w = $waivers[(int)$c['installment_id']] ?? null;
+                    $late[] = $c + ['label' => 'Late fee: ' . ($labels[(int)$c['installment_id']] ?? 'instalment'), 'due_on' => $c['charged_on'],
+                                    'payable' => $w ? 0 : (int)$c['amount_paise'], 'waived' => $w];
+                }
+            }
+        }
+        $order = [];
+        foreach ($inst as $k => $r) {
+            $order[] = ['i', $k, (string)$r['due_on'], 0];
+        }
+        foreach ($late as $k => $c) {
+            $order[] = ['c', $k, (string)$c['charged_on'], 1];
+        }
+        usort($order, static fn($a, $b) => [$a[2], $a[3]] <=> [$b[2], $b[3]]);
         $left = $paid;
         $today = date('Y-m-d');
         $overdue = 0;
         $next = null;
-        foreach ($inst as &$r) {
-            $r['payable'] = $r['payable'] ?? (int)$r['amount_paise'];
+        foreach ($order as [$t, $k]) {
+            if ($t === 'i') {
+                $r = &$inst[$k];
+            } else {
+                $r = &$late[$k];
+            }
             $r['paid'] = min($left, $r['payable']);
             $left -= $r['paid'];
             $r['owed'] = $r['payable'] - $r['paid'];
-            $r['state'] = $r['owed'] === 0 ? 'paid' : ($r['due_on'] < $today ? 'overdue' : ($r['paid'] > 0 ? 'part' : 'due'));
+            $r['state'] = $r['owed'] === 0 ? 'paid' : ($t === 'c' || $r['due_on'] < $today ? 'overdue' : ($r['paid'] > 0 ? 'part' : 'due'));
             if ($r['state'] === 'overdue') {
                 $overdue += $r['owed'];
             }
             if ($r['owed'] > 0 && $next === null) {
                 $next = $r;
             }
+            unset($r);
         }
-        unset($r);
         $reversed = [];
         foreach ($pays as $p) {
             if ($p['reverses_id'] !== null) {
@@ -319,9 +364,10 @@ final class Fees
             $p['reversed_by'] = $reversed[(int)$p['id']] ?? null;
         }
         unset($p);
-        $payable = (int)$f['total_paise'] - min((int)$f['discount_paise'], (int)$f['total_paise']);
+        $lateTotal = (int)array_sum(array_column($late, 'payable'));
+        $payable = (int)$f['total_paise'] - min((int)$f['discount_paise'], (int)$f['total_paise']) + $lateTotal;
         return $f + [
-            'installments' => $inst, 'payments' => $pays, 'payable' => $payable, 'paid' => $paid,
+            'installments' => $inst, 'charges' => $late, 'late_total' => $lateTotal, 'payments' => $pays, 'payable' => $payable, 'paid' => $paid,
             'balance' => $payable - $paid, 'overdue' => $f['status'] === 'open' ? $overdue : 0, 'next' => $f['status'] === 'open' ? $next : null,
             'overpaid' => max(0, $paid - $payable),
         ];
@@ -477,6 +523,139 @@ final class Fees
         return $id;
     }
 
+    // ---- late fees (migration 075, decision F48) -------------------------------------------------
+
+    private static ?bool $lateReady = null;
+
+    public static function lateReady(): bool
+    {
+        if (self::$lateReady === null) {
+            try {
+                self::$lateReady = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'fee_charges'");
+            } catch (PDOException $e) {
+                self::$lateReady = false;
+            }
+        }
+        return self::$lateReady;
+    }
+
+    /**
+     * A late-fee rule as typed (late_fee and late_cap in rupees, late_days):
+     * the three columns, all NULL when no late fee is asked for.
+     */
+    public static function parseLateRule(array $in): array
+    {
+        $none = ['late_grace_days' => null, 'late_fee_paise' => null, 'late_cap_paise' => null];
+        if (trim((string)($in['late_fee'] ?? '')) === '') {
+            return $none;
+        }
+        $fee = self::paise((string)$in['late_fee']);
+        if ($fee === null) {
+            throw new InvalidArgumentException('Give the late fee in rupees, or leave it empty for none.');
+        }
+        $days = trim((string)($in['late_days'] ?? '0'));
+        if (!preg_match('/^\d{1,3}$/', $days) || (int)$days > 365) {
+            throw new InvalidArgumentException('Give the days after the due date as a whole number, 0 to 365.');
+        }
+        $cap = null;
+        if (trim((string)($in['late_cap'] ?? '')) !== '') {
+            $cap = self::paise((string)$in['late_cap']);
+            if ($cap === null || $cap < $fee) {
+                throw new InvalidArgumentException('The most per account must be at least one late fee.');
+            }
+        }
+        return ['late_grace_days' => (int)$days, 'late_fee_paise' => $fee, 'late_cap_paise' => $cap];
+    }
+
+    /** The rule in words, or '' for none. */
+    public static function lateRuleText(array $f): string
+    {
+        if ((int)($f['late_fee_paise'] ?? 0) <= 0) {
+            return '';
+        }
+        $days = (int)$f['late_grace_days'];
+        return self::money((int)$f['late_fee_paise']) . ' on each instalment still unpaid '
+            . ($days === 0 ? 'after its due date' : $days . ' day' . ($days === 1 ? '' : 's') . ' after its due date')
+            . ((int)($f['late_cap_paise'] ?? 0) > 0 ? ', at most ' . self::money((int)$f['late_cap_paise']) . ' in all' : '');
+    }
+
+    /** Change one account's late-fee rule. Late fees already charged stay. */
+    public static function setLateRule(array $staff, int $feeId, array $in): void
+    {
+        $f = self::accountFor($staff, $feeId);
+        $rule = self::parseLateRule($in);
+        Db::update('student_fees', $rule, 'id = ?', [$feeId]);
+        StaffAudit::log('fees.late_rule', $f['title'] . ' — ' . $f['student_name'], ['rule' => self::lateRuleText($rule) ?: 'none'], $staff);
+    }
+
+    /**
+     * Charge the late fees that are due (cron/mail.php, once a day is enough;
+     * running it again charges nothing twice): on each open account with a
+     * rule, each instalment still owed more than its days after the due date
+     * gets one late fee, up to the account's most. Returns how many.
+     */
+    public static function applyLateFees(?string $today = null): int
+    {
+        if (!self::on() || !self::lateReady()) {
+            return 0;
+        }
+        $today ??= date('Y-m-d');
+        $n = 0;
+        foreach (Db::all("SELECT id FROM student_fees WHERE status = 'open' AND late_fee_paise > 0") as $row) {
+            $a = self::account((int)$row['id']);
+            $grace = max(0, (int)$a['late_grace_days']);
+            $fee = (int)$a['late_fee_paise'];
+            $cap = (int)($a['late_cap_paise'] ?? 0) > 0 ? (int)$a['late_cap_paise'] : null;
+            $has = array_flip(array_map('intval', array_column($a['charges'], 'installment_id')));
+            $sofar = (int)array_sum(array_column($a['charges'], 'payable'));
+            foreach ($a['installments'] as $i) {
+                $lastDay = date('Y-m-d', (int)strtotime($i['due_on'] . ' +' . $grace . ' days'));
+                if ($i['owed'] <= 0 || isset($has[(int)$i['id']]) || $lastDay >= $today) {
+                    continue;
+                }
+                $amount = $cap === null ? $fee : min($fee, $cap - $sofar);
+                if ($amount <= 0) {
+                    break;
+                }
+                try {
+                    Db::insert('fee_charges', ['student_fee_id' => (int)$a['id'], 'installment_id' => (int)$i['id'], 'kind' => 'late', 'amount_paise' => $amount,
+                        'reason' => 'Not paid by ' . date('j M Y', (int)strtotime($lastDay)), 'charged_on' => $today]);
+                    $sofar += $amount;
+                    $n++;
+                } catch (PDOException $e) {
+                    if ($e->getCode() !== '23000') {
+                        throw $e;
+                    }
+                }
+            }
+        }
+        return $n;
+    }
+
+    /** Waive a late fee, with a reason: the same amount back, once. Never deleted. */
+    public static function waive(array $staff, int $chargeId, string $reason): void
+    {
+        $c = self::lateReady() ? Db::one('SELECT * FROM fee_charges WHERE id = ?', [$chargeId]) : null;
+        if (!$c || $c['kind'] !== 'late') {
+            throw new InvalidArgumentException('That late fee is not there.');
+        }
+        $f = self::accountFor($staff, (int)$c['student_fee_id']);
+        $reason = mb_substr(trim($reason), 0, 255);
+        if ($reason === '') {
+            throw new InvalidArgumentException('Say why the late fee is waived.');
+        }
+        try {
+            Db::insert('fee_charges', ['student_fee_id' => (int)$c['student_fee_id'], 'installment_id' => (int)$c['installment_id'], 'kind' => 'waiver',
+                'amount_paise' => -(int)$c['amount_paise'], 'reason' => $reason, 'charged_on' => date('Y-m-d'), 'created_by' => (int)$staff['id']]);
+        } catch (PDOException $e) {
+            if ($e->getCode() === '23000') {
+                throw new InvalidArgumentException('That late fee is already waived.');
+            }
+            throw $e;
+        }
+        StaffAudit::log('fees.waive', $f['title'] . ' — ' . $f['student_name'], ['paise' => (int)$c['amount_paise'], 'reason' => $reason], $staff);
+    }
+
     // ---- money paid online (migration 074) ---------------------------------------------------------
 
     /**
@@ -563,7 +742,8 @@ final class Fees
             return [];
         }
         return Db::all('SELECT sf.id, sf.title, sf.student_id, s.name AS student_name, s.roll_no,
-                               SUM(p.amount_paise) - (sf.total_paise - LEAST(sf.discount_paise, sf.total_paise)) AS extra_paise
+                               SUM(p.amount_paise) - (sf.total_paise - LEAST(sf.discount_paise, sf.total_paise)'
+                               . (self::lateReady() ? ' + COALESCE((SELECT SUM(fc.amount_paise) FROM fee_charges fc WHERE fc.student_fee_id = sf.id), 0)' : '') . ') AS extra_paise
                           FROM student_fees sf JOIN students s ON s.id = sf.student_id JOIN fee_payments p ON p.student_fee_id = sf.id
                          WHERE 1=1' . Branch::andStudentIn('sf.student_id') . '
                          GROUP BY sf.id HAVING extra_paise > 0 ORDER BY sf.id DESC LIMIT 200');
@@ -722,6 +902,7 @@ final class Fees
         return array_map(static fn($a) => [
             'title' => $a['title'], 'total' => $a['total_paise'] / 100, 'discount' => $a['discount_paise'] / 100, 'paid' => $a['paid'] / 100,
             'payments' => array_map(static fn($p) => ['receipt' => $p['receipt_no'], 'amount' => $p['amount_paise'] / 100, 'paid_on' => $p['paid_on'], 'method' => $p['method']], $a['payments']),
+            'late_fees' => array_map(static fn($c) => ['for' => $c['label'], 'amount' => $c['amount_paise'] / 100, 'charged_on' => $c['charged_on'], 'waived' => (bool)$c['waived']], $a['charges']),
         ], self::accountsOf($sid));
     }
 
@@ -748,6 +929,16 @@ final class Fees
                     continue;
                 }
                 $stage = $i['due_on'] === $soon ? 'soon' : 'late';
+                // Warn of a late fee still to come (migration 075).
+                $note = '';
+                if ((int)($a['late_fee_paise'] ?? 0) > 0) {
+                    $lastDay = date('Y-m-d', (int)strtotime($i['due_on'] . ' +' . max(0, (int)$a['late_grace_days']) . ' days'));
+                    $room = (int)($a['late_cap_paise'] ?? 0) > 0 ? (int)$a['late_cap_paise'] - (int)$a['late_total'] : PHP_INT_MAX;
+                    $lateAmount = min((int)$a['late_fee_paise'], $room);
+                    if ($lastDay >= date('Y-m-d') && $lateAmount > 0) {
+                        $note = 'If it is not paid by ' . date('j M Y', (int)strtotime($lastDay)) . ', a late fee of ' . self::money($lateAmount) . ' is added.';
+                    }
+                }
                 $to = [];
                 $email = (string)Db::value('SELECT email FROM students WHERE id = ? AND deleted_at IS NULL', [(int)$a['student_id']]);
                 if ($email !== '') {
@@ -757,7 +948,7 @@ final class Fees
                     $to[] = [(string)$p['email'], (string)$p['name']];
                 }
                 foreach ($to as [$addr, $name]) {
-                    if (Notify::feeReminder($addr, $name, (string)$a['student_name'], (string)$a['title'], (string)$i['label'], self::money($i['owed']), (string)$i['due_on'], $stage, 'fee:' . (int)$i['id'] . ':' . $stage)) {
+                    if (Notify::feeReminder($addr, $name, (string)$a['student_name'], (string)$a['title'], (string)$i['label'], self::money($i['owed']), (string)$i['due_on'], $stage, 'fee:' . (int)$i['id'] . ':' . $stage, $note)) {
                         $n++;
                     }
                 }

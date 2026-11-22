@@ -36,6 +36,8 @@ final class StaffAudit
         'batch.promote'      => 'Moved a batch\'s students on to another batch',
         'bulk.send'          => 'Sent a message to many',
         'fees.online_record' => 'Put an online fee payment on its account',
+        'fees.waive'         => 'Waived a late fee',
+        'fees.late_rule'     => 'Changed an account\'s late-fee rule',
         'calendar.add'       => 'Added to the calendar',
         'calendar.change'    => 'Changed a calendar entry',
         'calendar.delete'    => 'Took an entry off the calendar',
