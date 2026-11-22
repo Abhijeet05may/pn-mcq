@@ -16,8 +16,11 @@ $import = $_SESSION['bulk_import'];
 $chapterId = $import['chapter_id'];
 $questions = &$import['questions'];
 
-// Re-check duplicates and problems every time we load the preview
+// Re-check duplicates and problems every time we load the preview.
+// The same fingerprint is not enough to call two questions one: it drops
+// signs and decimal points (QuestionMatch::signature).
 $fingerprintsInBatch = [];
+$nearNote = ', but a sign, decimal or symbol differs, so it is not counted as a repeat.';
 foreach ($questions as $i => &$q) {
     if (empty($q['issues'])) {
         $q['issues'] = [];
@@ -42,10 +45,14 @@ foreach ($questions as $i => &$q) {
     $q['fingerprint'] = $fp;
 
     if ($fp !== '') {
-        if (isset($fingerprintsInBatch[$fp])) {
-            $q['issues'][] = 'Duplicate question within this same document (matches question #' . $fingerprintsInBatch[$fp] . ').';
+        $sign = QuestionMatch::signature((string)$q['question']);
+        if (isset($fingerprintsInBatch[$fp][$sign])) {
+            $q['issues'][] = 'Duplicate question within this same document (matches question #' . $fingerprintsInBatch[$fp][$sign] . ').';
         } else {
-            $fingerprintsInBatch[$fp] = $i + 1; // 1-indexed for display
+            if (!empty($fingerprintsInBatch[$fp])) {
+                $q['notes'][] = 'Worded like question #' . implode(', #', $fingerprintsInBatch[$fp]) . $nearNote;
+            }
+            $fingerprintsInBatch[$fp][$sign] = $i + 1; // 1-indexed for display
         }
     }
 }
@@ -58,9 +65,9 @@ if (!empty($fpList)) {
     $inClause = implode(',', array_fill(0, count($fpList), '?'));
     $params = $fpList;
     array_unshift($params, $chapterId);
-    $rows = Db::all("SELECT id, fingerprint FROM questions WHERE chapter_id = ? AND fingerprint IN ($inClause)", $params);
+    $rows = Db::all("SELECT id, fingerprint, question FROM questions WHERE chapter_id = ? AND fingerprint IN ($inClause)", $params);
     foreach ($rows as $r) {
-        $dbDups[$r['fingerprint']][] = $r['id'];
+        $dbDups[$r['fingerprint']][] = $r;
     }
 }
 
@@ -84,7 +91,20 @@ foreach ($questions as $i => &$q) {
     
     // Assign DB duplicates
     if (!empty($q['fingerprint']) && !empty($dbDups[$q['fingerprint']])) {
-        $q['issues'][] = 'Already exists in this chapter (ID ' . implode(', ', $dbDups[$q['fingerprint']]) . ').';
+        $same = $near = [];
+        $sign = QuestionMatch::signature((string)$q['question']);
+        foreach ($dbDups[$q['fingerprint']] as $r) {
+            if (QuestionMatch::signature((string)$r['question']) === $sign) {
+                $same[] = $r['id'];
+            } else {
+                $near[] = $r['id'];
+            }
+        }
+        if ($same) {
+            $q['issues'][] = 'Already exists in this chapter (ID ' . implode(', ', $same) . ').';
+        } elseif ($near) {
+            $q['notes'][] = 'Worded like ID ' . implode(', ', $near) . ' in this chapter' . $nearNote;
+        }
     }
 
     if (!empty($q['issues'])) {

@@ -100,4 +100,54 @@ final class QuestionMatch
         preg_match_all('/\p{L}{2,}/u', $s, $m);
         return array_fill_keys($m[0], true);
     }
+
+    /**
+     * What question_fingerprint() throws away and a duplicate check must not:
+     * signs, operators, decimal points and the names of LaTeX commands.
+     * "A + B" and "A - B" share a fingerprint and are two questions. The
+     * fingerprint itself cannot change, because publishing finds live rows by
+     * it, so this is compared only among questions whose fingerprints agree.
+     *
+     * Deliberately forgiving, and tuned on the bank's own repeats: the same
+     * question typed again gains a dash at its end, loses a bracket, an "=",
+     * a raised figure or a hyphen. None of those make it a new question.
+     * Missing a real repeat costs more than flagging one more pair.
+     */
+    public static function signature(string $text): string
+    {
+        if (RichText::isRich($text)) {
+            $text = RichText::plain($text);
+        }
+        $s = preg_replace('/[\x{2010}-\x{2015}]/u', '-', normalize_latex($text)) ?? $text;
+        // Line breaks, spacing commands and delimiters are layout.
+        $s = preg_replace('/\\\\\\\\|\\\\[,;:! ()\[\]]/', ' ', $s);
+        $s = preg_replace_callback('/\\\\[dtc]?frac\s*\{((?:[^{}]|\{[^{}]*\})*)\}\s*\{((?:[^{}]|\{[^{}]*\})*)\}/', static function (array $m): string {
+            $part = static fn(string $p): string => preg_match('/.[+\-]/', trim($p)) ? '(' . trim($p) . ')' : trim($p);
+            return $part($m[1]) . '/' . $part($m[2]);
+        }, $s);
+        $s = preg_replace('/\\\\(?:left|right|[bB]igg?[lr]?|q?quad|text(?:rm|bf|it|style)?|math(?:rm|bf|it|sf)|boldsymbol|operatorname|rm|bf|mbox|displaystyle|limits|vec|overrightarrow|hat)(?![A-Za-z])/', ' ', $s);
+        // What is left of the formatting: braces, dollars, raised and lowered marks, "=".
+        $s = preg_replace('/[${}^_=~`\\\\]+/', '', $s);
+        $s = mb_strtolower($s, 'UTF-8');
+        // "1,000" is 1000; "(2, 3)" is a pair.
+        $s = preg_replace('/(?<![\d,])(\d{1,3}),(\d{3})(?![\d,])/', '$1$2', $s);
+        $s = preg_replace('/(?<=\d)\.(?=\d)|(?<![\p{L}\p{N}.])\.(?=\d)/u', "\x01", $s);
+        $s = preg_replace('/(?<=\d),\s*(?=[-+]?\d)/', "\x02", $s);
+        $s = preg_replace('/(?<=\d):(?=\d)/', "\x03", $s);
+        // A dash that is punctuation: the end of the question, after a colon,
+        // before "(a)", and the hyphen of a word ("self-inductance", "X-ray").
+        $s = preg_replace('/[-+\/|*\s.:?;,]+$/u', '', $s);
+        $s = preg_replace('/(?<=[:?;])\s*-(?=\s)|\.\s*-(?=\s)|-{2,}/u', ' ', $s);
+        $s = preg_replace('/(?<=\p{L}\p{L})\s*-\s*(?=\p{L}\p{L})/u', ' ', $s);
+        $s = preg_replace('/(?<=\p{L}{3})-(?=\p{L})|(?<=\p{L})-(?=\p{L}{3})|(?<=\d)-(?=\p{L}{4})/u', ' ', $s);
+        // Brackets count only round a sum: sin(x) + 1 is not sin(x + 1).
+        $s = preg_replace('/[\[(]([^\[\]()]*[^\s\[\]()][ \t]*[+\-][^\[\]()]*)[\])]/u', "\x04\$1\x05", $s) ?? $s;
+        return preg_replace('/[^\p{L}\p{N}\p{M}\p{S}+\-*\/%\x01-\x05]+/u', '', $s) ?? $s;
+    }
+
+    /** One question typed twice, as against two that differ by a sign, a decimal or a symbol. */
+    public static function sameQuestion(string $a, string $b): bool
+    {
+        return self::signature($a) === self::signature($b);
+    }
 }
