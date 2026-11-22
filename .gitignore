@@ -42,6 +42,7 @@ uploads/tutors/*
 uploads/doubts/*
 uploads/students/*
 uploads/documents/*
+uploads/chat/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

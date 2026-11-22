@@ -61,6 +61,7 @@ function parent_open(string $title, array $parent, array $children, int $current
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
+        <?php if (Chat::on()): $pUnread = Chat::unreadCount(Chat::parentViewer($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/chat.php')) ?>" <?= $page === 'chat' ? 'aria-current="page"' : '' ?>>Messages<?= $pUnread ? ' (' . $pUnread . ')' : '' ?></a><?php endif; ?>
         <a class="s-btn quiet sm" href="<?= e(url('parent/account.php')) ?>" <?= $page === 'account' ? 'aria-current="page"' : '' ?>>My account</a>
         <?= theme_button() ?>
         <form method="post" action="<?= e(url('parent/logout.php')) ?>"><?= csrf_field() ?><button type="submit" class="s-btn quiet sm">Sign out</button></form>

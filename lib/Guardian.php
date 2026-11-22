@@ -266,6 +266,8 @@ final class Guardian
     /** The parent deletes their own account. */
     public static function deleteSelf(int $parentId): void
     {
+        // Their conversations go with them (lib/Chat.php, migration 071).
+        Chat::eraseParent($parentId);
         Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
         self::signOut();
     }
@@ -286,6 +288,7 @@ final class Guardian
         return [
             'account' => array_intersect_key($p, array_flip(['name', 'email', 'phone', 'created_at', 'last_login_at'])),
             'children' => array_map(static fn($c) => ['name' => $c['name'], 'relation' => $c['relation']], self::children($parentId)),
+            'messages' => Chat::exportParent($parentId),
         ];
     }
 }

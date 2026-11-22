@@ -79,6 +79,7 @@ final class MyData
             'teacher_notes'  => self::teacherNotes($id),
             'record'         => StudentRecord::export($id),
             'documents'      => StudentDocs::export($id),
+            'messages'       => Chat::exportStudent($id),
             'homework'       => Homework::export($id),
             'offline_tests'  => OfflineTest::export($id),
             'report_cards'   => ReportCard::export($id),
@@ -153,6 +154,7 @@ final class MyData
             Doubts::eraseStudent($id);
             StudentRecord::erase($id);
             StudentDocs::erase($id);
+            Chat::eraseStudent($id);
             Db::run('DELETE FROM doubts WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);

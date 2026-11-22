@@ -49,6 +49,8 @@ try {
         $classes = Notify::queueClassToday();
         // Homework and class tests closing within a day, to those who have not done them (Phase 10.2).
         $due = Homework::queueDueReminders() + TeacherTest::queueDueReminders();
+        // Messages unread for a while, one email per conversation an hour at most (migration 071).
+        $due += Chat::queueUnreadEmails();
     } else {
         $wait = '. Mock-paper, group-test, new-notes, classes-of-the-day and summary emails wait: save the site address on Sign-in & email';
     }

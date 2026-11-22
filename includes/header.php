@@ -35,6 +35,7 @@ if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
+    'teacher-chat'    => ['Messages', 'teacher/chat.php'],
     'teacher-punch'   => ['Punch in / out', 'teacher/punch.php'],
     'teacher-classes' => ['My classes', 'teacher/classes.php'],
     'teacher-homework' => ['Homework', 'teacher/homework.php'],
@@ -109,6 +110,7 @@ if (Auth::isAdmin()) {
     'parents'   => ['Parents',   'admin/parents.php'],
     'enquiries' => ['Enquiries', 'admin/enquiries.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
+    'chat'      => ['Conversations', 'admin/chat.php'],
     'messages'  => ['Messages',  'admin/messages.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],
     'posters'   => ['Posters',   'admin/posters.php'],
@@ -178,10 +180,13 @@ try {
   if (Auth::role() === ROLE_TEACHER) {
     // Only their own students' doubts (lib/Teacher.php).
     $navBadges['teacher-doubts'] = Teacher::doubtCounts((int)(Auth::user()['id'] ?? 0))['open'];
+    // Messages not yet read (lib/Chat.php, migration 071).
+    $navBadges['teacher-chat'] = Chat::unreadCount(Chat::staffViewer(Auth::user()));
   }
   if (Auth::isAdmin()) {
     $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'" . Branch::andStudentIn('student_id'));
     $navBadges['messages'] = ContactMessage::waiting();
+    $navBadges['chat'] = Chat::unreadCount(Chat::staffViewer(Auth::user())) + count(Chat::officeWaiting(Chat::staffViewer(Auth::user())));
   }
 } catch (PDOException $navErr) {
   error_log('menu counts: ' . $navErr->getMessage());

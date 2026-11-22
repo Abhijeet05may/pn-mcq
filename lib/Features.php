@@ -53,6 +53,7 @@ final class Features
         'notebook'     => ['Notebook', 'students', 'Bookmarks, "understood", retrying the questions missed and practice from the notebook.', 'Students'],
         'progress'     => ['Progress map', 'students', 'The chapter map, speed and accuracy, and "Chapters to revise" on the dashboard.', 'Students'],
         'doubts'       => ['Doubts', 'students', 'Students ask a teacher about a question; staff answer under Students, Doubts.', 'Students and staff'],
+        'chat'         => ['Messages', 'institute', 'Conversations inside the app: teachers with their students and those students\' parents, students and parents with their teachers and the office. No mobile number or email is shown; the office can read them.', 'Students, parents, teachers and admins'],
         'leaderboard'  => ['Rank and leaderboard', 'students', 'Rank and percentile on results, the mock paper leaderboard and group standings.', 'Students'],
         'exam_center'  => ['Exam Center screen', 'students', 'The computer-based exam\'s own test screen. Off: every paper uses the Modern screen.', 'Students'],
         'paper_builder' => ['Papers to print', 'content', 'Editors, admins and teachers build a DPP or paper from the bank and print it, or save it as PDF, with an answer key and a Set B.', 'Staff'],
@@ -71,7 +72,7 @@ final class Features
 
     /** Staff menu keys (includes/header.php) and the feature each belongs to. */
     public const NAV = [
-        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
+        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'chat' => 'chat', 'teacher-chat' => 'chat', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
         'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
         'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes', 'notes-review' => 'notes', 'teacher-materials' => 'notes',
         'homework' => 'homework', 'teacher-homework' => 'homework',

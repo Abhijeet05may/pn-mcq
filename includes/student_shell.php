@@ -46,6 +46,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'homework' => '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>',
         'lectures' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
         'notes'    => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+        'messages' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
         'fees'     => '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
@@ -140,6 +141,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         }
         if (Features::on('doubts')) {
             $groups['Study tools'][] = ['doubts', 'Doubts', url('student/doubts.php')];
+        }
+        // Conversations with teachers and the office (migration 071): a signed-in account only.
+        if ($signedIn && Chat::on()) {
+            $groups['Study tools'][] = ['messages', 'Messages', url('student/chat.php'), Chat::unreadCount(Chat::studentViewer((int)Student::id()))];
         }
         if (!$groups['Study tools']) {
             unset($groups['Study tools']);

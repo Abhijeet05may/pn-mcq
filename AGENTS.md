@@ -2655,6 +2655,50 @@ only read).
   branch, the students, and whether to switch the old off; lists the moves.
 - Test: `tools/test_batch_promote.php`.
 
+## Later additions (migration 071)
+
+**Conversations inside the app** (Phase 12.1 of `FULL_PLATFORM_PLAN.md`;
+decision F32: teachers with their students and those students' parents,
+students and parents may start, the admin may read every conversation).
+- **`lib/Chat.php`** is the only reader and writer of `chat_threads`,
+  `chat_members` and `chat_messages`. A viewer is `Chat::staffViewer()` /
+  `studentViewer()` / `parentViewer()`; who may write to whom is
+  `Chat::contacts()` and `resolve()` and nowhere else (a teacher: their
+  students, `Teacher::seesStudent()`, and those students' parents; a student or
+  parent: the teachers on duty in the student's batches, `Chat::teachersOf()`,
+  and the office; an admin: any teacher, and students and parents of their
+  branches found by name). Who may read is `Chat::canRead()`: members; an admin
+  every thread about a student of their branches and every office thread; the
+  super admin all. An admin reading another's thread about a student is a
+  `staff_data_views` line; an admin who answers joins it.
+- **Nobody is ever shown a mobile number or an email**: `Chat::label()` names
+  staff with "teacher" or "office", students by name (and roll to staff),
+  parents as "parent of <child>".
+- An office thread (`kind = 'office'`) is shared by every admin of the
+  student's branch; `officeWaiting()` lists those whose last word is not from
+  staff (bell and menu count). Closing (`setOpen()`, admins only) stops writing;
+  `chat.close` / `chat.reopen` in Staff activity. A teacher whose batch no
+  longer holds the student reads but does not write (`whyNotSend()`).
+- Read state is by message id (`last_read_id`, `emailed_id`), never by time, so
+  two messages in one second are never lost. Students and parents send at most
+  `DAILY_MAX` a day.
+- Files: up to `MAX_FILES` photos or PDFs by content (rule 8) in `uploads/chat/`
+  (deny-all, in `UPLOAD_SUBDIRS`), read only through the `chat_file.php` pages
+  of admin/, teacher/, student/ and parent/ after `Chat::file()`.
+- Pages share `includes/chat_page.php` (`chat_handle()`, `chat_render()`,
+  styled with whichever side's tokens are defined) and `assets/js/chat.js`
+  (asks the page every 30 seconds; the host has no live connection).
+- Email: the optional kind `chat_unread` (a Profile switch), one per thread at
+  most every `EMAIL_GAP_MIN` after `EMAIL_AFTER_MIN` unread, from
+  `cron/mail.php`. Bell: unread threads for teachers and admins, office threads
+  waiting for admins. Parts `teach.messages` (teachers) and `people.chat`
+  (admins); Control Panel feature `chat`.
+- In the student's and the parent's download; erasing a student deletes every
+  thread about them, deleting a parent the threads they are in, with files.
+  The Privacy Policy says the office reads them (`Privacy::VERSION`
+  2026-11-22.4).
+- Test: `tools/test_chat.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -96,6 +96,7 @@ final class Migrator
         '068_student_record.sql'         => [['t', 'staff_data_views'], ['c', 'students.admission_no']],
         '069_student_documents.sql'      => [['t', 'student_documents']],
         '070_batch_promotions.sql'       => [['t', 'batch_promotions']],
+        '071_chat.sql'                   => [['t', 'chat_threads'], ['t', 'chat_members'], ['t', 'chat_messages']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

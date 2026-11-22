@@ -7,6 +7,28 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.44.0 — 22 November 2026
+
+**Migration 071** (run `pn_db_update.php`).
+
+Messages inside the app.
+
+- Teachers write to the students of their batches and to those students'
+  parents; students and parents write to their teachers and to the office.
+  Admins write to anyone of their branches and to teachers, and can read every
+  conversation about a student (each reading is noted for the super admin).
+- Nobody is shown a mobile number or an email: a parent appears as "parent of"
+  the student, staff as teacher or office.
+- Up to three photos or PDFs with a message. New messages appear every 30
+  seconds while the page is open, in the staff bell and as a count in the
+  student and parent menus, and by email at most once an hour per conversation
+  (can be switched off on the Profile).
+- Written to the office: any admin of the student's branch can answer. An admin
+  can close a conversation and open it again (in Staff activity). Students and
+  parents can send up to 30 messages a day.
+- Control Panel: Messages (on until switched off). Control access: Messages for
+  teachers, Conversations for admins. Privacy Policy updated; every account is
+  asked to agree again.
 ## 1.43.1 — 22 November 2026
 
 No migration. Two fixes found by the full check after 1.43.0.

@@ -1,0 +1,10 @@
+# Files sent in conversations are personal data: never served from here. Every read goes
+# through PHP (the chat_file.php pages of admin/, teacher/, student/ and parent/), which checks
+# who is asking. See lib/Chat.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

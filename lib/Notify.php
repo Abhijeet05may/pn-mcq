@@ -44,6 +44,8 @@ final class Notify
         'homework_due'   => ['label' => 'Homework I have not handed in is due within a day', 'optional' => true, 'student' => true],
         'class_test_new' => ['label' => 'A class test is set for me', 'optional' => true, 'student' => true],
         'class_test_due' => ['label' => 'A class test I have not sat closes within a day', 'optional' => true, 'student' => true],
+        // Conversations (lib/Chat.php, migration 071): at most one an hour per conversation.
+        'chat_unread'    => ['label' => 'A message is waiting for me (at most one email an hour)', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
         // To a parent or guardian (lib/Guardian.php, migration 054).
         'parent_invite'  => ['label' => 'A parent account is made for a student', 'optional' => false, 'student' => false],

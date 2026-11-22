@@ -152,6 +152,17 @@ final class Notices
                     }
                 });
             }
+            if (Features::visible('chat')) {
+                // Messages they have not read (lib/Chat.php, migration 071).
+                $safely(static function () use ($add, $staff): void {
+                    foreach (Chat::threads(Chat::staffViewer($staff), 'mine', 30) as $t) {
+                        if ((int)$t['unread'] > 0) {
+                            $add('teacher-chat', 'New message', $t['other'] . ' wrote' . ((int)$t['unread'] > 1 ? ' ' . (int)$t['unread'] . ' messages.' : '.'),
+                                (string)$t['last_message_at'], 'teacher/chat.php?t=' . (int)$t['id']);
+                        }
+                    }
+                });
+            }
             if (Features::visible('timetable')) {
                 // Answers to their requests to move a class or have a substitute (migration 066).
                 $safely(static function () use ($add, $me, $since): void {
@@ -209,6 +220,21 @@ final class Notices
                     foreach (array_slice(Leave::list('pending'), 0, 10) as $l) {
                         $add('leave', 'Leave asked for', (string)$l['staff_name'] . ': ' . Leave::when($l) . ', ' . Leave::length($l) . '.',
                             (string)$l['created_at'], 'admin/leave.php?id=' . (int)$l['id']);
+                    }
+                });
+            }
+            if (Features::visible('chat')) {
+                // Messages to them, and conversations written to the office that wait for a reply (migration 071).
+                $safely(static function () use ($add, $staff): void {
+                    $v = Chat::staffViewer($staff);
+                    foreach (Chat::threads($v, 'mine', 30) as $t) {
+                        if ((int)$t['unread'] > 0) {
+                            $add('chat', 'New message', $t['other'] . ' wrote.', (string)$t['last_message_at'], 'admin/chat.php?t=' . (int)$t['id']);
+                        }
+                    }
+                    foreach (Chat::officeWaiting($v) as $t) {
+                        $add('chat', 'Written to the office', ($t['student_name'] ? 'About ' . $t['student_name'] : 'A conversation') . ($t['subject'] ? ': ' . $t['subject'] : '') . '.',
+                            (string)$t['last_message_at'], 'admin/chat.php?tab=office&t=' . (int)$t['id']);
                     }
                 });
             }

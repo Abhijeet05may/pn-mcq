@@ -1150,6 +1150,16 @@ final class Help
             ],
         ],
 
+        'teacher/chat.php' => [
+            'Messages with the students of your batches and their parents.',
+            [
+                'New message: choose a student or a parent (shown as "parent of" the student) and write. A conversation with the same person about the same student carries on.',
+                'Students and parents can also write to you first. Nobody sees a mobile number or email; the office can read every conversation.',
+                'Up to ' . Chat::MAX_FILES . ' photos or PDFs with a message. New messages show every 30 seconds while the page is open, and in your bell.',
+                'If a student leaves your batches you can still read your conversations with them, but not write.',
+            ],
+        ],
+
         'teacher/doubts.php' => [
             'Doubts from your students: your batches, and the subject you teach there.',
             [
@@ -1168,6 +1178,16 @@ final class Help
                 'Your username and email, staff ID, joining date and employment are set by the admin. Sign-in codes, when switched on, go to that email.',
                 'Your photo shows only on the staff side, never to students.',
                 'A new password needs at least 8 characters. It works from your next sign-in; you stay signed in now.',
+            ],
+        ],
+
+        'admin/chat.php' => [
+            'Conversations with students, parents and teachers.',
+            [
+                'Mine: conversations you are in. To the office: what students and parents wrote to the office; any admin of the student\'s branch can answer, and answering adds you to it. All about students: every conversation about a student of your branches (decision F32).',
+                'Opening someone else\'s conversation about a student is noted for the super admin, as opening a student\'s record is.',
+                'Close a conversation to stop anyone writing in it; open it again later. Both are in Staff activity.',
+                'New message: write to any teacher, or find a student by name or roll number to write to them or their parents. No mobile number or email is shown to anyone.',
             ],
         ],
 

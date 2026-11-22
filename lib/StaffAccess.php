@@ -81,6 +81,7 @@ final class StaffAccess
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
         'academic.homework' => ['Homework', 'academic', 'What teachers set each batch and what students handed in (reading only).', false],
         'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
+        'people.chat'    => ['Conversations', 'people', 'Messages with students, parents and teachers; reading every conversation about a student (decision F32).', false],
         'people.messages' => ['Contact messages', 'people', 'The inbox of the public Contact page.', false],
         'people.notices' => ['Notices to students', 'people', 'Announcements on the student dashboard.', false],
         'tests.patterns' => ['Marking and mock papers', 'tests', 'Exam patterns, sections, marking and schedules.', false],
@@ -116,6 +117,7 @@ final class StaffAccess
         'teach.tests'    => ['Class tests', 'teach', 'Their own question pool (never the bank), tests for their batches, and publishing the results.', false],
         'teach.cards'    => ['Report cards', 'teach', 'The report cards of their batches: each student\'s term, and writing the remark on it.', false],
         'teach.export'   => ['Download sheets', 'teach', 'CSV sheets of their students\' marks (decision F45: on until switched off).', false],
+        'teach.messages' => ['Messages', 'teach', 'Conversations with the students of their batches and those students\' parents; no mobile number or email is shown.', false],
         'teach.papers'   => ['Papers to print', 'teach', 'Build a paper from the bank (their subjects) and their own questions, and print it with its answer key.', false],
         'teach.offline'  => ['Offline tests', 'teach', 'Tests sat on paper in their batches: typing the marks, from a list too, and publishing them.', false],
     ];
@@ -126,7 +128,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0, 'bank.verify' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -145,7 +147,7 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export', 'teach.messages'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
@@ -162,7 +164,7 @@ final class StaffAccess
         'people.enquiries' => 'crm',
         'academic.lectures' => 'videos',
         'money.fees' => 'fees',
-        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
+        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.chat' => 'chat', 'teach.messages' => 'chat', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
 
@@ -216,7 +218,7 @@ final class StaffAccess
         'admin/enquiries.php' => 'people.enquiries', 'admin/enquiry.php' => 'people.enquiries',
         'admin/lectures.php' => 'academic.lectures',
         'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',
-        'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts',
+        'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
         'admin/patterns.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',
@@ -237,7 +239,7 @@ final class StaffAccess
         'admin/settings.php' => 'admin.settings',
         'teacher/batch.php' => 'teach.students', 'teacher/student.php' => 'teach.students', 'teacher/student_photo.php' => 'teach.students',
         'teacher/attempt.php' => 'teach.attempts', 'teacher/report.php' => 'teach.reports',
-        'teacher/doubts.php' => 'teach.doubts', 'teacher/doubt_file.php' => 'teach.doubts', 'teacher/papers.php' => 'teach.students', 'teacher/notices.php' => 'teach.notices',
+        'teacher/doubts.php' => 'teach.doubts', 'teacher/doubt_file.php' => 'teach.doubts', 'teacher/chat.php' => 'teach.messages', 'teacher/chat_file.php' => 'teach.messages', 'teacher/papers.php' => 'teach.students', 'teacher/notices.php' => 'teach.notices',
         'teacher/materials.php' => 'teach.materials', 'teacher/material_file.php' => 'teach.materials',
         'teacher/homework.php' => 'teach.homework', 'teacher/homework_view.php' => 'teach.homework', 'teacher/homework_file.php' => 'teach.homework',
         'teacher/classes.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',

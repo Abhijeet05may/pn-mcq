@@ -411,3 +411,23 @@ apne aap nahi.
 ### 12.3 Release 1.43.0 — Naya saal / promotion (migration 070) — bana, 22 Nov 2026
 - [x] Batch se naye batch me students le jaana (sab ya chune hue), purane se `left_at`, purana batch band karne ka vikalp; itihaas waisa hi
 - [x] `batch_promotions` record aur staff activity; fees apne aap nahi
+---
+
+## 13. Phase 12 — detail plan (22 Nov 2026, owner ne maana)
+
+Faisle: **F32** teacher ↔ student aur teacher ↔ parent app ke andar, admin har thread padh sake (Privacy me likha); student/parent teacher aur office se baat shuru kar sakein (din ki seema); chhutti ke din classes apne aap band; message me 3 tak photo/PDF; bulk = app notice + email (SMS/WhatsApp nahi, DLT template chahiye); PTM aamne-saamne ya online link; **F33** code nahi — Brevo/SES ka SMTP "Sign-in & email" me.
+
+### 13.1 Release 1.44.0 — App ke andar message (migration 071) — bana, 22 Nov 2026
+- [x] `chat_threads`, `chat_members`, `chat_messages` — `lib/Chat.php` hi akela likhe/padhe
+- [x] Kaun kisse: teacher ↔ apne batch ke student aur unke parent; student/parent ↔ apne teacher aur office; admin ↔ koi bhi (branch ke andar); number/email kabhi nahi
+- [x] 3 tak photo/PDF (deny-all), admin thread band kare (log), admin har thread padhe (data-view log)
+- [x] Ghanti/menu me ginti, har 30 second dekhna; na padhe message par ghante me ek email (optional)
+- [x] Hak `teach.messages`, `people.chat`; feature `chat`; data download, mitana, Privacy
+
+### 13.2 Release 1.45.0 — Inbox aur bulk sandesh (migration 072)
+- [ ] Student/parent ka Inbox (ghanti): homework, class badli, result, doubt ka jawab, fees, notice, message — tables se padha
+- [ ] Bulk (admin): batch ke students/parents, saare students, leads; app notice + email; ginti dikhe, pakka karo; din ki seema; band karne ka link; record
+
+### 13.3 Release 1.46.0 — Calendar aur PTM (migration 073)
+- [ ] Calendar: chhutti, exam, event — sab/branch/course/batch; mahina aur list; chhutti ke din classes band (timetable, email, report)
+- [ ] PTM: admin din aur teachers ka samay, slot apne aap; parent har teacher ke liye ek slot, cancel tay samay tak; reminder; teacher ki list (number nahi); online link vikalp
