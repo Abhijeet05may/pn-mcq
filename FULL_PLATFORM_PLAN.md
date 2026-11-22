@@ -431,3 +431,83 @@ Faisle: **F32** teacher ↔ student aur teacher ↔ parent app ke andar, admin h
 ### 13.3 Release 1.46.0 — Calendar aur PTM (migration 073) — bana, 22 Nov 2026
 - [x] Calendar: chhutti, exam, event — sab/branch/course/batch; mahina aur list; chhutti ke din classes band (timetable, email, report)
 - [x] PTM: admin din aur teachers ka samay, slot apne aap; parent har teacher ke liye ek slot, cancel tay samay tak; reminder; teacher ki list (number nahi); online link vikalp
+
+---
+
+## 14. Phase 13 — detail plan (22 Nov 2026, owner ki haan baaki)
+
+Aadhaar: section 8 ka "Phase 13 — Paisa poora". Aaj fees office me cash/UPI
+likh kar darj hoti hai (1.27.0), aur Razorpay/PayU sirf users ke plans ke liye
+laga hai (`lib/Payments.php`). Is phase me: parent/student khud online fees
+bhare, late fee, institute ka kharcha/aamdani khata, aur (F31 haan ho to)
+staff salary. Chaar release, chaar migration; GST invoice F15 ka intezaar.
+Har release apne aap me poora, alag upload.
+
+### 14.1 Release 1.47.0 — Online fees (migration 074)
+
+**Bharna**
+- [ ] Student (`student/fees.php`) aur parent (dashboard ke fee card se) "Online bharein": agli kisht / sab baaki (overdue) / poora baaki (F46). Rakam shuru me hi tay, baaki se zyada kabhi nahi
+- [ ] `Payments::startFee()`: plans wala hi rasta (`openGateway()`, `OR…` order number, Razorpay Payment Link / PayU hosted form); hamare page par gateway ki script nahi, card ka koi detail yahan nahi
+- [ ] Parent sirf apne bachche ki fees (`Guardian::child()`); band (closed) account par nahi
+
+**Paisa milna — sirf ek jagah**
+- [ ] `Payments::markPaid()` ki nayi shaakh: gateway ka signature aur rakam jaanch ke baad hi `Fees::payOnline()` — `fee_payments` me wahi receipt number series (`fee_counters`), method `online`, reference gateway payment id, `recorded_by` khaali ("online")
+- [ ] Ek hi baar: return aur webhook dono aayein to bhi ek receipt (row ka status ek UPDATE se claim, jaise plans)
+- [ ] Beech me office ne cash le liya aur online rakam baaki se zyada ho gayi: paisa phir bhi darj, account par "zyada mila — lautana hai", admin ki ghanti me
+- [ ] Receipt: wahi `includes/fee_receipt.php` (print/PDF), aur bharne wale ko aur student ko essential `receipt` email
+
+**Office ke liye**
+- [ ] `admin/fees.php` me tab "Online": intezaar, mila, fail; day book me online wali entry gateway ke reference ke saath
+- [ ] Plans ka Payments page aur Revenue fee wali rows nahi ginenge (jaise teacher users ki)
+- [ ] Refund: gateway ke dashboard se haath se, phir `Fees::reverse()` wajah ke saath (pehle se hai); payment row `refunded`
+- [ ] Control Panel `fees_online` (apni setting, band jab tak chalu na karein); payment settings poori hon tabhi button dikhe
+- [ ] Privacy Policy: fees bhi gateway se (`Privacy::VERSION`)
+- [ ] Test: `tools/test_fees_online.php` (`tools/pay_mock.php` se): galat signature, rakam mismatch, do baar webhook = ek receipt, doosre bachche ki fees mana, band account mana, zyada rakam ka flag
+
+### 14.2 Release 1.48.0 — Late fee (migration 075)
+- [ ] Niyam fee structure par (F48): kisht ki tareekh ke X din baad ek baar fixed rakam, poore account par adhik se adhik Y; apply karte waqt account me copy (structure badalne se purane account nahi badlte — aaj ka niyam)
+- [ ] Naya `fee_charges`: account, kisht, rakam, kind `late` / `waiver`, wajah; har kisht par late fee ek hi baar (unique)
+- [ ] `Fees::applyLateFees()` roz `cron/mail.php` se; koi row kabhi mitegi nahi — admin maaf kare to ulti (minus) row, wajah ke saath, `staff_audit` me
+- [ ] Account ka hisaab (`Fees::work()`) charges ke saath: kisht, phir uski late fee, tareekh ke kram me; online "poora baaki" isme apne aap aa jaata hai
+- [ ] Student/parent ko dikhe, receipt par line, reminder email me "is tareekh ke baad ₹X late fee"
+- [ ] Test: `tools/test_late_fee.php`
+
+### 14.3 Release 1.49.0 — Kharcha / aamdani khata (migration 076)
+- [ ] `ledger_categories` (aamdani/kharcha; shuru me kiraya, bijli, salary, stationery, marketing, internet, marammat, anya) — admin badle
+- [ ] `ledger_entries`: tareekh, kharcha/aamdani, category, rakam (paise), tareeka (cash/UPI/bank/cheque/card), kisko diya / kisse mila, reference, note, branch, bill ki photo/PDF (`uploads/ledger/` deny-all, content se type)
+- [ ] Entry kabhi badlegi nahi (F49): galat ho to wajah ke saath cancel, nayi entry; dono `staff_audit` me
+- [ ] Mahine ka hisaab: aamdani = fees mili (`fee_payments`, ulti entry ghata kar) + plans/products (`Revenue`) + anya aamdani; kharcha category-wise; bachat; branch-wise; pichhle mahine se tulna; CSV. Fees aur plans ki rakam padhi jaayegi, copy nahi
+- [ ] Hak `money.ledger` (admin), branch wala admin apni branch; teacher kabhi nahi
+- [ ] Test: `tools/test_ledger.php`
+
+### 14.4 Release 1.50.0 — Staff salary (migration 077) — sirf F31 haan ho to
+- [ ] `salary_profiles`: staff, prakaar (mahina fixed / ghante ke hisaab / har class), rakam, bhatte aur katauti; kab se — itihaas bana rahe
+- [ ] Mahine ka run: draft slip apne aap — ghante `Attendance::hours()` se, class "padhaya" wali, bina vetan chhutti `Leave` se; admin bonus/advance/anya note ke saath jode → final (lock) → "diya" (tareekh, tareeka, reference) → khate me Salary kharcha apne aap
+- [ ] Slip A4 print (report card jaisa); staff apni slip apne profile par dekhe
+- [ ] Salary staff ka niji data: hak `money.payroll` (super admin de), har kaam `staff_audit` me, doosre staff ko kabhi nahi
+- [ ] Nahi banega: PF/ESI/TDS/professional tax, bank transfer file — CA karega
+- [ ] Test: `tools/test_payroll.php`
+
+### 14.5 GST invoice — F15 ka intezaar
+- Sirf tab jab institute ke paas GSTIN ho: GSTIN, naam, state, SAC 999293, 18%, rakam GST ke saath ya alag; har payment (fees aur plans) par tax invoice, financial year ki apni series; state ke hisaab se CGST+SGST ya IGST (student ke pate me state chahiye)
+- CA se pakka karke hi banega; is phase ki ginti me nahi
+
+### 14.6 Is phase ke faisle (build se pehle)
+
+| Faisla | Sawaal | Sujhaav |
+|---|---|---|
+| F46 | Online fees me kitna bhar sakein? | agli kisht / sab baaki / poora — apni marzi ki rakam nahi |
+| F47 | Gateway ka charge (~2%) kaun de? | institute khud uthaye (convenience fee nahi) |
+| F48 | Late fee ka niyam? | X din baad ek baar fixed rakam, account par max Y; roz cron; admin wajah ke saath maaf kare |
+| F49 | Khate ki entry badal sakein? | nahi — cancel (wajah) + nayi entry |
+| F31 | Salary isi phase me? | haan, khate ke baad (1.50.0); warna baad me |
+| F15 | GST number hai? | nahi hai to GST invoice chhod do; receipt hi chalegi |
+| F18 | Accountant ka alag role? | nahi — admin account, Control access me sirf paise wale hak |
+
+**Pehle se chahiye:** Razorpay ya PayU ka live account aur keys (admin ki Payment settings). Test mock se honge; live par pehle ₹1 ka asli test.
+
+**Schema (manzoori chahiye):**
+- 074: `payments` me `student_fee_id`, `payer_kind`, `payer_id`; `fee_payments` me `payment_id`
+- 075: `fee_structures` aur `student_fees` me `late_grace_days`, `late_fee_paise`, `late_cap_paise`; naya `fee_charges`
+- 076: naye `ledger_categories`, `ledger_entries`
+- 077 (F31 haan ho to): naye `salary_profiles`, `salary_runs`, `salary_slips`
