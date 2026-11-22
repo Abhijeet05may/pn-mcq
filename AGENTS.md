@@ -2849,6 +2849,31 @@ stays the only reader and writer.
   admin views list late fees and the rule; the data download lists them.
 - Test: `tools/test_late_fee.php`.
 
+## Later additions (migration 076)
+
+**The income and expense book** (`lib/Ledger.php`, the only reader and
+writer of `ledger_categories` and `ledger_entries`; Phase 13.3, decision F49).
+- An entry is money spent or received **outside fees and plans** (rent, bills,
+  salaries, books sold): day, head, amount, how, to or from whom, reference,
+  note, branch, and a bill (photo or PDF by content, our name, in
+  `uploads/ledger/`, deny-all, in `UPLOAD_SUBDIRS`, read only through
+  `admin/ledger_bill.php`). **Never changed or deleted**: a wrong one is
+  cancelled with a reason (`Ledger::cancel()`), kept struck out and left out of
+  the sums. `ledger.add`, `ledger.cancel`, `ledger.head` in Staff activity.
+- Heads are the admin's (add, rename, switch off; a kind is fixed once made;
+  one in use is never deleted).
+- **The month's statement (`Ledger::statement()`) copies nothing**: fees
+  received come from `Fees::receivedTotals()` (net of reversals), plans and
+  teachers' products from `Revenue` (live payments; only for an admin of every
+  branch looking at every branch); other income and expenses from the book;
+  with last month's totals and a CSV.
+- `admin/ledger.php` (part `money.ledger`, Control Panel feature `ledger`):
+  kept to the admin's branches; an entry of no branch (the whole institute's)
+  is seen and made only by an admin kept to no branch. Teachers never see it.
+- `source` / `source_id` (unique) let another part of the app make an entry
+  once (salaries, migration 077).
+- Test: `tools/test_ledger.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

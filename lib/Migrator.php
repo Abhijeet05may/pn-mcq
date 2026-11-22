@@ -101,6 +101,7 @@ final class Migrator
         '073_calendar_ptm.sql'           => [['t', 'calendar_events'], ['t', 'ptm_days'], ['t', 'ptm_teachers'], ['t', 'ptm_bookings']],
         '074_fees_online.sql'            => [['c', 'payments.student_fee_id'], ['c', 'payments.payer_kind'], ['c', 'fee_payments.payment_id']],
         '075_late_fees.sql'              => [['t', 'fee_charges'], ['c', 'student_fees.late_fee_paise'], ['c', 'fee_structures.late_fee_paise']],
+        '076_ledger.sql'                 => [['t', 'ledger_categories'], ['t', 'ledger_entries']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

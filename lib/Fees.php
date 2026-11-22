@@ -890,6 +890,21 @@ final class Fees
                          WHERE p.paid_on BETWEEN ? AND ?' . Branch::andStudentIn('p.student_id') . ' ORDER BY p.paid_on, p.id', [$from, $to]);
     }
 
+    /**
+     * Fees received between two days, net of reversals, in the admin's
+     * branches (or one of them): the income book's "Fees received" (lib/Ledger.php).
+     */
+    public static function receivedTotals(string $from, string $to, int $branchId = 0): int
+    {
+        $sql = 'SELECT COALESCE(SUM(p.amount_paise), 0) FROM fee_payments p WHERE p.paid_on BETWEEN ? AND ?' . Branch::andStudentIn('p.student_id');
+        $args = [$from, $to];
+        if ($branchId > 0) {
+            $sql .= ' AND p.student_id IN (SELECT s_b.id FROM students s_b WHERE s_b.branch_id = ?)';
+            $args[] = $branchId;
+        }
+        return (int)Db::value($sql, $args);
+    }
+
     /** Whether a student has any fee account, for their menu. */
     public static function hasAny(int $sid): bool
     {

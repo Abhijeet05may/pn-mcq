@@ -34,6 +34,7 @@ final class Features
     /** key => [label, group, what it is, who uses it] */
     public const LIST = [
         'leave'        => ['Leave and substitutes', 'institute', 'Teachers ask for leave; the admin approves it and puts a substitute on each class.', 'Teachers and admins'],
+        'ledger'       => ['Income and expenses', 'institute', 'The institute\'s book of money spent and received outside fees and plans, with bills, and each month\'s statement.', 'Admins'],
         'fees_online'  => ['Online fees', 'institute', 'Students and parents pay fee instalments online through the gateway set up under Payment settings; the receipt comes by email. Needs Institute fees.', 'Students, parents and admins'],
         'fees'         => ['Institute fees', 'institute', 'Fee structures for batches, instalments, payments recorded at the office with receipts, reminders by email.', 'Admins, students and parents'],
         'videos'       => ['Recorded lectures', 'institute', 'Lectures on unlisted YouTube or a video host (Bunny Stream, VdoCipher), for a batch, with the student\'s name over the player. Off until switched on.', 'Students and admins'],
@@ -91,7 +92,7 @@ final class Features
         'super-tutors' => 'tutors', 'super-tutor-products' => 'tutors',
         'enquiries' => 'crm',
         'lectures' => 'videos',
-        'fees' => 'fees', 'fee-structures' => 'fees',
+        'fees' => 'fees', 'fee-structures' => 'fees', 'ledger' => 'ledger',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
     ];

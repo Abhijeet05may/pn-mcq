@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.49.0 — 22 November 2026
+
+**Migration 076** (run `pn_db_update.php`).
+
+The income and expense book.
+
+- Plans & money, Income & expenses: enter money spent (rent, electricity,
+  stationery, marketing...) or received outside fees and plans, under a head,
+  with how it was paid, to or from whom, and a photo or PDF of the bill.
+- An entry is never changed: a wrong one is cancelled with a reason and stays
+  on the book, struck out. Both are in Staff activity.
+- The month's statement: fees received and plans sold are read where they are
+  kept (nothing is entered twice), with other income and expenses by head, the
+  net, last month beside it, and a CSV.
+- Heads can be added, renamed and switched off. An admin kept to some branches
+  sees and enters only those branches' money.
+- Control Panel: Income and expenses. Control access: Income and expenses.
 ## 1.48.0 — 22 November 2026
 
 **Migration 075** (run `pn_db_update.php`).

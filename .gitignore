@@ -43,6 +43,7 @@ uploads/doubts/*
 uploads/students/*
 uploads/documents/*
 uploads/chat/*
+uploads/ledger/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

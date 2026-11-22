@@ -149,6 +149,7 @@ if (Auth::isAdmin()) {
     'payments'  => ['Payments',  'admin/payments.php'],
     'fees'      => ['Fees',      'admin/fees.php'],
     'fee-structures' => ['Fee structures', 'admin/fee_structures.php'],
+    'ledger'    => ['Income & expenses', 'admin/ledger.php'],
     'access'    => ['Feature access', 'admin/access.php'],
   ]];
   $navGroups[] = ['key' => 'admin', 'label' => 'Admin', 'items' => [

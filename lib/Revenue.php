@@ -29,6 +29,16 @@ final class Revenue
         return [implode(' AND ', $where), $params];
     }
 
+    /** Teachers' products sold between two days (live payments), for the income book (lib/Ledger.php). */
+    public static function tutorIncome(string $from, string $to): int
+    {
+        if (!TutorShop::payReady()) {
+            return 0;
+        }
+        return (int)Db::value("SELECT COALESCE(SUM(amount_paise), 0) FROM payments WHERE tutor_id IS NOT NULL AND status = 'paid' AND mode = 'live'
+                                 AND paid_at >= ? AND paid_at < DATE_ADD(?, INTERVAL 1 DAY)", [$from, $to]);
+    }
+
     /** The day of the first payment or account, for "All time". */
     public static function firstDay(): string
     {

@@ -474,13 +474,13 @@ Har release apne aap me poora, alag upload.
 - [x] Student/parent ko dikhe, receipt par line, reminder email me "is tareekh ke baad ₹X late fee"
 - [x] Test: `tools/test_late_fee.php`
 
-### 14.3 Release 1.49.0 — Kharcha / aamdani khata (migration 076)
-- [ ] `ledger_categories` (aamdani/kharcha; shuru me kiraya, bijli, salary, stationery, marketing, internet, marammat, anya) — admin badle
-- [ ] `ledger_entries`: tareekh, kharcha/aamdani, category, rakam (paise), tareeka (cash/UPI/bank/cheque/card), kisko diya / kisse mila, reference, note, branch, bill ki photo/PDF (`uploads/ledger/` deny-all, content se type)
-- [ ] Entry kabhi badlegi nahi (F49): galat ho to wajah ke saath cancel, nayi entry; dono `staff_audit` me
-- [ ] Mahine ka hisaab: aamdani = fees mili (`fee_payments`, ulti entry ghata kar) + plans/products (`Revenue`) + anya aamdani; kharcha category-wise; bachat; branch-wise; pichhle mahine se tulna; CSV. Fees aur plans ki rakam padhi jaayegi, copy nahi
-- [ ] Hak `money.ledger` (admin), branch wala admin apni branch; teacher kabhi nahi
-- [ ] Test: `tools/test_ledger.php`
+### 14.3 Release 1.49.0 — Kharcha / aamdani khata (migration 076) — bana, 22 Nov 2026
+- [x] `ledger_categories` (aamdani/kharcha; shuru me kiraya, bijli, salary, stationery, marketing, internet, marammat, anya) — admin badle
+- [x] `ledger_entries`: tareekh, kharcha/aamdani, category, rakam (paise), tareeka (cash/UPI/bank/cheque/card), kisko diya / kisse mila, reference, note, branch, bill ki photo/PDF (`uploads/ledger/` deny-all, content se type)
+- [x] Entry kabhi badlegi nahi (F49): galat ho to wajah ke saath cancel, nayi entry; dono `staff_audit` me
+- [x] Mahine ka hisaab: aamdani = fees mili (`fee_payments`, ulti entry ghata kar) + plans/products (`Revenue`) + anya aamdani; kharcha category-wise; bachat; branch-wise; pichhle mahine se tulna; CSV. Fees aur plans ki rakam padhi jaayegi, copy nahi
+- [x] Hak `money.ledger` (admin), branch wala admin apni branch; teacher kabhi nahi
+- [x] Test: `tools/test_ledger.php`
 
 ### 14.4 Release 1.50.0 — Staff salary (migration 077) — sirf F31 haan ho to
 - [ ] `salary_profiles`: staff, prakaar (mahina fixed / ghante ke hisaab / har class), rakam, bhatte aur katauti; kab se — itihaas bana rahe

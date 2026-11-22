@@ -931,6 +931,15 @@ final class Help
             ],
         ],
 
+        'admin/ledger.php' => [
+            'The institute\'s income and expense book.',
+            [
+                'Enter money spent (rent, bills, stationery) or received outside fees and plans (books sold), under a head, with how it was paid, to or from whom, and a photo or PDF of the bill.',
+                'An entry cannot be changed. If one is wrong, Cancel it with a reason (it stays, struck out, and is left out of the sums) and enter it again. Both are in Staff activity.',
+                'Month\'s statement: fees received (less reversals) and, for an admin of every branch, plans and teachers\' products sold, are read where they are kept; other income and expenses come from the book. With last month beside it, and a CSV.',
+                'Heads: add, rename or switch off. An admin kept to some branches sees and enters only those branches\' money.',
+            ],
+        ],
         'admin/fees.php' => [
             'Every student\'s fees, and the money received.',
             [
