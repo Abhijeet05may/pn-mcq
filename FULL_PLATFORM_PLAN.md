@@ -434,7 +434,9 @@ Faisle: **F32** teacher ↔ student aur teacher ↔ parent app ke andar, admin h
 
 ---
 
-## 14. Phase 13 — detail plan (22 Nov 2026, owner ki haan baaki)
+## 14. Phase 13 — detail plan (22 Nov 2026, faisle ho gaye; shuru karne ki haan baaki)
+
+Faisle (22 Nov 2026): **F46** teen vikalp (agli kisht / sab baaki / poora); **F47** gateway ka charge institute uthaye; **F48** X din baad ek baar fixed late fee, account par max, admin wajah ke saath maaf kare; **F31** salary isi phase me, khate ke baad (1.50.0); F49, F15, F18 sujhaav ke hisaab se.
 
 Aadhaar: section 8 ka "Phase 13 — Paisa poora". Aaj fees office me cash/UPI
 likh kar darj hoti hai (1.27.0), aur Razorpay/PayU sirf users ke plans ke liye
