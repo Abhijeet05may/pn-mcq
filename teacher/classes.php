@@ -148,7 +148,7 @@ require __DIR__ . '/../includes/header.php';
                                 ($c['cover_id'] ?? null) === $tid ? 'Covering for ' . ($c['teacher_name'] ?? 'a teacher on leave') : '']))) ?></span>
                             <?php if ($c['live_link']): ?><a class="cell-sub" href="<?= e($c['live_link']) ?>" target="_blank" rel="noopener noreferrer">Live class link</a><?php endif; ?>
                         </td>
-                        <td><?= $pill($c['status']) ?>
+                        <td><?= !empty($c['holiday']) ? '<span class="pill">Holiday</span>' : $pill($c['status']) ?>
                             <?php if ($c['status'] === 'done'): ?><span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($c['chapter_name'] ?? ''), (string)($c['topic'] ?? '')]))) ?></span><?php endif; ?>
                             <?php if ($c['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$c['note']) ?></span><?php endif; ?>
                         </td>
@@ -163,6 +163,7 @@ require __DIR__ . '/../includes/header.php';
                             <?php if ($attendance && $c['status'] !== 'cancelled' && $date <= $today): ?>
                                 <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
                             <?php endif; ?>
+                            <?php if (empty($c['holiday'])): ?>
                             <details class="tt-mark">
                                 <summary class="btn btn-sm">Mark</summary>
                                 <form method="post" action="classes.php" class="tt-form">
@@ -186,6 +187,7 @@ require __DIR__ . '/../includes/header.php';
                                     </div>
                                 </form>
                             </details>
+                            <?php endif; ?>
                             <?php if ($asking && $c['status'] === 'scheduled' && strtotime($c['date'] . ' ' . $c['starts_at']) > time()): ?>
                                 <?php if ($c['session_id'] && isset($waiting[$c['session_id']])): ?>
                                     <span class="pill">Request waiting</span>

@@ -67,13 +67,15 @@ final class Features
         'blog'         => ['Blog', 'public', 'Articles on the public site, written under Students, Blog.', 'Public and staff'],
         'course_pages' => ['Course pages', 'public', 'A public page for each course.', 'Public and staff'],
         'pricing'      => ['Pricing page', 'public', 'The public page of plans and prices (needs plans on).', 'Public'],
+        'calendar'     => ['Calendar', 'institute', 'Holidays, exams and events for everyone, a branch, a course or a batch. On a holiday the classes are off.', 'Admins, teachers, students and parents'],
+        'ptm'          => ['Parent-teacher meetings', 'institute', 'Meeting days with each teacher\'s hours; parents book a time with each of their child\'s teachers, with a reminder the day before.', 'Admins, teachers and parents'],
         'bulk'         => ['Message to many', 'institute', 'Admins send one notice or email to a batch\'s students or parents, every student or parent, or enquiries.', 'Admins, students and parents'],
         'contact'      => ['Contact page', 'public', 'The public form, and its inbox under Students, Messages.', 'Public and staff'],
     ];
 
     /** Staff menu keys (includes/header.php) and the feature each belongs to. */
     public const NAV = [
-        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'chat' => 'chat', 'teacher-chat' => 'chat', 'bulk' => 'bulk', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
+        'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'chat' => 'chat', 'teacher-chat' => 'chat', 'bulk' => 'bulk', 'calendar' => 'calendar', 'teacher-calendar' => 'calendar', 'ptm' => 'ptm', 'teacher-ptm' => 'ptm', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
         'course-pages' => 'course_pages', 'group-tests' => 'group_tests', 'plans' => 'plans',
         'payments' => 'plans', 'notes' => 'notes', 'note-folders' => 'notes', 'notes-review' => 'notes', 'teacher-materials' => 'notes',
         'homework' => 'homework', 'teacher-homework' => 'homework',

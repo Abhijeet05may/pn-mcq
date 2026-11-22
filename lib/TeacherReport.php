@@ -50,6 +50,10 @@ final class TeacherReport
                     if ($c['session_id'] === null && $c['slot_id'] !== null && isset($madeOn[$c['slot_id']]) && $c['date'] < $madeOn[$c['slot_id']]) {
                         continue;
                     }
+                    // A holiday's classes were never to be taught (lib/Calendar.php).
+                    if (!empty($c['holiday'])) {
+                        continue;
+                    }
                     $out['classes']['planned']++;
                     if ($c['status'] === 'cancelled') {
                         $out['classes']['cancelled']++;

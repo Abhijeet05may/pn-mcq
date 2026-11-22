@@ -51,6 +51,8 @@ try {
         $due = Homework::queueDueReminders() + TeacherTest::queueDueReminders();
         // Messages unread for a while, one email per conversation an hour at most (migration 071).
         $due += Chat::queueUnreadEmails();
+        // Parent-teacher meetings tomorrow, one reminder per booking (migration 073).
+        $due += Ptm::queueReminders();
     } else {
         $wait = '. Mock-paper, group-test, new-notes, classes-of-the-day and summary emails wait: save the site address on Sign-in & email';
     }

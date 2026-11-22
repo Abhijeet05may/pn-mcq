@@ -7,6 +7,33 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.46.0 — 22 November 2026
+
+**Migration 073** (run `pn_db_update.php`).
+
+The institute calendar, and parent-teacher meetings.
+
+- Calendar (Courses & batches, Calendar): holidays, exams and events for
+  everyone, a branch, a course or one batch. Students, parents and teachers
+  each see their own calendar.
+- On a holiday the batches it is for have no classes: the timetable shows the
+  day as a holiday, teachers cannot mark those classes, no "today's classes"
+  email names them, and the teacher's report does not count them as missed. No
+  class can be added or moved onto a holiday. Taking the holiday off brings the
+  classes back.
+- Parent meetings (Students, Parent meetings): make a day for every batch or
+  one, add each teacher with their hours, and open it; the parents are emailed.
+  Each parent books one time with each of their child's teachers and can cancel
+  until booking closes, and is reminded the day before. Online meetings carry a
+  link. Calling a day off tells the parents who booked.
+- Teachers see their own list of who booked: the student's name, roll number
+  and batch, never the parent's details.
+- The inbox tells students and parents of new calendar entries, and parents of
+  a meeting to book.
+- Control Panel: Calendar and Parent-teacher meetings (on until switched off).
+  Control access: Calendar and Parent meetings for admins, Parent meetings for
+  teachers. Privacy Policy updated (meeting bookings); every account is asked to
+  agree again.
 ## 1.45.0 — 22 November 2026
 
 **Migration 072** (run `pn_db_update.php`).

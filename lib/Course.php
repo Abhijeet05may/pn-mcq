@@ -30,11 +30,11 @@ final class Course
     public const CATEGORY_TABLES = [
         'chapters', 'questions', 'questions_trash', 'passages', 'exam_patterns',
         'quiz_attempts', 'group_tests', 'ai_gen_questions', 'import_batches',
-        'batches',
+        'batches', 'calendar_events',
     ];
 
     /** Tables whose category column came later than this class: skipped until their migration has run. */
-    private const LATER = ['batches' => '042'];
+    private const LATER = ['batches' => '042', 'calendar_events' => '073'];
 
     /** What the app knew before migration 032, so a copy updated but not yet migrated still runs. */
     private const LEGACY = [

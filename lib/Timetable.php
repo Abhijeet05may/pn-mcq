@@ -315,7 +315,7 @@ final class Timetable
                     'teacher_name' => $sl['teacher_name'], 'cover_id' => null, 'cover_name' => null, 'date' => $date, 'starts_at' => substr((string)$sl['starts_at'], 0, 5),
                     'ends_at' => substr((string)$sl['ends_at'], 0, 5), 'room' => $sl['room'], 'live_link' => $sl['live_link'],
                     'status' => 'scheduled', 'chapter_id' => null, 'chapter_name' => null, 'topic' => null, 'note' => null, 'extra' => false,
-                    'zoom_meeting_id' => null, 'created_by' => null,
+                    'zoom_meeting_id' => null, 'created_by' => null, 'holiday' => null,
                 ];
             }
         }
@@ -323,6 +323,20 @@ final class Timetable
             if (!isset($used[$k])) {
                 $out[] = self::fromSession($s);
             }
+        }
+        // On a holiday of the batch (lib/Calendar.php, migration 073) a class still
+        // scheduled is off. Worked out here, never written, so a holiday taken off
+        // the calendar gives the classes back.
+        if ($hol = Calendar::ready() ? Calendar::holidays($batchIds, $from, $to) : []) {
+            foreach ($out as &$c) {
+                $t = $hol[$c['batch_id']][$c['date']] ?? null;
+                if ($t !== null && $c['status'] === 'scheduled') {
+                    $c['status'] = 'cancelled';
+                    $c['holiday'] = $t;
+                    $c['note'] = 'Holiday: ' . $t;
+                }
+            }
+            unset($c);
         }
         usort($out, static fn($a, $b) => [$a['date'], $a['starts_at'], $a['batch_name']] <=> [$b['date'], $b['starts_at'], $b['batch_name']]);
         return $out;
@@ -340,6 +354,7 @@ final class Timetable
             'chapter_id' => $s['chapter_id'] !== null ? (int)$s['chapter_id'] : null, 'chapter_name' => $s['chapter_name'] ?? null,
             'topic' => $s['topic'], 'note' => $s['note'], 'extra' => $s['slot_id'] === null && (int)$s['created_by_id'] > 0,
             'zoom_meeting_id' => $s['zoom_meeting_id'] ?? null, 'created_by' => $s['created_by_id'] !== null ? (int)$s['created_by_id'] : null,
+            'holiday' => null,
         ];
     }
 
@@ -409,6 +424,9 @@ final class Timetable
         $c = self::byKey($key);
         if (!$c || !self::mayRun($tid, $c)) {
             throw new InvalidArgumentException('That class is not one of yours.');
+        }
+        if (!empty($c['holiday'])) {
+            throw new InvalidArgumentException('That day is a holiday (' . $c['holiday'] . '): classes are off.');
         }
         if (!isset(self::STATUS[$status])) {
             throw new InvalidArgumentException('Choose taught, cancelled or scheduled.');
@@ -532,6 +550,9 @@ final class Timetable
         if (!$date || strtotime($date . ' ' . $start) <= time()) {
             throw new InvalidArgumentException('Choose a new time that has not passed.');
         }
+        if ($h = Calendar::ready() ? Calendar::holidayOn((int)$c['batch_id'], $date) : null) {
+            throw new InvalidArgumentException('That day is a holiday (' . $h . ').');
+        }
         $room = $room !== null && trim($room) !== '' ? mb_substr(trim($room), 0, 60) : $c['room'];
         $runner = $c['cover_id'] ?? $c['teacher_id'];
         if ($why = self::clashOn($date, $start, $end, (int)$c['batch_id'], $runner, $room, $c['key'])) {
@@ -617,6 +638,9 @@ final class Timetable
         $mine = Teacher::subjects($tid, $batchId);
         if ($subject !== null && $mine !== null && !in_array($subject, $mine, true)) {
             throw new InvalidArgumentException('Choose a subject you teach in that batch.');
+        }
+        if ($h = Calendar::ready() ? Calendar::holidayOn($batchId, $date) : null) {
+            throw new InvalidArgumentException('That day is a holiday (' . $h . ').');
         }
         if ($why = self::clashOn($date, $start, $end, $batchId, $tid, trim((string)($in['room'] ?? '')) ?: null)) {
             throw new InvalidArgumentException($why);

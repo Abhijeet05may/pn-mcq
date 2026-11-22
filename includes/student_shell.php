@@ -47,6 +47,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'lectures' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
         'notes'    => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
         'inbox'    => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+        'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
         'messages' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
@@ -130,6 +131,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         // Only to a student in a batch: classes and homework are a batch's (migrations 048, 049).
         if ($signedIn && Features::on('timetable') && Timetable::ready() && Batch::idsOf((int)Student::id())) {
             $groups['Study tools'][] = ['timetable', 'Timetable', url('student/timetable.php')];
+        }
+        // Holidays, exams and events (migration 073).
+        if ($signedIn && Calendar::on()) {
+            $groups['Study tools'][] = ['calendar', 'Calendar', url('student/calendar.php')];
         }
         if ($signedIn && Features::on('homework') && Homework::ready() && Batch::idsOf((int)Student::id())) {
             $groups['Study tools'][] = ['homework', 'Homework', url('student/homework.php'), Homework::dueCount((int)Student::id())];

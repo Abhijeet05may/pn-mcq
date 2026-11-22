@@ -9,11 +9,12 @@
  *
  * A student sees: homework set or checked, a class of theirs cancelled, a
  * class test sent or its result out, a doubt answered, a fee due or late, a
- * notice, a report card or marks on paper out, and messages not read. A
- * parent sees the same of each child that the child would see (and an
- * absent mark), never another student. Each item is as the student's own
- * pages show it: results only while results are shown, homework only if it
- * is for them, and so on, because each reader below is the owning lib's.
+ * notice, a report card or marks on paper out, something new on the calendar,
+ * and messages not read. A parent sees the same of each child that the child
+ * would see (and an absent mark, and a parent-teacher meeting to book), never
+ * another student. Each item is as the student's own pages show it: results
+ * only while results are shown, homework only if it is for them, and so on,
+ * because each reader below is the owning lib's.
  */
 
 declare(strict_types=1);
@@ -138,6 +139,22 @@ final class Inbox
             $safe(static function () use ($add, $sid, $home): void {
                 foreach (OfflineTest::forStudent($sid, false, 10) as $o) {
                     $add('offline-marks', 'Marks out', (string)$o['title'], (string)($o['results_at'] ?? ''), $home ?? 'student/marks.php');
+                }
+            });
+        }
+        if (Calendar::on()) {
+            $safe(static function () use ($add, $sid, $parent): void {
+                foreach (Calendar::forStudent($sid, date('Y-m-d'), date('Y-m-d', strtotime('+60 days'))) as $e) {
+                    $add('calendar', Calendar::KINDS[$e['kind']], $e['title'] . ' · ' . Calendar::days($e) . ($e['kind'] === 'holiday' ? ' (no classes)' : ''),
+                        (string)($e['updated_at'] ?? '') ?: (string)$e['created_at'], $parent ? 'parent/calendar.php?child=' . $sid : 'student/calendar.php');
+                }
+            });
+        }
+        if ($parent && Ptm::on()) {
+            $safe(static function () use ($add, $sid): void {
+                foreach (Ptm::openFor($sid) as $d) {
+                    $add('ptm', 'Parent-teacher meeting', $d['title'] . ' on ' . date('D j M', (int)strtotime((string)$d['held_on'])) . ': book a time by '
+                        . date('j M, g:i a', (int)strtotime((string)$d['book_until'])), (string)$d['opened_at'], 'parent/ptm.php');
                 }
             });
         }

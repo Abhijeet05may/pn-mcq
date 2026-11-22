@@ -279,6 +279,8 @@ final class Guardian
     {
         // Their conversations go with them (lib/Chat.php, migration 071).
         Chat::eraseParent($parentId);
+        // And their meeting bookings (lib/Ptm.php, migration 073).
+        Ptm::eraseParent($parentId);
         Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
         self::signOut();
     }
@@ -300,6 +302,7 @@ final class Guardian
             'account' => array_intersect_key($p, array_flip(['name', 'email', 'phone', 'created_at', 'last_login_at'])),
             'children' => array_map(static fn($c) => ['name' => $c['name'], 'relation' => $c['relation']], self::children($parentId)),
             'messages' => Chat::exportParent($parentId),
+            'meetings' => Ptm::exportParent($parentId),
         ];
     }
 }

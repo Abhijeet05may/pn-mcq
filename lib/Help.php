@@ -1150,6 +1150,14 @@ final class Help
             ],
         ],
 
+        'teacher/ptm.php' => [
+            'Your list for each parent-teacher meeting.',
+            [
+                'The office makes the day and sets your hours; parents of your batches\' students book a time with you.',
+                'You see the time, the student\'s name, roll number and batch. A parent\'s name, mobile number and email are not shown.',
+                'For an online meeting your link is here. If a day is called off, the office\'s word shows.',
+            ],
+        ],
         'teacher/chat.php' => [
             'Messages with the students of your batches and their parents.',
             [
@@ -1181,6 +1189,23 @@ final class Help
             ],
         ],
 
+        'admin/calendar.php' => [
+            'Holidays, exams and events.',
+            [
+                'For everyone, a branch, a course, or one batch (a batch chosen wins over a course and branch). An admin kept to some branches adds them for those only.',
+                'On a holiday the batches it is for have no classes: the timetable shows them as a holiday, teachers cannot mark them, no "today\'s classes" email goes out, and the teacher\'s report does not count them. A class already marked taught stays. No class can be added or moved onto a holiday.',
+                'Students, parents and teachers see their own calendar. Every change is in Staff activity.',
+            ],
+        ],
+        'admin/ptm.php' => [
+            'Parent-teacher meeting days.',
+            [
+                'Make the day (for every batch or one), choose how long each meeting is and when booking closes. It stays a draft until you open it.',
+                'Add each teacher with their hours; the times parents can book are worked out from those. A teacher\'s hours cannot leave out a time already booked.',
+                'Open it: the parents it is for are emailed. Each parent books one time with each of their child\'s teachers at the meeting, and can cancel until booking closes. They are reminded the day before.',
+                'Call it off with a word, and the parents who booked are told. Teachers see their own list without parents\' details.',
+            ],
+        ],
         'admin/bulk.php' => [
             'One notice or email to many people at once.',
             [

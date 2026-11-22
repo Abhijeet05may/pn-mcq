@@ -155,6 +155,7 @@ final class MyData
             StudentRecord::erase($id);
             StudentDocs::erase($id);
             Chat::eraseStudent($id);
+            Ptm::eraseStudent($id);
             Db::run('DELETE FROM doubts WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);

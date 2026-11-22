@@ -2733,6 +2733,56 @@ students and parents may start, the admin may read every conversation).
   session. Each send is a `staff_audit` line (`bulk.send`).
 - Test: `tools/test_inbox_bulk.php`.
 
+## Later additions (migration 073)
+
+**The institute calendar, and parent-teacher meetings** (Phase 12.3 of
+`FULL_PLATFORM_PLAN.md`; owner's choice: on a holiday classes are off).
+- **`lib/Calendar.php`** is the only reader and writer of `calendar_events`:
+  a holiday, exam or event over one or more days, for everyone, a branch, a
+  course (`category`, so it is in `Course::CATEGORY_TABLES`) or one batch.
+  Whether an event is for a batch is `Calendar::appliesSql()` and nowhere else.
+  Admins keep it on `admin/calendar.php` (part `academic.calendar`, kept to
+  their branches: an event for every branch only by an admin kept to none);
+  every change is a `staff_audit` line. Students (`student/calendar.php`, in
+  the menu), parents (`parent/calendar.php`) and teachers
+  (`teacher/calendar.php`, an open page) see their own, drawn by
+  `includes/calendar_view.php`.
+- **On a holiday a batch's classes are off, worked out on read:**
+  `Timetable::classes()` asks `Calendar::holidays()` and shows every class
+  still scheduled that day as `cancelled` with `holiday` set and the note
+  "Holiday: <title>"; no class row is written, so taking the holiday off (or
+  switching the calendar off) gives the classes back, and a class already
+  marked taught stays. So nobody marks it (`Timetable::mark()` refuses it),
+  no "today's classes" email names it, the teacher's report leaves it out of
+  planned and missed (`TeacherReport`), and no class is added or moved onto a
+  holiday (`addExtra()`, `moveClass()`). A new reader of classes uses
+  `Timetable::classes()` and gets this for free.
+- **`lib/Ptm.php`** is the only reader and writer of `ptm_days`,
+  `ptm_teachers` and `ptm_bookings` (it joins `parents` only for a name and
+  email, as `Chat` does). The admin (part `people.ptm`, `admin/ptm.php`, kept
+  to their branches) makes a day for every batch or one, adds each teacher
+  with their hours, and opens it: the parents it is for are emailed. The times
+  are worked out from the hours (`Ptm::slots()`), never stored; hours cannot
+  leave out a booked time, and the meeting length is fixed once anyone booked.
+- **A parent books one time with each of their child's teachers at the
+  meeting** (the teachers on duty in the child's batches) on `parent/ptm.php`,
+  and cancels until booking closes. Who may book what is `Ptm::whyNotBook()`
+  and nowhere else; a time cannot go to two parents (unique keys, so two at
+  once cannot both win). The admin can take a booking off (`ptm.unbook`).
+  Calling a day off needs a word and tells the parents who booked.
+- A teacher's list (`teacher/ptm.php`, part `teach.ptm`) has the time and the
+  student's name, roll number and batch, never a parent's name, mobile number
+  or email (F8).
+- Emails: the optional kind `ptm` (opening `ptm:open:<id>`, the reminder the
+  day before `ptm:rem:<booking>` from `cron/mail.php`, called off
+  `ptm:off:<id>`). The inbox tells a student or parent of new calendar entries
+  and a parent of a meeting to book.
+- Bookings are in the parent's download and deleted with the parent's or the
+  student's account (`Ptm::eraseParent()`, `eraseStudent()`). The Privacy
+  Policy names them (`Privacy::VERSION` 2026-11-22.5). Control Panel features
+  `calendar` and `ptm` (meetings also need `parents`).
+- Test: `tools/test_calendar_ptm.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -428,6 +428,6 @@ Faisle: **F32** teacher ↔ student aur teacher ↔ parent app ke andar, admin h
 - [x] Student/parent ka Inbox (ghanti): homework, class badli, result, doubt ka jawab, fees, notice, message — tables se padha
 - [x] Bulk (admin): batch ke students/parents, saare students, leads; app notice + email; ginti dikhe, pakka karo; din ki seema; band karne ka link; record
 
-### 13.3 Release 1.46.0 — Calendar aur PTM (migration 073)
-- [ ] Calendar: chhutti, exam, event — sab/branch/course/batch; mahina aur list; chhutti ke din classes band (timetable, email, report)
-- [ ] PTM: admin din aur teachers ka samay, slot apne aap; parent har teacher ke liye ek slot, cancel tay samay tak; reminder; teacher ki list (number nahi); online link vikalp
+### 13.3 Release 1.46.0 — Calendar aur PTM (migration 073) — bana, 22 Nov 2026
+- [x] Calendar: chhutti, exam, event — sab/branch/course/batch; mahina aur list; chhutti ke din classes band (timetable, email, report)
+- [x] PTM: admin din aur teachers ka samay, slot apne aap; parent har teacher ke liye ek slot, cancel tay samay tak; reminder; teacher ki list (number nahi); online link vikalp

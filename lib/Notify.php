@@ -45,6 +45,7 @@ final class Notify
         'class_test_new' => ['label' => 'A class test is set for me', 'optional' => true, 'student' => true],
         'class_test_due' => ['label' => 'A class test I have not sat closes within a day', 'optional' => true, 'student' => true],
         // Conversations (lib/Chat.php, migration 071): at most one an hour per conversation.
+        'ptm'            => ['label' => 'Parent-teacher meetings: a new one to book, a reminder the day before, and one called off', 'optional' => true, 'student' => false],
         'bulk'           => ['label' => 'Messages from the institute to many students or parents', 'optional' => true, 'student' => true],
         'chat_unread'    => ['label' => 'A message is waiting for me (at most one email an hour)', 'optional' => true, 'student' => true],
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],

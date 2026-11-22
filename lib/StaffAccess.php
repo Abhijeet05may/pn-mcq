@@ -78,6 +78,8 @@ final class StaffAccess
         'academic.cards' => ['Report cards', 'academic', 'Terms of a batch, the report cards worked out from tests, attendance and homework, remarks, publishing and printing.', false],
         'academic.offline' => ['Offline tests', 'academic', 'Tests sat on paper: adding one for any batch, typing its marks and publishing them.', false],
         'academic.attendance' => ['Attendance and hours', 'academic', 'Teachers\' punches and their places, corrections, teaching hours and students\' attendance.', false],
+        'academic.calendar' => ['Calendar', 'academic', 'Holidays, exams and events for everyone, a branch, a course or a batch; on a holiday its classes are off.', false],
+        'people.ptm'     => ['Parent meetings', 'people', 'Parent-teacher meeting days, the teachers\' hours, and every booking.', false],
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
         'academic.homework' => ['Homework', 'academic', 'What teachers set each batch and what students handed in (reading only).', false],
         'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
@@ -118,6 +120,7 @@ final class StaffAccess
         'teach.tests'    => ['Class tests', 'teach', 'Their own question pool (never the bank), tests for their batches, and publishing the results.', false],
         'teach.cards'    => ['Report cards', 'teach', 'The report cards of their batches: each student\'s term, and writing the remark on it.', false],
         'teach.export'   => ['Download sheets', 'teach', 'CSV sheets of their students\' marks (decision F45: on until switched off).', false],
+        'teach.ptm'      => ['Parent meetings', 'teach', 'Their list for a parent-teacher meeting: the times and the students booked, no parent\'s details.', false],
         'teach.messages' => ['Messages', 'teach', 'Conversations with the students of their batches and those students\' parents; no mobile number or email is shown.', false],
         'teach.papers'   => ['Papers to print', 'teach', 'Build a paper from the bank (their subjects) and their own questions, and print it with its answer key.', false],
         'teach.offline'  => ['Offline tests', 'teach', 'Tests sat on paper in their batches: typing the marks, from a list too, and publishing them.', false],
@@ -129,7 +132,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1, 'teach.ptm' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0, 'bank.verify' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -148,12 +151,13 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export', 'teach.messages'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export', 'teach.messages', 'teach.ptm'];
 
     /** A part that rests on a Control Panel feature (lib/Features.php): off there, off for all. */
     public const FEATURE = [
         'ai.generator' => 'ai_generator', 'ai.checker' => 'ai_fixer', 'notes.upload' => 'notes', 'notes.folders' => 'notes', 'notes.review' => 'notes', 'teach.materials' => 'notes',
         'academic.homework' => 'homework', 'teach.homework' => 'homework',
+        'academic.calendar' => 'calendar', 'people.ptm' => 'ptm', 'teach.ptm' => 'ptm',
         'academic.timetable' => 'timetable', 'teach.classes' => 'timetable', 'teach.syllabus' => 'timetable',
         'academic.attendance' => 'attendance', 'teach.punch' => 'attendance', 'teach.attendance' => 'attendance',
         'academic.leave' => 'leave', 'teach.leave' => 'leave',
@@ -211,6 +215,7 @@ final class StaffAccess
         'admin/batches.php' => 'people.batches', 'admin/batch_students.php' => 'people.batches', 'admin/batch_promote.php' => 'people.batches',
         'admin/courses.php' => 'academic.courses', 'admin/subjects.php' => 'academic.courses',
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
+        'admin/calendar.php' => 'academic.calendar', 'admin/ptm.php' => 'people.ptm', 'teacher/ptm.php' => 'teach.ptm',
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
         'admin/report_cards.php' => 'academic.cards', 'admin/report_card.php' => 'academic.cards', 'admin/report_card_print.php' => 'academic.cards',
         'admin/offline_tests.php' => 'academic.offline', 'admin/offline_test.php' => 'academic.offline',
@@ -257,7 +262,7 @@ final class StaffAccess
      * alone already.
      */
     public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php',
-        'teacher/index.php', 'teacher/profile.php', 'teacher/my_report.php'];
+        'teacher/index.php', 'teacher/profile.php', 'teacher/my_report.php', 'teacher/calendar.php'];
 
     /** Where an editor lands, the first one open to them. */
     private const EDITOR_HOMES = [

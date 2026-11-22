@@ -85,7 +85,9 @@ student_shell_start('Timetable', 'timetable', ['head' => ob_get_clean()]);
                     <div class="tt-body">
                         <b><?= e((string)($c['subject_name'] ?? 'Class')) ?><?= $c['extra'] ? ' · extra class' : '' ?></b>
                         <span class="s-small"><?= e(implode(' · ', array_filter([count($batches) > 1 ? (string)$c['batch_name'] : '', ($c['cover_name'] ? $c['cover_name'] . ' (substitute)' : (string)($c['teacher_name'] ?? '')), (string)($c['room'] ?? '')]))) ?></span>
-                        <?php if ($c['status'] === 'cancelled'): ?>
+                        <?php if (!empty($c['holiday'])): ?>
+                            <span class="s-pill" style="align-self: flex-start;">Holiday</span>
+                        <?php elseif ($c['status'] === 'cancelled'): ?>
                             <span class="s-pill bad" style="align-self: flex-start;">Cancelled</span>
                         <?php elseif ($c['status'] === 'done'): ?>
                             <span class="s-small">Taught: <?= e(implode(' · ', array_filter([(string)($c['chapter_name'] ?? ''), (string)($c['topic'] ?? '')])) ?: 'yes') ?></span>

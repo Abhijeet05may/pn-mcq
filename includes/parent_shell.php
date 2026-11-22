@@ -63,6 +63,8 @@ function parent_open(string $title, array $parent, array $children, int $current
         <?php endif; ?>
         <?php if (Inbox::ready()): $pNew = Inbox::badge('parent', (int)$parent['id'], static fn() => Inbox::parent($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/inbox.php')) ?>" <?= $page === 'inbox' ? 'aria-current="page"' : '' ?>>Inbox<?= $pNew ? ' (' . $pNew . ')' : '' ?></a><?php endif; ?>
         <?php if (Chat::on()): $pUnread = Chat::unreadCount(Chat::parentViewer($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/chat.php')) ?>" <?= $page === 'chat' ? 'aria-current="page"' : '' ?>>Messages<?= $pUnread ? ' (' . $pUnread . ')' : '' ?></a><?php endif; ?>
+        <?php if (Calendar::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/calendar.php')) ?>" <?= $page === 'calendar' ? 'aria-current="page"' : '' ?>>Calendar</a><?php endif; ?>
+        <?php if (Ptm::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/ptm.php')) ?>" <?= $page === 'ptm' ? 'aria-current="page"' : '' ?>>Meetings</a><?php endif; ?>
         <a class="s-btn quiet sm" href="<?= e(url('parent/account.php')) ?>" <?= $page === 'account' ? 'aria-current="page"' : '' ?>>My account</a>
         <?= theme_button() ?>
         <form method="post" action="<?= e(url('parent/logout.php')) ?>"><?= csrf_field() ?><button type="submit" class="s-btn quiet sm">Sign out</button></form>

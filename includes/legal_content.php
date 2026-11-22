@@ -33,6 +33,7 @@ return static function (array $ctx): array {
         'Your tests: the answers you choose, your marks, the time you take, how sure you said you were, and how often you left the test screen.',
         'What you write to us: doubts you ask (with any photo or PDF you add to them), mistakes you report in a question, and anything you type into the AI teacher.',
         'Messages in the app, where the institute switches them on: what you and your teachers or the office write to each other, with any photo or PDF, and when each was read. Nobody in a conversation is shown your mobile number or email. The institute\'s office can read every conversation about a student, so that it can keep them safe and answer for them.',
+        'Parent-teacher meetings, where the institute holds them: the time a parent books with each teacher and for which child. The teacher sees the time and the student\'s name, roll number and batch, never the parent\'s mobile number or email.',
         'For security: the IP address and the kind of device and browser you use when you sign in and when you start a test.',
     ];
     if ($ctx['google']) {
@@ -91,6 +92,7 @@ return static function (array $ctx): array {
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
             'Which study notes you opened: while your account is in use; removed with it.',
             'Messages in the app: while your account is in use. Deleting a student\'s account deletes every conversation about them; deleting a parent\'s account deletes the conversations they are in.',
+            'Parent-teacher meeting bookings: while the accounts are in use; deleted with the parent\'s or the student\'s account.',
             'Your record (date of birth, address, school, emergency contact, photo, documents and the rest): while your account is in use; emptied, and the photo and documents deleted, when the account is deleted. The note of which staff member opened your record: ' . Privacy::DATA_VIEW_MONTHS . ' months.',
             'Attendance, homework you handed in, your written answers in class tests, marks of tests on paper with their remarks, remarks on your report cards, and teachers\' notes about you: while your account is in use; removed with it (the marks of a class test or a test on paper stay, without your name or the remark, as for any test).',
             'A teacher account: while it is in use; deleted with its logo when you delete it ("My account"), or when we close the service. The record that you agreed to this notice is kept without your name.',
