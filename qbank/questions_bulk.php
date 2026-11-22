@@ -27,7 +27,7 @@ const BULK_MAX = 500;
 parse_str((string)($_POST['return'] ?? ''), $back);
 $back = array_intersect_key(
     $back,
-    array_flip(['q', 'chapter_id', 'topic', 'verified', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'sort', 'dir', 'page'])
+    array_flip(['q', 'chapter_id', 'topic', 'verified', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'import', 'sort', 'dir', 'page'])
 );
 $back = array_filter($back, static fn($v): bool => is_scalar($v) && (string)$v !== '');
 // The AI questions page is the same list; go back to whichever it was.
@@ -38,6 +38,19 @@ $ids = array_values(array_unique(array_filter(
     static fn(int $id): bool => $id > 0
 )));
 $action = (string)($_POST['action'] ?? '');
+
+// A whole import, more than a page of ticks: the ids come from the database.
+if ($action === 'show_import') {
+    StaffAccess::guard('bank.edit');
+    try {
+        $r = ImportBatch::show((int)($_POST['import'] ?? 0));
+        flash($r['shown'] . ' question' . ($r['shown'] === 1 ? '' : 's') . ' now shown to students.'
+            . ($r['held'] ? ' ' . $r['held'] . ' stay hidden: a figure is missing or a checker sent them back.' : ''));
+    } catch (Exception $e) {
+        flash(error_text($e), 'error');
+    }
+    redirect($listUrl);
+}
 
 if ($ids === []) {
     flash('Tick at least one question first.', 'error');

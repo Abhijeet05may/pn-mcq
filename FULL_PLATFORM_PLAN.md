@@ -513,3 +513,23 @@ Har release apne aap me poora, alag upload.
 - 075: `fee_structures` aur `student_fees` me `late_grace_days`, `late_fee_paise`, `late_cap_paise`; naya `fee_charges`
 - 076: naye `ledger_categories`, `ledger_entries`
 - 077 (F31 haan ho to): naye `salary_profiles`, `salary_runs`, `salary_slips`
+
+---
+
+## 15. Single-file import (Excel) — owner ne maana, 23 Nov 2026 — bana, 1.51.0
+
+Phase 14 ka "Excel/CSV se sawaal import" (sirf .xlsx hissa).
+
+| Faisla | Sawaal | Owner ne maana |
+|---|---|---|
+| F50 | AI label? | haan, tick pehle se laga |
+| F51 | Commit ke baad turant dikhein? | nahi, hidden; jaanch ke baad ek saath show |
+| F52 | Kaun se format? | abhi sirf .xlsx; single .docx sample milne par |
+| F53 | Duplicate me +/−/decimal ka bug | preview me theek; fingerprint wahi |
+
+- [x] Excel reader, upload ka doosra vikalp, AI ke liye format
+- [x] Hidden import ko ek saath show
+- [x] Preview ki duplicate jaanch
+- [ ] Single .docx (sample ka intezaar)
+- [ ] CSV
+- [ ] Duplicates page, editor ki chetavni aur "Has problem" me wahi duplicate fix (owner ki haan baaki)

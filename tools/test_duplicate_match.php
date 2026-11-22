@@ -1,6 +1,7 @@
 <?php
 // The import preview's duplicate check: a sign, a decimal or a symbol makes
-// another question; spacing, dollar signs and prose punctuation do not.
+// another question; spacing, dollar signs and prose punctuation do not
+// (nor the ways the bank's own repeats differ: a last dash, a lost bracket).
 //     php tools/test_duplicate_match.php
 require __DIR__ . '/../config/config.php';
 

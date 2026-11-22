@@ -15,7 +15,7 @@ if (($listSource ?? '') === 'ai') {
 // keep every feature in step.
 $listSource = $listSource ?? null;
 $listPage   = $listSource === 'ai' ? 'ai_questions.php' : 'questions.php';
-$sources    = ['manual' => 'Typed in', 'docx' => 'Word import', 'ai' => 'AI'];
+$sources    = ['manual' => 'Typed in', 'docx' => 'File import', 'ai' => 'AI'];
 $q_source   = $listSource ?? (isset($sources[$_GET['source'] ?? '']) ? (string)$_GET['source'] : '');
 
 $q_search   = trim($_GET['q'] ?? '');
@@ -30,6 +30,8 @@ $q_verified = Question::verifyReady() && in_array($_GET['verified'] ?? '', ['yes
 $chapterTopics = Question::topicReady() && $q_chapter > 0 ? Topic::forChapter($q_chapter) : [];
 $topicCounts = $chapterTopics ? Topic::questionCounts($q_chapter) : [];
 $q_visible  = trim($_GET['visible'] ?? '');
+// One import's questions: the link after a commit (lib/ImportBatch.php).
+$q_import   = max(0, (int)($_GET['import'] ?? 0));
 // '1' any problem; 'aifix' a fix from the AI fixer waiting; 'aiflag' the
 // AI doubts the answer or finds the question ambiguous; 'latex' maths that
 // cannot be drawn (the red "LaTeX error" pill).
@@ -47,6 +49,7 @@ $offset = ($page - 1) * $limit;
 [$whereClause, $params] = Question::listWhere([
     'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
     'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
+    'import' => $q_import,
 ]);
 
 $countRow = Db::one("
@@ -66,6 +69,7 @@ if ($q_chapter > 0 || $q_category !== '') {
     [$lw, $lp] = Question::listWhere([
         'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
         'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
+        'import' => $q_import,
     ]);
     $levelCounts = ['easy' => 0, 'medium' => 0, 'hard' => 0];
     foreach (Db::all("SELECT q.difficulty, COUNT(*) AS n FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id
@@ -119,6 +123,8 @@ if ($questions) {
 
 $chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_order, name");
 
+$importsWaiting = StaffAccess::allows('bank.edit') ? ImportBatch::waiting($q_chapter, $q_import) : [];
+
 $pageTitle = $listSource === 'ai' ? 'AI questions' : 'Questions';
 $area = AREA_QBANK;
 $navKey = $listSource === 'ai' ? 'ai-questions' : 'questions';
@@ -157,6 +163,31 @@ require __DIR__ . '/../includes/header.php';
   </div>
 <?php endif; ?>
 
+<?php // Imports that came in hidden: look through them, then show each in one press.
+foreach ($importsWaiting as $w): ?>
+  <div class="notice notice-warn" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center;">
+    <span style="flex: 1 1 280px; min-width: 0; overflow-wrap: anywhere;">
+      <strong><?= e($w['filename']) ?></strong> (<?= e($w['chapter_name']) ?>, <?= e(fmt_datetime($w['created_at'])) ?>):
+      <?= number_format($w['ready']) ?> question<?= $w['ready'] === 1 ? '' : 's' ?> hidden until checked<?= $w['held'] ? '. ' . number_format($w['held']) . ' more stay hidden: a figure is missing or a checker sent them back' : '' ?>.
+    </span>
+    <?php if ($q_import !== $w['id']): ?>
+      <a class="btn" href="questions.php?<?= e(http_build_query(['chapter_id' => $w['chapter_id'], 'import' => $w['id']])) ?>">Look through them</a>
+    <?php endif; ?>
+    <form method="post" action="questions_bulk.php" style="margin: 0;"
+          onsubmit="return confirm('Show these <?= (int)$w['ready'] ?> questions to students? Move any you do not want to the recycle bin first.');">
+      <?= csrf_field() ?>
+      <input type="hidden" name="action" value="show_import">
+      <input type="hidden" name="import" value="<?= (int)$w['id'] ?>">
+      <input type="hidden" name="return" value="<?= e(http_build_query($_GET)) ?>">
+      <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
+      <button type="submit" class="btn btn-primary">Show to students (<?= number_format($w['ready']) ?>)</button>
+    </form>
+  </div>
+<?php endforeach; ?>
+<?php if ($q_import > 0): ?>
+  <p class="hint" style="margin-bottom: var(--space-3);">Only one import's questions are listed. <a href="<?= e($listPage . ($q_chapter > 0 ? '?chapter_id=' . $q_chapter : '')) ?>">List them all</a></p>
+<?php endif; ?>
+
 <?php if ($levelCounts !== null): ?>
   <section class="level-counts" aria-label="Questions by level">
     <div class="level-counts-title"><?= e($levelScope) ?><?= $q_type !== '' || $q_visible !== '' || $q_search !== '' || $q_problem !== '' || ($listSource === null && $q_source !== '') ? ' <span class="hint">· with the other filters applied</span>' : '' ?></div>
@@ -178,6 +209,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel" style="margin-bottom: var(--space-6);">
   <div class="panel-body">
     <form method="get" action="<?= e($listPage) ?>" class="filter-form" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
+      <?php if ($q_import > 0): ?><input type="hidden" name="import" value="<?= $q_import ?>"><?php endif; ?>
       <div class="form-group" style="margin-bottom: 0;">
         <label for="f-q" class="form-label">Search</label>
         <input type="text" name="q" id="f-q" value="<?= e($q_search) ?>" class="form-control" placeholder="Keywords...">

@@ -108,6 +108,11 @@ if ($sentFiles !== '') {
     }
 }
 
+// Asked for at upload and kept in the session: wait hidden until checked.
+$waits = !empty($import['hidden']);
+$lostIds = [];
+@set_time_limit(180);
+
 $importedCount = 0;
 $hiddenCount   = 0;
 $skippedCount  = 0;
@@ -135,7 +140,11 @@ try {
 
         $q['chapter_id'] = $chapterId;
         $q['category']   = $import['category'];
-        $q['is_active']  = 1;
+        $q['is_active']  = $waits ? 0 : 1;
+        $q['batch_id']   = $batchId;
+        if (!empty($import['from_ai'])) {
+            $q['source'] = 'ai';
+        }
         $q['options_in_figure'] = !empty($q['options_in_figure']) ? 1 : 0;
 
         if (is_array($q['correct_options'] ?? null)) {
@@ -202,6 +211,18 @@ try {
             $lostFigures++;
         }
 
+        // A figure the sheet named and could not give: attached in the
+        // preview since, or the question is one a student cannot read.
+        foreach ((array)($sessionQ['figure_missing'] ?? []) as $field) {
+            $there = $field === 'image'
+                ? !empty($q['image']) || RichText::images($q['question']) !== []
+                : !empty($q[$field]) || !empty($_FILES['questions']['name'][$idx][$field]);
+            if (!$there && !$figureLost) {
+                $figureLost = true;
+                $lostFigures++;
+            }
+        }
+
         // A question the student cannot read is worse than one they
         // never see, so it arrives hidden and waits for a figure.
         //
@@ -210,7 +231,6 @@ try {
         // question is perfectly answerable without it.
         if ($figureLost) {
             $q['is_active'] = 0;
-            $hiddenCount++;
         }
 
         // ---- write --------------------------------------------------
@@ -238,16 +258,18 @@ try {
             continue;
         }
 
-        Question::save($q, $qFiles, null, true);
+        $savedId = Question::save($q, $qFiles, null, true);
+        if ($figureLost) {
+            $hiddenCount++;
+            $lostIds[] = $savedId;
+        }
         $importedCount++;
     }
 
     Db::update('import_batches', [
         'imported_count' => $importedCount,
         'skipped_count'  => $skippedCount + count($failures),
-        'notes'          => $failures === []
-            ? 'Completed.'
-            : count($failures) . ' question(s) failed validation and were left out.',
+        'notes'          => ImportBatch::closingNote($waits && $importedCount > 0, $lostIds, count($failures)),
     ], 'id = ?', [$batchId]);
 
     Db::commit();
@@ -274,12 +296,15 @@ unset($_SESSION['bulk_import']);
 $_SESSION['import_result'] = [
     'imported' => $importedCount,
     'skipped'  => $skippedCount,
-    'hidden'   => $hiddenCount,
+    'hidden'   => $waits ? $importedCount : $hiddenCount,
     'lost'     => $lostFigures,
     'failures' => $failures,
 ];
 
 $msg = "Imported $importedCount question" . ($importedCount === 1 ? '' : 's') . '.';
+if ($waits && $importedCount > $hiddenCount) {
+    $msg .= ' They are hidden from students: check them, then press "Show to students" below.';
+}
 if ($hiddenCount > 0) {
     $msg .= " $hiddenCount arrived hidden because the figure could not be "
         . 'displayed. Filter the list to hidden to find them.';
@@ -289,4 +314,4 @@ if ($failures !== []) {
 }
 
 flash($msg, $failures === [] ? 'success' : 'warn');
-redirect('qbank/questions.php?chapter_id=' . $chapterId);
+redirect('qbank/questions.php?chapter_id=' . $chapterId . ($waits && $importedCount > 0 ? '&import=' . $batchId : ''));

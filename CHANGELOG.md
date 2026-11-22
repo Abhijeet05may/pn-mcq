@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.51.0 — 23 November 2026
+
+No migration.
+
+Questions, answers and solutions from one Excel file.
+
+- Bulk upload, Single file (Excel): an .xlsx with one question on a row. The
+  columns are found by their names; single, multiple and numerical questions;
+  figures as SVG code in their own columns. The same preview and commit as
+  Word. What cannot be read faithfully is flagged, never mended.
+- "The format for the AI" on that page is the text to give the AI, so the file
+  it writes reads without hand work.
+- Such questions get the AI label and come in hidden (both can be unticked).
+  After checking, "Show to students" on the Questions list shows the whole
+  import at once, except questions with a missing figure or sent back.
+- Import preview: questions that differ by a sign, a decimal or a symbol are
+  no longer called duplicates (Word imports too).
+- The Questions list's "Word import" source now reads "File import".
+
 ## 1.50.1 — 22 November 2026
 
 No migration.

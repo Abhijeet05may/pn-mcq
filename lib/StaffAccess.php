@@ -51,7 +51,7 @@ final class StaffAccess
         'bank.view'      => ['Question bank', 'bank', 'The whole question bank: the Questions list, passages and AI questions. Locked, every part below is locked too.', true],
         'bank.edit'      => ['Add and edit questions', 'bank', 'Write and change questions and passages, pictures in them, and handle duplicates.', true],
         'bank.delete'    => ['Delete and the recycle bin', 'bank', 'Delete questions, empty and restore the recycle bin.', true],
-        'bank.import'    => ['Word bulk upload', 'bank', 'Import questions from Word files.', true],
+        'bank.import'    => ['Bulk upload', 'bank', 'Import questions from Word or Excel files.', true],
         'bank.chapters'  => ['Chapters, levels and topics', 'bank', 'Add, rename and hide chapters, their levels and topics.', true],
         'bank.reports'   => ['Reported questions', 'bank', 'Mistakes students reported. Shows no student.', true],
         'bank.history'   => ['History and restore', 'bank', 'Earlier versions of a question, and putting one back.', true],

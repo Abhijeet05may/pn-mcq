@@ -275,6 +275,10 @@ final class Question
         if (!$id) {
             $row['source'] = in_array($in['source'] ?? '', ['manual', 'docx', 'ai'], true)
                 ? $in['source'] : ($pathsFromImport ? 'docx' : 'manual');
+            // The import it came in with (lib/ImportBatch.php); only the importer names one.
+            if ($pathsFromImport && !empty($in['batch_id'])) {
+                $row['batch_id'] = (int)$in['batch_id'];
+            }
         }
 
         // Fill option texts. If options_in_figure is true, 1-4 get (a)-(d), rest empty.
@@ -864,6 +868,10 @@ final class Question
         if (($f['visible'] ?? '') !== '') {
             $where[] = 'q.is_active = ?';
             $params[] = $f['visible'] === '1' ? 1 : 0;
+        }
+        if ((int)($f['import'] ?? 0) > 0) {
+            $where[] = 'q.batch_id = ?';
+            $params[] = (int)$f['import'];
         }
         if (($f['source'] ?? '') !== '') {
             $where[] = 'q.source = ?';

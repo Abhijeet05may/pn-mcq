@@ -26,7 +26,7 @@ final class Help
         'qbank/questions.php' => [
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
-                'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, Word import, AI), then press Filter. Clear puts everything back. With a chapter chosen, Topic narrows it to one of its topics, or to the questions with no topic yet.',
+                'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, file import, AI), then press Filter. Clear puts everything back. With a chapter chosen, Topic narrows it to one of its topics, or to the questions with no topic yet.',
                 'With a chapter or category chosen, the cards above the filters count its Easy, Medium and Hard questions and the total, with the other filters applied. Click a card to list only that level; Total shows every level again.',
                 'Preview, under each question, opens the whole question in a window: passage, figures, options with the key marked (or the numerical answer) and the solution with its figures. Previous and Next (or the arrow keys) move through the list; Esc closes it.',
                 'A red "LaTeX error" under a question means some of its maths cannot be drawn: a $ never closed, braces that do not match, or a command written outside $ … $. Point at it to see where. In Preview and in the editor the broken part itself is shown in red.',
@@ -36,6 +36,7 @@ final class Help
                 '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a broken picture or table in the text, LaTeX that cannot be drawn, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page. "LaTeX error" shows only the questions with the red LaTeX error mark.',
                 'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter, set the topic (with a chapter chosen) or delete them all at once. Moving to another chapter takes the topic off. "Fix with AI" sends up to ' . AiFixer::SELECT_MAX . ' ticked questions to the AI checker, with a note of what you doubt.',
                 'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
+                'An import that came in hidden shows a bar at the top. "Look through them" lists just that import; a demo test from there uses only its questions. Move the bad ones to the recycle bin first: "Show to students" shows all the rest at once, except any with a missing figure or sent back by a checker: those are shown one by one when put right.',
                 'Delete moves a question to the Recycle bin. It can be restored from there.',
                 'A question that has already been used in a test cannot be deleted, only hidden, so the student\'s paper stays complete.',
             ],
@@ -184,9 +185,12 @@ final class Help
         ],
 
         'qbank/bulk_upload.php' => [
-            'Bring in a whole chapter from two Word files: the question paper and its answer key.',
+            'Bring in a whole chapter from two Word files (the paper and its key), or from one Excel file that holds both.',
             [
-                'Both files must be .docx, and the questions must use Word\'s own numbering (the numbered list button), not numbers typed by hand — unless the file is in the DPP table layout below.',
+                '"Single file (Excel)" takes an .xlsx with one question on a row: Question, Option (a) to Option (d), Correct Option and Solution, with Type, Difficulty, Topic and image columns if you like. The columns are found by their names, in any order. An image cell holds SVG code; a picture pasted on the sheet cannot be read and is flagged.',
+                '"The format for the AI", under the Excel form, is text to copy for the AI that writes the file, so it reads here without hand work.',
+                'For an Excel file, two ticks are on to begin with: the questions get the AI label, and they stay hidden from students until you press "Show to students" on the Questions list.',
+                'For Word, both files must be .docx, and the questions must use Word\'s own numbering (the numbered list button), not numbers typed by hand — unless the file is in the DPP table layout below.',
                 'The answer key lists the answers in the same order as the paper, one per numbered line: a letter such as (c), several letters such as (a, c), or a number.',
                 'A DPP file laid out as one table is read too: a row "1. | question", rows of a) b) c) d) with each option beside its label, and a key file with a table of worked solutions ("1 | (d) …") and an ANSWER-KEY grid. Answers are matched by question number, and the grid\'s letter wins if a worked solution starts with a different one; that question is marked for a look.',
                 'Options should be written as (a), (b), (c), (d). A fifth and sixth option are picked up when present.',
@@ -197,7 +201,7 @@ final class Help
         ],
 
         'qbank/bulk_preview.php' => [
-            'Check what was read from the Word files before it is saved. Nothing is in the bank until you press Commit.',
+            'Check what was read from the file before it is saved. Nothing is in the bank until you press Commit.',
             [
                 'Questions with a red border need a look: the reason is shown at the top of each. "Needs a look" lists only those.',
                 '"With figures" lists only questions that carry a picture, on the question, the solution or an option. Worth a quick look: Word sometimes hands over the wrong picture or a symbol saved as one.',
@@ -207,7 +211,8 @@ final class Help
                 'Each picture in the preview has buttons to move it, size it, replace it or remove it, and "Insert image here" adds one at the cursor. Tables can be edited with "Edit table at cursor".',
                 'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
                 'With the AI fixer on, "AI check this batch" sends each question to the AI and marks the cards with suggestions. "Use these fixes" writes them into that card\'s boxes; nothing is saved until you commit.',
-                '"Duplicates" lists a question repeated within this same document, or already in the chapter. Skip it unless you mean to have it twice.',
+                '"Duplicates" lists a question repeated within this same document, or already in the chapter. Skip it unless you mean to have it twice. A question worded like another with a different sign, decimal or symbol is another question: it gets a blue note and is not a duplicate.',
+                'From Excel, each card names its row and S.No. Nothing is mended: a formula, a cell Excel made a date, a drawing that lost parts when cleaned, or a fraction such as /3√2 that reads two ways is flagged for you to put right on the card.',
                 '"Options unreadable" lists a question where the four options could not be split out of the text. Type the options into the boxes yourself, or, with the AI fixer on, press "Split options with AI" on the card: the AI only divides the text that is already there, and its split is refused if a single character is added, dropped or changed. Check the proposed split, then press "Use this split" to write it into the boxes (it is saved when you commit) or Discard. Tick the correct answer afterwards if it is not ticked.',
                 '"Answer key problems" lists a question whose answer could not be taken from the key: no answer at its place in the key, a number where the question has options, an entry that is neither a letter nor a number, or a DPP key whose table and worked solution disagree. Set the right answer on the card, or skip it. Many "No answer found" near the end usually means the key has fewer entries than the paper, so check that the answers before them line up too.',
                 'A question whose figure cannot be shown is saved hidden, so no student is asked to read a figure that is not there.',

@@ -15,6 +15,10 @@ if (empty($_SESSION['bulk_import'])) {
 $import = $_SESSION['bulk_import'];
 $chapterId = $import['chapter_id'];
 $questions = &$import['questions'];
+$isSheet = ($import['format'] ?? 'word') === 'excel';
+$figureHint = $isSheet
+    ? 'Only SVG code is read from Excel. Attach a PNG here for anything else.'
+    : 'Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.';
 
 // Re-check duplicates and problems every time we load the preview.
 // The same fingerprint is not enough to call two questions one: it drops
@@ -197,6 +201,20 @@ $area = AREA_QBANK;
 require __DIR__ . '/../includes/header.php';
 ?>
 
+<?php if (!empty($import['file_notes'])): ?>
+  <div class="notice notice-warn">
+    <ul style="margin: 0; padding-left: var(--space-4);">
+      <?php foreach ($import['file_notes'] as $fileNote): ?><li><?= e($fileNote) ?></li><?php endforeach; ?>
+    </ul>
+  </div>
+<?php endif; ?>
+<?php if ($isSheet): ?>
+  <div class="notice notice-info">
+    <?= !empty($import['hidden']) ? 'On commit these questions stay hidden from students until you show them from the Questions list.' : 'On commit these questions are shown to students at once.' ?>
+    <?= !empty($import['from_ai']) ? 'They get the AI label.' : '' ?>
+  </div>
+<?php endif; ?>
+
 <div class="panel" style="margin-bottom: var(--space-5);">
   <div class="panel-body">
     <div style="display: flex; gap: var(--space-6); flex-wrap: wrap;">
@@ -295,6 +313,7 @@ require __DIR__ . '/../includes/header.php';
           <h3 style="margin: 0;">Question #<?= $pos ?>
             <?php if ($q['is_mixed']): ?><span class="pill" style="margin-left: var(--space-2); vertical-align: middle;">Mixed text + images</span><?php endif; ?>
             <?php if ($q['has_table']): ?><span class="pill" style="margin-left: var(--space-2); vertical-align: middle;">Table</span><?php endif; ?>
+            <?php if (!empty($q['sheet_ref'])): ?><span class="hint" style="margin-left: var(--space-2); font-weight: 400;"><?= e($q['sheet_ref']) ?></span><?php endif; ?>
           </h3>
           <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--state-danger);">
             <input type="checkbox" name="questions[<?= $idx ?>][skip]" value="1">
@@ -381,7 +400,7 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
               <?php else: ?>
                 <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a question figure (PNG/JPG)</label>
-                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;">Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.</div>
+                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;"><?= e($figureHint) ?></div>
               <?php endif; ?>
               <?php /* Always in the page, hidden while there is nothing
                        to remove, so a figure added a moment ago can be
@@ -405,7 +424,7 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
               <?php else: ?>
                 <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a solution figure (PNG/JPG)</label>
-                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;">Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.</div>
+                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;"><?= e($figureHint) ?></div>
               <?php endif; ?>
               <button type="button" class="btn btn-sm btn-danger figure-remover" data-idx="<?= $idx ?>" data-type="solution_image" data-what="solution"
                 style="margin-bottom: 12px;<?= empty($q['solution_image']) ? ' display: none;' : '' ?>">Remove this figure</button>

@@ -159,6 +159,23 @@ final class ImageExtractor
         return @getimagesize($abs) !== false;
     }
 
+    /**
+     * An already cleaned SVG (an Excel cell's) into this import's staging,
+     * named as extract() names a picture, so promote() moves it like one.
+     */
+    public static function stageSvg(string $stageToken, string $cleanSvg): ?string
+    {
+        $dir = UPLOAD_DIR . '/temp/' . basename($stageToken);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            return null;
+        }
+        $name = bin2hex(random_bytes(8)) . '.svg';
+        if (@file_put_contents($dir . '/' . $name, $cleanSvg) === false) {
+            return null;
+        }
+        return 'uploads/temp/' . basename($stageToken) . '/' . $name;
+    }
+
     /** Best-effort vector conversion. Null when Imagick is absent. */
     private function toPng(string $data): ?string
     {

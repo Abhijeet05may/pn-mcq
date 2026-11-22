@@ -642,6 +642,35 @@ a deny-all `.htaccess` because outside the app is not always outside the
 web root; written under a temporary name and renamed when complete; a
 lock stops two runs. `BACKUP_DIR` in the credentials file moves them.
 
+**Single-file import from Excel** (`lib/SheetImport.php`, 1.51.0; decisions
+F50–F53). `qbank/bulk_upload.php?mode=excel` takes one .xlsx, a question a row,
+read with ZipArchive and XMLReader (no library): only named parts, each capped,
+a DTD refused. It returns the array DocxParser and `mergeAnswers()` would, so
+preview and commit are one path for both.
+- Columns are known by name (`role()`); the text under "The format for the
+  AI" on the page must stay readable by it (the test checks).
+- Nothing is mended, only flagged: a formula, a date Excel made, formatting
+  that carried meaning, an SVG the sanitiser cut, "/3√2". A bare number beside
+  options is never read as an option number. Markers from a sheet are removed.
+- A figure named and not given is `figure_missing`; commit saves that
+  question hidden unless one was attached in the preview.
+- The two ticks (`from_ai` gives `source = 'ai'`, `hidden`) live in the import's
+  session, never in the commit form. This is a second way into `questions`
+  for AI-written work besides `AiGenerator::approve()`: a person commits it
+  from the preview.
+- **`lib/ImportBatch.php` is the only reader and writer of what waits:**
+  `questions.batch_id` is the import a question came in with, and
+  `import_batches.notes` says it waits and which questions stay hidden for a
+  missing figure. "Show to students" (`questions_bulk.php`, `show_import`)
+  works once per import and never shows those or one sent back.
+- **The preview's duplicate check is fingerprint plus
+  `QuestionMatch::signature()`** (signs, decimals, symbols). Never change
+  `question_fingerprint()` for this: publishing matches on it. The signature
+  was tuned on the bank's own repeats; re-check against them after changing
+  it. The editor's warning, the Duplicates page and "Has problem" still use
+  the fingerprint alone.
+- Tests: `tools/test_sheet_import.php`, `tools/test_duplicate_match.php`.
+
 **EMF figures as SVG** (`lib/EmfToSvg.php`). Where Imagick cannot read
 EMF (live, the question checker), `ImageExtractor::extract()` replays the
 drawing's GDI records as SVG, cleaned by `SvgSanitizer`. It returns null,

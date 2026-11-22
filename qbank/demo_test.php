@@ -31,7 +31,7 @@ const DEMO_MARKING = [
 function demo_back(string $list, string $filters): string
 {
     parse_str($filters, $f);
-    $f = array_intersect_key($f, array_flip(['q', 'chapter_id', 'category', 'type', 'difficulty', 'visible', 'problem', 'source']));
+    $f = array_intersect_key($f, array_flip(['q', 'chapter_id', 'category', 'type', 'difficulty', 'visible', 'problem', 'source', 'import']));
     $f = array_filter($f, static fn($v): bool => is_scalar($v) && (string)$v !== '');
     return ($list === 'ai' ? 'qbank/ai_questions.php' : 'qbank/questions.php') . ($f ? '?' . http_build_query($f) : '');
 }
@@ -98,6 +98,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'visible'    => trim((string)($g['visible'] ?? '')),
         'problem'    => in_array($g['problem'] ?? '', ['1', 'aifix', 'aiflag', 'latex'], true) ? (string)$g['problem'] : '',
         'source'     => $list === 'ai' ? 'ai' : (in_array($g['source'] ?? '', $sources, true) ? (string)$g['source'] : ''),
+        'import'     => (int)($g['import'] ?? 0),
     ]);
     $ids = array_map('intval', array_column(Db::all(
         "SELECT q.id FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id WHERE $where ORDER BY RAND() LIMIT " . DEMO_SIZE, $params), 'id'));
