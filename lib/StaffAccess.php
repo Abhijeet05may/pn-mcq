@@ -95,6 +95,7 @@ final class StaffAccess
         'site.blog'      => ['Blog', 'site', 'Writing and publishing articles.', false],
         'site.course_pages' => ['Course pages', 'site', 'The public page of each course.', false],
         'money.plans'    => ['Plans, payments and codes', 'money', 'Paid plans, payments, payment settings, offer and redeem codes.', false],
+        'money.payroll'  => ['Salaries', 'money', 'Staff salary profiles, each month\'s slips and paying them. Shut for admins until the super admin opens it.', false],
         'money.ledger'   => ['Income and expenses', 'money', 'The income and expense book: money spent or received outside fees and plans, with bills, and the month\'s statement.', false],
         'money.fees'     => ['Institute fees', 'money', 'Fee structures, students\' fee accounts, recording payments and receipts, reversals.', false],
         'money.access'   => ['Student feature access', 'money', 'What guests, users, institute students and each plan may use.', false],
@@ -145,6 +146,12 @@ final class StaffAccess
      * admin opens one for that admin (their own value): otherwise they would
      * show other branches' students.
      */
+    /**
+     * Parts shut for admins (and so for everyone under them) until the super
+     * admin opens them: what is personal to staff, like salaries (migration 077).
+     */
+    public const ADMIN_OFF = ['money.payroll'];
+
     public const BRANCH_BLIND = [
         'people.users', 'people.guests', 'people.messages', 'people.notices', 'tests.reports', 'tests.group',
         'money.plans', 'money.access', 'site.posters', 'site.blog', 'site.course_pages', 'academic.courses',
@@ -169,7 +176,7 @@ final class StaffAccess
         'people.parents' => 'parents',
         'people.enquiries' => 'crm',
         'academic.lectures' => 'videos',
-        'money.fees' => 'fees', 'money.ledger' => 'ledger',
+        'money.fees' => 'fees', 'money.ledger' => 'ledger', 'money.payroll' => 'payroll',
         'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.chat' => 'chat', 'people.bulk' => 'bulk', 'teach.messages' => 'chat', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
@@ -224,7 +231,7 @@ final class StaffAccess
         'admin/parents.php' => 'people.parents',
         'admin/enquiries.php' => 'people.enquiries', 'admin/enquiry.php' => 'people.enquiries',
         'admin/lectures.php' => 'academic.lectures',
-        'admin/ledger.php' => 'money.ledger', 'admin/ledger_bill.php' => 'money.ledger',
+        'admin/ledger.php' => 'money.ledger', 'admin/ledger_bill.php' => 'money.ledger', 'admin/payroll.php' => 'money.payroll', 'admin/payroll_slip.php' => 'money.payroll',
         'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',
         'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat', 'admin/bulk.php' => 'people.bulk',
         'admin/messages.php' => 'people.messages',
@@ -264,7 +271,7 @@ final class StaffAccess
      * alone already.
      */
     public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php',
-        'teacher/index.php', 'teacher/profile.php', 'teacher/my_report.php', 'teacher/calendar.php'];
+        'teacher/index.php', 'teacher/profile.php', 'teacher/my_report.php', 'teacher/calendar.php', 'teacher/my_salary.php', 'qbank/my_salary.php'];
 
     /** Where an editor lands, the first one open to them. */
     private const EDITOR_HOMES = [
@@ -299,7 +306,7 @@ final class StaffAccess
             return false;
         }
         $id = (int)($staff['id'] ?? 0);
-        $ceiling = self::stored('role:admin', $key) ?? 1;
+        $ceiling = self::stored('role:admin', $key) ?? (in_array($key, self::ADMIN_OFF, true) ? 0 : 1);
         if ($role === ROLE_ADMIN) {
             $own = self::personValue($id, $key);
             if ($own === null && in_array($key, self::BRANCH_BLIND, true) && Branch::limited($staff)) {
@@ -347,7 +354,7 @@ final class StaffAccess
         if (!self::mayHold($role, $key)) {
             return 0;
         }
-        return self::stored('role:' . $role, $key) ?? ($role === ROLE_TEACHER ? self::TEACHER[$key] : 1);
+        return self::stored('role:' . $role, $key) ?? ($role === ROLE_TEACHER ? self::TEACHER[$key] : (in_array($key, self::ADMIN_OFF, true) ? 0 : 1));
     }
 
     /**

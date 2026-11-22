@@ -2874,6 +2874,33 @@ writer of `ledger_categories` and `ledger_entries`; Phase 13.3, decision F49).
   once (salaries, migration 077).
 - Test: `tools/test_ledger.php`.
 
+## Later additions (migration 077)
+
+**Staff salaries** (`lib/Payroll.php`, the only reader and writer of
+`salary_profiles`, `salary_runs` and `salary_slips`; Phase 13.4, decision F31).
+- A profile says how someone is paid **from a day on**: fixed each month, by
+  teaching hours or by classes taught (both from `Attendance::hours()`: the
+  classes they marked taught, a substitute's included), fixed allowances and
+  deductions, and whether approved unpaid leave is cut (`Leave::daysIn()` with
+  kind `unpaid`; a day's pay is the month's pay over its days). A later
+  profile replaces it; the month uses the profile in force on its last day.
+- A month's run is a **draft** (`Payroll::startRun()`, worked out again with
+  `refresh()`, keeping each bonus and advance, which need a note), then
+  **final** (`finalise()`: locked; for an admin of every branch; refused while
+  a slip is below nothing). Paying a final slip (`markPaid()`) records it once
+  and puts a Salaries expense on the book (`Ledger::add()`, source `salary`,
+  once per slip).
+- **Salaries are staff's personal data.** The part `money.payroll` is in
+  `StaffAccess::ADMIN_OFF`: shut for admins (and everyone under them) until the
+  super admin opens it under Control access. An admin kept to branches sees
+  their branches' staff and staff of no branch. Each staff member sees only
+  their own final slips (`teacher/my_salary.php`, `qbank/my_salary.php`, open
+  pages; "My salary slips" in the staff menu once there is one). Every change
+  is a `payroll.*` line in Staff activity.
+- The slip prints from `includes/salary_slip_doc.php` (A4, always light).
+- Not worked out: PF, ESI, TDS, professional tax, bank transfer files.
+- Control Panel feature `payroll`. Test: `tools/test_payroll.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

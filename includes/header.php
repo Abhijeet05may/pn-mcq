@@ -49,6 +49,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
     'teacher-myreport' => ['My report', 'teacher/my_report.php'],
+    'teacher-salary' => ['My salary slips', 'teacher/my_salary.php'],
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
     'teacher-materials' => ['Study material', 'teacher/materials.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
@@ -150,6 +151,7 @@ if (Auth::isAdmin()) {
     'fees'      => ['Fees',      'admin/fees.php'],
     'fee-structures' => ['Fee structures', 'admin/fee_structures.php'],
     'ledger'    => ['Income & expenses', 'admin/ledger.php'],
+    'payroll'   => ['Salaries',  'admin/payroll.php'],
     'access'    => ['Feature access', 'admin/access.php'],
   ]];
   $navGroups[] = ['key' => 'admin', 'label' => 'Admin', 'items' => [
@@ -463,6 +465,12 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
                 <a class="user-pop-item" href="<?= e(url('')) ?>" target="_blank" rel="noopener">
                   <?= $headerIc('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') ?>Open the student site
                 </a>
+                <?php // One's own salary slips (migration 077), once there is one. ?>
+                <?php if (!Auth::isSuper() && Payroll::hasSlips((int)$headerUser['id'])): ?>
+                  <a class="user-pop-item" href="<?= e(url(Auth::role() === ROLE_TEACHER ? 'teacher/my_salary.php' : 'qbank/my_salary.php')) ?>">
+                    <?= $headerIc('<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>') ?>My salary slips
+                  </a>
+                <?php endif; ?>
                 <form method="post" action="<?= e(url('logout.php')) ?>" id="signout-form">
                   <?= csrf_field() ?>
                   <button type="submit" class="user-pop-item is-danger" id="signout-btn">

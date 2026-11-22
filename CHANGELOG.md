@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.50.0 — 22 November 2026
+
+**Migration 077** (run `pn_db_update.php`).
+
+Staff salaries.
+
+- Plans & money, Salaries: how each staff member is paid, from a day on: a
+  fixed sum each month, by teaching hours, or by classes taught, with fixed
+  allowances and deductions, and approved unpaid leave cut.
+- Each month is worked out as a draft from the classes marked taught and the
+  leave; add a bonus or an advance recovered with a note, then make it final.
+  Mark each slip paid and it goes on the income and expense book under
+  Salaries.
+- Slips print on A4. Each staff member sees their own final slips (My salary
+  slips, in their menu).
+- Salaries are shut for admins until the super admin opens them under Control
+  access. PF, ESI, TDS and professional tax are not worked out here.
+- Control Panel: Staff salaries.
 ## 1.49.0 — 22 November 2026
 
 **Migration 076** (run `pn_db_update.php`).

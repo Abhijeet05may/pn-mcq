@@ -931,6 +931,15 @@ final class Help
             ],
         ],
 
+        'admin/payroll.php' => [
+            'Staff salaries.',
+            [
+                'How each is paid: a profile from a day on, a fixed sum each month, by teaching hours or by classes taught (the classes they marked taught, a substitute\'s included), with fixed allowances and deductions, and whether unpaid leave is cut. A later profile replaces it from its day.',
+                'Work out a month: a draft slip for everyone with a profile, from their hours and approved unpaid leave. Add a bonus or an advance recovered with a note, and work it out again if hours or leave change.',
+                'Make it final (an admin of every branch): the figures lock. Mark each slip paid with the day and reference; it goes on the income and expense book under Salaries.',
+                'Salaries are personal: this part is shut for admins until the super admin opens it under Control access. Each staff member sees only their own final slips. PF, ESI, TDS and professional tax are not worked out here.',
+            ],
+        ],
         'admin/ledger.php' => [
             'The institute\'s income and expense book.',
             [

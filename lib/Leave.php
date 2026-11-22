@@ -184,15 +184,20 @@ final class Leave
     }
 
     /** Approved days in a month ('Y-m'), half a day counting 0.5. */
-    public static function daysIn(int $staffId, string $month): float
+    public static function daysIn(int $staffId, string $month, ?string $kind = null): float
     {
         if (!self::ready()) {
             return 0.0;
         }
         [$from, $to] = Attendance::monthRange($month);
         $days = 0.0;
-        foreach (Db::all("SELECT starts_on, ends_on, half_day FROM staff_leaves WHERE staff_id = ? AND status = 'approved' AND starts_on <= ? AND ends_on >= ?",
-            [$staffId, $to, $from]) as $l) {
+        // One kind only (salaries cut 'unpaid', lib/Payroll.php), or every kind.
+        $args = [$staffId, $to, $from];
+        if ($kind !== null) {
+            $args[] = $kind;
+        }
+        foreach (Db::all("SELECT starts_on, ends_on, half_day FROM staff_leaves WHERE staff_id = ? AND status = 'approved' AND starts_on <= ? AND ends_on >= ?"
+            . ($kind !== null ? ' AND kind = ?' : ''), $args) as $l) {
             $a = max($from, (string)$l['starts_on']);
             $b = min($to, (string)$l['ends_on']);
             $days += (int)$l['half_day'] ? 0.5 : (strtotime($b) - strtotime($a)) / 86400 + 1;

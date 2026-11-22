@@ -434,7 +434,7 @@ Faisle: **F32** teacher ↔ student aur teacher ↔ parent app ke andar, admin h
 
 ---
 
-## 14. Phase 13 — detail plan (22 Nov 2026, faisle ho gaye; shuru karne ki haan baaki)
+## 14. Phase 13 — detail plan (22 Nov 2026, owner ne maana) — bana, 22 Nov 2026 (GST invoice F15 ka intezaar)
 
 Faisle (22 Nov 2026): **F46** teen vikalp (agli kisht / sab baaki / poora); **F47** gateway ka charge institute uthaye; **F48** X din baad ek baar fixed late fee, account par max, admin wajah ke saath maaf kare; **F31** salary isi phase me, khate ke baad (1.50.0); F49, F15, F18 sujhaav ke hisaab se.
 
@@ -482,13 +482,13 @@ Har release apne aap me poora, alag upload.
 - [x] Hak `money.ledger` (admin), branch wala admin apni branch; teacher kabhi nahi
 - [x] Test: `tools/test_ledger.php`
 
-### 14.4 Release 1.50.0 — Staff salary (migration 077) — sirf F31 haan ho to
-- [ ] `salary_profiles`: staff, prakaar (mahina fixed / ghante ke hisaab / har class), rakam, bhatte aur katauti; kab se — itihaas bana rahe
-- [ ] Mahine ka run: draft slip apne aap — ghante `Attendance::hours()` se, class "padhaya" wali, bina vetan chhutti `Leave` se; admin bonus/advance/anya note ke saath jode → final (lock) → "diya" (tareekh, tareeka, reference) → khate me Salary kharcha apne aap
-- [ ] Slip A4 print (report card jaisa); staff apni slip apne profile par dekhe
-- [ ] Salary staff ka niji data: hak `money.payroll` (super admin de), har kaam `staff_audit` me, doosre staff ko kabhi nahi
-- [ ] Nahi banega: PF/ESI/TDS/professional tax, bank transfer file — CA karega
-- [ ] Test: `tools/test_payroll.php`
+### 14.4 Release 1.50.0 — Staff salary (migration 077) — bana, 22 Nov 2026
+- [x] `salary_profiles`: staff, prakaar (mahina fixed / ghante ke hisaab / har class), rakam, bhatte aur katauti; kab se — itihaas bana rahe
+- [x] Mahine ka run: draft slip apne aap — ghante `Attendance::hours()` se, class "padhaya" wali, bina vetan chhutti `Leave` se; admin bonus/advance/anya note ke saath jode → final (lock) → "diya" (tareekh, tareeka, reference) → khate me Salary kharcha apne aap
+- [x] Slip A4 print (report card jaisa); staff apni slip apne profile par dekhe
+- [x] Salary staff ka niji data: hak `money.payroll` (super admin de), har kaam `staff_audit` me, doosre staff ko kabhi nahi
+- [x] Nahi banega: PF/ESI/TDS/professional tax, bank transfer file — CA karega
+- [x] Test: `tools/test_payroll.php`
 
 ### 14.5 GST invoice — F15 ka intezaar
 - Sirf tab jab institute ke paas GSTIN ho: GSTIN, naam, state, SAC 999293, 18%, rakam GST ke saath ya alag; har payment (fees aur plans) par tax invoice, financial year ki apni series; state ke hisaab se CGST+SGST ya IGST (student ke pate me state chahiye)

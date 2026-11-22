@@ -102,6 +102,7 @@ final class Migrator
         '074_fees_online.sql'            => [['c', 'payments.student_fee_id'], ['c', 'payments.payer_kind'], ['c', 'fee_payments.payment_id']],
         '075_late_fees.sql'              => [['t', 'fee_charges'], ['c', 'student_fees.late_fee_paise'], ['c', 'fee_structures.late_fee_paise']],
         '076_ledger.sql'                 => [['t', 'ledger_categories'], ['t', 'ledger_entries']],
+        '077_payroll.sql'                => [['t', 'salary_profiles'], ['t', 'salary_runs'], ['t', 'salary_slips']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
