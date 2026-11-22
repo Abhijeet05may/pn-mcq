@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.46.1 — 22 November 2026
+
+No migration.
+
+- Parents' pages on a phone: the links (Inbox, Messages, Calendar, Meetings,
+  My account) are one row that scrolls sideways, under the name and Sign out,
+  instead of three rows.
+- A meeting's room shows as typed ("Room 2", not "room Room 2") on the
+  parent's and teacher's pages and in the reminder email.
+
 ## 1.46.0 — 22 November 2026
 
 **Migration 073** (run `pn_db_update.php`).

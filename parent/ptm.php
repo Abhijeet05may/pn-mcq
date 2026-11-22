@@ -56,7 +56,7 @@ parent_open('Parent-teacher meetings', $parent, $children, (int)($children[0]['i
         <?php if ($d['instructions']): ?><p class="s-muted" style="white-space: pre-line; margin-top: 6px;"><?= e((string)$d['instructions']) ?></p><?php endif; ?>
         <?php foreach ($row['teachers'] as $t): ?>
             <div class="pm-t">
-                <div><b><?= e($t['name']) ?></b> <span class="s-small s-muted"><?= e($t['subjects']) ?><?= $t['room'] ? ' · room ' . e((string)$t['room']) : '' ?></span></div>
+                <div><b><?= e($t['name']) ?></b> <span class="s-small s-muted"><?= e($t['subjects']) ?><?= $t['room'] ? ' · ' . e((string)$t['room']) : '' ?></span></div>
                 <?php if ($t['booking']): ?>
                     <div>
                         <span class="s-pill ok">Your time: <?= e(Timetable::time($t['booking']['slot'])) ?></span>

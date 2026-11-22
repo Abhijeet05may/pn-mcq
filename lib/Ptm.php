@@ -502,7 +502,7 @@ final class Ptm
                             JOIN ptm_teachers t ON t.ptm_id = k.ptm_id AND t.teacher_id = k.teacher_id
                             JOIN admin_users au ON au.id = k.teacher_id JOIN students s ON s.id = k.student_id
                             JOIN parents p ON p.id = k.parent_id AND p.is_active = 1", [$tomorrow]) as $k) {
-            $where = $k['mode'] === 'online' ? 'Online: the link is on the parents\' pages.' : trim(($k['place'] ? 'At ' . $k['place'] : '') . ($k['room'] ? ', room ' . $k['room'] : '')) . '.';
+            $where = $k['mode'] === 'online' ? 'Online: the link is on the parents\' pages.' : trim(($k['place'] ? 'At ' . $k['place'] : '') . ($k['room'] ? ', ' . $k['room'] : '')) . '.';
             $n += (int)Notify::queue((string)$k['email'], 'ptm', 'Tomorrow: meeting with ' . $k['teacher_name'], [
                 'Dear ' . $k['parent_name'] . ',',
                 'Your meeting with ' . $k['teacher_name'] . ' about ' . $k['student_name'] . ' is tomorrow, ' . date('l j F', (int)strtotime((string)$k['held_on']))

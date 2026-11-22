@@ -40,6 +40,13 @@ function parent_open(string $title, array $parent, array $children, int $current
         .p-kid { padding: 6px 12px; border: 1px solid var(--s-line); border-radius: 999px; color: var(--s-ink); text-decoration: none; font-size: 14px; }
         .p-kid[aria-current="page"] { background: var(--s-primary); border-color: var(--s-primary); color: var(--s-on-primary); }
         .p-top form { margin: 0; }
+        .p-links { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        /* On a phone the pages are one row that scrolls, under the name and sign-out. */
+        @media (max-width: 600px) {
+            .p-links { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; padding-bottom: 2px; }
+            .p-links .s-btn { flex: none; }
+            .p-kids { order: 4; width: 100%; }
+        }
         .p-main { max-width: 960px; width: 100%; margin: 0 auto; padding: 20px 16px 32px; box-sizing: border-box; display: grid; gap: 14px; }
         .p-grid { display: grid; gap: 14px; }
         @media (min-width: 900px) { .p-grid { grid-template-columns: 1fr 1fr; } }
@@ -61,11 +68,13 @@ function parent_open(string $title, array $parent, array $children, int $current
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
+        <nav class="p-links" aria-label="Parent pages">
         <?php if (Inbox::ready()): $pNew = Inbox::badge('parent', (int)$parent['id'], static fn() => Inbox::parent($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/inbox.php')) ?>" <?= $page === 'inbox' ? 'aria-current="page"' : '' ?>>Inbox<?= $pNew ? ' (' . $pNew . ')' : '' ?></a><?php endif; ?>
         <?php if (Chat::on()): $pUnread = Chat::unreadCount(Chat::parentViewer($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/chat.php')) ?>" <?= $page === 'chat' ? 'aria-current="page"' : '' ?>>Messages<?= $pUnread ? ' (' . $pUnread . ')' : '' ?></a><?php endif; ?>
         <?php if (Calendar::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/calendar.php')) ?>" <?= $page === 'calendar' ? 'aria-current="page"' : '' ?>>Calendar</a><?php endif; ?>
         <?php if (Ptm::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/ptm.php')) ?>" <?= $page === 'ptm' ? 'aria-current="page"' : '' ?>>Meetings</a><?php endif; ?>
         <a class="s-btn quiet sm" href="<?= e(url('parent/account.php')) ?>" <?= $page === 'account' ? 'aria-current="page"' : '' ?>>My account</a>
+        </nav>
         <?= theme_button() ?>
         <form method="post" action="<?= e(url('parent/logout.php')) ?>"><?= csrf_field() ?><button type="submit" class="s-btn quiet sm">Sign out</button></form>
     </div>

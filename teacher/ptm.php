@@ -29,7 +29,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($d['status'] === 'cancelled'): ?><span class="pill pill-danger">Called off</span><?php endif; ?></div>
         <div class="panel-body">
             <p class="cell-sub" style="margin-top: 0;">Your hours: <?= e(Timetable::time(substr((string)$d['starts_at'], 0, 5)) . ' – ' . Timetable::time(substr((string)$d['ends_at'], 0, 5))) ?>
-                · <?= (int)$d['slot_min'] ?> minutes each · <?= e(Ptm::MODES[$d['mode']]) ?><?= $d['room'] ? ', room ' . e((string)$d['room']) : ($d['place'] ? ', ' . e((string)$d['place']) : '') ?></p>
+                · <?= (int)$d['slot_min'] ?> minutes each · <?= e(Ptm::MODES[$d['mode']]) ?><?= $d['room'] ? ', ' . e((string)$d['room']) : ($d['place'] ? ', ' . e((string)$d['place']) : '') ?></p>
             <?php if ($d['mode'] === 'online' && ($d['my_link'] ?: $d['link'])): ?>
                 <p><a href="<?= e((string)($d['my_link'] ?: $d['link'])) ?>" target="_blank" rel="noopener noreferrer">Meeting link</a></p>
             <?php endif; ?>
