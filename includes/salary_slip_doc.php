@@ -78,7 +78,7 @@ $lines = [
         <tr class="total"><td>Net pay</td><td class="n"><?= e(Fees::money((int)$slip['net_paise'])) ?></td></tr>
         </tbody>
     </table>
-    <div class="words"><?= e(Fees::words((int)$slip['net_paise'])) ?> only.</div>
+    <div class="words"><?= e(Fees::words((int)$slip['net_paise'])) ?>.</div>
     <?php if ($slip['note']): ?><p><?= e((string)$slip['note']) ?></p><?php endif; ?>
     <p class="foot">A slip from the institute's own records. Taxes and contributions (PF, ESI, TDS) are not worked out here.</p>
 </div>

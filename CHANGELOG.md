@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.50.1 — 22 November 2026
+
+No migration.
+
+- A salary slip's amount in words no longer reads "rupees only only".
+- The salary test chooses months that have no salary run yet, so it also runs
+  on a copy that holds real months.
+
 ## 1.50.0 — 22 November 2026
 
 **Migration 077** (run `pn_db_update.php`).

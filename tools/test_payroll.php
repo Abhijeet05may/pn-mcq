@@ -71,8 +71,15 @@ set_setting('staff_2step', '0');
 set_setting('staff_alert_email', '');
 settings_cache(true);
 $savedPerm = Db::all("SELECT * FROM staff_permissions WHERE perm_key = 'money.payroll'");
-$M = date('Y-m', strtotime('first day of last month'));
-$M2 = date('Y-m', strtotime('first day of -2 months'));
+// Two past months with no run yet (a month has one run, and this machine may hold real ones).
+$free = [];
+for ($i = 1; $i <= 36 && count($free) < 2; $i++) {
+    $m = date('Y-m', strtotime('first day of -' . $i . ' months'));
+    if (!Db::value('SELECT 1 FROM salary_runs WHERE month = ?', [$m])) {
+        $free[] = $m;
+    }
+}
+[$M, $M2] = $free;
 $days = (int)date('t', strtotime($M . '-01'));
 $jar = static function () use (&$jars): string {
     return $jars[] = (string)tempnam(sys_get_temp_dir(), 'py');
@@ -167,7 +174,8 @@ try {
     $mine = http($jt, 'teacher/my_salary.php');
     check('the teacher\'s page lists their slip, and the menu offers it', $mine['code'] === 200 && str_contains($mine['body'], date('F Y', strtotime($M . '-01'))) && str_contains($mine['body'], 'My salary slips'));
     $doc = http($jt, 'teacher/my_salary.php?slip=' . (int)$t1['id']);
-    check('their slip prints, with the hours and the bonus', $doc['code'] === 200 && str_contains($doc['body'], 'Net pay') && str_contains($doc['body'], '6 hours at') && str_contains($doc['body'], 'Extra doubt classes'));
+    check('their slip prints, with the hours and the bonus', $doc['code'] === 200 && str_contains($doc['body'], 'Net pay') && str_contains($doc['body'], '6 hours at') && str_contains($doc['body'], 'Extra doubt classes')
+        && str_contains($doc['body'], 'rupees only.') && !str_contains($doc['body'], 'only only'));
     check('never another\'s slip', http($jt, 'teacher/my_salary.php?slip=' . (int)$t2['id'])['code'] === 404 && http($jt, 'admin/payroll_slip.php?id=' . (int)$t2['id'])['code'] !== 200);
     $je = $sign('ed');
     check('an editor sees their own on the bank side', str_contains(http($je, 'editor/my_salary.php')['body'], date('F Y', strtotime($M . '-01'))));
