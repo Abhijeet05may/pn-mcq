@@ -90,6 +90,7 @@ $pattern = [
     'ui_allowed'   => 'both',
     'ui_default'   => ExamUi::MODERN,
     'section_early_next' => 0,
+    'strict_mode'  => 0,
 ];
 $sections     = [];
 
@@ -166,7 +167,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'ui_allowed'   => in_array($_POST['ui_allowed'] ?? '', ExamUi::MODES, true) ? $_POST['ui_allowed'] : 'both',
         'ui_default'   => in_array($_POST['ui_default'] ?? '', ExamUi::MODES, true) ? $_POST['ui_default'] : ExamUi::MODERN,
         'section_early_next' => !empty($_POST['section_early_next']) ? 1 : 0,
+        // Full screen, leaving it counted (migration 080, decision F60).
+        'strict_mode'  => !empty($_POST['strict_mode']) ? 1 : 0,
     ];
+    if (!Attempt::strictReady()) {
+        unset($pData['strict_mode']);
+    }
 
     if ($pData['opens_at'] !== null && $pData['closes_at'] !== null
         && strtotime($pData['closes_at']) <= strtotime($pData['opens_at'])) {
@@ -754,6 +760,12 @@ require __DIR__ . '/../includes/header.php';
                         </select>
                         <span class="pe-sub">Unless the student has saved a choice of their own.</span>
                     </div>
+                    <?php if (Attempt::strictReady()): ?>
+                        <label class="check-inline" style="margin-top: var(--space-4);">
+                            <input type="checkbox" name="strict_mode" value="1" <?= !empty($pattern['strict_mode']) ? 'checked' : '' ?>>
+                            <span><b>Strict mode</b>: sat in full screen; leaving it covers the paper and is counted for you to see, and copying is off. Nothing is handed in for it, and an iPhone cannot go full screen.</span>
+                        </label>
+                    <?php endif; ?>
                 </div>
             </div>
 

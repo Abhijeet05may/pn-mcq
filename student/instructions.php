@@ -319,6 +319,9 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
                     <li>Your answer is saved the moment you pick it. If the internet drops, it is kept on your phone and sent when the connection returns.</li>
                     <li>If you close the page, come back and the test resumes where you left it. The clock keeps running meanwhile.</li>
                     <li>When time runs out the test is submitted for you, with every answer you have given.</li>
+                    <?php if (Attempt::strictReady() && !empty($pattern['strict_mode'])): ?>
+                        <li><b>Strict mode:</b> the test is sat in full screen. Leaving it covers the paper until you go back, and is counted for your teacher to see; the clock keeps running. Copying the paper is off.</li>
+                    <?php endif; ?>
                 </ul>
             </section>
         </div>

@@ -567,11 +567,11 @@ badle to purana result galat key dikhata hai.
 - [x] Class test: copy ki key theek → us test ke papers dobara (publish ke baad bhi, log ke saath)
 - [x] Aapatti window (`challenge_hours`, 0 = band): scheduled mock aur class test; "Provisional" → "Final"; paper par 10 aapatti, sirf likh kar; staff ko naam nahi
 
-### 16.4 Release 1.55.0 — Strict mode, grade, print me passage, list-match (migration 080)
-- [ ] Strict mode: full screen, bahar jaane par chetavni aur `fullscreen_exits`, right-click/copy band; marking kabhi nahi padhe; apne aap submit nahi
-- [ ] Report card grade: ek site scale (CBSE 9-point / A–F / apna), default band, padhte waqt nikle
-- [ ] Print paper me passage: ek block, text ek baar, Set B me saath ghoome
-- [ ] List match template (single type), matrix-match ka naya type nahi
+### 16.4 Release 1.55.0 — Strict mode, grade, print me passage, list-match (migration 080) — bana, 24 Nov 2026
+- [x] Strict mode: full screen, bahar jaane par chetavni aur `fullscreen_exits`, right-click/copy band; marking kabhi nahi padhe; apne aap submit nahi
+- [x] Report card grade: ek site scale (CBSE 9-point / A–F / apna), default band, padhte waqt nikle
+- [x] Print paper me passage: ek block, text ek baar, Set B me saath ghoome
+- [x] List match template (single type), matrix-match ka naya type nahi
 
 ### 16.5 Release 1.56.0 — PDF → AI → preview (migration nahi)
 - [ ] Bulk upload ka teesra tab; PDF browser me PDF.js se, server PDF na rakhe na khole

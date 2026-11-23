@@ -77,6 +77,9 @@ $candidateName = (string)($_SESSION['student']['name'] ?? '');
                         <?php else: ?>
                             <p><?= e($T('other.none')) ?></p>
                         <?php endif; ?>
+                        <?php if (Attempt::strictReady() && !empty($pattern['strict_mode'])): ?>
+                            <p><?= $T('other.strict') ?></p>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <form method="post" action="start.php" class="ec-declare" id="ec-start-form">

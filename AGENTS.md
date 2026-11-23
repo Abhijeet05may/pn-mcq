@@ -3009,6 +3009,36 @@ only reader and writer of `key_challenges`; decisions F56–F59).
   answered" (only papers whose result is shown).
 - Test: `tools/test_rescore.php`.
 
+## Later additions (migration 080)
+
+**Strict mode, grades, passages on paper, list match** (Phase 14, 1.55.0;
+decisions F54, F60, F61).
+- **Strict mode** is `exam_patterns.strict_mode`, read through
+  `Attempt::isStrict()`. The engine counts leaving full screen
+  (`QuizEngine.noteFullscreenExit()`, sent with every save as
+  `fullscreen_exits`, kept by `Attempt::recordFullscreenExits()` like tab
+  switches, never down, never after the paper closed); the cover is drawn by
+  `assets/js/strict_mode.js` with `assets/css/strict.css`, loaded by both
+  screens only for a strict paper and never in the demo. **Nothing is handed
+  in for it (F60)** and marking never reads it. A screen never counts on its
+  own: it asks the engine. Exam Center's line is `other.strict` in
+  `ExamCenterText`.
+- **Grades** (`ReportCard::gradeBands()`, `grade()`): settings
+  `report_grades` ('' off, a key of `GRADE_PRESETS`, or `custom` with
+  `report_grades_custom`), set by an admin of every branch on the report cards
+  page (`saveGrades()`, a `report.grades` line). Worked out in `cards()` and
+  never stored, like every figure on a card.
+- **Passages on a printed paper**: `PrintPaper::passageSql()` (the same rules
+  as `bankSql()` for a passage's questions), `passages()`, `addPassage()` (all
+  of it fits, or none). `layout()` makes neighbouring questions of one passage
+  a unit: Set B moves the unit and keeps its order; the first row carries the
+  passage and the numbers it is for. `bankSql()` still never offers a passage
+  question alone.
+- **List match** is not a question type (F54): a button of
+  `assets/js/rich-editor.js` on the question box writes a List-I / List-II
+  table and four coded options into empty boxes, as single correct.
+- Test: `tools/test_phase14_screen_print.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

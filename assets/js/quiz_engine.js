@@ -118,6 +118,7 @@ const QuizEngine = (function () {
     const PENDING_KEY = 'pnq_pending_' + attemptId;
     const SEQ_KEY = 'pnq_seq_' + attemptId;
     const TABS_KEY = 'pnq_tabs_' + attemptId;
+    const FS_KEY = 'pnq_fs_' + attemptId;
 
     function storeGet(key) {
         if (DEMO) return null;
@@ -132,7 +133,7 @@ const QuizEngine = (function () {
     if (!DEMO) try {
         for (let i = window.localStorage.length - 1; i >= 0; i--) {
             const k = window.localStorage.key(i);
-            if (/^pnq_(pending|seq|tabs)_\d+$/.test(k) && !k.endsWith('_' + attemptId)) {
+            if (/^pnq_(pending|seq|tabs|fs)_\d+$/.test(k) && !k.endsWith('_' + attemptId)) {
                 window.localStorage.removeItem(k);
             }
         }
@@ -141,6 +142,9 @@ const QuizEngine = (function () {
     let pending = {};
     let seq = Math.max(0, ...allQuestions.map(x => x.seq), parseInt(storeGet(SEQ_KEY) || '0') || 0);
     let tabSwitches = Math.max(parseInt(QUIZ_DATA.tabSwitches || 0), parseInt(storeGet(TABS_KEY) || '0') || 0);
+    // Strict mode (migration 080): times full screen was left, counted here
+    // and sent with every save, like tab switches. The screen draws the rest.
+    let fsExits = Math.max(parseInt(QUIZ_DATA.fullscreenExits || 0), parseInt(storeGet(FS_KEY) || '0') || 0);
 
     // Anything this device holds that is newer than what the server has
     // wins: that is the answer the student last chose.
@@ -312,6 +316,7 @@ const QuizEngine = (function () {
         fd.append('attempt_id', attemptId);
         fd.append('items', JSON.stringify(items));
         fd.append('tab_switches', tabSwitches);
+        if (QUIZ_DATA.strict) fd.append('fullscreen_exits', fsExits);
         return fd;
     }
 
@@ -647,6 +652,8 @@ const QuizEngine = (function () {
             .map(itemFor);
         document.getElementById('submit-items').value = JSON.stringify(items);
         document.getElementById('submit-tabs').value = tabSwitches;
+        const fsField = document.getElementById('submit-fs');
+        if (fsField) fsField.value = fsExits;
         document.getElementById('submit-form').submit();
     }
 
@@ -815,6 +822,17 @@ const QuizEngine = (function () {
         cleanNumber: cleanNumber,
         esc: esc,
         storeGet: storeGet,
-        storeSet: storeSet
+        storeSet: storeSet,
+        // Strict mode: the screen reports leaving full screen; the engine counts and sends it.
+        strict: !!QUIZ_DATA.strict && !DEMO,
+        handingIn: () => finalSubmitting,
+        fullscreenExits: () => fsExits,
+        noteFullscreenExit: () => {
+            if (!QUIZ_DATA.strict || DEMO || timeUp || finalSubmitting) return fsExits;
+            fsExits++;
+            storeSet(FS_KEY, String(fsExits));
+            flush();
+            return fsExits;
+        }
     };
 })();

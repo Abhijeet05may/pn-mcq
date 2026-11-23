@@ -60,7 +60,7 @@ require __DIR__ . '/../includes/header.php';
                 <?php if ($attempt['submitted_at']): ?> · handed in <?= e(fmt_datetime($attempt['submitted_at'])) ?><?php endif; ?>
                 <?php if ($attempt['status'] === 'expired'): ?> · closed when the clock ran out<?php endif; ?>
             </p>
-            <p class="hint">Left the test screen <?= $tabs === 0 ? 'never' : ($tabs === 1 ? 'once' : $tabs . ' times') ?><?php if ($tabs > 0): ?> (a call or a locked screen counts too)<?php endif; ?></p>
+            <p class="hint">Left the test screen <?= $tabs === 0 ? 'never' : ($tabs === 1 ? 'once' : $tabs . ' times') ?><?php if ($tabs > 0): ?> (a call or a locked screen counts too)<?php endif; ?><?php if (Attempt::isStrict($attempt)): $fs = (int)($attempt['fullscreen_exits'] ?? 0); ?> · strict mode: left full screen <?= $fs === 0 ? 'never' : ($fs === 1 ? 'once' : $fs . ' times') ?><?php endif; ?></p>
         </div>
         <div class="attempt-score">
             <div class="score-big"><?= (float)$attempt['score'] ?><span class="score-max"> / <?= (float)$attempt['max_score'] ?></span></div>

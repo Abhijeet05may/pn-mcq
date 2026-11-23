@@ -69,6 +69,9 @@ $twoUp = static function (array $q, array $order): bool {
         .cols { column-count: 2; column-gap: 8mm; column-rule: 1px solid var(--border); }
         .sec { break-after: avoid; page-break-after: avoid; font-weight: 700; font-size: 10.5pt; text-transform: uppercase; letter-spacing: .04em; border-bottom: 1px solid var(--border-strong); margin: 8px 0 6px; padding-bottom: 2px; }
         .q { break-inside: avoid; margin: 0 0 9px; }
+        .psg { break-inside: avoid; break-after: avoid; page-break-after: avoid; margin: 0 0 6px; padding: 4px 6px; border: 1px solid var(--border-strong); border-radius: 3px; font-size: 9.5pt; }
+        .psg-h { font-weight: 700; font-size: 9pt; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 2px; }
+        .psg p { margin: 0 0 3px; }
         .q-line { display: flex; gap: 6px; }
         .q-n { font-weight: 700; min-width: 2.2em; }
         .q-body { flex: 1; min-width: 0; }
@@ -133,6 +136,13 @@ $twoUp = static function (array $q, array $order): bool {
             <div class="cols">
                 <?php foreach ($s['rows'] as $r):
                     $q = $r['q']; ?>
+                    <?php if (!empty($r['passage'])): ?>
+                        <div class="psg">
+                            <div class="psg-h">Passage for question<?= $r['passage']['from'] === $r['passage']['to'] ? ' ' . $r['passage']['from'] : 's ' . $r['passage']['from'] . '–' . $r['passage']['to'] ?></div>
+                            <?= rich((string)$r['passage']['content'], true) ?>
+                            <?php if (!empty($r['passage']['image'])): ?><div class="fig"><img src="<?= e(image_url((string)$r['passage']['image'])) ?>" alt="Figure for the passage"></div><?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                     <div class="q">
                         <div class="q-line">
                             <span class="q-n"><?= $r['n'] ?>.</span>

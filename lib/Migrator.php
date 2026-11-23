@@ -105,6 +105,7 @@ final class Migrator
         '077_payroll.sql'                => [['t', 'salary_profiles'], ['t', 'salary_runs'], ['t', 'salary_slips']],
         '078_question_stats.sql'         => [['t', 'question_stats']],
         '079_key_fixes.sql'              => [['c', 'attempt_answers.marked_key'], ['t', 'attempt_rescores'], ['t', 'key_challenges'], ['c', 'exam_patterns.challenge_hours'], ['c', 'teacher_tests.challenge_hours']],
+        '080_strict_mode.sql'            => [['c', 'exam_patterns.strict_mode'], ['c', 'quiz_attempts.fullscreen_exits']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

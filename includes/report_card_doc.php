@@ -44,6 +44,7 @@ $kinds = ['class' => 'Class test', 'paper' => 'On paper'];
         .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; }
         .tile { border: 1px solid var(--border-strong); border-radius: 6px; padding: 6px 8px; text-align: center; }
         .tile .v { font-size: 15pt; font-weight: 700; }
+        .grade { display: inline-block; margin-left: 4px; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 4px; font-size: 12pt; }
         .tile .l { font-size: 8.5pt; color: var(--text-secondary); }
         h2 { font-size: 10.5pt; text-transform: uppercase; letter-spacing: .04em; margin: 12px 0 4px; }
         table { width: 100%; border-collapse: collapse; font-size: 9.5pt; }
@@ -96,7 +97,7 @@ $kinds = ['class' => 'Class test', 'paper' => 'On paper'];
         </div>
 
         <div class="tiles">
-            <div class="tile"><div class="v"><?= $c['overall']['pct'] !== null ? e(ReportCard::num($c['overall']['pct'])) . '%' : '—' ?></div><div class="l">Marks in the term</div></div>
+            <div class="tile"><div class="v"><?= $c['overall']['pct'] !== null ? e(ReportCard::num($c['overall']['pct'])) . '%' : '—' ?><?= !empty($c['overall']['grade']) ? ' <span class="grade">' . e((string)$c['overall']['grade']) . '</span>' : '' ?></div><div class="l">Marks in the term<?= !empty($c['overall']['grade']) ? ' · grade' : '' ?></div></div>
             <div class="tile"><div class="v"><?= $c['rank'] !== null ? (int)$c['rank'] . '<span class="muted" style="font-size: 10pt;"> / ' . (int)$c['ranked'] . '</span>' : '—' ?></div><div class="l">Rank in the batch</div></div>
             <div class="tile"><div class="v"><?= $c['attendance']['pct'] !== null ? (int)$c['attendance']['pct'] . '%' : '—' ?></div><div class="l">Attendance<?= $c['attendance']['marked'] > 0 ? ' · ' . (int)$c['attendance']['attended'] . ' of ' . (int)$c['attendance']['marked'] : '' ?></div></div>
             <div class="tile"><div class="v"><?= (int)$c['homework']['handed'] ?><span class="muted" style="font-size: 10pt;"> / <?= (int)$c['homework']['set'] ?></span></div><div class="l">Homework handed in</div></div>
@@ -105,12 +106,13 @@ $kinds = ['class' => 'Class test', 'paper' => 'On paper'];
         <?php if ($c['subjects']): ?>
             <h2>By subject</h2>
             <table>
-                <thead><tr><th>Subject</th><th class="n">Tests</th><th class="n">Marks</th><th class="n">Out of</th><th class="n">Share</th></tr></thead>
+                <?php $graded = ReportCard::gradeBands() !== []; ?>
+                <thead><tr><th>Subject</th><th class="n">Tests</th><th class="n">Marks</th><th class="n">Out of</th><th class="n">Share</th><?php if ($graded): ?><th class="n">Grade</th><?php endif; ?></tr></thead>
                 <tbody>
                 <?php foreach ($c['subjects'] as $name => $sj): ?>
-                    <tr><td><?= e((string)$name) ?></td><td class="n"><?= (int)$sj['tests'] ?></td><td class="n"><?= e(ReportCard::num($sj['marks'])) ?></td><td class="n"><?= e(ReportCard::num($sj['out_of'])) ?></td><td class="n"><?= e(ReportCard::num($sj['pct'])) ?>%</td></tr>
+                    <tr><td><?= e((string)$name) ?></td><td class="n"><?= (int)$sj['tests'] ?></td><td class="n"><?= e(ReportCard::num($sj['marks'])) ?></td><td class="n"><?= e(ReportCard::num($sj['out_of'])) ?></td><td class="n"><?= e(ReportCard::num($sj['pct'])) ?>%</td><?php if ($graded): ?><td class="n"><?= e((string)($sj['grade'] ?? '')) ?></td><?php endif; ?></tr>
                 <?php endforeach; ?>
-                <tr><td><b>All subjects</b></td><td class="n"><?= array_sum(array_column($c['subjects'], 'tests')) ?></td><td class="n"><b><?= e(ReportCard::num($c['overall']['marks'])) ?></b></td><td class="n"><?= e(ReportCard::num($c['overall']['out_of'])) ?></td><td class="n"><b><?= e(ReportCard::num((float)$c['overall']['pct'])) ?>%</b></td></tr>
+                <tr><td><b>All subjects</b></td><td class="n"><?= array_sum(array_column($c['subjects'], 'tests')) ?></td><td class="n"><b><?= e(ReportCard::num($c['overall']['marks'])) ?></b></td><td class="n"><?= e(ReportCard::num($c['overall']['out_of'])) ?></td><td class="n"><b><?= e(ReportCard::num((float)$c['overall']['pct'])) ?>%</b></td><?php if ($graded): ?><td class="n"><b><?= e((string)($c['overall']['grade'] ?? '')) ?></b></td><?php endif; ?></tr>
                 </tbody>
             </table>
         <?php endif; ?>
@@ -136,7 +138,7 @@ $kinds = ['class' => 'Class test', 'paper' => 'On paper'];
                     </tbody>
                 </table>
             </div>
-            <p class="muted" style="font-size: 8.5pt; margin: 3px 0 0;">The share counts the tests sat; an absence or a test not sat is not counted.</p>
+            <p class="muted" style="font-size: 8.5pt; margin: 3px 0 0;">The share counts the tests sat; an absence or a test not sat is not counted.<?= ($gradeScale = ReportCard::gradeBands()) ? ' Grades: ' . e(ReportCard::bandsWords($gradeScale)) . '.' : '' ?></p>
         <?php endif; ?>
 
         <h2>Teacher's remark</h2>

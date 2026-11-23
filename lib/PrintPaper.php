@@ -26,7 +26,7 @@ declare(strict_types=1);
 final class PrintPaper
 {
     public const KINDS = ['dpp' => 'DPP', 'practice' => 'Practice paper', 'test' => 'Test paper'];
-    public const TYPES = ['single' => 'Single correct', 'multiple' => 'One or more correct', 'numerical' => 'Numerical', 'subjective' => 'Written answer'];
+    public const TYPES = ['single' => 'Single correct', 'multiple' => 'One or more correct', 'numerical' => 'Numerical', 'subjective' => 'Written answer', 'passage' => 'Passage question'];
     public const LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'];
     /** Questions one paper may hold. */
     public const MAX_ITEMS = 200;
@@ -138,9 +138,64 @@ final class PrintPaper
     public static function bankSql(string $q = 'q'): string
     {
         $q = preg_replace('/[^a-z0-9_]/i', '', $q);
-        return "$q.is_active = 1" . Question::verifiedSql($q) . " AND $q.passage_id IS NULL AND $q.question_type IN ('single','multiple','numerical') AND " . Question::bankSql($q) . "
+        return "$q.passage_id IS NULL AND $q.question_type IN ('single','multiple','numerical') AND " . self::usableSql($q);
+    }
+
+    /**
+     * SQL true for a passage's question that may go on a paper (1.55.0): the
+     * same rules, and it goes on only with the rest of its passage
+     * (addPassage()).
+     */
+    public static function passageSql(string $q = 'q'): string
+    {
+        $q = preg_replace('/[^a-z0-9_]/i', '', $q);
+        return "$q.passage_id IS NOT NULL AND $q.question_type IN ('passage','single','multiple','numerical') AND " . self::usableSql($q);
+    }
+
+    private static function usableSql(string $q): string
+    {
+        return "$q.is_active = 1" . Question::verifiedSql($q) . ' AND ' . Question::bankSql($q) . "
                 AND NOT EXISTS (SELECT 1 FROM group_test_questions gq JOIN group_tests g ON g.id = gq.group_test_id
                                  WHERE gq.question_id = $q.id AND g.status <> 'cancelled' AND g.ends_at > NOW())";
+    }
+
+    /**
+     * The passages of a chapter with questions that may go on a paper, and
+     * how many each has.
+     *
+     * @return list<array{id:int,title:?string,content:string,n:int}>
+     */
+    public static function passages(array $staff, int $chapterId): array
+    {
+        if (!self::chapterAllowed($staff, $chapterId)) {
+            return [];
+        }
+        return Db::all('SELECT p.id, p.title, p.content, COUNT(q.id) AS n FROM passages p JOIN questions q ON q.passage_id = p.id
+                         WHERE q.chapter_id = ? AND ' . self::passageSql('q') . ' GROUP BY p.id, p.title, p.content ORDER BY p.id DESC LIMIT 100', [$chapterId]);
+    }
+
+    /**
+     * Add a passage with all its questions, in their order, one after the
+     * other, so it prints once above them. All of it fits, or none.
+     */
+    public static function addPassage(array $staff, int $id, int $passageId, string $section = '', string $marks = ''): int
+    {
+        self::own($staff, $id);
+        $rows = Db::all('SELECT q.id, q.chapter_id FROM questions q WHERE q.passage_id = ? AND ' . self::passageSql('q')
+            . ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)
+              ORDER BY q.passage_order, q.id', [$passageId, $id]);
+        if (!$rows) {
+            throw new InvalidArgumentException('That passage has no questions that may go on a paper, or they are on it already.');
+        }
+        foreach ($rows as $r) {
+            if (!self::chapterAllowed($staff, (int)$r['chapter_id'])) {
+                throw new InvalidArgumentException('A question is from a chapter you cannot use.');
+            }
+        }
+        if (self::room($id, count($rows)) < count($rows)) {
+            throw new InvalidArgumentException('The passage has ' . count($rows) . ' questions; the paper has room for fewer.');
+        }
+        return self::insert($id, array_map('intval', array_column($rows, 'id')), 'bank_question_id', $section, $marks);
     }
 
     // ---- the paper ------------------------------------------------------------------------
@@ -412,9 +467,12 @@ final class PrintPaper
                                              WHERE q.id IN (' . implode(',', array_map('intval', $bank)) . ')'), null, 'id') : [];
         $pq = $pool ? array_column(Db::all('SELECT q.*, c.name AS chapter_name FROM teacher_questions q LEFT JOIN chapters c ON c.id = q.chapter_id
                                              WHERE q.owner_id = ? AND q.id IN (' . implode(',', array_map('intval', $pool)) . ')', [(int)$p['owner_id']]), null, 'id') : [];
+        $pids = array_filter(array_map(static fn($q) => (int)($q['passage_id'] ?? 0), $bq));
+        $passages = $pids ? array_column(Db::all('SELECT id, content, image FROM passages WHERE id IN (' . implode(',', array_unique($pids)) . ')'), null, 'id') : [];
         foreach ($rows as &$r) {
             $r['from'] = $r['bank_question_id'] ? 'bank' : 'pool';
             $r['q'] = $r['bank_question_id'] ? ($bq[(int)$r['bank_question_id']] ?? null) : ($pq[(int)$r['pool_question_id']] ?? null);
+            $r['passage'] = $r['q'] !== null && !empty($r['q']['passage_id']) ? ($passages[(int)$r['q']['passage_id']] ?? null) : null;
             if ($r['q'] !== null && $r['from'] === 'pool' && $r['marks'] === null && $r['q']['question_type'] === 'subjective') {
                 $r['marks'] = $r['q']['marks'];
             }
@@ -487,15 +545,34 @@ final class PrintPaper
         $total = 0.0;
         $n = 0;
         foreach ($sections as $name => $list) {
+            // A passage's questions next to each other are one unit: Set B
+            // moves the unit, never splits it, and keeps their own order.
+            $units = [];
+            foreach ($list as $it) {
+                $pid = $it['passage'] !== null ? (int)$it['q']['passage_id'] : 0;
+                $last = array_key_last($units);
+                if ($pid && $last !== null && $units[$last]['pid'] === $pid) {
+                    $units[$last]['items'][] = $it;
+                } else {
+                    $units[] = ['pid' => $pid, 'key' => $pid ? 'p' . $pid : (string)$it['id'], 'items' => [$it]];
+                }
+            }
             if ($set === 'B') {
-                $list = self::shuffled($list, 'q' . $p['id'] . '|' . $name, static fn($it) => (string)$it['id']);
+                $units = self::shuffled($units, 'q' . $p['id'] . '|' . $name, static fn($u) => $u['key']);
+            }
+            $list = [];
+            foreach ($units as $u) {
+                foreach ($u['items'] as $i => $it) {
+                    $it['passage_first'] = $u['pid'] && $i === 0 ? count($u['items']) : 0;
+                    $list[] = $it;
+                }
             }
             $rows = [];
             foreach ($list as $it) {
                 $n++;
                 $q = $it['q'];
                 $opts = [];
-                if (in_array($q['question_type'], ['single', 'multiple'], true)) {
+                if (in_array($q['question_type'], ['single', 'multiple', 'passage'], true)) {
                     for ($i = 1; $i <= 6; $i++) {
                         $text = (string)($q['option' . $i] ?? '');
                         $pic = (string)($q['option' . $i . '_image'] ?? '');
@@ -507,7 +584,9 @@ final class PrintPaper
                         $opts = self::shuffled($opts, 'o' . $p['id'] . '|' . $it['id'], static fn($i) => (string)$i);
                     }
                 }
-                $rows[] = ['n' => $n, 'item' => $it, 'q' => $q, 'order' => $opts, 'marks' => $it['marks'] !== null ? (float)$it['marks'] : null];
+                $rows[] = ['n' => $n, 'item' => $it, 'q' => $q, 'order' => $opts, 'marks' => $it['marks'] !== null ? (float)$it['marks'] : null,
+                    // On the first question of a passage: the passage, and the questions it is for.
+                    'passage' => $it['passage_first'] ? $it['passage'] + ['from' => $n, 'to' => $n + $it['passage_first'] - 1] : null];
                 $key[$n] = self::answer($q, $opts);
                 $total += (float)($it['marks'] ?? 0);
             }

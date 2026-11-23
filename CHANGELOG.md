@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.55.0 — 24 November 2026
+
+**Migration 080** (run `pn_db_update.php`).
+
+Strict mode, grades on report cards, passages on printed papers, list match.
+
+- Strict mode, a switch on a pattern's test screen: the paper is sat in full
+  screen; leaving it covers the paper until the student goes back and is
+  counted (shown to staff beside tab switches); right-click and copying are
+  off. Nothing is handed in for it, and an iPhone, which cannot go full
+  screen, is told so. Both test screens.
+- Report cards: grades from one scale for the site (CBSE nine-point, A to F,
+  or the institute's own), off until chosen, worked out with each card.
+- Papers to print: a bank passage goes on whole, printed once above its
+  questions; Set B moves it as one block.
+- The question editor's "List match (List-I / List-II)" writes a matching
+  question as a table and four coded options, single correct, as JEE Advanced
+  and NEET ask it. No new question type.
+
 ## 1.54.0 — 24 November 2026
 
 **Migration 079** (run `pn_db_update.php`).

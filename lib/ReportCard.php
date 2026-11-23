@@ -334,6 +334,7 @@ final class ReportCard
             }
             foreach ($subjects as &$sj) {
                 $sj['pct'] = round($sj['marks'] / $sj['out_of'] * 100, 1);
+                $sj['grade'] = self::grade($sj['pct']);
             }
             unset($sj);
             ksort($subjects);
@@ -342,7 +343,8 @@ final class ReportCard
                 'student' => $s,
                 'tests' => $rows,
                 'subjects' => $subjects,
-                'overall' => ['marks' => $got, 'out_of' => $out, 'pct' => $out > 0 ? round($got / $out * 100, 1) : null],
+                'overall' => ['marks' => $got, 'out_of' => $out, 'pct' => $out > 0 ? round($got / $out * 100, 1) : null,
+                    'grade' => $out > 0 ? self::grade(round($got / $out * 100, 1)) : null],
                 'attendance' => ['marked' => $marked, 'attended' => $attended, 'pct' => $marked > 0 ? (int)round($attended / $marked * 100) : null],
                 'homework' => ['set' => $hwSet - count(array_filter($hwChosen, static fn($who) => !isset($who[$sid]))), 'handed' => $hw[$sid] ?? 0],
                 'remark' => $remarks[$sid]['body'] ?? null,
@@ -410,6 +412,91 @@ final class ReportCard
         if (self::ready()) {
             Db::run('DELETE FROM report_remarks WHERE student_id = ?', [$sid]);
         }
+    }
+
+    // ---- grades (1.55.0, decision F61) ----------------------------------------------------
+    //
+    // One scale for the whole site, off until the admin chooses one. A grade
+    // is worked out with the card, from its share, and never stored, so a
+    // mark corrected at its source changes the grade too.
+
+    /** The ready scales: grade => the lowest share (per cent) that earns it, highest first. */
+    public const GRADE_PRESETS = [
+        'cbse9' => ['label' => 'CBSE nine-point (A1 to E)', 'bands' => ['A1' => 91, 'A2' => 81, 'B1' => 71, 'B2' => 61, 'C1' => 51, 'C2' => 41, 'D' => 33, 'E' => 0]],
+        'af'    => ['label' => 'A to F', 'bands' => ['A' => 90, 'B' => 75, 'C' => 60, 'D' => 45, 'E' => 33, 'F' => 0]],
+    ];
+
+    /** The scale in use: grade => lowest share, highest first; [] when grades are off. */
+    public static function gradeBands(): array
+    {
+        $kind = (string)get_setting('report_grades');
+        if (isset(self::GRADE_PRESETS[$kind])) {
+            return self::GRADE_PRESETS[$kind]['bands'];
+        }
+        if ($kind === 'custom') {
+            return self::parseBands((string)get_setting('report_grades_custom'));
+        }
+        return [];
+    }
+
+    /** The grade a share earns, or null with grades off. */
+    public static function grade(?float $pct): ?string
+    {
+        if ($pct === null) {
+            return null;
+        }
+        foreach (self::gradeBands() as $g => $min) {
+            if ($pct + 1e-9 >= $min) {
+                return (string)$g;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * "A+ 95, A 85, B 70, C 50, D 0": a grade and its lowest share, comma
+     * separated, highest first, the last starting at 0.
+     *
+     * @throws InvalidArgumentException with a message safe to show
+     */
+    public static function parseBands(string $text, bool $strict = false): array
+    {
+        $out = [];
+        $last = 101.0;
+        foreach (array_filter(array_map('trim', preg_split('/[,;\n]+/', $text) ?: [])) as $part) {
+            if (!preg_match('/^([\p{L}\p{N}+\-]{1,4})\s*[:=]?\s*(\d{1,3}(?:\.\d+)?)%?$/u', $part, $m) || (float)$m[2] > 100 || (float)$m[2] >= $last || isset($out[$m[1]])) {
+                if ($strict) {
+                    throw new InvalidArgumentException('Write each grade with its lowest share, highest first, such as "A 90, B 75, C 60, D 0": "' . mb_substr($part, 0, 20) . '" does not fit.');
+                }
+                return [];
+            }
+            $out[$m[1]] = (float)$m[2];
+            $last = (float)$m[2];
+        }
+        if ($strict && ($out === [] || end($out) > 0)) {
+            throw new InvalidArgumentException('The last grade must start at 0, so every share has one.');
+        }
+        return $out;
+    }
+
+    /** "A1 91 · A2 81 · …" for a page. */
+    public static function bandsWords(array $bands): string
+    {
+        return implode(' · ', array_map(static fn($g, $m) => $g . ' ' . self::num((float)$m) . '%+', array_keys($bands), $bands));
+    }
+
+    /** Save the site's scale ('' off, a preset, or 'custom' with its text). */
+    public static function saveGrades(string $kind, string $custom): void
+    {
+        if ($kind !== '' && $kind !== 'custom' && !isset(self::GRADE_PRESETS[$kind])) {
+            throw new InvalidArgumentException('Choose a scale.');
+        }
+        if ($kind === 'custom') {
+            self::parseBands($custom, true);
+        }
+        set_setting('report_grades', $kind);
+        set_setting('report_grades_custom', mb_substr(trim($custom), 0, 300));
+        StaffAudit::log('report.grades', 'Report card grades', ['scale' => $kind === '' ? 'off' : $kind]);
     }
 
     public static function num(float $n): string

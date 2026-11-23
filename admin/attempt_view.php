@@ -96,6 +96,9 @@ require __DIR__ . '/../includes/header.php';
             <p class="hint">
                 Left the test screen <?= $tabs === 0 ? 'never' : ($tabs === 1 ? 'once' : $tabs . ' times') ?>
                 <?php if ($tabs > 0): ?>(a call or a locked screen counts too)<?php endif; ?>
+                <?php if (Attempt::isStrict($attempt)): $fs = (int)($attempt['fullscreen_exits'] ?? 0); ?>
+                    · strict mode: left full screen <?= $fs === 0 ? 'never' : ($fs === 1 ? 'once' : $fs . ' times') ?>
+                <?php endif; ?>
             </p>
             <div style="margin-top: var(--space-4);">
                 <a href="reports.php?id=<?= $attempt['id'] ?>" class="btn">View Printable Report</a>

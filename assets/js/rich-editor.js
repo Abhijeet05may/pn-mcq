@@ -351,6 +351,32 @@
         gridEditor(ta, host);
     }
 
+    // A "match the lists" question (decision F54): JEE Advanced and NEET ask
+    // it as single correct, so it is a table and four coded options, not a
+    // type of its own. Fills only what is empty; the teacher writes the rest.
+    function insertListMatch(ta, host) {
+        var rows = '<tr><th>List-I</th><th>List-II</th></tr>';
+        ['A', 'B', 'C', 'D'].forEach(function (l, i) {
+            rows += '<tr><td>(' + l + ') </td><td>(' + ['P', 'Q', 'R', 'S'][i] + ') </td></tr>';
+        });
+        insertAtCursor(ta, 'Match List-I with List-II.\n[[table]]\n<table>' + rows + '</table>\n[[/table]]\nChoose the correct answer from the options given below.');
+        var form = ta.form;
+        if (form) {
+            ['A-P, B-Q, C-R, D-S', 'A-Q, B-P, C-S, D-R', 'A-R, B-S, C-P, D-Q', 'A-S, B-R, C-Q, D-P'].forEach(function (code, i) {
+                var o = form.elements['option' + (i + 1)];
+                if (o && !o.value.trim()) {
+                    o.value = code;
+                    o.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            });
+            var single = form.querySelector('input[name="question_type"][value="single"]');
+            if (single && !single.checked) single.click();
+        }
+        var at = ta.value.lastIndexOf('[[table]]', ta.selectionStart);
+        ta.selectionStart = ta.selectionEnd = at + 2;
+        gridEditor(ta, host);
+    }
+
     // ---- set up --------------------------------------------------------------
 
     function setup(ta) {
@@ -366,7 +392,7 @@
             }],
             ['Insert table', function () { insertTable(ta, host); }],
             ['Edit table at cursor', function () { gridEditor(ta, host); }]
-        ].forEach(function (b) {
+        ].concat(ta.name === 'question' ? [['List match (List-I / List-II)', function () { insertListMatch(ta, host); }]] : []).forEach(function (b) {
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'btn btn-sm';

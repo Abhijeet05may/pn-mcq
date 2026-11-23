@@ -59,6 +59,7 @@ final class ExamCenterText
         'a.marked'             => 'A question that is marked for review and has an answer is counted in the marking.',
 
         'other.none'           => 'There are no other instructions for this test.',
+        'other.strict'         => '<b>Strict mode:</b> this test is sat in full screen. Leaving full screen covers the paper until you go back, and is counted for your teacher to see; the clock keeps running. Copying the paper is off.',
         'lang.choose'          => 'Choose your default language',
         'lang.select'          => '-- Select --',
         'lang.note'            => 'Questions appear in this language. English is the only language available for now.',

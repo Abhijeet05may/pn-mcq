@@ -40,6 +40,9 @@ try {
     if (isset($_POST['tab_switches'])) {
         Attempt::recordTabSwitches($attemptId, (int)$_POST['tab_switches']);
     }
+    if (isset($_POST['fullscreen_exits'])) {
+        Attempt::recordFullscreenExits($attemptId, (int)$_POST['fullscreen_exits']);
+    }
 
     $attempt = Attempt::find($attemptId);
     Attempt::submit($attemptId, $attempt ? Attempt::timeIsUp($attempt) : false);

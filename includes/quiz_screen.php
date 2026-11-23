@@ -129,6 +129,7 @@ $demoNotice = $demoNotice ?? null;
                         <?= csrf_field() ?>
                         <input type="hidden" name="items" id="submit-items" value="">
                         <input type="hidden" name="tab_switches" id="submit-tabs" value="0">
+                        <input type="hidden" name="fullscreen_exits" id="submit-fs" value="0">
                         <button type="button" class="btn-submit" id="btn-submit-test">Submit test</button>
                     </form>
                 </div>
@@ -175,6 +176,8 @@ $demoNotice = $demoNotice ?? null;
             attemptId: <?= (int)$quizData['attemptId'] ?>,
             secondsLeft: <?= (int)$quizData['secondsLeft'] ?>,
             tabSwitches: <?= (int)$quizData['tabSwitches'] ?>,
+            strict: <?= !empty($quizData['strict']) && empty($quizData['demo']) ? 'true' : 'false' ?>,
+            fullscreenExits: <?= (int)($quizData['fullscreenExits'] ?? 0) ?>,
 <?php if (!empty($quizData['demo'])): ?>
             demo: true,
 <?php endif; ?>
@@ -190,6 +193,10 @@ $demoNotice = $demoNotice ?? null;
     </script>
     <script src="<?= e(asset_url('assets/js/quiz_engine.js')) ?>"></script>
     <script src="<?= e(asset_url('assets/js/ui_modern.js')) ?>"></script>
+<?php if (!empty($quizData['strict']) && empty($quizData['demo'])): ?>
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/strict.css')) ?>">
+    <script src="<?= e(asset_url('assets/js/strict_mode.js')) ?>"></script>
+<?php endif; ?>
 </body>
 
 </html>

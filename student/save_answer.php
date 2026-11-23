@@ -74,6 +74,9 @@ try {
     if (isset($_POST['tab_switches'])) {
         Attempt::recordTabSwitches($sessAttemptId, (int)$_POST['tab_switches']);
     }
+    if (isset($_POST['fullscreen_exits'])) {
+        Attempt::recordFullscreenExits($sessAttemptId, (int)$_POST['fullscreen_exits']);
+    }
 
     save_reply([
         'success'      => true,

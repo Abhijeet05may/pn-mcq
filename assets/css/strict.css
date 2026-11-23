@@ -1,0 +1,37 @@
+/* Strict mode's cover over the test screen (assets/js/strict_mode.js,
+   migration 080). Both test screens are light; the --s- tokens of :root. */
+.strict-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: var(--s-overlay);
+}
+.strict-cover[hidden] { display: none; }
+.strict-box {
+    max-width: 440px;
+    width: 100%;
+    padding: 24px;
+    border-radius: 12px;
+    background: var(--s-card);
+    color: var(--s-ink);
+    border: 1px solid var(--s-line);
+    text-align: center;
+}
+.strict-box h2 { margin: 0 0 8px; font-size: 20px; }
+.strict-box p { margin: 0 0 18px; color: var(--s-ink-dim); line-height: 1.5; }
+.strict-go {
+    min-height: 44px;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 8px;
+    background: var(--s-primary);
+    color: var(--s-on-primary);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.strict-go:hover, .strict-go:focus-visible { background: var(--s-primary-hover); }

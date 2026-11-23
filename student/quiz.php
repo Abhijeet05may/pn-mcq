@@ -49,6 +49,9 @@ $quizData = [
     'attemptId'   => $attemptId,
     'secondsLeft' => $secondsLeft,
     'tabSwitches' => (int)($attempt['tab_switches'] ?? 0),
+    // Strict mode (migration 080): full screen, leaving it counted.
+    'strict'      => Attempt::isStrict($attempt),
+    'fullscreenExits' => (int)($attempt['fullscreen_exits'] ?? 0),
     'answers'     => $answers,
     // Each section on its own clock, or null for one clock (SectionClock).
     'timing'      => SectionClock::payload($attemptId),

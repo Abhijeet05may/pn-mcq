@@ -51,7 +51,7 @@ student_shell_start('Report cards', 'report-cards', ['head' => ob_get_clean()]);
                         </div>
                     </div>
                     <div class="rc-facts">
-                        <div class="rc-fact"><b><?= $c['overall']['pct'] !== null ? e(ReportCard::num($c['overall']['pct'])) . '%' : '—' ?></b><span class="s-small s-muted">Marks</span></div>
+                        <div class="rc-fact"><b><?= $c['overall']['pct'] !== null ? e(ReportCard::num($c['overall']['pct'])) . '%' : '—' ?></b><span class="s-small s-muted">Marks</span></div><?php if (!empty($c['overall']['grade'])): ?><div class="rc-fact"><b><?= e((string)$c['overall']['grade']) ?></b><span class="s-small s-muted">Grade</span></div><?php endif; ?>
                         <div class="rc-fact"><b><?= $c['rank'] !== null && Access::allows('leaderboard') ? (int)$c['rank'] . ' / ' . (int)$c['ranked'] : '—' ?></b><span class="s-small s-muted">Rank</span></div>
                         <div class="rc-fact"><b><?= $c['attendance']['pct'] !== null ? (int)$c['attendance']['pct'] . '%' : '—' ?></b><span class="s-small s-muted">Attendance</span></div>
                     </div>

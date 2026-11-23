@@ -54,6 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $mine) {
             flash($n . ' question' . ($n === 1 ? '' : 's') . ' added.');
             redirect($self . '&' . http_build_query(array_filter($pick)) . '#pick');
         }
+        if ($action === 'passage') {
+            $n = PrintPaper::addPassage($me, $id, (int)($_POST['passage_id'] ?? 0), $section, $marks);
+            flash('A passage and its ' . $n . ' question' . ($n === 1 ? '' : 's') . ' added.');
+            redirect($self . '#paper');
+        }
         if ($action === 'pool') {
             $n = PrintPaper::addPool($me, $id, (array)($_POST['pq'] ?? []), $section, $marks);
             flash($n . ' question' . ($n === 1 ? '' : 's') . ' added from your pool.');
@@ -280,6 +285,32 @@ require __DIR__ . '/header.php';
                             <?php endif; ?>
                         </form>
                     <?php endif; ?>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
+    <?php // A passage goes on whole, printed once above its questions (1.55.0).
+    if ($chapters && $pick['chapter'] > 0):
+        $passageList = PrintPaper::passages($me, $pick['chapter']); ?>
+        <div class="panel" id="passages">
+            <div class="panel-head">Add a passage with its questions</div>
+            <div class="panel-body">
+                <?php if (!$passageList): ?>
+                    <span class="cell-sub">The chapter chosen above has no passage whose questions may go on a paper.</span>
+                <?php else: ?>
+                    <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>">
+                        <?= csrf_field() ?><input type="hidden" name="action" value="passage">
+                        <?php foreach ($passageList as $i => $ps): ?>
+                            <label class="check-inline" style="display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px;">
+                                <input type="radio" name="passage_id" value="<?= (int)$ps['id'] ?>"<?= $i === 0 ? ' checked' : '' ?>>
+                                <span><?= $ps['title'] ? '<b>' . e((string)$ps['title']) . '</b> · ' : '' ?><?= e(mb_strimwidth(preg_replace('/\s+/u', ' ', RichText::plain((string)$ps['content'])) ?? '', 0, 160, '…')) ?>
+                                    <span class="cell-sub">(<?= (int)$ps['n'] ?> question<?= (int)$ps['n'] === 1 ? '' : 's' ?>)</span></span>
+                            </label>
+                        <?php endforeach; ?>
+                        <div class="field-row"><?php $addTail('ps'); ?></div>
+                        <button type="submit" class="btn btn-primary">Add the passage</button>
+                    </form>
                 <?php endif; ?>
             </div>
         </div>

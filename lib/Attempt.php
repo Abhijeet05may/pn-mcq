@@ -1010,6 +1010,41 @@ final class Attempt
         );
     }
 
+    private static ?bool $strictReady = null;
+
+    /** Is strict mode there (migration 080)? */
+    public static function strictReady(): bool
+    {
+        if (self::$strictReady === null) {
+            try {
+                self::$strictReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'quiz_attempts' AND COLUMN_NAME = 'fullscreen_exits'");
+            } catch (PDOException $e) {
+                self::$strictReady = false;
+            }
+        }
+        return self::$strictReady;
+    }
+
+    /** Whether a paper is sat in strict mode: its pattern says so (decision F60). */
+    public static function isStrict(array $attempt): bool
+    {
+        return self::strictReady() && !empty($attempt['pattern_id'])
+            && (bool)Db::value('SELECT strict_mode FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]);
+    }
+
+    /** The browser's count of how often a strict paper left full screen. Never read by marking. */
+    public static function recordFullscreenExits(int $id, int $count): void
+    {
+        if (!self::strictReady()) {
+            return;
+        }
+        Db::run(
+            "UPDATE quiz_attempts SET fullscreen_exits = GREATEST(fullscreen_exits, ?)
+              WHERE id = ? AND status = 'in_progress'",
+            [max(0, min($count, 10000)), $id]
+        );
+    }
+
     public static function secondsLeft(array $attempt): int
     {
         if (!$attempt['deadline_at']) {

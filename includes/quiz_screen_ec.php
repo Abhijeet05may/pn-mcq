@@ -135,6 +135,7 @@ $legend = [
                     <?= csrf_field() ?>
                     <input type="hidden" name="items" id="submit-items" value="">
                     <input type="hidden" name="tab_switches" id="submit-tabs" value="0">
+                    <input type="hidden" name="fullscreen_exits" id="submit-fs" value="0">
                     <button type="button" class="ec-submit" id="btn-submit-test"><?= e($S['submit']) ?></button>
                 </form>
             </div>
@@ -194,6 +195,8 @@ $legend = [
             attemptId: <?= (int)$quizData['attemptId'] ?>,
             secondsLeft: <?= (int)$quizData['secondsLeft'] ?>,
             tabSwitches: <?= (int)$quizData['tabSwitches'] ?>,
+            strict: <?= !empty($quizData['strict']) && empty($quizData['demo']) ? 'true' : 'false' ?>,
+            fullscreenExits: <?= (int)($quizData['fullscreenExits'] ?? 0) ?>,
 <?php if (!empty($quizData['demo'])): ?>
             demo: true,
 <?php endif; ?>
@@ -213,6 +216,10 @@ $legend = [
     </script>
     <script src="<?= e(asset_url('assets/js/quiz_engine.js')) ?>"></script>
     <script src="<?= e(asset_url('assets/js/ui_exam_center.js')) ?>"></script>
+<?php if (!empty($quizData['strict']) && empty($quizData['demo'])): ?>
+    <link rel="stylesheet" href="<?= e(asset_url('assets/css/strict.css')) ?>">
+    <script src="<?= e(asset_url('assets/js/strict_mode.js')) ?>"></script>
+<?php endif; ?>
 </body>
 
 </html>

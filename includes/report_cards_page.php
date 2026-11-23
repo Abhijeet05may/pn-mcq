@@ -14,7 +14,18 @@ $batches = $isTeacher ? [] : Db::all('SELECT b.id, b.name FROM batches b WHERE b
 $blank = ['batch_id' => (int)($_GET['batch'] ?? 0), 'title' => '', 'starts_on' => date('Y-m-01', strtotime('-2 months')), 'ends_on' => date('Y-m-d'), 'note' => ''];
 $form = $blank;
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isTeacher) {
+// The grades on every card are the site's (decision F61): an admin kept to no branch sets them.
+$mayGrade = !$isTeacher && Branch::scope() === null;
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $mayGrade && ($_POST['action'] ?? '') === 'grades') {
+    csrf_check();
+    try {
+        ReportCard::saveGrades((string)($_POST['grades'] ?? ''), (string)($_POST['grades_custom'] ?? ''));
+        flash(($_POST['grades'] ?? '') === '' ? 'Grades are off: cards show shares only.' : 'Grades saved. Every card shows them now, published ones too.');
+        redirect($listPage . '#grades');
+    } catch (InvalidArgumentException $e) {
+        $errors[] = $e->getMessage();
+    }
+} elseif ($_SERVER['REQUEST_METHOD'] === 'POST' && !$isTeacher) {
     csrf_check();
     $form = array_merge($blank, array_intersect_key($_POST, $blank));
     try {
@@ -74,6 +85,28 @@ require __DIR__ . '/header.php';
             <?php endif; ?>
         </div>
     </div>
+<?php endif; ?>
+
+<?php if ($mayGrade): $gradeKind = (string)get_setting('report_grades'); $bands = ReportCard::gradeBands(); ?>
+    <details class="panel" id="grades"<?= $errors && ($_POST['action'] ?? '') === 'grades' ? ' open' : '' ?>>
+        <summary class="panel-head" style="cursor: pointer;">Grades on the cards: <?= $bands ? e(ReportCard::bandsWords($bands)) : 'off' ?></summary>
+        <div class="panel-body">
+            <form method="post" action="<?= e(basename($listPage)) ?>">
+                <?= csrf_field() ?><input type="hidden" name="action" value="grades">
+                <label class="check-inline"><input type="radio" name="grades" value=""<?= $gradeKind === '' ? ' checked' : '' ?>> Off: shares only</label><br>
+                <?php foreach (ReportCard::GRADE_PRESETS as $k => $pr): ?>
+                    <label class="check-inline"><input type="radio" name="grades" value="<?= e($k) ?>"<?= $gradeKind === $k ? ' checked' : '' ?>> <?= e($pr['label']) ?> <span class="cell-sub"><?= e(ReportCard::bandsWords($pr['bands'])) ?></span></label><br>
+                <?php endforeach; ?>
+                <label class="check-inline"><input type="radio" name="grades" value="custom"<?= $gradeKind === 'custom' ? ' checked' : '' ?>> Our own</label>
+                <div class="form-group" style="margin-top: var(--space-2);">
+                    <label class="form-label" for="rc-grades">Each grade and its lowest share, highest first</label>
+                    <input type="text" id="rc-grades" name="grades_custom" class="form-control" maxlength="300" placeholder="A+ 95, A 85, B 70, C 50, D 0" value="<?= e((string)($_POST['grades_custom'] ?? get_setting('report_grades_custom') ?? '')) ?>">
+                </div>
+                <button type="submit" class="btn btn-primary">Save the grades</button>
+                <span class="hint">One scale for every batch. A grade is worked out from the share each time a card is shown, never stored.</span>
+            </form>
+        </div>
+    </details>
 <?php endif; ?>
 
 <div class="panel">

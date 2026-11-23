@@ -67,6 +67,7 @@ final class Help
                 'With the AI helpers on, the AI assistant can draft a solution, check the question for mistakes, or suggest its difficulty and chapter. It works on the text in the form (figures are not sent) and changes nothing until you save. Always read a draft before saving it.',
                 'Pictures can sit anywhere in the question or the solution: put the cursor where it should go and press "Insert image here". In the preview each picture has buttons to move it up or down, change its size, replace it or remove it. It shows as [[img:…]] in the box; leave that line as it is.',
                 '"Insert table" adds a table at the cursor and opens a grid to fill in: add or remove rows and columns, merge cells, and turn the header row on or off. "Edit table at cursor" opens it again. Maths in $…$ works inside cells.',
+                '"List match (List-I / List-II)" writes a matching question as JEE Advanced and NEET ask it: a two-list table to fill in, and four coded options (A-P, B-Q …) in any empty option box, as a single-correct question. Edit the codes to fit, and tick the right one.',
                 'History lists every earlier version of the question, kept each time it was changed, and can put any of them back.',
                 '"Students\' results", above the form, shows how students answered the saved question in their first paper with it: right share, time, how often each answer was picked, and whether the strongest students doubt the key. It opens by itself when they do.',
                 'With the AI fixer on, "Check with AI" reads the saved version, pictures included, and lists what needs fixing. Accept the fixes on the AI fixes page.',
@@ -451,6 +452,7 @@ final class Help
                 '"This paper" on the right adds up questions, full marks and minutes as you type, and lists anything worth checking before you save. Ctrl+S saves; the page asks before you leave with changes not saved.',
                 '"Listed under" ties a mock paper to one course, so a JEE paper is not offered under NEET; for a practice pattern it makes it that course\'s own. The field appears once there is more than one course.',
                 'Opens, Closes and Attempts per student are optional. A test with an attempt limit asks a guest for a phone number, because attempts are counted by it.',
+                '"Strict mode" (Test screen): the paper is sat in full screen. Leaving it covers the paper until the student goes back and is counted (shown beside tab switches on the paper); right-click and copying are off. Nothing is handed in for it: a call or a notification leaves full screen too, and an iPhone cannot go full screen at all.',
                 '"Keys open to challenge" (a mock paper with a closing time): for that many hours after it closes, students may challenge a key from their result, which says Provisional until the window ends and every challenge is answered (Key challenges). 0 is none.',
                 '"Set for batches" limits a test to the ticked batches and lists it on their students\' dashboards with the due date. Guests and other batches cannot start it.',
                 'The test screen: Both lets the student choose Modern or Exam Center; "Picked first" is chosen for them unless they saved their own choice. Marking is the same on both.',
@@ -824,6 +826,7 @@ final class Help
                 'Add a term with its batch and its first and last day. The cards are worked out from what the app already holds in those days: published class tests and offline tests, attendance in the batch\'s classes and homework.',
                 'Teachers of the batch write their remark on each card; you can too. Publish when the cards are ready: each student and their parents can then open and print their own.',
                 'An admin kept to some branches sees and adds terms for those branches\' batches only.',
+                '"Grades on the cards" (an admin of every branch): off, the CBSE nine-point scale, A to F, or your own ("A+ 95, A 85, B 70, C 50, D 0"). One scale for every batch; each subject and the whole term get the grade their share earns, worked out when a card is shown, so published cards follow a change.',
             ],
         ],
 
@@ -865,7 +868,8 @@ final class Help
             'One paper to print: its questions, sections and marks.',
             [
                 'Add questions at random from a chapter (kind, level, how many), or choose them from the bank by ticking. A question already on the paper is not added twice.',
-                'Questions a group test still to come has fixed are not offered, nor passage questions, so a printed paper never gives a coming test away.',
+                'Questions a group test still to come has fixed are not offered, so a printed paper never gives a coming test away.',
+                'A passage goes on whole: choose a chapter under "Choose questions", then "Add a passage with its questions". The passage prints once, above its questions; Set B moves them together and keeps their order.',
                 'Give questions a section (Section A, Physics) and marks; the same section prints under one heading. Move questions up and down to set the order.',
                 'Set B prints the questions of each section and the options in another order, the same every time; its answer key follows. Options drawn inside a figure are never moved.',
                 'Answer key and solutions prints the key of the set, then each worked solution.',
@@ -886,6 +890,7 @@ final class Help
                 'Bank questions come from chapters of the subjects you teach: at random (kind, level, how many) or ticked by hand. Your own questions are added from your pool, written answers too, with space left on the paper to write.',
                 'Give questions a section and marks; the same section prints under one heading. Move questions up and down to set the order.',
                 'Set B prints the questions of each section and the options in another order, the same every time; its answer key follows.',
+                'A passage from the bank goes on whole (choose a chapter, then "Add a passage with its questions"); it prints once above its questions, and Set B keeps them together.',
             ],
         ],
 

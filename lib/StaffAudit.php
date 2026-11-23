@@ -83,6 +83,7 @@ final class StaffAudit
         'tests.publish' => 'Published a class test\'s results',
         'offline.publish' => 'Published an offline test\'s results',
         'report.publish' => 'Published a term\'s report cards',
+        'report.grades'  => 'Changed the grades on report cards',
         'tutor.block'   => 'Closed a teacher user\'s account',
         'tutor.unblock' => 'Opened a teacher user\'s account again',
         'tutor.access'  => 'Set a teacher user\'s paper builder access',
