@@ -107,7 +107,7 @@ try {
     $html = http($jar, 'qbank/bulk_preview.php')['body'];
     if (preg_match('#uploads/temp/([a-f0-9]{16})/#', $html, $m)) $tokens[] = $m[1];
     check('the preview: every question, its page and number', clean($html) && str_contains($html, 'All (4)') && str_contains($html, 'PDF page 1, Q 1') && str_contains($html, 'PDF page 2, Q 4'));
-    check('each card shows its page to compare', substr_count($html, 'of the PDF, to compare') === 4 && preg_match('#<img src="[^"]*uploads/temp/[a-f0-9]{16}/[a-f0-9]{16}\.jpg"#', $html) === 1);
+    check('each card shows its page to compare', substr_count($html, 'class="pdf-page-view"') === 4 && preg_match('#<img src="[^"]*uploads/temp/[a-f0-9]{16}/[a-f0-9]{16}\.jpg"#', $html) === 1);
     check('the ticks are stated, and where the questions came from', str_contains($html, 'stay hidden from students') && str_contains($html, 'They get the AI label') && str_contains($html, 'Read by the AI from 3 pages'));
     check('a marker from the AI is not a picture', str_contains($html, '[ [img:uploads/x.png] ]') && !str_contains($html, 'uploads/x.png"'));
     check('the join is noted', str_contains($html, 'Joined across pages 1 and 2'));
