@@ -61,7 +61,7 @@ final class Help
                 'Tick the box beside each correct option. For a numerical question, give the answer and how far off a student may be and still be marked right.',
                 'An option can be a picture instead of text. Upload it beside that option.',
                 'If all the choices are drawn inside one figure, tick "choices are inside the figure" and upload that figure. Students then pick (a) to (d).',
-                'If the same question already exists in the chapter you are warned before saving, and can still choose to save it.',
+                'If the same question already exists in the chapter you are warned before saving, and can still choose to save it. One only alike (the same words with other numbers, a different sign or decimal, or most of the words reworded) is saved with a note naming it. An opened question lists what in its chapter repeats it or is like it.',
                 'Topic is one of the chapter\'s topics (Topics); the list follows the chapter chosen. Results and reports then say which topic is weak. Many questions at once: Tag topics.',
                 'With the AI helpers on, the AI assistant can draft a solution, check the question for mistakes, or suggest its difficulty and chapter. It works on the text in the form (figures are not sent) and changes nothing until you save. Always read a draft before saving it.',
                 'Pictures can sit anywhere in the question or the solution: put the cursor where it should go and press "Insert image here". In the preview each picture has buttons to move it up or down, change its size, replace it or remove it. It shows as [[img:…]] in the box; leave that line as it is.',
@@ -187,9 +187,10 @@ final class Help
         'qbank/bulk_upload.php' => [
             'Bring in a whole chapter from two Word files (the paper and its key), or from one Excel file that holds both.',
             [
-                '"Single file (Excel)" takes an .xlsx with one question on a row: Question, Option (a) to Option (d), Correct Option and Solution, with Type, Difficulty, Topic and image columns if you like. The columns are found by their names, in any order. An image cell holds SVG code; a picture pasted on the sheet cannot be read and is flagged.',
+                '"Single file (Excel or CSV)" takes an .xlsx, or a CSV saved as "CSV UTF-8", with one question on a row: Question, Option (a) to Option (d), Correct Option and Solution, with Type, Difficulty, Topic and image columns if you like. The columns are found by their names, in any order. An image cell holds SVG code; a picture pasted on the sheet cannot be read and is flagged.',
+                'A CSV has the same columns. Excel\'s plain "CSV" is refused, because it writes √ and ° in an old code that garbles them; comma, semicolon and tab between cells all read. A value Excel already turned into a date (1/2, 1-2) or a short number (1.02E+15) is flagged.',
                 '"The format for the AI", under the Excel form, is text to copy for the AI that writes the file, so it reads here without hand work.',
-                'For an Excel file, two ticks are on to begin with: the questions get the AI label, and they stay hidden from students until you press "Show to students" on the Questions list.',
+                'For a single file, two ticks are on to begin with: the questions get the AI label, and they stay hidden from students until you press "Show to students" on the Questions list.',
                 'For Word, both files must be .docx, and the questions must use Word\'s own numbering (the numbered list button), not numbers typed by hand — unless the file is in the DPP table layout below.',
                 'The answer key lists the answers in the same order as the paper, one per numbered line: a letter such as (c), several letters such as (a, c), or a number.',
                 'A DPP file laid out as one table is read too: a row "1. | question", rows of a) b) c) d) with each option beside its label, and a key file with a table of worked solutions ("1 | (d) …") and an ANSWER-KEY grid. Answers are matched by question number, and the grid\'s letter wins if a worked solution starts with a different one; that question is marked for a look.',
@@ -212,7 +213,8 @@ final class Help
                 'A figure can be replaced with a PNG or JPG, or removed, under the question and under the solution. This happens straight away and keeps your other edits.',
                 'With the AI fixer on, "AI check this batch" sends each question to the AI and marks the cards with suggestions. "Use these fixes" writes them into that card\'s boxes; nothing is saved until you commit.',
                 '"Duplicates" lists a question repeated within this same document, or already in the chapter. Skip it unless you mean to have it twice. A question worded like another with a different sign, decimal or symbol is another question: it gets a blue note and is not a duplicate.',
-                'From Excel, each card names its row and S.No. Nothing is mended: a formula, a cell Excel made a date, a drawing that lost parts when cleaned, or a fraction such as /3√2 that reads two ways is flagged for you to put right on the card.',
+                'A question only alike one in the chapter (the same words with other numbers, or most of the words reworded) gets a blue note naming it: read both. Inside the file this is summed up once above the cards, with the patterns used most, because a file written from patterns has hundreds.',
+                'From Excel or CSV, each card names its row and S.No. Nothing is mended: a formula, a cell Excel made a date, a drawing that lost parts when cleaned, or a fraction such as /3√2 that reads two ways is flagged for you to put right on the card.',
                 '"Options unreadable" lists a question where the four options could not be split out of the text. Type the options into the boxes yourself, or, with the AI fixer on, press "Split options with AI" on the card: the AI only divides the text that is already there, and its split is refused if a single character is added, dropped or changed. Check the proposed split, then press "Use this split" to write it into the boxes (it is saved when you commit) or Discard. Tick the correct answer afterwards if it is not ticked.',
                 '"Answer key problems" lists a question whose answer could not be taken from the key: no answer at its place in the key, a number where the question has options, an entry that is neither a letter nor a number, or a DPP key whose table and worked solution disagree. Set the right answer on the card, or skip it. Many "No answer found" near the end usually means the key has fewer entries than the paper, so check that the answers before them line up too.',
                 'A question whose figure cannot be shown is saved hidden, so no student is asked to read a figure that is not there.',
@@ -239,12 +241,13 @@ final class Help
         ],
 
         'qbank/duplicate_question.php' => [
-            'Questions that appear more than once in the same chapter.',
+            'Questions that appear more than once in the same chapter, and questions that are only alike.',
             [
-                'Two questions count as the same when their wording matches after ignoring capitals, punctuation and maths formatting.',
+                '"The same question twice": the wording matches after ignoring capitals, punctuation and maths formatting, and no sign, decimal or symbol differs. These are what "Has problem" counts.',
                 'Each group lists every copy. Keep one and delete the rest, or open them to check they really are the same.',
+                '"Alike" lists questions that are not the same but close: the same words with other numbers, the same wording with a different sign or decimal, and, once a chapter is chosen, most of the words in the same order. Many are real variants, so nothing here is deleted in bulk; read both first.',
                 'Deleted copies go to the Recycle bin, so a mistake can be undone.',
-                'The same question in two different chapters is not listed here. That is allowed.',
+                'The same question in two different chapters is not listed here. That is allowed. Class tests\' own copies are never listed.',
             ],
         ],
 

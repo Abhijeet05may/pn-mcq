@@ -25,6 +25,15 @@ $figureHint = $isSheet
 // signs and decimal points (QuestionMatch::signature).
 $fingerprintsInBatch = [];
 $nearNote = ', but a sign, decimal or symbol differs, so it is not counted as a repeat.';
+// Alike, not the same: the same words with other numbers, or most of the
+// words in the same order. Never a duplicate. Inside one file this is
+// summed up once above the cards: a file made from patterns has hundreds
+// (the AI's 500 Vectors questions had 430), and a note on every card
+// would bury the real problems.
+$skeletonsInBatch = [];
+$gramsInBatch = ['grams' => [], 'post' => []];
+$similarAt = AiGenerator::simWarn();
+$rewordedInBatch = 0;
 foreach ($questions as $i => &$q) {
     if (empty($q['issues'])) {
         $q['issues'] = [];
@@ -58,22 +67,54 @@ foreach ($questions as $i => &$q) {
             }
             $fingerprintsInBatch[$fp][$sign] = $i + 1; // 1-indexed for display
         }
+
+        if (($q['question_type'] ?? '') !== 'passage') {
+            $sk = QuestionMatch::skeletonText((string)$q['question']);
+            $grams = QuestionMatch::grams($sk);
+            $sameWords = false;
+            foreach ($skeletonsInBatch[sha1($sk)] ?? [] as $otherFp) {
+                $sameWords = $sameWords || $otherFp !== $fp;
+            }
+            if (!$sameWords) {
+                foreach (QuestionMatch::nearest($gramsInBatch, $grams, $similarAt) as $pos => $score) {
+                    if ($questions[$pos - 1]['fingerprint'] !== $fp) {
+                        $rewordedInBatch++;
+                        break;
+                    }
+                }
+            }
+            $skeletonsInBatch[sha1($sk)][$i + 1] = $fp;
+            $gramsInBatch['grams'][$i + 1] = $grams;
+            foreach ($grams as $gram => $_) {
+                $gramsInBatch['post'][$gram][] = $i + 1;
+            }
+        }
     }
 }
 unset($q); // break reference
 
-// Check against database chapter duplicates
-$fpList = array_values(array_filter(array_column($questions, 'fingerprint')));
-$dbDups = [];
-if (!empty($fpList)) {
-    $inClause = implode(',', array_fill(0, count($fpList), '?'));
-    $params = $fpList;
-    array_unshift($params, $chapterId);
-    $rows = Db::all("SELECT id, fingerprint, question FROM questions WHERE chapter_id = ? AND fingerprint IN ($inClause)", $params);
-    foreach ($rows as $r) {
-        $dbDups[$r['fingerprint']][] = $r;
+// One line for the whole file: how many questions only change another's
+// numbers, and the patterns used most.
+$alikeSummary = '';
+$patterns = array_filter($skeletonsInBatch, static fn(array $set): bool => count(array_unique($set)) > 1);
+if ($patterns || $rewordedInBatch) {
+    uasort($patterns, static fn(array $a, array $b): int => count($b) <=> count($a));
+    $inPatterns = array_sum(array_map('count', $patterns));
+    $largest = array_map(static fn(array $set): string => '#' . array_key_first($set) . ' (' . count($set) . ' times)', array_slice($patterns, 0, 3));
+    $alikeSummary = ($inPatterns ? $inPatterns . ' questions in this file have the same words as another with other numbers, in '
+            . count($patterns) . ' pattern' . (count($patterns) === 1 ? '' : 's') . '; the most used start at ' . implode(', ', $largest) . '.' : '')
+        . ($rewordedInBatch ? ($inPatterns ? ' ' : '') . $rewordedInBatch . ' more share most of their words with an earlier one.' : '')
+        . ' This is not counted as a repeat. After saving, Duplicates > Alike lists them by chapter.';
+}
+
+// Against the chapter in the bank: the same question, or one alike.
+$texts = [];
+foreach ($questions as $i => $q) {
+    if (!empty($q['fingerprint'])) {
+        $texts[$i] = (string)$q['question'];
     }
 }
+$inBank = Question::repeats($texts, (int)$chapterId);
 
 // Stats
 $stats = [
@@ -93,21 +134,19 @@ $stats = [
 foreach ($questions as $i => &$q) {
     $hasProblem = false;
     
-    // Assign DB duplicates
-    if (!empty($q['fingerprint']) && !empty($dbDups[$q['fingerprint']])) {
-        $same = $near = [];
-        $sign = QuestionMatch::signature((string)$q['question']);
-        foreach ($dbDups[$q['fingerprint']] as $r) {
-            if (QuestionMatch::signature((string)$r['question']) === $sign) {
-                $same[] = $r['id'];
-            } else {
-                $near[] = $r['id'];
-            }
-        }
+    if (isset($inBank[$i])) {
+        $same = $inBank[$i]['same'];
+        $near = ($q['question_type'] ?? '') === 'passage' ? [] : $inBank[$i]['near'];
+        $bySign = array_keys($near, 'sign', true);
+        $alike = array_diff_key($near, array_flip($bySign));
         if ($same) {
             $q['issues'][] = 'Already exists in this chapter (ID ' . implode(', ', $same) . ').';
-        } elseif ($near) {
-            $q['notes'][] = 'Worded like ID ' . implode(', ', $near) . ' in this chapter' . $nearNote;
+        } elseif ($bySign) {
+            $q['notes'][] = 'Worded like ID ' . implode(', ', $bySign) . ' in this chapter' . $nearNote;
+        }
+        if (!$same && $alike) {
+            $q['notes'][] = 'Like ' . implode('; ', array_map(static fn($id, $why): string => 'ID ' . $id . ' (' . Question::nearWhy((string)$why) . ')',
+                array_keys(array_slice($alike, 0, 3, true)), array_slice($alike, 0, 3, true))) . (count($alike) > 3 ? ' and ' . (count($alike) - 3) . ' more' : '') . ' in this chapter. Check it is not a repeat.';
         }
     }
 
@@ -207,6 +246,9 @@ require __DIR__ . '/../includes/header.php';
       <?php foreach ($import['file_notes'] as $fileNote): ?><li><?= e($fileNote) ?></li><?php endforeach; ?>
     </ul>
   </div>
+<?php endif; ?>
+<?php if ($alikeSummary !== ''): ?>
+  <div class="notice notice-info"><?= e($alikeSummary) ?></div>
 <?php endif; ?>
 <?php if ($isSheet): ?>
   <div class="notice notice-info">

@@ -642,7 +642,7 @@ a deny-all `.htaccess` because outside the app is not always outside the
 web root; written under a temporary name and renamed when complete; a
 lock stops two runs. `BACKUP_DIR` in the credentials file moves them.
 
-**Single-file import from Excel** (`lib/SheetImport.php`, 1.51.0; decisions
+**Single-file import from Excel or CSV** (`lib/SheetImport.php`, 1.51.0, CSV 1.52.0; decisions
 F50–F53). `qbank/bulk_upload.php?mode=excel` takes one .xlsx, a question a row,
 read with ZipArchive and XMLReader (no library): only named parts, each capped,
 a DTD refused. It returns the array DocxParser and `mergeAnswers()` would, so
@@ -663,12 +663,24 @@ preview and commit are one path for both.
   `import_batches.notes` says it waits and which questions stay hidden for a
   missing figure. "Show to students" (`questions_bulk.php`, `show_import`)
   works once per import and never shows those or one sent back.
-- **The preview's duplicate check is fingerprint plus
-  `QuestionMatch::signature()`** (signs, decimals, symbols). Never change
+- **A repeat is fingerprint plus `QuestionMatch::signature()`** (signs,
+  decimals, symbols), everywhere: the preview, the editor and the bank
+  (`Question::repeats()`), the Duplicates page and "Has problem"
+  (`Question::duplicateGroups()`, one reader, so the two agree). Never change
   `question_fingerprint()` for this: publishing matches on it. The signature
-  was tuned on the bank's own repeats; re-check against them after changing
-  it. The editor's warning, the Duplicates page and "Has problem" still use
-  the fingerprint alone.
+  was tuned on the bank's own repeats; re-check against them after changing it.
+- **Alike is never a repeat** (1.52.0): another sign, the same words with
+  other numbers (`skeleton_fingerprint`), or most of the words in the same
+  order (`QuestionMatch::index()` / `nearest()`, at `AiGenerator::simWarn()`).
+  It is a note or the Duplicates page's "Alike" tab (`Question::nearGroups()`,
+  reworded pairs only for one chapter); nothing is refused or deleted in bulk
+  for it. Inside one import file it is one line above the cards: a file
+  written from patterns has hundreds. A passage's question is never alike by
+  its own words, and every bank read adds `Question::bankSql()`.
+- A CSV ("CSV UTF-8", comma, semicolon or tab, or Excel's UTF-16 text) goes
+  through the same `SheetImport` reader, chosen by content (`PK` is a zip,
+  anything else is tried as CSV). No escape character: a backslash is LaTeX.
+  Another code page is refused, never guessed.
 - Tests: `tools/test_sheet_import.php`, `tools/test_duplicate_match.php`.
 
 **EMF figures as SVG** (`lib/EmfToSvg.php`). Where Imagick cannot read

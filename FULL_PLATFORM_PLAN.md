@@ -531,8 +531,8 @@ Phase 14 ka "Excel/CSV se sawaal import" (sirf .xlsx hissa).
 - [x] Hidden import ko ek saath show
 - [x] Preview ki duplicate jaanch
 - [ ] Single .docx (sample ka intezaar)
-- [ ] CSV
-- [ ] Duplicates page, editor ki chetavni aur "Has problem" me wahi duplicate fix (owner ki haan baaki)
+- [x] CSV (1.52.0)
+- [x] Duplicates page, editor ki chetavni aur "Has problem" me wahi duplicate fix (1.52.0)
 
 ---
 
@@ -548,10 +548,10 @@ email (1.39.0, `class_test_new`).
 (`questions` se), marks submit ke waqt ki key se jude hain. Staff baad me key
 badle to purana result galat key dikhata hai.
 
-### 16.1 Release 1.52.0 — Duplicate har jagah, milte-julte, CSV (migration nahi)
-- [ ] Duplicates page, editor, "Has problem": fingerprint + `QuestionMatch::signature()`; sirf bank (`Question::bankSql()`)
-- [ ] Milte-julte: wahi shabd aur doosre number (`skeleton_fingerprint`), ya shabd zyada tar wahi (`similarity()`, generator ki chetavni wali seema). Editor me save ke baad note, import preview me note, Duplicates page par alag tab. Kabhi rokna ya apne aap mitana nahi
-- [ ] CSV: Excel wale columns, UTF-8 (BOM theek), comma/semicolon/tab; usi `SheetImport` raste se
+### 16.1 Release 1.52.0 — Duplicate har jagah, milte-julte, CSV (migration nahi) — bana, 24 Nov 2026
+- [x] Duplicates page, editor, "Has problem": fingerprint + `QuestionMatch::signature()`; sirf bank (`Question::bankSql()`)
+- [x] Milte-julte: wahi shabd aur doosre number (`skeleton_fingerprint`), ya shabd zyada tar wahi (`similarity()`, generator ki chetavni wali seema). Editor me save ke baad note, import preview me note (file ke andar wale ek line me — owner ki 500 me se 430 pattern wale the), Duplicates page par "Alike" tab. Kabhi rokna ya apne aap mitana nahi
+- [x] CSV: Excel wale columns, UTF-8 (BOM theek), comma/semicolon/tab; usi `SheetImport` raste se
 - [ ] Single .docx: sample ka intezaar
 
 ### 16.2 Release 1.53.0 — Sawaal ke aankde (migration 078)

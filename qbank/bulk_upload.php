@@ -10,7 +10,7 @@ require_once __DIR__ . '/../lib/SheetImport.php';
 
 Auth::require(AREA_QBANK);
 
-// Two ways in: a Word paper with its key, or one Excel file holding both.
+// Two ways in: a Word paper with its key, or one Excel or CSV file holding both.
 $mode = ($_REQUEST['mode'] ?? '') === 'excel' ? 'excel' : 'word';
 
 $chapters = Db::all("SELECT id, name, category FROM chapters ORDER BY category, sort_order, name");
@@ -36,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($err !== UPLOAD_ERR_OK || empty($up['tmp_name']) || !is_uploaded_file($up['tmp_name'])) {
             flash($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE
                 ? 'That file is larger than this server accepts. Split it into smaller files.'
-                : 'Choose the Excel file.', 'error');
+                : 'Choose the Excel or CSV file.', 'error');
             redirect($back);
         }
     } elseif (empty($_FILES['paper']['tmp_name']) || empty($_FILES['key']['tmp_name'])) {
@@ -152,12 +152,12 @@ $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mod
   <div class="panel-body">
     <nav class="tab-row" aria-label="Kind of file">
       <a class="btn<?= $mode === 'word' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('word')) ?>"<?= $mode === 'word' ? ' aria-current="page"' : '' ?>>Word: paper and key</a>
-      <a class="btn<?= $mode === 'excel' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('excel')) ?>"<?= $mode === 'excel' ? ' aria-current="page"' : '' ?>>Single file (Excel)</a>
+      <a class="btn<?= $mode === 'excel' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('excel')) ?>"<?= $mode === 'excel' ? ' aria-current="page"' : '' ?>>Single file (Excel or CSV)</a>
     </nav>
 
     <p class="hint" style="margin-bottom: var(--space-6);">
       <?php if ($mode === 'excel'): ?>
-        Upload one Excel file (.xlsx) with the question, options, answer and solution on one row. Figures are SVG code in their own columns. Up to <?= SheetImport::MAX_ROWS ?> questions.
+        Upload one Excel file (.xlsx), or a CSV saved as "CSV UTF-8", with the question, options, answer and solution on one row. Figures are SVG code in their own columns. Up to <?= SheetImport::MAX_ROWS ?> questions.
       <?php else: ?>
         Upload a Word document (.docx) containing the questions, and a second document containing the answer key.
       <?php endif; ?>
@@ -195,8 +195,8 @@ $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mod
 
       <?php if ($mode === 'excel'): ?>
         <div class="form-group">
-          <label for="f-sheet" class="form-label">Questions, answers and solutions (.xlsx)</label>
-          <input type="file" name="sheet" id="f-sheet" accept=".xlsx" class="form-control" required>
+          <label for="f-sheet" class="form-label">Questions, answers and solutions (.xlsx or .csv)</label>
+          <input type="file" name="sheet" id="f-sheet" accept=".xlsx,.csv" class="form-control" required>
         </div>
         <div class="form-group">
           <label class="check-inline"><input type="checkbox" name="from_ai" value="1" checked> An AI wrote these questions (they get the AI label)</label>

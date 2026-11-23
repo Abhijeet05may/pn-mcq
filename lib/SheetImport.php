@@ -38,6 +38,8 @@ final class SheetImport
     /** About the file as a whole, shown above the preview. @var string[] */
     private array $notes = [];
     private int $found = 0;
+    /** A CSV has no sheets and no Excel row numbers of its own. */
+    private bool $csv = false;
 
     public function __construct(private string $stageToken) {}
 
@@ -48,9 +50,6 @@ final class SheetImport
      */
     public function parse(string $file, string $difficulty = 'medium', float $tolerance = 0.01, array $topics = []): array
     {
-        if (!class_exists('ZipArchive') || !class_exists('XMLReader')) {
-            throw new RuntimeException('This server cannot read Excel files: PHP lacks zip or xmlreader.');
-        }
         if (!is_file($file) || filesize($file) === 0) {
             throw new RuntimeException('That file is empty.');
         }
@@ -60,6 +59,13 @@ final class SheetImport
         $head = (string)file_get_contents($file, false, null, 0, 4);
         if ($head === "\xD0\xCF\x11\xE0") {
             throw new RuntimeException('This is an old .xls file or a password-protected one. Save it in Excel as "Excel Workbook (.xlsx)" without a password.');
+        }
+        // What the file is comes from its content, never its name.
+        if (!str_starts_with($head, "PK\x03\x04")) {
+            return $this->readCsv($file, $difficulty, $tolerance, $topics);
+        }
+        if (!class_exists('ZipArchive') || !class_exists('XMLReader')) {
+            throw new RuntimeException('This server cannot read Excel files: PHP lacks zip or xmlreader. Save the sheet as "CSV UTF-8" and upload that.');
         }
         $zip = new ZipArchive();
         if ($zip->open($file) !== true) {
@@ -79,12 +85,118 @@ final class SheetImport
 
     // ---- the workbook ---------------------------------------------------------
 
-    private function readWorkbook(ZipArchive $zip, string $difficulty, float $tolerance, array $topics): array
+    /** @return array<string,int> a topic's name in lower case => its id */
+    private static function topicIds(array $topics): array
     {
         $topicIds = [];
         foreach ($topics as $t) {
             $topicIds[mb_strtolower(Topic::cleanName((string)$t['name']))] = (int)$t['id'];
         }
+        return $topicIds;
+    }
+
+    // ---- a CSV file -------------------------------------------------------------
+
+    /**
+     * The same columns as a sheet, from a CSV. Excel's "CSV UTF-8" keeps every
+     * symbol; its plain "CSV" writes the Windows code page and is refused, as
+     * √ and ° would arrive garbled. Comma, semicolon or tab between cells:
+     * whichever gives the Question and Answer columns.
+     */
+    private function readCsv(string $file, string $difficulty, float $tolerance, array $topics): array
+    {
+        $this->csv = true;
+        $raw = (string)file_get_contents($file);
+        if (str_starts_with($raw, "\xFF\xFE") || str_starts_with($raw, "\xFE\xFF")) {
+            // Excel's "Unicode Text": UTF-16, cells split by tabs.
+            $raw = (string)mb_convert_encoding(substr($raw, 2), 'UTF-8', str_starts_with($raw, "\xFF\xFE") ? 'UTF-16LE' : 'UTF-16BE');
+        } elseif (str_starts_with($raw, "\xEF\xBB\xBF")) {
+            $raw = substr($raw, 3);
+        }
+        if (str_contains($raw, "\0")) {
+            throw new RuntimeException('This is not an Excel .xlsx or a CSV file.');
+        }
+        if (!mb_check_encoding($raw, 'UTF-8')) {
+            throw new RuntimeException('This CSV is not saved as UTF-8, so symbols such as √ and ° would be garbled. In Excel use Save As, "CSV UTF-8 (Comma delimited)".');
+        }
+        $topicIds = self::topicIds($topics);
+        foreach ([',', ';', "\t"] as $sep) {
+            $data = $this->csvRows($raw, $sep);
+            if ($data['rows'] === []) {
+                break;
+            }
+            $header = $this->findHeader($data['rows']);
+            if ($header === null) {
+                continue;
+            }
+            $questions = [];
+            $this->readQuestions('the file', false, $data, $header, $difficulty, $tolerance, $topicIds, $questions);
+            if ($questions === []) {
+                throw new RuntimeException('The file has its column names but no questions under them.');
+            }
+            return ['questions' => $questions, 'notes' => array_values(array_unique($this->notes))];
+        }
+        throw new RuntimeException('No Question and Answer columns were found. The first row must name the columns: Question, Option (a) to Option (d), Correct Option, Solution. The format is on this page under "The format for the AI".');
+    }
+
+    /** The CSV's records as a sheet's rows: record number => column => cell. */
+    private function csvRows(string $raw, string $sep): array
+    {
+        $h = fopen('php://temp', 'w+b');
+        fwrite($h, $raw);
+        rewind($h);
+        $rows = [];
+        $rowNo = 0;
+        try {
+            // No escape character: a backslash is LaTeX, never an escape.
+            while (($record = fgetcsv($h, 0, $sep, '"', '')) !== false) {
+                $rowNo++;
+                $cells = [];
+                foreach ($record as $i => $text) {
+                    if ($i >= self::MAX_COLS) {
+                        break;
+                    }
+                    $text = str_replace(["\r\n", "\r"], "\n", (string)$text);
+                    if (trim($text) !== '') {
+                        $cells[$i + 1] = ['text' => $text, 'problems' => self::csvProblems(trim($text))];
+                    }
+                }
+                if (!$cells) {
+                    continue;
+                }
+                if (count($rows) >= self::MAX_ROWS * 2) {
+                    throw new RuntimeException('That file is too long. One file may hold ' . self::MAX_ROWS . ' questions; split it.');
+                }
+                $rows[$rowNo] = $cells;
+            }
+        } finally {
+            fclose($h);
+        }
+        return ['rows' => $rows, 'hidden' => [], 'merged' => [], 'pictures' => []];
+    }
+
+    /**
+     * What Excel did to a value before writing the CSV, as far as the text
+     * shows it: 1/2 saved as a date, a long number as 1.02E+15.
+     *
+     * @return string[]
+     */
+    private static function csvProblems(string $s): array
+    {
+        $month = '(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*';
+        if (preg_match('/^\d{1,2}[-\/ .]' . $month . '(?:[-\/ .]\d{2,4})?$/i', $s) || preg_match('/^' . $month . '[-\/ .]\d{1,4}$/i', $s)
+            || preg_match('/^\d{1,2}[\/.-]\d{1,2}[\/.-]\d{4}$/', $s)) {
+            return ['looks like a date Excel made (1/2 and 1-2 become dates); type it again as text'];
+        }
+        if (preg_match('/^-?\d+(?:\.\d+)?E[+-]\d+$/i', $s)) {
+            return ["is in Excel's short form ($s); type the number in full"];
+        }
+        return [];
+    }
+
+    private function readWorkbook(ZipArchive $zip, string $difficulty, float $tolerance, array $topics): array
+    {
+        $topicIds = self::topicIds($topics);
         $rels = $this->relationships($zip, 'xl/workbook.xml');
         $shared = $styles = null;
         foreach ($rels as $r) {
@@ -419,14 +531,14 @@ final class SheetImport
             $q = $this->question($get, $header, $cells, $difficulty, $tolerance, $topicIds);
             $q['position'] = count($questions) + 1;
             $sno = trim($get('no')['text']);
-            $q['sheet_ref'] = ($nameSheet ? "$sheet, " : '') . "Excel row $rowNo" . ($sno !== '' ? ', S.No ' . mb_substr($sno, 0, 20) : '');
+            $q['sheet_ref'] = ($nameSheet ? "$sheet, " : '') . ($this->csv ? 'Row' : 'Excel row') . " $rowNo" . ($sno !== '' ? ', S.No ' . mb_substr($sno, 0, 20) : '');
             $this->placeProblems($q, $rowNo, $data, $header['cols']);
             $q['issues'] = array_values(array_unique($q['issues']));
             $q['notes'] = array_values(array_unique($q['notes']));
             $questions[] = $q;
         }
         if ($unread) {
-            $this->notes[] = 'Not read in "' . $sheet . '", because the column name is not one this page knows: '
+            $this->notes[] = 'Not read in ' . ($this->csv ? $sheet : '"' . $sheet . '"') . ', because the column name is not one this page knows: '
                 . implode(', ', array_map(static fn($n): string => mb_substr((string)$n, 0, 40), $unread)) . '.';
         }
     }

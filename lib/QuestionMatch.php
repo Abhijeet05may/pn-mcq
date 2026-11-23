@@ -150,4 +150,62 @@ final class QuestionMatch
     {
         return self::signature($a) === self::signature($b);
     }
+
+    /**
+     * Fewer 3-grams than this and a text is too short to call like another:
+     * "Define work." would match every question that starts the same way.
+     */
+    public const MIN_GRAMS = 4;
+
+    /**
+     * Gram sets laid out for nearest(): which texts hold each gram, so only
+     * texts that share one are counted. A whole chapter (2,000 questions)
+     * is compared in a fraction of a second this way.
+     *
+     * @param array<int|string,array> $pool key => grams()
+     * @return array{grams:array,post:array}
+     */
+    public static function index(array $pool): array
+    {
+        $post = [];
+        foreach ($pool as $key => $grams) {
+            foreach ($grams as $gram => $_) {
+                $post[$gram][] = $key;
+            }
+        }
+        return ['grams' => $pool, 'post' => $post];
+    }
+
+    /**
+     * The texts of an index at least $min per cent like this one, most alike
+     * first. The shared count is the intersection itself, as both are sets.
+     *
+     * @return array<int|string,float> key => similarity
+     */
+    public static function nearest(array $index, array $grams, float $min, int $limit = 5): array
+    {
+        $n = count($grams);
+        if ($n < self::MIN_GRAMS) {
+            return [];
+        }
+        $shared = [];
+        foreach ($grams as $gram => $_) {
+            foreach ($index['post'][$gram] ?? [] as $key) {
+                $shared[$key] = ($shared[$key] ?? 0) + 1;
+            }
+        }
+        $out = [];
+        foreach ($shared as $key => $inter) {
+            $m = count($index['grams'][$key]);
+            if ($m < self::MIN_GRAMS) {
+                continue;
+            }
+            $s = round(100 * $inter / ($n + $m - $inter), 2);
+            if ($s >= $min) {
+                $out[$key] = $s;
+            }
+        }
+        arsort($out);
+        return array_slice($out, 0, $limit, true);
+    }
 }

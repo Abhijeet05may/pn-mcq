@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.52.0 — 24 November 2026
+
+No migration.
+
+Repeats are told apart from questions that are only alike, everywhere; CSV
+files import.
+
+- Duplicates page, the editor's warning and "Has problem" now call two
+  questions the same only when no sign, decimal or symbol differs, as the
+  import preview has since 1.51.0. A class test's own copies are no longer
+  listed or deleted there.
+- A new "Alike" tab on the Duplicates page: the same words with other numbers,
+  the same wording with another sign, and (for one chapter) most of the words
+  reworded. Nothing there is deleted in bulk.
+- The editor saves a question that is only alike with a note naming the
+  other, and an opened question lists what in its chapter repeats it or is
+  like it.
+- Import preview: a question alike one in the chapter gets a note naming it;
+  inside the file, questions that only change each other's numbers are summed
+  up in one line above the cards.
+- Bulk upload, Single file: a CSV saved as "CSV UTF-8" (comma, semicolon or
+  tab; Excel's Unicode text too) reads like the .xlsx. Excel's plain CSV is
+  refused, as it garbles √ and °; a value Excel made a date or 1.02E+15 is
+  flagged.
+
 ## 1.51.0 — 23 November 2026
 
 No migration.

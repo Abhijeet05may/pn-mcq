@@ -46,12 +46,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $errors = Question::validate($q, $_FILES, $id ? (Question::find($id) ?? []) : []);
 
   if (empty($errors)) {
-    // Check duplicates
-    $fingerprint = question_fingerprint(normalize_latex((string)$q['question']));
-    $dups = Question::findDuplicates($fingerprint, $q['chapter_id'], $id ?: null);
+    // The same question already in the chapter stops the save until the
+    // box is ticked; one only alike is saved, with a note.
+    $repeat = Question::repeats([(string)$q['question']], (int)$q['chapter_id'], $id ? [$id] : [])[0];
+    $near = $q['passage_id'] ? [] : $repeat['near'];
 
-    if (!empty($dups) && empty($_POST['force_duplicate_save'])) {
-      $duplicateWarning = $dups;
+    if ($repeat['same'] && empty($_POST['force_duplicate_save'])) {
+      $duplicateWarning = $repeat['same'];
     } else {
       try {
         // $q, not $_POST. The two differ: correct_options
@@ -63,6 +64,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // now be wrong; the next student to ask gets a fresh one.
         Ai::forgetQuestion((int)$savedId);
         flash('Question saved successfully.', 'success');
+        if ($near) {
+          $parts = [];
+          foreach (array_slice($near, 0, 3, true) as $nearId => $why) {
+            $parts[] = '#' . $nearId . ' (' . Question::nearWhy($why) . ')';
+          }
+          flash('It is like ' . implode(', ', $parts) . (count($near) > 3 ? ' and ' . (count($near) - 3) . ' more' : '')
+            . ' in this chapter. Check it is not a repeat.', 'warn');
+        }
         redirect('qbank/' . $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
       } catch (Exception $e) {
         $errors[] = error_text($e);
@@ -76,6 +85,15 @@ for ($i = 6; $i >= 5; $i--) {
   if (trim((string)($q["option$i"] ?? '')) !== '' || !empty($q["option{$i}_image"])) {
     $showOptions = $i;
     break;
+  }
+}
+
+// A question opened to read: what else in its chapter repeats it or is like it.
+$alike = ['same' => [], 'near' => []];
+if ($id && $_SERVER['REQUEST_METHOD'] !== 'POST' && !empty($q['chapter_id'])) {
+  $alike = Question::repeats([(string)$q['question']], (int)$q['chapter_id'], [$id])[0];
+  if (!empty($q['passage_id'])) {
+    $alike['near'] = [];
   }
 }
 
@@ -115,6 +133,21 @@ require __DIR__ . '/../includes/header.php';
       <?php endif;
     endif; ?>
 
+    <?php if ($alike['same'] || $alike['near']):
+      $alikeLinks = [];
+      foreach ($alike['same'] as $sameId) {
+        $alikeLinks[] = [$sameId, 'the same question'];
+      }
+      foreach ($alike['near'] as $nearId => $why) {
+        $alikeLinks[] = [$nearId, Question::nearWhy($why)];
+      } ?>
+      <div class="notice notice-<?= $alike['same'] ? 'warn' : 'info' ?>" style="margin-bottom: var(--space-4);">
+        <strong>Also in this chapter:</strong>
+        <?php foreach (array_slice($alikeLinks, 0, 5) as $n => [$otherId, $why]): ?><?= $n ? '; ' : '' ?><a href="question_edit.php?id=<?= (int)$otherId ?>" target="_blank" style="color: inherit; text-decoration: underline;">#<?= (int)$otherId ?></a> (<?= e($why) ?>)<?php endforeach; ?><?= count($alikeLinks) > 5 ? '; and ' . (count($alikeLinks) - 5) . ' more' : '' ?>.
+        <a href="<?= e(url('qbank/duplicate_question.php') . '?' . http_build_query(['view' => $alike['same'] ? null : 'near', 'chapter' => (int)$q['chapter_id'], 'search' => (string)$id])) ?>">Compare on the Duplicates page</a>
+      </div>
+    <?php endif; ?>
+
     <form method="post" action="" enctype="multipart/form-data" id="question-form">
       <?= csrf_field() ?>
 
@@ -122,10 +155,8 @@ require __DIR__ . '/../includes/header.php';
         <div class="notice notice-warn" style="margin-bottom: var(--space-5);">
           <strong>Warning: This looks like a duplicate.</strong>
           <p style="margin: var(--space-1) 0;">
-            A question with the exact same text already exists in this chapter:
-            <a href="question_edit.php?id=<?= $duplicateWarning[0]['id'] ?>" target="_blank" style="color: inherit; text-decoration: underline;">
-              View Question #<?= $duplicateWarning[0]['id'] ?>
-            </a>.
+            The same question is already in this chapter:
+            <?php foreach ($duplicateWarning as $n => $dupId): ?><?= $n ? ', ' : '' ?><a href="question_edit.php?id=<?= (int)$dupId ?>" target="_blank" style="color: inherit; text-decoration: underline;">#<?= (int)$dupId ?></a><?php endforeach; ?>.
           </p>
           <label style="display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-weight: 600; cursor: pointer;">
             <input type="checkbox" name="force_duplicate_save" value="1">

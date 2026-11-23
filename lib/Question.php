@@ -61,17 +61,227 @@ final class Question
     }
 
     /**
-     * Find duplicates by fingerprint in the same chapter, optionally excluding an ID.
+     * The bank's questions in a chapter that repeat each text, or nearly do.
+     *
+     * `same` is one question typed twice: the fingerprint and the signature
+     * agree (QuestionMatch::signature; the fingerprint alone drops signs and
+     * decimal points). `near` is a reason to look and never to refuse: the
+     * wording agrees but a sign, decimal or symbol differs ('sign'), the same
+     * words with other numbers ('numbers', the skeleton), or most of the words
+     * in the same order (a percentage, at the generator's warning level).
+     * A passage's question leans on its passage, so pass only its own text
+     * when there is none.
+     *
+     * @param array<int|string,string> $texts key => question text
+     * @param int[] $except ids not to report, such as the question being edited
+     * @return array<int|string,array{same:int[],near:array<int,string>}>
      */
-    public static function findDuplicates(string $fingerprint, int $chapterId, ?int $exceptId = null): array
+    public static function repeats(array $texts, int $chapterId, array $except = []): array
     {
-        $sql = 'SELECT * FROM questions WHERE chapter_id = ? AND fingerprint = ?';
-        $params = [$chapterId, $fingerprint];
-        if ($exceptId !== null) {
-            $sql .= ' AND id != ?';
-            $params[] = $exceptId;
+        $out = [];
+        foreach ($texts as $k => $_) {
+            $out[$k] = ['same' => [], 'near' => []];
         }
-        return Db::all($sql, $params);
+        if (!$texts || $chapterId <= 0) {
+            return $out;
+        }
+        $skip = array_fill_keys(array_map('intval', $except), true);
+        $byFp = $bySk = $pool = [];
+        foreach (Db::all('SELECT id, question, fingerprint, skeleton_fingerprint, passage_id FROM questions
+                           WHERE chapter_id = ? AND ' . self::bankSql(), [$chapterId]) as $r) {
+            $id = (int)$r['id'];
+            if (isset($skip[$id])) {
+                continue;
+            }
+            $byFp[(string)$r['fingerprint']][$id] = (string)$r['question'];
+            if ($r['passage_id'] === null) {
+                $sk = QuestionMatch::skeletonText((string)$r['question']);
+                $bySk[$r['skeleton_fingerprint'] ?: sha1($sk)][$id] = (string)$r['fingerprint'];
+                $pool[$id] = QuestionMatch::grams($sk);
+            }
+        }
+        unset($byFp['']);
+        $index = QuestionMatch::index($pool);
+        $min = AiGenerator::simWarn();
+
+        foreach ($texts as $k => $text) {
+            $fp = question_fingerprint(normalize_latex((string)$text));
+            if ($fp === '') {
+                continue;
+            }
+            $sign = QuestionMatch::signature((string)$text);
+            foreach ($byFp[$fp] ?? [] as $id => $other) {
+                if (QuestionMatch::signature($other) === $sign) {
+                    $out[$k]['same'][] = $id;
+                } else {
+                    $out[$k]['near'][$id] = 'sign';
+                }
+            }
+            $sk = QuestionMatch::skeletonText((string)$text);
+            foreach ($bySk[sha1($sk)] ?? [] as $id => $otherFp) {
+                if ($otherFp !== $fp && !isset($out[$k]['near'][$id])) {
+                    $out[$k]['near'][$id] = 'numbers';
+                }
+            }
+            foreach (QuestionMatch::nearest($index, QuestionMatch::grams($sk), $min) as $id => $score) {
+                if (!isset($out[$k]['near'][$id]) && !in_array($id, $out[$k]['same'], true)) {
+                    $out[$k]['near'][$id] = (string)(int)floor($score);
+                }
+            }
+        }
+        return $out;
+    }
+
+    /** What a `near` reason from repeats() means, for a person. */
+    public static function nearWhy(string $why): string
+    {
+        return match ($why) {
+            'sign'    => 'worded the same, but a sign, decimal or symbol differs',
+            'numbers' => 'the same words with other numbers',
+            default   => $why . '% the same words',
+        };
+    }
+
+    /**
+     * Questions of the bank typed more than once in a chapter: rows whose
+     * fingerprint and signature both agree, as groups. Read by the Duplicates
+     * page and by "Has problem", so the two always agree.
+     *
+     * @return array<int,array{chapter_id:int,chapter:string,rows:array<int,array{id:int,question:string}>}>
+     */
+    public static function duplicateGroups(int $chapterId = 0): array
+    {
+        $groups = [];
+        foreach (self::fingerprintRows($chapterId) as $rows) {
+            $bySign = [];
+            foreach ($rows as $r) {
+                $bySign[QuestionMatch::signature((string)$r['question'])][] = $r;
+            }
+            foreach ($bySign as $same) {
+                if (count($same) > 1) {
+                    $groups[] = self::group($same);
+                }
+            }
+        }
+        return $groups;
+    }
+
+    /**
+     * Questions of a chapter that are like each other without being one
+     * question: the same words with other numbers (one skeleton, more than
+     * one fingerprint), or one fingerprint split by a sign or decimal. With a
+     * chapter chosen, also pairs with most of their words in the same order.
+     * For a person to look at; nothing is wrong with them as such.
+     *
+     * @return array<int,array{chapter_id:int,chapter:string,kind:string,score:?float,rows:array}>
+     */
+    public static function nearGroups(int $chapterId = 0): array
+    {
+        $groups = [];
+        foreach (self::fingerprintRows($chapterId) as $rows) {
+            $signs = [];
+            foreach ($rows as $r) {
+                $signs[QuestionMatch::signature((string)$r['question'])] = true;
+            }
+            if (count($signs) > 1) {
+                $groups[] = self::group($rows) + ['kind' => 'sign', 'score' => null];
+            }
+        }
+
+        $where = 'q.skeleton_fingerprint IS NOT NULL AND q.skeleton_fingerprint <> \'\' AND q.passage_id IS NULL AND ' . self::bankSql('q');
+        $params = [];
+        if ($chapterId > 0) {
+            $where .= ' AND q.chapter_id = ?';
+            $params[] = $chapterId;
+        }
+        $rows = Db::all("SELECT q.id, q.question, q.chapter_id, q.skeleton_fingerprint, c.name AS chapter_name
+                           FROM questions q
+                           JOIN chapters c ON c.id = q.chapter_id
+                           JOIN (SELECT chapter_id, skeleton_fingerprint FROM questions q WHERE $where
+                                  GROUP BY chapter_id, skeleton_fingerprint HAVING COUNT(DISTINCT fingerprint) > 1) d
+                             ON d.chapter_id = q.chapter_id AND d.skeleton_fingerprint = q.skeleton_fingerprint
+                          WHERE $where
+                          ORDER BY q.chapter_id, q.skeleton_fingerprint, q.id", array_merge($params, $params));
+        $bySk = [];
+        foreach ($rows as $r) {
+            $bySk[$r['chapter_id'] . '|' . $r['skeleton_fingerprint']][] = $r;
+        }
+        $inGroup = [];
+        foreach ($bySk as $set) {
+            $groups[] = self::group($set) + ['kind' => 'numbers', 'score' => null];
+            $ids = array_map(static fn(array $r): int => (int)$r['id'], $set);
+            foreach ($ids as $id) {
+                $inGroup[$id] = $ids;
+            }
+        }
+
+        // Reworded copies: every pair in one chapter is compared, so only
+        // when a chapter is chosen.
+        if ($chapterId > 0) {
+            $all = Db::all('SELECT q.id, q.question, q.chapter_id, c.name AS chapter_name
+                              FROM questions q JOIN chapters c ON c.id = q.chapter_id
+                             WHERE q.chapter_id = ? AND q.passage_id IS NULL AND ' . self::bankSql('q') . '
+                             ORDER BY q.id', [$chapterId]);
+            $byId = $pool = [];
+            foreach ($all as $r) {
+                $byId[(int)$r['id']] = $r;
+                $pool[(int)$r['id']] = QuestionMatch::grams(QuestionMatch::skeletonText((string)$r['question']));
+            }
+            $index = QuestionMatch::index($pool);
+            $min = AiGenerator::simWarn();
+            $fps = [];
+            foreach ($all as $r) {
+                $fps[(int)$r['id']] = question_fingerprint(normalize_latex((string)$r['question']));
+            }
+            foreach ($pool as $id => $grams) {
+                foreach (QuestionMatch::nearest($index, $grams, $min, 10) as $other => $score) {
+                    if ($other <= $id || in_array($other, $inGroup[$id] ?? [], true) || $fps[$other] === $fps[$id]) {
+                        continue;
+                    }
+                    $groups[] = self::group([$byId[$id], $byId[$other]]) + ['kind' => 'similar', 'score' => $score];
+                }
+            }
+        }
+        return $groups;
+    }
+
+    /**
+     * The bank's rows whose fingerprint another row of the chapter shares,
+     * grouped by chapter and fingerprint.
+     *
+     * @return array<string,array<int,array>>
+     */
+    private static function fingerprintRows(int $chapterId): array
+    {
+        $where = "q.fingerprint IS NOT NULL AND q.fingerprint <> '' AND " . self::bankSql('q');
+        $params = [];
+        if ($chapterId > 0) {
+            $where .= ' AND q.chapter_id = ?';
+            $params[] = $chapterId;
+        }
+        $rows = Db::all("SELECT q.id, q.question, q.chapter_id, q.fingerprint, c.name AS chapter_name
+                           FROM questions q
+                           JOIN chapters c ON c.id = q.chapter_id
+                           JOIN (SELECT chapter_id, fingerprint FROM questions q WHERE $where
+                                  GROUP BY chapter_id, fingerprint HAVING COUNT(*) > 1) d
+                             ON d.chapter_id = q.chapter_id AND d.fingerprint = q.fingerprint
+                          WHERE $where
+                          ORDER BY q.chapter_id, q.fingerprint, q.id", array_merge($params, $params));
+        $out = [];
+        foreach ($rows as $r) {
+            $out[$r['chapter_id'] . '|' . $r['fingerprint']][] = $r;
+        }
+        return $out;
+    }
+
+    /** @return array{chapter_id:int,chapter:string,rows:array<int,array{id:int,question:string}>} */
+    private static function group(array $rows): array
+    {
+        return [
+            'chapter_id' => (int)$rows[0]['chapter_id'],
+            'chapter'    => (string)$rows[0]['chapter_name'],
+            'rows'       => array_map(static fn(array $r): array => ['id' => (int)$r['id'], 'question' => (string)$r['question']], $rows),
+        ];
     }
 
     /**
@@ -928,19 +1138,11 @@ final class Question
             }
         }
 
-        // Duplicates
-        $dups = Db::all("
-            SELECT id FROM questions 
-            WHERE (chapter_id, fingerprint) IN (
-                SELECT chapter_id, fingerprint 
-                FROM questions 
-                WHERE fingerprint IS NOT NULL AND fingerprint != ''
-                GROUP BY chapter_id, fingerprint 
-                HAVING COUNT(*) > 1
-            )
-        ");
-        foreach ($dups as $d) {
-            $badIds[] = $d['id'];
+        // The same question twice in a chapter, as the Duplicates page counts it.
+        foreach (self::duplicateGroups() as $group) {
+            foreach ($group['rows'] as $r) {
+                $badIds[] = $r['id'];
+            }
         }
 
         // Missing correct answer or option text

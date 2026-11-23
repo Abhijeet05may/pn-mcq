@@ -122,6 +122,18 @@ function refused(string $file): string
 {
     try { parse($file); return ''; } catch (RuntimeException $e) { return $e->getMessage(); }
 }
+/** A CSV as Excel writes one: quotes only where needed, CRLF, the BOM of "CSV UTF-8". */
+function csvf(array $rows, string $sep = ',', string $start = "\xEF\xBB\xBF"): string
+{
+    $out = '';
+    foreach ($rows as $cells) {
+        $out .= implode($sep, array_map(static function ($v) use ($sep): string {
+            $v = (string)$v;
+            return preg_match('/["\r\n' . preg_quote($sep, '/') . ']/', $v) ? '"' . str_replace('"', '""', $v) . '"' : $v;
+        }, $cells)) . "\r\n";
+    }
+    return tmp($start . $out);
+}
 function says(array $q, string $text, string $list = 'issues'): bool
 {
     return (bool)array_filter($q[$list], static fn($x) => stripos($x, $text) !== false);
@@ -271,8 +283,43 @@ try {
     $r = parse(xlsx(['One' => ['rows' => [$HEAD, row()]], 'Two' => ['rows' => [$HEAD, row()]]]));
     check('every sheet with the columns is read', count($r['questions']) === 2 && str_starts_with($r['questions'][1]['sheet_ref'], 'Two,'));
 
+    // ---- CSV: the same columns, read the same way
+    $csvRows = [$HEAD,
+        row(['q' => 'Find $\vec{A}\cdot\vec{B}$ when "A" = 3î; the line ends in a backslash \\', 'a' => "two\r\nlines", 'b' => 'b, with a comma']),
+        row($none + ['q' => 'The work done in joules is', 'key' => '12.5']),
+        row(['q' => 'Two forces act as shown in the figure.', 'img' => $SVG])];
+    $same = static function (array $r): array {
+        foreach ($r['questions'] as &$q) {
+            $q['image'] = $q['image'] ? sha1_file(APP_ROOT . '/' . $q['image']) : null;
+            $q['sheet_ref'] = preg_replace('/^(Excel row|Row)/', 'R', $q['sheet_ref']);
+        }
+        return $r['questions'];
+    };
+    $fromSheet = parse(xlsx(['S' => ['rows' => $csvRows]]));
+    $fromCsv = parse(csvf($csvRows));
+    check('a CSV reads as the same sheet does', $same($fromCsv) === $same($fromSheet), json_encode(array_map(null, $same($fromCsv)[0], $same($fromSheet)[0]), JSON_UNESCAPED_UNICODE));
+    $c0 = $fromCsv['questions'][0];
+    check('CSV rows are named "Row n"', str_starts_with($c0['sheet_ref'], 'Row 2, S.No'), $c0['sheet_ref']);
+    check('a backslash before the closing quote is LaTeX, not an escape', str_ends_with($c0['question'], '\\') && str_contains($c0['question'], '"A"') && $c0['option2'] === 'b, with a comma', $c0['question']);
+    check('a line break inside a cell is kept', $c0['option1'] === "two\nlines");
+    check('without the BOM too', count(parse(csvf($csvRows, ',', ''))['questions']) === 3);
+    check('semicolons between cells', count(parse(csvf($csvRows, ';'))['questions']) === 3);
+    $tabs = (string)file_get_contents(csvf($csvRows, "\t", ''));
+    check("Excel's Unicode text: UTF-16 and tabs", $same(parse(tmp("\xFF\xFE" . mb_convert_encoding($tabs, 'UTF-16LE', 'UTF-8')))) === $same($fromSheet));
+    $ansi = mb_convert_encoding(implode("\r\n", ['Question,Correct Option', 'An angle of 30° is,(a)']), 'Windows-1252', 'UTF-8');
+    check("the old code page is refused, with the way to save it", str_contains(refused(tmp($ansi)), 'CSV UTF-8'));
+    $dated = parse(csvf([$HEAD, row(['a' => '02-Jan', 'b' => 'Feb-13', 'c' => '01/02/2026', 'd' => '1.02E+15'])]))['questions'][0];
+    check('a date Excel made is flagged in a CSV', substr_count(implode(' ', $dated['issues']), 'looks like a date') === 3, json_encode($dated['issues']));
+    check("Excel's short number is flagged", says($dated, "Excel's short form (1.02E+15)"));
+    check('a CSV with no columns', str_contains(refused(csvf([['Hello'], ['World']])), 'No Question and Answer'));
+    check('a NUL byte is not a CSV', str_contains(refused(tmp("Question,Answer\n\0x,1")), 'not an Excel'));
+    $manyCsv = [['Question', 'Answer']];
+    for ($i = 0; $i <= SheetImport::MAX_ROWS; $i++) $manyCsv[] = ["Number $i?", '1'];
+    check('the row limit holds for a CSV', str_contains(refused(csvf($manyCsv)), (string)SheetImport::MAX_ROWS));
+
     // ---- files refused
-    check('not a zip', str_contains(refused(tmp('hello, not a workbook')), 'could not be opened'));
+    check('plain text is read as a CSV, and has no columns', str_contains(refused(tmp('hello, not a workbook')), 'No Question and Answer'));
+    check('a damaged zip', str_contains(refused(tmp("PK\x03\x04 damaged")), 'could not be opened'));
     check('old .xls', str_contains(refused(tmp("\xD0\xCF\x11\xE0" . str_repeat("\0", 600))), '.xls'));
     check('a Word file', str_contains(refused(__DIR__ . '/fixtures/paper.docx'), 'Word'));
     check('no columns', str_contains(refused(xlsx(['S' => ['rows' => [['Hello'], ['World']]]])), 'No Question and Answer'));
@@ -298,10 +345,11 @@ try {
     http($jar, 'login.php', ['_csrf' => csrf($h), 'username' => 'zz_sheet', 'password' => $pw]);
 
     $w = http($jar, 'qbank/bulk_upload.php');
-    check('the Word form is still the first one, with both tabs', clean($w['body']) && str_contains($w['body'], 'name="paper"') && !str_contains($w['body'], 'name="sheet"') && str_contains($w['body'], 'Single file (Excel)'));
+    check('the Word form is still the first one, with both tabs', clean($w['body']) && str_contains($w['body'], 'name="paper"') && !str_contains($w['body'], 'name="sheet"') && str_contains($w['body'], 'Single file (Excel or CSV)'));
     $f = http($jar, 'qbank/bulk_upload.php?mode=excel');
     check('the Excel form: one file, both ticks on, the format to copy', clean($f['body']) && str_contains($f['body'], 'name="sheet"') && !str_contains($f['body'], 'name="paper"')
-        && str_contains($f['body'], 'name="from_ai" value="1" checked') && str_contains($f['body'], 'name="hidden" value="1" checked') && str_contains($f['body'], 'id="ai-format"'));
+        && str_contains($f['body'], 'name="from_ai" value="1" checked') && str_contains($f['body'], 'name="hidden" value="1" checked') && str_contains($f['body'], 'id="ai-format"')
+        && str_contains($f['body'], 'accept=".xlsx,.csv"'));
     preg_match('/<textarea id="ai-format"[^>]*>(.*?)<\/textarea>/s', $f['body'], $m);
     preg_match('/^\s*(S\.No \| .+)$/m', html_entity_decode($m[1] ?? ''), $cols);
     $names = explode(' | ', trim($cols[1] ?? ''));
@@ -401,6 +449,19 @@ try {
     if (preg_match('#uploads/temp/([a-f0-9]{16})/#', $html, $m)) $sessionTokens[] = $m[1];
     http($jar, 'qbank/bulk_upload_cancel.php', ['_csrf' => csrf($html)]);
     check('cancel saves nothing', (int)Db::value('SELECT COUNT(*) FROM questions WHERE chapter_id = ?', [$chapterId]) === 7);
+
+    // ---- a CSV, and questions only alike
+    $block = 'A block of mass 2 kg slides down a rough incline of angle 30 degrees. Find the friction force.';
+    $r = $upload(csvf([$HEAD, row(['q' => 'If |A + B| = 7, find the angle.']), row(['q' => $block]),
+        row(['q' => str_replace(['2 kg', '30'], ['4 kg', '37'], $block)]), row(['q' => str_replace(['2 kg', '30'], ['6 kg', '45'], $block)])]), [], $chapterId, 'alike.csv');
+    $html = http($jar, 'qbank/bulk_preview.php')['body'];
+    check('a CSV goes to the preview, its rows named', str_contains($r['loc'], 'bulk_preview.php') && clean($html) && str_contains($html, 'All (4)') && str_contains($html, 'Row 2, S.No'));
+    check('alike in the bank: a note naming it', str_contains($html, 'Like ID ' . $rows[0]['id'] . ' (the same words with other numbers)') && str_contains($html, 'in this chapter. Check it is not a repeat'));
+    check('alike in the file: one line above the cards, not a note on each',
+        substr_count($html, 'have the same words as another with other numbers') === 1 && str_contains($html, '3 questions in this file') && str_contains($html, '#2 (3 times)'));
+    check('alike is never a duplicate', str_contains($html, 'Duplicates (0)'));
+    if (preg_match('#uploads/temp/([a-f0-9]{16})/#', $html, $m)) $sessionTokens[] = $m[1];
+    http($jar, 'qbank/bulk_upload_cancel.php', ['_csrf' => csrf($html)]);
 
     // ---- both ticks off
     $twice = xlsx(['S' => ['rows' => [$HEAD, row(['q' => 'Typed twice in one file?']), row(['q' => 'Typed twice in one file?'])]]]);
