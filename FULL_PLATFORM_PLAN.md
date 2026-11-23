@@ -533,3 +533,68 @@ Phase 14 ka "Excel/CSV se sawaal import" (sirf .xlsx hissa).
 - [ ] Single .docx (sample ka intezaar)
 - [ ] CSV
 - [ ] Duplicates page, editor ki chetavni aur "Has problem" me wahi duplicate fix (owner ki haan baaki)
+
+---
+
+## 16. Phase 14 — detail plan (24 Nov 2026, owner ne maana)
+
+Faisle: F54–F63 sab sujhaav ke hisaab se (neeche). Paanch release, teen
+migration. Har release apne aap me poora, alag upload.
+
+Pehle se bana: Excel import (1.51.0, section 15), naya class test aane par
+email (1.39.0, `class_test_new`).
+
+**Mili kami (1.54.0 me theek):** result page key aaj ki dikhata hai
+(`questions` se), marks submit ke waqt ki key se jude hain. Staff baad me key
+badle to purana result galat key dikhata hai.
+
+### 16.1 Release 1.52.0 — Duplicate har jagah, milte-julte, CSV (migration nahi)
+- [ ] Duplicates page, editor, "Has problem": fingerprint + `QuestionMatch::signature()`; sirf bank (`Question::bankSql()`)
+- [ ] Milte-julte: wahi shabd aur doosre number (`skeleton_fingerprint`), ya shabd zyada tar wahi (`similarity()`, generator ki chetavni wali seema). Editor me save ke baad note, import preview me note, Duplicates page par alag tab. Kabhi rokna ya apne aap mitana nahi
+- [ ] CSV: Excel wale columns, UTF-8 (BOM theek), comma/semicolon/tab; usi `SheetImport` raste se
+- [ ] Single .docx: sample ka intezaar
+
+### 16.2 Release 1.53.0 — Sawaal ke aankde (migration 078)
+- [ ] `question_stats`: kitno ne kiya, sahi/aadha/galat/chhoda, ausat samay, har option ki ginti, discrimination; raat ko cron se
+- [ ] Questions list me column/filter, sawaal ke preview me option-wise bar, mock paper ki report aur class test me us paper ke aankde
+- [ ] "Key par shak" (20+ students, upar wale doosra option) → "Has problem" aur AI checker; level ka sujhaav; kuch apne aap nahi badle
+- [ ] Editor ko ginti hi, naam kabhi nahi
+
+### 16.3 Release 1.54.0 — Key theek, dobara marking, aapatti window (migration 079)
+- [ ] `attempt_answers.marked_key`: paper kis key se jancha; result wahi dikhaye
+- [ ] Key badli: kin band papers me, test-wise; staff tick kare → `Scorer` se dobara, `recount()`; purane marks `attempt_rescores` me; `staff_audit`; result aur inbox me note
+- [ ] Nayi key / "dono option sahi" (single me bhi) / bonus (sabko poore marks)
+- [ ] Class test: copy ki key theek → us test ke papers dobara (publish ke baad bhi, log ke saath)
+- [ ] Aapatti window (`challenge_hours`, 0 = band): scheduled mock aur class test; "Provisional" → "Final"; paper par 10 aapatti, sirf likh kar; staff ko naam nahi
+
+### 16.4 Release 1.55.0 — Strict mode, grade, print me passage, list-match (migration 080)
+- [ ] Strict mode: full screen, bahar jaane par chetavni aur `fullscreen_exits`, right-click/copy band; marking kabhi nahi padhe; apne aap submit nahi
+- [ ] Report card grade: ek site scale (CBSE 9-point / A–F / apna), default band, padhte waqt nikle
+- [ ] Print paper me passage: ek block, text ek baar, Set B me saath ghoome
+- [ ] List match template (single type), matrix-match ka naya type nahi
+
+### 16.5 Release 1.56.0 — PDF → AI → preview (migration nahi)
+- [ ] Bulk upload ka teesra tab; PDF browser me PDF.js se, server PDF na rakhe na khole
+- [ ] Har page ek request, ek model call; figure browser kaate, upload niyam se
+- [ ] Usi import preview me (AI label + hidden), page ki photo saath; commit insaan kare
+- [ ] Key sirf PDF me chhapi; doosra model sirf milaan; pehle kharche ka andaaza; din me 100 page
+
+### 16.6 Faisle (owner ne maana, 24 Nov 2026)
+
+| Faisla | Sawaal | Maana |
+|---|---|---|
+| F54 | Matrix-match ka naya type? | Nahi — List match template (single) |
+| F55 | Aankde kin papers se? | Sab band papers; retry aur notebook practice nahi; 20 se kam par shak/level nahi |
+| F56 | Key badli to purane papers? | Sab tick hokar aayein, staff hata sake; purane marks hamesha record |
+| F57 | Bonus kisko? | Sabko, chhoda ho tab bhi |
+| F58 | Aapatti window kahan? | Scheduled mock aur class test; practice par nahi |
+| F59 | Aapatti me photo? | Abhi nahi |
+| F60 | Full screen se baar-baar bahar = submit? | Nahi; sirf ginti aur chetavni |
+| F61 | Grade scale? | Ek site ka, CBSE 9-point preset, default band |
+| F62 | PDF me key na ho? | Khaali + flag; AI ki key kabhi nahi |
+| F63 | PDF kaun chalaye? | Bulk upload ka hak; din me 100 page |
+
+**Schema (manzoor):** 078 `question_stats`; 079 `attempt_answers.marked_key`,
+`attempt_rescores`, `key_challenges`, `exam_patterns.challenge_hours`,
+`teacher_tests.challenge_hours`; 080 `exam_patterns.strict_mode`,
+`quiz_attempts.fullscreen_exits`.
