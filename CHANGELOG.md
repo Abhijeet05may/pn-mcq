@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.54.0 — 24 November 2026
+
+**Migration 079** (run `pn_db_update.php`).
+
+A key put right and the papers marked again; a window to challenge a key.
+
+- Each answer remembers the key it was marked with. A result shows that key,
+  and says so when the question's key has since changed (before, it showed
+  today's key beside marks given with the old one).
+- Mark papers again (from a key challenge, or the editor's notice when closed
+  papers carry an earlier key): the papers that carry the question, by test, all ticked to begin
+  with; with a new key (saved into the question too), "either of two answers
+  is right", or a bonus of full marks to everyone who sat it. "Check what
+  changes" first; every changed answer keeps its old marks, students see the
+  change and the reason under the question and in their inbox.
+- Class tests: "Key…" beside each question lets the teacher do the same for
+  the test's papers, before or after publishing; the pool question takes the
+  new key too.
+- Keys open to challenge: hours after a scheduled mock paper closes (or a class
+  test's results are published). Students challenge a key from their result,
+  up to 10 a paper, in writing; results say Provisional until the window ends
+  and every challenge is answered, then Final. Staff see counts, reasons and
+  words, never who sent them; accepting is marking again, rejecting needs a
+  word students read. Admins answer mock papers' (Key challenges, in the
+  menu and the bell), teachers their class tests'.
+
 ## 1.53.0 — 24 November 2026
 
 **Migration 078** (run `pn_db_update.php`).

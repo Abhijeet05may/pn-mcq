@@ -560,12 +560,12 @@ badle to purana result galat key dikhata hai.
 - [x] "Key par shak" (20+ students, upar wale doosra option) → "Has problem" aur AI checker; level ka sujhaav; kuch apne aap nahi badle
 - [x] Editor ko ginti hi, naam kabhi nahi (student ki pehli baithak hi ginti me: retry, notebook, daily ki purani galti nahi)
 
-### 16.3 Release 1.54.0 — Key theek, dobara marking, aapatti window (migration 079)
-- [ ] `attempt_answers.marked_key`: paper kis key se jancha; result wahi dikhaye
-- [ ] Key badli: kin band papers me, test-wise; staff tick kare → `Scorer` se dobara, `recount()`; purane marks `attempt_rescores` me; `staff_audit`; result aur inbox me note
-- [ ] Nayi key / "dono option sahi" (single me bhi) / bonus (sabko poore marks)
-- [ ] Class test: copy ki key theek → us test ke papers dobara (publish ke baad bhi, log ke saath)
-- [ ] Aapatti window (`challenge_hours`, 0 = band): scheduled mock aur class test; "Provisional" → "Final"; paper par 10 aapatti, sirf likh kar; staff ko naam nahi
+### 16.3 Release 1.54.0 — Key theek, dobara marking, aapatti window (migration 079) — bana, 24 Nov 2026
+- [x] `attempt_answers.marked_key`: paper kis key se jancha; result wahi dikhaye
+- [x] Key badli: kin band papers me, test-wise; staff tick kare → `Scorer` se dobara, `recount()`; purane marks `attempt_rescores` me; `staff_audit`; result aur inbox me note
+- [x] Nayi key / "dono option sahi" (single me bhi) / bonus (sabko poore marks)
+- [x] Class test: copy ki key theek → us test ke papers dobara (publish ke baad bhi, log ke saath)
+- [x] Aapatti window (`challenge_hours`, 0 = band): scheduled mock aur class test; "Provisional" → "Final"; paper par 10 aapatti, sirf likh kar; staff ko naam nahi
 
 ### 16.4 Release 1.55.0 — Strict mode, grade, print me passage, list-match (migration 080)
 - [ ] Strict mode: full screen, bahar jaane par chetavni aur `fullscreen_exits`, right-click/copy band; marking kabhi nahi padhe; apne aap submit nahi

@@ -86,6 +86,7 @@ $pattern = [
     'opens_at'     => null,
     'closes_at'    => null,
     'max_attempts' => 0,
+    'challenge_hours' => 0,
     'ui_allowed'   => 'both',
     'ui_default'   => ExamUi::MODERN,
     'section_early_next' => 0,
@@ -160,6 +161,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'opens_at'     => schedule_time($_POST['opens_at'] ?? ''),
         'closes_at'    => schedule_time($_POST['closes_at'] ?? ''),
         'max_attempts' => max(0, (int)($_POST['max_attempts'] ?? 0)),
+        // Keys open to challenge after it closes (migration 079); a scheduled paper only.
+        'challenge_hours' => min(KeyChallenge::MAX_HOURS, max(0, (int)($_POST['challenge_hours'] ?? 0))),
         'ui_allowed'   => in_array($_POST['ui_allowed'] ?? '', ExamUi::MODES, true) ? $_POST['ui_allowed'] : 'both',
         'ui_default'   => in_array($_POST['ui_default'] ?? '', ExamUi::MODES, true) ? $_POST['ui_default'] : ExamUi::MODERN,
         'section_early_next' => !empty($_POST['section_early_next']) ? 1 : 0,
@@ -168,6 +171,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($pData['opens_at'] !== null && $pData['closes_at'] !== null
         && strtotime($pData['closes_at']) <= strtotime($pData['opens_at'])) {
         $errors[] = 'The closing time has to be after the opening time.';
+    }
+    if ($pData['challenge_hours'] > 0 && ($pData['mode'] !== 'mock' || $pData['closes_at'] === null)) {
+        $errors[] = 'Keys can be challenged only on a mock paper with a closing time: the hours count from its close.';
+    }
+    if (!KeyChallenge::ready()) {
+        unset($pData['challenge_hours']);
     }
 
     $sNames = (array)($_POST['s_name'] ?? []);
@@ -770,6 +779,13 @@ require __DIR__ . '/../includes/header.php';
                             <input type="number" id="p-max" name="max_attempts" class="form-control" min="0" value="<?= (int)($pattern['max_attempts'] ?? 0) ?>">
                             <span class="pe-sub">0 = no limit. A limit asks a guest for a phone number.</span>
                         </div>
+                        <?php if (KeyChallenge::ready()): ?>
+                        <div class="form-group" style="margin: 0;">
+                            <label class="form-label" for="p-chal">Keys open to challenge</label>
+                            <input type="number" id="p-chal" name="challenge_hours" class="form-control" min="0" max="<?= KeyChallenge::MAX_HOURS ?>" value="<?= (int)($pattern['challenge_hours'] ?? 0) ?>">
+                            <span class="pe-sub">Hours after it closes in which students may challenge a key; results say Provisional until then. 0 = none.</span>
+                        </div>
+                        <?php endif; ?>
                     </div>
                     <p class="pe-note js-when" aria-live="polite"></p>
 

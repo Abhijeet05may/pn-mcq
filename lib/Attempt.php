@@ -805,7 +805,7 @@ final class Attempt
                  q.solution, q.solution_image'
             : '';
 
-        return Db::all(
+        $rows = Db::all(
             "SELECT aq.q_order, aq.section_id,
                     q.id, q.question_type, q.question, q.chapter_id,
                     q.option1, q.option2, q.option3, q.option4,
@@ -828,6 +828,20 @@ final class Attempt
               ORDER BY s.sort_order, s.section_no, aq.q_order",
             [$attemptId]
         );
+        // A closed paper shows the key it was marked with, not today's
+        // (Rescore::asMarked(), migration 079).
+        if ($withAnswers && Rescore::ready()
+            && Db::value("SELECT 1 FROM quiz_attempts WHERE id = ? AND status <> 'in_progress'", [$attemptId])) {
+            $marked = [];
+            foreach (Db::all('SELECT question_id, marked_key FROM attempt_answers WHERE attempt_id = ? AND marked_key IS NOT NULL', [$attemptId]) as $m) {
+                $marked[(int)$m['question_id']] = (string)$m['marked_key'];
+            }
+            foreach ($rows as &$r) {
+                $r = Rescore::asMarked($r, $marked[(int)$r['id']] ?? null);
+            }
+            unset($r);
+        }
+        return $rows;
     }
 
     /**
@@ -1023,6 +1037,7 @@ final class Attempt
 
         $score = 0.0;
         $tally = ['correct' => 0, 'partial' => 0, 'wrong' => 0, 'attempted' => 0];
+        $keepKey = Rescore::ready();
 
         Db::begin();
         try {
@@ -1042,6 +1057,21 @@ final class Attempt
                     $tally[$mark['result']]++;
                 }
 
+                // The key it was marked with, so the result shows that one
+                // even if the question's key is changed later (migration 079).
+                if ($keepKey) {
+                    Db::run(
+                        'INSERT INTO attempt_answers
+                             (attempt_id, question_id, answer_value, marks_awarded, result, marked_key)
+                         VALUES (?,?,?,?,?,?)
+                         ON DUPLICATE KEY UPDATE
+                             marks_awarded = VALUES(marks_awarded),
+                             result        = VALUES(result),
+                             marked_key    = VALUES(marked_key)',
+                        [$id, (int)$q['id'], $given, $mark['marks'], $mark['result'], Rescore::keyOf($q)]
+                    );
+                    continue;
+                }
                 Db::run(
                     'INSERT INTO attempt_answers
                          (attempt_id, question_id, answer_value, marks_awarded, result)

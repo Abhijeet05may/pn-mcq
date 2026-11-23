@@ -281,7 +281,7 @@ final class TeacherTest
         return [
             'title' => '', 'instructions' => '', 'opens' => $day . 'T10:00', 'closes' => $day . 'T22:00', 'duration_min' => 60,
             'marks_single_c' => 4, 'marks_single_w' => -1, 'marks_multi_c' => 4, 'marks_multi_w' => -2, 'multi_partial' => 1,
-            'marks_num_c' => 4, 'marks_num_w' => 0, 'shuffle' => 1, 'batch_ids' => [], 'student_ids' => [],
+            'marks_num_c' => 4, 'marks_num_w' => 0, 'shuffle' => 1, 'batch_ids' => [], 'student_ids' => [], 'challenge_hours' => 0,
         ];
     }
 
@@ -341,6 +341,10 @@ final class TeacherTest
             'closes_at' => $closes->format('Y-m-d H:i:00'),
             'duration_min' => $minutes,
         ];
+        // Hours after publishing in which students may challenge a key (migration 079).
+        if (KeyChallenge::ready()) {
+            $row['challenge_hours'] = min(KeyChallenge::MAX_HOURS, max(0, (int)($in['challenge_hours'] ?? 0)));
+        }
         if (!$t || $t['status'] === 'draft') {
             foreach (['marks_single_c', 'marks_multi_c', 'marks_num_c'] as $k) {
                 $v = trim((string)($in[$k] ?? ''));
@@ -559,6 +563,32 @@ final class TeacherTest
      * row and a bank question the bank's; after, the questions row the
      * students are served.
      */
+    /**
+     * A sent test's question (its copy in the bank table) whose key its
+     * teacher may correct, with the pool question it was copied from.
+     *
+     * @return array{question:array,pool_id:?int}|null
+     */
+    public static function copyOf(array $t, int $qid): ?array
+    {
+        if ($t['status'] !== 'sent') {
+            return null;
+        }
+        $item = Db::one('SELECT pool_question_id FROM teacher_test_items WHERE test_id = ? AND question_id = ?', [(int)$t['id'], $qid]);
+        $q = $item ? Question::find($qid) : null;
+        return $q ? ['question' => $q, 'pool_id' => $item['pool_question_id'] !== null ? (int)$item['pool_question_id'] : null] : null;
+    }
+
+    /**
+     * After a copy's key was corrected (lib/Rescore.php), the teacher's own
+     * pool question takes the same key, so the next test is right too.
+     */
+    public static function keyToPool(int $tid, int $poolId, array $copy): void
+    {
+        Db::run('UPDATE teacher_questions SET correct_options = ?, numerical_answer = ? WHERE id = ? AND owner_id = ?',
+            [$copy['correct_options'], $copy['numerical_answer'], $poolId, $tid]);
+    }
+
     public static function items(int $id): array
     {
         $rows = Db::all('SELECT * FROM teacher_test_items WHERE test_id = ? ORDER BY pos, id', [$id]);

@@ -100,6 +100,27 @@ final class Inbox
                 }
             });
         }
+        // A paper marked again after a key was put right, and a challenge
+        // answered (lib/Rescore.php, lib/KeyChallenge.php): only papers whose
+        // result the student may see.
+        if (Rescore::ready() && get_setting('show_result_to_student') === '1') {
+            $safe(static function () use ($add, $sid, $parent, $home): void {
+                foreach (Db::all('SELECT a.id, MAX(r.created_at) AS at, COUNT(DISTINCT r.question_id) AS n FROM attempt_rescores r
+                                    JOIN quiz_attempts a ON a.id = r.attempt_id
+                                   WHERE a.student_id = ? AND ' . Attempt::shownSql('a') . ' GROUP BY a.id ORDER BY at DESC LIMIT 10', [$sid]) as $r) {
+                    $a = Attempt::find((int)$r['id']);
+                    $add('results', 'Marks changed', ($a ? Attempt::title($a) : 'A paper') . ': ' . (int)$r['n'] . ' question' . ((int)$r['n'] === 1 ? ' was' : 's were') . ' marked again after a key was put right.',
+                        (string)$r['at'], $home ?? 'student/home.php');
+                }
+                if (!$parent && KeyChallenge::ready()) {
+                    foreach (Db::all("SELECT kc.status, kc.decided_at FROM key_challenges kc JOIN quiz_attempts a ON a.id = kc.attempt_id
+                                       WHERE a.student_id = ? AND kc.status <> 'open' ORDER BY kc.decided_at DESC LIMIT 10", [$sid]) as $c) {
+                        $add('results', 'Challenge answered', $c['status'] === 'accepted' ? 'Your challenge of a key was accepted.' : 'Your challenge of a key was looked at: the key stands.',
+                            (string)$c['decided_at'], 'student/home.php');
+                    }
+                }
+            });
+        }
         if (!$parent && Features::on('doubts')) {
             $safe(static function () use ($add, $sid): void {
                 foreach (Db::all("SELECT replied_at FROM doubts WHERE student_id = ? AND reply IS NOT NULL AND replied_at IS NOT NULL ORDER BY replied_at DESC LIMIT 5", [$sid]) as $d) {

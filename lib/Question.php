@@ -722,6 +722,54 @@ final class Question
         ]);
     }
 
+    /**
+     * Change only a question's key, to mark papers again (lib/Rescore.php):
+     * the old version kept in History, the verification taken off like any
+     * change of content, cached AI answers forgotten.
+     *
+     * @param string $key "2" or "1,3" for options, a number for numerical
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function setKey(int $id, string $key, string $reason = 'key corrected'): void
+    {
+        $q = self::find($id);
+        if (!$q || $q['question_type'] === 'subjective') {
+            throw new RuntimeException('That question has no key to change.');
+        }
+        if ($q['question_type'] === 'numerical') {
+            if (!is_numeric(trim($key))) {
+                throw new RuntimeException('The answer must be a number.');
+            }
+            $row = ['numerical_answer' => (float)trim($key)];
+        } else {
+            $opts = parse_options($key);
+            sort($opts);
+            foreach ($opts as $o) {
+                if (trim((string)($q["option$o"] ?? '')) === '' && empty($q["option{$o}_image"]) && !(!empty($q['options_in_figure']) && $o <= 4)) {
+                    throw new RuntimeException('Option ' . option_letter($o) . ' is not in the question.');
+                }
+            }
+            if (!$opts || ($q['question_type'] === 'single' && count($opts) !== 1)) {
+                throw new RuntimeException($q['question_type'] === 'single' ? 'A single-correct question has exactly one right option. For two, choose "Either of two answers is right".' : 'Tick at least one right option.');
+            }
+            $row = ['correct_options' => implode(',', $opts)];
+        }
+        if (!self::contentChanged($q, $row)) {
+            return;
+        }
+        Db::begin();
+        try {
+            self::snapshot($id, $reason);
+            Db::update('questions', $row + self::changedBy(), 'id = ?', [$id]);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        Ai::forgetQuestion($id);
+        StaffAudit::log('tests.key', 'Question #' . $id, ['key' => Rescore::words(Rescore::keyOf(array_merge($q, $row)), (string)$q['question_type'])]);
+    }
+
     /** @param int[] $ids */
     public static function snapshotMany(array $ids, string $reason): void
     {

@@ -237,7 +237,7 @@ final class StaffAccess
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
         'admin/patterns.php' => 'tests.patterns', 'admin/paper_analysis.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',
-        'admin/attempts.php' => 'tests.attempts', 'admin/attempt_view.php' => 'tests.attempts', 'admin/attempt_delete.php' => 'tests.attempts',
+        'admin/attempts.php' => 'tests.attempts', 'admin/rescore.php' => 'tests.attempts', 'admin/challenges.php' => 'tests.attempts', 'admin/attempt_view.php' => 'tests.attempts', 'admin/attempt_delete.php' => 'tests.attempts',
         'admin/group_tests.php' => 'tests.group', 'admin/group_test.php' => 'tests.group',
         'admin/reports.php' => 'tests.reports', 'admin/reports_overview.php' => 'tests.reports',
         'admin/batch_sheet.php' => 'tests.reports', 'admin/ai_tools.php' => 'tests.reports',
@@ -262,7 +262,7 @@ final class StaffAccess
         'teacher/report_cards.php' => 'teach.cards', 'teacher/report_card.php' => 'teach.cards', 'teacher/report_card_print.php' => 'teach.cards',
         'teacher/print_papers.php' => 'teach.papers', 'teacher/print_paper.php' => 'teach.papers', 'teacher/print_paper_out.php' => 'teach.papers',
         'teacher/offline_tests.php' => 'teach.offline', 'teacher/offline_test.php' => 'teach.offline',
-        'teacher/tests.php' => 'teach.tests', 'teacher/test.php' => 'teach.tests', 'teacher/questions.php' => 'teach.tests', 'teacher/question_edit.php' => 'teach.tests', 'teacher/test_check.php' => 'teach.tests', 'teacher/answer_file.php' => 'teach.tests',
+        'teacher/tests.php' => 'teach.tests', 'teacher/test.php' => 'teach.tests', 'teacher/test_key.php' => 'teach.tests', 'teacher/questions.php' => 'teach.tests', 'teacher/question_edit.php' => 'teach.tests', 'teacher/test_check.php' => 'teach.tests', 'teacher/answer_file.php' => 'teach.tests',
     ];
 
     /**

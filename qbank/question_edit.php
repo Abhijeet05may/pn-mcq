@@ -148,6 +148,23 @@ require __DIR__ . '/../includes/header.php';
       </div>
     <?php endif; ?>
 
+    <?php // Closed papers marked with a key this question no longer has (lib/Rescore.php).
+    if ($id && Rescore::ready() && ($keyed = Question::find($id)) && $keyed['question_type'] !== 'subjective'):
+      $stale = (int)Db::value("SELECT COUNT(*) FROM attempt_answers aa JOIN quiz_attempts a ON a.id = aa.attempt_id
+                                WHERE aa.question_id = ? AND a.status <> 'in_progress' AND aa.marked_key IS NOT NULL AND aa.marked_key <> ?
+                                  AND aa.marked_key <> 'bonus' AND aa.marked_key NOT LIKE 'either:%'", [$id, (string)Rescore::keyOf($keyed)]);
+      if ($stale > 0): ?>
+        <div class="notice notice-warn" style="margin-bottom: var(--space-4);">
+          <?= $stale ?> closed paper<?= $stale === 1 ? ' was' : 's were' ?> marked with an earlier key of this question; their marks stay until they are marked again.
+          <?php if (StaffAccess::allowsPage('admin/rescore.php')): ?>
+            <a href="<?= e(url('admin/rescore.php?id=' . $id)) ?>">Mark the papers again</a>
+          <?php else: ?>
+            An admin can mark them again.
+          <?php endif; ?>
+        </div>
+      <?php endif;
+    endif; ?>
+
     <?php // What students did with it (lib/ItemStats.php), as saved, not as typed.
     if ($id && ItemStats::ready() && ($saved = Question::find($id))):
       require_once __DIR__ . '/../includes/item_stats_view.php';

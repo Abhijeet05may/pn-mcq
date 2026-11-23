@@ -2968,6 +2968,47 @@ only reader and writer of `question_stats`; Phase 14, decision F55).
   only the key's coloured). Counts only, never a name, so editors see them.
 - Test: `tools/test_item_stats.php`.
 
+## Later additions (migration 079)
+
+**A key put right, papers marked again, a window to challenge**
+(`lib/Rescore.php`, the only writer of `attempt_rescores` and of
+`attempt_answers.marked_key` after a paper closed; `lib/KeyChallenge.php`, the
+only reader and writer of `key_challenges`; decisions F56–F59).
+- **A closed paper shows the key it was marked with.** `Attempt::submit()`
+  writes `marked_key` with the marks; `Attempt::questions($id, true)` gives a
+  closed paper's questions through `Rescore::asMarked()` (`key_note` says when
+  today's key differs, or the paper had "either" or a bonus). Papers closed
+  before 079 have none and show today's key, as before. Never show a closed
+  paper's key from `questions` directly.
+- Marking again: `Rescore::groups()` (the question's closed papers by test,
+  kept to the admin's branches), `plan()` (writes nothing), `run()`. Decisions:
+  `key` (today's key, or a new one saved first through `Question::setKey()`,
+  which keeps History and takes the verification off), `either` (a single
+  question; these papers only) and `bonus` (full marks to everyone who sat it,
+  answered or not, F57; these papers only). Every changed answer is a row of
+  `attempt_rescores`, the paper is `Attempt::recount()`ed, one `tests.rescore`
+  line. A written answer is never marked here.
+- Pages: `admin/rescore.php` (part `tests.attempts`; all tests ticked to begin
+  with, F56; "Check what changes", then "Mark them again" from the session
+  once) and `teacher/test_key.php` (the test's own papers; the pool question
+  takes the key, `TeacherTest::keyToPool()`). Both draw
+  `includes/rescore_form.php`. The editor says when closed papers carry an
+  earlier key.
+- **The window** is `KeyChallenge::window()` and nowhere else: a mock paper's
+  `challenge_hours` after its `closes_at` (only with a closing time), a class
+  test's after its `results_at`; practice never. `provisional()` while it is
+  open or a challenge of the test waits. A student raises one from their
+  result (`student/challenge.php`): their own closed, shown paper, a question
+  in it with a key, once, at most `MAX_PER_PAPER`, a sentence. Staff read
+  `grouped()`: counts, reasons and words, never a name. Accept = mark again
+  (the page answers that test's challenges of the question); reject needs a
+  word (`decide()`, a `tests.challenge` line). Admins: `admin/challenges.php`
+  (mock papers, menu badge, bell); teachers: their class tests.
+- The student sees Provisional / Final, each change with its reason, their
+  challenge and its answer; the inbox says "Marks changed" and "Challenge
+  answered" (only papers whose result is shown).
+- Test: `tools/test_rescore.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

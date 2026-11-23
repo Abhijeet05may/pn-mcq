@@ -45,6 +45,7 @@ function nav_icon(string $key): string
         'posters'        => '<rect x="2" y="5" width="20" height="14" rx="2"/><circle cx="8" cy="10" r="1.8"/><path d="M22 16l-5-5-8 8"/>',
         'patterns'       => '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
         'attempts'       => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+        'challenges'     => '<path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/>',
         'reports'        => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
         'group-tests'    => '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>',
         'batch-sheet'    => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',

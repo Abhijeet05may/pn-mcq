@@ -2897,3 +2897,14 @@ tr.row-muted td { color: var(--text-muted); }
 .istat .notice { margin: var(--space-2) 0 0; }
 .istat .hint { margin: var(--space-1) 0 0; }
 .istat-wrap > summary { cursor: pointer; color: var(--text-secondary); font-size: 14px; }
+
+/* Key challenges and marking again (admin/challenges.php, admin/rescore.php). */
+.kc-card { padding: var(--space-4) 0; border-bottom: 1px solid var(--border); }
+.kc-card:last-child { border-bottom: 0; }
+.kc-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: baseline; }
+.kc-question { margin: var(--space-2) 0; color: var(--text-secondary); }
+.kc-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-2); }
+.kc-reject { display: flex; gap: var(--space-2); flex: 1 1 320px; min-width: 0; }
+.kc-reject .form-control { flex: 1; min-width: 0; }
+.rs-decision { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); margin: var(--space-4) 0; display: grid; gap: var(--space-2); }
+.rs-key { padding-left: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }

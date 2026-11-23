@@ -45,6 +45,13 @@ if ($showResult) {
         $report['rank'] = null;
     }
 }
+// Keys put right after the paper closed, and the window to challenge one
+// (lib/Rescore.php, lib/KeyChallenge.php, migration 079).
+$rescores = $showResult ? Rescore::forAttempt($attemptId) : [];
+$keyWindow = $showResult ? KeyChallenge::window($attempt) : null;
+$provisional = $keyWindow !== null && KeyChallenge::provisional($attempt);
+$myChallenges = $keyWindow !== null ? KeyChallenge::forAttempt($attemptId) : [];
+$challengesLeft = KeyChallenge::MAX_PER_PAPER - count($myChallenges);
 $retryable = $showResult && $attempt['mode'] !== 'teacher'
     && (int)$attempt['total_questions'] > (int)$attempt['correct_count']
     && Access::allows('retry_practice', null, (string)($attempt['category'] ?? ''));
@@ -132,6 +139,9 @@ ob_start(); ?>
     .written-check { padding: 10px 12px; border-radius: var(--s-radius); background: var(--s-ok-soft); }
     .written-check .s-label { display: block; }
     .report summary { cursor: pointer; color: var(--s-ink-dim); font-size: 14px; }
+    .key-window { padding: 12px 16px; border-left: 4px solid var(--s-ok); }
+    .key-window.is-provisional { border-left-color: var(--s-warn); background: var(--s-warn-soft); }
+    .key-note { margin: 0; padding: 8px 10px; border-radius: var(--s-radius); background: var(--s-sunken); }
     .report form { display: grid; gap: 8px; margin-top: 10px; padding: 12px; background: var(--s-sunken); border-radius: var(--s-radius); }
     .report textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--s-line); border-radius: var(--s-radius); width: 100%; }
     .filter { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -245,6 +255,22 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
     </div>
     <?php if ($report['rank']): ?>
         <p class="s-small" style="margin: -4px 0 0;">Rank and percentile count every finished sitting of this test so far, and change as more students take it.</p>
+    <?php endif; ?>
+    <?php if ($keyWindow !== null): ?>
+        <div class="s-card key-window <?= $provisional ? 'is-provisional' : 'is-final' ?>" role="status">
+            <?php if ($keyWindow['open']): ?>
+                <strong>Provisional result.</strong> If you think a key is wrong, challenge it under that question until <?= e(fmt_datetime($keyWindow['until'])) ?> (up to <?= KeyChallenge::MAX_PER_PAPER ?> a paper). Your marks may change after the challenges are looked at.
+            <?php elseif ($provisional): ?>
+                <strong>Provisional result.</strong> The time to challenge keys is over; some challenges are still being looked at.
+            <?php else: ?>
+                <strong>Final result.</strong> The keys were open to challenge until <?= e(fmt_datetime($keyWindow['until'])) ?>.
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+    <?php if ($rescores): ?>
+        <div class="s-card key-window is-final" role="status">
+            <strong><?= count($rescores) ?> question<?= count($rescores) === 1 ? ' was' : 's were' ?> marked again after the paper closed.</strong> The reason is under each one; your score above includes it.
+        </div>
     <?php endif; ?>
 
     <?php if ($aiOn): ?>
@@ -511,6 +537,39 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                     </ul>
                     <?php if (!$chosen): ?>
                         <p class="s-small" style="margin: 0;">You did not answer this one. Correct: <?= e(answer_letters($q['correct_options']) ?: 'none specified') ?></p>
+                    <?php endif; ?>
+                <?php endif; ?>
+
+                <?php if (!empty($q['key_note'])): ?>
+                    <p class="s-small key-note"><?= e((string)$q['key_note']) ?></p>
+                <?php endif; ?>
+                <?php foreach ($rescores[(int)$q['id']] ?? [] as $rs): ?>
+                    <p class="s-small key-note"><?= e(Rescore::changeWords($rs, (string)$q['question_type'])) ?></p>
+                <?php endforeach; ?>
+                <?php if ($keyWindow !== null && $q['question_type'] !== 'subjective'):
+                    $mine = $myChallenges[(int)$q['id']] ?? null; ?>
+                    <?php if ($mine): ?>
+                        <p class="s-small key-note">
+                            You challenged this key: <?= e(KeyChallenge::REASONS[$mine['reason']] ?? '') ?>.
+                            <?= $mine['status'] === 'open' ? 'It is being looked at.' : ($mine['status'] === 'accepted' ? 'Accepted.' : 'The key stands.') ?>
+                            <?php if ($mine['reply']): ?><br>Answer: <?= e((string)$mine['reply']) ?><?php endif; ?>
+                        </p>
+                    <?php elseif ($keyWindow['open'] && $challengesLeft > 0): ?>
+                        <details class="report no-print">
+                            <summary>Challenge this key</summary>
+                            <form method="post" action="challenge.php">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="question_id" value="<?= (int)$q['id'] ?>">
+                                <label class="s-label" for="kc-reason-<?= (int)$q['id'] ?>">What is wrong</label>
+                                <select name="reason" id="kc-reason-<?= (int)$q['id'] ?>" class="s-input" required>
+                                    <?php foreach (KeyChallenge::REASONS as $rk => $rl): ?><option value="<?= e($rk) ?>"><?= e($rl) ?></option><?php endforeach; ?>
+                                </select>
+                                <label class="s-label" for="kc-note-<?= (int)$q['id'] ?>">Why, and what you think is right</label>
+                                <textarea name="note" id="kc-note-<?= (int)$q['id'] ?>" class="s-input" rows="3" minlength="<?= KeyChallenge::NOTE_MIN ?>" maxlength="<?= KeyChallenge::NOTE_MAX ?>" required></textarea>
+                                <button type="submit" class="s-btn sm">Send the challenge</button>
+                                <span class="s-small"><?= $challengesLeft ?> left for this paper.</span>
+                            </form>
+                        </details>
                     <?php endif; ?>
                 <?php endif; ?>
 

@@ -420,6 +420,26 @@ final class Help
             ],
         ],
 
+        'admin/rescore.php' => [
+            'Mark closed papers again after a question\'s key is put right.',
+            [
+                'The papers that carry the question are listed by test (a mock paper, a class test, a group test, practice, daily sets), every one ticked to begin with. Untick a test whose papers should keep their marks.',
+                '"With this key" marks with the key ticked here; a new key is saved into the question too (its old version stays in History) and every later paper uses it. "Either of two answers is right" and "Bonus" apply to the ticked papers only: the question\'s key does not change.',
+                'A bonus gives everyone who sat the question full marks, whether they answered it or not.',
+                '"Check what changes" shows how many papers gain or lose marks and changes nothing. "Mark them again" then applies exactly that. Every changed answer keeps its old marks, and students see the change and your reason beside the question.',
+                'Opened from a key challenge, marking again also answers that paper\'s challenges of this question as accepted.',
+            ],
+        ],
+
+        'admin/challenges.php' => [
+            'Students\' challenges of a mock paper\'s keys, sent in the hours after it closed.',
+            [
+                'Each card is one question of one paper: how many challenged it, why, and what they wrote. Who sent them is not shown.',
+                '"Accept" opens Mark papers again on that paper. "Reject" needs a word on why the key stands; the students read it beside the question.',
+                'A paper\'s results say Provisional while its window is open or a challenge waits, and Final after. Set the window as "Keys open to challenge" on the mock paper. A class test\'s challenges are answered by its teacher.',
+            ],
+        ],
+
         'admin/pattern_edit.php' => [
             'Set up one test in five steps: the paper, its sections and marks, the test screen, who may sit it and when, and the instructions.',
             [
@@ -431,6 +451,7 @@ final class Help
                 '"This paper" on the right adds up questions, full marks and minutes as you type, and lists anything worth checking before you save. Ctrl+S saves; the page asks before you leave with changes not saved.',
                 '"Listed under" ties a mock paper to one course, so a JEE paper is not offered under NEET; for a practice pattern it makes it that course\'s own. The field appears once there is more than one course.',
                 'Opens, Closes and Attempts per student are optional. A test with an attempt limit asks a guest for a phone number, because attempts are counted by it.',
+                '"Keys open to challenge" (a mock paper with a closing time): for that many hours after it closes, students may challenge a key from their result, which says Provisional until the window ends and every challenge is answered (Key challenges). 0 is none.',
                 '"Set for batches" limits a test to the ticked batches and lists it on their students\' dashboards with the due date. Guests and other batches cannot start it.',
                 'The test screen: Both lets the student choose Modern or Exam Center; "Picked first" is chosen for them unless they saved their own choice. Marking is the same on both.',
                 'Changing marks affects future tests only. Papers already submitted keep their marks.',
@@ -925,6 +946,16 @@ final class Help
                 'A paper with written questions is sat on the Modern screen. Check written answers opens them one question at a time.',
                 'Open a student\'s paper to go through it question by question.',
                 '"Question by question" shows, from the papers handed in, how many got each question right, the time spent and how often each answer was picked. A key most of the strongest students answered against is marked: check it.',
+                '"Key…" beside a question corrects its key and marks this test\'s papers again, before or after publishing; students see the change and your reason. "Keys open to challenge" lets students challenge a key for that many hours after you publish; challenges wait under "Keys challenged by students".',
+            ],
+        ],
+
+        'teacher/test_key.php' => [
+            'One question of your class test: correct its key, or answer the students who challenged it.',
+            [
+                '"With this key" marks this test\'s papers with the key you tick, and saves it into the test and your own question too. "Either of two answers is right" and "Bonus" (full marks to everyone who sat it) apply to this test\'s papers only.',
+                '"Check what changes" shows how many papers gain or lose marks; "Mark them again" applies it. Every change is kept and shown to the student with your reason.',
+                'Challenges: marking again accepts them; "Reject" needs a word on why the key stands, which the students read. Who challenged is not shown.',
             ],
         ],
 

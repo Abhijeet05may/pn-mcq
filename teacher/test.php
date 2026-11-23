@@ -203,6 +203,19 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 
+    <?php // Students' challenges of a key, waiting for this teacher (lib/KeyChallenge.php).
+    if ($waitingChallenges = KeyChallenge::grouped('test', $id)): ?>
+        <div class="panel">
+            <div class="panel-head">Keys challenged by students</div>
+            <div class="panel-body">
+                <?php foreach ($waitingChallenges as $c): ?>
+                    <p style="margin: 0 0 var(--space-2);">Question #<?= (int)$c['question_id'] ?>: <?= (int)$c['count'] ?> challenge<?= $c['count'] === 1 ? '' : 's' ?>
+                        <a class="btn btn-sm btn-primary" href="<?= e(url('teacher/test_key.php?id=' . $id . '&q=' . (int)$c['question_id'])) ?>">Answer</a></p>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    <?php endif; ?>
+
     <?php // Question by question, from the papers handed in (lib/ItemStats.php): counts only.
     $closedIds = array_map(static fn($r) => (int)$r['attempt_id'], array_filter($roster, static fn($r) => $r['rank'] !== null));
     $testStats = $closedIds ? ItemStats::forAttempts($closedIds) : [];
@@ -217,6 +230,9 @@ require __DIR__ . '/../includes/header.php';
                     $n++; ?>
                     <div style="margin-bottom: var(--space-4);">
                         <strong>Q<?= $n ?>.</strong> <?= e(mb_strimwidth(preg_replace('/\s+/u', ' ', RichText::plain((string)$it['q']['question'])) ?? '', 0, 160, '…')) ?>
+                        <?php if (Rescore::ready() && $it['q']['question_type'] !== 'subjective'): ?>
+                            <a class="btn btn-sm" href="<?= e(url('teacher/test_key.php?id=' . $id . '&q=' . $qid)) ?>">Key…</a>
+                        <?php endif; ?>
                         <?= item_stats_box($it['q'], $testStats[$qid], 'test') ?>
                     </div>
                 <?php endforeach; ?>

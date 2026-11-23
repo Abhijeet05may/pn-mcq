@@ -124,6 +124,14 @@ final class Notices
                         $add('teacher-tests', 'Results to publish', '"' . $t['title'] . '" has closed. Students see their marks once you publish them.',
                             (string)$t['closes_at'], 'teacher/test.php?id=' . (int)$t['id']);
                     }
+                    if (KeyChallenge::ready()) {
+                        foreach (Db::all("SELECT kc.teacher_test_id, kc.question_id, COUNT(*) AS n, MAX(kc.created_at) AS at, t.title FROM key_challenges kc
+                                            JOIN teacher_tests t ON t.id = kc.teacher_test_id
+                                           WHERE kc.status = 'open' AND t.teacher_id = ? GROUP BY kc.teacher_test_id, kc.question_id", [(int)$me]) as $c) {
+                            $add('teacher-tests', 'Key challenged', (int)$c['n'] . ' student' . ((int)$c['n'] === 1 ? '' : 's') . ' challenged a key in "' . $c['title'] . '".',
+                                (string)$c['at'], 'teacher/test_key.php?id=' . (int)$c['teacher_test_id'] . '&q=' . (int)$c['question_id']);
+                        }
+                    }
                 });
             }
             if (Features::visible('offline_tests')) {
@@ -283,6 +291,18 @@ final class Notices
                                        WHERE d.created_at >= ?" . Branch::andStudentIn('d.student_id') . " ORDER BY d.id DESC LIMIT $n", [$since]) as $r) {
                         $add('doubts', 'New doubt', ((string)($r['name'] ?? '') ?: 'A student') . ($r['question_id'] !== null ? ' asked about question #' . (int)$r['question_id'] . '.' : ' asked a doubt.'),
                             (string)$r['created_at'], 'admin/doubts.php');
+                    }
+                });
+            }
+            if (KeyChallenge::ready()) {
+                $safely(static function () use ($add, $since, $n): void {
+                    // A mock paper's key challenged by students: counts, never who.
+                    foreach (Db::all("SELECT kc.pattern_id, kc.question_id, COUNT(*) AS n, MAX(kc.created_at) AS at, p.name FROM key_challenges kc
+                                        JOIN exam_patterns p ON p.id = kc.pattern_id JOIN quiz_attempts a ON a.id = kc.attempt_id
+                                       WHERE kc.status = 'open' AND kc.created_at >= ?" . Branch::andStudentIn('a.student_id') . "
+                                       GROUP BY kc.pattern_id, kc.question_id ORDER BY at DESC LIMIT $n", [$since]) as $r) {
+                        $add('challenges', 'Key challenged', (int)$r['n'] . ' student' . ((int)$r['n'] === 1 ? '' : 's') . ' challenged the key of question #' . (int)$r['question_id'] . ' in ' . $r['name'] . '.',
+                            (string)$r['at'], 'admin/challenges.php');
                     }
                 });
             }

@@ -139,6 +139,7 @@ if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
     'patterns'  => ['Marking',   'admin/patterns.php'],
     'attempts'  => ['Attempts',  'admin/attempts.php'],
+    'challenges' => ['Key challenges', 'admin/challenges.php'],
     'group-tests' => ['Group tests', 'admin/group_tests.php'],
     'class-tests' => ['Class tests', 'admin/teacher_tests.php'],
     'offline-tests' => ['Offline tests', 'admin/offline_tests.php'],
@@ -194,6 +195,7 @@ try {
   if (Auth::isAdmin()) {
     $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'" . Branch::andStudentIn('student_id'));
     $navBadges['messages'] = ContactMessage::waiting();
+    $navBadges['challenges'] = KeyChallenge::waitingCount();
     $navBadges['chat'] = Chat::unreadCount(Chat::staffViewer(Auth::user())) + count(Chat::officeWaiting(Chat::staffViewer(Auth::user())));
   }
 } catch (PDOException $navErr) {

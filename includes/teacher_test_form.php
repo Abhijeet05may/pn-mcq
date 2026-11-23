@@ -60,6 +60,13 @@ $detailsOnly = $editing && $editing['status'] !== 'draft';
             </div>
             <label class="check-inline" style="margin-top: 8px;"><input type="checkbox" name="multi_partial" value="1" <?= !empty($form['multi_partial']) ? 'checked' : '' ?>> <span>One or more correct: part marks (3, 2 or 1) when some right options and no wrong one are picked</span></label>
             <label class="check-inline"><input type="checkbox" name="shuffle" value="1" <?= !empty($form['shuffle']) ? 'checked' : '' ?>> <span>Each student gets the questions of each kind in their own order</span></label>
+            <?php if (KeyChallenge::ready()): ?>
+            <div class="form-group" style="margin-top: var(--space-3); max-width: 320px;">
+                <label class="form-label" for="t-chal">Keys open to challenge (hours after you publish)</label>
+                <input type="number" id="t-chal" name="challenge_hours" class="form-control" min="0" max="<?= KeyChallenge::MAX_HOURS ?>" value="<?= (int)($form['challenge_hours'] ?? 0) ?>">
+                <span class="hint">0 = none. Until then the results say Provisional.</span>
+            </div>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
     <div class="form-group">
