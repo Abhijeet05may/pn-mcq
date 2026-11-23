@@ -103,6 +103,7 @@ final class Migrator
         '075_late_fees.sql'              => [['t', 'fee_charges'], ['c', 'student_fees.late_fee_paise'], ['c', 'fee_structures.late_fee_paise']],
         '076_ledger.sql'                 => [['t', 'ledger_categories'], ['t', 'ledger_entries']],
         '077_payroll.sql'                => [['t', 'salary_profiles'], ['t', 'salary_runs'], ['t', 'salary_slips']],
+        '078_question_stats.sql'         => [['t', 'question_stats']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

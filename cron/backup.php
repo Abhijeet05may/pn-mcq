@@ -6,7 +6,8 @@
  *
  * Writes one dated, gzipped .sql into the backup folder (outside the web
  * root; see Backup::dir()) and keeps the newest Backup::KEEP; then removes
- * personal data past the periods in the Privacy Policy (lib/Retention.php).
+ * personal data past the periods in the Privacy Policy (lib/Retention.php),
+ * and works out students' results for each question (lib/ItemStats.php).
  * Prints a line for each, which the host can e-mail; exits 1 on failure so
  * the scheduler knows.
  *
@@ -53,5 +54,18 @@ try {
     error_log('Nightly retention failed: ' . $e->getMessage());
     fwrite(STDERR, 'Retention failed: ' . $e->getMessage() . "\n");
     $failed = true;
+}
+
+// What students' answers say about each question (lib/ItemStats.php):
+// read by staff only, so a night it fails just leaves yesterday's figures.
+if (ItemStats::ready()) {
+    try {
+        $r = ItemStats::refresh();
+        echo 'Question results: ' . $r['questions'] . ' questions, ' . $r['doubts'] . ' keys in doubt (' . $r['seconds'] . " s)\n";
+    } catch (Throwable $e) {
+        error_log('Nightly question results failed: ' . $e->getMessage());
+        fwrite(STDERR, 'Question results failed: ' . $e->getMessage() . "\n");
+        $failed = true;
+    }
 }
 exit($failed ? 1 : 0);

@@ -1103,14 +1103,24 @@ final class Question
                 $params = array_merge($params, $badIds);
             }
         }
+        // What students' answers say (lib/ItemStats.php, migration 078).
+        if (($f['results'] ?? '') !== '' && ItemStats::ready()) {
+            $where[] = match ($f['results']) {
+                'doubt' => 'q.id IN (SELECT question_id FROM question_stats WHERE key_doubt = 1)',
+                'level' => 'q.id IN (SELECT qs.question_id FROM question_stats qs WHERE qs.level_hint IS NOT NULL AND qs.level_hint <> q.difficulty)',
+                'weak'  => 'q.id IN (SELECT question_id FROM question_stats WHERE discrimination IS NOT NULL AND discrimination < 0.1)',
+                'sat'   => 'q.id IN (SELECT question_id FROM question_stats)',
+                default => 'q.id NOT IN (SELECT question_id FROM question_stats)',
+            };
+        }
         return [implode(' AND ', $where), $params];
     }
 
     /**
      * Ids of questions that need a person to look at them: a stored
      * image that is not on disk, the same question twice in one
-     * chapter, an answer key pointing at an option that is empty, or
-     * LaTeX that cannot be drawn.
+     * chapter, an answer key pointing at an option that is empty, a key
+     * the strongest students answer against, or LaTeX that cannot be drawn.
      *
      * Several seconds on a full bank (a disk check per stored image, a
      * LaTeX read of every question), so only the list asks for it; the
@@ -1166,6 +1176,9 @@ final class Question
 
         // Flagged by the AI review of the bank and not yet resolved.
         $badIds = array_merge($badIds, AiGenerator::flaggedQuestionIds());
+
+        // A key the strongest students mostly answer against (lib/ItemStats.php).
+        $badIds = array_merge($badIds, array_keys(ItemStats::doubts()));
 
         // Maths that cannot be drawn: the red "LaTeX error" on the list.
         $badIds = array_merge($badIds, AiFixer::latexIssueIds());

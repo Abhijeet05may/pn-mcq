@@ -195,7 +195,7 @@ final class StaffAccess
     public const PAGES = [
         'qbank/questions.php' => 'bank.view', 'qbank/ai_questions.php' => 'bank.view', 'qbank/passages.php' => 'bank.view',
         'qbank/question_edit.php' => 'bank.edit', 'qbank/passage_edit.php' => 'bank.edit', 'qbank/rich_image.php' => 'bank.edit',
-        'qbank/duplicate_question.php' => 'bank.edit', 'qbank/questions_bulk.php' => 'bank.view', 'qbank/ai_figure.php' => 'bank.edit',
+        'qbank/duplicate_question.php' => 'bank.edit', 'qbank/questions_bulk.php' => 'bank.view', 'qbank/item_stats_refresh.php' => 'bank.view', 'qbank/ai_figure.php' => 'bank.edit',
         'qbank/question_delete.php' => 'bank.delete', 'qbank/trash.php' => 'bank.delete',
         'qbank/bulk_upload.php' => 'bank.import', 'qbank/bulk_preview.php' => 'bank.import', 'qbank/bulk_commit.php' => 'bank.import',
         'qbank/bulk_replace_image.php' => 'bank.import', 'qbank/bulk_upload_cancel.php' => 'bank.import',
@@ -236,7 +236,7 @@ final class StaffAccess
         'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat', 'admin/bulk.php' => 'people.bulk',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
-        'admin/patterns.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',
+        'admin/patterns.php' => 'tests.patterns', 'admin/paper_analysis.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',
         'admin/attempts.php' => 'tests.attempts', 'admin/attempt_view.php' => 'tests.attempts', 'admin/attempt_delete.php' => 'tests.attempts',
         'admin/group_tests.php' => 'tests.group', 'admin/group_test.php' => 'tests.group',
         'admin/reports.php' => 'tests.reports', 'admin/reports_overview.php' => 'tests.reports',

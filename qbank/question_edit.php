@@ -148,6 +148,16 @@ require __DIR__ . '/../includes/header.php';
       </div>
     <?php endif; ?>
 
+    <?php // What students did with it (lib/ItemStats.php), as saved, not as typed.
+    if ($id && ItemStats::ready() && ($saved = Question::find($id))):
+      require_once __DIR__ . '/../includes/item_stats_view.php';
+      $st = ItemStats::of([$id])[$id] ?? null; ?>
+      <details class="istat-wrap" style="margin-bottom: var(--space-4);"<?= $st && (int)$st['key_doubt'] ? ' open' : '' ?>>
+        <summary>Students' results: <?= $st ? e(ItemStats::line($st)) . ((int)$st['key_doubt'] ? ' · key in doubt' : '') : 'not sat yet' ?></summary>
+        <?= item_stats_box($saved, $st) ?>
+      </details>
+    <?php endif; ?>
+
     <form method="post" action="" enctype="multipart/form-data" id="question-form">
       <?= csrf_field() ?>
 

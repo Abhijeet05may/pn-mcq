@@ -312,6 +312,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="pt-foot">
                         <span class="grow"><?= e($satLine((int)$p['id'])) ?></span>
+                        <?php if (isset($sat[(int)$p['id']])): ?><a class="btn btn-sm" href="<?= e(url('admin/paper_analysis.php?pattern=' . (int)$p['id'])) ?>">Questions</a><?php endif; ?>
                         <a class="btn btn-sm" href="<?= e(url('admin/pattern_edit.php?id=' . (int)$p['id'])) ?>">Edit</a>
                     </div>
                 </article>
@@ -398,6 +399,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                     <div class="pt-foot">
                         <span class="grow"><?= e($satLine((int)$p['id'])) ?></span>
+                        <?php if (isset($sat[(int)$p['id']])): ?><a class="btn btn-sm" href="<?= e(url('admin/paper_analysis.php?pattern=' . (int)$p['id'])) ?>">Questions</a><?php endif; ?>
                         <a class="btn btn-sm" href="<?= e(url('admin/pattern_edit.php?id=' . (int)$p['id'])) ?>">Edit</a>
                     </div>
                 </article>

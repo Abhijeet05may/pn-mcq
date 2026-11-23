@@ -7,6 +7,27 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.53.0 — 24 November 2026
+
+**Migration 078** (run `pn_db_update.php`).
+
+What students' answers say about each question.
+
+- Each question's figures, worked out every night by the backup cron job (or
+  with "Work them out now" under the Questions list): how many sat it, the
+  share who got it right, the time spent, how often each answer was picked,
+  and how well it tells the strongest students from the weakest. A student's
+  first paper with a question counts, not a retry or practice of an old
+  mistake.
+- "Key in doubt": with 20 or more who sat it, most of the strongest students
+  picked one other answer. It is listed under "Has problem", filtered on the
+  Questions list, and given a full look by the AI checker. Nothing changes by
+  itself; the level the results suggest is a hint only.
+- The Questions list shows the figures under each level and the answer bars in
+  Preview; the editor shows them above the form.
+- Exam patterns: "Questions" opens a sat paper's questions as its sitters
+  answered them. A class test's page has "Question by question".
+
 ## 1.52.0 — 24 November 2026
 
 No migration.

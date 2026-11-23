@@ -202,6 +202,27 @@ require __DIR__ . '/../includes/header.php';
             </div>
         <?php endif; ?>
     </div>
+
+    <?php // Question by question, from the papers handed in (lib/ItemStats.php): counts only.
+    $closedIds = array_map(static fn($r) => (int)$r['attempt_id'], array_filter($roster, static fn($r) => $r['rank'] !== null));
+    $testStats = $closedIds ? ItemStats::forAttempts($closedIds) : [];
+    if ($testStats):
+        require_once __DIR__ . '/../includes/item_stats_view.php'; ?>
+        <details class="panel" id="by-question">
+            <summary class="panel-head" style="cursor: pointer;">Question by question: what the <?= count($closedIds) ?> paper<?= count($closedIds) === 1 ? '' : 's' ?> handed in say</summary>
+            <div class="panel-body tt-math">
+                <?php $n = 0; foreach ($items as $it):
+                    $qid = (int)($it['question_id'] ?? 0);
+                    if (!$qid || !isset($testStats[$qid]) || !$it['q']) continue;
+                    $n++; ?>
+                    <div style="margin-bottom: var(--space-4);">
+                        <strong>Q<?= $n ?>.</strong> <?= e(mb_strimwidth(preg_replace('/\s+/u', ' ', RichText::plain((string)$it['q']['question'])) ?? '', 0, 160, '…')) ?>
+                        <?= item_stats_box($it['q'], $testStats[$qid], 'test') ?>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </details>
+    <?php endif; ?>
 <?php endif; ?>
 
 <div class="panel" id="paper">

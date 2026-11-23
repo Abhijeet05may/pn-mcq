@@ -33,7 +33,8 @@ final class Help
                 '"AI fixed" means an AI fix changed the question\'s text. Click it to open History, where the earlier version can be compared and restored.',
                 '"Fix with AI", at the bottom of Preview, sends just that question to the AI fixer. Write what looks wrong if you like; the AI checks that first. It shows what it would change, side by side, and its own answer against the key. Accept, edit or reject it there; it is also listed under AI fixes. The key, type, chapter and level are never changed by the AI.',
                 '"Try a demo test", top right, puts 25 random questions from the list as filtered (fewer if fewer are listed, hidden ones included) on the students\' own test screen, two minutes each. Submitting marks it and shows the answers and solutions. It is a preview for staff: nothing is saved and no student sees it.',
-                '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a broken picture or table in the text, LaTeX that cannot be drawn, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page. "LaTeX error" shows only the questions with the red LaTeX error mark.',
+                'Under each level: the share of students who got it right in their first paper with it, how many sat it and their time. "Key in doubt" means most of the strongest students picked one other answer; "Plays easy" (or hard) means the results disagree with the level set. Preview shows how often each answer was picked. "Students\' results" lists those; they are worked out each night, or at once with "Work them out now". Nothing changes by itself.',
+                '"Has problem" shows questions with a missing figure, a duplicate in the same chapter, an answer pointing at an empty option, a key students\' results doubt, a broken picture or table in the text, LaTeX that cannot be drawn, or a flag from the AI review of the bank. "AI fix pending" and "AI flagged" show questions with something waiting on the AI fixes page. "LaTeX error" shows only the questions with the red LaTeX error mark.',
                 'Tick several questions and use "With selected…" to hide, show, change the level, move to another chapter, set the topic (with a chapter chosen) or delete them all at once. Moving to another chapter takes the topic off. "Fix with AI" sends up to ' . AiFixer::SELECT_MAX . ' ticked questions to the AI checker, with a note of what you doubt.',
                 'Hidden questions stay in the bank but are never given to a student. Hide a question you are unsure about instead of deleting it.',
                 'An import that came in hidden shows a bar at the top. "Look through them" lists just that import; a demo test from there uses only its questions. Move the bad ones to the recycle bin first: "Show to students" shows all the rest at once, except any with a missing figure or sent back by a checker: those are shown one by one when put right.',
@@ -67,6 +68,7 @@ final class Help
                 'Pictures can sit anywhere in the question or the solution: put the cursor where it should go and press "Insert image here". In the preview each picture has buttons to move it up or down, change its size, replace it or remove it. It shows as [[img:…]] in the box; leave that line as it is.',
                 '"Insert table" adds a table at the cursor and opens a grid to fill in: add or remove rows and columns, merge cells, and turn the header row on or off. "Edit table at cursor" opens it again. Maths in $…$ works inside cells.',
                 'History lists every earlier version of the question, kept each time it was changed, and can put any of them back.',
+                '"Students\' results", above the form, shows how students answered the saved question in their first paper with it: right share, time, how often each answer was picked, and whether the strongest students doubt the key. It opens by itself when they do.',
                 'With the AI fixer on, "Check with AI" reads the saved version, pictures included, and lists what needs fixing. Accept the fixes on the AI fixes page.',
             ],
         ],
@@ -404,6 +406,17 @@ final class Help
                 '"How each course is marked in practice" shows which practice pattern each course uses and why: a pattern listed under the course comes first, then an older pattern whose name matches (NEET, Main, Advanced), then that of an exam whose chapters the course offers. A course left to the fallback pattern is marked amber: give it a pattern of its own.',
                 'Each card shows the questions, minutes, full marks and the marks of every section (correct / wrong), so a scheme can be checked without opening it. "Part marks" is the JEE Advanced ladder.',
                 'Mock papers can be filtered by what students find now (open, upcoming, closed, hidden), by course and by name. Only patterns that are on are offered to students.',
+                '"Questions" on a pattern that has been sat opens its questions as its sitters answered them.',
+            ],
+        ],
+
+        'admin/paper_analysis.php' => [
+            'One paper\'s questions as its sitters answered them, from its closed papers only.',
+            [
+                'For each question: how many sat it, the share who got it right (half for part right), the time they spent on it, and how well it tells the strongest students from the weakest (the right share of the top 27% by marks minus that of the bottom 27%).',
+                'Open a question to see how often each answer was picked; the key\'s bar is green. "Key in doubt" means the strongest students mostly picked one other answer: check the key before anything else.',
+                'Below ' . ItemStats::MIN_SITTERS . ' papers no doubt or level is given: the figures are too early to say.',
+                'No student is named here. An admin kept to branches counts only their branches\' papers.',
             ],
         ],
 
@@ -911,6 +924,7 @@ final class Help
                 'Results: who has sat it, marks and rank. Students see nothing of their marks until you press Publish results, which you can do once the test has closed and every written answer has its marks. Each student is then emailed their result.',
                 'A paper with written questions is sat on the Modern screen. Check written answers opens them one question at a time.',
                 'Open a student\'s paper to go through it question by question.',
+                '"Question by question" shows, from the papers handed in, how many got each question right, the time spent and how often each answer was picked. A key most of the strongest students answered against is marked: check it.',
             ],
         ],
 

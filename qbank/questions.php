@@ -32,6 +32,9 @@ $topicCounts = $chapterTopics ? Topic::questionCounts($q_chapter) : [];
 $q_visible  = trim($_GET['visible'] ?? '');
 // One import's questions: the link after a commit (lib/ImportBatch.php).
 $q_import   = max(0, (int)($_GET['import'] ?? 0));
+// What students' answers say (lib/ItemStats.php): a doubted key, a level the
+// results disagree with, a question that hardly tells strong from weak.
+$q_results  = ItemStats::ready() && in_array($_GET['results'] ?? '', ['doubt', 'level', 'weak', 'sat', 'unsat'], true) ? (string)$_GET['results'] : '';
 // '1' any problem; 'aifix' a fix from the AI fixer waiting; 'aiflag' the
 // AI doubts the answer or finds the question ambiguous; 'latex' maths that
 // cannot be drawn (the red "LaTeX error" pill).
@@ -49,7 +52,7 @@ $offset = ($page - 1) * $limit;
 [$whereClause, $params] = Question::listWhere([
     'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
     'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
-    'import' => $q_import,
+    'import' => $q_import, 'results' => $q_results,
 ]);
 
 $countRow = Db::one("
@@ -69,7 +72,7 @@ if ($q_chapter > 0 || $q_category !== '') {
     [$lw, $lp] = Question::listWhere([
         'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
         'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
-        'import' => $q_import,
+        'import' => $q_import, 'results' => $q_results,
     ]);
     $levelCounts = ['easy' => 0, 'medium' => 0, 'hard' => 0];
     foreach (Db::all("SELECT q.difficulty, COUNT(*) AS n FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id
@@ -120,6 +123,8 @@ if ($questions) {
     );
     $aiFixed = array_flip(array_map('intval', array_column($rows, 'question_id')));
 }
+$itemStats = $questions ? ItemStats::of(array_column($questions, 'id')) : [];
+require_once __DIR__ . '/../includes/item_stats_view.php';
 
 $chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_order, name");
 
@@ -301,6 +306,20 @@ foreach ($importsWaiting as $w): ?>
         </select>
       </div>
 
+      <?php if (ItemStats::ready()): ?>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="f-results" class="form-label">Students' results</label>
+          <select name="results" id="f-results" class="form-control">
+            <option value="">—</option>
+            <option value="doubt" <?= $q_results === 'doubt' ? 'selected' : '' ?>>Key in doubt</option>
+            <option value="level" <?= $q_results === 'level' ? 'selected' : '' ?>>Level differs from results</option>
+            <option value="weak" <?= $q_results === 'weak' ? 'selected' : '' ?>>Hardly tells strong from weak</option>
+            <option value="sat" <?= $q_results === 'sat' ? 'selected' : '' ?>>Sat at least once</option>
+            <option value="unsat" <?= $q_results === 'unsat' ? 'selected' : '' ?>>Not sat yet</option>
+          </select>
+        </div>
+      <?php endif; ?>
+
       <?php if ($listSource === null): ?>
         <div class="form-group" style="margin-bottom: 0;">
           <label for="f-src" class="form-label">Came from</label>
@@ -323,6 +342,15 @@ foreach ($importsWaiting as $w): ?>
         <?php endif; ?>
       </div>
     </form>
+    <?php if (ItemStats::ready()): $statsAt = ItemStats::refreshedAt(); ?>
+      <form method="post" action="item_stats_refresh.php" class="hint" style="margin-top: var(--space-3); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;">
+        <?= csrf_field() ?>
+        <input type="hidden" name="return" value="<?= e(http_build_query(array_diff_key($_GET, ['page' => 1]))) ?>">
+        <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
+        <span>Students' results <?= $statsAt ? 'worked out ' . e(fmt_datetime($statsAt)) : 'not worked out yet' ?>; again each night.</span>
+        <?php if (ItemStats::mayRefresh()): ?><button type="submit" class="btn btn-sm">Work them out now</button><?php endif; ?>
+      </form>
+    <?php endif; ?>
   </div>
 </div>
 
@@ -467,6 +495,7 @@ foreach ($importsWaiting as $w): ?>
                         <?php if ($q['solution_image']): ?><img src="<?= e(image_url($q['solution_image'])) ?>" alt="Solution figure" class="q-preview-img"><?php endif; ?>
                       </div>
                     <?php endif; ?>
+                    <?php if (ItemStats::ready()): ?><?= item_stats_box($q, $itemStats[(int)$q['id']] ?? null) ?><?php endif; ?>
                   </div>
                 </template>
               </td>
@@ -475,6 +504,11 @@ foreach ($importsWaiting as $w): ?>
                 <span style="font-size: 13px; text-transform: capitalize; color: var(--text-secondary);"><?= e($q['difficulty']) ?></span>
                 <?php if (!$q['is_active']): ?>
                   <span class="pill pill-warn" style="margin-top: var(--space-1);">Hidden</span>
+                <?php endif; ?>
+                <?php if ($st = $itemStats[(int)$q['id']] ?? null): ?>
+                  <span class="cell-sub" style="display: block;" title="From students' first papers with it"><?= e(ItemStats::line($st)) ?></span>
+                  <?php if ((int)$st['key_doubt']): ?><span class="pill pill-danger" style="margin-top: var(--space-1);" title="<?= e(ItemStats::doubtWords($st + ['question_type' => $q['question_type']])) ?>">Key in doubt</span><?php endif; ?>
+                  <?php if ($st['level_hint'] !== null && $st['level_hint'] !== $q['difficulty']): ?><span class="cell-sub" style="display: block;">Plays <?= e((string)$st['level_hint']) ?></span><?php endif; ?>
                 <?php endif; ?>
               </td>
               <td class="actions">

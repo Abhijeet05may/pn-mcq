@@ -2942,6 +2942,32 @@ writer of `ledger_categories` and `ledger_entries`; Phase 13.3, decision F49).
 - Not worked out: PF, ESI, TDS, professional tax, bank transfer files.
 - Control Panel feature `payroll`. Test: `tools/test_payroll.php`.
 
+## Later additions (migration 078)
+
+**What students' answers say about each question** (`lib/ItemStats.php`, the
+only reader and writer of `question_stats`; Phase 14, decision F55).
+- The bank's figures are worked out again by `cron/backup.php` each night, or
+  by "Work them out now" under the Questions list (`qbank/item_stats_refresh.php`,
+  not within `PRESS_GAP_MIN`). Only closed papers, and **a student's first
+  paper with a question only**: a retry, notebook practice or the daily set's
+  old mistake meets it again. A guest's papers each count.
+- Per question: sitters, answered, right / part / wrong, average time,
+  picks per option (the commonest numbers for numerical), the strongest
+  group's commonest answer and its share, discrimination (right share of the
+  top 27% by paper marks minus the bottom 27%), `key_doubt` and `level_hint`.
+  **Below `MIN_SITTERS` (20) no doubt or level is given.** A doubt is judged
+  against the key as it is now (`Scorer::mark()`), so a key put right clears it.
+- `key_doubt` feeds "Has problem" (`Question::problemIds()`), the list filter
+  (`listWhere` `results`) and the AI checker's full look
+  (`AiFixer::localWithKatex()`). **Nothing changes a key or a level by
+  itself**, and marking never reads any of it.
+- One test's figures are worked out when asked from its own papers
+  (`ItemStats::forAttempts()`): `admin/paper_analysis.php` (a pattern's papers,
+  kept to the admin's branches) and "Question by question" on
+  `teacher/test.php`. Drawn by `includes/item_stats_view.php` (labelled bars,
+  only the key's coloured). Counts only, never a name, so editors see them.
+- Test: `tools/test_item_stats.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

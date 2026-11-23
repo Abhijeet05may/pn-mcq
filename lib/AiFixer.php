@@ -1491,6 +1491,10 @@ TXT;
         foreach ((self::katexFailures()[(int)$q['id']] ?? []) as $field => $msg) {
             $local[] = ['field' => (string)$field, 'type' => 'latex', 'detail' => 'KaTeX cannot draw this: ' . mb_substr((string)$msg, 0, 200)];
         }
+        // The strongest students answer against the key: worth a full look.
+        if (($doubt = ItemStats::doubts()[(int)$q['id']] ?? null) !== null) {
+            $local[] = ['field' => 'question', 'type' => 'answer_suspect', 'detail' => $doubt];
+        }
         return $local;
     }
 

@@ -99,6 +99,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         'problem'    => in_array($g['problem'] ?? '', ['1', 'aifix', 'aiflag', 'latex'], true) ? (string)$g['problem'] : '',
         'source'     => $list === 'ai' ? 'ai' : (in_array($g['source'] ?? '', $sources, true) ? (string)$g['source'] : ''),
         'import'     => (int)($g['import'] ?? 0),
+        'results'    => in_array($g['results'] ?? '', ['doubt', 'level', 'weak', 'sat', 'unsat'], true) ? (string)$g['results'] : '',
     ]);
     $ids = array_map('intval', array_column(Db::all(
         "SELECT q.id FROM questions q LEFT JOIN chapters c ON q.chapter_id = c.id WHERE $where ORDER BY RAND() LIMIT " . DEMO_SIZE, $params), 'id'));

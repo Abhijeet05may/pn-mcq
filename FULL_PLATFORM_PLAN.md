@@ -554,11 +554,11 @@ badle to purana result galat key dikhata hai.
 - [x] CSV: Excel wale columns, UTF-8 (BOM theek), comma/semicolon/tab; usi `SheetImport` raste se
 - [ ] Single .docx: sample ka intezaar
 
-### 16.2 Release 1.53.0 — Sawaal ke aankde (migration 078)
-- [ ] `question_stats`: kitno ne kiya, sahi/aadha/galat/chhoda, ausat samay, har option ki ginti, discrimination; raat ko cron se
-- [ ] Questions list me column/filter, sawaal ke preview me option-wise bar, mock paper ki report aur class test me us paper ke aankde
-- [ ] "Key par shak" (20+ students, upar wale doosra option) → "Has problem" aur AI checker; level ka sujhaav; kuch apne aap nahi badle
-- [ ] Editor ko ginti hi, naam kabhi nahi
+### 16.2 Release 1.53.0 — Sawaal ke aankde (migration 078) — bana, 24 Nov 2026
+- [x] `question_stats`: kitno ne kiya, sahi/aadha/galat/chhoda, ausat samay, har option ki ginti, discrimination; raat ko cron se
+- [x] Questions list me column/filter, sawaal ke preview me option-wise bar, mock paper ki report aur class test me us paper ke aankde
+- [x] "Key par shak" (20+ students, upar wale doosra option) → "Has problem" aur AI checker; level ka sujhaav; kuch apne aap nahi badle
+- [x] Editor ko ginti hi, naam kabhi nahi (student ki pehli baithak hi ginti me: retry, notebook, daily ki purani galti nahi)
 
 ### 16.3 Release 1.54.0 — Key theek, dobara marking, aapatti window (migration 079)
 - [ ] `attempt_answers.marked_key`: paper kis key se jancha; result wahi dikhaye
