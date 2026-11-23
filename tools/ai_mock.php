@@ -163,7 +163,31 @@ function mock_question(int $i, string $flag): array
     ];
 }
 
-if (str_contains($system, 'You divide one multiple-choice question')) {
+if (str_contains($system, 'You read one page of a printed question paper')) {
+    // The PDF reader (lib/PdfImport.php). Page 1: a question with a figure (and
+    // a marker the reader must not keep) and a numerical one with its answer
+    // printed; page 2 starts with the end of a question; a key page gives
+    // answers; page 9 is not JSON; a request without the page's picture is refused.
+    preg_match('/^PAGE (\d+)/m', $user, $pm);
+    $pg = (int)($pm[1] ?? 1);
+    if ($images === 0) {
+        $text = 'No picture of the page was sent.';
+    } elseif ($pg === 9) {
+        $text = 'Sorry, I cannot read this page.';
+    } elseif (str_contains($user, 'PAGE KIND: answer key')) {
+        $text = json_encode(['continued' => '', 'questions' => [], 'key' => [['no' => '1', 'answer' => '(c)'], ['no' => '4', 'answer' => 'b']]]);
+    } elseif ($pg === 2) {
+        $text = json_encode(['continued' => 'and the speed is measured at the bottom.', 'questions' => [
+            ['no' => '3', 'type' => 'multiple', 'question' => 'Which of these are vectors?', 'options' => ['Force', 'Mass', 'Velocity', 'Time'], 'options_in_figure' => false, 'answer' => null, 'solution' => null, 'figure' => null],
+            ['no' => '4', 'type' => 'single', 'question' => 'The graphs are shown. Which is right?', 'options' => [], 'options_in_figure' => true, 'answer' => 'a', 'solution' => null, 'figure' => ['x' => 0.1, 'y' => 0.5, 'w' => 0.8, 'h' => 0.3]],
+        ], 'key' => []]);
+    } else {
+        $text = json_encode(['continued' => '', 'questions' => [
+            ['no' => '1', 'type' => 'single', 'question' => 'A block of $2\,\text{kg}$ is pulled as shown in the figure [[img:uploads/x.png]]. Find the friction.', 'options' => ['1 N', '2 N', '3 N', '4 N'], 'options_in_figure' => false, 'answer' => null, 'solution' => null, 'figure' => ['x' => 0.1, 'y' => 0.2, 'w' => 0.5, 'h' => 0.25]],
+            ['no' => '2', 'type' => 'numerical', 'question' => 'A ball rolls down a slope', 'options' => [], 'answer' => '4.5', 'solution' => '$v = 4.5$', 'figure' => null],
+        ], 'key' => []]);
+    }
+} elseif (str_contains($system, 'You divide one multiple-choice question')) {
     // The option splitter. Splits honestly on (a)-(d); MOCKSPLIT: words in
     // the text make it misbehave: changenum alters a number, drop leaves an
     // option out, none finds no options, keeplabel leaves the labels on.

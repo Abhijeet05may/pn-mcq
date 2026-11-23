@@ -176,6 +176,35 @@ final class ImageExtractor
         return 'uploads/temp/' . basename($stageToken) . '/' . $name;
     }
 
+    /**
+     * A picture the browser drew (a PDF page, a figure cut from one) into
+     * this import's staging, by our own name, its type from its content:
+     * PNG or JPEG only (rule 8).
+     *
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function stageBytes(string $stageToken, string $bytes, int $maxBytes = 4194304): string
+    {
+        if ($bytes === '' || strlen($bytes) > $maxBytes) {
+            throw new RuntimeException('That picture is empty or larger than ' . (int)round($maxBytes / 1048576) . ' MB.');
+        }
+        $info = @getimagesizefromstring($bytes);
+        $ext = match ($info[2] ?? 0) {
+            IMAGETYPE_PNG  => 'png',
+            IMAGETYPE_JPEG => 'jpg',
+            default        => throw new RuntimeException('Only a PNG or JPEG picture is taken here.'),
+        };
+        $dir = UPLOAD_DIR . '/temp/' . basename($stageToken);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('The picture could not be kept.');
+        }
+        $name = bin2hex(random_bytes(8)) . '.' . $ext;
+        if (@file_put_contents($dir . '/' . $name, $bytes) === false) {
+            throw new RuntimeException('The picture could not be kept.');
+        }
+        return 'uploads/temp/' . basename($stageToken) . '/' . $name;
+    }
+
     /** Best-effort vector conversion. Null when Imagick is absent. */
     private function toPng(string $data): ?string
     {

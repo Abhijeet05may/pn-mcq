@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.56.0 — 24 November 2026
+
+No migration.
+
+Questions from a PDF, read by the AI.
+
+- Bulk upload, "PDF (read by AI)": the PDF opens in the browser, the pages to
+  read are ticked (a page of answers is marked "Answer key"), and each goes to
+  the AI as a picture, one call a page. The AI copies out the questions,
+  options, any answer or solution the page prints, and where each figure is;
+  the figure is cut from the page. It never works a key out: a question with
+  no printed answer is flagged.
+- Everything waits in the same preview as Word and Excel, with the AI label
+  and hidden until shown; each card has its page beside it to compare, and
+  "AI check this batch" gives a second model's view of the keys.
+- The server never stores or opens the PDF itself. At most 100 pages a day;
+  it needs the AI checker on.
+
 ## 1.55.0 — 24 November 2026
 
 **Migration 080** (run `pn_db_update.php`).

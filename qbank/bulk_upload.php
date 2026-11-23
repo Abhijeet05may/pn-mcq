@@ -10,14 +10,19 @@ require_once __DIR__ . '/../lib/SheetImport.php';
 
 Auth::require(AREA_QBANK);
 
-// Two ways in: a Word paper with its key, or one Excel or CSV file holding both.
-$mode = ($_REQUEST['mode'] ?? '') === 'excel' ? 'excel' : 'word';
+// Three ways in: a Word paper with its key, one Excel or CSV file holding
+// both, or a PDF read page by page by the AI (lib/PdfImport.php).
+$mode = in_array($_REQUEST['mode'] ?? '', ['excel', 'pdf'], true) ? (string)$_REQUEST['mode'] : 'word';
 
 $chapters = Db::all("SELECT id, name, category FROM chapters ORDER BY category, sort_order, name");
 $picked = (int)($_GET['chapter_id'] ?? 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
+    // A PDF is read through qbank/bulk_pdf.php, a page at a time, never posted here.
+    if ($mode === 'pdf') {
+        redirect('qbank/bulk_upload.php?mode=pdf');
+    }
 
     $chapterId = (int)($_POST['chapter_id'] ?? 0);
     $back = 'qbank/bulk_upload.php?mode=' . $mode . ($chapterId > 0 ? '&chapter_id=' . $chapterId : '');
@@ -153,7 +158,13 @@ $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mod
     <nav class="tab-row" aria-label="Kind of file">
       <a class="btn<?= $mode === 'word' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('word')) ?>"<?= $mode === 'word' ? ' aria-current="page"' : '' ?>>Word: paper and key</a>
       <a class="btn<?= $mode === 'excel' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('excel')) ?>"<?= $mode === 'excel' ? ' aria-current="page"' : '' ?>>Single file (Excel or CSV)</a>
+      <a class="btn<?= $mode === 'pdf' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('pdf')) ?>"<?= $mode === 'pdf' ? ' aria-current="page"' : '' ?>>PDF (read by AI)</a>
     </nav>
+
+    <?php if ($mode === 'pdf'): require __DIR__ . '/../includes/pdf_import_form.php'; ?>
+  </div>
+</div>
+<?php require __DIR__ . '/../includes/footer.php'; return; endif; ?>
 
     <p class="hint" style="margin-bottom: var(--space-6);">
       <?php if ($mode === 'excel'): ?>

@@ -573,11 +573,11 @@ badle to purana result galat key dikhata hai.
 - [x] Print paper me passage: ek block, text ek baar, Set B me saath ghoome
 - [x] List match template (single type), matrix-match ka naya type nahi
 
-### 16.5 Release 1.56.0 — PDF → AI → preview (migration nahi)
-- [ ] Bulk upload ka teesra tab; PDF browser me PDF.js se, server PDF na rakhe na khole
-- [ ] Har page ek request, ek model call; figure browser kaate, upload niyam se
-- [ ] Usi import preview me (AI label + hidden), page ki photo saath; commit insaan kare
-- [ ] Key sirf PDF me chhapi; doosra model sirf milaan; pehle kharche ka andaaza; din me 100 page
+### 16.5 Release 1.56.0 — PDF → AI → preview (migration nahi) — bana, 24 Nov 2026
+- [x] Bulk upload ka teesra tab; PDF browser me PDF.js se, server PDF na rakhe na khole
+- [x] Har page ek request, ek model call; figure browser kaate, upload niyam se
+- [x] Usi import preview me (AI label + hidden), page ki photo saath; commit insaan kare
+- [x] Key sirf PDF me chhapi; doosra model sirf milaan (preview ka "AI check this batch"); pehle kharche ka andaaza; din me 100 page
 
 ### 16.6 Faisle (owner ne maana, 24 Nov 2026)
 

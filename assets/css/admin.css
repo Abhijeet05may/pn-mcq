@@ -2908,3 +2908,14 @@ tr.row-muted td { color: var(--text-muted); }
 .kc-reject .form-control { flex: 1; min-width: 0; }
 .rs-decision { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3); margin: var(--space-4) 0; display: grid; gap: var(--space-2); }
 .rs-key { padding-left: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+
+/* Bulk upload, PDF tab (includes/pdf_import_form.php). */
+.pdf-pages { margin: var(--space-4) 0; }
+.pdf-page-tools { display: flex; gap: var(--space-2); margin-bottom: var(--space-3); }
+.pdf-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: var(--space-3); }
+.pdf-page { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2); display: grid; gap: var(--space-2); background: var(--surface-raised); }
+.pdf-tick { font-weight: 600; display: flex; gap: var(--space-2); align-items: center; }
+.pdf-thumb canvas { width: 100%; height: auto; border: 1px solid var(--border); background: var(--surface-page); }
+.pdf-run { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }
+.pdf-progress { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius); background: var(--state-info-soft); }
+.pdf-progress.is-bad { background: var(--state-danger-soft); }

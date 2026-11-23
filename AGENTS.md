@@ -3039,6 +3039,31 @@ decisions F54, F60, F61).
   table and four coded options into empty boxes, as single correct.
 - Test: `tools/test_phase14_screen_print.php`.
 
+## Later additions (no migration, 1.56.0)
+
+**Questions from a PDF, read by the AI** (`lib/PdfImport.php`,
+`qbank/bulk_pdf.php`, `includes/pdf_import_form.php`, `assets/js/pdf_import.js`;
+decisions F62, F63).
+- **The server never stores or opens the PDF** (no PDF library on the host).
+  The browser opens it with the self-hosted PDF.js (`isEvalSupported: false`)
+  and sends each ticked page as a JPEG: one request, one model call
+  (`PdfImport::readPage()`, the AI checker's model, `AiClient` with the
+  picture). The page picture is staged (`ImageExtractor::stageBytes()`, type
+  from content) for the preview; a figure is cut by the browser from where the
+  model says it sits and sent as a PNG (`addFigure()`).
+- The model only copies: questions, options, an answer or solution where the
+  page prints one, an answer key page, figure boxes. **It never supplies a key
+  (F62):** a question with no printed answer is flagged "No answer found"; a
+  page and a key that disagree are flagged. Its text cannot carry a picture
+  marker or a table (`[[`/`]]` are broken up).
+- `finish()` leaves the same `$_SESSION['bulk_import']` as Word and Excel
+  (`format` 'pdf', `page_image` per card, the AI label and hidden ticks), so
+  preview and commit are one path. Waiting state is `$_SESSION['pdf_import']`,
+  never the browser (rule 9).
+- At most `dailyPages()` (100, F63) pages a day for the site, counted in
+  `ai_usage` as `pdf-pages`. Shown only with the AI checker on and a key.
+- Test: `tools/test_pdf_import.php`, through `tools/scratch/run_with_mock.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

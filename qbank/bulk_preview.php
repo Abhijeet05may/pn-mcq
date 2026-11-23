@@ -16,9 +16,13 @@ $import = $_SESSION['bulk_import'];
 $chapterId = $import['chapter_id'];
 $questions = &$import['questions'];
 $isSheet = ($import['format'] ?? 'word') === 'excel';
-$figureHint = $isSheet
+// A PDF read by the AI (lib/PdfImport.php): the same ticks as a sheet, and each card's page.
+$isPdf = ($import['format'] ?? 'word') === 'pdf';
+$figureHint = $isPdf
+    ? 'Figures are cut from the page where the AI said they are. Replace one that is cut wrongly with a PNG here.'
+    : ($isSheet
     ? 'Only SVG code is read from Excel. Attach a PNG here for anything else.'
-    : 'Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.';
+    : 'Figures drawn inside Word have no image file and cannot be extracted. Attach a PNG here.');
 
 // Re-check duplicates and problems every time we load the preview.
 // The same fingerprint is not enough to call two questions one: it drops
@@ -250,7 +254,7 @@ require __DIR__ . '/../includes/header.php';
 <?php if ($alikeSummary !== ''): ?>
   <div class="notice notice-info"><?= e($alikeSummary) ?></div>
 <?php endif; ?>
-<?php if ($isSheet): ?>
+<?php if ($isSheet || $isPdf): ?>
   <div class="notice notice-info">
     <?= !empty($import['hidden']) ? 'On commit these questions stay hidden from students until you show them from the Questions list.' : 'On commit these questions are shown to students at once.' ?>
     <?= !empty($import['from_ai']) ? 'They get the AI label.' : '' ?>
@@ -391,6 +395,12 @@ require __DIR__ . '/../includes/header.php';
               <?php endforeach; ?>
             </ul>
           </div>
+        <?php endif; ?>
+        <?php if ($isPdf && !empty($q['page_image']) && str_starts_with((string)$q['page_image'], 'uploads/temp/') && is_file(APP_ROOT . '/' . $q['page_image'])): ?>
+          <details class="pdf-page-view" style="margin-bottom: var(--space-4);">
+            <summary>Page <?= (int)($q['pdf_page'] ?? 0) ?> of the PDF, to compare</summary>
+            <img src="<?= e(image_url((string)$q['page_image'])) ?>" alt="Page <?= (int)($q['pdf_page'] ?? 0) ?> of the PDF" loading="lazy" style="display: block; width: 100%; max-width: 560px; height: auto; margin-top: var(--space-2); border: 1px solid var(--border); background: var(--surface-page);">
+          </details>
         <?php endif; ?>
 
         <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4);">
