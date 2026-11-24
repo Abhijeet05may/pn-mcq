@@ -4,7 +4,7 @@
  * chat.php (lib/Chat.php, migration 071). chat_handle() takes the page's
  * posts and the 30-second poll (it may redirect or answer JSON and stop),
  * then chat_render() draws the list, the open conversation and the form,
- * styled with tokens of whichever side the page is on (staff or student).
+ * styled with the staff tokens, or the --s- ones inside body.s-themed.
  * Every check is in lib/Chat.php; nothing here decides who may see what.
  */
 
@@ -114,10 +114,15 @@ function chat_render(array $v, array $s, string $self): void
     $t = $s['thread'];
     ?>
     <style>
-        .c-wrap { --c-line: var(--s-line, var(--border)); --c-card: var(--s-card, var(--surface-raised)); --c-sunken: var(--s-sunken, var(--surface-sunken));
-                  --c-ink: var(--s-ink, var(--text-primary)); --c-dim: var(--s-ink-dim, var(--text-muted)); --c-accent: var(--s-primary, var(--accent));
-                  --c-accent-soft: var(--s-primary-soft, var(--accent-soft)); --c-on: var(--s-on-primary, var(--text-on-accent)); --c-radius: var(--s-radius, var(--radius, 8px));
+        /* The --s- tokens are defined on every page and turn dark only inside body.s-themed (student, parent and
+           teacher-user pages), so the staff side must not fall back to them: it takes its own, which follow its theme. */
+        .c-wrap { --c-line: var(--border); --c-card: var(--surface-raised); --c-sunken: var(--surface-sunken);
+                  --c-ink: var(--text-primary); --c-dim: var(--text-muted); --c-accent: var(--accent);
+                  --c-accent-soft: var(--accent-soft); --c-on: var(--text-on-accent); --c-bad: var(--state-danger); --c-radius: var(--radius, 8px);
                   display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); color: var(--c-ink); }
+        .s-themed .c-wrap { --c-line: var(--s-line); --c-card: var(--s-card); --c-sunken: var(--s-sunken);
+                  --c-ink: var(--s-ink); --c-dim: var(--s-ink-dim); --c-accent: var(--s-primary);
+                  --c-accent-soft: var(--s-primary-soft); --c-on: var(--s-on-primary); --c-bad: var(--s-danger); --c-radius: var(--s-radius, 8px); }
         @media (min-width: 900px) { .c-wrap { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); align-items: start; } }
         .c-box { background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--c-radius); padding: 12px; min-width: 0; }
         .c-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
@@ -144,7 +149,7 @@ function chat_render(array $v, array $s, string $self): void
         .c-form textarea, .c-form input[type=text], .c-form input[type=search], .c-form select { font: inherit; padding: 8px 10px; border-radius: var(--c-radius); border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-ink); width: 100%; box-sizing: border-box; }
         .c-form textarea { min-height: 90px; resize: vertical; }
         .c-note { font-size: 13px; color: var(--c-dim); margin: 0; }
-        .c-err { border: 1px solid var(--s-bad, var(--state-danger, currentColor)); border-radius: var(--c-radius); padding: 8px 10px; }
+        .c-err { border: 1px solid var(--c-bad, currentColor); border-radius: var(--c-radius); padding: 8px 10px; }
     </style>
     <div class="c-wrap">
         <section class="c-box" aria-label="Conversations">
@@ -193,11 +198,11 @@ function chat_render(array $v, array $s, string $self): void
                             <select id="c-to" name="to" required>
                                 <?php foreach ($s['contacts'] as $c): ?><option value="<?= e($c['key']) ?>" <?= ($_POST['to'] ?? '') === $c['key'] ? 'selected' : '' ?>><?= e($c['label']) ?></option><?php endforeach; ?>
                             </select></label>
-                        <label for="c-subject">About <span>(optional)</span>
+                        <label for="c-subject"><span>About (optional)</span>
                             <input type="text" id="c-subject" name="subject" maxlength="120" value="<?= e((string)($_POST['subject'] ?? '')) ?>" placeholder="Missed class on Monday"></label>
                         <label for="c-body">Message
                             <textarea id="c-body" name="body" maxlength="<?= Chat::BODY_MAX ?>" required><?= e((string)($_POST['body'] ?? '')) ?></textarea></label>
-                        <label for="c-files">Photo or PDF <span>(optional, up to <?= Chat::MAX_FILES ?>)</span>
+                        <label for="c-files"><span>Photo or PDF (optional, up to <?= Chat::MAX_FILES ?>)</span>
                             <input type="file" id="c-files" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"></label>
                         <div><button type="submit" class="c-btn go">Send</button></div>
                         <p class="c-note">Nobody here sees your mobile number or email.<?= $v['kind'] !== 'staff' ? ' The institute\'s office can read conversations.' : '' ?></p>
@@ -226,7 +231,7 @@ function chat_render(array $v, array $s, string $self): void
                         <?= csrf_field() ?><input type="hidden" name="action" value="send"><input type="hidden" name="t" value="<?= (int)$t['id'] ?>">
                         <label for="c-reply">Reply
                             <textarea id="c-reply" name="body" maxlength="<?= Chat::BODY_MAX ?>" required></textarea></label>
-                        <label for="c-rfiles">Photo or PDF <span>(optional, up to <?= Chat::MAX_FILES ?>)</span>
+                        <label for="c-rfiles"><span>Photo or PDF (optional, up to <?= Chat::MAX_FILES ?>)</span>
                             <input type="file" id="c-rfiles" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"></label>
                         <div><button type="submit" class="c-btn go">Send</button></div>
                     </form>

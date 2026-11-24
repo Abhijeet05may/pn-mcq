@@ -7,6 +7,17 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.61.2 — 25 November 2026
+
+No migration.
+
+- Conversations, on the staff side, follow the dark theme: the list and the
+  open conversation were drawn white on the dark page. Students and parents
+  see them as before.
+- On the New message and reply forms, "(optional)" stays on the line of its
+  label.
+
+
 ## 1.61.1 — 24 November 2026
 
 No migration.

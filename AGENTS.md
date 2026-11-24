@@ -2729,7 +2729,9 @@ students and parents may start, the admin may read every conversation).
   (deny-all, in `UPLOAD_SUBDIRS`), read only through the `chat_file.php` pages
   of admin/, teacher/, student/ and parent/ after `Chat::file()`.
 - Pages share `includes/chat_page.php` (`chat_handle()`, `chat_render()`,
-  styled with whichever side's tokens are defined) and `assets/js/chat.js`
+  styled with the staff tokens, or the `--s-` ones inside `body.s-themed`:
+  the `--s-` tokens are defined on every page, so a staff page must never
+  fall back to them) and `assets/js/chat.js`
   (asks the page every 30 seconds; the host has no live connection).
 - Email: the optional kind `chat_unread` (a Profile switch), one per thread at
   most every `EMAIL_GAP_MIN` after `EMAIL_AFTER_MIN` unread, from
