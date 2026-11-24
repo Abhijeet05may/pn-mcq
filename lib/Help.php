@@ -1402,7 +1402,7 @@ final class Help
         'admin/announcements.php' => [
             'Notices shown at the top of signed-in students\' dashboards.',
             [
-                'Send one to every student, or to one batch.',
+                'Send one to every student, or to one batch. An admin kept to some branches sends only to their own batches and sees only those notices.',
                 'Set "Hide after" and a notice disappears by itself; Hide takes it down at once.',
                 'Guests do not see notices, as they have no dashboard.',
             ],
@@ -1450,6 +1450,7 @@ final class Help
                 'Off means gone for students, admins and staff: out of every menu and dashboard, its pages say "not available", its emails stop, and Feature access treats it as not given to anyone.',
                 'You alone can still open a feature that is off, under a yellow band, to prepare it (upload notes, write blog posts) before switching it on. In the staff menu it shows "(off)" for you only.',
                 'Nothing is deleted. Switching a feature on brings back its pages, data and settings as they were.',
+                'Start from a preset (Coaching institute, School, Government exam test series) to switch many at once. "See what changes" lists every switch that would move; nothing changes until you press Apply. A preset never touches the outside services, the AI or branches, and every switch stays yours afterwards.',
                 'Switching off something in use asks first and says what it affects: plans running, group tests scheduled, doubts waiting, notes shown.',
                 'Plans off: nothing can be bought, but a plan already bought keeps working until it ends, and payments in progress still complete.',
                 'Practice tests, mock papers, results, the question bank, students, settings and your own pages are always on, so they are not listed.',

@@ -138,8 +138,49 @@ try {
     check('another branch\'s paper does not open', http($lim, 'admin/attempt_view.php?id=' . $attempts[$s2])['code'] === 302);
     $r = http($lim, 'admin/doubts.php?status=open');
     check('doubts: their branch only', str_contains($r['body'], "ZZ doubt from $s1 $tag") && !str_contains($r['body'], "ZZ doubt from $s2 $tag"));
-    check('pages that cannot tell branches apart are locked', http($lim, 'admin/users.php')['code'] === 403 && http($lim, 'admin/reports.php')['code'] === 403
+    check('whole-institute parts are locked', http($lim, 'admin/users.php')['code'] === 403 && http($lim, 'admin/guests.php')['code'] === 403
         && http($lim, 'admin/settings.php')['code'] === 403);
+
+    // Reports, notices and staff group tests now tell branches apart (1.59.0).
+    $csv = http($lim, 'admin/reports.php?export=attempts&from=' . date('Y-m-d', strtotime('-2 day')) . '&to=' . date('Y-m-d'))['body'];
+    check('reports: their branch\'s papers only', str_contains($csv, 'ZZ North Kid') && !str_contains($csv, 'ZZ South Kid'));
+    check('another branch\'s paper report does not open', http($lim, 'admin/reports.php?id=' . $attempts[$s2])['code'] === 302);
+    $mockId = Db::insert('exam_patterns', ['name' => "ZZ br mock $tag", 'code' => "zz_br_$tag", 'mode' => 'mock', 'is_active' => 0, 'category' => 'IIT-JEE Mains']);
+    foreach ([$s1, $s2] as $sid) {
+        $attempts[] = Db::insert('quiz_attempts', ['student_id' => $sid, 'student_name' => 'ZZ', 'mode' => 'mock', 'pattern_id' => $mockId, 'status' => 'submitted',
+            'started_at' => date('Y-m-d H:i:s'), 'submitted_at' => date('Y-m-d H:i:s'), 'score' => 4, 'max_score' => 4]);
+    }
+    $bs = http($lim, 'admin/batch_sheet.php?test=' . $mockId);
+    check('the result sheet: their batches and students only', $bs['code'] === 200 && str_contains($bs['body'], "ZZ Bn1 $tag") && !str_contains($bs['body'], "ZZ Bn2 $tag")
+        && str_contains($bs['body'], 'ZZ North Kid') && !str_contains($bs['body'], 'ZZ South Kid'));
+    Db::run('DELETE FROM exam_patterns WHERE id = ?', [$mockId]);
+    $np = http($lim, 'admin/announcements.php');
+    check('notices: no "every student" for them', $np['code'] === 200 && !str_contains($np['body'], 'Every signed-in student'));
+    http($lim, 'admin/announcements.php', ['_csrf' => csrf($np['body']), 'action' => 'save', 'title' => "ZZ to all $tag", 'batch_id' => '']);
+    http($lim, 'admin/announcements.php', ['_csrf' => csrf($np['body']), 'action' => 'save', 'title' => "ZZ to south $tag", 'batch_id' => $bat2]);
+    http($lim, 'admin/announcements.php', ['_csrf' => csrf($np['body']), 'action' => 'save', 'title' => "ZZ to north $tag", 'batch_id' => $bat1]);
+    check('a notice goes only to their own batch', !Db::value('SELECT 1 FROM announcements WHERE title IN (?, ?)', ["ZZ to all $tag", "ZZ to south $tag"])
+        && (int)Db::value('SELECT batch_id FROM announcements WHERE title = ?', ["ZZ to north $tag"]) === $bat1);
+    $southNote = Db::insert('announcements', ['title' => "ZZ south note $tag", 'batch_id' => $bat2]);
+    $np = http($lim, 'admin/announcements.php')['body'];
+    check('another branch\'s notice is not listed', str_contains($np, "ZZ to north $tag") && !str_contains($np, "ZZ south note $tag"));
+    http($lim, 'admin/announcements.php', ['_csrf' => csrf($np), 'action' => 'delete', 'id' => $southNote]);
+    check('nor deleted by them', (bool)Db::value('SELECT 1 FROM announcements WHERE id = ?', [$southNote]));
+    $gt = static fn(int $by): int => Db::insert('group_tests', ['code' => strtoupper(substr(bin2hex(random_bytes(6)), 0, 10)), 'title' => "ZZ gt $by $tag", 'made_by' => 'staff', 'staff_id' => $by,
+        'category' => 'IIT-JEE Mains', 'pattern_id' => 0, 'question_count' => 10, 'starts_at' => date('Y-m-d H:i:s', time() + 86400), 'duration_min' => 30,
+        'ends_at' => date('Y-m-d H:i:s', time() + 86400 + 1800), 'status' => 'draft']);
+    $gtOther = $gt($staff['ad']);
+    $gtMine = $gt($staff['lim']);
+    $gl = http($lim, 'admin/group_tests.php')['body'];
+    check('group tests: only the ones they made', str_contains($gl, "ZZ gt {$staff['lim']} $tag") && !str_contains($gl, "ZZ gt {$staff['ad']} $tag"));
+    check('another admin\'s group test does not open', http($lim, 'admin/group_test.php?id=' . $gtOther)['code'] === 302);
+    $gp = http($lim, 'admin/group_test.php?id=' . $gtMine . '&q=' . urlencode('ZZ'));
+    check('they invite only their own students', $gp['code'] === 200 && str_contains($gp['body'], 'ZZ North Kid') && !str_contains($gp['body'], 'ZZ South Kid'));
+    http($lim, 'admin/group_test.php', ['_csrf' => csrf($gp['body']), 'id' => $gtMine, 'action' => 'invite', 'shown' => [$s1, $s2], 'students' => [$s1, $s2]]);
+    check('a student of another branch cannot be invited by sending the id', array_map('intval', array_column(Db::all('SELECT student_id FROM group_test_members WHERE group_test_id = ?', [$gtMine]), 'student_id')) === [$s1]);
+    Db::run('DELETE FROM group_test_members WHERE group_test_id IN (?, ?)', [$gtOther, $gtMine]);
+    Db::run('DELETE FROM group_tests WHERE id IN (?, ?)', [$gtOther, $gtMine]);
+    Db::run('DELETE FROM announcements WHERE title LIKE ?', ["ZZ % $tag"]);
     StaffAccess::savePerson($staff['lim'], ['people.users' => true], null, ['id' => $staff['su'], 'role' => ROLE_SUPER, 'name' => 'ZZ br su']);
     check('the super admin can open one for that admin', http($lim, 'admin/users.php')['code'] === 200);
     $p = http($lim, 'admin/student_edit.php');

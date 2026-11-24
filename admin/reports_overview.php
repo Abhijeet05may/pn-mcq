@@ -42,6 +42,10 @@ $uiMode    = in_array($_GET['ui'] ?? '', ExamUi::MODES, true) ? $_GET['ui'] : ''
 // describe the same set of papers.
 $where  = ["a.status <> 'in_progress'", 'a.started_at >= ?', 'a.started_at < DATE_ADD(?, INTERVAL 1 DAY)'];
 $params = [$from, $to];
+// An admin kept to some branches counts their own students' papers only; a guest's paper has no branch.
+if (Branch::limited()) {
+    $where[] = '1=1' . Branch::andStudentIn('a.student_id');
+}
 if ($mode !== '') {
     $where[]  = 'a.mode = ?';
     $params[] = $mode;

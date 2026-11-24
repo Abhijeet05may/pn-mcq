@@ -29,7 +29,8 @@ try {
         aai_reply(['ok' => false, 'error' => 'Unknown request.']);
     }
     $bid  = (int)($_POST['batch_id'] ?? 0);
-    $name = Db::value('SELECT name FROM batches WHERE id = ?', [$bid]);
+    // An admin kept to some branches asks about their own batches only (lib/Branch.php).
+    $name = Db::value('SELECT b.name FROM batches b WHERE b.id = ?' . Branch::andIn('b'), [$bid]);
     if (!$name) {
         aai_reply(['ok' => false, 'error' => 'That batch has gone.']);
     }

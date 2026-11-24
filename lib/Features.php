@@ -77,6 +77,29 @@ final class Features
         'contact'      => ['Contact page', 'public', 'The public form, and its inbox under Students, Messages.', 'Public and staff'],
     ];
 
+    /**
+     * Features a preset never touches (decision F79): an outside service that
+     * needs the owner's own account, money taken online, the owner's product
+     * for outside teachers, the AI with its running cost, and branches.
+     */
+    public const PRESET_SKIP = ['videos', 'zoom', 'messaging', 'tutors', 'fees_online', 'branches', 'ai_teacher', 'ai_generator', 'ai_fixer'];
+
+    /**
+     * Starting sets of features for a kind of institute (F79): key => [name,
+     * what it gives, the features it switches off]. Every other feature not
+     * in PRESET_SKIP is switched on. A preset only switches: nothing is
+     * deleted, and the switches stay the super admin's after it.
+     */
+    public const PRESETS = [
+        'coaching' => ['Coaching institute', 'Everything: batches and classes, attendance, homework, fees, parents, class tests, practice and mock papers, plans for sale and the public site.', []],
+        'school'   => ['School', 'Classes, attendance, homework, report cards, fees and parents, with practice. No ranks, group tests, exam centre screen or plans for sale.',
+            ['group_tests', 'leaderboard', 'exam_center', 'plans', 'coupons', 'pricing']],
+        'govt'     => ['Government exam test series', 'Online practice and mock papers, ranks, notes and plans for sale. No batches\' classes, attendance, homework, fees or parents.',
+            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'parents', 'class_tests', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'homework', 'chat', 'calendar', 'ptm', 'bulk']],
+    ];
+
+    /** The preset that fits the Site profile's kind of institute, or null. */
+    public const PRESET_FOR_SITE = ['jee_neet' => 'coaching', 'school' => 'school', 'govt' => 'govt'];
     /** Staff menu keys (includes/header.php) and the feature each belongs to. */
     public const NAV = [
         'doubts' => 'doubts', 'teacher-doubts' => 'doubts', 'chat' => 'chat', 'teacher-chat' => 'chat', 'bulk' => 'bulk', 'calendar' => 'calendar', 'teacher-calendar' => 'calendar', 'ptm' => 'ptm', 'teacher-ptm' => 'ptm', 'messages' => 'contact', 'posters' => 'posters', 'blog' => 'blog',
@@ -270,5 +293,51 @@ final class Features
             error_log('feature in use: ' . $e->getMessage());
         }
         return $out;
+    }
+
+    /**
+     * What a preset would change now: key => [name, on now, on after], only
+     * the switches that move. Changes nothing.
+     */
+    public static function presetPlan(string $preset): array
+    {
+        if (!isset(self::PRESETS[$preset])) {
+            throw new InvalidArgumentException('Choose one of the presets.');
+        }
+        $off = self::PRESETS[$preset][2];
+        $plan = [];
+        foreach (self::LIST as $key => $f) {
+            if (in_array($key, self::PRESET_SKIP, true)) {
+                continue;
+            }
+            $now = self::on($key);
+            $after = !in_array($key, $off, true);
+            if ($now !== $after) {
+                $plan[$key] = [$f[0], $now, $after];
+            }
+        }
+        return $plan;
+    }
+
+    /**
+     * Apply a plan made by presetPlan() and shown to the super admin: exactly
+     * those switches, one line in Staff activity.
+     */
+    public static function applyPreset(string $preset, array $plan, ?array $staff = null): int
+    {
+        if (!isset(self::PRESETS[$preset])) {
+            throw new InvalidArgumentException('Choose one of the presets.');
+        }
+        $n = 0;
+        foreach ($plan as $key => [, , $after]) {
+            if (isset(self::LIST[$key]) && !in_array($key, self::PRESET_SKIP, true)) {
+                self::set($key, (bool)$after);
+                $n++;
+            }
+        }
+        $on = array_keys(array_filter($plan, static fn($p) => $p[2]));
+        $off = array_keys(array_filter($plan, static fn($p) => !$p[2]));
+        StaffAudit::log('control.preset', self::PRESETS[$preset][0], ['on' => implode(', ', $on), 'off' => implode(', ', $off)], $staff);
+        return $n;
     }
 }

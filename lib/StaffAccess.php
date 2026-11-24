@@ -143,19 +143,22 @@ final class StaffAccess
     ];
 
     /**
-     * Admin parts that cannot yet tell one branch from another (migration 045).
-     * For an admin kept to some branches they are locked unless the super
-     * admin opens one for that admin (their own value): otherwise they would
-     * show other branches' students.
-     */
-    /**
      * Parts shut for admins (and so for everyone under them) until the super
      * admin opens them: what is personal to staff, like salaries (migration 077).
      */
     public const ADMIN_OFF = ['money.payroll'];
 
-    public const BRANCH_BLIND = [
-        'people.users', 'people.guests', 'people.messages', 'people.notices', 'tests.reports', 'tests.group',
+    /**
+     * Parts that belong to the whole institute, not to a branch (migration
+     * 045; 1.59.0, decision F80): accounts and messages that carry no branch
+     * (users, guests, the Contact page) and what is set for the whole site.
+     * Locked for an admin kept to some branches unless the super admin opens
+     * one for that admin (their own value). Every other admin part is kept to
+     * the admin's branches on its own page. A new admin page that shows
+     * students is either branch-aware or goes in here.
+     */
+    public const WHOLE_INSTITUTE = [
+        'people.users', 'people.guests', 'people.messages',
         'money.plans', 'money.access', 'site.posters', 'site.blog', 'site.course_pages', 'academic.courses',
         'admin.settings', 'admin.control',
     ];
@@ -312,7 +315,7 @@ final class StaffAccess
         $ceiling = self::stored('role:admin', $key) ?? (in_array($key, self::ADMIN_OFF, true) ? 0 : 1);
         if ($role === ROLE_ADMIN) {
             $own = self::personValue($id, $key);
-            if ($own === null && in_array($key, self::BRANCH_BLIND, true) && Branch::limited($staff)) {
+            if ($own === null && in_array($key, self::WHOLE_INSTITUTE, true) && Branch::limited($staff)) {
                 return false;
             }
             return ($own ?? $ceiling) === 1;

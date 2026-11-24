@@ -342,7 +342,7 @@ final class Notices
             }
             if (Features::visible('group_tests')) {
                 $safely(static function () use ($add): void {
-                    $r = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM group_tests WHERE made_by = 'staff' AND status = 'draft'");
+                    $r = Db::one("SELECT COUNT(*) AS n, MAX(g.created_at) AS at FROM group_tests g WHERE g.made_by = 'staff' AND g.status = 'draft'" . GroupTest::staffListSql('g'));
                     if ((int)($r['n'] ?? 0) > 0) {
                         $add('group-tests', 'Group tests not sent', (int)$r['n'] . ' staff group ' . ((int)$r['n'] === 1 ? 'test is' : 'tests are') . ' still a draft; students cannot see ' . ((int)$r['n'] === 1 ? 'it' : 'them') . ' yet.',
                             (string)$r['at'], 'admin/group_tests.php');

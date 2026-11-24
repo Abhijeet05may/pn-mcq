@@ -42,8 +42,9 @@ final class BatchSheet
             return $empty;
         }
 
-        // In the batch: any of the student's batches (migration 042).
-        $batchSql = $batchId !== null ? ' AND ' . Batch::memberSql('s') : '';
+        // In the batch: any of the student's batches (migration 042). An admin
+        // kept to some branches sees their own students only (lib/Branch.php).
+        $batchSql = ($batchId !== null ? ' AND ' . Batch::memberSql('s') : '') . Branch::andIn('s');
         $params = $batchId !== null ? [$patternId, $batchId] : [$patternId];
         $sittings = Db::all(
             "SELECT a.id, a.student_id, a.score, a.max_score, a.correct_count, a.partial_count, a.wrong_count,
@@ -109,7 +110,7 @@ final class BatchSheet
         $absent = Db::all(
             'SELECT s.roll_no, s.name, b.name AS batch_name
                FROM students s LEFT JOIN batches b ON b.id = s.batch_id
-              WHERE s.is_active = 1 AND s.deleted_at IS NULL' . ($batchId !== null ? ' AND ' . Batch::memberSql('s') : ' AND NOT (' . Batch::inNoneSql('s') . ')') . '
+              WHERE s.is_active = 1 AND s.deleted_at IS NULL' . ($batchId !== null ? ' AND ' . Batch::memberSql('s') : ' AND NOT (' . Batch::inNoneSql('s') . ')') . Branch::andIn('s') . '
            ORDER BY s.roll_no',
             $batchId !== null ? [$batchId] : []
         );

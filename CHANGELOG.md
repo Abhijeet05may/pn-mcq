@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.59.0 — 24 November 2026
+
+No migration.
+
+Control Panel presets; reports, notices and group tests for branch admins.
+
+- Control Panel, "Start from a preset": Coaching institute, School or
+  Government exam test series switch many features at once. "See what
+  changes" lists every switch that would move, and nothing changes until
+  Apply. A preset never touches the outside services (lectures, Zoom, SMS and
+  WhatsApp, online fees, teacher users), the AI or branches. The preset that
+  fits the Site profile is marked. Each use is a line in Staff activity.
+- An admin kept to some branches can now use Reports (the overview and its
+  CSV, a paper's report, the batch result sheet, the AI batch summary),
+  Notices (only to their own batches) and Group tests (the ones they made and
+  their students' own; inviting and standings show their own students only),
+  each kept to their branches. Users, guests, Contact messages and the
+  site-wide settings stay with an admin of every branch, unless the super
+  admin opens one for them.
+
 ## 1.58.0 — 24 November 2026
 
 **Migration 082** (run `pn_db_update.php`).

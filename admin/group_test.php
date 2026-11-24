@@ -3,7 +3,9 @@
  * One group test for staff (lib/GroupTest.php): its questions with their
  * answers, who is invited, the time, and the results once it is over.
  * A test made by staff can be changed until it starts; one made by a
- * student is shown for staff to see, not to change.
+ * student is shown for staff to see, not to change. An admin kept to some
+ * branches opens only their own tests and their students' (GroupTest::staffMayOpen())
+ * and sees only their own students by name.
  */
 declare(strict_types=1);
 
@@ -13,7 +15,7 @@ Auth::require(AREA_ADMIN);
 Features::guard('group_tests');
 
 $g = GroupTest::find((int)($_GET['id'] ?? $_POST['id'] ?? 0));
-if (!$g) {
+if (!$g || !GroupTest::staffMayOpen($g)) {
     flash('That group test was not found.', 'error');
     redirect('admin/group_tests.php');
 }
@@ -64,9 +66,15 @@ $editable = $isStaffTest && in_array($state, ['draft', 'waiting'], true);
 $members = GroupTest::members($g);
 $over = $state === 'over';
 $standings = $over ? GroupTest::standings($g) : [];
+// An admin kept to some branches sees only their own students by name (ranks stay as for everyone).
+if (Branch::limited()) {
+    $ours = static fn(array $m): bool => Branch::allowsStudent((int)$m['student_id']);
+    $members = array_values(array_filter($members, $ours));
+    $standings = array_values(array_filter($standings, $ours));
+}
 $paper = GroupTest::paperForStaff($g);
 $invited = array_map('intval', array_column(array_filter($members, static fn(array $m): bool => $m['role'] === 'invited'), 'student_id'));
-$batches = Db::all('SELECT id, name FROM batches ORDER BY name');
+$batches = Db::all('SELECT b.id, b.name FROM batches b WHERE 1=1' . Branch::andIn('b') . ' ORDER BY b.name');
 $batchPick = (int)($_GET['batch'] ?? 0);
 $q = trim((string)($_GET['q'] ?? ''));
 $pool = $editable ? GroupTest::invitable($batchPick ?: null, $q) : [];

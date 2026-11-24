@@ -1859,10 +1859,11 @@ an institute with one centre sees the app as before. Ask `Branch::on()`.
   `branch_id`, `Branch::andStudentIn('col')` for rows pointing at a student
   (a guest's paper has none, so a kept admin does not see it), and
   `Branch::allows()` / `allowsStudent()` for one row.
-- Admin pages that cannot yet tell branches apart are in
-  `StaffAccess::BRANCH_BLIND`: locked for a kept admin unless the super admin
-  gives that admin their own value. **A new admin page that shows students
-  is either branch-aware or goes into that list.**
+- What belongs to the whole institute (users, guests, Contact messages, and
+  the site's settings) is `StaffAccess::WHOLE_INSTITUTE` (was `BRANCH_BLIND`
+  until 1.59.0): locked for a kept admin unless the super admin gives that
+  admin their own value. **A new admin page that shows students is either
+  branch-aware or goes into that list.**
 - A batch's and a student's branch are written only when the form sent one
   (`Batch::save()`, `Student::save()`), so switching branches off never wipes
   them; a kept admin must choose one of theirs. `Batch::idForName()` refuses
@@ -3124,6 +3125,29 @@ and a goal each; earned once (unique per student and badge), never taken back.
 - In the data download, deleted by `MyData::erase()`; the row and
   `lecture_views` go with a deleted student row (foreign keys).
 - Test: `tools/test_badges.php`.
+
+## Later additions (no migration, 1.59.0)
+
+**Control Panel presets** (`Features::PRESETS`, decision F79). Coaching,
+School, Government exam test series: each says which features it switches
+off; every other feature not in `Features::PRESET_SKIP` (outside services,
+online fees, teacher users, branches, the AI) is switched on. `presetPlan()`
+changes nothing; `super/control.php` keeps the plan in the session and
+`applyPreset()` switches exactly what was shown (`control.preset` in Staff
+activity). `PRESET_FOR_SITE` marks the preset that fits the Site profile.
+Test: `tools/test_presets.php`.
+
+**The last branch-blind pages** (decision F80). Reports (`reports_overview.php`
+adds `Branch::andStudentIn('a.student_id')` to its one WHERE, so the CSV and
+option stats follow; `reports.php?id=` checks the paper's student;
+`BatchSheet::build()` adds `Branch::andIn('s')`; the AI batch summary asks
+about a batch of the admin's branches only), Notices (`admin/announcements.php`:
+a kept admin posts only to their batches and changes only those) and staff
+group tests (`GroupTest::staffMayOpen()` / `staffListSql()`: the ones they
+made and their students' own; `invitable()` and `setInvited()` add
+`Branch::andIn('s')`; the page names only their students, ranks unchanged).
+`StaffAccess::WHOLE_INSTITUTE` holds what has no branch. Test:
+`tools/test_branches.php`.
 
 ## Design
 

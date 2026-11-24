@@ -81,6 +81,32 @@ final class GroupTest
     }
 
     /** Members with their names and, once they start, their papers. */
+    /**
+     * Whether the signed-in staff member may open this test. An admin kept
+     * to some branches (lib/Branch.php): the staff tests they made, and the
+     * students' own tests made by one of their students.
+     */
+    public static function staffMayOpen(array $g): bool
+    {
+        if (!Branch::limited()) {
+            return true;
+        }
+        if ($g['made_by'] === 'staff') {
+            return (int)($g['staff_id'] ?? 0) === (int)(Auth::user()['id'] ?? 0);
+        }
+        return Branch::allowsStudent((int)($g['owner_student_id'] ?? 0));
+    }
+
+    /** The staff list's limit to match staffMayOpen(): "" or " AND ..." on group_tests (alias). */
+    public static function staffListSql(string $alias = 'g'): string
+    {
+        if (!Branch::limited()) {
+            return '';
+        }
+        $a = preg_replace('/[^a-z0-9_]/i', '', $alias);
+        return " AND (($a.made_by = 'staff' AND $a.staff_id = " . (int)(Auth::user()['id'] ?? 0) . ") OR ($a.made_by = 'student'" . Branch::andStudentIn("$a.owner_student_id") . '))';
+    }
+
     public static function members(array $g): array
     {
         return Db::all(
@@ -503,9 +529,10 @@ final class GroupTest
     /** Institute students who may be invited, with their batch. */
     public static function invitable(?int $batchId = null, string $q = ''): array
     {
+        // An admin kept to some branches invites only their own students (lib/Branch.php).
         $sql = 'SELECT s.id, s.name, s.roll_no, s.email, s.batch_id, b.name AS batch_name
                   FROM students s LEFT JOIN batches b ON b.id = s.batch_id
-                 WHERE s.is_active = 1 AND s.deleted_at IS NULL AND ' . Student::typeSql(Student::TYPE_STUDENT, 's');
+                 WHERE s.is_active = 1 AND s.deleted_at IS NULL AND ' . Student::typeSql(Student::TYPE_STUDENT, 's') . Branch::andIn('s');
         $params = [];
         if ($batchId) {
             $sql .= ' AND ' . Batch::memberSql('s');
@@ -533,7 +560,7 @@ final class GroupTest
         }
         $ok = $studentIds ? array_map('intval', array_column(Db::all(
             'SELECT s.id FROM students s WHERE s.id IN (' . implode(',', array_fill(0, count($studentIds), '?')) . ')
-               AND s.is_active = 1 AND s.deleted_at IS NULL AND ' . Student::typeSql(Student::TYPE_STUDENT, 's'),
+               AND s.is_active = 1 AND s.deleted_at IS NULL AND ' . Student::typeSql(Student::TYPE_STUDENT, 's') . Branch::andIn('s'),
             array_map('intval', $studentIds)), 'id')) : [];
         $now = array_map('intval', array_column(Db::all("SELECT student_id FROM group_test_members WHERE group_test_id = ? AND role = 'invited'", [(int)$g['id']]), 'student_id'));
         foreach (array_diff($now, $ok) as $gone) {

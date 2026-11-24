@@ -34,13 +34,13 @@ $rows = Db::all(
        FROM group_tests g
        LEFT JOIN students s ON s.id = g.owner_student_id
        LEFT JOIN admin_users u ON u.id = g.staff_id
-      WHERE g.made_by = ?
+      WHERE g.made_by = ?" . GroupTest::staffListSql('g') . "
       ORDER BY (g.ends_at > NOW()) DESC, CASE WHEN g.ends_at > NOW() THEN g.starts_at END ASC, g.starts_at DESC
       LIMIT 200",
     [$who]
 );
 $madeCount = [];
-foreach (Db::all('SELECT made_by, COUNT(*) AS n FROM group_tests GROUP BY made_by') as $r) {
+foreach (Db::all('SELECT g.made_by, COUNT(*) AS n FROM group_tests g WHERE 1=1' . GroupTest::staffListSql('g') . ' GROUP BY g.made_by') as $r) {
     $madeCount[(string)$r['made_by']] = (int)$r['n'];
 }
 $exams = Exams::offered();

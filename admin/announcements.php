@@ -3,6 +3,10 @@
 /**
  * Notices shown at the top of signed-in students' dashboards, to
  * everyone or to one batch.
+ *
+ * An admin kept to some branches (lib/Branch.php) posts only to a batch of
+ * theirs, and sees and changes only those batches' notices; a notice to
+ * everyone is for an admin of every branch.
  */
 
 declare(strict_types=1);
@@ -12,6 +16,10 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 
 $errors = [];
+$batches = Student::batchOptions();
+$limited = Branch::limited();
+// A notice this admin may change: a batch of their branches, or any when they are kept to none.
+$mine = static fn(int $id): bool => (bool)Db::value('SELECT 1 FROM announcements a LEFT JOIN batches b ON b.id = a.batch_id WHERE a.id = ?' . Branch::andIn('b'), [$id]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -24,30 +32,31 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $bid   = (int)($_POST['batch_id'] ?? 0);
         if ($title === '') {
             $errors[] = 'A notice needs a title.';
+        } elseif (($bid > 0 && !isset($batches[$bid])) || ($bid <= 0 && $limited)) {
+            $errors[] = 'Choose one of your batches.';
         } else {
             Db::insert('announcements', [
                 'title'      => $title,
                 'body'       => mb_substr(trim((string)($_POST['body'] ?? '')), 0, 4000) ?: null,
-                'batch_id'   => $bid > 0 && Db::value('SELECT 1 FROM batches WHERE id = ?', [$bid]) ? $bid : null,
+                'batch_id'   => $bid > 0 ? $bid : null,
                 'expires_at' => $exp !== '' && strtotime($exp) ? date('Y-m-d H:i:s', strtotime($exp)) : null,
                 'created_by' => Auth::user()['name'] ?? null,
             ]);
             flash('Notice posted.');
             redirect('admin/announcements.php');
         }
-    } elseif ($action === 'toggle' && $id > 0) {
+    } elseif ($action === 'toggle' && $id > 0 && $mine($id)) {
         Db::run('UPDATE announcements SET is_active = 1 - is_active WHERE id = ?', [$id]);
         redirect('admin/announcements.php');
-    } elseif ($action === 'delete' && $id > 0) {
+    } elseif ($action === 'delete' && $id > 0 && $mine($id)) {
         Db::run('DELETE FROM announcements WHERE id = ?', [$id]);
         flash('Notice deleted.');
         redirect('admin/announcements.php');
     }
 }
 
-$batches = Student::batchOptions();
 $rows = Db::all(
-    'SELECT a.*, b.name AS batch_name FROM announcements a LEFT JOIN batches b ON b.id = a.batch_id
+    'SELECT a.*, b.name AS batch_name FROM announcements a LEFT JOIN batches b ON b.id = a.batch_id WHERE 1=1' . Branch::andIn('b') . '
       ORDER BY a.created_at DESC LIMIT 100'
 );
 
@@ -76,7 +85,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group">
                     <label class="form-label" for="a-batch">Who sees it</label>
                     <select id="a-batch" name="batch_id" class="form-control">
-                        <option value="">Every signed-in student</option>
+                        <?php if (!$limited): ?><option value="">Every signed-in student</option><?php endif; ?>
                         <?php foreach ($batches as $bid => $bname): ?>
                             <option value="<?= (int)$bid ?>"><?= e($bname) ?></option>
                         <?php endforeach; ?>

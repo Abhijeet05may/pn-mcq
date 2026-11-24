@@ -68,7 +68,7 @@ baat-cheet (message, broadcast), aur online admission.**
 | Owner ka ek dashboard (admission, paisa, baaki, haazri, result) | 🟡 | sab alag pages par hai, ek jagah nahi |
 | Har bade kaam ka audit | ✅ | `staff_audit` |
 | Student ka data kisne dekha | ❌ | DPDP ke liye achha |
-| Har page branch ke hisaab se | 🟡 | Reports, Users, Guests, Plans `BRANCH_BLIND` |
+| Har page branch ke hisaab se | ✅ | 1.59.0: Reports, notices, group test bhi; Users, Guests, Contact messages aur site ki settings `WHOLE_INSTITUTE` (poori institute wale admin ke) |
 | Backup, installer, update | ✅ | |
 | Transport / hostel / library ki kitaabein | ❌ | sirf school client ke liye — F36 |
 
@@ -245,8 +245,8 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 ### Phase 17 — Platform — detail plan section 18 me
 - ~~PWA: install, offline shell, web push (F34)~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
 - ~~Hindi UI (F35)~~ — chhoda (owner, 24 Nov 2026)
-- [ ] Module preset (School / Coaching / Govt exam) — Control Panel ke features ko group karke
-- [ ] Baaki pages branch-aware (`BRANCH_BLIND` khaali ho)
+- [x] Module preset (School / Coaching / Govt exam) — Control Panel ke features ko group karke — 1.59.0
+- [x] Baaki pages branch-aware (`BRANCH_BLIND` khaali ho) — 1.59.0, ab `WHOLE_INSTITUTE`
 - [ ] Owner ka ek dashboard: admission, paisa, baaki, haazri, result
 - [ ] Teacher user ke baaki: offer code, product me notes, Google sign-in
 
@@ -672,10 +672,10 @@ upload.
 - [x] Student: dashboard par patti, `student/badges.php` (mile + "64 / 100"); inbox me "Naya badge"; teacher aur parent ko bachche ke badge; mehmaan ko nahi
 - [x] Control Panel feature `badges`; marking kabhi na padhe
 
-### 18.3 Release 1.59.0 — Module preset, branch wale baaki page (migration nahi)
-- [ ] Control Panel par preset: Coaching (sab), School (institute ke hisse, plan/teacher user/group test band), Govt exam test series (test, notes, plan; ERP ke hisse band). Pehle "kya badlega" dikhe, phir lagu; bahar ki sevayein (video, Zoom, SMS, teacher user, online fees, branches) kabhi apne aap chalu nahi; `staff_audit`
-- [ ] Branch-aware: Reports (overview, batch sheet, AI summary), staff group test (sirf apni branch ke students), notices (apne batch)
-- [ ] Users, guests, contact messages (inki branch nahi) aur poori site ki settings: "poori institute" wale hisse — branch wale admin ko band, super admin chahe to khole. `BRANCH_BLIND` khatam, naam `WHOLE_INSTITUTE`
+### 18.3 Release 1.59.0 — Module preset, branch wale baaki page (migration nahi) — bana, 24 Nov 2026
+- [x] Control Panel par preset: Coaching (sab), School (institute ke hisse; plan, code, pricing, rank, group test, Exam Center band), Govt exam test series (test, notes, plan; ERP ke hisse band). Pehle "kya badlega" dikhe, phir lagu; bahar ki sevayein (video, Zoom, SMS, teacher user, online fees, branches) kabhi apne aap chalu nahi; `staff_audit`
+- [x] Branch-aware: Reports (overview, batch sheet, AI summary), staff group test (sirf apni branch ke students), notices (apne batch)
+- [x] Users, guests, contact messages (inki branch nahi) aur poori site ki settings: "poori institute" wale hisse — branch wale admin ko band, super admin chahe to khole. `BRANCH_BLIND` khatam, naam `WHOLE_INSTITUTE`
 
 ### 18.4 Release 1.60.0 — Owner ka dashboard (migration nahi)
 - [ ] `admin/institute.php` "Institute at a glance": admission (naye student, enquiry, admission %), paisa (fees aayi, baaki, overdue, plans, kharcha, bacha), haazri (students 30 din, aaj teacher punch, aaj ki class), result (is mahine ke test, ausat, batch-wise, 6 mahine)

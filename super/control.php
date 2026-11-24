@@ -5,6 +5,11 @@
  * menu, its pages answer "not available" and its emails stop, for
  * students, admins and staff alike; only the super admin still opens it.
  * Nothing is deleted. Switching off something in use asks first.
+ *
+ * A preset (Features::PRESETS, decision F79) switches many at once for a
+ * kind of institute: "See what changes" plans it and keeps the plan in the
+ * session; "Apply" switches exactly what was shown. A preset never touches
+ * an outside service, the AI or branches.
  */
 
 declare(strict_types=1);
@@ -13,6 +18,29 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_SUPER);
 
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['preset_action'])) {
+    csrf_check();
+    $act = (string)$_POST['preset_action'];
+    try {
+        if ($act === 'plan') {
+            $preset = (string)($_POST['preset'] ?? '');
+            $_SESSION['control_preset'] = ['preset' => $preset, 'plan' => Features::presetPlan($preset)];
+            redirect('super/control.php#preset');
+        }
+        if ($act === 'apply' && !empty($_SESSION['control_preset'])) {
+            $p = $_SESSION['control_preset'];
+            unset($_SESSION['control_preset']);
+            $n = Features::applyPreset((string)$p['preset'], (array)$p['plan'], Auth::user());
+            flash(Features::PRESETS[$p['preset']][0] . ': ' . $n . ' switch' . ($n === 1 ? '' : 'es') . ' moved. Nothing is deleted; each switch below is still yours.');
+            redirect('super/control.php');
+        }
+        unset($_SESSION['control_preset']);
+        redirect('super/control.php');
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage(), 'error');
+        redirect('super/control.php');
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $key = (string)($_POST['feature'] ?? '');
@@ -37,6 +65,8 @@ foreach (Features::LIST as $key => [$label, $group, $what, $who]) {
     $byGroup[$group][$key] = ['label' => $label, 'what' => $what, 'who' => $who, 'on' => $on];
 }
 $total = count(Features::LIST);
+$pending = $_SESSION['control_preset'] ?? null;
+$suggested = Features::PRESET_FOR_SITE[SiteProfile::type()] ?? null;
 
 // What a switch leans on, said beside it so an "on" that does nothing is not a surprise.
 $needs = [];
@@ -70,6 +100,8 @@ require __DIR__ . '/../includes/header.php';
     .cp-switch:focus-visible { outline: 2px solid var(--ui-ring); outline-offset: 2px; }
     .cp-group-card .ui-card-content { padding: 0; }
     .cp-count { font-weight: 500; color: var(--text-muted); font-size: 14px; }
+    .cp-presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+    .cp-preset { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin: 0; }
     @media (max-width: 600px) { .cp-row { padding: 14px 16px; } }
 </style>
 
@@ -82,6 +114,41 @@ require __DIR__ . '/../includes/header.php';
     <span class="ui-badge ui-badge-secondary"><?= $onCount ?> of <?= $total ?> on</span>
   </div>
 </div>
+
+<section class="ui-card" id="preset" style="margin-bottom: 20px;">
+  <div class="ui-card-header"><div><h2 class="ui-card-title">Start from a preset</h2>
+    <p class="ui-card-desc">Switches many features at once for a kind of institute. You see every change before it is made. Never touched by a preset: <?= e(implode(', ', array_map(static fn($k) => Features::LIST[$k][0], Features::PRESET_SKIP))) ?>.</p></div></div>
+  <div class="ui-card-content">
+    <?php if ($pending && isset(Features::PRESETS[$pending['preset']])): ?>
+      <p style="margin-top: 0;"><b><?= e(Features::PRESETS[$pending['preset']][0]) ?></b>: <?= $pending['plan'] ? count($pending['plan']) . ' switch' . (count($pending['plan']) === 1 ? '' : 'es') . ' would move.' : 'everything is already as this preset sets it.' ?></p>
+      <?php if ($pending['plan']): ?>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Feature</th><th>Now</th><th>After</th></tr></thead>
+          <tbody><?php foreach ($pending['plan'] as [$label, $now, $after]): ?>
+            <tr><td><?= e($label) ?></td><td><?= $now ? 'On' : 'Off' ?></td><td><b><?= $after ? 'On' : 'Off' ?></b></td></tr>
+          <?php endforeach; ?></tbody>
+        </table></div>
+      <?php endif; ?>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px;">
+        <?php if ($pending['plan']): ?>
+          <form method="post" action="control.php"><?= csrf_field() ?><input type="hidden" name="preset_action" value="apply"><button type="submit" class="btn btn-primary">Apply these <?= count($pending['plan']) ?> changes</button></form>
+        <?php endif; ?>
+        <form method="post" action="control.php"><?= csrf_field() ?><input type="hidden" name="preset_action" value="cancel"><button type="submit" class="btn"><?= $pending['plan'] ? 'Cancel' : 'Close' ?></button></form>
+      </div>
+    <?php else: ?>
+      <div class="cp-presets">
+        <?php foreach (Features::PRESETS as $pk => [$plabel, $pwhat]): ?>
+          <form method="post" action="control.php" class="cp-preset"><?= csrf_field() ?>
+            <input type="hidden" name="preset_action" value="plan"><input type="hidden" name="preset" value="<?= e($pk) ?>">
+            <p class="cp-name"><?= e($plabel) ?><?php if ($suggested === $pk): ?> <span class="ui-badge ui-badge-secondary">Fits your site profile</span><?php endif; ?></p>
+            <p class="cp-what"><?= e($pwhat) ?></p>
+            <button type="submit" class="btn btn-sm" style="margin-top: 10px;">See what changes</button>
+          </form>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+  </div>
+</section>
 
 <div class="cp-groups">
   <?php foreach (Features::GROUPS as $group => $groupLabel):

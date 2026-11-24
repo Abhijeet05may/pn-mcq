@@ -12,9 +12,9 @@
  *
  * A staff member with no staff_branches rows works at every branch. An
  * admin kept to some branches (scope()) sees only those branches' students
- * and batches, and the admin pages that cannot yet tell branches apart are
- * locked for them unless the super admin opens one for that admin
- * (StaffAccess::BRANCH_BLIND).
+ * and batches, and the parts that belong to the whole institute are locked
+ * for them unless the super admin opens one for that admin
+ * (StaffAccess::WHOLE_INSTITUTE).
  */
 
 declare(strict_types=1);

@@ -23,6 +23,7 @@ final class StaffAudit
         'batch.teacher' => 'Changed a batch\'s teachers',
         'staff.add'     => 'Added a staff account',
         'material.approve' => 'Approved a teacher\'s upload',
+        'control.preset'   => 'Applied a Control Panel preset',
         'material.reject'  => 'Sent back a teacher\'s upload',
         'lecture.approve'  => 'Approved a teacher\'s lecture',
         'lecture.reject'   => 'Sent back a teacher\'s lecture',

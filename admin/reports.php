@@ -15,7 +15,7 @@ if ($id === 0) {
 
 $attempt = Attempt::find($id);
 
-if (!$attempt) {
+if (!$attempt || !Branch::allowsStudent(isset($attempt['student_id']) ? (int)$attempt['student_id'] : null)) {
     flash('Attempt not found.', 'error');
     redirect('admin/attempts.php');
 }
