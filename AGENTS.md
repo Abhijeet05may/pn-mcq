@@ -3064,6 +3064,38 @@ decisions F62, F63).
   `ai_usage` as `pdf-pages`. Shown only with the AI checker on and a key.
 - Test: `tools/test_pdf_import.php`, through `tools/scratch/run_with_mock.php`.
 
+## Later additions (migration 081)
+
+**Teachers' lectures, and how much was watched** (Phase 16 of
+`FULL_PLATFORM_PLAN.md`, decisions F73–F76). `lib/Lectures.php` stays the only
+reader and writer of `lectures`, and of `lecture_views` now.
+- A teacher adds a lecture only for a batch they are on duty in
+  (`Lectures::teacherAdd()`, `teacher/lectures.php`, part `teach.lectures`): a
+  YouTube link or a host's video id, as the admin does; never a file through
+  this server. It is `pending` until an admin of its branch approves it or
+  sends it back with a reason (`Lectures::review()`, on `admin/lectures.php`
+  and `admin/lecture.php`), unless the teacher holds `teach.lectures_publish`
+  (off by default). A teacher deletes only their own lecture not yet approved;
+  `setShown()` refuses a waiting one. `lecture.*` lines in Staff activity; the
+  bell tells the admin what waits and the teacher the answer.
+- **How much was watched** (`Lectures::save()`): `assets/js/lecture-progress.js`
+  listens to the player through its own message interface (YouTube's widget
+  messages, so the embed carries `enablejsapi` and our origin; Bunny's
+  Player.js), never a host's script, and sends each ten-second piece played
+  through. A jump marks nothing. **One save takes no more pieces than the time
+  since the last save (or the opening) allows at `SPEED` 2**, so a forged
+  request cannot mark a video at once. `DONE_AT` 90% sets `completed_at`.
+  VdoCipher has no such interface without its script: there only opening is
+  recorded (`Lectures::measured()`). A study aid: marking never reads it.
+- Who sees it: the student (a bar, "Continue from"), their teachers on duty in
+  the batch (`teacher/lecture.php`, `Lectures::forTeacherOne()`), the admin of
+  its branch; name and roll number only (F8). **Parents do not (F76).** In the
+  student's download (`exportFor()`), deleted by `MyData::erase()`
+  (`eraseStudent()`); the Privacy Policy says so (`Privacy::VERSION` 2026-11-24).
+- Test: `tools/test_lectures_watch.php`. The player messages were checked
+  against the real YouTube embed; Bunny's against its documentation only:
+  re-test with the owner's account.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

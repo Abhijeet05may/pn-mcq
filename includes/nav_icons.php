@@ -29,6 +29,7 @@ function nav_icon(string $key): string
         'ledger'         => '<path d="M6 3h11a2 2 0 0 1 2 2v16l-3-2-3 2-3-2-3 2V5a2 2 0 0 1 2-2z"/><path d="M9 8h7M9 12h7M9 16h4"/>',
         'fee-structures' => '<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11M14 13h3M14 16h3"/>',
         'lectures'       => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
+        'teacher-lectures' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
         'super-integrations' => '<path d="M9 7V3M15 7V3M7 7h10v4a5 5 0 0 1-10 0z"/><path d="M12 16v5"/>',
         'enquiries'      => '<path d="M4 4h16v12H8l-4 4z"/><path d="M9 9h6M9 12h4"/>',
         'parents'        => '<circle cx="8" cy="7" r="3.5"/><path d="M2 20a6 6 0 0 1 12 0"/><circle cx="17.5" cy="11" r="2.5"/><path d="M14 20.5a3.5 3.5 0 0 1 7 0"/>',

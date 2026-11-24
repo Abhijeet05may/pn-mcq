@@ -52,6 +52,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-salary' => ['My salary slips', 'teacher/my_salary.php'],
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
     'teacher-materials' => ['Study material', 'teacher/materials.php'],
+    'teacher-lectures' => ['Lectures', 'teacher/lectures.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
   ]];

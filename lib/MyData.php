@@ -76,6 +76,7 @@ final class MyData
             'notebook'       => Db::all('SELECT question_id, bookmarked, understood_at FROM student_questions WHERE student_id = ? ORDER BY question_id', [$id]),
             'plans'          => Db::all('SELECT p.name AS plan, pp.starts_at, pp.ends_at, pp.source, pp.amount_paise FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id WHERE pp.student_id = ? ORDER BY pp.id', [$id]),
             'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
+            'lectures_watched' => Lectures::exportFor($id),
             'teacher_notes'  => self::teacherNotes($id),
             'record'         => StudentRecord::export($id),
             'documents'      => StudentDocs::export($id),
@@ -160,6 +161,7 @@ final class MyData
             Db::run('DELETE FROM ai_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM student_questions WHERE student_id = ?', [$id]);
             Db::run('DELETE FROM note_views WHERE student_id = ?', [$id]);
+            Lectures::eraseStudent($id);
             Db::run('DELETE FROM student_logins WHERE student_id = ?', [$id]);
             // Out of every group test; their papers stay, unnamed, like any other.
             Db::run('DELETE FROM group_test_members WHERE student_id = ?', [$id]);

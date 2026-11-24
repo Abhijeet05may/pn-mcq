@@ -75,6 +75,15 @@ final class Notices
                 }
             });
         }
+        // Teachers' lectures waiting for an admin (decision F73), kept to the admin's branches.
+        if (Features::visible('videos')) {
+            $safely(static function () use ($add): void {
+                $r = Lectures::pendingCount();
+                if ((int)($r['n'] ?? 0) > 0) {
+                    $add('lectures', 'Lectures to review', (int)$r['n'] . ' ' . ((int)$r['n'] === 1 ? 'lecture from a teacher waits' : 'lectures from teachers wait') . ' for approval before students see them.', (string)$r['at'], 'admin/lectures.php');
+                }
+            });
+        }
         if (Features::visible('ai_fixer')) {
             $safely(static function () use ($add): void {
                 $r = Db::one("SELECT COUNT(*) AS n, MAX(created_at) AS at FROM ai_fixes WHERE status = 'pending'");
@@ -114,6 +123,14 @@ final class Notices
                     }
                 }
             });
+            if (Features::visible('videos')) {
+                $safely(static function () use ($add, $me, $since): void {
+                    foreach (Lectures::reviewedFor((int)$me, $since) as $r) {
+                        $add('teacher-lectures', $r['status'] === 'published' ? 'Lecture approved' : 'Lecture sent back',
+                            '"' . $r['title'] . '"' . ($r['status'] === 'published' ? ' is with the students now.' : ': ' . ($r['review_note'] ?? '')), (string)$r['reviewed_at'], 'teacher/lecture.php?id=' . (int)$r['id']);
+                    }
+                });
+            }
             if (Features::visible('class_tests')) {
                 $safely(static function () use ($add, $me): void {
                     foreach (TeacherTest::toCheck((int)$me) as $t) {

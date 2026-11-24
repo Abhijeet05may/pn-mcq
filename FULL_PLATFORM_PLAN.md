@@ -78,8 +78,8 @@ baat-cheet (message, broadcast), aur online admission.**
 |---|---|---|
 | Notes, DPP, worksheet, syllabus, answer key | ✅ | approval ke saath, batch, release time |
 | View-only PDF + naam ka watermark | ✅ | |
-| Recorded lectures (YouTube/Bunny/VdoCipher) | 🟡 | bana; switch band, account chahiye; **teacher upload nahi kar sakta** |
-| Video kitna dekha (progress) | ❌ | |
+| Recorded lectures (YouTube/Bunny/VdoCipher) | ✅ | bana; switch band, account chahiye; teacher bhi jode, admin ki manzoori se (1.57.0) |
+| Video kitna dekha (progress) | ✅ | 1.57.0; YouTube aur Bunny par; VdoCipher par sirf "khola" |
 | Live class link, Zoom meeting | ✅ | Zoom account chahiye |
 | Zoom se haazri apne aap | ❌ | |
 | Class ka reminder | ❌ | |
@@ -235,8 +235,8 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - [ ] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me
 
 ### Phase 16 — LMS (2) — detail plan section 18 me
-- [ ] Teacher lecture upload kare (approval ke saath, materials jaisa)
-- [ ] Video kitna dekha — student aur teacher ko dikhe
+- [x] Teacher lecture upload kare (approval ke saath, materials jaisa) — 1.57.0
+- [x] Video kitna dekha — student aur teacher ko dikhe — 1.57.0
 - ~~Course structure: module → lesson → quiz, progress %~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
 - ~~Course poora hone ka certificate~~ — chhoda (owner, 24 Nov 2026)
 - ~~Zoom ki participant list se haazri~~ — chhoda (owner, 24 Nov 2026)
@@ -659,12 +659,12 @@ Owner ne chhoda: course structure, certificate, Zoom se haazri, PWA, Hindi UI.
 Baaki ke paanch release, teen migration. Har release apne aap me poora, alag
 upload.
 
-### 18.1 Release 1.57.0 — Teacher ke lecture, review, kitna dekha (migration 081)
-- [ ] Teacher apne batch ke liye lecture jode (`teacher/lectures.php`, part `teach.lectures`): YouTube unlisted link ya host ka video id, admin jaisa; video kabhi is server se nahi guzre
-- [ ] `pending` me rahe jab tak admin (part `academic.lectures`) manzoor na kare; wapas bhejne par wajah zaroori; part `teach.lectures_publish` (default band) ho to seedha; `staff_audit`; bell dono taraf
-- [ ] Kitna dekha: player se 10-10 second ke tukde (`lecture_views`); aage koodna gina nahi; 90% = "dekha"; "Continue from 12:30"; ek request me utne hi tukde jitna samay beeta
-- [ ] YouTube aur Bunny player ke postMessage se (koi bahar ki script nahi); VdoCipher par sirf "khola" (asli account ke saath dobara jaanchna)
-- [ ] Student: list me bar; teacher: apne batch ke har student ka %; admin: har lecture ka; download me, account mitne par mite; Privacy version
+### 18.1 Release 1.57.0 — Teacher ke lecture, review, kitna dekha (migration 081) — bana, 24 Nov 2026
+- [x] Teacher apne batch ke liye lecture jode (`teacher/lectures.php`, part `teach.lectures`): YouTube unlisted link ya host ka video id, admin jaisa; video kabhi is server se nahi guzre
+- [x] `pending` me rahe jab tak admin (part `academic.lectures`) manzoor na kare; wapas bhejne par wajah zaroori; part `teach.lectures_publish` (default band) ho to seedha; `staff_audit`; bell dono taraf
+- [x] Kitna dekha: player se 10-10 second ke tukde (`lecture_views`); aage koodna gina nahi; 90% = "dekha"; "Continue from 12:30"; ek request me utne hi tukde jitna samay beeta
+- [x] YouTube aur Bunny player ke postMessage se (koi bahar ki script nahi); VdoCipher par sirf "khola" (asli account ke saath dobara jaanchna)
+- [x] Student: list me bar; teacher: apne batch ke har student ka %; admin: har lecture ka; download me, account mitne par mite; Privacy version
 
 ### 18.2 Release 1.58.0 — Badge (migration 082)
 - [ ] `student_badges` (ek badge ek baar): pehla test; 7 aur 30 din lagaataar; 100 / 500 / 1000 sawaal; poore marks (10+ sawaal); pehla rank (5+ baithe, result dikhne ke baad); 10 lecture dekhe

@@ -46,6 +46,7 @@ return static function (array $ctx): array {
     $collect[] = 'If the institute adds your parent or guardian: their name, email and (if given) mobile, so they can sign in. They then see what you see of your attendance, classes, homework, results and teachers\' notes, and get an email if you are marked absent.';
     $collect[] = 'If you are in one of our batches: your attendance in each class, the homework you hand in (photos, PDFs or what you write) and your written answers in class tests (what you type and photos of your working), the marks of tests you sit on paper in class, your report cards (worked out from these, with your teacher\'s remark), with your teacher\'s marks, comments and remarks, and notes your teachers write about your progress (they choose which of these you see).';
     $collect[] = 'If you read study notes on the site: which notes you opened and when, to show you the ones you opened lately and to count how often each note is read.';
+    $collect[] = 'If you watch recorded lectures: which ones you opened, how much of each you played (in ten-second pieces) and where you stopped, so you can carry on where you left off and your teachers can see who has watched. Your parent does not see it.';
     $collect[] = 'If you write to us on the Contact page: your name, the email address or mobile number you give, the topic and your message.';
     $collect[] = 'If you buy a plan: which plan, when, the amount and the payment provider\'s reference for it. Never your card, UPI or bank details.';
     $collect[] = 'In your browser only: a session cookie that keeps you signed in, and your choice of day or night mode.';
@@ -91,6 +92,7 @@ return static function (array $ctx): array {
             'A guest\'s name, email and mobile: removed ' . Privacy::GUEST_MONTHS . ' months after the last test, the marks again staying without a name. A guest who was given a link to their result keeps it, with those details, until they delete them ("Delete my details" on the result page) or ask us.',
             'Sign-in records (IP address and device): ' . Privacy::LOGIN_RECORD_DAYS . ' days. The IP address on a test: ' . Privacy::ATTEMPT_IP_DAYS . ' days.',
             'Which study notes you opened: while your account is in use; removed with it.',
+            'How much of each recorded lecture you watched: while your account is in use; removed with it.',
             'Messages in the app: while your account is in use. Deleting a student\'s account deletes every conversation about them; deleting a parent\'s account deletes the conversations they are in.',
             'Parent-teacher meeting bookings: while the accounts are in use; deleted with the parent\'s or the student\'s account.',
             'Your record (date of birth, address, school, emergency contact, photo, documents and the rest): while your account is in use; emptied, and the photo and documents deleted, when the account is deleted. The note of which staff member opened your record: ' . Privacy::DATA_VIEW_MONTHS . ' months.',

@@ -1,13 +1,15 @@
 <?php
 /**
- * Recorded lectures (lib/Lectures.php, migration 057): add an unlisted
+ * Recorded lectures (lib/Lectures.php, migrations 057, 081): add an unlisted
  * YouTube video or one on a video host for a batch or every institute
- * student, hide or delete one. Zoom recordings add themselves. Kept to the
- * admin's branches.
+ * student, hide or delete one, approve or send back a teacher's lecture
+ * (decision F73), and see how many watched each. Zoom recordings add
+ * themselves. Kept to the admin's branches.
  */
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/lecture_staff.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('videos');
@@ -27,6 +29,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Lecture added. Students of the batch see it under Lectures.');
             redirect('admin/lectures.php');
         }
+        if ($action === 'approve' || $action === 'reject') {
+            Lectures::review($id, $action === 'approve', (string)($_POST['note'] ?? ''), $me);
+            flash($action === 'approve' ? 'Approved. The batch\'s students see it under Lectures.' : 'Sent back to the teacher with your note.');
+            redirect('admin/lectures.php');
+        }
         if ($action === 'hide' || $action === 'show') {
             Lectures::setShown($id, $action === 'show');
             redirect('admin/lectures.php');
@@ -42,6 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $list = Lectures::forAdmin();
+$waiting = array_values(array_filter($list, static fn($l) => $l['status'] === 'pending'));
+$rest = array_values(array_filter($list, static fn($l) => $l['status'] !== 'pending'));
 $batches = Db::all('SELECT b.id, b.name FROM batches b WHERE b.is_active = 1' . Branch::andIn('b') . ' ORDER BY b.name');
 $chapters = Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 ORDER BY category, sort_order, name');
 
@@ -52,6 +61,37 @@ require __DIR__ . '/../includes/header.php';
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
 <?php endforeach; ?>
+
+<?php if ($waiting): ?>
+    <div class="panel">
+        <div class="panel-head">Waiting for review <span class="cell-sub"><?= count($waiting) ?> from teachers</span></div>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Lecture</th><th>For</th><th>From</th><th>Approve, or send back with what should change</th></tr></thead>
+                <tbody>
+                <?php foreach ($waiting as $l): ?>
+                    <tr>
+                        <td class="cell-main"><a href="<?= e(url('admin/lecture.php?id=' . (int)$l['id'])) ?>"><?= e((string)$l['title']) ?></a>
+                            <span class="cell-sub" style="display: block;"><?= e(Lectures::PROVIDERS[$l['provider']] ?? $l['provider']) ?><?= $l['chapter_name'] ? ' · ' . e((string)$l['chapter_name']) : '' ?></span></td>
+                        <td><?= e((string)($l['batch_name'] ?? '')) ?></td>
+                        <td class="cell-sub"><?= e((string)($l['added_by'] ?? '')) ?><br><?= e(fmt_datetime((string)$l['created_at'])) ?></td>
+                        <td>
+                            <div class="lec-review">
+                                <form method="post" action="lectures.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
+                                    <input type="hidden" name="action" value="approve"><button type="submit" class="btn btn-sm btn-primary">Approve</button></form>
+                                <form method="post" action="lectures.php" class="lec-review" style="flex: 1 1 280px;"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
+                                    <input type="hidden" name="action" value="reject">
+                                    <input type="text" name="note" class="form-control" maxlength="500" required minlength="3" placeholder="What should change" aria-label="What should change">
+                                    <button type="submit" class="btn btn-sm">Send back</button></form>
+                            </div>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+<?php endif; ?>
 
 <div class="panel">
     <div class="panel-head">Add a lecture</div>
@@ -80,23 +120,28 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <div class="panel">
-    <div class="panel-head"><?= count($list) ?> lecture<?= count($list) === 1 ? '' : 's' ?></div>
-    <?php if (!$list): ?>
+    <div class="panel-head"><?= count($rest) ?> lecture<?= count($rest) === 1 ? '' : 's' ?></div>
+    <?php if (!$rest): ?>
         <div class="panel-body"><span class="cell-sub">None yet.</span></div>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Lecture</th><th>For</th><th>Where</th><th>Added</th><th class="actions"></th></tr></thead>
+                <thead><tr><th>Lecture</th><th>For</th><th>Where</th><th>Students</th><th>Added</th><th class="actions"></th></tr></thead>
                 <tbody>
-                <?php foreach ($list as $l): ?>
+                <?php foreach ($rest as $l): ?>
                     <tr class="<?= $l['status'] === 'hidden' ? 'row-muted' : '' ?>">
-                        <td class="cell-main"><?= e((string)$l['title']) ?><?= $l['chapter_name'] ? '<span class="cell-sub" style="display: block;">' . e((string)$l['chapter_name']) . '</span>' : '' ?><?= $l['status'] === 'hidden' ? ' <span class="pill">hidden</span>' : '' ?></td>
+                        <td class="cell-main"><a href="<?= e(url('admin/lecture.php?id=' . (int)$l['id'])) ?>"><?= e((string)$l['title']) ?></a><?= $l['chapter_name'] ? '<span class="cell-sub" style="display: block;">' . e((string)$l['chapter_name']) . '</span>' : '' ?>
+                            <?= $l['status'] !== 'published' ? ' ' . lecture_state_pill($l) : '' ?>
+                            <?= $l['status'] === 'rejected' && $l['review_note'] ? '<span class="cell-sub" style="display: block;">' . e((string)$l['review_note']) . '</span>' : '' ?></td>
                         <td><?= e((string)($l['batch_name'] ?? 'Every institute student')) ?></td>
                         <td class="cell-sub"><?= e(Lectures::PROVIDERS[$l['provider']] ?? $l['provider']) ?><?= $l['source_ref'] ? ' · Zoom recording' : '' ?></td>
-                        <td class="cell-sub"><?= e(fmt_datetime((string)$l['created_at'])) ?><?= $l['added_by'] ? '<br>' . e((string)$l['added_by']) : '' ?></td>
+                        <td class="cell-sub"><?= e(lecture_counts($l)) ?></td>
+                        <td class="cell-sub"><?= e(fmt_datetime((string)$l['created_at'])) ?><?= $l['added_by'] ? '<br>' . e((string)$l['added_by']) . ($l['added_role'] === ROLE_TEACHER ? ' (teacher)' : '') : '' ?></td>
                         <td class="actions">
-                            <form method="post" action="lectures.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
-                                <input type="hidden" name="action" value="<?= $l['status'] === 'hidden' ? 'show' : 'hide' ?>"><button type="submit" class="btn btn-sm"><?= $l['status'] === 'hidden' ? 'Show' : 'Hide' ?></button></form>
+                            <?php if (in_array($l['status'], ['published', 'hidden'], true)): ?>
+                                <form method="post" action="lectures.php" class="inline-form"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
+                                    <input type="hidden" name="action" value="<?= $l['status'] === 'hidden' ? 'show' : 'hide' ?>"><button type="submit" class="btn btn-sm"><?= $l['status'] === 'hidden' ? 'Show' : 'Hide' ?></button></form>
+                            <?php endif; ?>
                             <form method="post" action="lectures.php" class="inline-form" onsubmit="return confirm('Delete this lecture here? The video stays on its host.');"><?= csrf_field() ?>
                                 <input type="hidden" name="id" value="<?= (int)$l['id'] ?>"><input type="hidden" name="action" value="delete"><button type="submit" class="btn btn-sm btn-danger">Delete</button></form>
                         </td>

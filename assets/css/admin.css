@@ -2919,3 +2919,12 @@ tr.row-muted td { color: var(--text-muted); }
 .pdf-run { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; margin-top: var(--space-4); }
 .pdf-progress { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius); background: var(--state-info-soft); }
 .pdf-progress.is-bad { background: var(--state-danger-soft); }
+
+/* Recorded lectures (includes/lecture_staff.php): the player for staff and who watched. */
+.lec-frame { position: relative; width: 100%; max-width: 860px; aspect-ratio: 16 / 9; background: var(--surface-sunken); border-radius: var(--radius); overflow: hidden; }
+.lec-frame iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.lec-meter { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+.lec-track { width: 90px; height: 8px; border-radius: 4px; background: var(--surface-raised); border: 1px solid var(--border); overflow: hidden; }
+.lec-fill { display: block; height: 100%; background: var(--accent); }
+.lec-review { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+.lec-review .form-control { flex: 1 1 260px; min-width: 0; }

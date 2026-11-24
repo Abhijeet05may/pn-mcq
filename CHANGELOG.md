@@ -7,6 +7,28 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.57.0 — 24 November 2026
+
+**Migration 081** (run `pn_db_update.php`).
+
+Teachers' lectures with review, and how much each student watched.
+
+- A teacher adds a recorded lecture for a batch they teach (Lectures in their
+  menu): an unlisted YouTube link or a video id on the institute's host, as
+  the admin does. It waits for an admin, who approves it or sends it back with
+  what should change; the teacher reads the reason. A teacher the admin trusts
+  can publish without review (Control access).
+- How much was watched: the lecture page listens to the YouTube and Bunny
+  Stream players and keeps each ten-second piece played through; skipping
+  ahead does not count. 90% is "watched". The student sees a bar on each
+  lecture and "Continue from" where they stopped; the teacher and the admin
+  see every student of the batch. VdoCipher's player does not say how much
+  was played, so there only opening it is shown. Parents do not see it.
+- The admin's bell says when a teacher's lecture waits; the teacher's says
+  when it was approved or sent back. It is in the student's data download and
+  goes when the account is deleted. The Privacy Policy says so (version
+  2026-11-24), so students are asked to agree again.
+
 ## 1.56.0 — 24 November 2026
 
 No migration.

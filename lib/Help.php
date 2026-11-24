@@ -1032,12 +1032,23 @@ final class Help
         ],
 
         'admin/lectures.php' => [
-            'Recorded lectures for your batches.',
+            'Recorded lectures for your batches, and teachers\' lectures to approve.',
             [
                 'Paste an unlisted YouTube link, or a video\'s id on Bunny Stream or VdoCipher once the super admin has set them up under Integrations. Choose the batch, or every institute student.',
+                'A teacher\'s lecture waits at the top until you approve it or send it back with what should change. Open its title to watch it first. A teacher you trust can publish without review (Control access, "Publish lectures without review").',
                 'Students of the batch see it under Lectures, with their name and roll number laid over the player. A Bunny link runs out after two hours; VdoCipher draws the name on the video itself and blocks downloading. Nothing stops a screen recording, but a copy shows whose it was.',
+                '"Students" counts who opened each lecture and who watched it: 90% of it played, skipping ahead not counted. VdoCipher\'s player does not say how much was played, so there only opening is counted.',
                 'A Zoom class\'s recording adds itself here when Zoom and Bunny Stream are both set up.',
                 'Deleting a lecture here leaves the video on its host.',
+            ],
+        ],
+
+        'admin/lecture.php' => [
+            'One lecture: watch it, approve it, and see who of the batch watched.',
+            [
+                'A teacher\'s lecture waiting for review can be approved or sent back here. Sending back needs a few words on what should change; the teacher sees them.',
+                '"Who watched it" lists every student of the batch: how much of the video each played, where they stopped and when they last opened it. A student counts as having watched at 90%.',
+                'Hide takes it away from students without deleting it.',
             ],
         ],
 
@@ -1194,6 +1205,23 @@ final class Help
             [
                 'Open one to see every student of the batch, their work, marks and the teacher\'s word. This page only reads: teachers set and check homework from their own panel.',
                 'With branches on and your account kept to some, you see their batches only.',
+            ],
+        ],
+
+        'teacher/lectures.php' => [
+            'Recorded lectures for your batches.',
+            [
+                'Upload the video to YouTube as Unlisted and paste its link, or paste its id on the institute\'s video host. Choose the batch; only its students see it.',
+                'Unless the admin lets you publish lectures without review, an admin approves each one first. Sent back? The reason is shown; delete it, fix the video and add it again.',
+                'The list also holds the lectures the admin added for your batches. Open one to see who watched how much.',
+            ],
+        ],
+
+        'teacher/lecture.php' => [
+            'One lecture, and who of the batch watched it.',
+            [
+                'Each student of the batch: how much of the video they played, where they stopped and when they last opened it. 90% played counts as watched; skipping ahead does not count.',
+                'Only names and roll numbers are shown here.',
             ],
         ],
 

@@ -92,7 +92,7 @@ final class Features
         'parents' => 'parents',
         'super-tutors' => 'tutors', 'super-tutor-products' => 'tutors',
         'enquiries' => 'crm',
-        'lectures' => 'videos',
+        'lectures' => 'videos', 'teacher-lectures' => 'videos',
         'fees' => 'fees', 'fee-structures' => 'fees', 'ledger' => 'ledger', 'payroll' => 'payroll', 'teacher-salary' => 'payroll', 'my-salary' => 'payroll',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',

@@ -24,6 +24,8 @@ final class StaffAudit
         'staff.add'     => 'Added a staff account',
         'material.approve' => 'Approved a teacher\'s upload',
         'material.reject'  => 'Sent back a teacher\'s upload',
+        'lecture.approve'  => 'Approved a teacher\'s lecture',
+        'lecture.reject'   => 'Sent back a teacher\'s lecture',
         'attendance.approve' => 'Approved an attendance correction',
         'attendance.reject'  => 'Refused an attendance correction',
         'attendance.slack'   => 'Set the minutes for a late or early class',
@@ -61,6 +63,8 @@ final class StaffAudit
         // A teacher's own work (Phase 10.3, institute_teacher_role.md part 17).
         'material.upload'    => 'Uploaded study material',
         'material.delete'    => 'Deleted their study material',
+        'lecture.add'        => 'Added a recorded lecture',
+        'lecture.delete'     => 'Deleted their recorded lecture',
         'homework.set'       => 'Set homework',
         'homework.change'    => 'Changed homework',
         'homework.delete'    => 'Deleted homework and what was handed in',
