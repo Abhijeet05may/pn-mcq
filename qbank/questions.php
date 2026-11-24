@@ -211,11 +211,24 @@ foreach ($importsWaiting as $w): ?>
   </section>
 <?php endif; ?>
 
-<div class="panel" style="margin-bottom: var(--space-6);">
+<?php
+// The filters on a phone fold away behind one button (assets/css/admin.css,
+// "Questions list on a phone"); it says how many are set.
+$activeFilters = count(array_filter([$q_search, $q_category, $q_chapter ?: '', $q_topic, $q_type, $q_diff, $q_visible, $q_verified, $q_problem, $q_results,
+    $listSource === null ? $q_source : ''], static fn($v): bool => (string)$v !== ''));
+$newHref = $listSource === 'ai' ? 'ai_studio.php' : (StaffAccess::allows('bank.edit') ? 'question_edit.php' : '');
+$newLabel = $listSource === 'ai' ? '+ Write more with AI' : '+ New Question';
+?>
+<div class="panel ql-filters" id="ql-filters" style="margin-bottom: var(--space-6);">
   <div class="panel-body">
-    <form method="get" action="<?= e($listPage) ?>" class="filter-form" style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: flex-end;">
+    <div class="ql-phone-bar">
+      <button type="button" class="btn ql-filter-toggle" aria-expanded="false" aria-controls="ql-filter-form">Filters<?= $activeFilters ? ' · ' . $activeFilters . ' on' : '' ?></button>
+      <?php if ($activeFilters): ?><a href="<?= e($listPage) ?>" class="btn">Clear</a><?php endif; ?>
+      <?php if ($newHref !== ''): ?><a href="<?= e($newHref) ?>" class="btn btn-primary ql-phone-new"><?= e($newLabel) ?></a><?php endif; ?>
+    </div>
+    <form method="get" action="<?= e($listPage) ?>" class="filter-form ql-filter-form" id="ql-filter-form">
       <?php if ($q_import > 0): ?><input type="hidden" name="import" value="<?= $q_import ?>"><?php endif; ?>
-      <div class="form-group" style="margin-bottom: 0;">
+      <div class="form-group ql-wide" style="margin-bottom: 0;">
         <label for="f-q" class="form-label">Search</label>
         <input type="text" name="q" id="f-q" value="<?= e($q_search) ?>" class="form-control" placeholder="Keywords...">
       </div>
@@ -230,7 +243,7 @@ foreach ($importsWaiting as $w): ?>
         </select>
       </div>
 
-      <div class="form-group" style="margin-bottom: 0;">
+      <div class="form-group ql-wide" style="margin-bottom: 0;">
         <label for="f-chapter" class="form-label">Chapter</label>
         <select name="chapter_id" id="f-chapter" class="form-control">
           <option value="">Any Chapter</option>
@@ -241,7 +254,7 @@ foreach ($importsWaiting as $w): ?>
       </div>
 
       <?php if ($chapterTopics): ?>
-        <div class="form-group" style="margin-bottom: 0;">
+        <div class="form-group ql-wide" style="margin-bottom: 0;">
           <label for="f-topic" class="form-label">Topic</label>
           <select name="topic" id="f-topic" class="form-control">
             <option value="">Any topic</option>
@@ -307,7 +320,7 @@ foreach ($importsWaiting as $w): ?>
       </div>
 
       <?php if (ItemStats::ready()): ?>
-        <div class="form-group" style="margin-bottom: 0;">
+        <div class="form-group ql-wide" style="margin-bottom: 0;">
           <label for="f-results" class="form-label">Students' results</label>
           <select name="results" id="f-results" class="form-control">
             <option value="">—</option>
@@ -332,18 +345,18 @@ foreach ($importsWaiting as $w): ?>
         </div>
       <?php endif; ?>
 
-      <div style="padding-bottom: 2px; margin-left: auto;">
+      <div class="ql-filter-actions">
         <button type="submit" class="btn btn-primary">Filter</button>
         <a href="<?= e($listPage) ?>" class="btn">Clear</a>
         <?php if ($listSource === 'ai'): ?>
-          <a href="ai_studio.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ Write more with AI</a>
+          <a href="ai_studio.php" class="btn btn-primary ql-new">+ Write more with AI</a>
         <?php elseif (StaffAccess::allows('bank.edit')): ?>
-          <a href="question_edit.php" class="btn btn-primary" style="margin-left: var(--space-4);">+ New Question</a>
+          <a href="question_edit.php" class="btn btn-primary ql-new">+ New Question</a>
         <?php endif; ?>
       </div>
     </form>
     <?php if (ItemStats::ready()): $statsAt = ItemStats::refreshedAt(); ?>
-      <form method="post" action="item_stats_refresh.php" class="hint" style="margin-top: var(--space-3); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;">
+      <form method="post" action="item_stats_refresh.php" class="hint ql-stats-form" style="margin-top: var(--space-3); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap;">
         <?= csrf_field() ?>
         <input type="hidden" name="return" value="<?= e(http_build_query(array_diff_key($_GET, ['page' => 1]))) ?>">
         <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
@@ -353,6 +366,20 @@ foreach ($importsWaiting as $w): ?>
     <?php endif; ?>
   </div>
 </div>
+
+<script>
+// On a phone the filters fold away behind "Filters"; without this script they simply show.
+(function () {
+  var box = document.getElementById('ql-filters');
+  var btn = box && box.querySelector('.ql-filter-toggle');
+  if (!btn) return;
+  box.classList.add('js-ready');
+  btn.addEventListener('click', function () {
+    var open = box.classList.toggle('is-open');
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+})();
+</script>
 
 <div class="panel">
   <?php /*
@@ -364,14 +391,13 @@ foreach ($importsWaiting as $w): ?>
     $canEdit = StaffAccess::allows('bank.edit');
     $canDelete = StaffAccess::allows('bank.delete');
     $canAiFix = Features::visible('ai_fixer') && AiFixer::enabled() && StaffAccess::allows('ai.checker'); ?>
-  <form method="post" action="questions_bulk.php" id="bulk-form" class="panel-body"
-        style="display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border);"
+  <form method="post" action="questions_bulk.php" id="bulk-form" class="panel-body ql-bulk"
         <?= ($canEdit || $canDelete || $canAiFix) ? '' : 'hidden' ?>>
     <?= csrf_field() ?>
     <input type="hidden" name="return" value="<?= e(http_build_query($_GET)) ?>">
     <?php if ($listSource === 'ai'): ?><input type="hidden" name="list" value="ai"><?php endif; ?>
     <strong id="bulk-count">0 selected</strong>
-    <select name="action" id="bulk-action" class="form-control" style="width: auto;" required>
+    <select name="action" id="bulk-action" class="form-control" required>
       <option value="">With selected…</option>
       <?php if ($canEdit): ?>
         <option value="hide">Hide from students</option>
@@ -389,25 +415,25 @@ foreach ($importsWaiting as $w): ?>
         <option value="aifix">Fix with AI (up to <?= AiFixer::SELECT_MAX ?>)…</option>
       <?php endif; ?>
     </select>
-    <select name="chapter_id" id="bulk-chapter" class="form-control" style="width: auto; display: none;">
+    <select name="chapter_id" id="bulk-chapter" class="form-control" style="display: none;">
       <option value="">Choose the chapter…</option>
       <?php foreach ($chaptersList as $ch): ?>
         <option value="<?= (int)$ch['id'] ?>"><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
       <?php endforeach; ?>
     </select>
     <?php if ($chapterTopics): ?>
-      <select name="topic_id" id="bulk-topic" class="form-control" style="width: auto; display: none;">
+      <select name="topic_id" id="bulk-topic" class="form-control" style="display: none;">
         <option value="">Choose the topic…</option>
         <?php foreach ($chapterTopics as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['name']) ?></option><?php endforeach; ?>
         <option value="none">No topic</option>
       </select>
     <?php endif; ?>
     <button type="submit" class="btn btn-primary" id="bulk-apply" disabled>Apply</button>
-    <?php if ($canDelete): ?><a href="trash.php" class="btn" style="margin-left: auto;">Recycle bin</a><?php endif; ?>
+    <?php if ($canDelete): ?><a href="trash.php" class="btn ql-trash">Recycle bin</a><?php endif; ?>
   </form>
 
-  <div class="table-wrap">
-    <table class="table">
+  <div class="table-wrap ql-wrap">
+    <table class="table ql-table">
       <thead>
         <tr>
           <th style="width: 36px; text-align: center;">
@@ -423,17 +449,17 @@ foreach ($importsWaiting as $w): ?>
       </thead>
       <tbody>
         <?php if (empty($questions)): ?>
-          <tr><td colspan="7" class="empty-state">No questions found matching your filters.</td></tr>
+          <tr class="ql-empty"><td colspan="7" class="empty-state">No questions found matching your filters.</td></tr>
         <?php else: ?>
           <?php foreach ($questions as $q): ?>
             <tr>
-              <td style="text-align: center;">
+              <td class="ql-cb" style="text-align: center;">
                 <input type="checkbox" class="bulk-cb" name="ids[]" value="<?= (int)$q['id'] ?>" form="bulk-form"
                        aria-label="Select question <?= (int)$q['id'] ?>">
               </td>
-              <td class="num">#<?= $q['id'] ?></td>
-              <td><span class="pill pill-type-<?= e($q['question_type']) ?>"><?= e($q['question_type']) ?></span></td>
-              <td>
+              <td class="num ql-id">#<?= $q['id'] ?></td>
+              <td class="ql-type"><span class="pill pill-type-<?= e($q['question_type']) ?>"><?= e($q['question_type']) ?></span></td>
+              <td class="ql-q">
                 <div style="max-height: 2.8em; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.4;">
                   <?= e(RichText::plain($q['question'])) ?>
                 </div>
@@ -499,8 +525,8 @@ foreach ($importsWaiting as $w): ?>
                   </div>
                 </template>
               </td>
-              <td><?= e($q['chapter_name'] ?: '—') ?><?php if (!empty($q['topic_name'])): ?><span class="cell-sub" style="display: block;"><?= e((string)$q['topic_name']) ?></span><?php endif; ?></td>
-              <td>
+              <td class="ql-ch"><?= e($q['chapter_name'] ?: '—') ?><?php if (!empty($q['topic_name'])): ?><span class="cell-sub" style="display: block;"><?= e((string)$q['topic_name']) ?></span><?php endif; ?></td>
+              <td class="ql-lv">
                 <span style="font-size: 13px; text-transform: capitalize; color: var(--text-secondary);"><?= e($q['difficulty']) ?></span>
                 <?php if (!$q['is_active']): ?>
                   <span class="pill pill-warn" style="margin-top: var(--space-1);">Hidden</span>
@@ -511,7 +537,7 @@ foreach ($importsWaiting as $w): ?>
                   <?php if ($st['level_hint'] !== null && $st['level_hint'] !== $q['difficulty']): ?><span class="cell-sub" style="display: block;">Plays <?= e((string)$st['level_hint']) ?></span><?php endif; ?>
                 <?php endif; ?>
               </td>
-              <td class="actions">
+              <td class="actions ql-act">
                 <?php if ($canEdit): ?><a href="question_edit.php?id=<?= $q['id'] ?>" class="btn">Edit</a><?php endif; ?>
                 <?php if ($canDelete): ?>
                 <form method="post" action="question_delete.php" style="display: inline-block; margin-left: 8px;" onsubmit="return confirm('Move this question to the recycle bin?');">

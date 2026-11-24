@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.61.1 — 24 November 2026
+
+No migration.
+
+The Questions list on a phone.
+
+- The filters fold behind one "Filters" button (it says how many are set),
+  with New question beside it; opened, they sit two to a row.
+- Each question is a card: the tick box, number, type, Edit and Del on top,
+  then the question, its chapter and its level. The same cards show on a
+  tablet with the menu open, wherever the list is too narrow for the table.
+  A computer screen keeps the table as before.
+- The bar for ticked questions, the page numbers and the preview window fit
+  a phone. The bar for ticked questions no longer shows to someone who may
+  not use any of its actions.
+
 ## 1.61.0 — 24 November 2026
 
 **Migration 083** (run `pn_db_update.php`).

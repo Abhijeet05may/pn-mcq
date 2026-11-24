@@ -2928,3 +2928,75 @@ tr.row-muted td { color: var(--text-muted); }
 .lec-fill { display: block; height: 100%; background: var(--accent); }
 .lec-review { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .lec-review .form-control { flex: 1 1 260px; min-width: 0; }
+
+/* Questions list (qbank/questions.php). On a phone the filters fold behind one
+   button and each question is a card instead of a table row. */
+.ql-filter-form { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: flex-end; }
+.ql-filter-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-bottom: 2px; margin-left: auto; }
+.ql-filter-actions .ql-new { margin-left: var(--space-2); }
+.ql-phone-bar { display: none; }
+.ql-bulk { display: flex; gap: var(--space-3); flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border); }
+.ql-bulk[hidden] { display: none; }
+.ql-bulk .form-control { width: auto; }
+.ql-bulk .ql-trash { margin-left: auto; }
+
+@media (max-width: 700px) {
+    .ql-phone-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
+    .ql-phone-bar .ql-phone-new { margin-left: auto; }
+    .ql-filters.js-ready:not(.is-open) .ql-filter-form,
+    .ql-filters.js-ready:not(.is-open) .ql-stats-form { display: none !important; }
+    .ql-filters.is-open .ql-phone-bar, .ql-filters:not(.js-ready) .ql-phone-bar { margin-bottom: var(--space-4); }
+    .ql-filter-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: end; }
+    .ql-filter-form .form-group { min-width: 0; }
+    .ql-filter-form .form-control { width: 100%; min-width: 0; }
+    .ql-filter-form .ql-wide, .ql-filter-actions { grid-column: 1 / -1; }
+    .ql-filter-actions { margin-left: 0; padding-bottom: 0; }
+    .ql-filter-actions .btn { flex: 1 1 0; justify-content: center; }
+    .ql-filter-actions .ql-new { display: none; }
+
+    .ql-bulk { gap: var(--space-2); }
+    .ql-bulk #bulk-count { flex-basis: 100%; }
+    .ql-bulk .form-control { flex: 1 1 160px; min-width: 0; }
+
+    .pager { gap: var(--space-1); padding: var(--space-3); }
+    .pager-count { flex-basis: 100%; margin-left: 0; }
+
+    .q-preview-dialog { width: calc(100vw - 16px); max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); }
+    .q-preview-scroll { padding: var(--space-3); }
+    .q-preview-foot .btn { flex: 1 1 0; justify-content: center; }
+    .q-fix-cols { grid-template-columns: 1fr; }
+    .q-fix-cols > div + div { border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* Each question a card whenever the list itself is narrow: a phone, or a
+   tablet with the sidebar open. A browser without container queries keeps
+   the table, which scrolls sideways inside .table-wrap as before. */
+.ql-wrap { container: qlist / inline-size; }
+@container qlist (max-width: 720px) {
+    .ql-table, .ql-table tbody { display: block; }
+    .ql-table thead { display: none; }
+    .ql-table tr:not(.ql-empty) {
+        display: grid;
+        grid-template-columns: auto auto minmax(0, 1fr) auto;
+        grid-template-areas: "cb id type act" "q q q q" "ch ch ch ch" "lv lv lv lv";
+        gap: var(--space-2) var(--space-3);
+        align-items: center;
+        padding: var(--space-3) var(--space-4);
+        border-bottom: 1px solid var(--border-strong);
+    }
+    .ql-table tbody tr:last-child { border-bottom: 0; }
+    .ql-table tr:not(.ql-empty) td { display: block; padding: 0; border: 0; min-width: 0; background: none; }
+    .ql-table tbody tr:not(.ql-empty):hover { background: var(--surface-sunken); }
+    .ql-table .ql-cb { grid-area: cb; text-align: left !important; }
+    .ql-table .ql-cb input { width: 20px; height: 20px; }
+    .ql-table .ql-id { grid-area: id; }
+    .ql-table .ql-type { grid-area: type; }
+    .ql-table .ql-act { grid-area: act; }
+    .ql-table .ql-act .btn { padding: 4px 12px; }
+    .ql-table .ql-act form { margin-left: var(--space-1) !important; }
+    .ql-table .ql-q { grid-area: q; overflow-wrap: anywhere; }
+    .ql-table .ql-ch { grid-area: ch; font-size: 13px; color: var(--text-secondary); }
+    .ql-table .ql-lv { grid-area: lv; }
+    .ql-table .ql-lv .pill, .ql-table .ql-q .pill { margin-right: var(--space-1); }
+    .ql-table .ql-lv .cell-sub { display: inline !important; margin-right: var(--space-2); }
+}
