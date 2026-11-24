@@ -91,7 +91,7 @@ try {
     };
     $su = $sign('su', 'super/login.php');
     $p = http($su, 'super/control.php');
-    check('the Control Panel offers the three presets', $p['code'] === 200 && substr_count($p['body'], 'See what changes') === 3 && str_contains($p['body'], 'Government exam test series'));
+    check('the Control Panel offers the three presets', $p['code'] === 200 && substr_count($p['body'], 'name="preset_action" value="plan"') === 3 && str_contains($p['body'], 'Government exam test series'));
     $p = http($su, 'super/control.php', ['_csrf' => csrf($p['body']), 'preset_action' => 'plan', 'preset' => 'school']);
     check('"See what changes" shows the table and changes nothing', str_contains($p['body'], 'Apply these ' . count(Features::presetPlan('school')) . ' changes') && str_contains($p['body'], 'Group tests')
         && Features::on('group_tests'));
