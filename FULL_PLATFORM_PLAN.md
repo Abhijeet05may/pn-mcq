@@ -234,17 +234,17 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - [ ] Feedback survey (class/teacher rating, NPS) — gumnaam ya naam ke saath (faisla)
 - [ ] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me
 
-### Phase 16 — LMS (2)
+### Phase 16 — LMS (2) — detail plan section 18 me
 - [ ] Teacher lecture upload kare (approval ke saath, materials jaisa)
 - [ ] Video kitna dekha — student aur teacher ko dikhe
-- [ ] Course structure: module → lesson (video/notes) → quiz, poora hone par agla; student ki progress %
-- [ ] Course poora hone ka certificate
-- [ ] Zoom ki participant list se haazri (teacher sirf theek kare) — Zoom account ke baad
+- ~~Course structure: module → lesson → quiz, progress %~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
+- ~~Course poora hone ka certificate~~ — chhoda (owner, 24 Nov 2026)
+- ~~Zoom ki participant list se haazri~~ — chhoda (owner, 24 Nov 2026)
 - [ ] Badge / inaam (streak, 100 sawaal, pehla rank)
 
-### Phase 17 — Platform
-- [ ] PWA: phone par install, offline shell, web push notification (F34)
-- [ ] Hindi UI (shabd ek file me, jaise `ExamCenterText`) — F35
+### Phase 17 — Platform — detail plan section 18 me
+- ~~PWA: install, offline shell, web push (F34)~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
+- ~~Hindi UI (F35)~~ — chhoda (owner, 24 Nov 2026)
 - [ ] Module preset (School / Coaching / Govt exam) — Control Panel ke features ko group karke
 - [ ] Baaki pages branch-aware (`BRANCH_BLIND` khaali ho)
 - [ ] Owner ka ek dashboard: admission, paisa, baaki, haazri, result
@@ -646,3 +646,67 @@ pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
 `survey_questions`, `survey_responses`, `tickets`, `ticket_messages`.
 
 **Sujhaya kram:** 1.57 → 1.59 → 1.60 → 1.58 (admission me paisa, sabse aakhir).
+
+**Number:** Phase 16 aur 17 pehle bane (section 18), isliye 1.57–1.61 aur
+migration 081–083 unke hue. Phase 15 shuru hone par apne naye number lega
+(release 1.62 se, migration 084 se).
+
+---
+
+## 18. Phase 16 + 17 — detail plan (24 Nov 2026, owner ne maana)
+
+Owner ne chhoda: course structure, certificate, Zoom se haazri, PWA, Hindi UI.
+Baaki ke paanch release, teen migration. Har release apne aap me poora, alag
+upload.
+
+### 18.1 Release 1.57.0 — Teacher ke lecture, review, kitna dekha (migration 081)
+- [ ] Teacher apne batch ke liye lecture jode (`teacher/lectures.php`, part `teach.lectures`): YouTube unlisted link ya host ka video id, admin jaisa; video kabhi is server se nahi guzre
+- [ ] `pending` me rahe jab tak admin (part `academic.lectures`) manzoor na kare; wapas bhejne par wajah zaroori; part `teach.lectures_publish` (default band) ho to seedha; `staff_audit`; bell dono taraf
+- [ ] Kitna dekha: player se 10-10 second ke tukde (`lecture_views`); aage koodna gina nahi; 90% = "dekha"; "Continue from 12:30"; ek request me utne hi tukde jitna samay beeta
+- [ ] YouTube aur Bunny player ke postMessage se (koi bahar ki script nahi); VdoCipher par sirf "khola" (asli account ke saath dobara jaanchna)
+- [ ] Student: list me bar; teacher: apne batch ke har student ka %; admin: har lecture ka; download me, account mitne par mite; Privacy version
+
+### 18.2 Release 1.58.0 — Badge (migration 082)
+- [ ] `student_badges` (ek badge ek baar): pehla test; 7 aur 30 din lagaataar; 100 / 500 / 1000 sawaal; poore marks (10+ sawaal); pehla rank (5+ baithe, result dikhne ke baad); 10 lecture dekhe
+- [ ] Paper band hone par jaanch (`Attempt::submit()` ke baad, kabhi paper band hona na roke); rank wale raat ko cron se
+- [ ] Student: dashboard par patti, `student/badges.php` (mile + "64 / 100"); inbox me "Naya badge"; teacher aur parent ko bachche ke badge; mehmaan ko nahi
+- [ ] Control Panel feature `badges`; marking kabhi na padhe
+
+### 18.3 Release 1.59.0 — Module preset, branch wale baaki page (migration nahi)
+- [ ] Control Panel par preset: Coaching (sab), School (institute ke hisse, plan/teacher user/group test band), Govt exam test series (test, notes, plan; ERP ke hisse band). Pehle "kya badlega" dikhe, phir lagu; bahar ki sevayein (video, Zoom, SMS, teacher user, online fees, branches) kabhi apne aap chalu nahi; `staff_audit`
+- [ ] Branch-aware: Reports (overview, batch sheet, AI summary), staff group test (sirf apni branch ke students), notices (apne batch)
+- [ ] Users, guests, contact messages (inki branch nahi) aur poori site ki settings: "poori institute" wale hisse — branch wale admin ko band, super admin chahe to khole. `BRANCH_BLIND` khatam, naam `WHOLE_INSTITUTE`
+
+### 18.4 Release 1.60.0 — Owner ka dashboard (migration nahi)
+- [ ] `admin/institute.php` "Institute at a glance": admission (naye student, enquiry, admission %), paisa (fees aayi, baaki, overdue, plans, kharcha, bacha), haazri (students 30 din, aaj teacher punch, aaj ki class), result (is mahine ke test, ausat, batch-wise, 6 mahine)
+- [ ] Super admin aur admin (part `admin.overview`); branch wala admin apni branch; paisa sirf `money.*` hak ke saath; har aankda apne page se link; kuch nahi likhe
+
+### 18.5 Release 1.61.0 — Teacher user: offer code, notes, Google (migration 083)
+- [ ] Product ke offer code: super admin products page par; wahi `coupons` (plan ya product); checkout par, gateway ke baad hi ginti; muft ho jaye to seedha `TutorShop::grant()`
+- [ ] Product me notes: product notes ke section chune (koi nahi = sab); `tutor/notes.php` reader, teacher ka naam aur email page par; download sirf jahan note allow kare; sirf khule, kisi batch ke nahi
+- [ ] Google se sign-in: wahi Google app aur callback; `tutors.google_sub`; student account kabhi nahi (F7); naya ho to signup (consent)
+- [ ] Privacy version
+
+### 18.6 Faisle (owner ne maana, 24 Nov 2026)
+
+| # | Sawaal | Sujhaav |
+|---|---|---|
+| F73 | Teacher ka lecture | Review ke baad; "bina review" ka alag hak, default band |
+| F74 | Teacher video kaise de | Admin jaisa: YouTube link / host id; file upload nahi |
+| F75 | "Dekha" kab | 90% tukde; koodna nahi gina |
+| F76 | Kitna dekha kisko dikhe | Student, uske teacher, admin; parent ko nahi |
+| F77 | Badge list | Upar wali 9; aage admin ki list nahi |
+| F78 | Inaam | Sirf badge; points, paisa, plan ke din nahi |
+| F79 | Preset | 3 (Coaching / School / Govt exam); review ke baad; bahar ki seva kabhi chalu nahi |
+| F80 | Users, guests, contact messages | Sirf poori-institute wala admin |
+| F81 | Owner dashboard kisko | Super admin + admin (branch ke hisaab se, paisa hak se) |
+| F82 | Product offer code kaun banaye | Super admin (products uske) |
+| F83 | Product me notes | Section chune; sirf padhna, naam ke saath |
+| F84 | Teacher user ka Google | Wahi app; student account se alag |
+
+**Schema (manzoor):** 081 `lectures.status` me `pending`/`rejected`,
+`review_note`, `reviewed_by`, `reviewed_at`, `duration_sec`; `lecture_views`
+(student, lecture, tukde, %, jagah, kab). 082 `student_badges`. 083
+`coupons.for_kind`, `coupons.product_ids`, `coupon_uses.tutor_id` (aur
+`student_id` NULL), `tutor_purchases.source` me `coupon`, `tutor_products.notes`,
+`tutor_product_note_sections`, `tutors.google_sub`.
