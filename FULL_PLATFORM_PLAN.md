@@ -65,7 +65,7 @@ baat-cheet (message, broadcast), aur online admission.**
 | SMS / WhatsApp | 🟡 | sirf absent alert, switch band, owner ka account chahiye |
 | App ke andar message (inbox) | ❌ | teacher ↔ student, teacher ↔ parent (number dikhaye bina) |
 | Bulk sandesh (batch/parents/leads ko ek saath) | ❌ | |
-| Owner ka ek dashboard (admission, paisa, baaki, haazri, result) | 🟡 | sab alag pages par hai, ek jagah nahi |
+| Owner ka ek dashboard (admission, paisa, baaki, haazri, result) | ✅ | 1.60.0: "Institute at a glance" |
 | Har bade kaam ka audit | ✅ | `staff_audit` |
 | Student ka data kisne dekha | ❌ | DPDP ke liye achha |
 | Har page branch ke hisaab se | ✅ | 1.59.0: Reports, notices, group test bhi; Users, Guests, Contact messages aur site ki settings `WHOLE_INSTITUTE` (poori institute wale admin ke) |
@@ -247,7 +247,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - ~~Hindi UI (F35)~~ — chhoda (owner, 24 Nov 2026)
 - [x] Module preset (School / Coaching / Govt exam) — Control Panel ke features ko group karke — 1.59.0
 - [x] Baaki pages branch-aware (`BRANCH_BLIND` khaali ho) — 1.59.0, ab `WHOLE_INSTITUTE`
-- [ ] Owner ka ek dashboard: admission, paisa, baaki, haazri, result
+- [x] Owner ka ek dashboard: admission, paisa, baaki, haazri, result — 1.60.0
 - [ ] Teacher user ke baaki: offer code, product me notes, Google sign-in
 
 ### Jo nahi banana (abhi)
@@ -677,9 +677,9 @@ upload.
 - [x] Branch-aware: Reports (overview, batch sheet, AI summary), staff group test (sirf apni branch ke students), notices (apne batch)
 - [x] Users, guests, contact messages (inki branch nahi) aur poori site ki settings: "poori institute" wale hisse — branch wale admin ko band, super admin chahe to khole. `BRANCH_BLIND` khatam, naam `WHOLE_INSTITUTE`
 
-### 18.4 Release 1.60.0 — Owner ka dashboard (migration nahi)
-- [ ] `admin/institute.php` "Institute at a glance": admission (naye student, enquiry, admission %), paisa (fees aayi, baaki, overdue, plans, kharcha, bacha), haazri (students 30 din, aaj teacher punch, aaj ki class), result (is mahine ke test, ausat, batch-wise, 6 mahine)
-- [ ] Super admin aur admin (part `admin.overview`); branch wala admin apni branch; paisa sirf `money.*` hak ke saath; har aankda apne page se link; kuch nahi likhe
+### 18.4 Release 1.60.0 — Owner ka dashboard (migration nahi) — bana, 24 Nov 2026
+- [x] `admin/institute.php` "Institute at a glance": admission (naye student, enquiry, admission %), paisa (fees aayi, baaki, overdue, plans, kharcha, bacha), haazri (students 30 din, aaj teacher punch, aaj ki class), result (is mahine ke test, ausat, batch-wise, 6 mahine)
+- [x] Super admin aur admin (part `admin.overview`); branch wala admin apni branch; paisa sirf `money.*` hak ke saath; har aankda apne page se link; kuch nahi likhe
 
 ### 18.5 Release 1.61.0 — Teacher user: offer code, notes, Google (migration 083)
 - [ ] Product ke offer code: super admin products page par; wahi `coupons` (plan ya product); checkout par, gateway ke baad hi ginti; muft ho jaye to seedha `TutorShop::grant()`

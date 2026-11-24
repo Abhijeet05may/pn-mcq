@@ -27,7 +27,7 @@ require_once __DIR__ . '/nav_icons.php';
 // (includes/nav_icons.php).
 $navGroups = [];
 if (Auth::isAdmin()) {
-  $navGroups[] = ['key' => 'top', 'label' => '', 'items' => ['dashboard' => ['Dashboard', 'admin/dashboard.php']]];
+  $navGroups[] = ['key' => 'top', 'label' => '', 'items' => ['dashboard' => ['Dashboard', 'admin/dashboard.php'], 'institute' => ['Institute at a glance', 'admin/institute.php']]];
 }
 // An institute teacher's own pages (migration 043); the bank groups below
 // show only the parts opened to them under Control access.

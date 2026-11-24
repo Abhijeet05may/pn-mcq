@@ -1399,6 +1399,16 @@ final class Help
             ],
         ],
 
+        'admin/institute.php' => [
+            'The month at a glance: admissions, money, attendance and results.',
+            [
+                'Each figure is read from its own page (Students, Enquiries, Fees, the income and expense book, Attendance, Reports); open that page for the detail. Nothing is kept here.',
+                'Use the arrows for an earlier month. "Fees still to pay", "Teachers punched in" and "Classes today" are always as of today.',
+                'An admin kept to some branches sees their branches only; plans sold and users are the whole institute\'s, so they show only to an admin of every branch.',
+                'A part shows only while its feature is on and you may open the page it comes from, so this page never shows more than those pages.',
+            ],
+        ],
+
         'admin/announcements.php' => [
             'Notices shown at the top of signed-in students\' dashboards.',
             [

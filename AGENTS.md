@@ -3149,6 +3149,19 @@ made and their students' own; `invitable()` and `setInvited()` add
 `StaffAccess::WHOLE_INSTITUTE` holds what has no branch. Test:
 `tools/test_branches.php`.
 
+## Later additions (no migration, 1.60.0)
+
+**Institute at a glance** (`lib/Glance.php`, `admin/institute.php`, part
+`admin.overview`; Phase 17, decision F81). Reads only and keeps nothing: each
+part reads its owner's tables or reader (`Fees::overview()` and
+`receivedTotals()`, `Ledger::statement()`, `Revenue::summary()`,
+`Enquiry::funnel()`, `Timetable::classes()`, `Attendance::teachers()`), kept
+to the admin's branches with the same Branch helpers. **A part is drawn only
+while its feature is on and `StaffAccess::allowsPage()` lets the person open
+the page it links to**, so it never shows more than those pages; plans sold
+and users are the whole institute's (an admin of every branch only). A new
+figure follows the same two checks. Test: `tools/test_glance.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

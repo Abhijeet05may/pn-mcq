@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.60.0 — 24 November 2026
+
+No migration.
+
+Institute at a glance: the owner's page of the month.
+
+- A new page beside the Dashboard: admissions (institute students, new ones,
+  enquiries and how many were admitted, follow-ups due, users), money (fees
+  received against the month before, fees still to pay and overdue, plans
+  sold, income, expenses and what is left over), attendance (students' share
+  this month, the batches lowest first, teachers punched in and classes
+  today) and results (tests finished, the average score, the last six months,
+  batches lowest first, class tests waiting to publish).
+- Each figure comes from its own page and links to it; nothing is kept here.
+  Arrows show an earlier month.
+- An admin kept to some branches sees their branches. A part shows only while
+  its feature is on and the person may open its page; a new Control access
+  part, "Institute at a glance", locks the page itself.
+
 ## 1.59.0 — 24 November 2026
 
 No migration.

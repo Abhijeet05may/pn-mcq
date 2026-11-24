@@ -102,6 +102,7 @@ final class StaffAccess
         'admin.staff'    => ['Editors and teachers', 'admin', 'Making and changing editor and teacher accounts.', false],
         'admin.control'  => ['Control access', 'admin', 'Locking and unlocking parts of the staff side for editors and teachers (this page).', false],
         'admin.settings' => ['Settings', 'admin', 'Results shown, exam banks, test screens and the other settings.', false],
+        'admin.overview' => ['Institute at a glance', 'admin', 'The owner\'s page of the month: admissions, money, attendance and results, each only as far as the person may open the page it comes from (decision F81).', false],
         // An institute teacher's own parts (migration 043). Their students are
         // those of their own batches; a mobile or an email is never shown (F8).
         'teach.students' => ['Their batches and students', 'teach', 'Their own batches: each student\'s name, roll number and marks. Never a mobile number or an email.', false],
@@ -232,6 +233,7 @@ final class StaffAccess
         'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
         'admin/report_cards.php' => 'academic.cards', 'admin/report_card.php' => 'academic.cards', 'admin/report_card_print.php' => 'academic.cards',
         'admin/offline_tests.php' => 'academic.offline', 'admin/offline_test.php' => 'academic.offline',
+        'admin/institute.php' => 'admin.overview',
         'admin/teacher_tests.php' => 'academic.tests', 'admin/teacher_test.php' => 'academic.tests', 'admin/teacher_test_check.php' => 'academic.tests', 'admin/answer_file.php' => 'academic.tests',
         'admin/parents.php' => 'people.parents',
         'admin/enquiries.php' => 'people.enquiries', 'admin/enquiry.php' => 'people.enquiries',
