@@ -258,6 +258,8 @@ final class Guardian
         if (Features::on('offline_tests')) {
             $out['offline'] = OfflineTest::forStudent($sid, false, 15);
         }
+        // Badges (migration 082), as the child sees them.
+        $out['badges'] = Badges::on() ? Badges::earned($sid) : [];
         // Published report cards (migration 060).
         if (Features::on('report_cards')) {
             $out['reports'] = ReportCard::forStudent($sid);

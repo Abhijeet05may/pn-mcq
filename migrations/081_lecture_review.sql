@@ -17,7 +17,8 @@
 --    pieces is one character per ten seconds of the video, '1' once that
 --    piece was played through (skipping ahead marks nothing). percent is
 --    worked out from it on each save; completed_at is set at 90%.
---    position_sec is where they stopped, for "Continue from".
+--    position_sec is where they stopped, for "Continue from". Goes with
+--    its lecture or its student's row.
 -- ------------------------------------------------------------------
 
 SET NAMES utf8mb4;
@@ -45,5 +46,7 @@ CREATE TABLE IF NOT EXISTS lecture_views (
   first_at      DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   last_at       DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
   UNIQUE KEY uq_lv (lecture_id, student_id),
-  KEY idx_lv_student (student_id)
+  KEY idx_lv_student (student_id),
+  CONSTRAINT fk_lv_lecture FOREIGN KEY (lecture_id) REFERENCES lectures(id) ON DELETE CASCADE,
+  CONSTRAINT fk_lv_student FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

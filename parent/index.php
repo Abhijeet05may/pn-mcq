@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/parent_shell.php';
+require_once __DIR__ . '/../includes/badges_view.php';
 
 $parent = Guardian::requireParent();
 $pid = (int)$parent['id'];
@@ -101,6 +102,13 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
                         <a href="<?= e(url('parent/document.php?id=' . (int)$doc['id'])) ?>" target="_blank" rel="noopener">Open</a></li>
                 <?php endforeach; ?>
             </ul>
+        </section>
+    <?php endif; ?>
+
+    <?php if (!empty($v['badges'])): ?>
+        <section class="s-card">
+            <div class="s-label">Badges · <?= count($v['badges']) ?></div>
+            <?= badge_chips($v['badges']) ?>
         </section>
     <?php endif; ?>
 

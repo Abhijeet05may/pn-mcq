@@ -7,6 +7,27 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.58.0 — 24 November 2026
+
+**Migration 082** (run `pn_db_update.php`).
+
+Badges.
+
+- Students with an account earn badges by what they do: their first test,
+  100, 500 and 1,000 questions answered, 7 and 30 days in a row, full marks in
+  a test of 10 or more questions, first place in a mock paper, class test or
+  group test that five or more sat (once it has finished; equal best scores
+  share it), and ten lectures watched through. Each is earned once.
+- Badges in the menu shows them all, earned with the day or how far along
+  ("64 of 100"); the dashboard shows the latest; the inbox says "New badge".
+  Teachers see a student's badges on their page, parents on their dashboard.
+- Nothing that tells a mark is given while results are hidden. Nothing to buy
+  or win, and marking never reads them. A Control Panel switch (Badges) turns
+  them off; what was earned is kept.
+- The nightly job gives the first places settled by tests that finished that
+  day. Lecture progress and badges now go with a student's row if it is ever
+  removed.
+
 ## 1.57.0 — 24 November 2026
 
 **Migration 081** (run `pn_db_update.php`).

@@ -650,3 +650,17 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     color: var(--s-danger);
     font-size: 13px;
 }
+/* Badges (lib/Badges.php, includes/badges_view.php): student, dashboard and parent pages. */
+.bdg-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bdg { display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border: 1px solid var(--s-line); border-radius: 999px; background: var(--s-card); font-size: 13px; font-weight: 600; color: var(--s-ink); }
+.bdg-ico { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--s-primary-soft); color: var(--s-primary); flex-shrink: 0; }
+.bdg-ico svg { width: 16px; height: 16px; }
+.bdg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.bdg-card { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; }
+.bdg-card .bdg-ico { width: 48px; height: 48px; }
+.bdg-card .bdg-ico svg { width: 24px; height: 24px; }
+.bdg-card.is-locked .bdg-ico { background: var(--s-sunken); color: var(--s-ink-dim); }
+.bdg-card h2 { margin: 0; font-size: 16px; }
+.bdg-card p { margin: 4px 0 0; }
+.bdg-track { height: 6px; border-radius: 3px; background: var(--s-sunken); overflow: hidden; margin-top: 8px; }
+.bdg-fill { display: block; height: 100%; background: var(--s-primary); }

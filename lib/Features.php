@@ -57,6 +57,7 @@ final class Features
         'progress'     => ['Progress map', 'students', 'The chapter map, speed and accuracy, and "Chapters to revise" on the dashboard.', 'Students'],
         'doubts'       => ['Doubts', 'students', 'Students ask a teacher about a question; staff answer under Students, Doubts.', 'Students and staff'],
         'chat'         => ['Messages', 'institute', 'Conversations inside the app: teachers with their students and those students\' parents, students and parents with their teachers and the office. No mobile number or email is shown; the office can read them.', 'Students, parents, teachers and admins'],
+        'badges'       => ['Badges', 'students', 'Badges students earn by rule: their first test, days in a row, questions answered, full marks, first in a test, lectures watched. Nothing to buy or win; marking never reads them.', 'Students, their teachers and parents'],
         'leaderboard'  => ['Rank and leaderboard', 'students', 'Rank and percentile on results, the mock paper leaderboard and group standings.', 'Students'],
         'exam_center'  => ['Exam Center screen', 'students', 'The computer-based exam\'s own test screen. Off: every paper uses the Modern screen.', 'Students'],
         'paper_builder' => ['Papers to print', 'content', 'Editors, admins and teachers build a DPP or paper from the bank and print it, or save it as PDF, with an answer key and a Set B.', 'Staff'],

@@ -1134,6 +1134,11 @@ final class Attempt
             throw $e;
         }
         self::mailResult($id);
+        // Badges (migration 082); Badges::check() never throws.
+        $sid = (int)Db::value('SELECT student_id FROM quiz_attempts WHERE id = ?', [$id]);
+        if ($sid > 0) {
+            Badges::check($sid);
+        }
     }
 
     /**

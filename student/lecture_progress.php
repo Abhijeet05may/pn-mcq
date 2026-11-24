@@ -28,6 +28,9 @@ if (!$l || !Lectures::canWatch($l, $sid) || !Lectures::viewsReady()) {
 $pieces = array_slice(array_filter(explode(',', (string)($_POST['pieces'] ?? '')), static fn($p) => ctype_digit(trim($p))), 0, Lectures::MAX_PIECES);
 try {
     $r = Lectures::save($l, $sid, $pieces, (float)($_POST['position'] ?? 0), (float)($_POST['duration'] ?? 0));
+    if ($r['done']) {
+        Badges::check($sid, ['lectures']);
+    }
     echo json_encode(['ok' => true] + $r);
 } catch (Throwable $e) {
     error_text($e);

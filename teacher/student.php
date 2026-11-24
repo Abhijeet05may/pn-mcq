@@ -79,6 +79,9 @@ require __DIR__ . '/../includes/header.php';
     <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a>
     <span class="cell-sub" style="margin-left: var(--space-2);">Roll <?= e((string)$student['roll_no']) ?> · <?= e(implode(', ', $student['batches'])) ?><?= $student['is_active'] ? '' : ' · account switched off' ?></span>
 </p>
+<?php $badgeTitles = Badges::titles($sid); if ($badgeTitles): ?>
+    <p class="cell-sub">Badges: <?php foreach ($badgeTitles as $bt): ?><span class="pill"><?= e($bt) ?></span> <?php endforeach; ?></p>
+<?php endif; ?>
 
 <div class="ts-grid">
     <div>

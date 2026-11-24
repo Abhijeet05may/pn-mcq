@@ -7,7 +7,8 @@
  * Writes one dated, gzipped .sql into the backup folder (outside the web
  * root; see Backup::dir()) and keeps the newest Backup::KEEP; then removes
  * personal data past the periods in the Privacy Policy (lib/Retention.php),
- * and works out students' results for each question (lib/ItemStats.php).
+ * works out students' results for each question (lib/ItemStats.php),
+ * and gives the badges settled by tests that finished lately (lib/Badges.php).
  * Prints a line for each, which the host can e-mail; exits 1 on failure so
  * the scheduler knows.
  *
@@ -67,5 +68,12 @@ if (ItemStats::ready()) {
         fwrite(STDERR, 'Question results failed: ' . $e->getMessage() . "\n");
         $failed = true;
     }
+}
+
+// Badges (lib/Badges.php): a first place is settled only once its test has
+// finished, so the accounts of tests that finished lately are checked again.
+if (Badges::ready()) {
+    echo 'Badges: ' . Badges::sweep() . " accounts checked
+";
 }
 exit($failed ? 1 : 0);

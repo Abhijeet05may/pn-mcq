@@ -3096,6 +3096,35 @@ reader and writer of `lectures`, and of `lecture_views` now.
   against the real YouTube embed; Bunny's against its documentation only:
   re-test with the owner's account.
 
+## Later additions (migration 082)
+
+**Badges** (`lib/Badges.php`, the only reader and writer of `student_badges`;
+Phase 16, decisions F77, F78). The list is `Badges::LIST` in code: a measure
+and a goal each; earned once (unique per student and badge), never taken back.
+- Only an account earns one. `Badges::check()` adds what the student newly
+  reached and **never throws**: it runs after `Attempt::submit()` (so a paper's
+  closing is never stopped), after a lecture is watched through (`['lectures']`
+  only), on the badges page, on the dashboard at most every `CHECK_GAP`
+  (`checkSoon()`), and each night from `cron/backup.php` (`sweep()`: accounts
+  whose paper closed, or whose mock paper, class test or group test finished,
+  in the last three days).
+- **A badge that tells a mark** (full marks, first place) is given only while
+  `show_result_to_student` is on and only from a paper `Attempt::shownSql()`
+  lets the student see; first place also needs the leaderboard feature. First
+  place: the best score among at least `RANK_MIN` (5) accounts on a finished
+  test (a mock paper after `closes_at`, a class test once `results_at`, a group
+  test after `ends_at` and the grace); equal best scores share it. The daily
+  set is not a test for "first test" or full marks.
+- Shown on `student/badges.php` (every badge offered, earned or how far), the
+  dashboard card (`includes/badges_view.php`), the inbox ("New badge"), the
+  teacher's student page (titles) and the parent's dashboard
+  (`Guardian::overview()['badges']`). Nothing to buy or win (F78); marking
+  never reads it. Control Panel feature `badges` (on until switched off); off,
+  nothing is added or shown and what was earned stays.
+- In the data download, deleted by `MyData::erase()`; the row and
+  `lecture_views` go with a deleted student row (foreign keys).
+- Test: `tools/test_badges.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

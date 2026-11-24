@@ -223,6 +223,7 @@ $pastShown = 6;
 
 require_once __DIR__ . '/../includes/student_shell.php';
 require_once __DIR__ . '/../includes/poster_carousel.php';
+require_once __DIR__ . '/../includes/badges_view.php';
 $posters = poster_carousel();
 student_shell_start('Dashboard', 'home', [
     'head' => '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-home.css')) . '">',
@@ -421,6 +422,14 @@ $pastRow = static function (array $a) use ($showResult): void {
                 </span>
                 <span class="daily-go"><?= $dailyDone ? 'Review' : ($daily ? 'Continue' : 'Start') ?> &rsaquo;</span>
             </a>
+        <?php endif; ?>
+        <?php if ($studentId && Badges::on()):
+            Badges::checkSoon((int)$studentId);
+            $myBadges = Badges::earned((int)$studentId); ?>
+            <section class="s-card o-notices" aria-label="Badges">
+                <div class="card-head"><div class="s-label">Badges<?= $myBadges ? ' · ' . count($myBadges) : '' ?></div><a class="s-small" href="<?= e(url('student/badges.php')) ?>">All</a></div>
+                <?= $myBadges ? badge_chips($myBadges, 4) : '<p class="s-small s-muted" style="margin: 8px 0 0;">Finish a test to earn your first badge.</p>' ?>
+            </section>
         <?php endif; ?>
         <?php if ($todayClasses): ?>
             <section class="s-card o-notices" aria-label="Today's classes">

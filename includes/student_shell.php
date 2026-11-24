@@ -42,6 +42,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'results'  => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
         'notebook' => '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
         'progress' => '<path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/>',
+        'badges'   => '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',
         'timetable' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6"/>',
         'homework' => '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>',
         'lectures' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
@@ -149,6 +150,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         }
         if (Features::on('progress')) {
             $groups['Study tools'][] = ['progress', 'Progress', url('student/progress.php')];
+        }
+        // Badges (migration 082): kept on an account.
+        if ($signedIn && Badges::on()) {
+            $groups['Study tools'][] = ['badges', 'Badges', url('student/badges.php')];
         }
         if (Features::on('doubts')) {
             $groups['Study tools'][] = ['doubts', 'Doubts', url('student/doubts.php')];

@@ -93,7 +93,7 @@ baat-cheet (message, broadcast), aur online admission.**
 | AI teacher (explain, practice, plan) | ✅ | |
 | Notebook (galtiyan, bookmark), daily set | ✅ | |
 | Streak, daily goal | ✅ | |
-| Badge / inaam | ❌ | |
+| Badge / inaam | ✅ | 1.58.0; sirf badge (F78) |
 | Discussion / class Q&A | ❌ | (zaroori nahi — sujhaav: baad me) |
 | Report card, progress map | ✅ | |
 
@@ -240,7 +240,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - ~~Course structure: module → lesson → quiz, progress %~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
 - ~~Course poora hone ka certificate~~ — chhoda (owner, 24 Nov 2026)
 - ~~Zoom ki participant list se haazri~~ — chhoda (owner, 24 Nov 2026)
-- [ ] Badge / inaam (streak, 100 sawaal, pehla rank)
+- [x] Badge / inaam (streak, 100 sawaal, pehla rank) — 1.58.0
 
 ### Phase 17 — Platform — detail plan section 18 me
 - ~~PWA: install, offline shell, web push (F34)~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
@@ -666,11 +666,11 @@ upload.
 - [x] YouTube aur Bunny player ke postMessage se (koi bahar ki script nahi); VdoCipher par sirf "khola" (asli account ke saath dobara jaanchna)
 - [x] Student: list me bar; teacher: apne batch ke har student ka %; admin: har lecture ka; download me, account mitne par mite; Privacy version
 
-### 18.2 Release 1.58.0 — Badge (migration 082)
-- [ ] `student_badges` (ek badge ek baar): pehla test; 7 aur 30 din lagaataar; 100 / 500 / 1000 sawaal; poore marks (10+ sawaal); pehla rank (5+ baithe, result dikhne ke baad); 10 lecture dekhe
-- [ ] Paper band hone par jaanch (`Attempt::submit()` ke baad, kabhi paper band hona na roke); rank wale raat ko cron se
-- [ ] Student: dashboard par patti, `student/badges.php` (mile + "64 / 100"); inbox me "Naya badge"; teacher aur parent ko bachche ke badge; mehmaan ko nahi
-- [ ] Control Panel feature `badges`; marking kabhi na padhe
+### 18.2 Release 1.58.0 — Badge (migration 082) — bana, 24 Nov 2026
+- [x] `student_badges` (ek badge ek baar): pehla test; 7 aur 30 din lagaataar; 100 / 500 / 1000 sawaal; poore marks (10+ sawaal); pehla rank (5+ baithe, result dikhne ke baad); 10 lecture dekhe
+- [x] Paper band hone par jaanch (`Attempt::submit()` ke baad, kabhi paper band hona na roke); rank wale raat ko cron se
+- [x] Student: dashboard par patti, `student/badges.php` (mile + "64 / 100"); inbox me "Naya badge"; teacher aur parent ko bachche ke badge; mehmaan ko nahi
+- [x] Control Panel feature `badges`; marking kabhi na padhe
 
 ### 18.3 Release 1.59.0 — Module preset, branch wale baaki page (migration nahi)
 - [ ] Control Panel par preset: Coaching (sab), School (institute ke hisse, plan/teacher user/group test band), Govt exam test series (test, notes, plan; ERP ke hisse band). Pehle "kya badlega" dikhe, phir lagu; bahar ki sevayein (video, Zoom, SMS, teacher user, online fees, branches) kabhi apne aap chalu nahi; `staff_audit`

@@ -179,6 +179,14 @@ final class Inbox
                 }
             });
         }
+        // Badges (migration 082).
+        if (Badges::on()) {
+            $safe(static function () use ($add, $sid, $since, $home): void {
+                foreach (Badges::since($sid, $since) as $b) {
+                    $add('badges', 'New badge', Badges::LIST[$b['badge']][0] . ': ' . Badges::LIST[$b['badge']][1], (string)$b['earned_at'], $home ?? 'student/badges.php');
+                }
+            });
+        }
         if ($parent && Features::on('attendance') && Attendance::ready()) {
             $safe(static function () use ($add, $sid, $home): void {
                 foreach (Db::all("SELECT sa.marked_at, cs.class_date, cs.starts_at, b.name AS batch_name FROM student_attendance sa JOIN class_sessions cs ON cs.id = sa.session_id
