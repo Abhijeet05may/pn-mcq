@@ -225,7 +225,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - [ ] Strict mode: full screen se bahar jaane par ginti/chetavni
 - [ ] Report card me grade niyam; print paper me passage
 
-### Phase 15 — CRM (2)
+### Phase 15 — CRM (2) — RUKA HUA (owner, 24 Nov 2026); detail plan section 17 me
 - [ ] Website par enquiry form (homepage, course page) → seedha enquiry
 - [ ] Online admission form: details, documents, pehli fees online (F37)
 - [ ] Leads ka CSV import; campaign (bulk sandesh leads ko)
@@ -598,3 +598,51 @@ badle to purana result galat key dikhata hai.
 `attempt_rescores`, `key_challenges`, `exam_patterns.challenge_hours`,
 `teacher_tests.challenge_hours`; 080 `exam_patterns.strict_mode`,
 `quiz_attempts.fullscreen_exits`.
+
+---
+
+## 17. Phase 15 — detail plan (24 Nov 2026) — RUKA HUA
+
+Owner ne kaha: abhi pending rakho; pending phases ki list maangne par yaad
+dilana. **Faisle F64–F72 aur schema ki manzoori baaki** — shuru karne se
+pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
+(1.45.0), isliye is phase me nahi.
+
+### 17.1 Release 1.57.0 — Website enquiry form, leads CSV, referral (migration 081)
+- [ ] Homepage, course page, contact page par form: naam, mobile/email, course, class/school, sandesh (branch chalu ho to branch); seedha enquiry (source website); CAPTCHA, honeypot, seema; staff ko email + bell; Privacy version
+- [ ] Leads CSV import: preview (galat line, pehle se maujood mobile/email), phir import, staff activity
+- [ ] Referral: har institute student ka link (`?ref=CODE`), enquiry me referrer, admission ke baad admin ki Referrals list (inaam baaki/diya, note)
+
+### 17.2 Release 1.58.0 — Online admission (migration 082)
+- [ ] "Apply for admission" sirf admin ke khole batches ke liye: student + parent details, photo/marksheet (deny-all), email code, 18 se kam par parent ki manzoori
+- [ ] Admin manzoor/mana (wajah); manzoori par email me pehli fees ka link (F37); gateway signature ke baad hi `Enquiry::admit()` (student, parent, fee account, receipt)
+- [ ] Mana applications kuch mahine baad mitein
+
+### 17.3 Release 1.59.0 — "Khatre me student" (migration nahi)
+- [ ] Haazri <75% (30 din), marks girna/ausat <40%, 14 din test nahi, homework baaki, kisht 7+ din overdue — kaaranon ke saath
+- [ ] Admin apni branch; teacher apne students, fees ka kaaran kabhi nahi (F8); seemayein setting; hafte ka optional email
+
+### 17.4 Release 1.60.0 — Feedback survey, ticket (migration 083)
+- [ ] Survey: teacher rating 1–5, NPS 0–10, raay; batch ke students/parents; teacher ko apni rating 5+ jawab par hi
+- [ ] Ticket: category, likh kar + photo/PDF; assign, jawab, status; pehle jawab aur hal ka samay
+
+### 17.5 Faisle (owner ke jawab baaki)
+
+| # | Sawaal | Sujhaav |
+|---|---|---|
+| F64 | Enquiry form kahan? | Homepage, course page, contact page |
+| F65 | Referral inaam? | Sirf record, admin "diya" kare; fees me apne aap chhoot nahi |
+| F66 | Kaun refer kare? | Institute students (link parent bhi bhej sakein) |
+| F67 | Pehli fees kab? | Admin ki manzoori ke baad, link 7 din |
+| F68 | Applicant email code se verify? | Haan |
+| F69 | Application me documents? | Photo zaroori, marksheet vikalp |
+| F70 | Khatre ki seemayein | 75% / 40% ya 10 point / 14 din / 7 din overdue, admin badle |
+| F71 | Survey gumnaam? | Haan; naam staff ko kabhi nahi |
+| F72 | Ticket alag ya office chat? | Alag |
+
+**Schema (manzoori baaki):** 081 `referrals`, `students.referral_code`,
+`enquiries.referrer_student_id` + form ke khaane; 082 `admission_applications`,
+`application_files`, `batches.admission_open`; 083 `surveys`,
+`survey_questions`, `survey_responses`, `tickets`, `ticket_messages`.
+
+**Sujhaya kram:** 1.57 → 1.59 → 1.60 → 1.58 (admission me paisa, sabse aakhir).
