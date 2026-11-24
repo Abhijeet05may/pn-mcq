@@ -12,6 +12,8 @@
  *
  * From the profile (?link=1) it only joins Google to the signed-in
  * account. Errors go back to the page the student came from, once.
+ * A teacher user's sign-in (intent 'tutor') is handed to
+ * Tutor::googleLanding() first and never reaches a student's account.
  */
 require_once __DIR__ . '/../config/config.php';
 
@@ -20,6 +22,19 @@ $fail = static function (string $message, string $to = '') use ($mode): never {
     $_SESSION['entry_error'] = $message;
     redirect($to !== '' ? $to : ($mode === Student::LOGIN_OFF ? 'student/info.php' : 'student/login.php'));
 };
+
+// A teacher user's sign-in (migration 083, decision F84): their own accounts
+// only, never a student's; errors go back to their sign-in page.
+$intent = (string)($_SESSION['google_oauth']['intent'] ?? '');
+if ($intent === 'tutor') {
+    try {
+        $g = Google::finish($_GET);
+        redirect(Tutor::googleLanding($g));
+    } catch (RuntimeException $e) {
+        flash(error_text($e), 'error');
+        redirect('tutor/login.php');
+    }
+}
 
 try {
     $g = Google::finish($_GET);

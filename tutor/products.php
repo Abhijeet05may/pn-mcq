@@ -3,6 +3,8 @@
  * What a teacher user can buy (lib/TutorShop.php, migration 065), what they
  * hold, and paying: off to the gateway's own page through Payments::startTutor(),
  * back through pay/return.php. A product starts only when the gateway confirms.
+ * An offer code for products (migration 083) is checked on "Apply" and again
+ * when paying; one that leaves nothing to pay starts the product at once.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/tutor_shell.php';
@@ -13,13 +15,32 @@ $form = null;
 $chosen = (int)($_POST['product'] ?? $_GET['buy'] ?? 0);
 $needPhone = Payments::gateway() === 'payu' && !preg_match('/^[6-9]\d{9}$/', (string)$tutor['phone']);
 
+$codesOn = Features::on('coupons') && Coupons::kindReady();
+$code = $codesOn ? Coupons::normalise((string)($_POST['coupon'] ?? '')) : '';
+$applied = null;
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
-    if (empty($_POST['agree'])) {
+    $product = TutorShop::product($chosen);
+    if ($code !== '' && $product) {
+        try {
+            $applied = Coupons::applyProduct($code, $product, (int)$tutor['id']);
+        } catch (RuntimeException $e) {
+            $error = error_text($e);
+            $code = '';
+        }
+    }
+    if (isset($_POST['apply']) || $error !== null) {
+        // Only the price with the code is shown; nothing is paid yet.
+    } elseif (empty($_POST['agree'])) {
         $error = 'Tick the box to agree to the Terms, including the refund rule.';
     } else {
         try {
-            $go = Payments::startTutor((int)$tutor['id'], $chosen, (string)($_POST['phone'] ?? ''));
+            $go = Payments::startTutor((int)$tutor['id'], $chosen, (string)($_POST['phone'] ?? ''), $code);
+            if ($go['kind'] === 'free') {
+                flash('The code covers the whole price: your access has started.');
+                redirect('tutor/products.php');
+            }
             if ($go['kind'] === 'redirect') {
                 header('Location: ' . $go['url'], true, 303);
                 exit;
@@ -78,7 +99,10 @@ tutor_open('Buy access', $tutor, 'products');
         <?= csrf_field() ?>
         <input type="hidden" name="product" value="<?= (int)$buying['id'] ?>">
         <div class="s-label">Checkout</div>
-        <div><b style="font-size: 20px;"><?= e((string)$buying['name']) ?></b> · <b style="font-size: 20px;"><?= e(Plans::money((int)$buying['price_paise'])) ?></b></div>
+        <?php $toPay = $applied ? (int)$applied['price'] : (int)$buying['price_paise']; ?>
+        <div><b style="font-size: 20px;"><?= e((string)$buying['name']) ?></b> ·
+            <?php if ($applied): ?><s class="s-muted"><?= e(Plans::money((int)$buying['price_paise'])) ?></s> <?php endif; ?><b style="font-size: 20px;"><?= e(Plans::money($toPay)) ?></b>
+            <?php if ($applied): ?><span class="s-small"> with <?= e($code) ?>, <?= e(Plans::money((int)$applied['saved'])) ?> off</span><?php endif; ?></div>
         <ul class="s-small" style="margin: 0; padding-left: 18px; display: grid; gap: 4px;">
             <?php foreach (TutorShop::lines($buying) as $line): ?><li><?= e($line) ?></li><?php endforeach; ?>
         </ul>
@@ -94,12 +118,23 @@ tutor_open('Buy access', $tutor, 'products');
                 <input type="tel" id="pay-phone" name="phone" class="s-input" required maxlength="10" inputmode="numeric" pattern="[6-9][0-9]{9}" data-rule="phone">
             </div>
         <?php endif; ?>
+        <?php if ($codesOn): ?>
+            <div class="t-field">
+                <label for="coupon">Offer code <span class="s-small s-muted">if you have one</span></label>
+                <div style="display: flex; gap: 8px;">
+                    <input type="text" id="coupon" name="coupon" class="s-input" maxlength="30" value="<?= e($code) ?>" autocomplete="off" style="flex: 1; min-width: 0; text-transform: uppercase;">
+                    <button type="submit" name="apply" value="1" class="s-btn quiet sm" formnovalidate>Apply</button>
+                </div>
+            </div>
+        <?php endif; ?>
         <label class="s-check">
             <input type="checkbox" name="agree" value="1" required>
             <span>I agree to the <a href="<?= e(url('terms.php')) ?>" target="_blank" rel="noopener">Terms</a>: access starts at once and is not refunded once it has started. Papers are for my own students only.</span>
         </label>
-        <?php if ($canPay): ?>
-            <button type="submit" class="s-btn block">Pay <?= e(Plans::money((int)$buying['price_paise'])) ?> with <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
+        <?php if ($toPay === 0): ?>
+            <button type="submit" class="s-btn block">Start my access</button>
+        <?php elseif ($canPay): ?>
+            <button type="submit" class="s-btn block">Pay <?= e(Plans::money($toPay)) ?> with <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?></button>
             <p class="s-small" style="margin: 0;">You pay on <?= e(Payments::GATEWAYS[Payments::gateway() ?? 'razorpay']) ?>'s own secure page, by UPI, card or net banking. We never see your card or bank details.</p>
         <?php else: ?>
             <div class="s-note">Online payment opens soon. Until then, write to the institute and they can give you this product.</div>
@@ -134,7 +169,7 @@ tutor_open('Buy access', $tutor, 'products');
         <div class="s-label">What you bought</div>
         <ul class="t-list" style="margin-top: 8px;">
             <?php foreach ($mine as $u): ?>
-                <li><span><?= e((string)$u['name']) ?><span class="s-small s-muted" style="display: block;"><?= $u['source'] === 'payment' ? e(Plans::money((int)$u['amount_paise'])) . ' paid online' : 'Given by the institute' ?></span></span>
+                <li><span><?= e((string)$u['name']) ?><span class="s-small s-muted" style="display: block;"><?= match ($u['source']) { 'payment' => e(Plans::money((int)$u['amount_paise'])) . ' paid online', 'coupon' => 'With an offer code', default => 'Given by the institute' } ?></span></span>
                     <b class="s-small"><?= e(date('j M Y', (int)strtotime((string)$u['starts_on']))) ?> – <?= e(date('j M Y', (int)strtotime((string)$u['ends_on']))) ?>
                         <?= $u['ends_on'] < $today ? '<span class="s-muted">(over)</span>' : ($u['starts_on'] > $today ? '<span class="s-muted">(starts later)</span>' : '') ?></b></li>
             <?php endforeach; ?>

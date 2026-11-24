@@ -18,14 +18,14 @@ if (!$new || time() - (int)$new['at'] > 1800) {
     redirect('tutor/login.php');
 }
 $email = (string)$new['email'];
-$form = ['name' => '', 'institute_name' => '', 'phone' => '', 'about' => ''];
+$form = ['name' => (string)($new['name'] ?? ''), 'institute_name' => '', 'phone' => '', 'about' => ''];
 $error = null;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $form = array_merge($form, array_intersect_key($_POST, $form));
     try {
-        $id = Tutor::create($email, $form + ['consent' => !empty($_POST['consent'])]);
+        $id = Tutor::create($email, $form + ['consent' => !empty($_POST['consent']), 'google_sub' => (string)($new['google_sub'] ?? '')]);
         unset($_SESSION['tutor_new']);
         Tutor::signIn($id);
         flash('Your teacher account is ready.');
@@ -52,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="card">
         <div class="header-logo">
             <h1>Your teacher account</h1>
-            <p>For <b><?= e($email) ?></b>. You sign in with a code sent to this email each time.</p>
+            <p>For <b><?= e($email) ?></b>. You sign in with a code sent to this email each time<?= !empty($new['google_sub']) ? ', or with Google' : '' ?>.</p>
         </div>
         <?php if ($error !== null): ?>
             <div class="notice notice-error" role="alert"><?= e($error) ?></div>

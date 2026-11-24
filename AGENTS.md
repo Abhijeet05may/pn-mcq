@@ -3162,6 +3162,38 @@ the page it links to**, so it never shows more than those pages; plans sold
 and users are the whole institute's (an admin of every branch only). A new
 figure follows the same two checks. Test: `tools/test_glance.php`.
 
+## Later additions (migration 083)
+
+**Teacher users: offer codes, notes in a product, Google** (Phase 17,
+decisions F82–F84).
+- **Codes** (`lib/Coupons.php`): `coupons.for_kind` is `plans` or `products`;
+  every read says which (`Coupons::kindSql()`), so a plan code never prices a
+  product and the other way round. Product codes are the super admin's
+  (`super/tutor_products.php`, `tutor.coupon` in Staff activity); the admin's
+  `admin/coupons.php` lists and saves plan codes only, whatever the form sends.
+  `Coupons::applyProduct()` checks at "Apply" and again in
+  `Payments::startTutor()`; the use is counted by `tutor_id` in
+  `Payments::markPaid()` (`recordTutorUse()`), never before the money. A code
+  for the whole price starts the product through `TutorShop::grant()` with
+  source `coupon` and no payment row.
+- **Notes in a product** (`tutor_products.notes`,
+  `tutor_product_note_sections`; `TutorShop::notesAccess()`: null none, []
+  every section). What a teacher user may read is `Notes::tutorSql()` and
+  nowhere else: on, approved, its time come, **never a batch's**, in their
+  sections. It never reads the student session (`Notes::openSql()` does), so a
+  browser signed in as both sees no batch's file. `tutor/notes.php`,
+  `tutor/note.php` (their name and email across the page), `tutor/note_file.php`
+  (as `student/note_file.php`). No views are recorded for them.
+- **Google** (`tutors.google_sub`): `tutor/google.php` starts `Google::start('tutor')`;
+  `student/google_callback.php` hands that intent to `Tutor::googleLanding()`
+  before anything about students: the account joined to that login, else the
+  one with the email (joined now; refused if joined to another login), else
+  `tutor/signup.php` with the proven email in `$_SESSION['tutor_new']`. A
+  student account is never looked at (F7). Offered while `Google::configured()`
+  (`Tutor::googleOffered()`). The download says whether Google is joined,
+  never its number. Privacy Policy 2026-11-24.2.
+- Test: `tools/test_tutor_extras.php` (through `tools/scratch/run_with_mock.php`).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -136,12 +136,14 @@ final class Payments
 
     /**
      * Start paying for a teacher user's product (lib/TutorShop.php, migration
-     * 065): the same gateways and return page as a plan. No offer codes yet.
+     * 065): the same gateways and return page as a plan. An offer code for
+     * products (migration 083) lowers the price; one that leaves nothing to
+     * pay starts the product at once ("free").
      *
-     * @return array{kind:string,url?:string,action?:string,fields?:array,payment?:int}
+     * @return array{kind:string,url?:string,action?:string,fields?:array,payment?:int,purchase?:int}
      * @throws RuntimeException with a message for the teacher
      */
-    public static function startTutor(int $tutorId, int $productId, string $phone = ''): array
+    public static function startTutor(int $tutorId, int $productId, string $phone = '', string $coupon = ''): array
     {
         if (!TutorShop::payReady()) {
             throw new RuntimeException('Run the database update first.');
@@ -154,15 +156,28 @@ final class Payments
         if (!$p || !(int)$p['is_active']) {
             throw new RuntimeException('That product is not on sale now.');
         }
+        // An offer code for products (migration 083, F82), checked again here.
+        $couponRow = null;
+        $amount = (int)$p['price_paise'];
+        if (trim($coupon) !== '') {
+            $applied = Coupons::applyProduct($coupon, $p, $tutorId);
+            $couponRow = $applied['coupon'];
+            $amount = $applied['price'];
+        }
+        // Nothing to pay: the product starts now, with no payment row.
+        if ($couponRow !== null && $amount === 0) {
+            $purchase = TutorShop::grant($tutorId, $productId, 'coupon', 0, null, 'Code ' . $couponRow['code']);
+            Coupons::recordTutorUse((int)$couponRow['id'], $tutorId, null, (int)$p['price_paise']);
+            return ['kind' => 'free', 'purchase' => $purchase];
+        }
         $g = self::gateway();
         if ($g === null || !self::ready()) {
             throw new RuntimeException('Online payment is not open yet. Please write to the institute.');
         }
-        $amount = (int)$p['price_paise'];
         $ref = self::REF_PREFIX . date('ymd') . strtoupper(bin2hex(random_bytes(4)));
         $id = Db::insert('payments', [
             'order_ref' => $ref, 'student_id' => null, 'plan_id' => null, 'tutor_id' => $tutorId, 'product_id' => $productId,
-            'list_paise' => $amount, 'amount_paise' => $amount, 'coupon_id' => null,
+            'list_paise' => (int)$p['price_paise'], 'amount_paise' => $amount, 'coupon_id' => $couponRow ? (int)$couponRow['id'] : null,
             'gateway' => $g, 'mode' => self::mode(),
         ]);
         return self::openGateway($id, $ref, $amount, $p['name'] . ' · ' . (int)$p['days'] . ' days', (string)$p['name'],
@@ -474,6 +489,9 @@ final class Payments
         // (payments.purchase_id stays a plan purchase's).
         if (!empty($p['tutor_id'])) {
             $purchase = TutorShop::grant((int)$p['tutor_id'], (int)$p['product_id'], 'payment', (int)$p['amount_paise'], (int)$p['id'], 'Ref ' . $ref);
+            if ($p['coupon_id'] !== null) {
+                Coupons::recordTutorUse((int)$p['coupon_id'], (int)$p['tutor_id'], (int)$p['id'], (int)$p['list_paise'] - (int)$p['amount_paise']);
+            }
             self::tutorReceipt((int)$p['id']);
             return $purchase;
         }

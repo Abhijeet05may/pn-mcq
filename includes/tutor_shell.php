@@ -14,12 +14,16 @@ declare(strict_types=1);
 require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 
-function tutor_open(string $title, array $tutor, string $page = 'index'): void
+function tutor_open(string $title, array $tutor, string $page = 'index', string $head = ''): void
 {
     $links = ['index' => ['Home', 'tutor/index.php'], 'papers' => ['My papers', 'tutor/papers.php']];
     // Products to buy (migration 065): offered while one is on sale, and always to someone who bought one.
     if (TutorShop::ready() && (TutorShop::products(true) || TutorShop::purchases((int)$tutor['id']))) {
         $links['products'] = ['Buy access', 'tutor/products.php'];
+    }
+    // Study notes in a product they hold (migration 083).
+    if (TutorShop::notesAccess((int)$tutor['id']) !== null) {
+        $links['notes'] = ['Notes', 'tutor/notes.php'];
     }
     $links += ['profile' => ['My profile', 'tutor/profile.php'], 'account' => ['My account', 'tutor/account.php']];
     ?>
@@ -34,6 +38,7 @@ function tutor_open(string $title, array $tutor, string $page = 'index'): void
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-ui.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/site.css')) ?>">
     <?= theme_head() ?>
+    <?= $head ?>
     <style>
         body.t-page { margin: 0; font-family: var(--font-ui); background: var(--s-page); color: var(--s-ink); min-height: 100vh; display: flex; flex-direction: column; }
         body.t-page > .site-foot { margin-top: auto; }

@@ -53,6 +53,53 @@ final class TutorShop
     // ---- products ---------------------------------------------------------------------------------
 
     /** Products in their order, with how many chapters each names and how many bought it. */
+    private static ?bool $notesReady = null;
+
+    /** Migration 083: notes in a product, codes, Google. */
+    public static function notesReady(): bool
+    {
+        if (self::$notesReady === null) {
+            try {
+                self::$notesReady = self::ready() && (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tutor_product_note_sections'");
+            } catch (PDOException $e) {
+                self::$notesReady = false;
+            }
+        }
+        return self::$notesReady;
+    }
+
+    /** The note sections a product lets its buyer read (none: every section). */
+    public static function productNoteSections(int $id): array
+    {
+        return self::notesReady() ? array_map('intval', array_column(Db::all('SELECT section_id FROM tutor_product_note_sections WHERE product_id = ?', [$id]), 'section_id')) : [];
+    }
+
+    /**
+     * The study notes a teacher user may read today (decision F83): null for
+     * none, [] for every section, else the section ids. From the products
+     * running today that carry notes, while notes are on for the site.
+     */
+    public static function notesAccess(int $tutorId): ?array
+    {
+        if (!self::notesReady() || !Notes::enabled()) {
+            return null;
+        }
+        $rows = Db::all('SELECT DISTINCT u.product_id FROM tutor_purchases u JOIN tutor_products p ON p.id = u.product_id
+                          WHERE u.tutor_id = ? AND u.starts_on <= CURDATE() AND u.ends_on >= CURDATE() AND p.notes = 1', [$tutorId]);
+        if (!$rows) {
+            return null;
+        }
+        $sections = [];
+        foreach ($rows as $r) {
+            $ids = self::productNoteSections((int)$r['product_id']);
+            if (!$ids) {
+                return [];
+            }
+            $sections = array_merge($sections, $ids);
+        }
+        return array_values(array_unique($sections));
+    }
+
     public static function products(bool $onSale = false): array
     {
         if (!self::ready()) {
@@ -86,13 +133,24 @@ final class TutorShop
     {
         $chapters = self::productChapterIds((int)$p['id']);
         $open = $chapters ? count(self::productChapterNames((int)$p['id'])) : null;
-        return [
+        return array_merge([
             (int)$p['days'] . ' days of the paper builder',
             (int)$p['papers_month'] . ' papers a month',
             'Up to ' . (int)$p['paper_questions'] . ' questions a paper',
             $open === null ? 'Every chapter open to teachers' : $open . ' chosen chapter' . ($open === 1 ? '' : 's'),
             'Your institute\'s name and logo on every paper, with Set B and an answer key',
-        ];
+        ], self::noteLine($p));
+    }
+
+    /** "Study notes …" for a product's card, while notes are on: [] or one line. */
+    private static function noteLine(array $p): array
+    {
+        if (empty($p['notes']) || !self::notesReady() || !Notes::enabled()) {
+            return [];
+        }
+        $ids = self::productNoteSections((int)$p['id']);
+        $names = $ids ? array_column(Db::all('SELECT name FROM note_sections WHERE id IN (' . implode(',', $ids) . ') ORDER BY sort_order, name'), 'name') : [];
+        return ['Study notes to read on the site' . ($names ? ': ' . implode(', ', $names) : ', every section')];
     }
 
     /**
@@ -129,6 +187,12 @@ final class TutorShop
             'is_active' => empty($in['is_active']) ? 0 : 1,
             'sort_order' => (int)($in['sort_order'] ?? 0),
         ];
+        $noteSections = [];
+        if (self::notesReady()) {
+            $row['notes'] = empty($in['notes']) ? 0 : 1;
+            $wantS = array_values(array_unique(array_filter(array_map('intval', (array)($in['note_section_ids'] ?? [])))));
+            $noteSections = $row['notes'] && $wantS ? array_map('intval', array_column(Db::all('SELECT id FROM note_sections WHERE id IN (' . implode(',', $wantS) . ')'), 'id')) : [];
+        }
         $want = array_values(array_unique(array_filter(array_map('intval', (array)($in['chapter_ids'] ?? [])))));
         $chapters = $want ? array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1 AND id IN (' . implode(',', $want) . ')'), 'id')) : [];
         if ($want && !$chapters) {
@@ -148,13 +212,19 @@ final class TutorShop
             foreach ($chapters as $c) {
                 Db::insert('tutor_product_chapters', ['product_id' => $id, 'chapter_id' => $c]);
             }
+            if (self::notesReady()) {
+                Db::run('DELETE FROM tutor_product_note_sections WHERE product_id = ?', [$id]);
+                foreach ($noteSections as $s) {
+                    Db::insert('tutor_product_note_sections', ['product_id' => $id, 'section_id' => $s]);
+                }
+            }
             Db::commit();
         } catch (Throwable $e) {
             Db::rollback();
             throw $e;
         }
         StaffAudit::log('tutor.product', $name, ['id' => $id, 'price_paise' => $row['price_paise'], 'days' => $row['days'],
-            'papers' => $row['papers_month'], 'questions' => $row['paper_questions'], 'on_sale' => $row['is_active'], 'chapters' => $chapters], $staff);
+            'papers' => $row['papers_month'], 'questions' => $row['paper_questions'], 'on_sale' => $row['is_active'], 'chapters' => $chapters, 'notes' => $row['notes'] ?? 0, 'note_sections' => $noteSections], $staff);
         return $id;
     }
 
@@ -255,7 +325,8 @@ final class TutorShop
      */
     public static function grant(int $tutorId, int $productId, string $source, int $amountPaise = 0, ?int $paymentId = null, string $note = '', ?array $staff = null): int
     {
-        if (!in_array($source, ['payment', 'staff'], true)) {
+        // 'coupon': a code left nothing to pay (migration 083).
+        if (!in_array($source, ['payment', 'staff', 'coupon'], true)) {
             throw new InvalidArgumentException('Unknown source.');
         }
         $p = self::product($productId);
@@ -328,7 +399,7 @@ final class TutorShop
     {
         return array_map(static fn(array $r): array => [
             'product' => $r['name'], 'from' => $r['starts_on'], 'to' => $r['ends_on'],
-            'paid' => Plans::money((int)$r['amount_paise']), 'how' => $r['source'] === 'payment' ? 'online payment' : 'given by the institute',
+            'paid' => Plans::money((int)$r['amount_paise']), 'how' => match ($r['source']) { 'payment' => 'online payment', 'coupon' => 'an offer code', default => 'given by the institute' },
         ], self::purchases($tutorId));
     }
 }

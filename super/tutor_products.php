@@ -3,6 +3,9 @@
  * Teacher products (lib/TutorShop.php, migration 065): what teacher users buy,
  * products given by hand, purchases, and their payments. The super admin's,
  * like the rest of teacher users. Each change is a staff activity line.
+ * Since migration 083 a product may carry study notes (sections ticked, or
+ * every section), and offer codes for products are made here (decision F82),
+ * kept apart from the admin's plan codes.
  */
 declare(strict_types=1);
 
@@ -38,16 +41,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pid = TutorShop::grant((int)$t['id'], (int)($_POST['product_id'] ?? 0), 'staff', 0, null, $note, $me);
             $u = Db::one('SELECT starts_on, ends_on FROM tutor_purchases WHERE id = ?', [$pid]);
             flash('Given to ' . $t['name'] . ': ' . date('j M Y', (int)strtotime((string)$u['starts_on'])) . ' to ' . date('j M Y', (int)strtotime((string)$u['ends_on'])) . '.');
+        } elseif ($action === 'code') {
+            $cid = (int)($_POST['code_id'] ?? 0);
+            Coupons::save($cid, ['for_kind' => 'products', 'plan_ids' => []] + $_POST, (string)($me['name'] ?? 'super admin'));
+            StaffAudit::log('tutor.coupon', Coupons::normalise((string)($_POST['code'] ?? '')), ['id' => $cid ?: null], $me);
+            flash('Code saved.');
         } elseif ($action === 'end') {
             TutorShop::end($me, (int)($_POST['purchase_id'] ?? 0), (string)($_POST['note'] ?? ''));
             flash('Purchase ended. It covered up to yesterday.');
         }
         redirect('super/tutor_products.php');
-    } catch (InvalidArgumentException $e) {
-        $errors[] = $e->getMessage();
+    } catch (InvalidArgumentException | RuntimeException $e) {
+        $errors[] = error_text($e);
         if ($action === 'save') {
             $form = $_POST + ['id' => 0, 'name' => '', 'description' => '', 'price' => '', 'days' => '', 'papers_month' => '', 'paper_questions' => '',
-                'is_active' => 0, 'sort_order' => '0', 'chapter_ids' => []];
+                'is_active' => 0, 'sort_order' => '0', 'chapter_ids' => [], 'notes' => 0, 'note_section_ids' => []];
             $editId = (int)($_POST['id'] ?? 0);
         }
     }
@@ -61,10 +69,17 @@ if ($form === null) {
         'price' => rtrim(rtrim(number_format((int)$p['price_paise'] / 100, 2, '.', ''), '0'), '.'),
         'days' => (string)$p['days'], 'papers_month' => (string)$p['papers_month'], 'paper_questions' => (string)$p['paper_questions'],
         'is_active' => (int)$p['is_active'], 'sort_order' => (string)$p['sort_order'], 'chapter_ids' => TutorShop::productChapterIds((int)$p['id']),
+        'notes' => (int)($p['notes'] ?? 0), 'note_section_ids' => TutorShop::productNoteSections((int)$p['id']),
     ] : ['id' => 0, 'name' => '', 'description' => '', 'price' => '', 'days' => '30', 'papers_month' => (string)Tutor::DEFAULT_PAPERS_MONTH,
-        'paper_questions' => (string)Tutor::DEFAULT_PAPER_QUESTIONS, 'is_active' => 1, 'sort_order' => '0', 'chapter_ids' => []];
+        'paper_questions' => (string)Tutor::DEFAULT_PAPER_QUESTIONS, 'is_active' => 1, 'sort_order' => '0', 'chapter_ids' => [], 'notes' => 0, 'note_section_ids' => []];
 }
 $picked = array_map('intval', (array)$form['chapter_ids']);
+$pickedSections = array_map('intval', (array)($form['note_section_ids'] ?? []));
+$noteSections = TutorShop::notesReady() ? Notes::sections(true) : [];
+$codesOn = Coupons::kindReady();
+$codes = $codesOn ? Db::all("SELECT c.*, (SELECT COUNT(*) FROM coupon_uses u WHERE u.coupon_id = c.id) AS used FROM coupons c WHERE 1=1" . Coupons::kindSql('products', 'c') . ' ORDER BY c.id DESC') : [];
+$editCode = $codesOn && (int)($_GET['code'] ?? 0) > 0 ? Db::one('SELECT * FROM coupons c WHERE c.id = ?' . Coupons::kindSql('products', 'c'), [(int)$_GET['code']]) : null;
+$productNames = array_column($products, 'name', 'id');
 $openChapters = TutorShop::ready() ? Db::all('SELECT id, name, category FROM chapters WHERE tutor_open = 1 AND is_visible = 1 ORDER BY category, sort_order, name') : [];
 $recent = TutorShop::ready() ? Db::all('SELECT u.*, p.name, t.name AS tutor_name, t.email FROM tutor_purchases u JOIN tutor_products p ON p.id = u.product_id
                                           LEFT JOIN tutors t ON t.id = u.tutor_id ORDER BY u.id DESC LIMIT 100') : [];
@@ -164,12 +179,84 @@ require __DIR__ . '/../includes/header.php';
                         </div>
                     <?php endif; ?>
                 </details>
+                <?php if (TutorShop::notesReady()): ?>
+                    <details <?= (int)($form['notes'] ?? 0) ? 'open' : '' ?> style="margin-bottom: var(--space-3);">
+                        <summary><b>Study notes</b> <span class="cell-sub"><?= (int)($form['notes'] ?? 0) ? ($pickedSections ? count($pickedSections) . ' section' . (count($pickedSections) === 1 ? '' : 's') : 'every section') : 'not in this product' ?></span></summary>
+                        <label class="check-inline" style="margin: 8px 0 0 16px;"><input type="checkbox" name="notes" value="1" <?= (int)($form['notes'] ?? 0) ? 'checked' : '' ?>> <span>Buyers read the study notes open to everyone, on the site with their name across each page (downloads only where a note allows)</span></label>
+                        <?php if ($noteSections): ?>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; margin: 8px 0 0 16px;">
+                                <?php foreach ($noteSections as $s): ?>
+                                    <label class="check-inline"><input type="checkbox" name="note_section_ids[]" value="<?= (int)$s['id'] ?>" <?= in_array((int)$s['id'], $pickedSections, true) ? 'checked' : '' ?>> <span><?= e((string)$s['name']) ?></span></label>
+                                <?php endforeach; ?>
+                            </div>
+                            <p class="cell-sub" style="margin: 6px 0 0 16px;">None ticked: every section. Notes kept for a batch are never shown to teacher users.</p>
+                        <?php endif; ?>
+                        <?php if (!Notes::enabled()): ?><p class="cell-sub" style="margin: 6px 0 0 16px;">Study notes are off for the site, so this does nothing until they are on.</p><?php endif; ?>
+                    </details>
+                <?php endif; ?>
                 <button type="submit" class="btn btn-primary"><?= (int)$form['id'] ? 'Save' : 'Add the product' ?></button>
                 <?php if ((int)$form['id']): ?><a class="btn" href="<?= e(url('super/tutor_products.php')) ?>">Cancel</a><?php endif; ?>
             </form>
             <p class="cell-sub" style="margin-bottom: 0;">A change reaches what teachers already bought at once (papers, questions and chapters are read from the product each day); their days stay as they were. A product someone bought cannot be deleted: take it off sale.</p>
         </div>
     </div>
+
+    <?php if ($codesOn): $cf = $editCode ?? ['id' => 0, 'code' => '', 'kind' => 'percent', 'value' => '', 'product_ids' => '', 'starts_at' => null, 'ends_at' => null, 'max_uses' => null, 'per_student' => 1, 'is_active' => 1, 'note' => ''];
+        $cfProducts = $cf['product_ids'] ? array_map('intval', explode(',', (string)$cf['product_ids'])) : []; ?>
+    <div class="panel" id="codes">
+        <div class="panel-head">Offer codes for products · <?= count($codes) ?> <span class="cell-sub">teachers type one at checkout; the admin's plan codes are separate</span></div>
+        <?php if (!Features::on('coupons')): ?><div class="panel-body"><span class="pill pill-warn">Offer codes are off in the Control Panel</span> <span class="hint">Codes saved here work once they are on.</span></div><?php endif; ?>
+        <?php if ($codes): ?>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Code</th><th>Off</th><th>For</th><th>Dates</th><th class="num">Used</th><th>Status</th><th class="actions"></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($codes as $c): $ids = $c['product_ids'] ? array_map('intval', explode(',', (string)$c['product_ids'])) : []; ?>
+                        <tr>
+                            <td class="cell-main"><?= e((string)$c['code']) ?><?= $c['note'] ? '<span class="cell-sub" style="display: block;">' . e((string)$c['note']) . '</span>' : '' ?></td>
+                            <td><?= $c['kind'] === 'percent' ? (int)$c['value'] . '%' : e(Plans::money((int)$c['value'])) ?></td>
+                            <td><?= $ids ? e(implode(', ', array_map(static fn($i) => (string)($productNames[$i] ?? '#' . $i), $ids))) : 'Every product' ?></td>
+                            <td class="cell-sub"><?= $c['starts_at'] ? e(date('j M Y', (int)strtotime((string)$c['starts_at']))) : 'now' ?> – <?= $c['ends_at'] ? e(date('j M Y', (int)strtotime((string)$c['ends_at']))) : 'no end' ?></td>
+                            <td class="num"><?= (int)$c['used'] ?><?= $c['max_uses'] !== null ? ' / ' . (int)$c['max_uses'] : '' ?></td>
+                            <td><?= (int)$c['is_active'] ? '<span class="pill pill-ok">On</span>' : '<span class="pill">Off</span>' ?></td>
+                            <td class="actions"><a class="btn btn-sm" href="<?= e(url('super/tutor_products.php?code=' . (int)$c['id'])) ?>#codes">Edit</a></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+        <div class="panel-body">
+            <form method="post" action="tutor_products.php">
+                <?= csrf_field() ?><input type="hidden" name="action" value="code"><input type="hidden" name="code_id" value="<?= (int)$cf['id'] ?>">
+                <div class="field-row">
+                    <div class="form-group"><label class="form-label" for="cd-code">Code</label><input type="text" id="cd-code" name="code" class="form-control" maxlength="30" required value="<?= e((string)$cf['code']) ?>" placeholder="TEACHER20" style="text-transform: uppercase;"></div>
+                    <div class="form-group"><label class="form-label" for="cd-kind">Off</label>
+                        <select id="cd-kind" name="kind" class="form-control"><option value="percent" <?= $cf['kind'] === 'percent' ? 'selected' : '' ?>>Percent</option><option value="flat" <?= $cf['kind'] === 'flat' ? 'selected' : '' ?>>Rupees</option></select></div>
+                    <div class="form-group"><label class="form-label" for="cd-value">How much</label><input type="text" id="cd-value" name="value" class="form-control" inputmode="decimal" required
+                        value="<?= e($cf['value'] === '' ? '' : ($cf['kind'] === 'flat' ? rtrim(rtrim(number_format((int)$cf['value'] / 100, 2, '.', ''), '0'), '.') : (string)$cf['value'])) ?>"></div>
+                </div>
+                <div class="field-row">
+                    <div class="form-group"><label class="form-label" for="cd-starts">From <span class="cell-sub">optional</span></label><input type="date" id="cd-starts" name="starts" class="form-control" value="<?= e($cf['starts_at'] ? substr((string)$cf['starts_at'], 0, 10) : '') ?>"></div>
+                    <div class="form-group"><label class="form-label" for="cd-ends">Until <span class="cell-sub">optional</span></label><input type="date" id="cd-ends" name="ends" class="form-control" value="<?= e($cf['ends_at'] ? substr((string)$cf['ends_at'], 0, 10) : '') ?>"></div>
+                    <div class="form-group"><label class="form-label" for="cd-max">Uses in all <span class="cell-sub">empty: no limit</span></label><input type="number" id="cd-max" name="max_uses" class="form-control" min="1" value="<?= e($cf['max_uses'] !== null ? (string)$cf['max_uses'] : '') ?>"></div>
+                    <div class="form-group"><label class="form-label" for="cd-per">Uses a teacher</label><input type="number" id="cd-per" name="per_student" class="form-control" min="1" max="100" value="<?= (int)$cf['per_student'] ?>"></div>
+                </div>
+                <?php if ($products): ?>
+                    <p class="cell-sub" style="margin: 0 0 4px;">For which products (none ticked: every product)</p>
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: var(--space-3);">
+                        <?php foreach ($products as $p): ?><label class="check-inline"><input type="checkbox" name="product_ids[]" value="<?= (int)$p['id'] ?>" <?= in_array((int)$p['id'], $cfProducts, true) ? 'checked' : '' ?>> <span><?= e((string)$p['name']) ?></span></label><?php endforeach; ?>
+                    </div>
+                <?php endif; ?>
+                <div class="form-group"><label class="form-label" for="cd-note">Note <span class="cell-sub">for you only</span></label><input type="text" id="cd-note" name="note" class="form-control" maxlength="255" value="<?= e((string)$cf['note']) ?>"></div>
+                <label class="check-inline" style="margin-bottom: var(--space-3);"><input type="checkbox" name="is_active" value="1" <?= (int)$cf['is_active'] ? 'checked' : '' ?>> <span>On</span></label>
+                <button type="submit" class="btn btn-primary"><?= (int)$cf['id'] ? 'Save the code' : 'Add the code' ?></button>
+                <?php if ((int)$cf['id']): ?><a class="btn" href="<?= e(url('super/tutor_products.php')) ?>#codes">Cancel</a><?php endif; ?>
+            </form>
+            <p class="cell-sub" style="margin-bottom: 0;">A use counts only once the payment is made. A code that takes off the whole price starts the product at once, with no payment.</p>
+        </div>
+    </div>
+    <?php endif; ?>
 
     <div class="panel">
         <div class="panel-head">Give a product</div>
@@ -208,7 +295,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= e(date('j M Y', (int)strtotime((string)$u['starts_on']))) ?></td>
                             <td><?= e(date('j M Y', (int)strtotime((string)$u['ends_on']))) ?><?= $running ? '' : ' <span class="pill">over</span>' ?></td>
                             <td class="num"><?= e(Plans::money((int)$u['amount_paise'])) ?></td>
-                            <td><?= $u['source'] === 'payment' ? 'Online payment' : 'Given' ?><?php if ($u['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$u['note']) ?></span><?php endif; ?></td>
+                            <td><?= match ($u['source']) { 'payment' => 'Online payment', 'coupon' => 'Offer code', default => 'Given' } ?><?php if ($u['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$u['note']) ?></span><?php endif; ?></td>
                             <td class="actions">
                                 <?php if ($running && $u['tutor_name'] !== null): ?>
                                     <form method="post" action="tutor_products.php" class="inline-form" style="display: flex; gap: 6px;">

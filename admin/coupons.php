@@ -36,7 +36,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string)($_POST['action'] ?? '');
     try {
         if ($action === 'coupon') {
-            Coupons::save($editId, $_POST, $by);
+            // Always a plan code here; teacher products' codes are the super admin's.
+            Coupons::save($editId, ['for_kind' => 'plans', 'product_ids' => []] + $_POST, $by);
             flash('Code saved.');
             redirect('admin/coupons.php');
         }
@@ -63,8 +64,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $plans = Plans::all();
 $planNames = array_column($plans, 'name', 'id');
-$coupons = Db::all('SELECT c.*, (SELECT COUNT(*) FROM coupon_uses u WHERE u.coupon_id = c.id) AS used FROM coupons c ORDER BY c.id DESC');
-$edit = $editId > 0 ? Db::one('SELECT * FROM coupons WHERE id = ?', [$editId]) : null;
+// Plan codes only: teacher products' codes are the super admin's (super/tutor_products.php, migration 083).
+$coupons = Db::all('SELECT c.*, (SELECT COUNT(*) FROM coupon_uses u WHERE u.coupon_id = c.id) AS used FROM coupons c WHERE 1=1' . Coupons::kindSql('plans', 'c') . ' ORDER BY c.id DESC');
+$edit = $editId > 0 ? Db::one('SELECT * FROM coupons c WHERE c.id = ?' . Coupons::kindSql('plans', 'c'), [$editId]) : null;
 $f = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'coupon' ? $_POST : ($edit ? [
     'code' => $edit['code'], 'kind' => $edit['kind'],
     'value' => $edit['kind'] === 'flat' ? rtrim(rtrim(number_format($edit['value'] / 100, 2, '.', ''), '0'), '.') : $edit['value'],

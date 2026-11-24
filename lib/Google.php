@@ -67,7 +67,8 @@ final class Google
     /**
      * Begin: the address of Google's sign-in page.
      *
-     * @param string $intent 'signin' (any entry page) or 'link' (profile)
+     * @param string $intent 'signin' (any entry page), 'link' (profile) or
+     *                       'tutor' (a teacher user's sign-in, migration 083)
      */
     public static function start(string $intent): string
     {
@@ -76,7 +77,7 @@ final class Google
             'state'    => bin2hex(random_bytes(16)),
             'nonce'    => bin2hex(random_bytes(16)),
             'verifier' => $verifier,
-            'intent'   => $intent === 'link' ? 'link' : 'signin',
+            'intent'   => in_array($intent, ['link', 'tutor'], true) ? $intent : 'signin',
             'at'       => time(),
         ];
         $q = [

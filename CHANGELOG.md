@@ -7,6 +7,30 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.61.0 — 24 November 2026
+
+**Migration 083** (run `pn_db_update.php`).
+
+Teacher users: offer codes, study notes in a product, Sign in with Google.
+
+- Offer codes for teacher products, made by the super admin on Teacher
+  products (a percentage or rupees off, for chosen products or all, between
+  dates, uses in all and per teacher). Teachers type one at checkout and see
+  the new price before paying; a use counts only once the money is paid, and
+  a code that takes off the whole price starts the product at once. Plan
+  codes and product codes are kept apart: the admin's Offer codes page shows
+  and makes plan codes only.
+- A product can include study notes: its buyers read the notes open to
+  everyone (never a batch's) in the sections ticked, on the site with their
+  name and email across each page; downloads only where a note allows. Notes
+  appears in their menu while such a product runs.
+- "Continue with Google" on the teacher sign-in, once the Google keys are
+  saved: their own account (joined by Google, or by its email the first
+  time), or a new one after sign-up. Never a student's account, and never an
+  account joined to a different Google login.
+- The Privacy Policy names Google for teacher accounts (version
+  2026-11-24.2), so everyone is asked to agree again.
+
 ## 1.60.0 — 24 November 2026
 
 No migration.

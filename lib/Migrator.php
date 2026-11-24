@@ -108,6 +108,7 @@ final class Migrator
         '080_strict_mode.sql'            => [['c', 'exam_patterns.strict_mode'], ['c', 'quiz_attempts.fullscreen_exits']],
         '081_lecture_review.sql'         => [['t', 'lecture_views'], ['c', 'lectures.review_note']],
         '082_badges.sql'                 => [['t', 'student_badges']],
+        '083_tutor_extras.sql'           => [['t', 'tutor_product_note_sections'], ['c', 'coupons.for_kind'], ['c', 'tutors.google_sub']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

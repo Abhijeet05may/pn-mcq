@@ -156,7 +156,7 @@ baat-cheet (message, broadcast), aur online admission.**
 | Student | ✅ | inbox / notification page nahi (sirf email aur dashboard) |
 | Parent | 🟡 | online fees, teacher se baat, PTM booking, bachche ki chhutti ki arzi nahi |
 | Institute teacher | 🟡 | `institute_teacher_role.md` ke 9 adhoore hisse (Sec 7, Phase 10) |
-| Teacher user (bahar ka) | 🟡 | offer code, product me notes, Google sign-in nahi |
+| Teacher user (bahar ka) | ✅ | 1.61.0: offer code, product me notes, Google sign-in |
 | Staff (admin, editor) | ✅ | |
 | Super admin | ✅ | |
 | Public site, blog, course pages | ✅ | |
@@ -234,7 +234,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - [ ] Feedback survey (class/teacher rating, NPS) — gumnaam ya naam ke saath (faisla)
 - [ ] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me
 
-### Phase 16 — LMS (2) — detail plan section 18 me
+### Phase 16 — LMS (2) — detail plan section 18 me — bana (1.57.0, 1.58.0), 24 Nov 2026
 - [x] Teacher lecture upload kare (approval ke saath, materials jaisa) — 1.57.0
 - [x] Video kitna dekha — student aur teacher ko dikhe — 1.57.0
 - ~~Course structure: module → lesson → quiz, progress %~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
@@ -242,13 +242,13 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - ~~Zoom ki participant list se haazri~~ — chhoda (owner, 24 Nov 2026)
 - [x] Badge / inaam (streak, 100 sawaal, pehla rank) — 1.58.0
 
-### Phase 17 — Platform — detail plan section 18 me
+### Phase 17 — Platform — detail plan section 18 me — bana (1.59.0–1.61.0), 24 Nov 2026
 - ~~PWA: install, offline shell, web push (F34)~~ — chhoda (owner, 24 Nov 2026: zaroorat nahi)
 - ~~Hindi UI (F35)~~ — chhoda (owner, 24 Nov 2026)
 - [x] Module preset (School / Coaching / Govt exam) — Control Panel ke features ko group karke — 1.59.0
 - [x] Baaki pages branch-aware (`BRANCH_BLIND` khaali ho) — 1.59.0, ab `WHOLE_INSTITUTE`
 - [x] Owner ka ek dashboard: admission, paisa, baaki, haazri, result — 1.60.0
-- [ ] Teacher user ke baaki: offer code, product me notes, Google sign-in
+- [x] Teacher user ke baaki: offer code, product me notes, Google sign-in — 1.61.0
 
 ### Jo nahi banana (abhi)
 - ⛔ OMR scan, webcam proctoring — Hostinger par image/video processing nahi
@@ -681,11 +681,11 @@ upload.
 - [x] `admin/institute.php` "Institute at a glance": admission (naye student, enquiry, admission %), paisa (fees aayi, baaki, overdue, plans, kharcha, bacha), haazri (students 30 din, aaj teacher punch, aaj ki class), result (is mahine ke test, ausat, batch-wise, 6 mahine)
 - [x] Super admin aur admin (part `admin.overview`); branch wala admin apni branch; paisa sirf `money.*` hak ke saath; har aankda apne page se link; kuch nahi likhe
 
-### 18.5 Release 1.61.0 — Teacher user: offer code, notes, Google (migration 083)
-- [ ] Product ke offer code: super admin products page par; wahi `coupons` (plan ya product); checkout par, gateway ke baad hi ginti; muft ho jaye to seedha `TutorShop::grant()`
-- [ ] Product me notes: product notes ke section chune (koi nahi = sab); `tutor/notes.php` reader, teacher ka naam aur email page par; download sirf jahan note allow kare; sirf khule, kisi batch ke nahi
-- [ ] Google se sign-in: wahi Google app aur callback; `tutors.google_sub`; student account kabhi nahi (F7); naya ho to signup (consent)
-- [ ] Privacy version
+### 18.5 Release 1.61.0 — Teacher user: offer code, notes, Google (migration 083) — bana, 24 Nov 2026
+- [x] Product ke offer code: super admin products page par; wahi `coupons` (plan ya product); checkout par, gateway ke baad hi ginti; muft ho jaye to seedha `TutorShop::grant()`
+- [x] Product me notes: product notes ke section chune (koi nahi = sab); `tutor/notes.php` reader, teacher ka naam aur email page par; download sirf jahan note allow kare; sirf khule, kisi batch ke nahi
+- [x] Google se sign-in: wahi Google app aur callback; `tutors.google_sub`; student account kabhi nahi (F7); naya ho to signup (consent)
+- [x] Privacy version
 
 ### 18.6 Faisle (owner ne maana, 24 Nov 2026)
 

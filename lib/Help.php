@@ -800,6 +800,9 @@ final class Help
                 'Buying the same product again adds its days after the one held. Different products run together: papers a month are added up, questions a paper are the largest, chapters are all of them.',
                 'Give a product by hand for money taken at the office or a trial, with a note; End stops a purchase today. Both are in Staff activity. A refund itself is made in the gateway\'s dashboard.',
                 'A product someone bought cannot be deleted; take it off sale. The super admin\'s own access on Teacher users, with its own limits, still works beside products and wins where it sets a limit.',
+                'Study notes: tick it in a product and its buyers read the notes open to everyone (never a batch\'s), in the sections ticked or all of them, on the site with their name and email across each page. Downloads only where a note allows them.',
+                'Offer codes for products are made here and are separate from the admin\'s plan codes: a percentage or rupees off, for chosen products or all, between dates, uses in all and per teacher. A use counts once the money is paid; a code that takes off the whole price starts the product at once. They work while "Offer and redeem codes" is on in the Control Panel.',
+                'Teachers can also sign in with Google once the Google keys are saved (Sign-in & email). Their teacher account stays apart from any student account with the same email.',
             ],
         ],
 

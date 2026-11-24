@@ -626,6 +626,57 @@ final class Notes
     private const COLS_SQL = 'n.id, n.title, n.description, n.file_ext, n.file_bytes, n.thumb_path, n.allow_download, n.note_chapter_id, n.*,
                     h.name AS chapter_name, c.name AS category_name, s.name AS section_name, s.colour';
 
+    // ---- teacher users (migration 083, decision F83) --------------------------------------
+
+    /**
+     * SQL true for a note a teacher user may read: on, with every folder
+     * above it, approved, its time come, for everyone (never a batch's), in
+     * the sections their products give ([] every section). Never read from the
+     * student session, so a browser signed in as both sees no batch's file.
+     */
+    private static function tutorSql(array $sections): string
+    {
+        $sql = 'n.is_active = 1 AND h.is_active = 1 AND c.is_active = 1 AND s.is_active = 1';
+        if (self::materialsReady()) {
+            $sql .= " AND n.status = 'published' AND (n.opens_at IS NULL OR n.opens_at <= NOW()) AND n.batch_id IS NULL";
+        }
+        $ids = array_values(array_filter(array_map('intval', $sections)));
+        return $sql . ($ids ? ' AND s.id IN (' . implode(',', $ids) . ')' : '');
+    }
+
+    /** What a teacher user can browse: sections > categories > chapters with notes for them. */
+    public static function tutorLibrary(array $sections): array
+    {
+        $out = [];
+        foreach (Db::all(
+            'SELECT s.id AS sid, s.name AS sname, s.colour, c.id AS cid, c.name AS cname, h.id AS hid, h.name AS hname, COUNT(n.id) AS notes' . self::JOIN_SQL . '
+              WHERE ' . self::tutorSql($sections) . '
+              GROUP BY s.id, c.id, h.id
+              ORDER BY s.sort_order, s.name, c.sort_order, c.name, h.sort_order, h.name'
+        ) as $r) {
+            $sid = (int)$r['sid'];
+            $cid = (int)$r['cid'];
+            $out[$sid] ??= ['id' => $sid, 'name' => $r['sname'], 'colour' => $r['colour'], 'notes' => 0, 'categories' => []];
+            $out[$sid]['categories'][$cid] ??= ['id' => $cid, 'name' => $r['cname'], 'notes' => 0, 'chapters' => []];
+            $out[$sid]['categories'][$cid]['chapters'][(int)$r['hid']] = ['id' => (int)$r['hid'], 'name' => $r['hname'], 'notes' => (int)$r['notes']];
+            $out[$sid]['categories'][$cid]['notes'] += (int)$r['notes'];
+            $out[$sid]['notes'] += (int)$r['notes'];
+        }
+        return $out;
+    }
+
+    /** The notes of one chapter a teacher user may read, in their order. */
+    public static function tutorChapter(int $chapterId, array $sections): array
+    {
+        return Db::all('SELECT ' . self::COLS_SQL . self::JOIN_SQL . ' WHERE ' . self::tutorSql($sections) . ' AND h.id = ? ORDER BY n.sort_order, n.title', [$chapterId]);
+    }
+
+    /** Whether a teacher user with these sections may read this note (Notes::find() row). */
+    public static function tutorMayRead(array $note, array $sections): bool
+    {
+        return (bool)Db::value('SELECT 1' . self::JOIN_SQL . ' WHERE n.id = ? AND ' . self::tutorSql($sections), [(int)$note['id']]);
+    }
+
     /**
      * What a student can browse: sections > categories > chapters that
      * hold at least one open note, with their counts.

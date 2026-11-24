@@ -95,6 +95,7 @@ final class StaffAudit
         'tutor.chapters' => 'Chose the chapters teachers may use',
         'tutor.product' => 'Added, changed or deleted a teacher product',
         'tutor.grant'   => 'Gave a teacher user a product',
+        'tutor.coupon'  => 'Added or changed an offer code for teacher products',
         'tutor.end'     => 'Ended a teacher user\'s purchase',
         'offline.change' => 'Changed marks of an offline test already published',
         'parent.link'   => 'Added a parent to a student',

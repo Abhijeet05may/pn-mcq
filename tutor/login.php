@@ -7,6 +7,7 @@
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/entry_shell.php';
+require_once __DIR__ . '/../includes/google_button.php';
 
 if (!Tutor::on()) {
     http_response_code(404);
@@ -115,6 +116,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="submit" class="alt-link" style="background: none; border: 0; cursor: pointer; padding: 0;">Use another email, or send a new code</button>
             </form>
         <?php else: ?>
+            <?php if (Tutor::googleOffered()): ?>
+                <?= google_button('btn btn-outline', 'Continue with Google', false, 'tutor/google.php') ?>
+                <div class="or-line">or</div>
+            <?php endif; ?>
             <form method="post" action="">
                 <?= csrf_field() ?>
                 <input type="hidden" name="step" value="email">

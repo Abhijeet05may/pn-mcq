@@ -43,6 +43,61 @@ final class Tutor
         return self::ready() && Features::on('tutors');
     }
 
+    private static ?bool $googleReady = null;
+
+    /** Migration 083: tutors.google_sub. */
+    public static function googleReady(): bool
+    {
+        if (self::$googleReady === null) {
+            try {
+                self::$googleReady = self::ready() && (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tutors' AND COLUMN_NAME = 'google_sub'");
+            } catch (PDOException $e) {
+                self::$googleReady = false;
+            }
+        }
+        return self::$googleReady;
+    }
+
+    /** Whether "Continue with Google" is offered to teachers: the institute's Google keys saved. */
+    public static function googleOffered(): bool
+    {
+        return self::on() && self::googleReady() && Google::configured();
+    }
+
+    /**
+     * Back from Google with a proven email (decision F84). In order: the
+     * teacher account joined to that Google login; else the one with that
+     * email, joined now (never one joined to a different Google login); else
+     * a new account, made on tutor/signup.php once they agree. A student's
+     * account is never looked at (F7: the two stay apart).
+     *
+     * @param array{sub:string,email:string,name:string} $g from Google::finish()
+     * @return string the page to go to next
+     * @throws RuntimeException with a message for the teacher
+     */
+    public static function googleLanding(array $g): string
+    {
+        if (!self::on() || !self::googleReady()) {
+            throw new RuntimeException('Teacher accounts are not open just now.');
+        }
+        $t = Db::one('SELECT * FROM tutors WHERE google_sub = ?', [$g['sub']]) ?: self::byEmail($g['email']);
+        if ($t) {
+            if ($t['google_sub'] !== null && $t['google_sub'] !== $g['sub']) {
+                throw new RuntimeException('Your teacher account is joined to a different Google account. Use that one, or sign in with a code sent to your email.');
+            }
+            if ($t['status'] !== 'active') {
+                throw new RuntimeException('This teacher account is closed. Please contact the institute.');
+            }
+            if ($t['google_sub'] === null) {
+                Db::update('tutors', ['google_sub' => $g['sub']], 'id = ?', [(int)$t['id']]);
+            }
+            self::signIn((int)$t['id']);
+            return 'tutor/index.php';
+        }
+        $_SESSION['tutor_new'] = ['email' => mb_strtolower($g['email']), 'at' => time(), 'name' => (string)$g['name'], 'google_sub' => $g['sub']];
+        return 'tutor/signup.php';
+    }
+
     public static function find(int $id): ?array
     {
         return $id > 0 ? (Db::one('SELECT * FROM tutors WHERE id = ?', [$id]) ?: null) : null;
@@ -70,6 +125,10 @@ final class Tutor
             throw new InvalidArgumentException('Please read and agree to the Privacy Policy and the Terms.');
         }
         $row = self::fields($in);
+        // A Google login proved the email (migration 083): joined from the start.
+        if (!empty($in['google_sub']) && self::googleReady() && !Db::value('SELECT 1 FROM tutors WHERE google_sub = ?', [(string)$in['google_sub']])) {
+            $row['google_sub'] = (string)$in['google_sub'];
+        }
         $id = Db::insert('tutors', $row + ['email' => $email, 'consent_version' => Privacy::VERSION, 'consent_at' => date('Y-m-d H:i:s')]);
         Consent::record(['name' => $row['name'], 'email' => $email, 'phone' => $row['phone']], 'tutor', ['age' => 'adult', 'guardian' => null]);
         return $id;
@@ -363,6 +422,8 @@ final class Tutor
         return [
             'account' => array_intersect_key($t, array_flip(['name', 'email', 'phone', 'institute_name', 'about', 'status', 'consent_version', 'consent_at', 'last_login_at', 'created_at'])),
             'consents' => Db::all("SELECT version, created_at FROM consents WHERE context = 'tutor' AND email = ? ORDER BY id", [(string)($t['email'] ?? '')]),
+            // Whether Google is joined, never Google's number for them.
+            'google_joined' => !empty($t['google_sub']),
             'purchases' => TutorShop::ready() ? TutorShop::export($id) : [],
         ];
     }

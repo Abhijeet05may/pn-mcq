@@ -9,6 +9,11 @@
  * when the payment is paid. One that brings the price to nothing starts
  * the plan with no payment.
  *
+ * Since migration 083 a coupon is for plans (the admin's, admin/coupons.php)
+ * or for teacher users' products (the super admin's, super/tutor_products.php,
+ * decision F82): for_kind keeps them apart, so a plan code never prices a
+ * product and the other way round. A teacher's use is counted by tutor_id.
+ *
  * A redeem code gives one plan once. Only its hash is kept; the codes are
  * shown once, to the admin who made them. Ten wrong tries a day lock a
  * student out of typing codes (login_attempts, "redeem:<id>").
@@ -21,6 +26,27 @@ final class Coupons
     public const MAX_REDEEM_FAILS = 10;
 
     // ---- coupons ------------------------------------------------------------------------
+
+    private static ?bool $kindReady = null;
+
+    /** Migration 083: codes for teacher products. */
+    public static function kindReady(): bool
+    {
+        if (self::$kindReady === null) {
+            try {
+                self::$kindReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'coupons' AND COLUMN_NAME = 'for_kind'");
+            } catch (PDOException $e) {
+                self::$kindReady = false;
+            }
+        }
+        return self::$kindReady;
+    }
+
+    /** SQL limiting coupons (alias) to one kind; nothing before migration 083, when every code is a plan's. */
+    public static function kindSql(string $kind, string $alias = 'coupons'): string
+    {
+        return self::kindReady() ? ' AND ' . preg_replace('/[^a-z0-9_]/i', '', $alias) . '.for_kind = ' . ($kind === 'products' ? "'products'" : "'plans'") : '';
+    }
 
     public static function normalise(string $code): string
     {
@@ -39,7 +65,7 @@ final class Coupons
             throw new RuntimeException('Offer codes are not available.');
         }
         $code = self::normalise($code);
-        $c = $code !== '' ? Db::one('SELECT * FROM coupons WHERE code = ?', [$code]) : null;
+        $c = $code !== '' ? Db::one('SELECT * FROM coupons WHERE code = ?' . self::kindSql('plans'), [$code]) : null;
         if (!$c || !(int)$c['is_active']) {
             throw new RuntimeException('That code is not one of ours. Check it and type it again.');
         }
@@ -62,6 +88,55 @@ final class Coupons
         $base = Plans::price($plan);
         $off = $c['kind'] === 'percent' ? intdiv($base * min(100, max(0, (int)$c['value'])), 100) : min($base, max(0, (int)$c['value']));
         return ['coupon' => $c, 'price' => $base - $off, 'saved' => $off];
+    }
+
+    /**
+     * The price of a teacher user's product with an offer code (migration
+     * 083, F82), or why the code does not apply. Checked when typed and again
+     * when the payment is made; a use counts only once the money is paid.
+     *
+     * @return array{coupon:array,price:int,saved:int}
+     * @throws RuntimeException with a message for the teacher
+     */
+    public static function applyProduct(string $code, array $product, int $tutorId): array
+    {
+        if (!Features::on('coupons') || !self::kindReady()) {
+            throw new RuntimeException('Offer codes are not available.');
+        }
+        $code = self::normalise($code);
+        $c = $code !== '' ? Db::one('SELECT * FROM coupons WHERE code = ?' . self::kindSql('products'), [$code]) : null;
+        if (!$c || !(int)$c['is_active']) {
+            throw new RuntimeException('That code is not one of ours. Check it and type it again.');
+        }
+        if ($c['starts_at'] !== null && strtotime((string)$c['starts_at']) > time()) {
+            throw new RuntimeException('That code starts on ' . date('j M Y', strtotime((string)$c['starts_at'])) . '.');
+        }
+        if ($c['ends_at'] !== null && strtotime((string)$c['ends_at']) < time()) {
+            throw new RuntimeException('That code has ended.');
+        }
+        $products = $c['product_ids'] ? array_map('intval', explode(',', (string)$c['product_ids'])) : [];
+        if ($products && !in_array((int)$product['id'], $products, true)) {
+            throw new RuntimeException('That code is not for this product.');
+        }
+        if ($c['max_uses'] !== null && (int)Db::value('SELECT COUNT(*) FROM coupon_uses WHERE coupon_id = ?', [(int)$c['id']]) >= (int)$c['max_uses']) {
+            throw new RuntimeException('That code has been used up.');
+        }
+        if ((int)Db::value('SELECT COUNT(*) FROM coupon_uses WHERE coupon_id = ? AND tutor_id = ?', [(int)$c['id'], $tutorId]) >= max(1, (int)$c['per_student'])) {
+            throw new RuntimeException('You have already used that code.');
+        }
+        $base = (int)$product['price_paise'];
+        $off = $c['kind'] === 'percent' ? intdiv($base * min(100, max(0, (int)$c['value'])), 100) : min($base, max(0, (int)$c['value']));
+        return ['coupon' => $c, 'price' => $base - $off, 'saved' => $off];
+    }
+
+    /** A teacher's use, recorded once its payment is paid (or the product given at nothing to pay). */
+    public static function recordTutorUse(int $couponId, int $tutorId, ?int $paymentId, int $savedPaise): void
+    {
+        if ($paymentId !== null && Db::value('SELECT 1 FROM coupon_uses WHERE payment_id = ?', [$paymentId])) {
+            return;
+        }
+        Db::insert('coupon_uses', ['coupon_id' => $couponId, 'student_id' => null, 'tutor_id' => $tutorId, 'payment_id' => $paymentId,
+            'purchase_id' => null, 'saved_paise' => max(0, $savedPaise)]);
     }
 
     /** A use, recorded once its payment is paid (or the plan given, at nothing to pay). */
@@ -99,16 +174,26 @@ final class Coupons
         }
         $date = static fn(string $k, string $time): ?string => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($in[$k] ?? '')) ? $in[$k] . ' ' . $time : null;
         $plans = array_values(array_unique(array_filter(array_map('intval', (array)($in['plan_ids'] ?? [])))));
+        $forProducts = ($in['for_kind'] ?? '') === 'products';
+        $products = array_values(array_unique(array_filter(array_map('intval', (array)($in['product_ids'] ?? [])))));
         $max = trim((string)($in['max_uses'] ?? ''));
         $data = [
             'code' => $code, 'kind' => $kind, 'value' => $value,
-            'plan_ids' => $plans ? implode(',', $plans) : null,
+            'plan_ids' => !$forProducts && $plans ? implode(',', $plans) : null,
             'starts_at' => $date('starts', '00:00:00'), 'ends_at' => $date('ends', '23:59:59'),
             'max_uses' => $max === '' ? null : max(1, (int)$max),
             'per_student' => max(1, min(100, (int)($in['per_student'] ?? 1))),
             'is_active' => !empty($in['is_active']) ? 1 : 0,
             'note' => mb_substr(trim((string)($in['note'] ?? '')), 0, 255) ?: null,
         ];
+        if (self::kindReady()) {
+            $data['for_kind'] = $forProducts ? 'products' : 'plans';
+            $data['product_ids'] = $forProducts && $products ? implode(',', $products) : null;
+            // A code is changed only as the kind it was made: the admin's plan page never edits a product code.
+            if ($id > 0 && !Db::value('SELECT 1 FROM coupons WHERE id = ?' . self::kindSql($forProducts ? 'products' : 'plans'), [$id])) {
+                throw new RuntimeException('That code is not one you can change here.');
+            }
+        }
         try {
             if ($id > 0) {
                 Db::update('coupons', $data, 'id = ?', [$id]);
@@ -163,7 +248,7 @@ final class Coupons
         if ($raw === '' || Db::value('SELECT 1 FROM redeem_codes WHERE code_hash = ?', [hash('sha256', $raw)])) {
             return null;
         }
-        return Db::value('SELECT 1 FROM coupons WHERE code = ?', [$raw]) ? $raw : null;
+        return Db::value('SELECT 1 FROM coupons WHERE code = ?' . self::kindSql('plans'), [$raw]) ? $raw : null;
     }
 
     /** Wrong codes typed today by this student. */
