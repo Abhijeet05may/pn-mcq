@@ -2,8 +2,8 @@
 /**
  * A month of the institute calendar (lib/Calendar.php): a grid of the month
  * with each day's holidays, exams and events, and the list under it. Shared
- * by the student, parent, teacher and admin pages; styled with whichever
- * side's tokens are defined (the student --s- names, else the staff ones).
+ * by the student, parent, teacher and admin pages; styled with the staff
+ * tokens, or the student --s- ones inside body.s-themed.
  * Holidays are amber (they change what happens that day); nothing else is
  * coloured.
  */
@@ -36,10 +36,15 @@ function calendar_view(array $events, string $month, string $base, ?callable $ac
     $today = date('Y-m-d');
     ?>
     <style>
-        .cal { --k-line: var(--s-line, var(--border)); --k-card: var(--s-card, var(--surface-raised)); --k-sunken: var(--s-sunken, var(--surface-sunken));
-               --k-ink: var(--s-ink, var(--text-primary)); --k-dim: var(--s-ink-dim, var(--text-muted)); --k-accent: var(--s-primary, var(--accent));
-               --k-warn: var(--s-warn, var(--state-warning)); --k-warn-soft: var(--s-warn-soft, var(--state-warning-soft));
-               --k-radius: var(--s-radius, var(--radius, 8px)); color: var(--k-ink); display: grid; gap: 12px; }
+        /* The --s- tokens are defined on every page and turn dark only inside body.s-themed, so the staff side
+           must not fall back to them: it takes its own, which follow its theme. */
+        .cal { --k-line: var(--border); --k-card: var(--surface-raised); --k-sunken: var(--surface-sunken);
+               --k-ink: var(--text-primary); --k-dim: var(--text-muted); --k-accent: var(--accent);
+               --k-warn: var(--state-warning); --k-warn-soft: var(--state-warning-soft);
+               --k-radius: var(--radius, 8px); color: var(--k-ink); display: grid; gap: 12px; }
+        .s-themed .cal { --k-line: var(--s-line); --k-card: var(--s-card); --k-sunken: var(--s-sunken);
+               --k-ink: var(--s-ink); --k-dim: var(--s-ink-dim); --k-accent: var(--s-primary);
+               --k-warn: var(--s-warn); --k-warn-soft: var(--s-warn-soft); --k-radius: var(--s-radius, 8px); }
         .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
         .cal-nav h2 { margin: 0; font-size: 18px; }
         .cal-nav a { color: var(--k-accent); text-decoration: none; font-weight: 600; }

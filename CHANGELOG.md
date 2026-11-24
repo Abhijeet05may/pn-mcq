@@ -16,6 +16,8 @@ No migration.
   see them as before.
 - On the New message and reply forms, "(optional)" stays on the line of its
   label.
+- The calendar on the admin's and the teacher's Calendar pages follows the
+  dark theme too; it had the same fault.
 
 
 ## 1.61.1 — 24 November 2026
