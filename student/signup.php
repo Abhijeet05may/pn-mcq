@@ -95,6 +95,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         </form>
 
         <p class="alt-link">Already have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a></p>
+        <?php if (Guardian::on()): ?>
+            <p class="alt-link">A parent? <a href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a></p>
+        <?php endif; ?>
     </div>
     <?= entry_close() ?>
     <?= entry_foot() ?>

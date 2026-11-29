@@ -189,6 +189,9 @@ function pub_open(array $p): void
                 <?php if ($x['showSignIn']): ?>
                     <a class="h-btn ghost" href="<?= e(url('student/login.php')) ?>">Student sign-in</a>
                 <?php endif; ?>
+                <?php if ($x['parentSignIn']): ?>
+                    <a class="h-btn ghost" href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a>
+                <?php endif; ?>
                 <?php if ($x['staffHome']): ?>
                     <a class="h-btn ghost" href="<?= e($x['staffHome']) ?>">Staff area</a>
                 <?php endif; ?>
@@ -382,11 +385,14 @@ function pub_close(): void
             <?php if ($x['showSignIn']): ?>
                 <a href="<?= e(url('student/login.php')) ?>">Student sign-in</a>
             <?php endif; ?>
+            <?php if ($x['parentSignIn']): ?>
+                <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a>
+            <?php endif; ?>
         </nav>
     </div>
     <div class="h-wrap h-foot-base">
         <p>© <?= date('Y') ?> <?= e($brand) ?>. Exam names belong to the bodies that conduct them; this site is not connected with any of them.</p>
-        <p><a href="<?= e(url('sitemap.xml')) ?>">Sitemap</a><?php if (Guardian::on() && Db::value('SELECT 1 FROM parents LIMIT 1')): ?> · <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a><?php endif; ?> · <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
+        <p><a href="<?= e(url('sitemap.xml')) ?>">Sitemap</a> · <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
     </div>
 </footer>
 

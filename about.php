@@ -89,6 +89,10 @@ pub_page_head($pg['kicker'], $pg['h1'], $pg['lead']);
                 <div class="h-prose">
                     <p><?= pub_t($c['parents']['text']) ?></p>
                     <p><?= pub_t($c['parents']['close']) ?></p>
+                    <?php if ($x['parentSignIn']): ?>
+                        <p>A parent the institute has added to their child's account follows the child's tests and results with a parent sign-in: a code comes to their email each time, with no password.</p>
+                        <p><a class="h-btn solid" href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a></p>
+                    <?php endif; ?>
                 </div>
             </div>
             <div class="h-card">

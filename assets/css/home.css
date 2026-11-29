@@ -119,6 +119,8 @@ main, .h-foot { position: relative; z-index: 1; }
 .h-start-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding-top: 16px; }
 .h-start-alt { margin: 12px 0 0; font-size: 14px; color: var(--h-ink-dim); }
 .h-start-alt a { font-weight: 600; color: var(--h-accent-2); }
+/* Inside the card a margin would show the gradient frame between the parts. */
+.h-start > .h-start-alt { margin: 0; padding-top: 12px; }
 .h-hero-more { margin: 18px 0 0; font-size: 14px; color: var(--h-ink-dim); }
 .h-hero-more a { font-weight: 600; color: var(--h-ink-soft); }
 .h-hero-more a:hover { color: var(--h-ink); }

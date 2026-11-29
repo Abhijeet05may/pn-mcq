@@ -771,7 +771,10 @@ opened without `.php`).
 - The hero asks how to start ("How do you want to start?") and only
   links: Continue as a guest (`student/info.php`), Sign in as a student,
   Sign in to my account, Create a new account, Google; each shown only
-  when the settings allow it (`$choices` in `index.php`). No form is
+  when the settings allow it (`$choices` in `index.php`). Under them, the
+  public menu and footer, About's "For parents", and the student sign-in
+  and sign-up pages offer the parent sign-in while `Guardian::on()`
+  (`PublicSite::ctx()['parentSignIn']`). No form is
   handled in `index.php`: the guest form, its checks and CAPTCHA live on
   `student/info.php`. A student already known to the session sees
   "Welcome back" instead.

@@ -129,6 +129,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>
             <p class="alt-link" style="margin-top: 8px;">Just want to try a test? <a href="<?= e(url('student/info.php')) ?>">Continue as a guest</a></p>
         <?php endif; ?>
+        <?php if (Guardian::on()): ?>
+            <p class="alt-link" style="margin-top: 8px;">A parent? <a href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a></p>
+        <?php endif; ?>
     </div>
     <?= entry_close() ?>
     <?= entry_foot() ?>

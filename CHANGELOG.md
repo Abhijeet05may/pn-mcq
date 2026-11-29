@@ -7,6 +7,21 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.61.4 — 30 November 2026
+
+No migration.
+
+- The parent sign-in (`parent/login.php`) is offered where a parent looks
+  for it: under the choices on the homepage, in the phone menu and the footer
+  of every public page, in the "For parents" part of About, and on the student
+  sign-in and sign-up pages. Shown while Parents is on in the Control Panel;
+  the footer used to show it only once a parent account existed.
+- On a phone, the menu of the public pages scrolls inside itself, so the
+  sign-in buttons at its end can always be reached.
+- The "Not you? Change details" line under "Welcome back" on the homepage no
+  longer shows a strip of the card's coloured frame above it.
+
+
 ## 1.61.3 — 29 November 2026
 
 No migration.

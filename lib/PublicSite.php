@@ -231,6 +231,8 @@ final class PublicSite
             'practiceUrl'    => url('student/select.php?mode=practice'),
             'mockUrl'        => url('student/select.php?mode=mock'),
             'staffHome'      => Auth::check() ? url(Auth::homeFor(Auth::role())) : null,
+            // Parents sign in apart (parent/, an email code); shown while the Control Panel has parents on.
+            'parentSignIn'   => Guardian::on(),
             'coursePages'    => CoursePage::published(),
         ];
         return self::$ctx;
