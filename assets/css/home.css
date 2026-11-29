@@ -73,6 +73,8 @@ main, .h-foot { position: relative; z-index: 1; }
 .h-menu-btn[aria-expanded="true"] .h-ic-open { display: none; }
 .h-menu-btn[aria-expanded="true"] .h-ic-close { display: block; }
 .h-menu { border-top: 1px solid var(--h-line); background: var(--h-head-solid); }
+/* The bar sticks to the top, so a menu taller than the screen would never show its last buttons: it scrolls inside. */
+.h-menu { max-height: calc(100vh - 65px); max-height: calc(100dvh - 65px); overflow-y: auto; overscroll-behavior: contain; }
 .h-menu nav { display: flex; flex-direction: column; padding: 8px 0 18px; }
 .h-menu nav > a { padding: 13px 4px; font-size: 16px; border-bottom: 1px solid var(--h-line); }
 .h-menu-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
