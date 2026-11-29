@@ -70,6 +70,14 @@ try {
     settings_cache(true);
     check('with group tests off, no reminders are queued', GroupTest::queueReminders() === 0);
     check('and a group paper cannot be started', GroupTest::startBlock(['id' => 0], 1) === 'Group tests are not available.');
+    // A shared link opened by someone not signed in is gone too (it was only for accounts before 1.61.3).
+    $groupCode = 'ZZCP' . strtoupper(bin2hex(random_bytes(3)));
+    $groupId = Db::insert('group_tests', ['code' => $groupCode, 'title' => 'ZZ panel group ' . $groupCode, 'made_by' => 'staff', 'category' => 'IIT-JEE Mains',
+        'pattern_id' => (int)Db::value("SELECT id FROM exam_patterns WHERE mode <> 'teacher' ORDER BY id LIMIT 1"), 'question_count' => 5,
+        'starts_at' => date('Y-m-d H:i:s', time() + 7200), 'duration_min' => 30, 'ends_at' => date('Y-m-d H:i:s', time() + 9000), 'status' => 'scheduled']);
+    $visitor = new Browser();
+    $h = $visitor->get('student/group.php?c=' . $groupCode);
+    check('with group tests off, the shared link is not available to a visitor', $visitor->status === 404 && !str_contains($h, 'ZZ panel group'), (string)$visitor->status);
     Features::set('blog', false);
     settings_cache(true);
     check('a public page of a feature off is not offered (menus, sitemap)', !PublicSite::has('blog'));
@@ -165,6 +173,9 @@ try {
     }
     foreach ($staff as $id) {
         Db::run('DELETE FROM admin_users WHERE id = ?', [$id]);
+    }
+    if (!empty($groupId)) {
+        Db::run('DELETE FROM group_tests WHERE id = ?', [$groupId]);
     }
     Db::run("DELETE FROM login_attempts WHERE username LIKE 'zz_cp_%'");
     if ($sid) {

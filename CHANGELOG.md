@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.61.3 — 29 November 2026
+
+No migration.
+
+- With group tests switched off in the Control Panel, a group test's shared
+  link now answers "not available" to everyone. Before, only a signed-in
+  account was turned away; a guest or someone not signed in could still open
+  the link and see the test's name and time.
+
+
 ## 1.61.2 — 25 November 2026
 
 No migration.
