@@ -649,8 +649,8 @@ pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
 
 **Number:** Phase 16 aur 17 pehle bane (section 18), isliye 1.57–1.61 aur
 migration 081–083 unke hue, aur 1.62 / 084 student ke diye parent ke account
-(30 Nov 2026) ka hua. Phase 15 shuru hone par apne naye number lega
-(release 1.63 se, migration 085 se).
+(30 Nov 2026) ka hua, aur 1.63 ek sign-in page ka (bina migration). Phase 15 shuru hone par apne naye number lega
+(release 1.64 se, migration 085 se).
 
 ---
 

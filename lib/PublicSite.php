@@ -226,7 +226,9 @@ final class PublicSite
             'studentKnown'   => $studentKnown,
             'signupOpen'     => $signupOpen,
             'selfAccounts'   => $selfAccounts,
-            'showSignIn'     => !$studentSignedIn && $loginMode === Student::LOGIN_OPTIONAL,
+            // One "Sign in" for students, parents and teachers (signin.php); shown while any tab is open.
+            'showSignIn'     => !$studentSignedIn && self::waysIn('signin') !== [],
+            'showSignUp'     => !$studentSignedIn && self::waysIn('signup') !== [],
             'plans'          => $plans,
             'practiceUrl'    => url('student/select.php?mode=practice'),
             'mockUrl'        => url('student/select.php?mode=mock'),
@@ -253,6 +255,40 @@ final class PublicSite
             '{gmax}'        => (string)GroupTest::MAX_MEMBERS,
             '{glead}'       => (string)GroupTest::MIN_LEAD_MIN,
         ]);
+    }
+
+    /**
+     * The ways in, for the one sign-in page and the one sign-up page (owner's
+     * request, 1.63.0): each is a tab, and each tab is its own page as before.
+     * A tab is offered only while its way in is open. This is the one list:
+     * the tab bar (includes/entry_shell.php), signin.php, signup.php and the
+     * homepage all read it.
+     *
+     * @param string $kind 'signin' or 'signup'
+     * @return array<string, array{0:string,1:string}> key => [label, path]
+     */
+    public static function waysIn(string $kind): array
+    {
+        $tabs = [];
+        if ($kind === 'signup') {
+            if (Student::signupOpen()) {
+                $tabs['student'] = ['Student account', 'student/signup.php'];
+            }
+            if (Tutor::on()) {
+                $tabs['teacher'] = ['Teacher account', 'tutor/login.php?new=1'];
+            }
+            return $tabs;
+        }
+        if (Student::loginMode() !== Student::LOGIN_OFF) {
+            $tabs['student'] = ['Student', 'student/login.php'];
+        }
+        if (Guardian::on()) {
+            $tabs['parent'] = ['Parent', 'parent/login.php'];
+        }
+        if (Tutor::on()) {
+            $tabs['teacher'] = ['Teacher', 'tutor/login.php'];
+        }
+        return $tabs;
     }
 
     /**

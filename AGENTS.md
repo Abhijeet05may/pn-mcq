@@ -769,11 +769,11 @@ opened without `.php`).
   account), never from text in the page, so changing a limit in
   `admin/access.php` changes the card.
 - The hero asks how to start ("How do you want to start?") and only
-  links: Continue as a guest (`student/info.php`), Sign in as a student,
-  Sign in to my account, Create a new account, Google; each shown only
-  when the settings allow it (`$choices` in `index.php`). Under them, the
-  public menu and footer, About's "For parents", and the student sign-in
-  and sign-up pages offer the parent sign-in while `Guardian::on()`
+  links: Sign in (`signin`), Create an account (`signup`) and Continue as
+  a guest (`student/info.php`); each shown only when the settings allow it
+  (`$choices` in `index.php`, from `PublicSite::waysIn()`; see "One
+  sign-in, one sign-up" below). A parent is pointed to `signin?as=parent`;
+  About's "For parents" links the parent sign-in while `Guardian::on()`
   (`PublicSite::ctx()['parentSignIn']`). No form is
   handled in `index.php`: the guest form, its checks and CAPTCHA live on
   `student/info.php`. A student already known to the session sees
@@ -3253,6 +3253,36 @@ which email to use). `lib/Guardian.php` stays the only reader and writer of
   identity off their agreements (`Consent::withdrawParent()`). The Privacy
   Policy says all this (`Privacy::VERSION` 2026-11-30).
 - Test: `tools/test_parent_named.php`.
+
+## Later additions (no migration, 1.63.0)
+
+**One sign-in, one sign-up** (owner's request of 30 Nov 2026: one way in
+instead of a page for each kind of person).
+- **`PublicSite::waysIn('signin' | 'signup')` is the one list of tabs**:
+  sign-in has Student (while student sign-in is not off), Parent
+  (`Guardian::on()`) and Teacher (teacher users, `Tutor::on()`); sign-up has
+  Student account (`Student::signupOpen()`) and Teacher account. A new way in
+  is one more entry there.
+- **Each tab is still its own page with its own checks**: `student/login.php`,
+  `parent/login.php`, `tutor/login.php`, `student/signup.php` and
+  `tutor/login.php?new=1` (the same code, worded for a new account). Each draws
+  the bar with `entry_tabs($kind, $current)` (`includes/entry_shell.php`; no
+  bar with fewer than two) and passes its kind to `entry_open()`, so the panel
+  beside the form is about that person. Old addresses, emails and Google's
+  callback keep working.
+- `signin` and `signup` (root `signin.php`, `signup.php`) only send the visitor
+  to the tab named by `?as=`, else the first open; with no way to sign in,
+  the guest form; with none to sign up, `signin`. **Nothing is remembered
+  between visits**: a cookie for the last tab would be one more thing kept in
+  the browser for the Privacy Policy to name.
+- The homepage offers Sign in, Create an account and the guest's way; the
+  public top bar, menu and footer have one Sign in (`ctx()['showSignIn']`) and
+  Create an account (`showSignUp`). Google is on the Student tab, not the hero.
+- **Staff never sign in here** (rule 5): editors, admins and the institute's
+  teachers at `login.php`, the super admin at `super/login.php`. The Teacher
+  tab is teacher users' and points the institute's teachers to the staff
+  sign-in.
+- Test: `tools/test_signin_tabs.php`.
 
 ## Design
 

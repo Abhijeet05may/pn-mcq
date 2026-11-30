@@ -93,8 +93,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <?= entry_open() ?>
+    <?= entry_open('parent') ?>
     <div class="card">
+        <?= entry_tabs('signin', 'parent') ?>
         <div class="header-logo">
             <h1>Parent sign-in</h1>
             <?php if ($pending): ?>

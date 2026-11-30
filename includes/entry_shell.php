@@ -48,9 +48,31 @@ function entry_top(): string
  * site beside the form card; on a phone the card alone. Close it with
  * entry_close().
  */
-function entry_open(): string
+function entry_open(string $for = 'student'): string
 {
-    return '<main class="entry-main"><div class="entry-split">' . entry_aside();
+    return '<main class="entry-main"><div class="entry-split">' . entry_aside($for);
+}
+
+/**
+ * The tabs above the form: Student, Parent, Teacher on a sign-in page,
+ * Student account, Teacher account on a sign-up page
+ * (PublicSite::waysIn()). Each tab is a link to its own page; with fewer
+ * than two open there is no bar.
+ *
+ * @param string $kind    'signin' or 'signup'
+ * @param string $current the tab this page is
+ */
+function entry_tabs(string $kind, string $current): string
+{
+    $tabs = PublicSite::waysIn($kind);
+    if (count($tabs) < 2) {
+        return '';
+    }
+    $out = '';
+    foreach ($tabs as $key => [$label, $path]) {
+        $out .= '<a class="entry-tab" href="' . e(url($path)) . '"' . ($key === $current ? ' aria-current="page"' : '') . '>' . e($label) . '</a>';
+    }
+    return '<nav class="entry-tabs" aria-label="' . ($kind === 'signup' ? 'Kind of account' : 'Who is signing in') . '">' . $out . '</nav>';
 }
 
 function entry_close(): string
@@ -62,15 +84,35 @@ function entry_close(): string
  * The panel beside the form. Each line is true of this site as it is set
  * up (AGENTS.md, public homepage: nothing untrue).
  */
-function entry_aside(): string
+function entry_aside(string $for = 'student'): string
 {
-    $points = [
-        'The exam\'s own screen: question palette, Save & Next, Mark for Review',
-        'Answers kept safe on your device if the internet drops',
-        'Marked on the server; the answer key never reaches your phone',
-    ];
-    if (Student::loginMode() !== Student::LOGIN_OFF) {
-        $points[] = 'With an account, every result and mistake in one place';
+    $title = 'Practise the way the exam is sat';
+    $sub = 'Timed tests on the real exam layout, marked the exam\'s own way.';
+    if ($for === 'parent') {
+        $title = 'Follow your child\'s progress';
+        $sub = 'What your child sees of their tests and results, on your own sign-in.';
+        $points = [
+            'Only your own child\'s details, never another student\'s',
+            'A code to your email each time; no password to remember',
+            'One sign-in for every child of yours who studies here',
+        ];
+    } elseif ($for === 'teacher') {
+        $title = 'Test papers from our question bank';
+        $sub = 'For teachers outside the institute who set papers for their own students.';
+        $points = [
+            'Pick questions by chapter and build a paper in minutes',
+            'Print it with your own institute\'s name and logo, with its answer key',
+            'A code to your email each time; no password to remember',
+        ];
+    } else {
+        $points = [
+            'The exam\'s own screen: question palette, Save & Next, Mark for Review',
+            'Answers kept safe on your device if the internet drops',
+            'Marked on the server; the answer key never reaches your phone',
+        ];
+        if (Student::loginMode() !== Student::LOGIN_OFF) {
+            $points[] = 'With an account, every result and mistake in one place';
+        }
     }
     $tick = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"'
         . ' stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
@@ -96,8 +138,8 @@ function entry_aside(): string
 
     return '<aside class="entry-aside" aria-label="About ' . e(brand_name()) . '">'
         . '<p class="ea-eyebrow">' . e(brand_name()) . '</p>'
-        . '<h2 class="ea-title">Practise the way the exam is sat</h2>'
-        . '<p class="ea-sub">Timed tests on the real exam layout, marked the exam\'s own way.</p>'
+        . '<h2 class="ea-title">' . e($title) . '</h2>'
+        . '<p class="ea-sub">' . e($sub) . '</p>'
         . '<ul class="ea-list">' . $list . '</ul>'
         . '<div class="ea-stats">' . $stats . '</div>'
         . '</aside>';

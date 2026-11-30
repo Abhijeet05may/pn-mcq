@@ -81,6 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?= entry_top() ?>
     <?= entry_open() ?>
     <div class="card">
+        <?= entry_tabs('signin', 'student') ?>
         <div class="header-logo">
             <h1><?= e($as === 'account' ? 'Sign in to your account' : ($as === 'student' ? 'Sign in as a student' : 'Student sign-in')) ?></h1>
             <p><?= e($byCode ? 'We email you a six-digit code. No password needed.'
@@ -129,9 +130,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>
             <p class="alt-link" style="margin-top: 8px;">Just want to try a test? <a href="<?= e(url('student/info.php')) ?>">Continue as a guest</a></p>
         <?php endif; ?>
-        <?php if (Guardian::on()): ?>
-            <p class="alt-link" style="margin-top: 8px;">A parent? <a href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a></p>
-        <?php endif; ?>
+        <?php // Parents and teacher users have their tabs above; staff, the footer's own link. ?>
     </div>
     <?= entry_close() ?>
     <?= entry_foot() ?>

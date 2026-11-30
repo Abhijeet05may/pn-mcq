@@ -188,17 +188,20 @@ try {
     $se = http($ad, 'admin/student_edit.php?id=' . $students['B']);
     http($ad, 'admin/student_edit.php?id=' . $students['B'], ['_csrf' => csrf($se['body']), 'action' => 'parent_remove', 'parent_id' => (int)$p['id']]);
     check('taken off one child, the other stays', count(Guardian::children((int)$p['id'])) === 1 && !str_contains(http($pj, 'parent/index.php')['body'], 'child=' . $students['B']));
-    // The way in is offered on the public pages and the student entry pages while parents are on (1.61.4).
+    // The way in is offered while parents are on (1.61.4): About and the student
+    // entry pages link the parent sign-in (the Parent tab since 1.63.0), the
+    // homepage points to signin?as=parent.
     $visitor = (string)tempnam(sys_get_temp_dir(), 'pv');
     $linked = static function () use ($visitor): array {
         $out = [];
-        foreach (['', 'about', 'faq', 'student/login.php', 'student/signup.php'] as $page) {
+        foreach (['about', 'student/login.php', 'student/signup.php'] as $page) {
             $out[$page] = str_contains(http($visitor, $page)['body'], 'parent/login.php');
         }
+        $out['home'] = str_contains(http($visitor, '')['body'], 'signin?as=parent');
         return $out;
     };
     $on = $linked();
-    check('the homepage, public pages and student sign-in link to the parent sign-in', !in_array(false, Student::signupOpen() ? $on : array_diff_key($on, ['student/signup.php' => 1]), true), json_encode($on));
+    check('the homepage, About and the student entry pages offer the parent sign-in', !in_array(false, Student::signupOpen() ? $on : array_diff_key($on, ['student/signup.php' => 1]), true), json_encode($on));
     set_setting('feature_parents', '0');
     settings_cache(true);
     $off = $linked();

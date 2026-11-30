@@ -40,28 +40,32 @@ $hasContact = $telHref || $waHref || $mailHref || !empty($addr['street']) || $ab
 
 $studentSignedIn = $x['studentSignedIn'];
 $studentKnown    = $x['studentKnown'];
-$signupOpen      = $x['signupOpen'];
 $guestName   = (string)($_SESSION['student']['name'] ?? '');
 $practiceUrl = $x['practiceUrl'];
 $mockUrl     = $x['mockUrl'];
-$googleOn    = !$studentKnown && Google::enabled();
 [$startUrl, $startLabel] = PublicSite::start(true);
 
-// The ways to start, for the choice in the hero. Each opens its own page.
+// The ways to start, for the choice in the hero (owner's request, 1.63.0):
+// one sign-in and one sign-up, each with a tab for whoever it is for
+// (PublicSite::waysIn()), and the guest's way. Each opens its own page.
 $choices = [];
 if (!$studentKnown) {
+    $signInTabs = PublicSite::waysIn('signin');
+    $signUpTabs = PublicSite::waysIn('signup');
+    if ($signInTabs) {
+        $who = array_values(array_intersect_key(['student' => 'students', 'parent' => 'parents', 'teacher' => 'teachers'], $signInTabs));
+        $sub = count($who) > 1
+            ? ucfirst(implode(', ', array_slice($who, 0, -1)) . ' and ' . end($who)) . ': one page, a tab for each.'
+            : ($who[0] === 'students' ? 'With your roll number or email, and your password.' : 'With a code sent to your email.');
+        $choices[] = [url('signin'), 'Sign in', $sub];
+    }
+    if ($signUpTabs) {
+        $choices[] = [url('signup'), 'Create an account', isset($signUpTabs['student'])
+            ? 'Free. Keep every test, result and your mistake notebook.'
+            : 'For teachers: make test papers from our question bank.'];
+    }
     if ($loginMode !== Student::LOGIN_REQUIRED) {
         $choices[] = [url('student/info.php'), 'Continue as a guest', 'No account. Your name and email, then choose a test.'];
-    }
-    if ($loginMode !== Student::LOGIN_OFF) {
-        $choices[] = [url('student/login.php?as=student'), 'Sign in as a student', 'With the roll number and password from the institute.'];
-        // Accounts made by students themselves: while sign-up is open, or once any exist.
-        if ($x['selfAccounts']) {
-            $choices[] = [url('student/login.php?as=account'), 'Sign in to my account', 'With the email and password you signed up with, or an email code.'];
-        }
-        if ($signupOpen) {
-            $choices[] = [url('student/signup.php'), 'Create a new account', 'Free. Keep every test, result and your mistake notebook.'];
-        }
     }
 }
 
@@ -125,11 +129,8 @@ pub_open([
                             </a>
                         <?php endforeach; ?>
                     </nav>
-                    <?php if ($googleOn): ?>
-                        <div class="h-or-row"><span class="h-or">or</span><?= google_button('h-btn ghost h-google') ?></div>
-                    <?php endif; ?>
-                    <?php if ($x['parentSignIn']): ?>
-                        <p class="h-start-alt">A parent? <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a>: follow your child's tests and results with a code sent to the email your child or the institute gave for you.</p>
+                    <?php if (isset($signInTabs['parent'])): ?>
+                        <p class="h-start-alt">A parent? <a href="<?= e(url('signin?as=parent')) ?>" rel="nofollow">Sign in on the Parent tab</a> with the email your child or the institute gave for you.</p>
                     <?php endif; ?>
                 <?php else: ?>
                     <h2 class="h-start-title">Welcome back<?= $guestName !== '' ? ', ' . e($guestName) : '' ?></h2>

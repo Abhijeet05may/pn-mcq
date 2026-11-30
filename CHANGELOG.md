@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.63.0 — 30 November 2026
+
+No migration.
+
+- One Sign in page for students, parents and teachers, with a tab for each,
+  at the site's address `/signin`; one Create an account page, with Student
+  account and Teacher account, at `/signup`. A tab shows only while that way
+  in is switched on. Each tab keeps its own checks, and every old address
+  (`student/login.php`, `parent/login.php`, `tutor/login.php`) still works.
+- The homepage now offers three ways to start: Sign in, Create an account and
+  Continue as a guest. The menu and footer have one Sign in.
+- Beside the form on a computer, the panel speaks to the person signing in:
+  students, parents or teachers.
+- The Teacher tab is for teachers outside the institute; it points the
+  institute's own teachers to the staff sign-in, which stays separate.
+
 ## 1.62.0 — 30 November 2026
 
 Migration `084_parent_from_student.sql`: run `pn_db_update.php` after

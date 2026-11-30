@@ -170,7 +170,7 @@ function pub_open(array $p): void
                 <a class="h-btn ghost sm h-hide-sm" href="<?= e($x['staffHome']) ?>">Staff area</a>
             <?php endif; ?>
             <?php if ($x['showSignIn']): ?>
-                <a class="h-btn ghost sm h-hide-sm" href="<?= e(url('student/login.php')) ?>">Sign in</a>
+                <a class="h-btn ghost sm h-hide-sm" href="<?= e(url('signin')) ?>" rel="nofollow">Sign in</a>
             <?php endif; ?>
             <a class="h-btn solid sm h-hide-xs" href="<?= e($startUrl) ?>"><?= e($startLabel) ?></a>
             <button type="button" class="h-iconbtn h-menu-btn" id="menu-toggle" aria-expanded="false" aria-controls="menu-panel" aria-label="Open the menu">
@@ -187,10 +187,10 @@ function pub_open(array $p): void
             <div class="h-menu-actions">
                 <a class="h-btn solid" href="<?= e($startUrl) ?>"><?= e($startLabel) ?></a>
                 <?php if ($x['showSignIn']): ?>
-                    <a class="h-btn ghost" href="<?= e(url('student/login.php')) ?>">Student sign-in</a>
+                    <a class="h-btn ghost" href="<?= e(url('signin')) ?>" rel="nofollow">Sign in</a>
                 <?php endif; ?>
-                <?php if ($x['parentSignIn']): ?>
-                    <a class="h-btn ghost" href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a>
+                <?php if ($x['showSignUp']): ?>
+                    <a class="h-btn ghost" href="<?= e(url('signup')) ?>" rel="nofollow">Create an account</a>
                 <?php endif; ?>
                 <?php if ($x['staffHome']): ?>
                     <a class="h-btn ghost" href="<?= e($x['staffHome']) ?>">Staff area</a>
@@ -383,10 +383,10 @@ function pub_close(): void
             <a href="<?= e(url('privacy.php')) ?>">Privacy Policy</a>
             <a href="<?= e(url('terms.php')) ?>">Terms</a>
             <?php if ($x['showSignIn']): ?>
-                <a href="<?= e(url('student/login.php')) ?>">Student sign-in</a>
+                <a href="<?= e(url('signin')) ?>" rel="nofollow">Sign in</a>
             <?php endif; ?>
-            <?php if ($x['parentSignIn']): ?>
-                <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a>
+            <?php if ($x['showSignUp']): ?>
+                <a href="<?= e(url('signup')) ?>" rel="nofollow">Create an account</a>
             <?php endif; ?>
         </nav>
     </div>

@@ -68,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?= entry_top() ?>
     <?= entry_open() ?>
     <div class="card">
+        <?= entry_tabs('signup', 'student') ?>
         <div class="header-logo">
             <h1>Create your account</h1>
             <p>Keep every test, result and your mistake notebook in one place</p>
@@ -96,7 +97,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         <p class="alt-link">Already have an account? <a href="<?= e(url('student/login.php')) ?>">Sign in</a></p>
         <?php if (Guardian::on()): ?>
-            <p class="alt-link">A parent? <a href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a></p>
+            <?php // A parent fills no form: the child gives their email (below, under 18, or on the Profile), or the institute adds them. ?>
+            <p class="alt-link">A parent? There is no form for you: your account is made when your child gives your email, or by the institute. <a href="<?= e(url('parent/login.php')) ?>">Parent sign-in</a></p>
         <?php endif; ?>
     </div>
     <?= entry_close() ?>

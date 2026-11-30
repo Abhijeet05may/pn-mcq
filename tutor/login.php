@@ -25,6 +25,9 @@ if ($pending && time() - (int)$pending['at'] > Otp::TTL) {
     $pending = null;
 }
 $mailOk = Mailer::configured();
+// The same page is the Teacher tab of the sign-in page and, with ?new=1, of
+// the sign-up page (signup.php): one code either way, so only the words change.
+$new = ($_GET['new'] ?? '') === '1';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -73,7 +76,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Teacher sign-in - <?= e(brand_name()) ?></title>
+    <title><?= $new ? 'Create a teacher account' : 'Teacher sign-in' ?> - <?= e(brand_name()) ?></title>
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-entry.css')) ?>">
@@ -81,12 +84,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <?= entry_open() ?>
+    <?= entry_open('teacher') ?>
     <div class="card">
+        <?= entry_tabs($new ? 'signup' : 'signin', 'teacher') ?>
         <div class="header-logo">
-            <h1>For teachers</h1>
+            <h1><?= $new ? 'Create a teacher account' : 'For teachers' ?></h1>
             <?php if ($pending): ?>
                 <p>A six-digit code is on its way to <b><?= e((string)$pending['email']) ?></b>. It works for ten minutes.</p>
+            <?php elseif ($new): ?>
+                <p>Make test papers from our question bank and print them with your own institute's name. Enter your email and we send you a code; with it you make your account. There is no password.</p>
             <?php else: ?>
                 <p>Make test papers from our question bank and print them with your own institute's name. Enter your email and we send you a code; there is no password. New here? The same code makes your account.</p>
             <?php endif; ?>
@@ -128,6 +134,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="submit" class="btn">Send me a code</button>
             </form>
             <p class="alt-link">A student? <a href="<?= e(url('student/login.php')) ?>">Sign in as a student</a>. The two accounts are separate, even with the same email.</p>
+            <?php // The Teacher tab is for teacher users; a teacher on the institute's staff has the staff sign-in (rule 5). ?>
+            <p class="alt-link">Teaching at <?= e(brand_name()) ?>? <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
         <?php endif; ?>
     </div>
     <?= entry_close() ?>

@@ -294,6 +294,40 @@ body {
     border-top: 1px solid var(--s-line-soft);
 }
 
+/* -- who is signing in: one page, a tab each (entry_tabs()) ----------- */
+
+.entry-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    margin: 0 0 24px;
+    background: var(--s-sunken);
+    border: 1px solid var(--s-line-soft);
+    border-radius: 999px;
+}
+.entry-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    text-decoration: none;
+    color: var(--s-ink-dim);
+}
+.entry-tab:hover { color: var(--s-ink); }
+.entry-tab[aria-current="page"] {
+    background: var(--s-card);
+    color: var(--s-primary);
+    box-shadow: var(--s-shadow-sm);
+}
+.entry-tab:focus-visible { outline: 2px solid var(--s-primary); outline-offset: 2px; }
+
 /* -- the two-part layout: a panel beside the card (entry_open()) ------ */
 
 .entry-split {
