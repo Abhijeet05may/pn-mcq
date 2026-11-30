@@ -51,6 +51,7 @@ final class Notify
         'group_invite'   => ['label' => 'A teacher invites me to a group test', 'optional' => false, 'student' => false],
         // To a parent or guardian (lib/Guardian.php, migration 054).
         'parent_invite'  => ['label' => 'A parent account is made for a student', 'optional' => false, 'student' => false],
+        'parent_added'   => ['label' => 'A student named this email as their parent\'s', 'optional' => false, 'student' => false],
         'absent_alert'   => ['label' => 'A parent: my child was marked absent', 'optional' => true, 'student' => false],
         // Institute fees (lib/Fees.php, migration 055): a service message, so no stop link.
         'fee_reminder'   => ['label' => 'A fee instalment is due or late', 'optional' => false, 'student' => false],
@@ -452,6 +453,24 @@ final class Notify
             brand_name() . ' has made a parent account for you, so you can follow ' . $child . '\'s classes, attendance, homework and test results.',
             'To sign in, open the parent sign-in page and enter this email address. We send you a code each time; there is no password to remember.',
         ], self::canLink() ? ['Parent sign-in', self::siteUrl('parent/login.php')] : null, 'parent:' . md5(mb_strtolower($email) . '|' . $child));
+    }
+
+    /**
+     * A student named this email as their parent's or guardian's
+     * (Guardian::fromStudent(), migration 084): how to sign in, and that
+     * nothing is shown until they confirm. Once per student and address,
+     * so taking the parent off and adding them again sends nothing more.
+     */
+    public static function parentAdded(string $email, string $child, int $studentId): bool
+    {
+        $page = self::canLink() ? self::siteUrl('parent/login.php') : public_url('parent/login.php');
+        return self::queue($email, 'parent_added', $child . ' added you as their parent on ' . brand_name(), [
+            'Hello,',
+            $child . ' gave this email address as their parent\'s or guardian\'s on ' . brand_name() . ', the test website they use.',
+            'With a parent account you can follow ' . $child . '\'s tests and results. Open the parent sign-in page (' . $page . ') and enter this email address: we send you a code each time, and there is no password. You will be asked to confirm that you are ' . $child . '\'s parent or guardian before anything is shown to you.',
+            'If you are not, choose "Not my child" after signing in, or ignore this email: nothing about ' . $child . ' is shown to you, and you will not be emailed about them again.',
+            'We keep ' . $child . '\'s name, email, mobile, test answers and marks to run their tests and results. The Privacy Policy is at ' . public_url('privacy.php') . '.',
+        ], ['Parent sign-in', $page], 'parent:student:' . $studentId);
     }
 
     /** A parent told their child was marked absent from a class. Once per class and child. */

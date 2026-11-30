@@ -457,14 +457,20 @@ require __DIR__ . '/../includes/header.php';
     <?php // Parents and guardians (migration 054): admin only, never a teacher (F8).
     if (Features::visible('parents') && Guardian::ready() && StaffAccess::allows('people.parents')):
         $parents = Guardian::forStudent($id);
-        $guardianHint = Db::value("SELECT guardian_contact FROM consents WHERE student_id = ? AND age_basis = 'guardian' AND guardian_contact IS NOT NULL ORDER BY id DESC LIMIT 1", [$id]); ?>
+        // What the student gave for a parent when agreeing (an email, a mobile or both).
+        $gave = Consent::guardianOf($id);
+        $guardianHint = implode(', ', array_filter($gave)); ?>
         <div class="panel" id="parents" style="margin-top: var(--space-5);">
             <div class="panel-head">Parents and guardians</div>
             <div class="panel-body">
                 <?php if ($parents): ?>
                     <?php foreach ($parents as $p): ?>
                         <div style="display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--border); flex-wrap: wrap;">
-                            <span><b><?= e((string)$p['name']) ?></b> <span class="cell-sub"><?= e(Guardian::RELATIONS[$p['relation']] ?? '') ?> · <?= e((string)$p['email']) ?><?= $p['phone'] ? ' · ' . e((string)$p['phone']) : '' ?> · <?= $p['last_login_at'] ? 'last signed in ' . e(fmt_datetime((string)$p['last_login_at'])) : 'not signed in yet' ?></span></span>
+                            <span><b><?= e((string)$p['name']) ?></b> <span class="cell-sub"><?= e(Guardian::RELATIONS[$p['relation']] ?? '') ?> · <?= e((string)$p['email']) ?><?= $p['phone'] ? ' · ' . e((string)$p['phone']) : '' ?> · <?= $p['last_login_at'] ? 'last signed in ' . e(fmt_datetime((string)$p['last_login_at'])) : 'not signed in yet' ?></span>
+                                <?php // Migration 084: who joined them, and whether the parent has confirmed. ?>
+                                <span class="cell-sub" style="display: block;"><?= ($p['source'] ?? 'staff') === 'student'
+                                    ? ($p['confirmed_at'] !== null ? 'Named by the student; the parent confirmed on ' . e(fmt_datetime((string)$p['confirmed_at'])) : '<span class="pill pill-warn">Waiting</span> Named by the student; the parent has not confirmed yet, so they see nothing. Add them here to confirm for them.')
+                                    : 'Added by the institute' ?></span></span>
                             <form method="post" action="student_edit.php?id=<?= $id ?>" class="inline-form" onsubmit="return confirm('Take this parent off the student?');">
                                 <?= csrf_field() ?><input type="hidden" name="action" value="parent_remove"><input type="hidden" name="parent_id" value="<?= (int)$p['id'] ?>">
                                 <button type="submit" class="btn btn-sm">Remove</button>
@@ -474,14 +480,14 @@ require __DIR__ . '/../includes/header.php';
                 <?php else: ?>
                     <p class="cell-sub" style="margin-top: 0;">No parent added. A parent added here signs in at the parent sign-in page with a code sent to their email, and sees this student's attendance, homework, results and the teachers' notes the student sees.</p>
                 <?php endif; ?>
-                <?php if ($guardianHint): ?><p class="cell-sub">At sign-up the student named a parent or guardian: <?= e((string)$guardianHint) ?></p><?php endif; ?>
+                <?php if ($guardianHint !== ''): ?><p class="cell-sub">When agreeing, the student named a parent or guardian: <?= e($guardianHint) ?></p><?php endif; ?>
                 <form method="post" action="student_edit.php?id=<?= $id ?>" class="field-row" style="align-items: flex-end; margin-top: var(--space-3);">
                     <?= csrf_field() ?><input type="hidden" name="action" value="parent_add">
                     <div class="form-group"><label class="form-label" for="pa-rel">Relation</label>
                         <select id="pa-rel" name="relation" class="form-control"><?php foreach (Guardian::RELATIONS as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
                     <div class="form-group grow-2"><label class="form-label" for="pa-name">Name</label><input type="text" id="pa-name" name="name" class="form-control" maxlength="80" required></div>
-                    <div class="form-group grow-2"><label class="form-label" for="pa-email">Email</label><input type="email" id="pa-email" name="email" class="form-control" maxlength="160" required value="<?= $guardianHint && str_contains((string)$guardianHint, '@') ? e((string)$guardianHint) : '' ?>"></div>
-                    <div class="form-group"><label class="form-label" for="pa-phone">Mobile <span class="cell-sub">optional</span></label><input type="tel" id="pa-phone" name="phone" class="form-control" maxlength="15" value="<?= $guardianHint && !str_contains((string)$guardianHint, '@') ? e((string)$guardianHint) : '' ?>"></div>
+                    <div class="form-group grow-2"><label class="form-label" for="pa-email">Email</label><input type="email" id="pa-email" name="email" class="form-control" maxlength="160" required value="<?= e((string)($gave['email'] ?? '')) ?>"></div>
+                    <div class="form-group"><label class="form-label" for="pa-phone">Mobile <span class="cell-sub">optional</span></label><input type="tel" id="pa-phone" name="phone" class="form-control" maxlength="15" value="<?= e((string)($gave['phone'] ?? '')) ?>"></div>
                     <div class="form-group"><button type="submit" class="btn btn-primary">Add parent</button></div>
                 </form>
             </div>

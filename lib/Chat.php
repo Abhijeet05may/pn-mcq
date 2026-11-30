@@ -158,13 +158,13 @@ final class Chat
         return $out;
     }
 
-    /** A student's parents with an active account: id and name only. */
+    /** A student's parents with an active account who see them: id and name only (one the child named counts once confirmed). */
     private static function parentsOf(int $sid): array
     {
         if (!Guardian::ready() || !Features::on('parents')) {
             return [];
         }
-        return Db::all('SELECT p.id, p.name FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1 WHERE ps.student_id = ? ORDER BY p.name', [$sid]);
+        return Guardian::parentsOf($sid);
     }
 
     /**

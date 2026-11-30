@@ -60,7 +60,7 @@ function parent_open(string $title, array $parent, array $children, int $current
 <body class="p-page s-themed">
 <header class="p-top">
     <div class="p-top-in">
-        <a class="p-brand" href="<?= e(url('parent/index.php')) ?>"><?= e(brand_name()) ?><small>Parent: <?= e((string)$parent['name']) ?></small></a>
+        <a class="p-brand" href="<?= e(url('parent/index.php')) ?>"><?= e(brand_name()) ?><small>Parent: <?= e(str_starts_with((string)$parent['name'], 'Parent of ') ? (string)$parent['email'] : (string)$parent['name']) ?></small></a>
         <?php if (count($children) > 1): ?>
             <nav class="p-kids" aria-label="Your children">
                 <?php foreach ($children as $c): ?>
@@ -68,6 +68,8 @@ function parent_open(string $title, array $parent, array $children, int $current
                 <?php endforeach; ?>
             </nav>
         <?php endif; ?>
+        <?php // A parent who has confirmed no child yet has only the page to confirm (parent/confirm.php). ?>
+        <?php if ($children): ?>
         <nav class="p-links" aria-label="Parent pages">
         <?php if (Inbox::ready()): $pNew = Inbox::badge('parent', (int)$parent['id'], static fn() => Inbox::parent($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/inbox.php')) ?>" <?= $page === 'inbox' ? 'aria-current="page"' : '' ?>>Inbox<?= $pNew ? ' (' . $pNew . ')' : '' ?></a><?php endif; ?>
         <?php if (Chat::on()): $pUnread = Chat::unreadCount(Chat::parentViewer($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/chat.php')) ?>" <?= $page === 'chat' ? 'aria-current="page"' : '' ?>>Messages<?= $pUnread ? ' (' . $pUnread . ')' : '' ?></a><?php endif; ?>
@@ -75,6 +77,7 @@ function parent_open(string $title, array $parent, array $children, int $current
         <?php if (Ptm::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/ptm.php')) ?>" <?= $page === 'ptm' ? 'aria-current="page"' : '' ?>>Meetings</a><?php endif; ?>
         <a class="s-btn quiet sm" href="<?= e(url('parent/account.php')) ?>" <?= $page === 'account' ? 'aria-current="page"' : '' ?>>My account</a>
         </nav>
+        <?php endif; ?>
         <?= theme_button() ?>
         <form method="post" action="<?= e(url('parent/logout.php')) ?>"><?= csrf_field() ?><button type="submit" class="s-btn quiet sm">Sign out</button></form>
     </div>
@@ -82,6 +85,10 @@ function parent_open(string $title, array $parent, array $children, int $current
 <?php foreach (flash_take() as $f): ?>
     <div class="p-main" style="padding-bottom: 0;"><div class="notice-flash"><?= e($f['text']) ?></div></div>
 <?php endforeach; ?>
+<?php if ($page !== 'confirm' && ($waiting = Guardian::pending((int)$parent['id']))): ?>
+    <div class="p-main" style="padding-bottom: 0;"><div class="s-note"><?= e(count($waiting) === 1 ? $waiting[0]['name'] . ' has' : count($waiting) . ' students have') ?> named you as their parent or guardian.
+        <a href="<?= e(url('parent/confirm.php')) ?>">Confirm or say it is not your child</a></div></div>
+<?php endif; ?>
 <main class="p-main">
     <?php
 }

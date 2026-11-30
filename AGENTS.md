@@ -811,7 +811,8 @@ what a lawyer must still read.
   every account is asked again. `consents` records each agreement
   (`lib/Consent.php`); a guest's attempt carries its `consent_id`. Age is
   asked as "18 or over" or "under 18, a parent agrees" with the parent's
-  email or mobile (a parent's email gets a copy). `Student::requireStudent()`
+  email and/or mobile (a parent's email gets a copy, or for an account its own
+  parent sign-in: migration 084). `Student::requireStudent()`
   sends an account without the current version to `student/consent.php`,
   and a guest without consent back to the form. A new Google sign-in waits
   in `$_SESSION['google_pending']` until consent is given there.
@@ -2147,6 +2148,7 @@ only reader and writer of `answer_files` and `answer_checks`).
   `parent`, CAPTCHA form `parent`); the page answers alike for any email and
   sends a code only to a parent's (`Guardian::canSignIn()`). Every parent page
   starts with `Guardian::requireParent()`, which reads the account again.
+  A student may name a parent too (migration 084, below).
 - **A parent sees only what their child sees** (`Guardian::overview()`):
   attendance, the week's classes, homework, results through
   `Attempt::shownSql()` and `show_result_to_student`, the teachers' notes with
@@ -3198,6 +3200,59 @@ decisions F82–F84).
   (`Tutor::googleOffered()`). The download says whether Google is joined,
   never its number. Privacy Policy 2026-11-24.2.
 - Test: `tools/test_tutor_extras.php` (through `tools/scratch/run_with_mock.php`).
+
+## Later additions (migration 084)
+
+**A parent named by the student** (owner's request of 30 Nov 2026: a student
+who gives a parent's email gets that parent a sign-in, and the parent knows
+which email to use). `lib/Guardian.php` stays the only reader and writer of
+`parents` and `parent_students`.
+- The agreement form (`includes/consent_field.php`) asks a student under 18
+  for the parent's email and mobile apart, either enough
+  (`Consent::fromPost()`: `guardian_email`, `guardian_phone`; a mobile in the
+  email box is taken as the mobile; `guardian_contact` keeps "email, mobile").
+  Read a stored one with `Consent::guardianParts()` / `guardianOf()`.
+- **For an account, `Consent::record()` calls `Guardian::fromStudent()`**
+  (sign-up after the code, a new Google account, agreeing again on
+  `student/consent.php`). It makes the parent account, or joins an existing
+  one, with `parent_students.source = 'student'` and **no `confirmed_at`**,
+  and queues the essential `parent_added` email (once per student and
+  address). It never stops the student; when nothing was joined (Parents off,
+  a guest, a full or switched-off account) the plain `parent_notice` goes as
+  before. A student-made parent's name is "Parent of <child>" until they give
+  their own.
+- **A link with no `confirmed_at` shows the parent nothing and brings no
+  alert.** `Guardian::children()`, `child()`, `ofStudents()`, `emailsOf()` and
+  `parentsOf()` (Chat's contacts) add `seenSql()`; a new read of what a parent
+  sees does too. Before 084 has run (`Guardian::confirmReady()`) every link
+  counts, so updated code on an unmigrated copy behaves as before.
+- The parent signs in as before (`canSignIn()` counts a waiting child) and
+  `Guardian::landing()` sends them to `parent/confirm.php`;
+  `requireParent()` keeps a parent with no confirmed child there
+  (`requireParent(true)` on that page only). They give their name and relation
+  and tick that they are the parent or guardian and agree for the child:
+  `Guardian::confirm()` sets `confirmed_at` and keeps
+  `Consent::recordParent()` (context `parent`, student_id the child; it never
+  marks the child's own agreement). "Not my child" (`decline()`) deletes the
+  link, and the account when none is left. A parent with confirmed children
+  sees a line on every page while one waits (`includes/parent_shell.php`).
+- `parent/login.php` names the email to use (the child's or the institute's)
+  and answers a mobile number plainly, the same for every number: codes by SMS
+  wait for a provider (`lib/Sms.php`), and a parent with no email cannot have
+  an account yet (`parents.email` is required).
+- **The student's Profile has a Parent tab** (`includes/profile_parent.php`):
+  their parents (masked email, confirmed or waiting, who added them),
+  `Guardian::studentAdd()` (at most `STUDENT_ADDS_PER_DAY`, counted in
+  `login_attempts` as `parentadd:<id>`) and `studentRemove()` (only
+  `source = 'student'`; one the institute added stays).
+- Staff (`admin/student_edit.php`, `admin/parents.php`) see who joined each
+  parent and who waits. `Guardian::link()` on a waiting link confirms it for
+  the parent (`parent.confirm` in Staff activity) and replaces the stand-in
+  name of a parent who never signed in.
+- A parent's account deleted (by them, or with its last child) takes their
+  identity off their agreements (`Consent::withdrawParent()`). The Privacy
+  Policy says all this (`Privacy::VERSION` 2026-11-30).
+- Test: `tools/test_parent_named.php`.
 
 ## Design
 

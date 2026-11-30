@@ -4,6 +4,11 @@
  * six-digit code sent to it (lib/Otp.php, purpose "parent"). No password.
  * The page says the same whether or not the email has a parent account, so
  * it tells a stranger nothing; a code is sent only to a parent's address.
+ *
+ * The address is the one the child gave (at sign-up or on their Profile) or
+ * the institute did (migration 084). A mobile number typed here is answered
+ * plainly: codes by SMS wait for a provider (lib/Sms.php). A parent whose
+ * child named them lands on parent/confirm.php first.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/entry_shell.php';
@@ -25,6 +30,12 @@ if ($pending && time() - (int)$pending['at'] > Otp::TTL) {
 }
 $mailOk = Mailer::configured();
 
+/** Why a mobile number cannot be used here yet. */
+function parent_mobile_note(): string
+{
+    return 'Signing in with a mobile number is not available yet. Enter the email your child gave for you when making their account, or the one the institute has for you.';
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $step = (string)($_POST['step'] ?? 'email');
@@ -44,12 +55,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('This parent account is not open. Please contact the institute.');
             }
             Guardian::signIn((int)$p['id']);
-            redirect('parent/index.php');
+            redirect(Guardian::landing((int)$p['id']));
         }
         if ($step === 'email') {
             $email = mb_substr(trim((string)($_POST['email'] ?? '')), 0, 160);
             if (!Captcha::check('parent', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {
                 throw new RuntimeException(Captcha::WRONG);
+            }
+            // A mobile number: said plainly, the same for every number, so it tells nobody whose it is.
+            if (!str_contains($email, '@') && strlen((string)preg_replace('/\D/', '', $email)) >= 10) {
+                throw new RuntimeException(parent_mobile_note());
             }
             $email = mb_strtolower((string)Validate::email($email));
             // Only a parent's address gets a code; the page answers alike either way.
@@ -85,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?php if ($pending): ?>
                 <p>If <b><?= e((string)$pending['email']) ?></b> has a parent account, a six-digit code is on its way to it. It works for ten minutes.</p>
             <?php else: ?>
-                <p>For parents and guardians the institute has added. Enter your email and we send you a code; there is no password.</p>
+                <p>For parents and guardians. Enter the email your child gave for you, or the one the institute has, and we send you a code; there is no password.</p>
             <?php endif; ?>
         </div>
         <?php if ($error !== null): ?>
@@ -113,11 +128,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <form method="post" action="">
                 <?= csrf_field() ?>
                 <input type="hidden" name="step" value="email">
-                <?= ff_email($email, null) ?>
+                <?php // Text, not type="email": a mobile typed here gets our answer, not the browser's. ?>
+                <?= ff_group('<input type="text" inputmode="email" name="email" id="email" class="form-control" placeholder=" " required maxlength="160"'
+                    . ' autocomplete="email" autocapitalize="none" spellcheck="false" value="' . e($email) . '">', 'email', 'Email', null, '', 'mail') ?>
                 <?= captcha_field('parent') ?>
                 <button type="submit" class="btn">Send me a code</button>
             </form>
-            <p class="alt-link">No parent account yet? Ask the institute to add you to your child's account.</p>
+            <p class="alt-link">No parent account yet? Your child can add your email on their Profile, under Parent, or the institute can add you.</p>
         <?php endif; ?>
     </div>
     <?= entry_close() ?>

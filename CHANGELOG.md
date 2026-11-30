@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.62.0 — 30 November 2026
+
+Migration `084_parent_from_student.sql`: run `pn_db_update.php` after
+uploading.
+
+- A student under 18 who makes an account and gives a parent's email gets
+  that parent their own parent sign-in. The agreement form now asks for the
+  parent's email and mobile in two boxes (either is enough) and says what the
+  email is for. The parent is emailed which address to sign in with.
+- The parent sees nothing of the child, and gets no alert, until they sign in
+  with the code sent to that email and confirm that they are the child's
+  parent or guardian (their own agreement is kept). "Not my child" takes the
+  link off, and the account with it when nothing else is left.
+- The parent sign-in page says which email to use, and answers a mobile
+  number plainly: signing in by mobile waits for an SMS provider.
+- Students have a Parent tab on their Profile: who can follow them, whether
+  each has confirmed, and adding or taking off a parent they named. One the
+  institute added stays.
+- Staff see on the student's page and the Parents list who joined each parent
+  and who is still waiting; adding the same email there confirms it for the
+  parent.
+- The Privacy Policy says how a parent named by a student is handled
+  (version 2026-11-30): every account is asked to agree again at its next
+  visit.
+
+
 ## 1.61.4 — 30 November 2026
 
 No migration.

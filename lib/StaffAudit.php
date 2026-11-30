@@ -100,6 +100,7 @@ final class StaffAudit
         'offline.change' => 'Changed marks of an offline test already published',
         'parent.link'   => 'Added a parent to a student',
         'parent.unlink' => 'Took a parent off a student',
+        'parent.confirm' => 'Confirmed a parent the student had named',
         'fees.structure' => 'Saved a batch\'s fee structure',
         'fees.apply'    => 'Applied fees to a batch\'s students',
         'fees.create'   => 'Added a fee for a student',

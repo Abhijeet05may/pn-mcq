@@ -89,7 +89,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <?= ff_phone($in['phone'], $errors['phone'] ?? null) ?>
             <?= ff_password('password', 'Choose a password', null) ?>
             <?= ff_password('password_confirm', 'Confirm password', $errors['password_confirm'] ?? null, true) ?>
-            <?= consent_field($errors, $_POST) ?>
+            <?= consent_field($errors, $_POST, true) ?>
             <?= captcha_field('signup', $errors['captcha'] ?? null) ?>
             <button type="submit" class="btn">Send me a code</button>
         </form>

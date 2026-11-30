@@ -655,6 +655,7 @@ final class Help
                 'Details: date of birth, gender, address, school and class, admission number and date, emergency contact and photo, saved with their own button. Leave the admission number empty and give an admission date: one is made (its start is under Settings). Never type an Aadhaar or other identity number anywhere.',
                 'Teachers of the student\'s batches see the photo and nothing else of the details. The student corrects their own address, school and class on their Profile.',
                 'Opening this page is noted for the super admin (who opened which student\'s record, and when).',
+                'Parents and guardians: one you add here sees the student at once. One the student named (at sign-up, or on their Profile) shows "Waiting" until that parent signs in and confirms; adding the same email here confirms it for them.',
                 'Documents: add a marksheet, birth or transfer certificate, a photo ID (as a picture) or another document as a PDF or picture, mark it checked against the original, or delete it. The student and their parents can open them, not change them. Each step is in Staff activity.',
             ],
         ],
@@ -1079,6 +1080,7 @@ final class Help
                 'Add a parent on the student\'s own page, under Parents and guardians: name, email, mobile if you like, and how they are related. One parent can have several children; use the same email for each.',
                 'A parent signs in at the parent sign-in page with a code sent to their email (no password), and sees only their own children: attendance, the week\'s classes, homework, results the student may see, the teachers\' notes the student sees, and notices. Never a teacher\'s name.',
                 'A parent is emailed when their child is marked absent. Taking the last child off a parent deletes the parent\'s account.',
+                'A student can name a parent too: when making an account under 18, or on their Profile under Parent. That parent is emailed and sees nothing until they sign in and confirm they are the child\'s parent; until then the child shows here as "waiting for the parent". Adding the same email on the student\'s page confirms it for them.',
             ],
         ],
 

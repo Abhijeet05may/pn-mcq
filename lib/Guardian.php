@@ -15,6 +15,15 @@
  *   student, never a teacher's name on a note;
  * - a parent may delete their own account at any time.
  * Teachers never see a parent (F8): parents are personal data, admin only.
+ *
+ * A student may name a parent too (migration 084): at sign-up, when under 18
+ * and they give a parent's email, or from their Profile. That makes the
+ * parent account (or joins an existing one) with source 'student' and no
+ * confirmed_at, and emails the parent. Such a link shows the parent nothing,
+ * and brings them no alert, until they have signed in with the code sent to
+ * that email and said they are the child's parent (confirm(), which keeps
+ * their agreement in consents). Every read of what a parent sees adds
+ * seenSql(). A student takes off only a parent they named themselves.
  */
 
 declare(strict_types=1);
@@ -24,8 +33,11 @@ final class Guardian
     public const RELATIONS = ['mother' => 'Mother', 'father' => 'Father', 'guardian' => 'Guardian'];
     /** Children one parent account may hold. */
     public const MAX_CHILDREN = 10;
+    /** Parents a student may add from their Profile in a day (each add emails someone). */
+    public const STUDENT_ADDS_PER_DAY = 3;
 
     private static ?bool $ready = null;
+    private static ?bool $confirmReady = null;
 
     public static function ready(): bool
     {
@@ -37,6 +49,32 @@ final class Guardian
             }
         }
         return self::$ready;
+    }
+
+    /** Migration 084 there: a link says who made it and whether the parent confirmed it. */
+    public static function confirmReady(): bool
+    {
+        if (self::$confirmReady === null) {
+            try {
+                self::$confirmReady = self::ready() && (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                                                                        AND TABLE_NAME = 'parent_students' AND COLUMN_NAME = 'confirmed_at'");
+            } catch (PDOException $e) {
+                self::$confirmReady = false;
+            }
+        }
+        return self::$confirmReady;
+    }
+
+    /** SQL: a link the parent sees through. Before 084 every link was the institute's, so every one. */
+    private static function seenSql(string $alias = 'ps'): string
+    {
+        return self::confirmReady() ? " AND $alias.confirmed_at IS NOT NULL" : '';
+    }
+
+    /** The link's source and confirmation, as columns, before 084 too. */
+    private static function stateCols(string $alias = 'ps'): string
+    {
+        return self::confirmReady() ? ", $alias.source, $alias.confirmed_at" : ", 'staff' AS source, $alias.created_at AS confirmed_at";
     }
 
     /** Open to parents: the feature on and the tables there. */
@@ -61,8 +99,18 @@ final class Guardian
         if (!self::ready()) {
             return [];
         }
-        return Db::all('SELECT p.*, ps.relation, ps.created_at AS linked_at FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
+        return Db::all('SELECT p.*, ps.relation, ps.created_at AS linked_at' . self::stateCols() . ' FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
                          WHERE ps.student_id = ? ORDER BY p.name', [$sid]);
+    }
+
+    /** A student's parents who see them, with an account in use: id and name (lib/Chat.php). */
+    public static function parentsOf(int $sid): array
+    {
+        if (!self::ready()) {
+            return [];
+        }
+        return Db::all('SELECT p.id, p.name FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1
+                         WHERE ps.student_id = ?' . self::seenSql() . ' ORDER BY p.name', [$sid]);
     }
 
     /** The parents in use of these students, each once (lib/Bulk.php): id, name, email. */
@@ -73,13 +121,15 @@ final class Guardian
             return [];
         }
         return Db::all('SELECT DISTINCT p.id, p.name, p.email FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1
-                         WHERE ps.student_id IN (' . implode(',', $sids) . ') ORDER BY p.name');
+                         WHERE ps.student_id IN (' . implode(',', $sids) . ')' . self::seenSql() . ' ORDER BY p.name');
     }
 
     /** Every parent, for the admin's list, kept to their branches by the children's. */
     public static function all(string $q = ''): array
     {
-        $sql = "SELECT p.*, GROUP_CONCAT(s.name ORDER BY s.name SEPARATOR ', ') AS children, COUNT(s.id) AS n
+        // A child who named this parent, not yet confirmed by them, is marked.
+        $child = self::confirmReady() ? "CONCAT(s.name, IF(ps.confirmed_at IS NULL, ' (waiting for the parent)', ''))" : 's.name';
+        $sql = "SELECT p.*, GROUP_CONCAT($child ORDER BY s.name SEPARATOR ', ') AS children, COUNT(s.id) AS n
                   FROM parents p JOIN parent_students ps ON ps.parent_id = p.id JOIN students s ON s.id = ps.student_id AND s.deleted_at IS NULL
                  WHERE 1=1" . Branch::andStudentIn('ps.student_id');
         $args = [];
@@ -114,7 +164,19 @@ final class Guardian
         $relation = isset(self::RELATIONS[$in['relation'] ?? '']) ? (string)$in['relation'] : 'guardian';
         $email = mb_strtolower($email);
         $p = self::byEmail($email);
-        if ($p && Db::value('SELECT 1 FROM parent_students WHERE parent_id = ? AND student_id = ?', [(int)$p['id'], $studentId])) {
+        $have = $p ? Db::one('SELECT 1 AS here' . self::stateCols() . ' FROM parent_students ps WHERE ps.parent_id = ? AND ps.student_id = ?', [(int)$p['id'], $studentId]) : null;
+        if ($have && $have['confirmed_at'] === null) {
+            // A parent the student named who has not confirmed yet: the institute vouches for them now.
+            Db::run('UPDATE parent_students SET confirmed_at = NOW(), relation = ?, added_by = ? WHERE parent_id = ? AND student_id = ?',
+                [$relation, (int)$staff['id'], (int)$p['id'], $studentId]);
+            if ($p['created_by'] === null && $p['last_login_at'] === null) {
+                // Made from the student's word and never signed in: its name is a stand-in.
+                Db::update('parents', ['name' => $name] + ($phone !== null && !$p['phone'] ? ['phone' => $phone] : []), 'id = ?', [(int)$p['id']]);
+            }
+            StaffAudit::log('parent.confirm', $name . ' → ' . $s['name'], ['relation' => $relation], $staff);
+            return (int)$p['id'];
+        }
+        if ($have) {
             throw new InvalidArgumentException('That parent is already added to this student.');
         }
         if ($p && (int)Db::value('SELECT COUNT(*) FROM parent_students WHERE parent_id = ?', [(int)$p['id']]) >= self::MAX_CHILDREN) {
@@ -123,7 +185,8 @@ final class Guardian
         Db::begin();
         try {
             $pid = $p ? (int)$p['id'] : Db::insert('parents', ['name' => $name, 'email' => $email, 'phone' => $phone, 'created_by' => (int)$staff['id']]);
-            Db::insert('parent_students', ['parent_id' => $pid, 'student_id' => $studentId, 'relation' => $relation, 'added_by' => (int)$staff['id']]);
+            Db::insert('parent_students', ['parent_id' => $pid, 'student_id' => $studentId, 'relation' => $relation, 'added_by' => (int)$staff['id']]
+                + (self::confirmReady() ? ['source' => 'staff', 'confirmed_at' => date('Y-m-d H:i:s')] : []));
             Db::commit();
         } catch (Throwable $e) {
             Db::rollback();
@@ -153,11 +216,18 @@ final class Guardian
         StaffAudit::log('parent.unlink', $p['name'] . ' → ' . $s, [], $staff);
     }
 
-    private static function dropIfAlone(int $parentId): void
+    /** Deleted when no child is left. Returns whether the account is still there. */
+    private static function dropIfAlone(int $parentId): bool
     {
-        if (!Db::value('SELECT 1 FROM parent_students WHERE parent_id = ? LIMIT 1', [$parentId])) {
-            Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
+        if (Db::value('SELECT 1 FROM parent_students WHERE parent_id = ? LIMIT 1', [$parentId])) {
+            return true;
         }
+        $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
+        Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
+        if ($email !== '') {
+            Consent::withdrawParent($email);
+        }
+        return false;
     }
 
     /** A student's account erased: off every parent; parents left alone deleted. */
@@ -180,14 +250,25 @@ final class Guardian
     {
         return Db::all('SELECT s.id, s.name, s.roll_no, s.account_type, s.signup_source, ps.relation FROM parent_students ps
                           JOIN students s ON s.id = ps.student_id AND s.deleted_at IS NULL AND s.is_active = 1
-                         WHERE ps.parent_id = ? ORDER BY s.name', [$parentId]);
+                         WHERE ps.parent_id = ?' . self::seenSql() . ' ORDER BY s.name', [$parentId]);
     }
 
-    /** Whether this email may get a sign-in code: a parent account in use with a child. */
+    /** The children who named this parent and wait for them to confirm (migration 084). */
+    public static function pending(int $parentId): array
+    {
+        if (!self::confirmReady()) {
+            return [];
+        }
+        return Db::all('SELECT s.id, s.name, ps.relation, ps.created_at FROM parent_students ps
+                          JOIN students s ON s.id = ps.student_id AND s.deleted_at IS NULL AND s.is_active = 1
+                         WHERE ps.parent_id = ? AND ps.confirmed_at IS NULL ORDER BY ps.created_at, s.name', [$parentId]);
+    }
+
+    /** Whether this email may get a sign-in code: a parent account in use with a child, confirmed or waiting. */
     public static function canSignIn(string $email): bool
     {
         $p = self::byEmail($email);
-        return $p && (int)$p['is_active'] === 1 && self::children((int)$p['id']);
+        return $p && (int)$p['is_active'] === 1 && (self::children((int)$p['id']) || self::pending((int)$p['id']));
     }
 
     public static function signIn(int $parentId): void
@@ -207,15 +288,188 @@ final class Guardian
      * The signed-in parent, read again on every page so a parent taken off
      * by staff, or the feature switched off, is out at once.
      */
-    public static function requireParent(): array
+    public static function requireParent(bool $confirmPage = false): array
     {
         $id = (int)($_SESSION['parent']['id'] ?? 0);
         $p = self::on() && $id ? self::find($id) : null;
-        if (!$p || (int)$p['is_active'] !== 1 || !self::children($id)) {
+        if (!$p || (int)$p['is_active'] !== 1) {
             self::signOut();
             redirect('parent/login.php');
         }
+        if (!self::children($id)) {
+            // Only children waiting for them: nothing is shown until they confirm one.
+            if (!self::pending($id)) {
+                self::signOut();
+                redirect('parent/login.php');
+            }
+            if (!$confirmPage) {
+                redirect('parent/confirm.php');
+            }
+        }
         return $p;
+    }
+
+    /** Where a parent goes after signing in: to confirm a child who named them, else their page. */
+    public static function landing(int $parentId): string
+    {
+        return self::pending($parentId) ? 'parent/confirm.php' : 'parent/index.php';
+    }
+
+    /**
+     * The parent says a child who named them is theirs, and agrees for them.
+     *
+     * @throws RuntimeException with a message for the page
+     */
+    public static function confirm(int $parentId, int $studentId, string $relation, string $name): void
+    {
+        $p = self::find($parentId);
+        if (!$p || !in_array($studentId, array_map('intval', array_column(self::pending($parentId), 'id')), true)) {
+            throw new RuntimeException('That student is not waiting for you to confirm.');
+        }
+        $name = Validate::name($name);
+        $relation = isset(self::RELATIONS[$relation]) ? $relation : 'guardian';
+        Db::begin();
+        try {
+            Db::run('UPDATE parent_students SET confirmed_at = NOW(), relation = ? WHERE parent_id = ? AND student_id = ? AND confirmed_at IS NULL',
+                [$relation, $parentId, $studentId]);
+            if ($name !== (string)$p['name']) {
+                Db::update('parents', ['name' => $name], 'id = ?', [$parentId]);
+                $p['name'] = $name;
+            }
+            Consent::recordParent($p, $studentId);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        $_SESSION['parent']['name'] = $name;
+        $_SESSION['parent']['child'] = $studentId;
+    }
+
+    /**
+     * Not their child: the link goes, and the account with it when nothing
+     * else is left. Returns whether the account is still there.
+     */
+    public static function decline(int $parentId, int $studentId): bool
+    {
+        if (!self::confirmReady()) {
+            return true;
+        }
+        Db::run('DELETE FROM parent_students WHERE parent_id = ? AND student_id = ? AND confirmed_at IS NULL', [$parentId, $studentId]);
+        $left = self::dropIfAlone($parentId);
+        if (!$left) {
+            self::signOut();
+        }
+        return $left;
+    }
+
+    // ---- the student names a parent (migration 084) ----------------------------------------
+
+    /** A thrown code: the two are joined already. */
+    private const ALREADY = 409;
+
+    /**
+     * A student under 18 gave a parent's email when agreeing (lib/Consent.php):
+     * that parent's account, made or found, is joined to them as theirs to
+     * confirm, and emailed. Never stops the student: false when nothing was
+     * joined (the feature off, a bad address, an account full or switched
+     * off), and the caller then sends the plain notice.
+     */
+    public static function fromStudent(int $studentId, string $email, ?string $phone = null): bool
+    {
+        if (!self::on() || !self::confirmReady()) {
+            return false;
+        }
+        try {
+            $email = (string)Validate::email($email, true);
+            $phone = $phone !== null && $phone !== '' ? Validate::phone($phone, true) : null;
+        } catch (RuntimeException $e) {
+            return false;
+        }
+        try {
+            self::joinByStudent($studentId, $email, $phone);
+            return true;
+        } catch (RuntimeException $e) {
+            return $e->getCode() === self::ALREADY;
+        }
+    }
+
+    /**
+     * The student adds a parent from their Profile.
+     *
+     * @throws RuntimeException with a message for the page
+     */
+    public static function studentAdd(int $studentId, array $in): void
+    {
+        if (!self::on() || !self::confirmReady()) {
+            throw new RuntimeException('Parent accounts are not open here.');
+        }
+        $email = (string)Validate::email((string)($in['email'] ?? ''), true);
+        $phone = Validate::phone((string)($in['phone'] ?? ''), false);
+        $key = 'parentadd:' . $studentId;
+        if ((int)Db::value('SELECT COUNT(*) FROM login_attempts WHERE username = ? AND attempted_at >= NOW() - INTERVAL 1 DAY', [$key]) >= self::STUDENT_ADDS_PER_DAY) {
+            throw new RuntimeException('You have added ' . self::STUDENT_ADDS_PER_DAY . ' parents today. You can add another tomorrow.');
+        }
+        try {
+            self::joinByStudent($studentId, $email, $phone);
+        } catch (RuntimeException $e) {
+            throw new RuntimeException($e->getCode() === self::ALREADY ? 'That parent is already added.' : $e->getMessage());
+        }
+        // Counted once it emailed someone, so a refused address costs nothing.
+        Db::insert('login_attempts', ['username' => $key, 'ip_address' => client_ip()]);
+    }
+
+    /**
+     * Take off a parent the student named. One the institute added stays.
+     *
+     * @throws RuntimeException with a message for the page
+     */
+    public static function studentRemove(int $studentId, int $parentId): void
+    {
+        if (!self::confirmReady() || !Db::run("DELETE FROM parent_students WHERE parent_id = ? AND student_id = ? AND source = 'student'", [$parentId, $studentId])->rowCount()) {
+            throw new RuntimeException('Only a parent you added yourself can be taken off here. For one the institute added, please ask the institute.');
+        }
+        self::dropIfAlone($parentId);
+    }
+
+    /** @throws RuntimeException */
+    private static function joinByStudent(int $studentId, string $email, ?string $phone): void
+    {
+        $s = Db::one('SELECT id, name FROM students WHERE id = ? AND deleted_at IS NULL AND is_active = 1', [$studentId]);
+        if (!$s) {
+            throw new RuntimeException('That account is not open.');
+        }
+        $email = mb_strtolower($email);
+        $p = self::byEmail($email);
+        if ($p && Db::value('SELECT 1 FROM parent_students WHERE parent_id = ? AND student_id = ?', [(int)$p['id'], $studentId])) {
+            throw new RuntimeException('That parent is already added.', self::ALREADY);
+        }
+        if ($p && ((int)$p['is_active'] !== 1
+                || (int)Db::value('SELECT COUNT(*) FROM parent_students WHERE parent_id = ?', [(int)$p['id']]) >= self::MAX_CHILDREN)) {
+            throw new RuntimeException('That email cannot be added. Please ask the institute.');
+        }
+        Db::begin();
+        try {
+            // Their own name is asked when they confirm; until then the account says whose parent it is.
+            $pid = $p ? (int)$p['id'] : Db::insert('parents', ['name' => mb_substr('Parent of ' . $s['name'], 0, 80), 'email' => $email, 'phone' => $phone]);
+            Db::insert('parent_students', ['parent_id' => $pid, 'student_id' => $studentId, 'relation' => 'guardian', 'source' => 'student']);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
+        try {
+            Notify::parentAdded($email, (string)$s['name'], $studentId);
+        } catch (Throwable $e) {
+            error_log('parent added email: ' . $e->getMessage());
+        }
+    }
+
+    /** "a•••@gmail.com": enough for a student to know which address, no more. */
+    public static function maskEmail(string $email): string
+    {
+        [$user, $domain] = array_pad(explode('@', $email, 2), 2, '');
+        return mb_substr($user, 0, 1) . '•••' . ($domain !== '' ? '@' . $domain : '');
     }
 
     /** One child of this parent, or null. */
@@ -283,7 +537,12 @@ final class Guardian
         Chat::eraseParent($parentId);
         // And their meeting bookings (lib/Ptm.php, migration 073).
         Ptm::eraseParent($parentId);
+        $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
         Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
+        // Their agreements for their children keep the fact and the date, not who they were.
+        if ($email !== '') {
+            Consent::withdrawParent($email);
+        }
         self::signOut();
     }
 
@@ -293,7 +552,7 @@ final class Guardian
         if (!self::ready()) {
             return [];
         }
-        return Db::all('SELECT p.name, p.email, p.phone FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1 WHERE ps.student_id = ?', [$sid]);
+        return Db::all('SELECT p.name, p.email, p.phone FROM parent_students ps JOIN parents p ON p.id = ps.parent_id AND p.is_active = 1 WHERE ps.student_id = ?' . self::seenSql(), [$sid]);
     }
 
     /** The parent's own data, for them to keep. */
@@ -303,6 +562,7 @@ final class Guardian
         return [
             'account' => array_intersect_key($p, array_flip(['name', 'email', 'phone', 'created_at', 'last_login_at'])),
             'children' => array_map(static fn($c) => ['name' => $c['name'], 'relation' => $c['relation']], self::children($parentId)),
+            'waiting_to_confirm' => array_map(static fn($c) => ['name' => $c['name'], 'named_you_on' => $c['created_at']], self::pending($parentId)),
             'messages' => Chat::exportParent($parentId),
             'meetings' => Ptm::exportParent($parentId),
         ];

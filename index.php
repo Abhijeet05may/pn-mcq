@@ -129,7 +129,7 @@ pub_open([
                         <div class="h-or-row"><span class="h-or">or</span><?= google_button('h-btn ghost h-google') ?></div>
                     <?php endif; ?>
                     <?php if ($x['parentSignIn']): ?>
-                        <p class="h-start-alt">A parent? <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a>: follow your child's tests and results with a code sent to the email the institute has for you.</p>
+                        <p class="h-start-alt">A parent? <a href="<?= e(url('parent/login.php')) ?>" rel="nofollow">Parent sign-in</a>: follow your child's tests and results with a code sent to the email your child or the institute gave for you.</p>
                     <?php endif; ?>
                 <?php else: ?>
                     <h2 class="h-start-title">Welcome back<?= $guestName !== '' ? ', ' . e($guestName) : '' ?></h2>

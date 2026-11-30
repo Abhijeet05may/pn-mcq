@@ -140,6 +140,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // A parent who may follow this student (lib/Guardian.php, migration 084): added or taken off by them.
+    if ($action === 'parent_add' && Guardian::on()) {
+        try {
+            Guardian::studentAdd($studentId, $_POST);
+            flash('Parent added. We have emailed them how to sign in; they see nothing until they confirm.');
+            redirect('student/profile.php#parent');
+        } catch (RuntimeException $e) {
+            $errors[] = error_text($e);
+        }
+    }
+    if ($action === 'parent_remove' && Guardian::on()) {
+        try {
+            Guardian::studentRemove($studentId, (int)($_POST['parent_id'] ?? 0));
+            flash('That parent is taken off. They no longer see your tests and results.');
+            redirect('student/profile.php#parent');
+        } catch (RuntimeException $e) {
+            $errors[] = error_text($e);
+        }
+    }
+
     // Devices: only this account's, and never the browser asking (it has Sign out).
     if ($action === 'device_out') {
         $dev = (int)($_POST['device'] ?? 0);
@@ -157,7 +177,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // The tab to open when a form came back with an error; otherwise the address's #tab, else My details.
-$openTab = match ($_POST['action'] ?? '') { 'password' => 'password', 'erase' => 'data', default => 'details' };
+$openTab = match ($_POST['action'] ?? '') { 'password' => 'password', 'erase' => 'data', 'parent_add', 'parent_remove' => 'parent', default => 'details' };
+$parentTab = Guardian::on() && Guardian::confirmReady();
 
 $me   = Db::one('SELECT s.*, b.name AS batch_name FROM students s LEFT JOIN batches b ON b.id = s.batch_id WHERE s.id = ?', [$studentId]);
 $open = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE student_id = ? AND status = 'answered' AND replied_at >= NOW() - INTERVAL 14 DAY", [$studentId]);
@@ -182,6 +203,7 @@ student_shell_start('Profile', 'profile');
         <?php if ($me['email']): ?><a role="tab" href="#emails" data-tab="emails">Emails</a><?php endif; ?>
         <a role="tab" href="#password" data-tab="password">Password</a>
         <a role="tab" href="#devices" data-tab="devices">Devices</a>
+        <?php if ($parentTab): ?><a role="tab" href="#parent" data-tab="parent">Parent</a><?php endif; ?>
         <a role="tab" href="#data" data-tab="data">My data</a>
     </nav>
 
@@ -396,6 +418,7 @@ student_shell_start('Profile', 'profile');
     </section>
 
 <?php require __DIR__ . '/../includes/profile_devices.php'; ?>
+<?php if ($parentTab) { require __DIR__ . '/../includes/profile_parent.php'; } ?>
 
     <section class="pf-panel pf-one" id="pf-data" role="tabpanel" aria-label="My data">
             <section class="s-card" id="my-data" style="display: flex; flex-direction: column; gap: 12px;">
