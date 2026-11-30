@@ -106,11 +106,11 @@ baat-cheet (message, broadcast), aur online admission.**
 | Funnel report (mahine ka) | ✅ | |
 | Contact message → enquiry | ✅ | |
 | Admission → student + parent account | ✅ | |
-| Website par enquiry form (homepage, course page) | 🟡 | sirf Contact page |
-| Online admission form (documents + pehli fees) | ❌ | |
-| Leads ka CSV import (Facebook/Google ads se) | ❌ | |
-| Campaign / bulk sandesh leads ko | ❌ | |
-| Referral (dost laao) | ❌ | |
+| Website par enquiry form (homepage, course page) | — | owner ne hataya (1 Dec 2026); sirf Contact page |
+| Admission desk + public admission form | ❌ | Phase 15, section 17.2 |
+| Leads ka CSV import (Facebook/Google ads se) | — | owner ne hataya (1 Dec 2026) |
+| Campaign / bulk sandesh leads ko | ✅ | 1.45.0 (enquiries ko bulk sandesh) |
+| Referral (dost laao) | — | owner ne hataya (1 Dec 2026) |
 | "Khatre me student" — haazri + marks + baaki fees milaakar | 🟡 | teacher ki "dhyan dena hai" sirf marks par |
 | Feedback / survey (teacher rating, NPS) | ❌ | |
 | Shikayat / ticket | ❌ | sirf Contact message |
@@ -226,10 +226,8 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - [ ] Report card me grade niyam; print paper me passage
 
 ### Phase 15 — CRM (2) — RUKA HUA (owner, 24 Nov 2026); detail plan section 17 me
-- [ ] Website par enquiry form (homepage, course page) → seedha enquiry
-- [ ] Online admission form: details, documents, pehli fees online (F37)
-- [ ] Leads ka CSV import; campaign (bulk sandesh leads ko)
-- [ ] Referral (kisne bheja, inaam admin tay kare)
+- ~~Website par enquiry form, leads CSV, referral~~ — owner ne hataya (1 Dec 2026)
+- [ ] Admission: admin ka admission desk, aur public form jo admin Control access se khole (section 17.2)
 - [ ] "Khatre me student": haazri + marks + baaki fees ek list me, admin aur teacher ko
 - [ ] Feedback survey (class/teacher rating, NPS) — gumnaam ya naam ke saath (faisla)
 - [ ] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me
@@ -271,7 +269,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 | F34 (Phase 17) | PWA + push? | haan, native app se pehle |
 | F35 (Phase 17) | Hindi UI? | student pages pehle, staff baad me |
 | F36 | Transport/hostel/library? | sirf school client ke liye, abhi nahi |
-| F37 (Phase 15) | Online admission me pehli fees online? | haan, Phase 13 ke baad |
+| F37 (Phase 15) | Online admission me pehli fees online? | owner (1 Dec 2026): abhi nahi, admin desk par le (F67) |
 | F38 (Phase 10) | Har class ka punch din ke punch ki jagah ya saath me? | saath me: din ka punch rahe, class ka punch hours ke liye |
 | F15, F18 | GST number; accountant role | purane, abhi bhi baaki |
 | F2, F3 | Video host aur Zoom account | purane, abhi bhi baaki |
@@ -608,21 +606,24 @@ dilana. **Faisle F64–F72 aur schema ki manzoori baaki** — shuru karne se
 pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
 (1.45.0), isliye is phase me nahi.
 
-### 17.1 Release 1.57.0 — Website enquiry form, leads CSV, referral (migration 081)
-- [ ] Homepage, course page, contact page par form: naam, mobile/email, course, class/school, sandesh (branch chalu ho to branch); seedha enquiry (source website); CAPTCHA, honeypot, seema; staff ko email + bell; Privacy version
-- [ ] Leads CSV import: preview (galat line, pehle se maujood mobile/email), phir import, staff activity
-- [ ] Referral: har institute student ka link (`?ref=CODE`), enquiry me referrer, admission ke baad admin ki Referrals list (inaam baaki/diya, note)
+### 17.1 Website enquiry form, leads CSV, referral — HATAYA (owner, 1 Dec 2026)
+Owner ne list se hata diya. Faisle F64–F66 ab nahi poochhne.
 
-### 17.2 Release 1.58.0 — Online admission (migration 082)
-- [ ] "Apply for admission" sirf admin ke khole batches ke liye: student + parent details, photo/marksheet (deny-all), email code, 18 se kam par parent ki manzoori
-- [ ] Admin manzoor/mana (wajah); manzoori par email me pehli fees ka link (F37); gateway signature ke baad hi `Enquiry::admit()` (student, parent, fee account, receipt)
-- [ ] Mana applications kuch mahine baad mitein
+### 17.2 Release 1.64.0 — Admission: admin ka admission desk, aur public form jo admin khole (migration 085) — owner ki haan baaki
+Owner (1 Dec 2026): abhi admission admin khud karega; saath me admin
+apne Control access page se form ko public ke liye khol sake.
+- [ ] **Admission desk** (`admin/admission.php`, naya part `people.admission`, branch-aware): ek form me student ki details (naam, mobile, email, janm tithi, ling, pata, school, class), photo, documents, batch, parent (naam, email, mobile, rishta), batch ka fee structure aur pehli fees (cash/UPI/cheque, reference; chhod bhi sakein). Ek dabane par: student account, admission number, parent ka account, fee account, receipt; password ek baar dikhe. Sab purane rasto se (`Student::save()`, `StudentRecord`, `StudentDocs`, `Guardian::link()`, `Fees`), ek `admission.make` line Staff activity me
+- [ ] **Public form ka switch** admin ke Control access page par ("Admission form public ke liye khula"), aur kaunse batch dikhein (sirf admin ki apni branch ke). Upar super admin ke Control Panel me feature `admission`, chalu hone tak band
+- [ ] **Public form** (`admission`, public page, sirf khula ho tab; menu/sitemap me bhi tabhi): student + parent details, khule batch me se ek, photo zaroori, marksheet vikalp, email code se pakka (F68), sahmati (18 se kam par parent ka email), CAPTCHA, honeypot, seema. Application intezaar me; staff ko email + bell
+- [ ] Admin application kholkar desk ka hi form bhari hui details ke saath paaye → Admit (upar wala hi rasta), ya Mana (wajah zaroori, applicant ko email)
+- [ ] Fees form me online nahi (F67 badla): pehli fees admin desk par le. Admission ke baad student/parent online fees pehle jaise bhar sakte hain (agar chalu ho)
+- [ ] Files `uploads/applications/` (deny-all); mana/purani applications F86 ke mahine baad `Retention` mitaye; Privacy Policy naya version
 
-### 17.3 Release 1.59.0 — "Khatre me student" (migration nahi)
+### 17.3 Release 1.65.0 — "Khatre me student" (migration nahi)
 - [ ] Haazri <75% (30 din), marks girna/ausat <40%, 14 din test nahi, homework baaki, kisht 7+ din overdue — kaaranon ke saath
 - [ ] Admin apni branch; teacher apne students, fees ka kaaran kabhi nahi (F8); seemayein setting; hafte ka optional email
 
-### 17.4 Release 1.60.0 — Feedback survey, ticket (migration 083)
+### 17.4 Release 1.66.0 — Feedback survey, ticket (migration 086)
 - [ ] Survey: teacher rating 1–5, NPS 0–10, raay; batch ke students/parents; teacher ko apni rating 5+ jawab par hi
 - [ ] Ticket: category, likh kar + photo/PDF; assign, jawab, status; pehle jawab aur hal ka samay
 
@@ -630,22 +631,23 @@ pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
 
 | # | Sawaal | Sujhaav |
 |---|---|---|
-| F64 | Enquiry form kahan? | Homepage, course page, contact page |
-| F65 | Referral inaam? | Sirf record, admin "diya" kare; fees me apne aap chhoot nahi |
-| F66 | Kaun refer kare? | Institute students (link parent bhi bhej sakein) |
-| F67 | Pehli fees kab? | Admin ki manzoori ke baad, link 7 din |
+| F64–F66 | (enquiry form, referral) | hataya, 1 Dec 2026 |
+| F67 | Pehli fees kab? | Owner: admin desk par leta hai (online pehli fees abhi nahi) |
 | F68 | Applicant email code se verify? | Haan |
 | F69 | Application me documents? | Photo zaroori, marksheet vikalp |
+| F85 | Public form ka switch kahan? | Owner: admin ka Control access page; super admin ke Control Panel me feature `admission` upar |
+| F86 | Mana/purani application kab mitein? | 6 mahine baad |
 | F70 | Khatre ki seemayein | 75% / 40% ya 10 point / 14 din / 7 din overdue, admin badle |
 | F71 | Survey gumnaam? | Haan; naam staff ko kabhi nahi |
 | F72 | Ticket alag ya office chat? | Alag |
 
-**Schema (manzoori baaki):** 081 `referrals`, `students.referral_code`,
-`enquiries.referrer_student_id` + form ke khaane; 082 `admission_applications`,
-`application_files`, `batches.admission_open`; 083 `surveys`,
+**Schema (manzoori baaki):** 085 `admission_applications`,
+`application_files` (khule batch aur switch settings me: `admission_public`,
+`admission_batches`; `batches` me koi column nahi); 086 `surveys`,
 `survey_questions`, `survey_responses`, `tickets`, `ticket_messages`.
 
-**Sujhaya kram:** 1.57 → 1.59 → 1.60 → 1.58 (admission me paisa, sabse aakhir).
+**Sujhaya kram:** 1.64 admission → 1.65 khatre me student → 1.66 survey/ticket
+(admission me ab online paisa nahi, isliye pehle).
 
 **Number:** Phase 16 aur 17 pehle bane (section 18), isliye 1.57–1.61 aur
 migration 081–083 unke hue, aur 1.62 / 084 student ke diye parent ke account
