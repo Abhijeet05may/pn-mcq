@@ -28,7 +28,7 @@ header('X-Frame-Options: DENY');
 header('Referrer-Policy: no-referrer');
 
 define('INSTALL_ROOT', __DIR__);
-define('MIN_PHP', '8.0.0');
+define('MIN_PHP', '8.1.0'); // the code uses 8.1: never return types, array_is_list()
 define('MIN_PASSWORD', 8);
 
 if (version_compare(PHP_VERSION, MIN_PHP, '<')) {

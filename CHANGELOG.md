@@ -7,6 +7,20 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.63.1 — 1 December 2026
+
+No migration.
+
+- The installer now asks for PHP 8.1 or newer, not 8.0. The code has used
+  8.1's `never` return type and `array_is_list()` for a while, so a server
+  on 8.0 passed the installer's check and then failed on every page.
+  `INSTALL.md` and `pn_db_update.php` say 8.1 too. A live site on 8.2 is
+  not affected.
+- Tests: `tools/test_all_pages_http.php` opens every page as every kind of
+  person (1,015 pages) looking for PHP errors, and
+  `tools/test_content_reach_http.php` checks who sees notes, DPPs and
+  lectures uploaded by staff and teachers, before and after review.
+
 ## 1.63.0 — 30 November 2026
 
 No migration.

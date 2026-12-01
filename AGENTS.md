@@ -26,7 +26,7 @@ The database starts empty. Content comes back in from the original
 
 | | |
 |---|---|
-| PHP | 8.0+, plain — no framework |
+| PHP | 8.1+, plain — no framework (the code uses `never` and `array_is_list()`) |
 | DB | MariaDB 10.4 via PDO, database `pn_quiz` |
 | Local | XAMPP, `htdocs/pn-mcq` |
 | Live | Hostinger shared hosting (Phase 7 only) |

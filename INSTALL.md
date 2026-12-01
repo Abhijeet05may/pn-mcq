@@ -13,7 +13,7 @@ more, up to the staff limit), a few **editors**, and the students.
 
 ## What the client's hosting needs
 
-- PHP **8.0 or newer** (set it in the hosting panel)
+- PHP **8.1 or newer** (set it in the hosting panel)
 - MariaDB **10.2 or newer** (Hostinger and XAMPP both have it)
 - PHP extensions: `pdo_mysql`, `mbstring`, `json`, `openssl`, `zip`,
   `dom`. Wanted: `curl` (AI, Google sign-in, payments), `gd`.
