@@ -183,7 +183,8 @@ try {
     };
     $r = http($sa, 'student/lecture_progress.php', ['_csrf' => 'nope', 'id' => $lid, 'pieces' => '0,1'], true);
     check('a save without the token is refused', $r['code'] !== 200 && (int)Db::value('SELECT percent FROM lecture_views WHERE id = ?', [(int)$v['id']]) === 0);
-    Db::run('UPDATE lecture_views SET last_at = NOW() - INTERVAL 30 SECOND WHERE id = ?', [(int)$v['id']]);
+    // 29, not 30: the request may land a second later, and 31 seconds would allow an eighth piece.
+    Db::run('UPDATE lecture_views SET last_at = NOW() - INTERVAL 29 SECOND WHERE id = ?', [(int)$v['id']]);
     $r = $save(['id' => $lid, 'pieces' => '0,1,2,3,4,5,6,7,8,9,40', 'position' => 95, 'duration' => 100]);
     check('a save takes only what 30 seconds allow (7 of 10 pieces), never one past the end', ($r['ok'] ?? false) && $r['percent'] === 70 && $r['done'] === false, json_encode($r));
     $v = Db::one('SELECT * FROM lecture_views WHERE id = ?', [(int)$v['id']]);
