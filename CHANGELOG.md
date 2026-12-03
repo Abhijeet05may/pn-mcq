@@ -7,6 +7,20 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.67.0 — 4 December 2026
+
+No migration.
+
+- **Recorded lectures in paid plans** (Admin > Feature access, row
+  "Recorded lectures for every student"). The lectures put up for every
+  student, not for one batch, now go by Feature access: on for institute
+  students, off for free users and guests, and off for every plan until the
+  admin ticks that plan's column. A ticked plan's card says "Recorded
+  lectures". A batch's lectures stay for its students as before. With
+  Recorded lectures switched off in the Control Panel nobody has them.
+- The Pricing page's comparison table no longer lists a feature switched off
+  for the whole site.
+
 ## 1.66.0 — 3 December 2026
 
 Migration `086_surveys_tickets.sql`. The Privacy Policy changes (version
