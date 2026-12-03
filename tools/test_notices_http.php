@@ -120,9 +120,8 @@ try {
     // ---- read and unread ----------------------------------------------------------------------
     check('new items count as unread', $ad['unread'] >= 4, (string)$ad['unread']);
     $r = http($jars['ad'], 'qbank/notices.php', ['_csrf' => 'wrong']);
-    // csrf_check() answers 419; Apache, which has no name for 419, sends it as 500.
     $u0 = bell($jars['ad'])['unread'];
-    check('marking read needs the token', in_array($r['code'], [419, 500], true) && str_contains($r['body'], 'expired') && $u0 > 0, $r['code'] . ' unread=' . $u0);
+    check('marking read needs the token', $r['code'] === 403 && str_contains($r['body'], 'expired') && $u0 > 0, $r['code'] . ' unread=' . $u0);
     $page = http($jars['ad'], 'admin/dashboard.php')['body'];
     preg_match('/data-csrf="([^"]+)"/', $page, $m);
     check('every staff page carries the bell', str_contains($page, 'id="nt-btn"') && str_contains($page, 'assets/js/notices.js') && !empty($m[1]));

@@ -414,7 +414,9 @@ function csrf_check(): void
     // header of the next page.
     $sent = $_POST['_csrf'] ?? '';
     if (!hash_equals(csrf_token(), (string)$sent)) {
-        http_response_code(419);
+        // 403, not Laravel's 419: Apache has no name for 419 and sends
+        // it on as a 500, which reads in the logs as the server failing.
+        http_response_code(403);
         exit('This form expired. Go back, reload the page and try again.');
     }
 }

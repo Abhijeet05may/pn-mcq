@@ -76,8 +76,7 @@ try {
     do { $p = json_decode(http($su, 'qbank/ai_fix_run.php', ['_csrf' => $t, 'action' => 'step', 'run' => $s['run']])['body'], true); } while (empty($p['done']) && ++$n < 20);
     check('run finishes over HTTP', ($p['done'] ?? false) && $p['processed'] === 5, json_encode($p));
     $bad = http($su, 'qbank/ai_fix_run.php', ['_csrf' => 'nope', 'action' => 'step', 'run' => $s['run']]);
-    // csrf_check() sends 419; Apache here passes it on as 500. Either way: refused.
-    check('run step refuses a wrong CSRF token', in_array($bad['code'], [419, 500], true) && str_contains($bad['body'], 'expired'), $bad['code'] . ' ' . substr($bad['body'], 0, 200));
+    check('run step refuses a wrong CSRF token', $bad['code'] === 403 && str_contains($bad['body'], 'expired'), $bad['code'] . ' ' . substr($bad['body'], 0, 200));
 
     // ---- the review page, as an editor ------------------------------------------------
     $ed = tempnam(sys_get_temp_dir(), 'e');
@@ -208,7 +207,7 @@ try {
     $one = http($ed, 'qbank/ai_fixed.php?run=' . $s['run'] . '&one=1')['body'];
     check('the next one is the figure', str_contains($one, 'Draw new figure') && str_contains($one, '<strong>1</strong> waiting'));
     $kd = http($ed, 'qbank/ai_fix_action.php', ['_csrf' => 'nope', 'action' => 'use_figure', 'id' => $fixId($tk2), 'return' => '']);
-    check('figure actions need the CSRF token', in_array($kd['code'], [419, 500], true));
+    check('figure actions need the CSRF token', $kd['code'] === 403);
     $dr = json_decode(http($ed, 'qbank/ai_fix_figure.php', ['_csrf' => csrf($one), 'fix_id' => $fixId($tk2)])['body'], true);
     check('Draw new figure over HTTP returns the drawing', !empty($dr['ok']) && str_contains((string)$dr['url'], '.svg'), json_encode($dr));
     $one = http($ed, 'qbank/ai_fixed.php?run=' . $s['run'] . '&one=1')['body'];

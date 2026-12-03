@@ -97,8 +97,7 @@ try {
     $csrf = Browser::csrf($h);
 
     $noToken = $b->post('student/daily_answer.php', ['attempt' => $id, 'q' => $first['id'], 'a' => '1']);
-    // csrf_check() sends 419, which Apache turns into 500; either way it is refused.
-    check('an answer without the form token is refused', $b->status >= 400 && str_contains($noToken, 'This form expired') && !Db::value('SELECT answer_value FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [$id, $first['id']]),
+    check('an answer without the form token is refused', $b->status === 403 && str_contains($noToken, 'This form expired') && !Db::value('SELECT answer_value FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [$id, $first['id']]),
         $b->status . ' ' . substr($noToken, 0, 120));
     [$right, $wrong] = keys($first);
     $r = json_decode($b->post('student/daily_answer.php', ['_csrf' => $csrf, 'attempt' => $id, 'q' => $first['id'], 'a' => $wrong]), true);
