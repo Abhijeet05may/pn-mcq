@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.65.0 — 3 December 2026
+
+No migration.
+
+- **Students at risk** (Admin > Students > Students at risk; a teacher's own
+  under "Students at risk", and the first few on their start page as "Needs a
+  look"; Control Panel feature "Students at risk"). The students who need a
+  look, each with the reasons: attendance below 75% over 30 days, an average
+  under 40% over the last papers, marks fallen 10 points against the three
+  papers before, no test for 14 days, two pieces of homework not handed in, a
+  fee overdue for 7 days. Counted, never stored. A teacher never sees a fee
+  reason; an admin sees it only with Institute fees, and only the students of
+  their branches. An admin of every branch changes the limits (0 switches a
+  reason off) and may tick a weekly email to admins and teachers on Monday
+  mornings: counts and a link, never a name.
+
 ## 1.64.0 — 3 December 2026
 
 Migration `085_admission.sql`. The Privacy Policy changes (version

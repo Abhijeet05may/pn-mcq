@@ -323,52 +323,6 @@ final class Teacher
         return (bool)Db::value('SELECT 1 FROM doubts d LEFT JOIN questions q ON q.id = d.question_id WHERE d.id = ? AND ' . self::doubtSql(), [$doubtId, $tid]);
     }
 
-    // ---- students who need attention (Phase 1.3) ----------------------------------------
-
-    /** Days without a finished paper before a student is listed. */
-    public const QUIET_DAYS = 7;
-
-    /**
-     * The teacher's students who need a look: no finished paper for
-     * QUIET_DAYS, an average under 40% over their last five, or their last
-     * three papers 10 points below the three before. Each with the reason.
-     *
-     * @return list<array{id:int,name:string,roll_no:string,reason:string}>
-     */
-    public static function attention(int $tid, int $limit = 20): array
-    {
-        $out = [];
-        $rows = Db::all(
-            "SELECT s.id, s.name, s.roll_no,
-                    (SELECT MAX(a.started_at) FROM quiz_attempts a WHERE a.student_id = s.id AND a.status <> 'in_progress') AS last_at
-               FROM students s
-              WHERE s.deleted_at IS NULL AND s.is_active = 1 AND " . self::studentSql('s') . '
-              ORDER BY s.name',
-            [$tid]
-        );
-        foreach ($rows as $r) {
-            $pcts = array_map('floatval', array_column(Db::all(
-                "SELECT 100 * score / max_score AS pct FROM quiz_attempts
-                  WHERE student_id = ? AND status <> 'in_progress' AND max_score > 0
-                  ORDER BY started_at DESC LIMIT 6", [(int)$r['id']]), 'pct'));
-            $reason = null;
-            if (!$r['last_at'] || strtotime((string)$r['last_at']) < time() - self::QUIET_DAYS * 86400) {
-                $reason = $r['last_at'] ? 'No test for ' . (int)floor((time() - strtotime((string)$r['last_at'])) / 86400) . ' days' : 'No test yet';
-            } elseif (count($pcts) >= 6 && (array_sum(array_slice($pcts, 0, 3)) - array_sum(array_slice($pcts, 3, 3))) / 3 <= -10) {
-                $reason = 'Marks falling: last three ' . round(array_sum(array_slice($pcts, 0, 3)) / 3) . '%, the three before ' . round(array_sum(array_slice($pcts, 3, 3)) / 3) . '%';
-            } elseif ($pcts && array_sum(array_slice($pcts, 0, 5)) / count(array_slice($pcts, 0, 5)) < 40) {
-                $reason = 'Average ' . round(array_sum(array_slice($pcts, 0, 5)) / count(array_slice($pcts, 0, 5))) . '% over the last papers';
-            }
-            if ($reason !== null) {
-                $out[] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'roll_no' => (string)$r['roll_no'], 'reason' => $reason];
-                if (count($out) >= $limit) {
-                    break;
-                }
-            }
-        }
-        return $out;
-    }
-
     // ---- feedback on a student (Phase 1.3) ----------------------------------------------
 
     /** The teacher's own notes on one student, newest first. */

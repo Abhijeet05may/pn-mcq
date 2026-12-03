@@ -721,8 +721,18 @@ final class Help
                 'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students.',
                 'You see each student\'s name, roll number and marks. Never a mobile number or an email.',
                 'Latest papers lists your students\' five newest finished tests; See all lists every one. Open a paper to go through it question by question.',
-                'Needs a look lists your students with no test for 7 days, marks falling over their last papers, or an average under 40%.',
+                'Needs a look lists the first of your students at risk: attendance low, marks low or falling, no test lately, or homework not handed in, by the limits the admin sets. See all opens the whole list.',
                 'Anything else, such as the question bank, opens in your menu only when the admin gives it to you under Control access.',
+            ],
+        ],
+
+        'teacher/at_risk.php' => [
+            'Your students who need a look, each with the reasons.',
+            [
+                'A student is listed for attendance below the limit, an average of their last papers below the limit, marks fallen against the three papers before, no test for some days, or homework not handed in.',
+                'The admin sets the limits for the whole institute. A student new to your batches is not held to "no test" in their first days.',
+                'Only the students of your own batches show, by name and roll number. Fees are never shown here.',
+                'Open a student to see their papers and weak chapters, or write them a note.',
             ],
         ],
 
@@ -1215,6 +1225,17 @@ final class Help
                 'Open a file to look at it. Give marks (when the homework has marks) and a word, then press Checked.',
                 'Do again sends it back with your word: the student hands it in again and it comes back to you.',
                 'Until it is checked a student may hand in again; new files replace the old.',
+            ],
+        ],
+
+        'admin/at_risk.php' => [
+            'Students who need a look, each with the reasons, worked out every time the page opens.',
+            [
+                'A student now in an active batch is listed for attendance below the limit, an average of their last papers below the limit, marks fallen against the three papers before, no test for some days, homework not handed in in the last 30 days, or a fee overdue for some days.',
+                'The fee reason shows only to an admin who may open Institute fees, and never to teachers. Teachers see their own students on their own list.',
+                'Limits: 0 switches a reason off. Only an admin of every branch changes them; each change is a line in Staff activity.',
+                'The weekly email, when ticked, goes each Monday morning to admins and teachers with an email on their account: the counts and a link, never a name.',
+                'An admin kept to some branches sees the students of those branches only.',
             ],
         ],
 

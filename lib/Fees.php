@@ -906,6 +906,41 @@ final class Fees
         return $out;
     }
 
+    /**
+     * Fees long overdue (the at-risk list, lib/AtRisk.php): student id =>
+     * what is still owed on open accounts from instalments and late fees
+     * due $days or more days ago, and the oldest such day.
+     *
+     * @param list<int> $ids
+     * @return array<int, array{owed:int,since:string}>
+     */
+    public static function longOverdue(array $ids, int $days): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids || !self::ready()) {
+            return [];
+        }
+        $cut = date('Y-m-d', strtotime('-' . max(0, $days) . ' days'));
+        $out = [];
+        // Only accounts with an instalment that old can owe anything that old.
+        foreach (Db::all("SELECT DISTINCT sf.id FROM student_fees sf JOIN fee_installments fi ON fi.student_fee_id = sf.id
+                           WHERE sf.status = 'open' AND fi.due_on <= ? AND sf.student_id IN (" . implode(',', $ids) . ')', [$cut]) as $r) {
+            $a = self::account((int)$r['id']);
+            if (!$a) {
+                continue;
+            }
+            foreach (array_merge($a['installments'], $a['charges']) as $i) {
+                if (($i['state'] ?? '') === 'overdue' && (int)$i['owed'] > 0 && (string)$i['due_on'] <= $cut) {
+                    $sid = (int)$a['student_id'];
+                    $out[$sid] ??= ['owed' => 0, 'since' => (string)$i['due_on']];
+                    $out[$sid]['owed'] += (int)$i['owed'];
+                    $out[$sid]['since'] = min($out[$sid]['since'], (string)$i['due_on']);
+                }
+            }
+        }
+        return $out;
+    }
+
     /** Money received between two days, net of reversals, for the admin's day book. */
     public static function received(string $from, string $to): array
     {

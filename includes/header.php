@@ -34,6 +34,7 @@ if (Auth::isAdmin()) {
 if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
+    'teacher-at-risk' => ['Students at risk', 'teacher/at_risk.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
     'teacher-chat'    => ['Messages', 'teacher/chat.php'],
     'teacher-punch'   => ['Punch in / out', 'teacher/punch.php'],
@@ -108,6 +109,7 @@ if ($navAiItems) {
 if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'people', 'label' => 'Students', 'items' => [
     'students'  => ['Students',  'admin/students.php'],
+    'at-risk'   => ['Students at risk', 'admin/at_risk.php'],
     'id-cards'  => ['ID cards',  'admin/id_cards.php'],
     'users'     => ['Users',     'admin/users.php'],
     'guests'    => ['Guests',    'admin/guests.php'],

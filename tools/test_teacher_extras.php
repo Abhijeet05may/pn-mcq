@@ -104,9 +104,13 @@ try {
         $attempts[] = Db::insert('quiz_attempts', ['student_id' => $s2, 'student_name' => 'ZZ Tx B', 'mode' => 'practice', 'status' => 'submitted',
             'started_at' => date('Y-m-d H:i:s', time() - $i * 3600), 'submitted_at' => date('Y-m-d H:i:s', time() - $i * 3600), 'score' => $pct, 'max_score' => 100]);
     }
-    $att = array_column(Teacher::attention($staff['t']), 'reason', 'id');
-    check('a student with no test needs a look', str_contains((string)($att[$s1] ?? ''), 'No test yet'));
-    check('so does one with a low average', str_contains((string)($att[$s2] ?? ''), 'Average'), (string)($att[$s2] ?? 'none'));
+    // Students at risk (lib/AtRisk.php, 1.65.0): "no test" waits until a student has been in the batch that long.
+    $att = array_column(AtRisk::forTeacher($staff['t']), 'reasons', 'id');
+    check('a student new to the batch is not held to "no test"', !isset($att[$s1]['quiet']));
+    Db::run('UPDATE student_batches SET joined_at = NOW() - INTERVAL 30 DAY WHERE student_id IN (?, ?)', [$s1, $s2]);
+    $att = array_column(AtRisk::forTeacher($staff['t']), 'reasons', 'id');
+    check('a student with no test needs a look', str_contains((string)($att[$s1]['quiet'] ?? ''), 'No test yet'));
+    check('so does one with a low average', str_contains((string)($att[$s2]['marks'] ?? ''), 'Average'), json_encode($att[$s2] ?? 'none'));
 
     // ---- over HTTP ------------------------------------------------------------------------
     $sign = static function (string $k) use ($pw, $tag, &$jars): string {

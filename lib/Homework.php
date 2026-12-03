@@ -447,6 +447,35 @@ final class Homework
         return $rows;
     }
 
+    /**
+     * Many students' work not handed in (the at-risk list, lib/AtRisk.php):
+     * student id => pieces of a batch they are in now, set for them, due
+     * since $from and already past, that they were in the batch for and
+     * handed nothing in.
+     *
+     * @param list<int> $ids
+     * @return array<int, int>
+     */
+    public static function missedCounts(array $ids, string $from): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids || !self::ready()) {
+            return [];
+        }
+        $out = [];
+        foreach (Db::all('SELECT sb.student_id, COUNT(DISTINCT h.id) AS n
+                            FROM student_batches sb
+                            JOIN homework h ON h.batch_id = sb.batch_id
+                           WHERE sb.student_id IN (' . implode(',', $ids) . ') AND sb.left_at IS NULL
+                             AND h.due_at >= ? AND h.due_at < NOW() AND sb.joined_at <= h.due_at
+                             AND ' . self::assignedSql('h', 'sb.student_id') . '
+                             AND NOT EXISTS (SELECT 1 FROM homework_submissions x WHERE x.homework_id = h.id AND x.student_id = sb.student_id)
+                           GROUP BY sb.student_id', [$from]) as $r) {
+            $out[(int)$r['student_id']] = (int)$r['n'];
+        }
+        return $out;
+    }
+
     /** How many pieces of work wait for the student (not handed in, or sent back), for the menu. */
     public static function dueCount(int $sid): int
     {

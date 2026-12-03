@@ -620,9 +620,10 @@ apne Control access page se form ko public ke liye khol sake.
 - [x] Files `uploads/applications/` (deny-all); mana/purani applications F86 ke mahine baad `Retention` mitaye; Privacy Policy naya version
 - Bante waqt mila: Control access poore institute ka page hai (`admin.control`), branch wala admin use khol nahi sakta. Isliye form ki settings Control access ke saath Admission ke "Forms from the website" tab par bhi hain (`includes/admission_public.php`); switch sirf sab branches wale admin ka.
 
-### 17.3 Release 1.65.0 — "Khatre me student" (migration nahi)
-- [ ] Haazri <75% (30 din), marks girna/ausat <40%, 14 din test nahi, homework baaki, kisht 7+ din overdue — kaaranon ke saath
-- [ ] Admin apni branch; teacher apne students, fees ka kaaran kabhi nahi (F8); seemayein setting; hafte ka optional email
+### 17.3 Release 1.65.0 — "Khatre me student" (migration nahi) — BANA (3 Dec 2026)
+- [x] Haazri <75% (30 din), marks girna/ausat <40%, 14 din test nahi, homework baaki, kisht 7+ din overdue — kaaranon ke saath
+- [x] Admin apni branch; teacher apne students, fees ka kaaran kabhi nahi (F8); seemayein setting; hafte ka optional email
+- Bante waqt: fees ka kaaran admin ko bhi tabhi jab uske paas Institute fees ka hak ho; email me sirf ginti, naam kabhi nahi; naya student apne batch me 14 din se pehle "test nahi" me nahi aata; teacher ki "Needs a look" ab isi list se
 
 ### 17.4 Release 1.66.0 — Feedback survey, ticket (migration 086)
 - [ ] Survey: teacher rating 1–5, NPS 0–10, raay; batch ke students/parents; teacher ko apni rating 5+ jawab par hi

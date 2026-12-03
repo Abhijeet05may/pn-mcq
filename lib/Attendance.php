@@ -531,6 +531,30 @@ final class Attendance
         return $rows;
     }
 
+    /**
+     * Many students' attendance since a day, every batch together (the
+     * at-risk list, lib/AtRisk.php): student id => classes marked (excused
+     * left out) and attended (present or late). A student with no mark is absent.
+     *
+     * @param list<int> $ids
+     * @return array<int, array{marked:int,attended:int}>
+     */
+    public static function shares(array $ids, string $from): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids || !self::ready()) {
+            return [];
+        }
+        $out = [];
+        foreach (Db::all("SELECT sa.student_id, SUM(sa.status <> 'excused') AS marked, SUM(sa.status IN ('present','late')) AS attended
+                            FROM student_attendance sa JOIN class_sessions cs ON cs.id = sa.session_id
+                           WHERE cs.class_date >= ? AND cs.class_date <= CURDATE() AND sa.student_id IN (" . implode(',', $ids) . ')
+                           GROUP BY sa.student_id', [$from]) as $r) {
+            $out[(int)$r['student_id']] = ['marked' => (int)$r['marked'], 'attended' => (int)$r['attended']];
+        }
+        return $out;
+    }
+
     /** session id => status, for one student, to show on their timetable. */
     public static function studentMarks(int $sid, string $from, string $to): array
     {

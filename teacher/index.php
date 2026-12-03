@@ -21,7 +21,8 @@ $canDoubts = StaffAccess::allows('teach.doubts') && Features::on('doubts');
 $canDetail = StaffAccess::allows('teach.attempts');
 $waiting = $canDoubts ? Teacher::doubtCounts($tid)['open'] : 0;
 $recent = $canStudents ? Teacher::recentAttempts($tid, 5) : [];
-$attention = $canStudents ? Teacher::attention($tid, 10) : [];
+// Students at risk (lib/AtRisk.php): the first few here, every one on teacher/at_risk.php.
+$attention = $canStudents ? AtRisk::forTeacher($tid) : [];
 
 $pageTitle = 'My batches';
 $area      = AREA_TEACHER;
@@ -67,14 +68,14 @@ require __DIR__ . '/../includes/header.php';
 
 <?php if ($attention): ?>
     <div class="panel">
-        <div class="panel-head">Needs a look <span class="cell-sub">no test for <?= Teacher::QUIET_DAYS ?> days, marks falling, or a low average</span></div>
+        <div class="panel-head panel-head-split"><span>Needs a look <span class="cell-sub"><?= count($attention) ?> of your students: attendance, marks, no test lately or homework</span></span><a class="btn btn-sm" href="<?= e(url('teacher/at_risk.php')) ?>">See all</a></div>
         <div class="table-wrap">
             <table class="table">
                 <tbody>
-                <?php foreach ($attention as $at): ?>
+                <?php foreach (array_slice($attention, 0, 8) as $at): ?>
                     <tr>
                         <td><a href="<?= e(url('teacher/student.php?id=' . $at['id'])) ?>"><?= e($at['name']) ?></a><span class="th-cell-sub">Roll <?= e($at['roll_no']) ?></span></td>
-                        <td><?= e($at['reason']) ?></td>
+                        <td><?= e(implode('; ', $at['reasons'])) ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

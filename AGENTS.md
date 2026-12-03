@@ -1887,8 +1887,8 @@ an institute with one centre sees the app as before. Ask `Branch::on()`.
 - **Reports in the teacher's own subjects:** `Teacher::subjects()` (null:
   every subject); `chapters()` and `report()` take it. Paper averages stay
   whole papers.
-- **Needs a look** (`Teacher::attention()`): no test for `QUIET_DAYS`, marks
-  falling, or an average under 40%.
+- **Needs a look** on the teacher's start page: since 1.65.0 the first of
+  their Students at risk (`AtRisk::forTeacher()`, below).
 - **Notes on a student** (`teacher_feedback`, part `teach.feedback`): staff see
   every note with who wrote it (student edit page); the student sees one only
   when `show_student`, as "From your teacher", never the name. In the
@@ -3336,6 +3336,38 @@ part `people.admission`.
   change; erasing an account deletes its form (`Admission::eraseStudent()`).
   The Privacy Policy names it (`Privacy::VERSION` 2026-12-03).
 - Tests: `tools/test_admission.php`, `tools/test_admission_public.php`.
+
+## Later additions (no migration, 1.65.0)
+
+**Students at risk** (`lib/AtRisk.php`, `admin/at_risk.php`,
+`teacher/at_risk.php`, `includes/at_risk_view.php`; Phase 15, decision F70).
+Worked out on read and never stored. Control Panel feature `at_risk` (on until
+switched off); admin part `people.at_risk`; a teacher's list is under
+`teach.students`.
+- **Each reason is read through its owner**: `Attendance::shares()` (classes
+  marked in the days counted, judged from `MIN_CLASSES`), `Homework::missedCounts()`
+  (work of a batch they are in now, set for them, due in the last 30 days and
+  past, joined before it was due, nothing handed in), `Fees::longOverdue()`
+  (instalments and late fees owed that many days), and closed papers
+  (`quiz_attempts`, never the daily set): an average of the last five under the
+  limit (from `MIN_PAPERS`), the last three below the three before by the drop,
+  or no test for the days given. "No test" waits until a student has been in
+  their batches that long. A new reason is one more block in `build()`.
+- Who is listed: active students now in an active batch, kept to the branches
+  of the person asked for (`Branch::scope($staff)`, so the cron job can ask for
+  each admin); a teacher's own students (`Teacher::studentSql()`). **A fee
+  reason is never a teacher's (F8), and an admin's only with `money.fees`.**
+  The teacher's start page shows the first few as "Needs a look"
+  (`Teacher::attention()` is gone).
+- The limits are settings `risk_*` (`AtRisk::LIMITS`, defaults F70: 75% over
+  30 days, 40%, 10 points, 14 days, 2 pieces, 7 days); 0 switches a reason off.
+  Only an admin of every branch changes them (`saveLimits()`, `risk.limits` in
+  Staff activity).
+- The weekly email (`risk_weekly`, off until ticked; optional kind
+  `risk_weekly`): Monday from `WEEKLY_HOUR`, once a week, to each active admin
+  and teacher with an email who may open their list, from `cron/mail.php`.
+  **Counts and a link only, never a student's name.**
+- Test: `tools/test_at_risk.php`.
 
 ## Design
 

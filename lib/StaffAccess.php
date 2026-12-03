@@ -83,6 +83,7 @@ final class StaffAccess
         'people.ptm'     => ['Parent meetings', 'people', 'Parent-teacher meeting days, the teachers\' hours, and every booking.', false],
         'academic.timetable' => ['Timetable', 'academic', 'Each batch\'s weekly timetable: days, times, teachers, rooms and live class links.', false],
         'academic.homework' => ['Homework', 'academic', 'What teachers set each batch and what students handed in (reading only).', false],
+        'people.at_risk' => ['Students at risk', 'people', 'Students who need a look with the reasons, and their limits; a fee reason only with Institute fees too. Kept to the admin\'s branches.', false],
         'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
         'people.bulk'    => ['Message to many', 'people', 'Notices and emails to a batch\'s students or parents, every student or parent, or enquiries.', false],
         'people.chat'    => ['Conversations', 'people', 'Messages with students, parents and teachers; reading every conversation about a student (decision F32).', false],
@@ -172,6 +173,7 @@ final class StaffAccess
     public const FEATURE = [
         'ai.generator' => 'ai_generator', 'ai.checker' => 'ai_fixer', 'notes.upload' => 'notes', 'notes.folders' => 'notes', 'notes.review' => 'notes', 'teach.materials' => 'notes',
         'academic.homework' => 'homework', 'teach.homework' => 'homework',
+        'people.at_risk' => 'at_risk',
         'academic.calendar' => 'calendar', 'people.ptm' => 'ptm', 'teach.ptm' => 'ptm',
         'academic.timetable' => 'timetable', 'teach.classes' => 'timetable', 'teach.syllabus' => 'timetable',
         'academic.attendance' => 'attendance', 'teach.punch' => 'attendance', 'teach.attendance' => 'attendance',
@@ -245,6 +247,7 @@ final class StaffAccess
         'admin/lectures.php' => 'academic.lectures', 'admin/lecture.php' => 'academic.lectures',
         'admin/ledger.php' => 'money.ledger', 'admin/ledger_bill.php' => 'money.ledger', 'admin/payroll.php' => 'money.payroll', 'admin/payroll_slip.php' => 'money.payroll',
         'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',
+        'admin/at_risk.php' => 'people.at_risk', 'teacher/at_risk.php' => 'teach.students',
         'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat', 'admin/bulk.php' => 'people.bulk',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',

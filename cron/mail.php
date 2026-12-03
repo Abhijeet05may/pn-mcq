@@ -53,6 +53,8 @@ try {
         $due += Chat::queueUnreadEmails();
         // Parent-teacher meetings tomorrow, one reminder per booking (migration 073).
         $due += Ptm::queueReminders();
+        // Students at risk: the week's counts to staff on Monday, when switched on (1.65.0).
+        $digest = AtRisk::queueWeekly() > 0 || $digest;
     } else {
         $wait = '. Mock-paper, group-test, new-notes, classes-of-the-day and summary emails wait: save the site address on Sign-in & email';
     }

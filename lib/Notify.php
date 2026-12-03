@@ -56,6 +56,7 @@ final class Notify
         // Institute fees (lib/Fees.php, migration 055): a service message, so no stop link.
         'fee_reminder'   => ['label' => 'A fee instalment is due or late', 'optional' => false, 'student' => false],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
+        'risk_weekly'    => ['label' => 'Students at risk: the week\'s counts, for staff', 'optional' => true, 'student' => false],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
         'receipt'        => ['label' => 'A receipt for a payment',         'optional' => false, 'student' => false],

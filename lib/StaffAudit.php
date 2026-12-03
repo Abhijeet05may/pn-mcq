@@ -115,6 +115,7 @@ final class StaffAudit
         'admission.make' => 'Admitted a student at the admission desk',
         'admission.refuse' => 'Refused an admission application',
         'admission.public' => 'Opened or closed the public admission form',
+        'risk.limits'   => 'Changed the limits of Students at risk',
     ];
 
     /**
