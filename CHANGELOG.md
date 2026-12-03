@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.64.0 — 3 December 2026
+
+Migration `085_admission.sql`. The Privacy Policy changes (version
+2026-12-03), so every account is asked to agree again.
+
+- **Admission desk** (Admin > People > Admission, Control Panel feature
+  "Admission desk", off until the super admin switches it on): one form
+  admits a student, with the record and photo, up to three documents, the
+  batch, the parent's account, the batch's fee and the first payment. One
+  press makes the account (the roll number is the admission number unless
+  one is typed), shows the password once and offers the receipt. A mistake
+  anywhere makes nothing.
+- **Admission form on the website** (`/admission`): open only while an
+  admin has opened it for at least one batch, on Control access or under
+  Admission, "Forms from the website". The applicant gives the student's
+  and a parent's details, a photo and, if they have it, a marksheet, and
+  proves their email with a code. The form then waits for the office: the
+  applicant and staff are emailed, and the bell says so. Opening a form
+  fills in the desk with it; admitting copies its photo and marksheet to the
+  student. Refusing needs a reason, which is emailed. Only an admin of every
+  branch opens or closes the form; an admin kept to branches ticks their
+  own batches.
+- Forms are deleted six months after their last change, and a refused
+  form's photo and marksheet straight away. The Privacy Policy says so.
+- Tests: `tools/test_admission.php`, `tools/test_admission_public.php`.
+
 ## 1.63.1 — 1 December 2026
 
 No migration.

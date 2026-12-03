@@ -107,7 +107,7 @@ baat-cheet (message, broadcast), aur online admission.**
 | Contact message → enquiry | ✅ | |
 | Admission → student + parent account | ✅ | |
 | Website par enquiry form (homepage, course page) | — | owner ne hataya (1 Dec 2026); sirf Contact page |
-| Admission desk + public admission form | ❌ | Phase 15, section 17.2 |
+| Admission desk + public admission form | ✅ | 1.64.0, migration 085 (section 17.2) |
 | Leads ka CSV import (Facebook/Google ads se) | — | owner ne hataya (1 Dec 2026) |
 | Campaign / bulk sandesh leads ko | ✅ | 1.45.0 (enquiries ko bulk sandesh) |
 | Referral (dost laao) | — | owner ne hataya (1 Dec 2026) |
@@ -227,7 +227,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 
 ### Phase 15 — CRM (2) — RUKA HUA (owner, 24 Nov 2026); detail plan section 17 me
 - ~~Website par enquiry form, leads CSV, referral~~ — owner ne hataya (1 Dec 2026)
-- [ ] Admission: admin ka admission desk, aur public form jo admin Control access se khole (section 17.2)
+- [x] Admission: admin ka admission desk, aur public form jo admin Control access se khole (section 17.2) — 1.64.0, 3 Dec 2026
 - [ ] "Khatre me student": haazri + marks + baaki fees ek list me, admin aur teacher ko
 - [ ] Feedback survey (class/teacher rating, NPS) — gumnaam ya naam ke saath (faisla)
 - [ ] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me
@@ -609,15 +609,16 @@ pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
 ### 17.1 Website enquiry form, leads CSV, referral — HATAYA (owner, 1 Dec 2026)
 Owner ne list se hata diya. Faisle F64–F66 ab nahi poochhne.
 
-### 17.2 Release 1.64.0 — Admission: admin ka admission desk, aur public form jo admin khole (migration 085) — owner ki haan baaki
+### 17.2 Release 1.64.0 — Admission: admin ka admission desk, aur public form jo admin khole (migration 085) — BANA (3 Dec 2026)
 Owner (1 Dec 2026): abhi admission admin khud karega; saath me admin
 apne Control access page se form ko public ke liye khol sake.
-- [ ] **Admission desk** (`admin/admission.php`, naya part `people.admission`, branch-aware): ek form me student ki details (naam, mobile, email, janm tithi, ling, pata, school, class), photo, documents, batch, parent (naam, email, mobile, rishta), batch ka fee structure aur pehli fees (cash/UPI/cheque, reference; chhod bhi sakein). Ek dabane par: student account, admission number, parent ka account, fee account, receipt; password ek baar dikhe. Sab purane rasto se (`Student::save()`, `StudentRecord`, `StudentDocs`, `Guardian::link()`, `Fees`), ek `admission.make` line Staff activity me
-- [ ] **Public form ka switch** admin ke Control access page par ("Admission form public ke liye khula"), aur kaunse batch dikhein (sirf admin ki apni branch ke). Upar super admin ke Control Panel me feature `admission`, chalu hone tak band
-- [ ] **Public form** (`admission`, public page, sirf khula ho tab; menu/sitemap me bhi tabhi): student + parent details, khule batch me se ek, photo zaroori, marksheet vikalp, email code se pakka (F68), sahmati (18 se kam par parent ka email), CAPTCHA, honeypot, seema. Application intezaar me; staff ko email + bell
-- [ ] Admin application kholkar desk ka hi form bhari hui details ke saath paaye → Admit (upar wala hi rasta), ya Mana (wajah zaroori, applicant ko email)
-- [ ] Fees form me online nahi (F67 badla): pehli fees admin desk par le. Admission ke baad student/parent online fees pehle jaise bhar sakte hain (agar chalu ho)
-- [ ] Files `uploads/applications/` (deny-all); mana/purani applications F86 ke mahine baad `Retention` mitaye; Privacy Policy naya version
+- [x] **Admission desk** (`admin/admission.php`, naya part `people.admission`, branch-aware): ek form me student ki details (naam, mobile, email, janm tithi, ling, pata, school, class), photo, documents, batch, parent (naam, email, mobile, rishta), batch ka fee structure aur pehli fees (cash/UPI/cheque, reference; chhod bhi sakein). Ek dabane par: student account, admission number, parent ka account, fee account, receipt; password ek baar dikhe. Sab purane rasto se (`Student::save()`, `StudentRecord`, `StudentDocs`, `Guardian::link()`, `Fees`), ek `admission.make` line Staff activity me
+- [x] **Public form ka switch** admin ke Control access page par ("Admission form public ke liye khula"), aur kaunse batch dikhein (sirf admin ki apni branch ke). Upar super admin ke Control Panel me feature `admission`, chalu hone tak band
+- [x] **Public form** (`admission`, public page, sirf khula ho tab; menu/sitemap me bhi tabhi): student + parent details, khule batch me se ek, photo zaroori, marksheet vikalp, email code se pakka (F68), sahmati (18 se kam par parent ka email), CAPTCHA, honeypot, seema. Application intezaar me; staff ko email + bell
+- [x] Admin application kholkar desk ka hi form bhari hui details ke saath paaye → Admit (upar wala hi rasta), ya Mana (wajah zaroori, applicant ko email)
+- [x] Fees form me online nahi (F67 badla): pehli fees admin desk par le. Admission ke baad student/parent online fees pehle jaise bhar sakte hain (agar chalu ho)
+- [x] Files `uploads/applications/` (deny-all); mana/purani applications F86 ke mahine baad `Retention` mitaye; Privacy Policy naya version
+- Bante waqt mila: Control access poore institute ka page hai (`admin.control`), branch wala admin use khol nahi sakta. Isliye form ki settings Control access ke saath Admission ke "Forms from the website" tab par bhi hain (`includes/admission_public.php`); switch sirf sab branches wale admin ka.
 
 ### 17.3 Release 1.65.0 — "Khatre me student" (migration nahi)
 - [ ] Haazri <75% (30 din), marks girna/ausat <40%, 14 din test nahi, homework baaki, kisht 7+ din overdue — kaaranon ke saath

@@ -3284,6 +3284,59 @@ instead of a page for each kind of person).
   sign-in.
 - Test: `tools/test_signin_tabs.php`.
 
+## Later additions (migration 085)
+
+**Admission: the desk and the form on the website** (`lib/Admission.php`, the
+only reader and writer of `admission_applications` and `application_files`;
+Phase 15, release 1.64.0; decisions F67–F69, F85, F86). Control Panel feature
+`admission`, its own setting `admission_enabled`, **off until switched on**;
+part `people.admission`.
+- **The desk** (`admin/admission.php`, `Admission::desk()`) makes a student
+  through the paths that own each piece: `Student::save()`, `StudentRecord`
+  (record, admission number, photo), `StudentDocs`, `Guardian::link()`,
+  `Fees::applyTo()` (one student, once) and `Fees::pay()`. **Everything is
+  checked first** (`checkDesk()`, `StudentRecord::check()`, files by their
+  content), so a mistake makes nothing; a piece that still fails afterwards is
+  a warning, as in `Enquiry::admit()`. The roll number is the admission number
+  unless typed; the password is shown once from the session; one
+  `admission.make` line. The first fee is taken at the desk, never online (F67).
+- **The form on the website** (`admission.php`, `admission` in
+  `PublicSite::PAGES`, offered only while `Admission::publicOpen()`: the
+  feature, the setting `admission_public`, a batch in `admission_batches`
+  still active, and `Mailer::configured()`). It is opened and its batches
+  ticked by `Admission::setPublic()` (drawn by `includes/admission_public.php`
+  on Control access and on the desk's Forms tab, because an admin kept to
+  branches cannot open Control access): **only an admin of every branch opens
+  or closes it; an admin kept to branches changes only their own branches'
+  batches.** `admission.public` in Staff activity.
+- A form posts to itself (CSRF, CAPTCHA form `admission`, honeypot,
+  `PER_IP_DAY`). `Admission::prepare()` checks it and stores the photo
+  (required) and marksheet (optional) by our names in `uploads/applications/`
+  (deny-all); the form waits in `$_SESSION['otp_flow']` (rule 9) until
+  `student/verify.php` takes the code (Otp purpose `admission`, which goes on
+  while student sign-in is off) and calls `Admission::submit()`. Only then is
+  there a row. Files of a form whose code never came are on no application and
+  `purgeOld()` deletes them after a day.
+- The agreement is `Consent::record()` context `admission` with `$tell` off
+  (the parent is emailed by Admission instead); admitting joins it to the
+  account (`Consent::adopt()`). Under 18, the parent's name and email or
+  mobile are required.
+- Emails (essential): `admission_received` to the applicant and the parent,
+  `admission_staff` to `Notify::staffAddresses()`, `admission_refused`. The
+  admin's bell counts forms waiting.
+- **Staff see forms of their branches** (`scopeSql()`: a form takes its
+  batch's branch; one of no branch is everyone's), read files only through
+  `admin/application_file.php`. `?app=<id>` fills the desk from the form;
+  admitting goes through `desk()` with `app_id`, copies the photo (when the
+  desk took none) and marksheet to the student (`StudentRecord::adoptPhoto()`,
+  `StudentDocs::adopt()`, `Homework::adopt()`), marks it admitted and deletes
+  its own files. Refusing needs a reason, emails it and deletes the files at
+  once (`admission.refuse`).
+- `Retention` deletes a form `Privacy::APPLICATION_MONTHS` (6) after its last
+  change; erasing an account deletes its form (`Admission::eraseStudent()`).
+  The Privacy Policy names it (`Privacy::VERSION` 2026-12-03).
+- Tests: `tools/test_admission.php`, `tools/test_admission_public.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
