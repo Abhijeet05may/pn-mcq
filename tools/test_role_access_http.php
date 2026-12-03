@@ -685,8 +685,11 @@ try {
             } else {
                 // Shut as it starts: opened for the role, the pages open.
                 $setRow('role:' . $role, $key, 1);
-                if (isset($parentOf[$key])) {
-                    $setRow('role:' . $role, $parentOf[$key], 1);
+                // Every part above it too (Publish sits under Chapters, under the bank).
+                $above = [];
+                for ($k = $key; isset($parentOf[$k]); $k = $parentOf[$k]) {
+                    $above[] = $parentOf[$k];
+                    $setRow('role:' . $role, $parentOf[$k], 1);
                 }
                 if ($role === 'admin' || in_array($key, StaffAccess::ADMIN_OFF, true)) {
                     $setRow('role:admin', $key, 1);
@@ -703,8 +706,8 @@ try {
                 foreach (['role:' . $role => $key, 'role:admin' => $key] as $aud => $k) {
                     $setRow($aud, $k, null);
                 }
-                if (isset($parentOf[$key])) {
-                    $setRow('role:' . $role, $parentOf[$key], null);
+                foreach ($above as $k) {
+                    $setRow('role:' . $role, $k, null);
                 }
             }
             $matrix[$key][$role] = $cell;
@@ -725,6 +728,23 @@ try {
     $r = http($jars['editor'], 'qbank/trash.php');
     check('the bank locked for editors locks the recycle bin under it', $r['code'] === 403, short($r));
     $setRow('role:editor', 'bank.view', null);
+    // Publish is reached only from the Chapters page, so it goes with it.
+    $setRow('role:editor', 'bank.chapters', 0);
+    $r = http($jars['editor'], 'qbank/publish.php?id=' . $chA);
+    check('Chapters locked for editors locks Publish under it', $r['code'] === 403, short($r));
+    $setRow('role:editor', 'bank.chapters', null);
+    $setRow('role:editor', 'bank.publish', 0);
+    // The page opens on the first course; the test's chapters are in $cat.
+    $chaptersPage = 'qbank/chapters.php?category=' . urlencode($cat);
+    $r = http($jars['editor'], $chaptersPage);
+    check('Publish locked: the Chapters page opens and has no Publish button', opened($r, 'qbank/chapters.php') && !links_to($r['body'], 'editor', 'qbank/publish.php'), short($r));
+    $setRow('role:editor', 'bank.publish', null);
+    $r = http($jars['editor'], $chaptersPage);
+    check('Publish open: the Chapters page has the Publish button', links_to($r['body'], 'editor', 'qbank/publish.php'), short($r));
+    // A form with a wrong token is refused as 403, not a server error.
+    $r = http($jars['admin'], 'admin/students.php', ['_csrf' => 'wrong', 'action' => 'delete', 'id' => $sid['A']]);
+    check('a wrong form token answers 403 "This form expired"', $r['code'] === 403 && str_contains($r['body'], 'This form expired')
+        && Db::value('SELECT 1 FROM students WHERE id = ?', [$sid['A']]), short($r));
     // One person's own value, and one that has ended.
     $setRow('person:' . $staff['editor'], 'bank.edit', 0);
     $r = http($jars['editor'], 'qbank/question_edit.php');

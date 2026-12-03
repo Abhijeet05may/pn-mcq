@@ -55,7 +55,7 @@ final class StaffAccess
         'bank.chapters'  => ['Chapters, levels and topics', 'bank', 'Add, rename and hide chapters, their levels and topics.', true],
         'bank.reports'   => ['Reported questions', 'bank', 'Mistakes students reported. Shows no student.', true],
         'bank.history'   => ['History and restore', 'bank', 'Earlier versions of a question, and putting one back.', true],
-        'bank.publish'   => ['Publish to the live site', 'bank', 'Send chapters from this copy to the live site.', true],
+        'bank.publish'   => ['Publish to the live site', 'bank', 'Send chapters from this copy to the live site. It is done from the Chapters page, so it needs Chapters too.', true],
         'bank.verify'    => ['Check questions', 'bank', 'Verify questions someone else wrote, or send them back with a note. Nobody checks a question they changed last.', true],
         'bank.papers'    => ['Papers to print', 'bank', 'Build a DPP or practice paper from the bank and print it, or save it as PDF, with its answer key.', true],
         'bank.demo'      => ['Demo test', 'bank', 'Sit a test as a student would, without saving anything.', true],
@@ -191,7 +191,8 @@ final class StaffAccess
     private const PARENT = [
         'bank.edit' => 'bank.view', 'bank.delete' => 'bank.view', 'bank.import' => 'bank.view',
         'bank.chapters' => 'bank.view', 'bank.reports' => 'bank.view', 'bank.history' => 'bank.view',
-        'bank.publish' => 'bank.view', 'bank.demo' => 'bank.view', 'bank.papers' => 'bank.view', 'bank.verify' => 'bank.view',
+        // Publish is reached from a chapter's row on the Chapters page.
+        'bank.publish' => 'bank.chapters', 'bank.demo' => 'bank.view', 'bank.papers' => 'bank.view', 'bank.verify' => 'bank.view',
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
         'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
         'teach.feedback' => 'teach.students', 'teach.publish' => 'teach.materials', 'teach.lectures_publish' => 'teach.lectures', 'teach.export' => 'teach.reports',
