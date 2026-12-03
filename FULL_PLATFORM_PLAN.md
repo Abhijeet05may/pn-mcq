@@ -3,9 +3,13 @@
 Banaya: 22 Nov 2026 (version 1.37.0 par). Purana plan `TEACHER_ZOOM_PLAN.md`
 ke Phase 0–9 bane hue hain; ye file aage ka kaam batati hai (Phase 10 se).
 
+**Aakhri update: 3 Dec 2026 (version 1.66.0, migration 086).** Phase 10 se 17
+tak sab ban gaye; jo owner ne chhoda wo "—" hai. Section 1–8 aaj ki haalat
+batate hain; section 11 se aage har phase ka detail plan jaisa bana tha.
+
 **Kaise jaancha:** ek poore institute platform me jo hona chahiye, uski list
 banakar har cheez code aur database (110 tables) me dekhi.
-✅ bana hai · 🟡 adhoora / alag roop me · ❌ nahi bana · ⛔ Hostinger par nahi ho sakta
+✅ bana hai · 🟡 adhoora / alag roop me · ❌ nahi bana · ⛔ Hostinger par nahi ho sakta · — owner ne chhoda / hataya
 
 **Is file se koi build shuru nahi hota.** Har phase se pehle detail plan,
 owner ki haan, schema ki manzoori — jaise ab tak.
@@ -14,21 +18,24 @@ owner ki haan, schema ki manzoori — jaise ab tak.
 
 ## 1. Ek nazar me
 
-| Hissa | ✅ | 🟡 | ❌ | ⛔ | Haalat |
-|---|---|---|---|---|---|
-| A. ERP (institute chalana) | 14 | 6 | 15 | – | neenv mazboot, record aur paisa adhoora |
-| B. LMS (padhai) | 9 | 2 | 9 | – | content aur homework mazboot, course structure aur progress nahi |
-| C. Student CRM | 5 | 2 | 8 | – | enquiry → admission bana, uske aage kuch nahi |
-| D. Exam & Assessment | 13 | 3 | 9 | 2 | sabse mazboot; jo kam hai wo chhota-chhota hai |
-| E. Portals | 5 | 3 | 0 | – | parent aur teacher me kami |
-| F. Platform | 6 | 1 | 6 | – | PWA, Hindi, live deploy baaki |
+3 Dec 2026 (1.66.0) ki ginti:
+
+| Hissa | ✅ | 🟡 | ❌ | ⛔ | — | Haalat |
+|---|---|---|---|---|---|---|
+| A. ERP (institute chalana) | 30 | 1 | 4 | – | – | poora; baaki: certificate, GST, accountant role, transport/hostel |
+| B. LMS (padhai) | 15 | 1 | 1 | – | 3 | poora; course structure owner ne chhoda |
+| C. Student CRM | 10 | – | 2 | – | 3 | poora; baaki: renewal, toppers page |
+| D. Exam & Assessment | 23 | – | 1 | 2 | 1 | poora; baaki: admit card |
+| E. Portals | 7 | 1 | – | – | – | parent ki taraf se bachche ki chhutti ki arzi baaki |
+| F. Platform | 7 | – | 4 | – | 2 | **live deploy baaki**; native app, API, Brevo/SES nahi |
 
 (Ginti cheezon ki hai, unke wazan ki nahi: exam ka ek ✅ — jaise test screen —
 ERP ke ek ❌ — jaise ID card — se kai guna bada kaam hai.)
 
-Exam sabse mazboot hai (app wahi se shuru hua). ERP aur CRM me sabse zyada kami
-hai: **student ka poora record, paise ka hisaab (kharcha, salary, online fees),
-baat-cheet (message, broadcast), aur online admission.**
+22 Nov 2026 (1.37.0) ko ginti thi: ERP 14/6/15, LMS 9/2/9, CRM 5/2/8, Exam
+13/3/9 (⛔ 2), Portals 5/3/0, Platform 6/1/6 (✅/🟡/❌). Tab sabse badi kami
+student ka record, paisa, baat-cheet aur admission me thi; Phase 10–17 ne
+ye sab bhar diye. **Ab sabse bada baaki kaam live deploy hai.**
 
 ---
 
@@ -41,33 +48,33 @@ baat-cheet (message, broadcast), aur online admission.**
 | Ek student kai batch me | ✅ | `student_batches` |
 | Staff roles aur hak (Control access) | ✅ | super admin → admin → editor/teacher |
 | Staff ka profile | ✅ | photo, qualification, staff code, joining |
-| Staff ka punch (GPS) | 🟡 | din ka punch hai; **har class ka punch, late aana / jaldi jaana nahi** |
-| Leave aur substitute | ✅ | admin lagata hai; teacher ki taraf se request nahi |
-| Timetable | 🟡 | bana hai; **ek teacher/room ka ek samay par do class (clash) nahi pakadta** |
-| Chhutti / event calendar | ❌ | holiday list, exam calendar, institute events |
+| Staff ka punch (GPS) | ✅ | din ka punch, har class ka start/end punch, late/jaldi (1.38.0) |
+| Leave aur substitute | ✅ | teacher maange, admin haan kare (1.23.0); class ke liye substitute request (1.38.0) |
+| Timetable | ✅ | teacher, room, batch ka clash pakadta hai (1.38.0) |
+| Chhutti / event calendar | ✅ | 1.46.0; chhutti ke din classes apne aap band |
 | Students ki haazri | ✅ | absent alert parent ko |
-| Student ka record (SIS) | 🟡 | sirf naam, mobile, email, roll, batch. **Janm tithi, ling, pata, school/class, photo, admission number/tareekh, emergency contact nahi** |
-| Student ke documents | ❌ | photo, marksheet, ID (Aadhaar number nahi rakhna — DPDP) |
-| ID card print | ❌ | |
-| Certificate (bonafide, course poora, character) | ❌ | |
-| Saal badalna / promotion | ❌ | saal ke ant me students ko agle batch/class me le jaana, purana batch band |
+| Student ka record (SIS) | ✅ | 1.41.0: janm tithi, ling, pata, school/class, photo, admission number/tareekh, emergency contact |
+| Student ke documents | ✅ | 1.42.0; Aadhaar number kabhi nahi |
+| ID card print | ✅ | 1.42.0 |
+| Certificate (bonafide, character) | ❌ | F30 me abhi sirf ID card; course certificate owner ne chhoda |
+| Saal badalna / promotion | ✅ | 1.43.0 |
 | Fees structure, kishtein, chhoot | ✅ | 1.27.0 |
 | Receipt, ulti entry, day book, baaki | ✅ | |
 | Fees ki yaad (email) | ✅ | |
-| Online fees (parent/student khud bhare) | ❌ | Razorpay/PayU pehle se laga hai, sirf plans ke liye |
-| Late fee | ❌ | |
+| Online fees (parent/student khud bhare) | ✅ | 1.47.0; switch band, gateway chahiye |
+| Late fee | ✅ | 1.48.0 |
 | GST invoice | ❌ | F15 — GST number chahiye |
-| Kharcha / aamdani ka khata | ❌ | kiraya, bijli, kharcha; fees ke alawa paisa |
-| Staff salary (payroll) | ❌ | teaching hours pehle se ginte hain — salary ka aadhaar ban sakta hai |
+| Kharcha / aamdani ka khata | ✅ | 1.49.0 |
+| Staff salary (payroll) | ✅ | 1.50.0; PF, ESI, TDS nahi |
 | Accountant / front desk role | ❌ | F18 — abhi admin ko sirf fees ka hak dekar chalta hai |
 | Announcements | ✅ | batch-wise |
 | Email | ✅ | queue, log, cron |
 | SMS / WhatsApp | 🟡 | sirf absent alert, switch band, owner ka account chahiye |
-| App ke andar message (inbox) | ❌ | teacher ↔ student, teacher ↔ parent (number dikhaye bina) |
-| Bulk sandesh (batch/parents/leads ko ek saath) | ❌ | |
+| App ke andar message (inbox) | ✅ | 1.44.0, number dikhaye bina; student/parent inbox 1.45.0 |
+| Bulk sandesh (batch/parents/leads ko ek saath) | ✅ | 1.45.0 |
 | Owner ka ek dashboard (admission, paisa, baaki, haazri, result) | ✅ | 1.60.0: "Institute at a glance" |
 | Har bade kaam ka audit | ✅ | `staff_audit` |
-| Student ka data kisne dekha | ❌ | DPDP ke liye achha |
+| Student ka data kisne dekha | ✅ | 1.41.0 |
 | Har page branch ke hisaab se | ✅ | 1.59.0: Reports, notices, group test bhi; Users, Guests, Contact messages aur site ki settings `WHOLE_INSTITUTE` (poori institute wale admin ke) |
 | Backup, installer, update | ✅ | |
 | Transport / hostel / library ki kitaabein | ❌ | sirf school client ke liye — F36 |
@@ -81,15 +88,15 @@ baat-cheet (message, broadcast), aur online admission.**
 | Recorded lectures (YouTube/Bunny/VdoCipher) | ✅ | bana; switch band, account chahiye; teacher bhi jode, admin ki manzoori se (1.57.0) |
 | Video kitna dekha (progress) | ✅ | 1.57.0; YouTube aur Bunny par; VdoCipher par sirf "khola" |
 | Live class link, Zoom meeting | ✅ | Zoom account chahiye |
-| Zoom se haazri apne aap | ❌ | |
-| Class ka reminder | ❌ | |
+| Zoom se haazri apne aap | — | owner ne chhoda (24 Nov 2026) |
+| Class ka reminder | ✅ | aaj ki classes ka email, class badalne ka email (1.38.0) |
 | Homework, jama, check, late | ✅ | |
-| Homework ek student ko | ❌ | sirf poore batch ko |
+| Homework ek student ko | ✅ | 1.39.0, reminder ke saath |
 | Syllabus progress (batch) | ✅ | |
-| Student ki apni progress (kitna content poora) | ❌ | |
-| Course structure: module → lesson → quiz, ek ke baad ek khule | ❌ | |
-| Course poora hone ka certificate | ❌ | |
-| Doubts | 🟡 | sirf test ke sawaal par, sirf likh kar; **photo/PDF nahi, aam doubt nahi, teacher photo se jawab nahi** |
+| Student ki apni progress (kitna content poora) | 🟡 | lecture kitna dekha (1.57.0); course structure ke bina "poora %" nahi |
+| Course structure: module → lesson → quiz, ek ke baad ek khule | — | owner ne chhoda (24 Nov 2026) |
+| Course poora hone ka certificate | — | owner ne chhoda (24 Nov 2026) |
+| Doubts | ✅ | photo/PDF, aam doubt, teacher ka file/video jawab, "clear ho gaya" (1.39.0) |
 | AI teacher (explain, practice, plan) | ✅ | |
 | Notebook (galtiyan, bookmark), daily set | ✅ | |
 | Streak, daily goal | ✅ | |
@@ -111,9 +118,9 @@ baat-cheet (message, broadcast), aur online admission.**
 | Leads ka CSV import (Facebook/Google ads se) | — | owner ne hataya (1 Dec 2026) |
 | Campaign / bulk sandesh leads ko | ✅ | 1.45.0 (enquiries ko bulk sandesh) |
 | Referral (dost laao) | — | owner ne hataya (1 Dec 2026) |
-| "Khatre me student" — haazri + marks + baaki fees milaakar | 🟡 | teacher ki "dhyan dena hai" sirf marks par |
-| Feedback / survey (teacher rating, NPS) | ❌ | |
-| Shikayat / ticket | ❌ | sirf Contact message |
+| "Khatre me student" — haazri + marks + baaki fees milaakar | ✅ | 1.65.0 (section 17.3) |
+| Feedback / survey (teacher rating, NPS) | ✅ | 1.66.0, gumnaam (section 17.4) |
+| Shikayat / ticket | ✅ | 1.66.0 (section 17.4) |
 | Agle saal dobara admission (renewal) | ❌ | |
 | Toppers / results ka showcase | ❌ | (public page par sach wale numbers hi) |
 
@@ -122,40 +129,40 @@ baat-cheet (message, broadcast), aur online admission.**
 | Cheez | Haalat | Kya hai / kya kam |
 |---|---|---|
 | Question bank: single, multiple, numerical, passage, subjective | ✅ | |
-| Matrix-match (JEE Advanced) | ❌ | |
+| Matrix-match (JEE Advanced) | — | F54: naya type nahi; List match ka template (single), 1.55.0 |
 | Topic, level, verification, history, recycle bin | ✅ | |
 | AI generator, AI checker | ✅ | |
-| Word import (DPP table bhi) | ✅ | exact duplicate pakadta hai |
-| Excel / CSV import | ❌ | |
-| PDF import (AI se draft, insaan jaanche) | ❌ | |
-| Milte-julte (near) duplicate — import aur haath wale | 🟡 | sirf AI sawaalon par |
-| Sawaal ke aankde (kitne sahi, kitna samay, achha/bura sawaal) | ❌ | item analysis |
+| Word import (DPP table bhi) | ✅ | exact duplicate pakadta hai; ek .docx me sawaal + key wala import owner ke sample ka intezaar |
+| Excel / CSV import | ✅ | 1.51.0, CSV 1.52.0 |
+| PDF import (AI se draft, insaan jaanche) | ✅ | 1.56.0 |
+| Milte-julte (near) duplicate — import aur haath wale | ✅ | 1.52.0, har jagah |
+| Sawaal ke aankde (kitne sahi, kitna samay, achha/bura sawaal) | ✅ | 1.53.0 |
 | Pattern, section, marking, JEE Adv ladder | ✅ | |
 | Section-wise samay | ✅ | |
 | Do test screen (Modern, Exam Center), resume, offline queue | ✅ | |
 | Tab switch ginti | ✅ | |
-| Full screen zabardasti (strict mode) | ❌ | |
+| Full screen zabardasti (strict mode) | ✅ | 1.55.0; ginti aur chetavni, submit nahi (F60) |
 | Webcam proctoring | ⛔ | |
 | Schedule, batch, attempt limit | ✅ | |
 | Group tests (student aur staff) | ✅ | |
 | Class tests (teacher), written answer, publish | ✅ | |
-| Class test ek student ko / topic-wise | ❌ | |
-| Class test me galat key theek karke dobara marking | ❌ | |
+| Class test ek student ko / topic-wise | ✅ | 1.39.0 |
+| Class test me galat key theek karke dobara marking | ✅ | 1.54.0 (mock paper bhi) |
 | Result, rank, topic-wise analysis | ✅ | |
-| Answer key par aapatti (challenge window) | ❌ | "report question" hai, par result se pehle ka window nahi |
+| Answer key par aapatti (challenge window) | ✅ | 1.54.0; scheduled mock aur class test |
 | Offline test marks | ✅ | |
 | OMR scan | ⛔ | |
-| Report card | 🟡 | grade (A/B/C) ke niyam nahi |
-| Paper print, Set A/B, key | 🟡 | passage wale sawaal nahi |
+| Report card | ✅ | grade niyam 1.55.0 |
+| Paper print, Set A/B, key | ✅ | passage 1.55.0 |
 | Admit card / hall ticket | ❌ | (bade exam ke liye, optional) |
 
 ## 6. E — Portals
 
 | Portal | Haalat | Kya kam |
 |---|---|---|
-| Student | ✅ | inbox / notification page nahi (sirf email aur dashboard) |
-| Parent | 🟡 | online fees, teacher se baat, PTM booking, bachche ki chhutti ki arzi nahi |
-| Institute teacher | 🟡 | `institute_teacher_role.md` ke 9 adhoore hisse (Sec 7, Phase 10) |
+| Student | ✅ | inbox 1.45.0, surveys aur tickets 1.66.0 |
+| Parent | 🟡 | online fees, teacher se baat, PTM, inbox, ticket bane; **bachche ki chhutti ki arzi nahi** |
+| Institute teacher | ✅ | Phase 10 (1.38.0–1.40.0) ke baad `institute_teacher_role.md` ke hisse bane |
 | Teacher user (bahar ka) | ✅ | 1.61.0: offer code, product me notes, Google sign-in |
 | Staff (admin, editor) | ✅ | |
 | Super admin | ✅ | |
@@ -167,18 +174,18 @@ baat-cheet (message, broadcast), aur online admission.**
 | Cheez | Haalat | Kya kam |
 |---|---|---|
 | Phone par chalna (responsive) | ✅ | |
-| Install hone wala app (PWA) + push notification | ❌ | manifest, service worker nahi |
-| Native Android app | ❌ | baad me; PWA pehle |
-| Hindi / doosri bhasha ka UI | ❌ | sirf Exam Center ke shabd ek file me |
+| Install hone wala app (PWA) + push notification | — | owner ne chhoda (24 Nov 2026, F34) |
+| Native Android app | ❌ | abhi nahi ("Jo nahi banana") |
+| Hindi / doosri bhasha ka UI | — | owner ne chhoda (24 Nov 2026, F35) |
 | Mobile app ke liye API | ❌ | |
 | Suraksha (CSRF, headers, 2-step, lock) | ✅ | |
 | DPDP (consent, data download, mitana, retention) | ✅ | |
 | Control Panel (feature on/off) | ✅ | |
-| Client ke hisaab se module preset | 🟡 | features alag-alag band hote hain, "School / Coaching" preset me module nahi |
-| Bade email ke liye service (Brevo/SES) | ❌ | Hostinger SMTP ki din ki seema |
-| Live par deploy | ❌ | **live 1.11.0 par; 1.12.0 – 1.37.0 aur migration 040 – 065 baaki** |
+| Client ke hisaab se module preset | ✅ | 1.59.0: Coaching, School, Govt exam |
+| Bade email ke liye service (Brevo/SES) | ❌ | Hostinger SMTP ki din ki seema (F33) |
+| Live par deploy | ❌ | **aakhri jaankari me live 1.11.0 par; 1.12.0 – 1.66.0 aur migration 040 – 086 baaki** |
 | Release zip, installer, migrator | ✅ | |
-| Test suite | ✅ | 122 files, ~3470 checks |
+| Test suite | ✅ | 156 files |
 
 ---
 
@@ -186,51 +193,60 @@ baat-cheet (message, broadcast), aur online admission.**
 
 Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 
-### Phase 10 — Teacher ke adhoore hisse (`institute_teacher_role.md`)
-- [ ] 10.1: har class ka punch (din ke punch ke saath ya uski jagah — F38), late aana / jaldi jaana timetable se; teacher ki reschedule aur substitute request (admin haan kare); class, test, homework ke reminder
-- [ ] 10.2: test aur homework ek student ko; topic-wise class test; doubts me photo/PDF, aam doubt, teacher ka photo wala jawab; teacher ki activity report (notes, homework, doubts, feedback, ghante); export ka alag hak; teacher ke upload/edit/delete/marks ka audit
-- [ ] Timetable me clash pakadna (teacher, room, batch)
+### Phase 10 — Teacher ke adhoore hisse (`institute_teacher_role.md`) — bana (1.38.0–1.40.0), 22 Nov 2026; detail section 11
+- [x] 10.1: har class ka punch (din ke punch ke saath — F38), late aana / jaldi jaana timetable se; teacher ki reschedule aur substitute request (admin haan kare); class, test, homework ke reminder — 1.38.0, 1.39.0
+- [x] 10.2: test aur homework ek student ko; topic-wise class test; doubts me photo/PDF, aam doubt, teacher ka photo wala jawab; teacher ki activity report; export ka alag hak; teacher ke upload/edit/delete/marks ka audit — 1.39.0, 1.40.0
+- [x] Timetable me clash pakadna (teacher, room, batch) — 1.38.0
 
-### Phase 11 — Student ka poora record (SIS)
-- [ ] Student ke naye khaane: janm tithi, ling, pata, school/class, admission number aur tareekh, emergency contact, photo (F29 — kaun se)
-- [ ] Documents (deny-all folder, Notes jaisa), Aadhaar number kabhi nahi
-- [ ] ID card print (A4 par kai card), certificate (bonafide, course poora) — F30
-- [ ] Saal badalna: batch ke students ko agle batch me le jaana, purana band, itihaas bana rahe
-- [ ] "Student ka data kisne dekha" ka record
-- [ ] Privacy Policy update (`Privacy::VERSION`)
+### Phase 11 — Student ka poora record (SIS) — bana (1.41.0–1.43.0), 22 Nov 2026; detail section 12
+- [x] Student ke naye khaane: janm tithi, ling, pata, school/class, admission number aur tareekh, emergency contact, photo (F29) — 1.41.0
+- [x] Documents (deny-all folder, Notes jaisa), Aadhaar number kabhi nahi — 1.42.0
+- [x] ID card print (A4 par kai card) — 1.42.0. Certificate (bonafide, character) nahi bana (F30: abhi sirf ID card) — **baaki, owner maange tab**
+- [x] Saal badalna: batch ke students ko agle batch me le jaana, purana band, itihaas bana rahe — 1.43.0
+- [x] "Student ka data kisne dekha" ka record — 1.41.0
+- [x] Privacy Policy update (`Privacy::VERSION`)
 
-### Phase 12 — Baat-cheet (Communication hub)
-- [ ] App ke andar message: teacher ↔ student, teacher ↔ parent, admin ↔ koi bhi; number/email kabhi nahi dikhe; sab record (F32)
-- [ ] Student aur parent ka inbox / notification page (bell jaisa)
-- [ ] Bulk sandesh: batch, parents, leads — email (aur SMS/WhatsApp switch ke saath), din ki seema, opt-out
-- [ ] Chhutti / event / exam calendar (students, parents, teachers ko)
-- [ ] PTM booking (teacher ke slot, parent chune)
-- [ ] Transactional email service ka vikalp (Brevo/SES) — F33
+### Phase 12 — Baat-cheet (Communication hub) — bana (1.44.0–1.46.0), 22 Nov 2026; detail section 13
+- [x] App ke andar message: teacher ↔ student, teacher ↔ parent, admin ↔ koi bhi; number/email kabhi nahi dikhe; sab record (F32) — 1.44.0
+- [x] Student aur parent ka inbox / notification page (bell jaisa) — 1.45.0
+- [x] Bulk sandesh: batch, parents, leads — email, din ki seema, opt-out — 1.45.0
+- [x] Chhutti / event / exam calendar (students, parents, teachers ko) — 1.46.0
+- [x] PTM booking (teacher ke slot, parent chune) — 1.46.0
+- [ ] Transactional email service ka vikalp (Brevo/SES) — F33, **baaki**
 
-### Phase 13 — Paisa poora
-- [ ] Online fees: student/parent Razorpay/PayU se kisht bhare (plans wala signature-check rasta), receipt wahi number series
-- [ ] Late fee (niyam admin set kare)
-- [ ] GST invoice (F15 — GST number mile tab)
-- [ ] Kharcha / aamdani khata, mahine ka hisaab, CSV
-- [ ] Staff salary: fixed ya ghante ke hisaab se, slip print (F31 — chahiye ya nahi)
+### Phase 13 — Paisa poora — bana (1.47.0–1.50.0), 22 Nov 2026; detail section 14
+- [x] Online fees: student/parent Razorpay/PayU se kisht bhare (plans wala signature-check rasta), receipt wahi number series — 1.47.0
+- [x] Late fee (niyam admin set kare) — 1.48.0
+- [ ] GST invoice (F15 — GST number mile tab) — **baaki**
+- [x] Kharcha / aamdani khata, mahine ka hisaab, CSV — 1.49.0
+- [x] Staff salary: fixed ya ghante ke hisaab se, slip print (F31) — 1.50.0
 
-### Phase 14 — Exam badhao (2)
-- [ ] Excel/CSV se sawaal import (.xlsx bina library — zip ke andar XML, docx jaisa)
-- [ ] PDF → AI draft → insaan jaanche → bank (AI generator ki tarah, kabhi seedha bank nahi)
-- [ ] Near-duplicate har import aur haath wale sawaal par (`QuestionMatch`)
-- [ ] Sawaal ke aankde (item analysis): kitno ne sahi kiya, samay, kaun sa option zyada chuna
-- [ ] Matrix-match type
-- [ ] Answer key par aapatti ka window (result final hone se pehle)
-- [ ] Class test: galat key theek karke dobara marking; naya test aane par email
-- [ ] Strict mode: full screen se bahar jaane par ginti/chetavni
-- [ ] Report card me grade niyam; print paper me passage
+### Phase 14 — Exam badhao (2) — bana (1.51.0–1.56.0), 23–24 Nov 2026; detail section 15, 16
+- [x] Excel/CSV se sawaal import (.xlsx bina library — zip ke andar XML, docx jaisa) — 1.51.0, 1.52.0
+- [x] PDF → AI draft → insaan jaanche → bank (AI generator ki tarah, kabhi seedha bank nahi) — 1.56.0
+- [x] Near-duplicate har import aur haath wale sawaal par (`QuestionMatch`) — 1.52.0
+- [x] Sawaal ke aankde (item analysis): kitno ne sahi kiya, samay, kaun sa option zyada chuna — 1.53.0
+- ~~Matrix-match type~~ — F54: naya type nahi, List match ka template — 1.55.0
+- [x] Answer key par aapatti ka window (result final hone se pehle) — 1.54.0
+- [x] Class test: galat key theek karke dobara marking; naya test aane par email — 1.39.0, 1.54.0
+- [x] Strict mode: full screen se bahar jaane par ginti/chetavni — 1.55.0
+- [x] Report card me grade niyam; print paper me passage — 1.55.0
+- [ ] Ek .docx me sawaal aur key saath wala import — **owner ke sample ka intezaar**
 
-### Phase 15 — CRM (2) — RUKA HUA (owner, 24 Nov 2026); detail plan section 17 me
+### Phase 15 — CRM (2) — bana (1.64.0–1.66.0), 3 Dec 2026; detail section 17
 - ~~Website par enquiry form, leads CSV, referral~~ — owner ne hataya (1 Dec 2026)
 - [x] Admission: admin ka admission desk, aur public form jo admin Control access se khole (section 17.2) — 1.64.0, 3 Dec 2026
-- [ ] "Khatre me student": haazri + marks + baaki fees ek list me, admin aur teacher ko
-- [ ] Feedback survey (class/teacher rating, NPS) — gumnaam ya naam ke saath (faisla)
-- [ ] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me
+- [x] "Khatre me student": haazri + marks + baaki fees ek list me, admin aur teacher ko — 1.65.0, 3 Dec 2026
+- [x] Feedback survey (class/teacher rating, NPS) — gumnaam (F71) — 1.66.0, 3 Dec 2026
+- [x] Shikayat / ticket (student, parent) — kisne hal kiya, kitni der me — 1.66.0, 3 Dec 2026
+
+### Baaki (3 Dec 2026) — kisi phase me nahi, owner ke faisle ya bahar ke account par
+- [ ] **Live deploy** — sabse pehle (section 10)
+- [ ] GST invoice (F15), accountant / front desk role (F18), Brevo/SES (F33)
+- [ ] Asli Zoom, video host, SMS/WhatsApp account se dobara test (F2, F3, F16); Bunny par "kitna dekha" sirf documentation se jaancha
+- [ ] Ek .docx me sawaal + key ka import (owner ka sample)
+- [ ] Certificate (bonafide, character), parent se bachche ki chhutti ki arzi, agle saal ka admission (renewal), toppers ka public page, admit card — owner ne na maange na mana kiye
+- [ ] Import preview ka "Cancel Import" button phone par 13px zyada chauda (report kiya, theek nahi)
 
 ### Phase 16 — LMS (2) — detail plan section 18 me — bana (1.57.0, 1.58.0), 24 Nov 2026
 - [x] Teacher lecture upload kare (approval ke saath, materials jaisa) — 1.57.0
@@ -274,22 +290,27 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 | F15, F18 | GST number; accountant role | purane, abhi bhi baaki |
 | F2, F3 | Video host aur Zoom account | purane, abhi bhi baaki |
 
+(3 Dec 2026: F29–F32, F37, F38 maane ja chuke, phase bane. F34, F35 owner ne
+chhode. F33, F15, F18, F2, F3, F36 abhi bhi baaki.)
+
 ## 10. Mera sujhaya kram
+
+Phase 10 se 17 is kram se (aur beech me 16, 17 pehle) ban chuke. **3 Dec 2026
+ko:**
 
 | # | Kya | Kyun |
 |---|---|---|
-| 0 | **Live deploy (1.37.0 tak)** | 26 release bina live gaye — jitna der, utna khatra |
-| 1 | Phase 10 | owner ka maanga hua, teacher roz istemal karega |
-| 2 | Phase 14 ka CSV import + near-duplicate | editor ka roz ka kaam, bank tez bharega |
-| 3 | Phase 11 | ERP ki neenv — ID card, certificate, documents, saal badalna isi par |
-| 4 | Phase 12 | parent/teacher ki baat, calendar |
-| 5 | Phase 13 | online fees — sabse savdhani, alag release |
-| 6 | Phase 15 | online admission (13 ke baad) |
-| 7 | Phase 16, 14 ka baaki, 17 | |
+| 0 | **Live deploy (1.66.0 tak, migration 040–086)** | 55 release bina live gaye — jitna der, utna khatra |
+| 1 | Asli Zoom / video host / SMS account se test | code bana hai, asli account se nahi jaancha |
+| 2 | Section 8 ki "Baaki" list | owner jo maange, pehle detail plan |
+
+(Purana kram, 22 Nov 2026: 0 live deploy 1.37.0 tak · 1 Phase 10 · 2 Phase 14 ka
+CSV + near-duplicate · 3 Phase 11 · 4 Phase 12 · 5 Phase 13 · 6 Phase 15 · 7
+Phase 16, 14 ka baaki, 17.)
 
 ---
 
-## 11. Phase 10 — detail plan (22 Nov 2026, owner ki haan baaki)
+## 11. Phase 10 — detail plan (22 Nov 2026) — BANA (1.38.0–1.40.0)
 
 Aadhaar: `institute_teacher_role.md` ke adhoore hisse (3, 4, 5, 6, 8, 9, 10, 11,
 12, 17). Teen release, do migration. Har release apne aap me poora, alag upload.
@@ -599,11 +620,11 @@ badle to purana result galat key dikhata hai.
 
 ---
 
-## 17. Phase 15 — detail plan (24 Nov 2026) — RUKA HUA
+## 17. Phase 15 — detail plan (24 Nov 2026) — BANA (1.64.0–1.66.0, 3 Dec 2026)
 
-Owner ne kaha: abhi pending rakho; pending phases ki list maangne par yaad
-dilana. **Faisle F64–F72 aur schema ki manzoori baaki** — shuru karne se
-pehle owner se puchhna. Lead/enquiry ko bulk sandesh pehle se bana hai
+Owner ne 24 Nov 2026 ko ise roka tha; 1 Dec ko list chhoti ki, aur 3 Dec ko
+"shuru kro" / "dono shuru kar do" kehkar banwaya. Faisle neeche (17.5) jaise
+liye gaye. Lead/enquiry ko bulk sandesh pehle se bana hai
 (1.45.0), isliye is phase me nahi.
 
 ### 17.1 Website enquiry form, leads CSV, referral — HATAYA (owner, 1 Dec 2026)
@@ -630,7 +651,7 @@ apne Control access page se form ko public ke liye khol sake.
 - [x] Ticket: category, likh kar + photo/PDF; assign, jawab, status; pehle jawab aur hal ka samay
 - Bante waqt: gumnaami ke liye ek aur table `survey_takers` (kisne jawab diya, bina samay ke), jawab `survey_responses` me bina naam aur samay ke; koi bhi nateeja 5 jawab se pehle nahi; likhe jawab bina kram ke. Ticket par office ka jawab "The office" naam se; parent ka ticket bachche ko nahi dikhta; hal hua ticket 12 mahine baad `Retention` mitaye
 
-### 17.5 Faisle (owner ke jawab baaki)
+### 17.5 Faisle (jaise liye gaye, 1–3 Dec 2026)
 
 | # | Sawaal | Sujhaav |
 |---|---|---|
@@ -644,7 +665,7 @@ apne Control access page se form ko public ke liye khol sake.
 | F71 | Survey gumnaam? | Haan; naam staff ko kabhi nahi |
 | F72 | Ticket alag ya office chat? | Alag |
 
-**Schema (manzoori baaki):** 085 `admission_applications`,
+**Schema (jaisa bana):** 085 `admission_applications`,
 `application_files` (khule batch aur switch settings me: `admission_public`,
 `admission_batches`; `batches` me koi column nahi); 086 `surveys`,
 `survey_questions`, `survey_responses`, `survey_takers`, `tickets`, `ticket_messages`.
