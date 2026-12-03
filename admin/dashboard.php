@@ -19,6 +19,17 @@ Auth::require(AREA_ADMIN);
 // ones who trigger the tidy-up.
 Attempt::expireStale();
 
+// Control access may shut any part this page sums up. A card whose part
+// is shut is left out and a link goes only to a page that opens, so the
+// dashboard never shows more than the pages behind it. How many tests
+// were started stays: it says nothing about anyone.
+$may         = static fn(string $page): bool => StaffAccess::allowsPage($page);
+$seeAttempts = $may('admin/attempts.php');
+$seeReports  = $may('admin/reports.php');
+$seeBank     = $may('qbank/questions.php');
+$seePatterns = $may('admin/pattern_edit.php');
+$seeImports  = $may('qbank/bulk_upload.php');
+
 $plural = static fn(int $n, string $one, ?string $many = null): string =>
     number_format($n) . ' ' . ($n === 1 ? $one : ($many ?? $one . 's'));
 
@@ -158,19 +169,19 @@ $todo = [];
 // placeholder an earlier seed used.
 $adminHash = (string)Db::value("SELECT password_hash FROM admin_users WHERE username = 'admin' AND is_active = 1");
 if ($adminHash && (password_verify('123456', $adminHash) || password_verify('changeme', $adminHash))) {
-    $todo[] = ['The admin account still has the default password. Change it now.', url('admin/staff.php'), 'danger'];
+    $todo[] = ['The admin account still has the default password. Change it now.', $may('admin/staff.php') ? url('admin/staff.php') : null, 'danger'];
 }
 
 if (get_setting('maintenance_mode') === '1') {
     $todo[] = ['Maintenance mode is on. Students cannot open the app.', Auth::isSuper() ? url('super/app.php#maintenance') : null, 'danger'];
 }
 
-$openReports = (int)Db::value("SELECT COUNT(DISTINCT question_id) FROM question_reports WHERE status = 'open'");
+$openReports = $may('qbank/question_reports.php') ? (int)Db::value("SELECT COUNT(DISTINCT question_id) FROM question_reports WHERE status = 'open'") : 0;
 if ($openReports > 0) {
     $todo[] = [$plural($openReports, 'question') . ' reported by students as wrong.', url('qbank/question_reports.php'), 'warn'];
 }
 
-$problemCount = Question::problemCount();
+$problemCount = $seeBank ? Question::problemCount() : 0;
 if ($problemCount > 0) {
     $todo[] = [$plural($problemCount, 'question') . ' with a missing figure, a duplicate, a broken answer or LaTeX that cannot be drawn.', url('qbank/questions.php?problem=1'), 'warn'];
 }
@@ -178,7 +189,7 @@ if ($problemCount > 0) {
 // A mock paper that asks for more than the bank holds is dealt short.
 // Counted here so it is found on a quiet day, not by a student.
 $liveCategories = array_column(Db::all('SELECT DISTINCT category FROM chapters WHERE is_visible = 1'), 'category');
-foreach (Db::all("SELECT id, name FROM exam_patterns WHERE is_active = 1 AND mode = 'mock'") as $p) {
+foreach ($seePatterns ? Db::all("SELECT id, name FROM exam_patterns WHERE is_active = 1 AND mode = 'mock'") : [] as $p) {
     $want = (int)Db::value('SELECT COALESCE(SUM(question_count), 0) FROM exam_sections WHERE pattern_id = ?', [(int)$p['id']]);
     $best = 0;
     foreach ($liveCategories as $cat) {
@@ -190,21 +201,22 @@ foreach (Db::all("SELECT id, name FROM exam_patterns WHERE is_active = 1 AND mod
 }
 
 $hidden = (int)($bank['hidden'] ?? 0);
-if ($hidden > 0) {
+if ($hidden > 0 && $seeBank) {
     $todo[] = [$plural($hidden, 'question') . ' hidden from students.', url('qbank/questions.php?visible=0'), 'info'];
 }
 
-$hiddenChapters = (int)Db::value('SELECT COUNT(*) FROM chapters WHERE is_visible = 0');
+$seeChapters = $may('qbank/chapters.php');
+$hiddenChapters = $seeChapters ? (int)Db::value('SELECT COUNT(*) FROM chapters WHERE is_visible = 0') : 0;
 if ($hiddenChapters > 0) {
     $todo[] = [$plural($hiddenChapters, 'chapter') . ' hidden from students.', url('qbank/chapters.php'), 'info'];
 }
 
-$emptyChapters = (int)Db::value('SELECT COUNT(c.id) FROM chapters c LEFT JOIN questions q ON c.id = q.chapter_id AND ' . Question::bankSql('q') . ' WHERE q.id IS NULL');
+$emptyChapters = $seeChapters ? (int)Db::value('SELECT COUNT(c.id) FROM chapters c LEFT JOIN questions q ON c.id = q.chapter_id AND ' . Question::bankSql('q') . ' WHERE q.id IS NULL') : 0;
 if ($emptyChapters > 0) {
     $todo[] = [$plural($emptyChapters, 'chapter') . ' with no questions yet.', url('qbank/chapters.php'), 'info'];
 }
 
-$inBin = (int)Db::value('SELECT COUNT(*) FROM questions_trash');
+$inBin = $may('qbank/trash.php') ? (int)Db::value('SELECT COUNT(*) FROM questions_trash') : 0;
 if ($inBin > 0) {
     $todo[] = [$plural($inBin, 'question') . ' in the recycle bin.', url('qbank/trash.php'), 'info'];
 }
@@ -224,7 +236,7 @@ usort($todo, static fn(array $a, array $b): int => $order[$a[2]] <=> $order[$b[2
 
 // ---- recent papers -----------------------------------------------------------
 
-$recentAttempts = Db::all(
+$recentAttempts = !$seeAttempts ? [] : Db::all(
     "SELECT a.id, a.student_name, a.mode, a.score, a.max_score, a.status, a.started_at, a.chapter_ids, a.group_test_id,
             c.name AS chapter_name, p.name AS pattern_name
        FROM quiz_attempts a
@@ -279,7 +291,7 @@ foreach ($todo as $t) {
     .db-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
     .db-stat { text-decoration: none; color: inherit; transition: border-color .15s, box-shadow .15s; }
     /* The whole card is a link: the border and shadow say so, not an underline under every line of it. */
-    .db-stat:hover, .db-stat:focus-visible { border-color: var(--text-faint); box-shadow: var(--shadow-md); text-decoration: none; color: inherit; }
+    a.db-stat:hover, a.db-stat:focus-visible { border-color: var(--text-faint); box-shadow: var(--shadow-md); text-decoration: none; color: inherit; }
     .db-stat .ui-card-header { padding: 18px 20px 0; align-items: center; }
     .db-stat .ui-card-content { padding: 8px 20px 18px; }
     .db-stat-label { margin: 0; font-size: 14px; font-weight: 500; color: var(--text-secondary); }
@@ -339,18 +351,19 @@ foreach ($todo as $t) {
     </p>
   </div>
   <div class="ui-head-actions">
-    <a href="<?= e(url('admin/reports.php')) ?>" class="ui-btn ui-btn-outline">Reports</a>
-    <a href="<?= e(url('admin/pattern_edit.php?mode=mock')) ?>" class="ui-btn ui-btn-outline">New mock paper</a>
-    <a href="<?= e(url('qbank/bulk_upload.php')) ?>" class="ui-btn ui-btn-outline">Bulk upload</a>
-    <a href="<?= e(url('qbank/question_edit.php')) ?>" class="ui-btn"><?= $icon('<path d="M12 5v14M5 12h14"/>') ?>New question</a>
+    <?php if ($seeReports): ?><a href="<?= e(url('admin/reports.php')) ?>" class="ui-btn ui-btn-outline">Reports</a><?php endif; ?>
+    <?php if ($seePatterns): ?><a href="<?= e(url('admin/pattern_edit.php?mode=mock')) ?>" class="ui-btn ui-btn-outline">New mock paper</a><?php endif; ?>
+    <?php if ($seeImports): ?><a href="<?= e(url('qbank/bulk_upload.php')) ?>" class="ui-btn ui-btn-outline">Bulk upload</a><?php endif; ?>
+    <?php if ($may('qbank/question_edit.php')): ?><a href="<?= e(url('qbank/question_edit.php')) ?>" class="ui-btn"><?= $icon('<path d="M12 5v14M5 12h14"/>') ?>New question</a><?php endif; ?>
   </div>
 </div>
 
 <div class="db-stats">
-  <a class="ui-card db-stat" href="<?= e(url('admin/attempts.php')) ?>">
+  <?= $seeAttempts ? '<a class="ui-card db-stat" href="' . e(url('admin/attempts.php')) . '">' : '<div class="ui-card db-stat">' ?>
     <div class="ui-card-header"><p class="db-stat-label">Tests this week</p><span class="db-stat-ico"><?= $icon('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>') ?></span></div>
     <div class="ui-card-content"><span class="db-stat-value"><?= number_format($week) ?></span><span class="db-stat-sub"><?= e($trend) ?></span></div>
-  </a>
+  <?= $seeAttempts ? '</a>' : '</div>' ?>
+  <?php if ($seeReports): ?>
   <a class="ui-card db-stat" href="<?= e(url('admin/reports.php')) ?>">
     <div class="ui-card-header"><p class="db-stat-label">Average score</p><span class="db-stat-ico"><?= $icon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>') ?></span></div>
     <div class="ui-card-content"><span class="db-stat-value"><?= ($month['avg_pct'] ?? null) !== null ? number_format((float)$month['avg_pct'], 1) . '%' : '—' ?></span><span class="db-stat-sub">across <?= e($plural((int)($month['finished'] ?? 0), 'finished test')) ?>, 30 days</span></div>
@@ -359,17 +372,20 @@ foreach ($todo as $t) {
     <div class="ui-card-header"><p class="db-stat-label">Students</p><span class="db-stat-ico"><?= $icon('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 20a6.5 6.5 0 0 0-3-5.5"/>') ?></span></div>
     <div class="ui-card-content"><span class="db-stat-value"><?= number_format((int)($month['students'] ?? 0)) ?></span><span class="db-stat-sub">took a test in the last 30 days</span></div>
   </a>
+  <?php endif; ?>
+  <?php if ($seeBank): ?>
   <a class="ui-card db-stat" href="<?= e(url('qbank/questions.php')) ?>">
     <div class="ui-card-header"><p class="db-stat-label">Questions live</p><span class="db-stat-ico"><?= $icon('<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>') ?></span></div>
     <div class="ui-card-content"><span class="db-stat-value"><?= number_format((int)($bank['live'] ?? 0)) ?></span><span class="db-stat-sub">in <?= e($plural($chapterCount, 'chapter')) ?></span></div>
   </a>
+  <?php endif; ?>
 </div>
 
 <div class="db-top">
   <section class="ui-card">
     <div class="ui-card-header">
       <div><h2 class="ui-card-title">Tests started</h2><p class="ui-card-desc">Each day of the last 14 days. Point at a bar for its number.</p></div>
-      <a href="<?= e(url('admin/attempts.php')) ?>" class="ui-btn ui-btn-outline ui-btn-sm db-head-link">All attempts</a>
+      <?php if ($seeAttempts): ?><a href="<?= e(url('admin/attempts.php')) ?>" class="ui-btn ui-btn-outline ui-btn-sm db-head-link">All attempts</a><?php endif; ?>
     </div>
     <div class="ui-card-content">
       <?php if (array_sum($perDay) === 0): ?>
@@ -458,6 +474,7 @@ foreach ($todo as $t) {
          difference. Each stack simply runs down its own column. */ ?>
 <div class="db-cols">
   <div class="db-col">
+    <?php if ($seeReports): ?>
     <section class="ui-card">
       <div class="ui-card-header">
         <div><h2 class="ui-card-title">How answers went</h2><p class="ui-card-desc">Every answer in tests finished in the last 30 days.</p></div>
@@ -494,7 +511,9 @@ foreach ($todo as $t) {
         <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
 
+    <?php if ($seeBank): ?>
     <section class="ui-card">
       <div class="ui-card-header">
         <div><h2 class="ui-card-title">Question bank</h2><p class="ui-card-desc"><?= number_format($bankTotal) ?> questions, by level and type.</p></div>
@@ -537,9 +556,11 @@ foreach ($todo as $t) {
         <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
   </div>
 
   <div class="db-col">
+    <?php if ($seeReports): ?>
     <section class="ui-card">
       <div class="ui-card-header">
         <div><h2 class="ui-card-title">Weakest chapters</h2><p class="ui-card-desc">Share of answered questions that were right, last 30 days.</p></div>
@@ -562,11 +583,13 @@ foreach ($todo as $t) {
         <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
 
+    <?php if ($seeBank): ?>
     <section class="ui-card">
       <div class="ui-card-header">
         <div><h2 class="ui-card-title">Largest chapters</h2><p class="ui-card-desc">Questions in each, all levels.</p></div>
-        <a href="<?= e(url('qbank/chapters.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Chapters <?= $arrow ?></a>
+        <?php if ($seeChapters): ?><a href="<?= e(url('qbank/chapters.php')) ?>" class="ui-btn ui-btn-ghost ui-btn-sm db-head-link">Chapters <?= $arrow ?></a><?php endif; ?>
       </div>
       <div class="ui-card-content">
         <?php if (!$bigChapters): ?>
@@ -585,9 +608,11 @@ foreach ($todo as $t) {
         <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
   </div>
 
   <div class="db-col">
+    <?php if ($seePatterns): ?>
     <section class="ui-card">
       <div class="ui-card-header">
         <div><h2 class="ui-card-title">Scheduled tests</h2><p class="ui-card-desc">Opening or closing soon.</p></div>
@@ -616,7 +641,9 @@ foreach ($todo as $t) {
         <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
 
+    <?php if ($seeImports): ?>
     <section class="ui-card">
       <div class="ui-card-header">
         <div><h2 class="ui-card-title">Latest imports</h2><p class="ui-card-desc">Questions added from Word.</p></div>
@@ -640,9 +667,11 @@ foreach ($todo as $t) {
         <?php endif; ?>
       </div>
     </section>
+    <?php endif; ?>
   </div>
 </div>
 
+<?php if ($seeAttempts): ?>
 <section class="ui-card db-table">
   <div class="ui-card-header">
     <div><h2 class="ui-card-title">Latest tests</h2><p class="ui-card-desc">The last eight papers started.</p></div>
@@ -704,6 +733,7 @@ foreach ($todo as $t) {
     </div>
   </div>
 </section>
+<?php endif; ?>
 
 <div class="dash-tip" id="dash-tip" hidden></div>
 
