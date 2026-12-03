@@ -40,8 +40,8 @@ function csrf(string $h): string
     return $m[1] ?? '';
 }
 
-$own = ['branches' => 'branches_enabled', 'notes' => 'notes_enabled', 'ai_generator' => 'aigen_enabled', 'ai_fixer' => 'aifix_enabled', 'videos' => 'videos_enabled',
-    'zoom' => 'zoom_enabled', 'messaging' => 'messaging_enabled', 'tutors' => 'tutors_enabled', 'fees_online' => 'fees_online_enabled'];
+// The switches that are settings of their own, from Features itself: a copy here went stale once.
+$own = (new ReflectionClass('Features'))->getConstant('OWN_SETTING');
 $before = [];
 foreach (array_keys(Features::LIST) as $k) {
     $sk = $own[$k] ?? 'feature_' . $k;
