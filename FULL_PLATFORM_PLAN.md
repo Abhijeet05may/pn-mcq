@@ -625,9 +625,10 @@ apne Control access page se form ko public ke liye khol sake.
 - [x] Admin apni branch; teacher apne students, fees ka kaaran kabhi nahi (F8); seemayein setting; hafte ka optional email
 - Bante waqt: fees ka kaaran admin ko bhi tabhi jab uske paas Institute fees ka hak ho; email me sirf ginti, naam kabhi nahi; naya student apne batch me 14 din se pehle "test nahi" me nahi aata; teacher ki "Needs a look" ab isi list se
 
-### 17.4 Release 1.66.0 — Feedback survey, ticket (migration 086)
-- [ ] Survey: teacher rating 1–5, NPS 0–10, raay; batch ke students/parents; teacher ko apni rating 5+ jawab par hi
-- [ ] Ticket: category, likh kar + photo/PDF; assign, jawab, status; pehle jawab aur hal ka samay
+### 17.4 Release 1.66.0 — Feedback survey, ticket (migration 086) — BANA (3 Dec 2026)
+- [x] Survey: teacher rating 1–5, NPS 0–10, raay; batch ke students/parents; teacher ko apni rating 5+ jawab par hi
+- [x] Ticket: category, likh kar + photo/PDF; assign, jawab, status; pehle jawab aur hal ka samay
+- Bante waqt: gumnaami ke liye ek aur table `survey_takers` (kisne jawab diya, bina samay ke), jawab `survey_responses` me bina naam aur samay ke; koi bhi nateeja 5 jawab se pehle nahi; likhe jawab bina kram ke. Ticket par office ka jawab "The office" naam se; parent ka ticket bachche ko nahi dikhta; hal hua ticket 12 mahine baad `Retention` mitaye
 
 ### 17.5 Faisle (owner ke jawab baaki)
 
@@ -646,7 +647,7 @@ apne Control access page se form ko public ke liye khol sake.
 **Schema (manzoori baaki):** 085 `admission_applications`,
 `application_files` (khule batch aur switch settings me: `admission_public`,
 `admission_batches`; `batches` me koi column nahi); 086 `surveys`,
-`survey_questions`, `survey_responses`, `tickets`, `ticket_messages`.
+`survey_questions`, `survey_responses`, `survey_takers`, `tickets`, `ticket_messages`.
 
 **Sujhaya kram:** 1.64 admission → 1.65 khatre me student → 1.66 survey/ticket
 (admission me ab online paisa nahi, isliye pehle).

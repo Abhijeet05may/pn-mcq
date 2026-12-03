@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.66.0 — 3 December 2026
+
+Migration `086_surveys_tickets.sql`. The Privacy Policy changes (version
+2026-12-03.2), so every account is asked to agree again.
+
+- **Feedback surveys** (Admin > Students > Feedback surveys; Control Panel
+  feature "Feedback surveys"). An admin makes a survey for a batch's
+  students, parents or both: each teacher of the batch rated 1 to 5, "would
+  you recommend us" 0 to 10, questions rated 1 to 5 and written ones. Opening
+  it emails them; they answer on their Surveys page. Anonymous: who answered
+  is kept apart from what they said, with no name and no time on the answers.
+  Nothing shows before five answers; written answers come in no particular
+  order. A teacher sees only their own average ("My feedback"), also from five
+  answers on.
+- **Tickets** (Admin > Students > Tickets; students and parents under
+  Tickets; Control Panel feature "Tickets"). A student, or a parent about
+  their child, raises a complaint or request with a category, words and up to
+  three photos or a PDF. The office answers (signed "The office", with an
+  email), gives it to an admin, and marks it resolved; writing again opens it
+  again. The list shows the average time to the first answer and to resolve.
+  A parent's ticket is not shown to the child. A resolved ticket is deleted
+  12 months after its last change.
+
 ## 1.65.0 — 3 December 2026
 
 No migration.

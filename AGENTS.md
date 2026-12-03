@@ -3369,6 +3369,60 @@ switched off); admin part `people.at_risk`; a teacher's list is under
   **Counts and a link only, never a student's name.**
 - Test: `tools/test_at_risk.php`.
 
+## Later additions (migration 086)
+
+**Feedback surveys and tickets** (Phase 15, release 1.66.0; decisions F71,
+F72). Control Panel features `surveys` and `tickets` (on until switched off);
+admin parts `people.surveys` and `people.tickets`, both kept to the admin's
+branches.
+- **`lib/Survey.php` is the only reader and writer of `surveys`,
+  `survey_questions`, `survey_responses` and `survey_takers`.** An admin makes
+  a draft for one batch's students, parents or both (no batch: every batch, an
+  admin of every branch only): each teacher on duty in the batch rated 1 to 5,
+  the NPS question 0 to 10, up to `MAX_RATINGS` questions 1 to 5 and
+  `MAX_TEXTS` written ones (`admin/surveys.php`). Open (`survey.open`, emails
+  the optional `survey_open`), then closed by a press or its `closes_at`.
+- **An answer is never joined to who gave it (F71).** `survey_takers` holds
+  only who answered (`s:<id>` / `p:<id>`, so nobody answers twice), with no
+  time; `survey_responses` holds the answers as JSON with whether a student or
+  a parent gave them, and no person, no time. Never add a person, a time or a
+  shared key to either. `Survey::results()` gives nothing before `MIN_SHOW`
+  (5) answers and shuffles written answers. A teacher sees only their own
+  rating, its count always and its average from `MIN_SHOW`
+  (`Survey::forTeacher()`, `teacher/my_feedback.php`, an open page), never a
+  written answer.
+- Who may answer is `Survey::forStudent()` / `forParent()` (a batch they or
+  their child are in now) and `answer()` checks it again. Students
+  (`student/surveys.php`, in the menu while one is open) and parents
+  (`parent/surveys.php`) answer through `includes/survey_person.php`.
+- **`lib/Ticket.php` is the only reader and writer of `tickets` and
+  `ticket_messages`.** A student raises one about themselves, a parent about
+  a child (`Guardian::child()`), with a category, words and up to `MAX_FILES`
+  photos or PDFs (`uploads/tickets/`, deny-all, our names, through
+  `Homework::store()`); at most `DAILY_MAX` a day. The ticket takes the
+  student's branch. Who sees one is `Ticket::find()` / `list()` with a viewer
+  (`studentViewer`, `parentViewer`, `staffViewer`): a student only those they
+  raised, a parent only theirs (and only while the child is still theirs),
+  staff those of their branches (none: everyone's).
+- The office answers (`reply()`: `answered`, `first_reply_at`, the optional
+  `ticket_reply` email), gives it to an admin who may see it (`assign()`,
+  `ticket.assign`) and resolves it; the person writing again opens it again.
+  **Students and parents see staff as "The office", never a name**; staff see
+  a parent as "Parent of <child>", never an email or mobile. The list shows the
+  last 30 days' times (`Ticket::stats()`). Files are read only through the
+  `ticket_file.php` pages of admin/, student/ and parent/ after `Ticket::file()`.
+- The admin's bell and menu badge count tickets waiting; the student's and
+  parent's inbox say "A survey for you" and "Ticket answered"
+  (`Inbox::own()`).
+- Personal data: tickets are in the student's and parent's download and
+  deleted with the account (`Ticket::eraseStudent()`, `eraseParent()`, also
+  when a parent is dropped with their last child); `Retention` deletes a
+  resolved ticket `Privacy::TICKET_MONTHS` (12) after its last change. Erasing
+  forgets that a person answered a survey (`Survey::erase()`); the anonymous
+  answers stay. The Privacy Policy names both (`Privacy::VERSION`
+  2026-12-03.2).
+- Test: `tools/test_surveys_tickets.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
