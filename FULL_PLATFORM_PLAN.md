@@ -246,7 +246,7 @@ Har phase alag version, alag release, alag upload. Number purane plan ke aage.
 - [ ] Asli Zoom, video host, SMS/WhatsApp account se dobara test (F2, F3, F16); Bunny par "kitna dekha" sirf documentation se jaancha
 - [ ] Ek .docx me sawaal + key ka import (owner ka sample)
 - [ ] Certificate (bonafide, character), parent se bachche ki chhutti ki arzi, agle saal ka admission (renewal), toppers ka public page, admit card — owner ne na maange na mana kiye
-- [ ] Import preview ka "Cancel Import" button phone par 13px zyada chauda (report kiya, theek nahi)
+- [x] Import preview ka "Cancel Import" button phone par line se bahar — theek kiya (4 Dec 2026)
 
 ### Phase 16 — LMS (2) — detail plan section 18 me — bana (1.57.0, 1.58.0), 24 Nov 2026
 - [x] Teacher lecture upload kare (approval ke saath, materials jaisa) — 1.57.0

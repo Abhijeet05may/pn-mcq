@@ -305,8 +305,8 @@ require __DIR__ . '/../includes/header.php';
   </div>
 </div>
 
-<div style="margin-bottom: var(--space-4); display: flex; justify-content: space-between; align-items: center;">
-  <div>
+<div style="margin-bottom: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: center;">
+  <div style="flex: 1 1 320px; min-width: 0;">
     <a href="?filter=all" data-filter="all" class="btn js-preview-tab <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
     <a href="?filter=needs_look" data-filter="needs_look" class="btn js-preview-tab <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
     <a href="?filter=figures" data-filter="figures" class="btn js-preview-tab <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
