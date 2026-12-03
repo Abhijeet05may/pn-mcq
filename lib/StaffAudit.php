@@ -112,6 +112,9 @@ final class StaffAudit
         'fees.reverse'  => 'Reversed a fee payment',
         'enquiry.admit' => 'Admitted a student from an enquiry',
         'enquiry.delete' => 'Deleted an enquiry',
+        'admission.make' => 'Admitted a student at the admission desk',
+        'admission.refuse' => 'Refused an admission application',
+        'admission.public' => 'Opened or closed the public admission form',
     ];
 
     /**

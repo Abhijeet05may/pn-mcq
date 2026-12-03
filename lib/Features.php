@@ -42,6 +42,7 @@ final class Features
         'zoom'         => ['Zoom classes', 'institute', 'A Zoom meeting made for a class, and its cloud recording sent to the video host as a lecture. Needs the institute\'s Zoom account. Off until switched on.', 'Teachers and students'],
         'messaging'    => ['SMS and WhatsApp to parents', 'institute', 'Absent alerts to a parent\'s mobile by SMS (MSG91, DLT templates) or WhatsApp (Cloud API), beside the email. Off until switched on.', 'Parents'],
         'crm'          => ['Enquiries and admission', 'institute', 'Enquiries from walk-ins, calls and the Contact page, follow-up days, demo classes, and admission into a student account.', 'Admins'],
+        'admission'    => ['Admission desk', 'institute', 'One form admits a student: account, record and photo, documents, parent, fee account and first payment. The admin may also open an admission form for the public. Off until switched on.', 'Admins and the public'],
         'tutors'       => ['Teacher users', 'money', 'Teachers outside the institute sign up with an email code to buy the paper builder and content. They never see students. Off until switched on.', 'Outside teachers and the super admin'],
         'parents'      => ['Parent accounts', 'institute', 'Parents and guardians sign in with an email code and follow their child: attendance, homework, results, teachers\' notes. Absent alerts by email.', 'Parents and admins'],
         'class_tests'  => ['Class tests', 'institute', 'Teachers keep their own questions, build tests for their batches and publish the results.', 'Teachers, students and admins'],
@@ -95,7 +96,7 @@ final class Features
         'school'   => ['School', 'Classes, attendance, homework, report cards, fees and parents, with practice. No ranks, group tests, exam centre screen or plans for sale.',
             ['group_tests', 'leaderboard', 'exam_center', 'plans', 'coupons', 'pricing']],
         'govt'     => ['Government exam test series', 'Online practice and mock papers, ranks, notes and plans for sale. No batches\' classes, attendance, homework, fees or parents.',
-            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'parents', 'class_tests', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'homework', 'chat', 'calendar', 'ptm', 'bulk']],
+            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'admission', 'parents', 'class_tests', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'homework', 'chat', 'calendar', 'ptm', 'bulk']],
     ];
 
     /** The preset that fits the Site profile's kind of institute, or null. */
@@ -115,7 +116,7 @@ final class Features
         'report-cards' => 'report_cards', 'teacher-report-cards' => 'report_cards',
         'parents' => 'parents',
         'super-tutors' => 'tutors', 'super-tutor-products' => 'tutors',
-        'enquiries' => 'crm',
+        'enquiries' => 'crm', 'admission' => 'admission',
         'lectures' => 'videos', 'teacher-lectures' => 'videos',
         'fees' => 'fees', 'fee-structures' => 'fees', 'ledger' => 'ledger', 'payroll' => 'payroll', 'teacher-salary' => 'payroll', 'my-salary' => 'payroll',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
@@ -136,7 +137,9 @@ final class Features
         // Teacher users (migration 063): a product to sell, off until the owner opens it.
         'tutors' => 'tutors_enabled',
         // Fees paid online (migration 074): real money, off until the admin's gateway is ready and it is switched on.
-        'fees_online' => 'fees_online_enabled'];
+        'fees_online' => 'fees_online_enabled',
+        // Admission (migration 085): a public form for strangers' details, off until the owner opens it.
+        'admission' => 'admission_enabled'];
 
     /** The features switched off and opened by the super admin on this request, for the band. */
     private static array $shownOff = [];

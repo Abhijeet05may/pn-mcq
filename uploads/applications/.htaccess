@@ -1,0 +1,10 @@
+# Admission applications are personal data of people who are not students yet:
+# never served from here. Every read goes through PHP (admin/application_file.php),
+# which checks who is asking. See lib/Admission.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

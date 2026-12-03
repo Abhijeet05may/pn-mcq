@@ -75,6 +75,24 @@ final class StudentDocs
         return $id;
     }
 
+    /** Keep a stored file of ours (an admission application's marksheet) as a document of the student. */
+    public static function adopt(array $staff, int $sid, string $kind, string $title, string $stored, string $fromDir, string $name): int
+    {
+        if (!self::ready() || !isset(self::KINDS[$kind])) {
+            throw new InvalidArgumentException('Documents need the database update (migration 069).');
+        }
+        $f = Homework::adopt($stored, $fromDir, self::TYPES, self::DIR, $name);
+        try {
+            $id = Db::insert('student_documents', ['student_id' => $sid, 'kind' => $kind, 'title' => $title, 'file_path' => $f['path'],
+                'file_name' => $f['name'], 'file_ext' => $f['ext'], 'uploaded_by' => isset($staff['id']) ? (int)$staff['id'] : null]);
+        } catch (Throwable $e) {
+            Homework::remove($f['path'], self::DIR);
+            throw $e;
+        }
+        StaffAudit::log('document.add', self::who($sid) . ': ' . $title, ['kind' => $kind], $staff);
+        return $id;
+    }
+
     /** Mark a document checked against the original, or take the mark off. */
     public static function verify(array $staff, int $id, bool $on): void
     {

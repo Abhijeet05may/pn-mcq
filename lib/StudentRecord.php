@@ -120,6 +120,33 @@ final class StudentRecord
         }
     }
 
+    /** Check a record before anything is written (the admission desk): throws as save() would. */
+    public static function check(array $in): void
+    {
+        self::clean($in, self::FIELDS);
+    }
+
+    /** A free admission number typed by staff, or an error. */
+    public static function checkNumber(string $number): string
+    {
+        $v = (string)(self::clean(['admission_no' => $number], ['admission_no'])['admission_no'] ?? '');
+        if ($v !== '' && self::ready() && Db::value('SELECT 1 FROM students WHERE admission_no = ?', [$v])) {
+            throw new InvalidArgumentException('Admission number ' . $v . ' is already another student\'s.');
+        }
+        return $v;
+    }
+
+    /** Take a stored picture of ours (an admission application's) as the student's photo. */
+    public static function adoptPhoto(int $sid, string $stored, string $fromDir): void
+    {
+        $f = Homework::adopt($stored, $fromDir, self::PHOTO_TYPES, self::DIR, 'photo');
+        $old = self::of($sid)['photo'];
+        Db::update('students', ['photo' => $f['path']], 'id = ?', [$sid]);
+        if ($old) {
+            Homework::remove($old, self::DIR);
+        }
+    }
+
     /** A student corrects their own address, school and class. */
     public static function selfUpdate(int $sid, array $in): void
     {

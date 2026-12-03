@@ -666,6 +666,35 @@ final class Homework
         return APP_ROOT . '/' . $stored;
     }
 
+    /**
+     * Copy one of our own stored files into another of our folders under a
+     * new name of ours (an admission's photo becoming the student's). The
+     * type is read from the content again; the original is left in place.
+     *
+     * @return array{path:string, name:string, ext:string}
+     */
+    public static function adopt(string $stored, string $fromDir, array $types, string $toDir, string $name): array
+    {
+        $src = self::path($stored, $fromDir);
+        if ($src === null || !is_file($src)) {
+            throw new InvalidArgumentException('A file is missing.');
+        }
+        $ext = Notes::detect($src);
+        if ($ext === null || !in_array($ext, $types, true)) {
+            throw new InvalidArgumentException('A file is not of a kind that can be kept here.');
+        }
+        $sub = preg_replace('/[^a-z_]/', '', $toDir);
+        $dir = UPLOAD_DIR . '/' . $sub;
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot write to the uploads folder.');
+        }
+        $file = date('Ymd') . '_' . bin2hex(random_bytes(8)) . '.' . $ext;
+        if (!copy($src, "$dir/$file")) {
+            throw new RuntimeException('Saving the file failed.');
+        }
+        return ['path' => 'uploads/' . $sub . '/' . $file, 'name' => pathinfo($name, PATHINFO_FILENAME) . '.' . $ext, 'ext' => $ext];
+    }
+
     public static function remove(?string $stored, string $dir = self::DIR): void
     {
         $path = self::path($stored, $dir);

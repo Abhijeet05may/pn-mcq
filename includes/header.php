@@ -114,6 +114,7 @@ if (Auth::isAdmin()) {
     'parents'   => ['Parents',   'admin/parents.php'],
     'ptm'       => ['Parent meetings', 'admin/ptm.php'],
     'enquiries' => ['Enquiries', 'admin/enquiries.php'],
+    'admission' => ['Admission', 'admin/admission.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'chat'      => ['Conversations', 'admin/chat.php'],
     'messages'  => ['Messages',  'admin/messages.php'],

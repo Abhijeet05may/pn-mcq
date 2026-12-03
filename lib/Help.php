@@ -1065,6 +1065,16 @@ final class Help
             ],
         ],
 
+        'admin/admission.php' => [
+            'Admit a student in one go: the account, record, documents, parent and fees.',
+            [
+                'Fill in the student, choose the batch and press Admit. The account is made with a password shown once, to give the student; the roll number is the admission number unless you type one.',
+                'The photo, the documents and the parent\'s email are optional. With the parent\'s email the parent gets an account and signs in with a code sent to it.',
+                'Choose the batch\'s fee to make the fee account, and type the first payment to record it with a receipt. Only office payments here; online fees stay for later instalments.',
+                'Everything is checked before anything is made. If one piece still could not be done (a parent account already full, say), the student is admitted and the page says what to finish on the student\'s page.',
+            ],
+        ],
+
         'admin/enquiry.php' => [
             'One enquiry: its story, what comes next, and admission.',
             [

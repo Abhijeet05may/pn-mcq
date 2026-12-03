@@ -45,6 +45,7 @@ uploads/students/*
 uploads/documents/*
 uploads/chat/*
 uploads/ledger/*
+uploads/applications/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

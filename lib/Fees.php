@@ -219,6 +219,30 @@ final class Fees
         return count($students);
     }
 
+    /**
+     * Give one student an account from a structure of their batch (an
+     * admission), once: an account already made from it is returned.
+     */
+    public static function applyTo(array $staff, int $structureId, int $sid): int
+    {
+        $s = self::structure($structureId);
+        if (!$s || !Branch::allows($s['branch_id'] !== null ? (int)$s['branch_id'] : null) || !(int)$s['is_active']) {
+            throw new InvalidArgumentException('That fee structure is not one you can use.');
+        }
+        self::studentAllowed($sid);
+        if (!in_array((int)$s['batch_id'], Batch::idsOf($sid), true)) {
+            throw new InvalidArgumentException('That fee is for another batch.');
+        }
+        $have = (int)Db::value('SELECT id FROM student_fees WHERE student_id = ? AND structure_id = ?', [$sid, $structureId]);
+        if ($have) {
+            return $have;
+        }
+        $fid = self::create($sid, $s['title'], (int)$s['total_paise'], $s['rows'], (int)$staff['id'], $structureId, (int)$s['batch_id'],
+            self::lateReady() ? array_intersect_key($s, array_flip(['late_grace_days', 'late_fee_paise', 'late_cap_paise'])) : []);
+        StaffAudit::log('fees.apply', $s['title'] . ' (' . $s['batch_name'] . ')', ['students' => 1], $staff);
+        return $fid;
+    }
+
     private static function create(int $sid, string $title, int $total, array $rows, int $by, ?int $structure = null, ?int $batch = null, array $late = []): int
     {
         Db::begin();
