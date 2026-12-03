@@ -100,7 +100,11 @@ pub_page_head($pg['kicker'], $pg['h1'], $pg['lead']);
                                 ?></td>
                             <?php endforeach; ?>
                         </tr>
-                        <?php foreach (Access::FEATURES as $f => [$label, $type]): ?>
+                        <?php foreach (Access::FEATURES as $f => [$label, $type]):
+                            // Never promise a feature switched off for the whole site.
+                            if (Features::accessOff($f)) {
+                                continue;
+                            } ?>
                             <tr><th scope="row"><?= e($labels[$f] ?? $label) ?></th>
                                 <?php foreach ($cols as [, $aud, $hl]): ?>
                                     <td<?= $hl ? ' class="hl"' : '' ?>><?= $cell($f, $type, Access::audienceValue($aud, $f)) ?></td>
