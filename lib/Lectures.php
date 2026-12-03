@@ -8,7 +8,7 @@
  * Stream, VdoCipher), never a file on this server.
  *
  * - Staff with the part academic.lectures add one for a batch of theirs (kept
- *   to their branches) or for every institute student; a Zoom recording adds
+ *   to their branches) or for every student; a Zoom recording adds
  *   itself to its class's batch (Zoom::recordingCompleted(), once per
  *   recording, source_ref).
  * - A teacher adds one only for a batch they are on duty in (part
@@ -17,8 +17,10 @@
  *   holds teach.lectures_publish. A teacher deletes only their own lecture
  *   that is not approved.
  * - A student watches one only while it is published, the feature is on, and
- *   it is for a batch they are in now or for every institute student
- *   (canWatch(), nowhere else). The player's address is made for each view
+ *   it is for a batch they are in now, or for every student and their
+ *   Feature access value "lectures" allows it (institute students yes, free
+ *   users no, a paid plan only once the admin ticks it; owner's choice of
+ *   4 Dec 2026) (canWatch(), nowhere else). The player's address is made for each view
  *   (embed()): a Bunny link that runs out, a VdoCipher one-time code with the
  *   student's name drawn on the video. The page also lays the name over the
  *   player. None of this stops a screen recording; it makes a copy traceable.
@@ -347,7 +349,7 @@ final class Lectures
             return false;
         }
         if ($l['batch_id'] === null) {
-            return Student::type(Db::one('SELECT * FROM students WHERE id = ?', [$sid]) ?? []) === Student::TYPE_STUDENT;
+            return Access::allows('lectures', ['id' => $sid]);
         }
         return in_array((int)$l['batch_id'], Batch::idsOf($sid), true);
     }
@@ -359,7 +361,7 @@ final class Lectures
             return [];
         }
         $batches = Batch::idsOf($sid) ?: [0];
-        $all = Student::type(Db::one('SELECT * FROM students WHERE id = ?', [$sid]) ?? []) === Student::TYPE_STUDENT;
+        $all = Access::allows('lectures', ['id' => $sid]);
         $views = self::viewsReady();
         $cols = $views ? ', v.percent AS my_percent, v.position_sec AS my_position, v.completed_at AS my_done, v.first_at AS my_opened'
                        : ', NULL AS my_percent, NULL AS my_position, NULL AS my_done, NULL AS my_opened';

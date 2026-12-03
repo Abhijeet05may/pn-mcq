@@ -119,10 +119,11 @@ final class Plans
         }
         $id = Db::insert('plans', $data);
         // A new plan starts with what an institute student has; the admin
-        // then sets its column on Feature access.
+        // then sets its column on Feature access. Access::PLAN_START names
+        // what a plan starts without.
         $start = [];
         foreach (Access::FEATURES as $f => [, $kind]) {
-            $v = Access::audienceValue('student', $f);
+            $v = array_key_exists($f, Access::PLAN_START) ? Access::PLAN_START[$f] : Access::audienceValue('student', $f);
             $start[$f] = $kind === 'bool' ? ($v ? '1' : '0') : ($v === null ? '' : (string)$v);
         }
         Access::save('plan:' . $id, $start, $by);
@@ -206,6 +207,10 @@ final class Plans
         // Only while notes are on: a card never promises what is switched off.
         if ($v('notes') && Notes::enabled()) {
             $out[] = 'Study notes for every chapter';
+        }
+        // Videos off is already a 0 through Features::ACCESS.
+        if ($v('lectures') && Lectures::ready()) {
+            $out[] = 'Recorded lectures';
         }
         $g = $v('group_tests');
         if ($g === null || $g > 0) {

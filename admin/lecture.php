@@ -53,7 +53,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel-head"><?= e((string)$l['title']) ?> <?= lecture_state_pill($l) ?></div>
     <div class="panel-body">
         <p class="cell-sub" style="margin-top: 0;">
-            For <?= e((string)($l['batch_name'] ?? 'every institute student')) ?>
+            For <?= e((string)($l['batch_name'] ?? 'every student')) ?>
             · <?= e(Lectures::PROVIDERS[$l['provider']] ?? $l['provider']) ?>
             <?= $l['chapter_name'] ? ' · ' . e((string)$l['chapter_name']) : '' ?>
             <?= $l['duration_sec'] ? ' · ' . e(Lectures::clock((int)$l['duration_sec'])) . ' long' : '' ?>

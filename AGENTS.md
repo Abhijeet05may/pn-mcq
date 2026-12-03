@@ -975,7 +975,8 @@ The most particular applies; a missing value falls to the next, then to
 **Paid plans** (`lib/Plans.php`, `admin/plans.php`, `student/plans.php`).
 Money is paise everywhere; only pages show rupees (`Plans::money()`).
 What a plan includes is its `plan:<id>` column in `feature_access`
-(a new plan starts from the institute student's values); the card's
+(a new plan starts from the institute student's values, except the features
+in `Access::PLAN_START`, which a plan with no saved value also reads); the card's
 lines come from it (`Plans::features()`), never from free text.
 - `Access::audiences()` puts a *user's* active plan before their type;
   an institute student is never limited by a plan.
@@ -2245,7 +2246,10 @@ Nov 2026: **re-test with the real accounts** when the owner gives them.
   `LINK_SECONDS`; VdoCipher, a one-time code per view with the student's name
   drawn on the video). A video never passes through this server. Who may watch
   is `Lectures::canWatch()` only: published, the feature on, a batch the
-  student is in now, or every institute student. The player's address is made
+  student is in now, or a lecture for every student (no batch) when the Feature
+  access value `lectures` allows it (1.67.0, owner's choice: on for institute
+  students, off for free users, guests and every plan until the admin ticks a
+  plan; `Access::PLAN_START`). The player's address is made
   per view (`embed()`), and the page lays the name and roll number over it.
 - **Zoom** (`lib/Zoom.php`): Server-to-Server OAuth. A teacher who runs a class
   (`Timetable::mayRun()`) makes its meeting on `teacher/classes.php`

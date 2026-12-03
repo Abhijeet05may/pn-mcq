@@ -107,7 +107,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="field-row">
                 <div class="form-group"><label class="form-label" for="l-batch">For</label>
                     <select id="l-batch" name="batch_id" class="form-control">
-                        <?php if (Branch::scope() === null): ?><option value="0">Every institute student</option><?php endif; ?>
+                        <?php if (Branch::scope() === null): ?><option value="0">Every student (see Feature access)</option><?php endif; ?>
                         <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?></select></div>
                 <div class="form-group grow-2"><label class="form-label" for="l-ch">Chapter <span class="cell-sub">optional</span></label>
                     <select id="l-ch" name="chapter_id" class="form-control"><option value="0">—</option>
@@ -133,7 +133,7 @@ require __DIR__ . '/../includes/header.php';
                         <td class="cell-main"><a href="<?= e(url('admin/lecture.php?id=' . (int)$l['id'])) ?>"><?= e((string)$l['title']) ?></a><?= $l['chapter_name'] ? '<span class="cell-sub" style="display: block;">' . e((string)$l['chapter_name']) . '</span>' : '' ?>
                             <?= $l['status'] !== 'published' ? ' ' . lecture_state_pill($l) : '' ?>
                             <?= $l['status'] === 'rejected' && $l['review_note'] ? '<span class="cell-sub" style="display: block;">' . e((string)$l['review_note']) . '</span>' : '' ?></td>
-                        <td><?= e((string)($l['batch_name'] ?? 'Every institute student')) ?></td>
+                        <td><?= e((string)($l['batch_name'] ?? 'Every student')) ?></td>
                         <td class="cell-sub"><?= e(Lectures::PROVIDERS[$l['provider']] ?? $l['provider']) ?><?= $l['source_ref'] ? ' · Zoom recording' : '' ?></td>
                         <td class="cell-sub"><?= e(lecture_counts($l)) ?></td>
                         <td class="cell-sub"><?= e(fmt_datetime((string)$l['created_at'])) ?><?= $l['added_by'] ? '<br>' . e((string)$l['added_by']) . ($l['added_role'] === ROLE_TEACHER ? ' (teacher)' : '') : '' ?></td>

@@ -76,6 +76,7 @@ $groups = [
     ],
     'Study' => [
         'notes'              => 'Notes uploaded by staff, read on the site. Only while the super admin has notes switched on.',
+        'lectures'           => 'Lectures added for every student, not a batch\'s; a batch\'s lectures stay for its students. Only while Recorded lectures is switched on.',
     ],
     'Together' => [
         'group_tests'        => 'Group tests they may make a day. Sitting one counts as a test.',

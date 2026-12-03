@@ -606,6 +606,7 @@ final class Help
                 '"Devices signed in at once" (2 unless changed): signing in on one more device asks the student which device to sign out; nothing is signed out until they choose. A device unused for 30 days frees its place by itself.',
                 'The AI number cannot go above the site\'s own daily limit set by the super admin.',
                 'Study notes: on for institute students and every plan, off for free users and guests, until you change it. Students see notes only while the super admin has them switched on.',
+                'Recorded lectures for every student: on for institute students, off for free users, guests and every plan, until you change it. Tick a plan\'s column to give its holders the lectures not put up for one batch. A batch\'s lectures always stay for its students.',
             ],
         ],
 
@@ -1057,7 +1058,7 @@ final class Help
         'admin/lectures.php' => [
             'Recorded lectures for your batches, and teachers\' lectures to approve.',
             [
-                'Paste an unlisted YouTube link, or a video\'s id on Bunny Stream or VdoCipher once the super admin has set them up under Integrations. Choose the batch, or every institute student.',
+                'Paste an unlisted YouTube link, or a video\'s id on Bunny Stream or VdoCipher once the super admin has set them up under Integrations. Choose the batch, or every student: then who sees it is the "Recorded lectures for every student" line on Feature access (institute students, and a plan you tick there).',
                 'A teacher\'s lecture waits at the top until you approve it or send it back with what should change. Open its title to watch it first. A teacher you trust can publish without review (Control access, "Publish lectures without review").',
                 'Students of the batch see it under Lectures, with their name and roll number laid over the player. A Bunny link runs out after two hours; VdoCipher draws the name on the video itself and blocks downloading. Nothing stops a screen recording, but a copy shows whose it was.',
                 '"Students" counts who opened each lecture and who watched it: 90% of it played, skipping ahead not counted. VdoCipher\'s player does not say how much was played, so there only opening is counted.',

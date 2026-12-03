@@ -44,7 +44,16 @@ final class Access
         'group_tests'        => ['Group tests made a day (sitting one is a test)', 'number', true],
         'devices'          => ['Devices signed in at once',                 'number', true],
         'notes'              => ['Study notes',                               'bool',   true],
+        'lectures'           => ['Recorded lectures for every student',       'bool',   true],
     ];
+
+    /**
+     * Where a new plan does not start as an institute student does. Lectures
+     * for every student are off for plans until the admin ticks a plan
+     * (owner's choice, 4 Dec 2026); a plan saved before they existed reads
+     * the same.
+     */
+    public const PLAN_START = ['lectures' => 0];
 
     public const BASE = ['guest' => 'Guest', 'user' => 'Free user', 'student' => 'Institute student'];
 
@@ -52,13 +61,13 @@ final class Access
     public const DEFAULTS = [
         'guest'   => ['tests' => 1, 'first_chapter_only' => 1, 'multi_chapter' => 0, 'max_questions' => 10, 'mock_papers' => 0,
                       'retry_practice' => 0, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'group_tests' => 0, 'devices' => null, 'notes' => 0],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'group_tests' => 0, 'devices' => null, 'notes' => 0, 'lectures' => 0],
         'user'    => ['tests' => 1, 'first_chapter_only' => 0, 'multi_chapter' => 0, 'max_questions' => 20, 'mock_papers' => 0,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 2, 'notes' => 0],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 2, 'notes' => 0, 'lectures' => 0],
         'student' => ['tests' => null, 'first_chapter_only' => 0, 'multi_chapter' => 1, 'max_questions' => null, 'mock_papers' => 1,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'group_tests' => null, 'devices' => 2, 'notes' => 1],
+                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'group_tests' => null, 'devices' => 2, 'notes' => 1, 'lectures' => 1],
     ];
 
     /** @var array<string,array<string,array{value:?int,expires_at:?string}>> per request */
@@ -106,8 +115,17 @@ final class Access
         if ($row !== false) {
             return $row['value'] === null ? null : (int)$row['value'];
         }
+        if (str_starts_with($audience, 'plan:')) {
+            return self::planStart($feature);
+        }
         $base = isset(self::DEFAULTS[$audience]) ? $audience : 'student';
         return self::DEFAULTS[$base][$feature] ?? null;
+    }
+
+    /** What a plan has for a feature before the admin saves its column. */
+    public static function planStart(string $feature): ?int
+    {
+        return array_key_exists($feature, self::PLAN_START) ? self::PLAN_START[$feature] : (self::DEFAULTS['student'][$feature] ?? null);
     }
 
     /** A feature's value for someone: an int, or null for no limit. */
@@ -125,6 +143,11 @@ final class Access
             $row = self::row($aud, $feature);
             if ($row !== false) {
                 return $row['value'] === null ? null : (int)$row['value'];
+            }
+            // A plan's column shows its starting value for these, so the
+            // plan holder gets that, not their type's.
+            if (str_starts_with($aud, 'plan:') && array_key_exists($feature, self::PLAN_START)) {
+                return self::PLAN_START[$feature];
             }
         }
         $base = end($list);

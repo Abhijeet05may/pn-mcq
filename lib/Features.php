@@ -132,7 +132,7 @@ final class Features
     public const ACCESS = [
         'daily_set' => 'daily_set', 'group_tests' => 'group_tests', 'retry_practice' => 'notebook',
         'progress' => 'progress', 'doubts_per_day' => 'doubts', 'leaderboard' => 'leaderboard',
-        'exam_center' => 'exam_center', 'notes' => 'notes', 'ai_per_day' => 'ai_teacher',
+        'exam_center' => 'exam_center', 'notes' => 'notes', 'ai_per_day' => 'ai_teacher', 'lectures' => 'videos',
     ];
 
     /** Features whose switch is a setting of their own, off until switched on (older ones, and branches: F23). */
