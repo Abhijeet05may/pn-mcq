@@ -25,6 +25,8 @@
 --
 --  The switch and the batches the form offers are settings
 --  (admission_public, admission_batches); batches gain no column.
+--  otp_codes.purpose and consents.context gain 'admission': the applicant
+--  proves their email with a code, and their agreement is kept.
 -- ------------------------------------------------------------------
 
 SET NAMES utf8mb4;
@@ -73,3 +75,9 @@ CREATE TABLE IF NOT EXISTS application_files (
   KEY idx_af_app (application_id),
   CONSTRAINT fk_af_app FOREIGN KEY (application_id) REFERENCES admission_applications (id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE otp_codes
+  MODIFY purpose ENUM('guest','signup','login','reset','verify','staff','parent','tutor','admission') NOT NULL;
+
+ALTER TABLE consents
+  MODIFY COLUMN context ENUM('guest','signup','google','account','tutor','parent','admission') NOT NULL;

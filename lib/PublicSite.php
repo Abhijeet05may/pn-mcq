@@ -37,6 +37,7 @@ final class PublicSite
         'faq'          => ['faq',          'faq.php',          'FAQ'],
         'blog'         => ['blog/',        'blog/index.php',   'Blog'],
         'about'        => ['about',        'about.php',        'About'],
+        'admission'    => ['admission',    'admission.php',    'Admission'],
         'contact'      => ['contact',      'contact.php',      'Contact'],
     ];
 
@@ -89,6 +90,8 @@ final class PublicSite
             'guide'       => !empty($x['c']['guide']['items']),
             // Written by the institute (admin/course_pages.php); none published, no page.
             'courses'     => $x['coursePages'] !== [],
+            // Open only while an admin has opened the form for a batch (migration 085).
+            'admission'   => Admission::publicOpen(),
             default       => true,
         };
     }

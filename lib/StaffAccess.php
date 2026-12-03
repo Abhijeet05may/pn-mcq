@@ -241,6 +241,7 @@ final class StaffAccess
         'admin/parents.php' => 'people.parents',
         'admin/enquiries.php' => 'people.enquiries', 'admin/enquiry.php' => 'people.enquiries',
         'admin/admission.php' => 'people.admission',
+        'admin/application_file.php' => 'people.admission',
         'admin/lectures.php' => 'academic.lectures', 'admin/lecture.php' => 'academic.lectures',
         'admin/ledger.php' => 'money.ledger', 'admin/ledger_bill.php' => 'money.ledger', 'admin/payroll.php' => 'money.payroll', 'admin/payroll_slip.php' => 'money.payroll',
         'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',

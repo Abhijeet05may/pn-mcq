@@ -6,6 +6,10 @@
  *
  * What an admin cannot open they cannot give: refused on the server
  * (StaffAccess::refuse()), the switch is only drawn disabled to say so.
+ *
+ * At the foot, the admission form on the website (decision F85,
+ * Admission::setPublic()): an admin of every branch opens or closes it;
+ * any admin with the Admission part ticks their own branches' batches.
  */
 declare(strict_types=1);
 
@@ -42,6 +46,10 @@ $report = static function (array $r, string $done): void {
     }
 };
 
+// The public admission form (migration 085): whoever may open the desk, while the feature is on.
+require_once __DIR__ . '/../includes/admission_public.php';
+$admissionHere = admission_public_here();
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
@@ -61,6 +69,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $report(StaffAccess::saveRole($role, $values, $me), StaffLogin::roleLabel($role) . 's:');
         }
         redirect($self);
+    }
+
+    if ($action === 'admission_public') {
+        admission_public_save($me, $self . '#admission');
     }
 
     $pid = (int)($_POST['person'] ?? 0);
@@ -308,6 +320,13 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     <?php endif; ?>
 </section>
+
+<?php if ($admissionHere): ?>
+<section class="ca-section" id="admission">
+    <h2>The admission form on the website</h2>
+    <?php admission_public_form($me, 'control_access.php#admission'); ?>
+</section>
+<?php endif; ?>
 
 <section class="ca-section">
     <h2>Latest changes</h2>

@@ -323,6 +323,17 @@ final class Notices
                     }
                 });
             }
+            // Admission forms from the website waiting (migration 085), in the admin's branches.
+            if (Features::visible('admission') && Admission::ready()) {
+                $safely(static function () use ($add): void {
+                    $n = Admission::waitingCount();
+                    if ($n > 0) {
+                        $at = (string)Db::value("SELECT MAX(created_at) FROM admission_applications WHERE status = 'waiting'");
+                        $add('admission', 'Admission forms', $n . ' form' . ($n === 1 ? '' : 's') . ' from the website ' . ($n === 1 ? 'waits' : 'wait') . ' for an answer.',
+                            $at, 'admin/admission.php?tab=forms');
+                    }
+                });
+            }
             if (Features::visible('contact')) {
                 $safely(static function () use ($add, $since, $n): void {
                     foreach (Db::all("SELECT id, name, topic, created_at FROM contact_messages WHERE created_at >= ? ORDER BY id DESC LIMIT $n", [$since]) as $r) {

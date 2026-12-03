@@ -19,7 +19,7 @@ final class Privacy
      * says in substance) asks every account to agree again at its next
      * visit; see Student::requireStudent().
      */
-    public const VERSION = '2026-11-30';
+    public const VERSION = '2026-12-03';
 
     /** Sign-in records (IP, device), for security. */
     public const LOGIN_RECORD_DAYS = 90;
@@ -35,6 +35,8 @@ final class Privacy
     public const CONTACT_MONTHS = 12;
     /** An enquiry not admitted, untouched for this long (lib/Enquiry.php). */
     public const ENQUIRY_MONTHS = 24;
+    /** An admission form (lib/Admission.php), with its photo and marksheet, after its last change. */
+    public const APPLICATION_MONTHS = 6;
     /** The location of a staff member's punch (lib/Attendance.php); the punch itself stays. */
     public const PUNCH_LOCATION_MONTHS = 12;
     /** The record of which staff member opened which student's record (lib/StudentRecord.php). */

@@ -18,8 +18,8 @@ if (!is_array($flow) || !in_array($flow['purpose'] ?? '', Otp::PURPOSES, true)) 
 $purpose = (string)$flow['purpose'];
 $channel = (string)$flow['channel'];
 $target  = (string)$flow['target'];
-// Accounts switched off since the code was sent: only a guest goes on.
-if ($purpose !== 'guest' && Student::loginMode() === Student::LOGIN_OFF) {
+// Accounts switched off since the code was sent: only a guest or an admission form goes on.
+if (!in_array($purpose, ['guest', 'admission'], true) && Student::loginMode() === Student::LOGIN_OFF) {
     unset($_SESSION['otp_flow']);
     redirect('student/info.php');
 }
@@ -28,6 +28,7 @@ $back    = match ($purpose) {
     'signup' => 'student/signup.php',
     'reset'  => 'student/forgot.php',
     'verify' => 'student/profile.php',
+    'admission' => 'admission#form',
     default  => 'student/login.php?code=1',
 };
 
@@ -100,6 +101,11 @@ $finish = static function (array $flow) use ($oneAccount, $markVerified): string
             Student::refresh();
             return 'student/profile.php';
 
+        case 'admission':
+            // The form and its files were kept by admission.php (lib/Admission.php).
+            $_SESSION['admission_sent'] = Admission::submit($d, $email);
+            return 'admission?sent=1#form';
+
         case 'guest':
             if (Guest::isBlocked((string)($d['phone'] ?? ''), (string)($d['email'] ?? ''))) {
                 throw new RuntimeException(Guest::BLOCKED_MESSAGE);
@@ -145,6 +151,7 @@ $title = match ($purpose) {
     'signup' => 'Confirm your email',
     'login'  => 'Sign in with a code',
     'reset'  => 'Reset your password',
+    'admission' => 'Confirm your email to send the form',
     default  => 'Confirm your email',
 };
 ?>

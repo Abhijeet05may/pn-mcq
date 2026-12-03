@@ -379,7 +379,7 @@ function pub_close(): void
         </nav>
         <nav aria-label="Institute">
             <p class="h-foot-h">Institute</p>
-            <?= $link('about', '', 'About us') ?><?= $link('contact', '', 'Contact us') ?>
+            <?= $link('about', '', 'About us') ?><?= $link('admission', '', 'Admission') ?><?= $link('contact', '', 'Contact us') ?>
             <a href="<?= e(url('privacy.php')) ?>">Privacy Policy</a>
             <a href="<?= e(url('terms.php')) ?>">Terms</a>
             <?php if ($x['showSignIn']): ?>

@@ -4,6 +4,10 @@
  * a student, with the record and photo, documents, the parent, the batch's
  * fee and the first payment. The password is shown once, from the session.
  * Kept to the admin's branches through Admission::batches().
+ *
+ * Forms sent from the website (admission.php) wait under "Forms from the
+ * website"; ?app=<id> opens one as the desk filled in, with its photo and
+ * marksheet, to admit (the same path) or refuse with a reason.
  */
 declare(strict_types=1);
 
@@ -17,8 +21,40 @@ $errors = [];
 $old = [];
 $done = $_SESSION['_admission_done'] ?? null;
 unset($_SESSION['_admission_done']);
+$tab = ($_GET['tab'] ?? '') === 'forms' ? 'forms' : 'desk';
+$status = in_array($_GET['status'] ?? '', ['admitted', 'refused'], true) ? (string)$_GET['status'] : 'waiting';
+$app = null;
+$appId = (int)($_POST['app_id'] ?? $_GET['app'] ?? 0);
+$posted = $_SERVER['REQUEST_METHOD'] === 'POST';
+if ($appId > 0) {
+    $app = Admission::find($appId);
+    // A POST is answered by Admission itself, in one message.
+    if (!$app && !$posted) {
+        http_response_code(404);
+        $errors[] = 'No such form, or it is not of your branches.';
+    } elseif ($app && $app['status'] !== 'waiting') {
+        if (!$posted) {
+            $errors[] = 'This form was ' . $app['status'] . ($app['decided_at'] ? ' on ' . date('j M Y', (int)strtotime((string)$app['decided_at'])) : '') . '.';
+        }
+        $app = null;
+    }
+}
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+require_once __DIR__ . '/../includes/admission_public.php';
+if ($posted && ($_POST['action'] ?? '') === 'admission_public') {
+    csrf_check();
+    admission_public_save($me, 'admin/admission.php?tab=forms');
+}
+if ($posted && ($_POST['action'] ?? '') === 'refuse') {
+    csrf_check();
+    try {
+        Admission::refuse($me, $appId, (string)($_POST['reason'] ?? ''));
+        flash('Refused. The applicant is emailed the reason, and the form\'s photo and marksheet are deleted.');
+        redirect('admin/admission.php?tab=forms');
+    } catch (InvalidArgumentException $e) {
+        $errors[] = $e->getMessage();
+    }
+} elseif ($posted) {
     csrf_check();
     try {
         $r = Admission::desk($me, $_POST, $_FILES);
@@ -29,7 +65,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = $e->getMessage();
         $old = $_POST;
     }
+} elseif ($app) {
+    // The desk, filled in from the form; the parent is the emergency contact too.
+    $old = array_intersect_key($app, array_flip(['name', 'email', 'phone', 'dob', 'gender', 'address', 'school', 'class_level', 'batch_id', 'parent_name', 'parent_email', 'parent_phone']))
+        + ['relation' => (string)$app['parent_relation'], 'emergency_name' => (string)$app['parent_name'],
+           'emergency_relation' => (string)(Guardian::RELATIONS[$app['parent_relation'] ?? ''] ?? ''), 'emergency_phone' => (string)$app['parent_phone']];
 }
+$appFiles = $app ? Admission::files((int)$app['id']) : [];
+$waiting = Admission::waitingCount();
 
 $v = static fn(string $k, string $default = ''): string => (string)($old[$k] ?? $default);
 $batches = Admission::batches();
@@ -43,6 +86,77 @@ require __DIR__ . '/../includes/header.php';
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
 <?php endforeach; ?>
+
+<div class="tabs" role="tablist" style="margin-bottom: var(--space-4); display: flex; gap: 8px;">
+    <a class="btn <?= $tab === 'desk' && !$app ? 'btn-primary' : '' ?>" href="<?= e(url('admin/admission.php')) ?>">Admit a student</a>
+    <a class="btn <?= $tab === 'forms' || $app ? 'btn-primary' : '' ?>" href="<?= e(url('admin/admission.php?tab=forms')) ?>">Forms from the website<?= $waiting ? ' (' . $waiting . ')' : '' ?></a>
+</div>
+
+<?php if ($tab === 'forms' && !$app):
+    $list = Admission::applications($status); ?>
+    <div class="panel">
+        <div class="panel-head" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <?php foreach (['waiting' => 'Waiting', 'admitted' => 'Admitted', 'refused' => 'Refused'] as $k => $label): ?>
+                <a class="btn btn-sm <?= $status === $k ? 'btn-primary' : '' ?>" href="<?= e(url('admin/admission.php?tab=forms' . ($k !== 'waiting' ? '&status=' . $k : ''))) ?>"><?= e($label) ?></a>
+            <?php endforeach; ?>
+            <a class="cell-sub" href="#public-form" style="margin-left: auto;">The form on the website: <?= Admission::publicOpen() ? 'open' : 'closed' ?></a>
+        </div>
+        <?php if (!$list): ?>
+            <div class="panel-body"><span class="cell-sub">No forms here.</span></div>
+        <?php else: ?>
+            <div class="table-wrap">
+                <table class="table">
+                    <thead><tr><th>Name</th><th>Contact</th><th>Batch</th><th>Sent</th><th><?= $status === 'waiting' ? 'Reference' : 'Decided' ?></th><th class="actions"></th></tr></thead>
+                    <tbody>
+                    <?php foreach ($list as $a): ?>
+                        <tr>
+                            <td class="cell-main"><?= e((string)$a['name']) ?><?= $a['parent_name'] ? '<span class="cell-sub" style="display: block;">Parent: ' . e((string)$a['parent_name']) . '</span>' : '' ?></td>
+                            <td class="cell-sub"><?= e(implode(' · ', array_filter([(string)$a['phone'], (string)$a['email']]))) ?></td>
+                            <td><?= e((string)($a['batch_name'] ?? '')) ?></td>
+                            <td class="cell-sub"><?= e(date('j M Y, H:i', (int)strtotime((string)$a['created_at']))) ?></td>
+                            <td class="cell-sub"><?php if ($status === 'waiting'): ?><?= e((string)$a['ref']) ?><?php else: ?><?= e(date('j M Y', (int)strtotime((string)$a['decided_at']))) ?><?= $status === 'refused' ? '<span style="display: block;">' . e((string)$a['refuse_reason']) . '</span>' : ($a['roll_no'] ? '<span style="display: block;">Roll ' . e((string)$a['roll_no']) . '</span>' : '') ?><?php endif; ?></td>
+                            <td class="actions"><?php if ($status === 'waiting'): ?><a class="btn btn-sm btn-primary" href="<?= e(url('admin/admission.php?app=' . (int)$a['id'])) ?>">Open</a><?php elseif ($a['student_id']): ?><a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$a['student_id'])) ?>">Student</a><?php endif; ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </div>
+    <?php if (admission_public_here()): ?>
+        <div class="panel" id="public-form">
+            <div class="panel-head">The admission form on the website</div>
+            <div class="panel-body"><?php admission_public_form($me, 'admission.php?tab=forms'); ?></div>
+        </div>
+    <?php endif; ?>
+<?php else: ?>
+
+<?php if ($app): ?>
+    <div class="panel">
+        <div class="panel-head">Form <?= e((string)$app['ref']) ?> from the website · <?= e((string)$app['name']) ?></div>
+        <div class="panel-body">
+            <p style="margin-top: 0;">Sent <?= e(date('j M Y, H:i', (int)strtotime((string)$app['created_at']))) ?> for <b><?= e((string)($app['batch_name'] ?? '')) ?></b>; the email was proved with a code. Check the details below, add the fee, then admit. Its photo and marksheet are copied to the student.</p>
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-start;">
+                <?php foreach ($appFiles as $f): $href = url('admin/application_file.php?id=' . (int)$f['id']); ?>
+                    <?php if ($f['kind'] === 'photo'): ?>
+                        <a href="<?= e($href) ?>" target="_blank" rel="noopener"><img src="<?= e($href) ?>" alt="Photo of <?= e((string)$app['name']) ?>" style="width: 96px; height: 120px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border);"></a>
+                    <?php else: ?>
+                        <a class="btn" href="<?= e($href) ?>" target="_blank" rel="noopener">Marksheet (<?= e(strtoupper((string)$f['file_ext'])) ?>)</a>
+                    <?php endif; ?>
+                <?php endforeach; ?>
+            </div>
+            <details style="margin-top: 12px;">
+                <summary class="btn btn-sm btn-danger" style="display: inline-block;">Refuse this form</summary>
+                <form method="post" action="admission.php?app=<?= (int)$app['id'] ?>" style="margin-top: 10px;">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="refuse"><input type="hidden" name="app_id" value="<?= (int)$app['id'] ?>">
+                    <div class="form-group"><label class="form-label" for="a-why">Reason <span class="cell-sub">emailed to the applicant</span></label>
+                        <textarea id="a-why" name="reason" class="form-control" rows="2" maxlength="<?= Admission::REASON_MAX ?>" required></textarea></div>
+                    <button type="submit" class="btn btn-danger">Refuse and email</button>
+                </form>
+            </details>
+        </div>
+    </div>
+<?php endif; ?>
 
 <?php if ($done): ?>
     <div class="panel">
@@ -67,6 +181,7 @@ require __DIR__ . '/../includes/header.php';
 <?php else: ?>
 <form method="post" action="admission.php" enctype="multipart/form-data" class="adm-form">
     <?= csrf_field() ?>
+    <?php if ($app): ?><input type="hidden" name="app_id" value="<?= (int)$app['id'] ?>"><?php endif; ?>
 
     <div class="panel">
         <div class="panel-head">The student</div>
@@ -102,7 +217,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group"><label class="form-label" for="a-ep">Their mobile</label>
                     <input type="tel" id="a-ep" name="emergency_phone" class="form-control" maxlength="10" inputmode="numeric" value="<?= e($v('emergency_phone')) ?>"></div>
             </div>
-            <div class="form-group"><label class="form-label" for="a-photo">Photo <span class="cell-sub">JPG, PNG or WEBP, up to <?= e(Notes::size(StudentRecord::PHOTO_BYTES)) ?></span></label>
+            <div class="form-group"><label class="form-label" for="a-photo">Photo <span class="cell-sub">JPG, PNG or WEBP, up to <?= e(Notes::size(StudentRecord::PHOTO_BYTES)) ?><?= $app ? '; empty: the form\'s photo' : '' ?></span></label>
                 <input type="file" id="a-photo" name="photo" class="form-control" accept=".jpg,.jpeg,.png,.webp"></div>
             <p class="cell-sub" style="margin: 0;">No Aadhaar or other identity number is kept, in a field or a document's title.</p>
         </div>
@@ -201,6 +316,7 @@ require __DIR__ . '/../includes/header.php';
     sync();
 })();
 </script>
+<?php endif; ?>
 <?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -61,6 +61,10 @@ final class Notify
         'receipt'        => ['label' => 'A receipt for a payment',         'optional' => false, 'student' => false],
         'contact_receipt' => ['label' => 'We have your message (Contact page)', 'optional' => false, 'student' => false],
         'contact_staff'  => ['label' => 'A new Contact page message, for staff', 'optional' => false, 'student' => false],
+        // The admission form (lib/Admission.php, migration 085).
+        'admission_received' => ['label' => 'We have your admission form', 'optional' => false, 'student' => false],
+        'admission_staff'    => ['label' => 'A new admission form, for staff', 'optional' => false, 'student' => false],
+        'admission_refused'  => ['label' => 'An admission form is refused', 'optional' => false, 'student' => false],
         'staff_alert'    => ['label' => 'Staff sign-ins and locks, for the super admin', 'optional' => false, 'student' => false],
         // Sent at once (sendNow), kept only as a record in the Email log.
         'signin_code'    => ['label' => 'A sign-in code (the code is not kept)', 'optional' => false, 'student' => false],

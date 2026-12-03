@@ -734,6 +734,14 @@ return static function (array $ctx): array {
             'h1'          => 'Contact {brand}',
             'lead'        => "Questions about the test portal, a plan or a payment, or the institute's classes? Call, send a WhatsApp message or write to us, and we will reply.",
         ],
+        // Offered only while an admin has opened the form (lib/Admission.php).
+        'admission' => [
+            'title'       => 'Admission Form | {brand}',
+            'description' => 'Apply for admission to {brand}: choose a batch, give the student\'s and a parent\'s details, add a photo and confirm your email with a code. The office replies by email.',
+            'kicker'      => 'Admission',
+            'h1'          => 'Apply for admission',
+            'lead'        => "Choose the batch you want to join and fill in the form. We send a code to your email to confirm it, and the office gets in touch once it has looked at your form.",
+        ],
         'blog' => [
             'title'       => 'Physics Preparation Blog for JEE & NEET | {brand}',
             'description' => 'Articles on JEE and NEET physics preparation from {brand}: chapter strategies, exam patterns, mock test analysis and study planning.',

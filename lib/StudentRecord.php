@@ -121,9 +121,9 @@ final class StudentRecord
     }
 
     /** Check a record before anything is written (the admission desk): throws as save() would. */
-    public static function check(array $in): void
+    public static function check(array $in): array
     {
-        self::clean($in, self::FIELDS);
+        return self::clean($in, self::FIELDS);
     }
 
     /** A free admission number typed by staff, or an error. */

@@ -40,6 +40,7 @@ final class Retention
         $out['failed_sign_ins'] = Db::run('DELETE FROM login_attempts WHERE attempted_at < ?', [$at(Privacy::FAILED_LOGIN_DAYS * $day)])->rowCount();
         $out['codes'] = Db::run('DELETE FROM otp_codes WHERE created_at < ?', [$at($day)])->rowCount();
         $out['contact_messages'] = ContactMessage::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::CONTACT_MONTHS . ' months', $now)));
+        $out['applications'] = Admission::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::APPLICATION_MONTHS . ' months', $now)));
         $out['enquiries'] = Enquiry::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::ENQUIRY_MONTHS . ' months', $now)));
         $out['punch_locations'] = Attendance::clearOldLocations(date('Y-m-d H:i:s', strtotime('-' . Privacy::PUNCH_LOCATION_MONTHS . ' months', $now)));
         // Who opened which student's record (migration 068).

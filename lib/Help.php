@@ -492,6 +492,7 @@ final class Help
                 'One person: choose someone, set a part to Open or Locked instead of "As their role", and pick the last day if it should end. On that day it goes back to their role by itself.',
                 'A feature switched off in the super admin\'s Control Panel stays off for everyone, whatever is set here.',
                 'Every change is kept under Latest changes, with who made it and when.',
+                'The admission form on the website: tick the batches it offers. Only an admin of every branch opens or closes it; it also needs email set up, because the applicant proves their email with a code.',
             ],
         ],
 
@@ -1072,6 +1073,8 @@ final class Help
                 'The photo, the documents and the parent\'s email are optional. With the parent\'s email the parent gets an account and signs in with a code sent to it.',
                 'Choose the batch\'s fee to make the fee account, and type the first payment to record it with a receipt. Only office payments here; online fees stay for later instalments.',
                 'Everything is checked before anything is made. If one piece still could not be done (a parent account already full, say), the student is admitted and the page says what to finish on the student\'s page.',
+                'Forms from the website wait under their own tab. Open one: the desk is filled in from it, with its photo and marksheet shown. Add the fee and admit, and the photo and marksheet are copied to the student; or refuse it with a reason, which is emailed to the applicant.',
+                'At the foot of that tab: open the form on the website and tick its batches. Only an admin of every branch opens or closes it; an admin kept to branches ticks their own batches. It needs email set up, because the applicant proves their email with a code.',
             ],
         ],
 

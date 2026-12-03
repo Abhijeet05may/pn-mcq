@@ -103,9 +103,11 @@ final class Consent
      * version, and tell a guardian by email.
      *
      * @param array $who student_id (or null for a guest), name, email, phone
+     * @param bool  $tell a guardian's email gets the short notice; an admission
+     *                    application emails the parent itself (lib/Admission.php)
      * @return int the consents id
      */
-    public static function record(array $who, string $context, array $given): int
+    public static function record(array $who, string $context, array $given, bool $tell = true): int
     {
         $id = Db::insert('consents', [
             'student_id'       => $who['student_id'] ?? null,
@@ -113,7 +115,7 @@ final class Consent
             'email'            => self::cut($who['email'] ?? null, 160),
             'phone'            => self::cut($who['phone'] ?? null, 30),
             // 'parent' is recordParent()'s alone: it must not mark the child's account as agreeing.
-            'context'          => in_array($context, ['guest', 'signup', 'google', 'account', 'tutor'], true) ? $context : 'account',
+            'context'          => in_array($context, ['guest', 'signup', 'google', 'account', 'tutor', 'admission'], true) ? $context : 'account',
             'version'          => Privacy::VERSION,
             'age_basis'        => $given['age'] === 'guardian' ? 'guardian' : 'adult',
             'guardian_contact' => self::cut($given['guardian'] ?? null, 160),
@@ -127,7 +129,7 @@ final class Consent
         $parts = isset($given['guardian_email']) || isset($given['guardian_phone'])
             ? ['email' => $given['guardian_email'] ?? null, 'phone' => $given['guardian_phone'] ?? null]
             : self::guardianParts($given['guardian'] ?? null);
-        if ($given['age'] === 'guardian' && $parts['email'] !== null) {
+        if ($tell && $given['age'] === 'guardian' && $parts['email'] !== null) {
             // An account: the parent gets their own account to confirm. A guest, or parents
             // shut, or an address that cannot be joined: the notice, as before.
             $joined = false;
@@ -163,6 +165,23 @@ final class Consent
             'ip_address'       => client_ip(),
             'user_agent'       => self::cut($_SERVER['HTTP_USER_AGENT'] ?? null, 255),
         ]);
+    }
+
+    /**
+     * An admission form's agreement, once the applicant is admitted
+     * (lib/Admission.php): it becomes the account's, and holds for it while
+     * it is of the current notice.
+     */
+    public static function adopt(int $consentId, int $studentId): void
+    {
+        $c = Db::one("SELECT version, created_at FROM consents WHERE id = ? AND context = 'admission' AND student_id IS NULL", [$consentId]);
+        if (!$c) {
+            return;
+        }
+        Db::update('consents', ['student_id' => $studentId], 'id = ?', [$consentId]);
+        if ($c['version'] === Privacy::VERSION) {
+            Db::update('students', ['consent_version' => $c['version'], 'consent_at' => $c['created_at']], 'id = ?', [$studentId]);
+        }
     }
 
     /** A parent's account deleted: their agreements keep the fact and date, not who they were. */
