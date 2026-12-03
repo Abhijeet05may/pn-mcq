@@ -223,6 +223,8 @@ final class Guardian
             return true;
         }
         $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
+        Ticket::eraseParent($parentId);
+        Survey::erase('p', $parentId);
         Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
         if ($email !== '') {
             Consent::withdrawParent($email);
@@ -537,6 +539,9 @@ final class Guardian
         Chat::eraseParent($parentId);
         // And their meeting bookings (lib/Ptm.php, migration 073).
         Ptm::eraseParent($parentId);
+        // Their tickets, and whom a survey was answered by (migration 086).
+        Ticket::eraseParent($parentId);
+        Survey::erase('p', $parentId);
         $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
         Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
         // Their agreements for their children keep the fact and the date, not who they were.
@@ -565,6 +570,8 @@ final class Guardian
             'waiting_to_confirm' => array_map(static fn($c) => ['name' => $c['name'], 'named_you_on' => $c['created_at']], self::pending($parentId)),
             'messages' => Chat::exportParent($parentId),
             'meetings' => Ptm::exportParent($parentId),
+            'tickets' => Ticket::export('parent', $parentId),
+            'surveys_answered' => Survey::export('p', $parentId),
         ];
     }
 }

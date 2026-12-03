@@ -11,7 +11,7 @@ function inbox_list(array $items, ?string $seen, string $empty): void
         'homework' => 'Homework', 'timetable' => 'Class', 'class-tests' => 'Class test', 'doubts' => 'Doubt',
         'fees' => 'Fees', 'notices' => 'Notice', 'report-cards' => 'Report card', 'offline-marks' => 'Test marks',
         'attendance' => 'Attendance', 'messages' => 'Messages', 'calendar' => 'Calendar', 'ptm' => 'Meeting',
-        'badges' => 'Badge',
+        'badges' => 'Badge', 'surveys' => 'Survey', 'tickets' => 'Ticket',
     ];
     ?>
     <style>

@@ -116,6 +116,10 @@ final class StaffAudit
         'admission.refuse' => 'Refused an admission application',
         'admission.public' => 'Opened or closed the public admission form',
         'risk.limits'   => 'Changed the limits of Students at risk',
+        'survey.open'   => 'Opened a feedback survey',
+        'survey.close'  => 'Closed a feedback survey',
+        'survey.delete' => 'Deleted a feedback survey',
+        'ticket.assign' => 'Gave a ticket to an admin',
     ];
 
     /**

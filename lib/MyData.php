@@ -78,6 +78,8 @@ final class MyData
             'notes_opened'   => Db::all('SELECT n.title, v.viewed_at FROM note_views v JOIN notes n ON n.id = v.note_id WHERE v.student_id = ? ORDER BY v.viewed_at DESC', [$id]),
             'lectures_watched' => Lectures::exportFor($id),
             'badges'         => Badges::exportFor($id),
+            'tickets'        => Ticket::export('student', $id),
+            'surveys_answered' => Survey::export('s', $id),
             'teacher_notes'  => self::teacherNotes($id),
             'record'         => StudentRecord::export($id),
             'documents'      => StudentDocs::export($id),
@@ -188,6 +190,10 @@ final class MyData
             Enquiry::eraseStudent($id);
             // The admission form it came from, with its files (migration 085).
             Admission::eraseStudent($id);
+            // Tickets about them, theirs and their parents', with files; and whom a survey was answered by
+            // (the anonymous answers stay, as nobody can tell them apart) (migration 086).
+            Ticket::eraseStudent($id);
+            Survey::erase('s', $id);
             Attendance::erase($id);
             // Out of every batch too (migration 042).
             Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);

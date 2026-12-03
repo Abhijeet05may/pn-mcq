@@ -334,6 +334,16 @@ final class Notices
                     }
                 });
             }
+            // Tickets waiting for the office (migration 086), in the admin's branches: who raised one, never more.
+            if (Features::visible('tickets') && Ticket::ready()) {
+                $safely(static function () use ($add, $since, $n, $staff): void {
+                    foreach (Ticket::list(Ticket::staffViewer($staff), 'open', '', false, $n) as $t) {
+                        if ((string)$t['last_at'] >= $since && $t['last_by'] !== 'staff') {
+                            $add('tickets', 'Ticket waiting', Ticket::raisedBy($t) . ': ' . $t['subject'], (string)$t['last_at'], 'admin/tickets.php?id=' . (int)$t['id']);
+                        }
+                    }
+                });
+            }
             if (Features::visible('contact')) {
                 $safely(static function () use ($add, $since, $n): void {
                     foreach (Db::all("SELECT id, name, topic, created_at FROM contact_messages WHERE created_at >= ? ORDER BY id DESC LIMIT $n", [$since]) as $r) {

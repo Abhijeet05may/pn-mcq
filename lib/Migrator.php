@@ -111,6 +111,7 @@ final class Migrator
         '083_tutor_extras.sql'           => [['t', 'tutor_product_note_sections'], ['c', 'coupons.for_kind'], ['c', 'tutors.google_sub']],
         '084_parent_from_student.sql'    => [['c', 'parent_students.confirmed_at'], ['c', 'parent_students.source']],
         '085_admission.sql'              => [['t', 'admission_applications'], ['t', 'application_files']],
+        '086_surveys_tickets.sql'        => [['t', 'surveys'], ['t', 'survey_questions'], ['t', 'survey_responses'], ['t', 'survey_takers'], ['t', 'tickets'], ['t', 'ticket_messages']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

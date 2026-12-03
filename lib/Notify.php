@@ -57,6 +57,8 @@ final class Notify
         'fee_reminder'   => ['label' => 'A fee instalment is due or late', 'optional' => false, 'student' => false],
         'staff_digest'   => ['label' => 'Daily summary for staff',         'optional' => true,  'student' => false],
         'risk_weekly'    => ['label' => 'Students at risk: the week\'s counts, for staff', 'optional' => true, 'student' => false],
+        'survey_open'    => ['label' => 'A feedback survey is open for me', 'optional' => true, 'student' => true],
+        'ticket_reply'   => ['label' => 'The office answers my ticket', 'optional' => true, 'student' => true],
         'welcome'        => ['label' => 'Welcome to a new account',        'optional' => false, 'student' => false],
         'result_link'    => ['label' => 'A guest\'s link to their result', 'optional' => false, 'student' => false],
         'receipt'        => ['label' => 'A receipt for a payment',         'optional' => false, 'student' => false],

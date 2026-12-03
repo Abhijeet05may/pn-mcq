@@ -41,6 +41,8 @@ final class Retention
         $out['codes'] = Db::run('DELETE FROM otp_codes WHERE created_at < ?', [$at($day)])->rowCount();
         $out['contact_messages'] = ContactMessage::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::CONTACT_MONTHS . ' months', $now)));
         $out['applications'] = Admission::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::APPLICATION_MONTHS . ' months', $now)));
+        // A resolved ticket, with its files (migration 086).
+        $out['tickets'] = Ticket::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::TICKET_MONTHS . ' months', $now)));
         $out['enquiries'] = Enquiry::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::ENQUIRY_MONTHS . ' months', $now)));
         $out['punch_locations'] = Attendance::clearOldLocations(date('Y-m-d H:i:s', strtotime('-' . Privacy::PUNCH_LOCATION_MONTHS . ' months', $now)));
         // Who opened which student's record (migration 068).

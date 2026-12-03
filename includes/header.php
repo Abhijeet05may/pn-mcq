@@ -50,6 +50,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
     'teacher-myreport' => ['My report', 'teacher/my_report.php'],
+    'teacher-feedback' => ['My feedback', 'teacher/my_feedback.php'],
     'teacher-salary' => ['My salary slips', 'teacher/my_salary.php'],
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
     'teacher-materials' => ['Study material', 'teacher/materials.php'],
@@ -119,6 +120,8 @@ if (Auth::isAdmin()) {
     'admission' => ['Admission', 'admin/admission.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'chat'      => ['Conversations', 'admin/chat.php'],
+    'tickets'   => ['Tickets',   'admin/tickets.php'],
+    'surveys'   => ['Feedback surveys', 'admin/surveys.php'],
     'messages'  => ['Messages',  'admin/messages.php'],
     'announcements' => ['Notices', 'admin/announcements.php'],
     'bulk'      => ['Message to many', 'admin/bulk.php'],
@@ -200,6 +203,7 @@ try {
     $navBadges['doubts'] = (int)Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'" . Branch::andStudentIn('student_id'));
     $navBadges['messages'] = ContactMessage::waiting();
     $navBadges['challenges'] = KeyChallenge::waitingCount();
+    $navBadges['tickets'] = Ticket::waitingCount();
     $navBadges['chat'] = Chat::unreadCount(Chat::staffViewer(Auth::user())) + count(Chat::officeWaiting(Chat::staffViewer(Auth::user())));
   }
 } catch (PDOException $navErr) {

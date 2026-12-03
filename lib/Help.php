@@ -736,6 +736,14 @@ final class Help
             ],
         ],
 
+        'teacher/my_feedback.php' => [
+            'What students and parents said about your teaching in feedback surveys.',
+            [
+                'Each survey that rated you shows how many answered. Your average and how many gave each number show once five have answered, so that no one answer can be told apart.',
+                'Nobody, you included, sees who gave which rating. Written answers go to the admin only.',
+            ],
+        ],
+
         'teacher/batch.php' => [
             'The students of one of your batches.',
             [
@@ -1236,6 +1244,28 @@ final class Help
                 'Limits: 0 switches a reason off. Only an admin of every branch changes them; each change is a line in Staff activity.',
                 'The weekly email, when ticked, goes each Monday morning to admins and teachers with an email on their account: the counts and a link, never a name.',
                 'An admin kept to some branches sees the students of those branches only.',
+            ],
+        ],
+
+        'admin/surveys.php' => [
+            'Anonymous feedback surveys for a batch\'s students, parents or both.',
+            [
+                'Make a draft: a title, the batch (every batch only for an admin of every branch), who answers, and the questions: each teacher of the batch rated 1 to 5, "would you recommend us" 0 to 10, questions rated 1 to 5 and written ones.',
+                'Open it to email the people it is for; it shows on their Surveys page until you close it or its closing time comes.',
+                'Answers carry no name and no time, and who answered is kept apart from what they said. Nothing shows until five have answered; written answers come in no particular order.',
+                'A teacher sees only their own average, also from five answers on, never the written answers.',
+                'A draft or a closed survey can be deleted with its answers. Opening, closing and deleting are lines in Staff activity.',
+            ],
+        ],
+
+        'admin/tickets.php' => [
+            'Complaints and requests students and parents raised, by category.',
+            [
+                'Open a ticket to read it, answer it (they see "The office", never your name, and are emailed), give it to an admin, or mark it resolved.',
+                'When the person writes again, a resolved ticket opens again and waits for you.',
+                'The figures at the top are the last 30 days: tickets raised, the average time to the first answer and to resolve.',
+                'A parent shows as "Parent of" their child; their email and mobile are never on this page.',
+                'An admin kept to some branches sees the tickets of those branches\' students only. A resolved ticket is deleted a year after its last change.',
             ],
         ],
 

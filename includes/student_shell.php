@@ -52,6 +52,8 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'messages' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+        'surveys'  => '<path d="M9 3h6v3H9z"/><path d="M15 4.5h3a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h3"/><path d="M8.5 11h1M12 11h3.5M8.5 15h1M12 15h3.5"/>',
+        'tickets'  => '<path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v2M14 11v2M14 17v2"/>',
         'fees'     => '<rect x="2" y="6" width="20" height="13" rx="2"/><path d="M2 10h20M6 15h4"/>',
         'profile'  => '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
         'signin'   => '<path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/>',
@@ -172,6 +174,14 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         }
         if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)) {
             $account[] = ['plans', 'Plans', url('student/plans.php')];
+        }
+        // Surveys open to them (migration 086): only while one is open for their batches.
+        if (Survey::on() && ($svOpen = Survey::forStudent((int)Student::id()))) {
+            $account[] = ['surveys', 'Surveys', url('student/surveys.php'), count(array_filter($svOpen, static fn($s) => !(int)$s['answered']))];
+        }
+        // Tickets to the office (migration 086).
+        if (Ticket::on()) {
+            $account[] = ['tickets', 'Tickets', url('student/tickets.php')];
         }
         $account[] = ['profile', 'Profile', url('student/profile.php')];
         $groups['Account'] = $account;

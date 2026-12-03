@@ -46,6 +46,7 @@ uploads/documents/*
 uploads/chat/*
 uploads/ledger/*
 uploads/applications/*
+uploads/tickets/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

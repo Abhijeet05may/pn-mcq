@@ -75,6 +75,8 @@ function parent_open(string $title, array $parent, array $children, int $current
         <?php if (Chat::on()): $pUnread = Chat::unreadCount(Chat::parentViewer($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/chat.php')) ?>" <?= $page === 'chat' ? 'aria-current="page"' : '' ?>>Messages<?= $pUnread ? ' (' . $pUnread . ')' : '' ?></a><?php endif; ?>
         <?php if (Calendar::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/calendar.php')) ?>" <?= $page === 'calendar' ? 'aria-current="page"' : '' ?>>Calendar</a><?php endif; ?>
         <?php if (Ptm::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/ptm.php')) ?>" <?= $page === 'ptm' ? 'aria-current="page"' : '' ?>>Meetings</a><?php endif; ?>
+        <?php if (Survey::on() && Survey::forParent($parent)): ?><a class="s-btn quiet sm" href="<?= e(url('parent/surveys.php')) ?>" <?= $page === 'surveys' ? 'aria-current="page"' : '' ?>>Surveys</a><?php endif; ?>
+        <?php if (Ticket::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/tickets.php')) ?>" <?= $page === 'tickets' ? 'aria-current="page"' : '' ?>>Tickets</a><?php endif; ?>
         <a class="s-btn quiet sm" href="<?= e(url('parent/account.php')) ?>" <?= $page === 'account' ? 'aria-current="page"' : '' ?>>My account</a>
         </nav>
         <?php endif; ?>

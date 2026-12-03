@@ -202,7 +202,7 @@ final class Inbox
     /** A signed-in student's inbox: their news and their unread messages. */
     public static function student(int $sid): array
     {
-        $items = self::forStudent($sid);
+        $items = array_merge(self::forStudent($sid), self::own(Ticket::studentViewer($sid), Survey::on() ? Survey::waitingFor('s', $sid) : [], 'student'));
         if (Chat::on()) {
             $n = Chat::unreadCount(Chat::studentViewer($sid));
             if ($n > 0) {
@@ -225,6 +225,7 @@ final class Inbox
                 $items[] = $it;
             }
         }
+        $items = array_merge($items, self::own(Ticket::parentViewer($parent), Survey::on() ? Survey::waitingFor('p', (int)$parent['id'], $parent) : [], 'parent'));
         if (Chat::on()) {
             $n = Chat::unreadCount(Chat::parentViewer($parent));
             if ($n > 0) {
@@ -232,6 +233,31 @@ final class Inbox
             }
         }
         return self::sorted($items);
+    }
+
+    /**
+     * What is the person's own rather than the child's (migration 086): a
+     * survey waiting for their answer, and their tickets the office answered
+     * last. Read through Survey and Ticket.
+     */
+    private static function own(array $viewer, array $surveys, string $door): array
+    {
+        $items = [];
+        foreach ($surveys as $s) {
+            $items[] = ['key' => 'surveys', 'title' => 'A survey for you', 'text' => (string)$s['title'] . ' · anonymous', 'at' => (string)$s['opened_at'], 'link' => $door . '/surveys.php?id=' . (int)$s['id']];
+        }
+        try {
+            if (Ticket::on()) {
+                foreach (Ticket::list($viewer, '', '', false, 20) as $t) {
+                    if ($t['last_by'] === 'staff' && $t['last_at'] >= date('Y-m-d H:i:s', time() - self::DAYS * 86400)) {
+                        $items[] = ['key' => 'tickets', 'title' => $t['status'] === 'resolved' ? 'Ticket resolved' : 'Ticket answered', 'text' => (string)$t['subject'], 'at' => (string)$t['last_at'], 'link' => $door . '/tickets.php?id=' . (int)$t['id']];
+                    }
+                }
+            }
+        } catch (PDOException $e) {
+            error_log('Inbox tickets: ' . $e->getMessage());
+        }
+        return $items;
     }
 
     private static function sorted(array $items): array
