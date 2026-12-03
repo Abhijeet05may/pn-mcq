@@ -228,12 +228,35 @@ try {
     check('deleting needs DELETE typed', (bool)Guardian::find((int)$f['id']));
     http($fj, 'parent/account.php', ['_csrf' => csrf($acc['body']), 'confirm' => 'DELETE']);
     check('a parent deletes their own account, the child stays', !Guardian::find((int)$f['id']) && (bool)Db::value('SELECT 1 FROM students WHERE id = ? AND deleted_at IS NULL', [$students['C']]));
+
+    // A parent taken off their last child is deleted with what was kept only for them,
+    // as when they delete themselves: conversations and meeting bookings too.
+    if (Chat::ready() && Ptm::ready()) {
+        $gone = Db::insert('parents', ['name' => 'ZZ Gone', 'email' => "zz.gone.$tag@example.com"]);
+        Db::insert('parent_students', ['parent_id' => $gone, 'student_id' => $students['B'], 'relation' => 'guardian']);
+        $th = Db::insert('chat_threads', ['kind' => 'direct', 'student_id' => $students['B'], 'created_kind' => 'parent', 'created_id' => $gone]);
+        Db::insert('chat_members', ['thread_id' => $th, 'member_kind' => 'parent', 'member_id' => $gone]);
+        Db::insert('chat_messages', ['thread_id' => $th, 'sender_kind' => 'parent', 'sender_id' => $gone, 'body' => "ZZ $tag"]);
+        Db::insert('ptm_bookings', ['ptm_id' => 0, 'teacher_id' => $staff['t'], 'slot_at' => '10:00:00', 'student_id' => $students['B'], 'parent_id' => $gone]);
+        Guardian::unlink(['id' => $staff['ad'], 'name' => 'ZZ'], $gone, $students['B']);
+        check('a parent left with no child is deleted', !Guardian::find($gone));
+        check('their conversations go with them', !Db::value('SELECT 1 FROM chat_threads WHERE id = ?', [$th]) && !Db::value("SELECT 1 FROM chat_members WHERE member_kind = 'parent' AND member_id = ?", [$gone]));
+        check('their meeting bookings go with them', !Db::value('SELECT 1 FROM ptm_bookings WHERE parent_id = ?', [$gone]));
+    }
 } finally {
     Db::run("DELETE FROM staff_permissions WHERE audience = 'role:teacher'");
     foreach ($savedPerm as $row) {
         Db::insert('staff_permissions', $row);
     }
-    foreach ([$email, "zz.father.$tag@example.com", "zz.nobody.$tag@example.com"] as $m) {
+    foreach ($students as $id) {
+        if (Ptm::ready()) {
+            Db::run('DELETE FROM ptm_bookings WHERE student_id = ?', [$id]);
+        }
+        if (Chat::ready()) {
+            Db::run('DELETE FROM chat_threads WHERE student_id = ?', [$id]);
+        }
+    }
+    foreach ([$email, "zz.father.$tag@example.com", "zz.nobody.$tag@example.com", "zz.gone.$tag@example.com"] as $m) {
         Db::run('DELETE FROM parents WHERE email = ?', [$m]);
         Db::run('DELETE FROM mail_queue WHERE to_email = ?', [$m]);
         Db::run('DELETE FROM otp_codes WHERE target = ?', [$m]);

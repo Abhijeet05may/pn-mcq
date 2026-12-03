@@ -222,14 +222,30 @@ final class Guardian
         if (Db::value('SELECT 1 FROM parent_students WHERE parent_id = ? LIMIT 1', [$parentId])) {
             return true;
         }
-        $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
+        self::wipe($parentId);
+        return false;
+    }
+
+    /**
+     * Deletes a parent account and everything kept only for it: its
+     * conversations, meeting bookings, tickets and survey record. One path for
+     * the parent deleting themselves and for an account left with no child,
+     * so the two never drift apart (no foreign key reaches these from parents).
+     */
+    private static function wipe(int $parentId): void
+    {
+        // Their conversations (lib/Chat.php, migration 071) and meeting bookings (lib/Ptm.php, 073).
+        Chat::eraseParent($parentId);
+        Ptm::eraseParent($parentId);
+        // Their tickets, and whom a survey was answered by (migration 086).
         Ticket::eraseParent($parentId);
         Survey::erase('p', $parentId);
+        $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
         Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
+        // Their agreements for their children keep the fact and the date, not who they were.
         if ($email !== '') {
             Consent::withdrawParent($email);
         }
-        return false;
     }
 
     /** A student's account erased: off every parent; parents left alone deleted. */
@@ -535,19 +551,7 @@ final class Guardian
     /** The parent deletes their own account. */
     public static function deleteSelf(int $parentId): void
     {
-        // Their conversations go with them (lib/Chat.php, migration 071).
-        Chat::eraseParent($parentId);
-        // And their meeting bookings (lib/Ptm.php, migration 073).
-        Ptm::eraseParent($parentId);
-        // Their tickets, and whom a survey was answered by (migration 086).
-        Ticket::eraseParent($parentId);
-        Survey::erase('p', $parentId);
-        $email = (string)Db::value('SELECT email FROM parents WHERE id = ?', [$parentId]);
-        Db::run('DELETE FROM parents WHERE id = ?', [$parentId]);
-        // Their agreements for their children keep the fact and the date, not who they were.
-        if ($email !== '') {
-            Consent::withdrawParent($email);
-        }
+        self::wipe($parentId);
         self::signOut();
     }
 
