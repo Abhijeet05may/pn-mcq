@@ -1538,6 +1538,19 @@ final class Help
             ],
         ],
 
+        'super/access_guide.php' => [
+            'What every switch of Control access, the Control Panel and Feature access does, and how each is set today. It changes nothing.',
+            [
+                'Hinglish or English: pick it at the top; the page remembers it while you are signed in.',
+                'Control access: each part with what it opens, what switching it off does, who may hold it (admins, editors, teachers), what it needs first, the Control Panel feature it rests on, its pages, and its value now for each role.',
+                'An editor\'s value is shown under the admins\' ceiling, and a teacher\'s too for parts that are not their own, so "On" means they can really open it.',
+                'Control Panel: each feature, on or off now, and the Control access parts and Feature access values that rest on it.',
+                'Feature access: each value for guests, free users, institute students and every plan.',
+                'Search narrows all three to the rows that mention every word typed. Print gives the whole guide on paper.',
+                'To change anything, use the links to Control access, the Control Panel and Feature access.',
+            ],
+        ],
+
         'super/app.php' => [
             'The name, logo and icon everyone sees, and the switch that closes the app.',
             [

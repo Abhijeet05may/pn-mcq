@@ -3427,6 +3427,22 @@ branches.
   2026-12-03.2).
 - Test: `tools/test_surveys_tickets.php`.
 
+## Later additions (no migration, 1.68.0)
+
+**Access guide** (`super/access_guide.php`, super admin only; owner's request
+of 4 Dec 2026). Explains every Control access part, Control Panel feature and
+Feature access value, in Hinglish or English (`?lang=hi|en`, kept in the
+session), with each one's value now. It reads only and changes nothing.
+- Names, groups, pages, who may hold a part and today's values come from the
+  code (`StaffAccess::PERMS`, `PAGES`, `FEATURE`, `mayHold()`, `roleValue()`,
+  `needs()`; `Features::LIST`, `ACCESS`; `Access::FEATURES`,
+  `audienceValue()`). Only the explanations are words, in
+  `includes/access_guide_content.php`.
+- **A new Control access part, Control Panel feature or Feature access value
+  gets its two lines there in both languages**, or
+  `tools/test_access_guide.php` fails; so does a key left there after the code
+  dropped it.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

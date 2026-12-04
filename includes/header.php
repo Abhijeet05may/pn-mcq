@@ -218,6 +218,7 @@ if (Auth::isSuper()) {
     'items' => [
       'super-home'   => ['Overview',    'super/index.php'],
       'super-control' => ['Control Panel', 'super/control.php'],
+      'super-access-guide' => ['Access guide', 'super/access_guide.php'],
       'super-revenue' => ['Revenue',    'super/revenue.php'],
       'super-app'    => ['App details', 'super/app.php'],
       'super-signin' => ['Sign-in & email', 'super/signin.php'],

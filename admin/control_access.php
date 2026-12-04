@@ -160,6 +160,7 @@ require __DIR__ . '/../includes/header.php';
     Lock a part and it leaves that person's menu, and its pages tell them it is locked. Nothing is deleted.
     <?php if ($isSuper): ?>
         The <b>Admins</b> column is yours alone. It is also the most editors can have: an admin cannot give what admins lack.
+        What each part opens, in Hinglish or English: <a href="<?= e(url('super/access_guide.php')) ?>#perms">Access guide</a>.
     <?php else: ?>
         You can give editors and teachers only what you can open yourself (a teacher's own parts are yours to give). The super admin decides what admins have.
     <?php endif; ?>

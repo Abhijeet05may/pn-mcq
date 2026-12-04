@@ -189,7 +189,7 @@ require __DIR__ . '/../includes/header.php';
   <?php endforeach; ?>
 </div>
 
-<p class="ui-hint" style="margin-top: 20px;">Always on, so they are not listed here: practice tests, mock papers, results, the question bank, students and accounts, settings and the super admin's pages. Who among the students gets a feature that is on is set on <a href="<?= e(url('admin/access.php')) ?>">Feature access</a>.</p>
+<p class="ui-hint" style="margin-top: 20px;">Always on, so they are not listed here: practice tests, mock papers, results, the question bank, students and accounts, settings and the super admin's pages. Who among the students gets a feature that is on is set on <a href="<?= e(url('admin/access.php')) ?>">Feature access</a>. What each switch does, in Hinglish or English: <a href="<?= e(url('super/access_guide.php')) ?>#features">Access guide</a>.</p>
 
 <script>
 // A switch that asks first (data-confirm) is answered here, since this page does not load popups.js.

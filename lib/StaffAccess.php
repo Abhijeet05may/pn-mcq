@@ -353,6 +353,12 @@ final class StaffAccess
         };
     }
 
+    /** The part a part needs first (locked parent, locked child), or null; for the Access guide. */
+    public static function needs(string $key): ?string
+    {
+        return self::PARENT[$key] ?? null;
+    }
+
     /** The parts a role can ever hold, in list order. */
     public static function keysFor(string $role): array
     {

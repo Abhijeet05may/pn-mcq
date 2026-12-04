@@ -7,6 +7,20 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.68.0 — 4 December 2026
+
+No migration.
+
+- **Access guide** (Super admin > Access guide). One page that explains every
+  part of Control access (what it opens, what switching it off does, who may
+  hold it, what it needs first, its pages and its value now for admins,
+  editors and teachers), every Control Panel feature (on or off now, and what
+  rests on it) and every Feature access value (for guests, free users,
+  institute students and each plan). In Hinglish or English, with a search
+  box and a print button. It changes nothing; the Control Panel and the super
+  admin's Control access link to it. It also answers who approves a
+  teacher's recorded lecture: an admin or the super admin, never an editor.
+
 ## 1.67.0 — 4 December 2026
 
 No migration.
