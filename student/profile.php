@@ -328,52 +328,105 @@ student_shell_start('Profile', 'profile');
     </section>
     <?php endif; ?>
 
-    <section class="pf-panel pf-two" id="pf-study" role="tabpanel" aria-label="Study">
-            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+    <?php
+    // Study tab: each card its own colour, icon and way of choosing, so the three read apart.
+    $stIcon = static fn(string $paths): string => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $paths . '</svg>';
+    $goalNow = (int)$me['daily_goal'] ?: 20;
+    $doneToday = StudentStats::answeredToday($studentId);
+    $goalPct = min(100, (int)round(100 * $doneToday / max(1, $goalNow)));
+    $aiOn = (bool)Ai::forStudent($studentId);
+    ?>
+    <section class="pf-panel pf-two st-study" id="pf-study" role="tabpanel" aria-label="Study">
+            <form method="post" class="s-card st-card st-goal<?= $aiOn ? '' : ' st-wide' ?>">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="goal">
-                <h2 style="margin: 0;">Daily goal</h2>
-                <div class="s-field">
-                    <label for="goal">Questions a day</label>
-                    <input type="number" id="goal" name="daily_goal" class="s-input" min="5" max="200" value="<?= (int)$me['daily_goal'] ?>">
+                <div class="st-hd">
+                    <span class="st-ico x-green"><?= $stIcon('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>') ?></span>
+                    <div><h2>Daily goal</h2><p>How many questions you mean to answer each day. The ring on your dashboard counts towards it.</p></div>
                 </div>
-                <button type="submit" class="s-btn">Save goal</button>
-            </form>
-            <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
-                <?= csrf_field() ?>
-                <input type="hidden" name="action" value="ui">
-                <h2 style="margin: 0;">Default test screen</h2>
-                <?php $myUi = $me['preferred_ui'] ?? ExamUi::globalDefault(); ?>
-                <div class="s-field">
-                    <label for="preferred_ui">Open my tests in</label>
-                    <select id="preferred_ui" name="preferred_ui" class="s-select">
-                        <option value="modern" <?= $myUi === 'modern' ? 'selected' : '' ?>>Modern — phone-friendly, every answer saved at once</option>
-                        <option value="exam_center" <?= $myUi === 'exam_center' ? 'selected' : '' ?>>Exam Center — the same screen as the real computer-based exam</option>
-                    </select>
+                <div class="st-today">
+                    <div class="st-today-top"><span>Today</span><b><?= $doneToday ?> / <?= $goalNow ?> questions</b></div>
+                    <div class="st-bar" role="progressbar" aria-label="Today's goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= $goalPct ?>"><i style="width: <?= $goalPct ?>%"></i></div>
                 </div>
-                <p class="s-small" style="margin: 0;">You can still change it on a test's instructions page. Some tests allow only one screen.</p>
-                <button type="submit" class="s-btn">Save</button>
+                <div class="st-step">
+                    <button type="button" class="st-step-btn" data-goal-step="-5" aria-label="Five fewer">&minus;</button>
+                    <label class="st-step-val"><input type="number" id="goal" name="daily_goal" min="5" max="200" value="<?= $goalNow ?>" aria-label="Questions a day"><span>questions a day</span></label>
+                    <button type="button" class="st-step-btn" data-goal-step="5" aria-label="Five more">+</button>
+                </div>
+                <div class="st-presets" aria-label="Quick picks">
+                    <?php foreach ([10, 20, 30, 50, 100] as $n): ?>
+                        <button type="button" data-goal-set="<?= $n ?>"<?= $n === $goalNow ? ' aria-pressed="true"' : ' aria-pressed="false"' ?>><?= $n ?></button>
+                    <?php endforeach; ?>
+                </div>
+                <button type="submit" class="s-btn st-save">Save goal</button>
             </form>
-            <?php if (Ai::forStudent($studentId)):
+            <?php if ($aiOn):
                 $myLang = Ai::studentLanguage($studentId);
+                $langs = Ai::studentLanguages();
+                $myLang = $myLang !== null && isset($langs[$myLang]) ? $myLang : '';
                 $siteLang = Ai::LANGUAGE_NAMES[Ai::siteLanguage()]; ?>
-                <form method="post" class="s-card" style="display: flex; flex-direction: column; gap: 12px;">
+                <form method="post" class="s-card st-card st-ai">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="ai_language">
-                    <h2 style="margin: 0;">AI teacher's language</h2>
-                    <div class="s-field">
-                        <label for="ai_language">Explain my answers and plan my week in</label>
-                        <select id="ai_language" name="ai_language" class="s-select">
-                            <option value="">The institute's choice (<?= e($siteLang) ?>)</option>
-                            <?php foreach (Ai::studentLanguages() as $code => $name): ?>
-                                <option value="<?= e($code) ?>" <?= $myLang === $code ? 'selected' : '' ?>><?= e($name) ?></option>
-                            <?php endforeach; ?>
-                        </select>
+                    <div class="st-hd">
+                        <span class="st-ico x-purple"><?= $stIcon('<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>') ?></span>
+                        <div><h2>AI teacher's language</h2><p>The language it explains your answers and plans your week in.</p></div>
                     </div>
-                    <p class="s-small" style="margin: 0;">An answer the AI teacher has already written in your language opens at once and does not count against today's limit.</p>
-                    <button type="submit" class="s-btn">Save</button>
+                    <fieldset class="st-langs">
+                        <legend class="s-small">Explain my answers in</legend>
+                        <label class="s-chip"><input type="radio" name="ai_language" value=""<?= $myLang === '' ? ' checked' : '' ?>><span>Institute's choice<small><?= e($siteLang) ?></small></span></label>
+                        <?php foreach ($langs as $code => $name): ?>
+                            <label class="s-chip"><input type="radio" name="ai_language" value="<?= e($code) ?>"<?= $myLang === $code ? ' checked' : '' ?>><span><?= e($name) ?></span></label>
+                        <?php endforeach; ?>
+                    </fieldset>
+                    <p class="s-small st-note">An answer the AI teacher has already written in your language opens at once and does not count against today's limit.</p>
+                    <button type="submit" class="s-btn st-save">Save language</button>
                 </form>
             <?php endif; ?>
+            <form method="post" class="s-card st-card st-screen st-wide">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="ui">
+                <?php $myUi = $me['preferred_ui'] ?? ExamUi::globalDefault(); ?>
+                <div class="st-hd">
+                    <span class="st-ico x-blue"><?= $stIcon('<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>') ?></span>
+                    <div><h2>Default test screen</h2><p>The screen your tests open in. You can still change it on a test's instructions page; some tests allow only one screen.</p></div>
+                </div>
+                <div class="s-uichoice" role="radiogroup" aria-label="Default test screen">
+                    <label class="s-uicard">
+                        <input type="radio" name="preferred_ui" value="modern" <?= $myUi === 'modern' ? 'checked' : '' ?>>
+                        <span class="s-uicard-body">
+                            <svg class="s-uithumb" viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+                                <rect x="38" y="2" width="44" height="66" rx="6" class="t-frame"/>
+                                <rect x="42" y="8" width="36" height="5" class="t-bar"/>
+                                <rect x="42" y="17" width="34" height="3" class="t-line"/><rect x="42" y="23" width="28" height="3" class="t-line"/>
+                                <rect x="42" y="31" width="36" height="6" rx="2" class="t-opt"/><rect x="42" y="40" width="36" height="6" rx="2" class="t-pick"/>
+                                <rect x="42" y="56" width="36" height="7" rx="2" class="t-btn"/>
+                            </svg>
+                            <b>Modern</b>
+                            <span class="s-small">For phone and computer. Every answer is saved the moment you choose it.</span>
+                        </span>
+                    </label>
+                    <label class="s-uicard">
+                        <input type="radio" name="preferred_ui" value="exam_center" <?= $myUi === 'exam_center' ? 'checked' : '' ?>>
+                        <span class="s-uicard-body">
+                            <svg class="s-uithumb" viewBox="0 0 120 70" aria-hidden="true" focusable="false">
+                                <rect x="2" y="2" width="116" height="66" rx="3" class="t-frame"/>
+                                <rect x="2" y="2" width="116" height="6" class="t-dark"/>
+                                <rect x="6" y="12" width="12" height="4" class="t-btn"/><rect x="20" y="12" width="12" height="4" class="t-line"/><rect x="34" y="12" width="12" height="4" class="t-line"/>
+                                <rect x="2" y="19" width="88" height="5" class="t-band"/>
+                                <rect x="6" y="28" width="60" height="16" class="t-box"/>
+                                <rect x="6" y="48" width="40" height="3" class="t-line"/><rect x="6" y="54" width="40" height="3" class="t-line"/>
+                                <rect x="90" y="8" width="28" height="60" class="t-panel"/>
+                                <rect x="94" y="30" width="5" height="5" class="t-ok"/><rect x="101" y="30" width="5" height="5" class="t-no"/><rect x="108" y="30" width="5" height="5" class="t-line"/>
+                                <rect x="74" y="61" width="13" height="5" class="t-btn"/>
+                            </svg>
+                            <b>Exam Center</b>
+                            <span class="s-small"><b>Computer only.</b> The same layout as the real computer-based exam.</span>
+                        </span>
+                    </label>
+                </div>
+                <button type="submit" class="s-btn st-save">Save screen</button>
+            </form>
     </section>
 
     <?php if ($me['email']): ?>
@@ -484,6 +537,31 @@ student_shell_start('Profile', 'profile');
             });
             window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
             show(location.hash.slice(1) || <?= json_encode($errors ? $openTab : '') ?>);
+        })();
+        // Daily goal: the - / + buttons and quick picks only fill the box; Save sends it.
+        (function () {
+            var box = document.getElementById('goal');
+            if (!box) return;
+            var picks = document.querySelectorAll('[data-goal-set]');
+            function put(n) {
+                n = Math.max(5, Math.min(200, Math.round(n)));
+                box.value = n;
+                for (var i = 0; i < picks.length; i++) {
+                    picks[i].setAttribute('aria-pressed', +picks[i].getAttribute('data-goal-set') === n ? 'true' : 'false');
+                }
+            }
+            document.querySelectorAll('[data-goal-step]').forEach(function (b) {
+                b.addEventListener('click', function () { put((+box.value || 20) + +b.getAttribute('data-goal-step')); });
+            });
+            picks.forEach(function (b) {
+                b.addEventListener('click', function () { put(+b.getAttribute('data-goal-set')); });
+            });
+            // Typing only moves the highlight; the server keeps the number between 5 and 200.
+            box.addEventListener('input', function () {
+                for (var i = 0; i < picks.length; i++) {
+                    picks[i].setAttribute('aria-pressed', picks[i].getAttribute('data-goal-set') === box.value ? 'true' : 'false');
+                }
+            });
         })();
     </script>
 </main>

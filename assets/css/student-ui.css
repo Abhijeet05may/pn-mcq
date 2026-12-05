@@ -221,7 +221,59 @@ html.pf-tabbed .pf-panel:not(.is-on) { display: none; }
 @media (min-width: 900px) {
     .pf-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .pf-one { max-width: 760px; }
+    .st-study { align-items: stretch; }
+    .st-study .st-wide { grid-column: 1 / -1; }
 }
+
+/* Profile > Study: three cards, each with its own colour, icon and way of choosing. */
+.st-card { display: flex; flex-direction: column; gap: 16px; }
+.st-hd { display: flex; gap: 14px; align-items: flex-start; }
+.st-hd h2 { margin: 0 0 2px; font-size: 17px; }
+.st-hd p { margin: 0; font-size: 13px; color: var(--s-ink-dim); line-height: 1.45; }
+.st-ico { flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; }
+.st-ico svg { width: 21px; height: 21px; }
+.st-ico.x-green { background: var(--s-x-green-soft); color: var(--s-x-green); }
+.st-ico.x-blue { background: var(--s-x-blue-soft); color: var(--s-x-blue); }
+.st-ico.x-purple { background: var(--s-x-purple-soft); color: var(--s-x-purple); }
+.st-card .st-save { margin-top: auto; }
+@media (min-width: 600px) { .st-card .st-save { align-self: flex-end; min-width: 160px; } }
+.st-note { margin: 0; }
+
+.st-today { padding: 12px 14px; border-radius: var(--s-radius-lg); background: var(--s-sunken); }
+.st-today-top { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--s-ink-dim); margin-bottom: 8px; }
+.st-today-top b { color: var(--s-ink); }
+.st-bar { height: 8px; border-radius: 99px; background: var(--s-line-soft); overflow: hidden; }
+.st-bar i { display: block; height: 100%; border-radius: 99px; background: var(--s-x-green); }
+
+.st-step { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.st-step-btn {
+    display: none; place-items: center; width: 44px; height: 44px; flex: none; padding: 0;
+    border: 1px solid var(--s-line); border-radius: 50%; background: var(--s-card); color: var(--s-ink);
+    font-size: 22px; line-height: 1; cursor: pointer;
+}
+html.js .st-step-btn { display: grid; }
+.st-step-btn:hover { background: var(--s-sunken); }
+.st-step-val { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0; }
+.st-step-val input {
+    width: 110px; padding: 4px 0; border: 0; border-bottom: 2px solid var(--s-line); background: transparent;
+    color: var(--s-ink); font: inherit; font-size: 34px; font-weight: 700; text-align: center;
+}
+.st-step-val input:focus { outline: none; border-bottom-color: var(--s-x-green); }
+.st-step-val span { font-size: 12px; color: var(--s-ink-faint); }
+.st-presets { display: none; flex-wrap: wrap; justify-content: center; gap: 8px; }
+html.js .st-presets { display: flex; }
+.st-presets button {
+    min-width: 48px; padding: 6px 12px; border: 1px solid var(--s-line); border-radius: 99px;
+    background: var(--s-card); color: var(--s-ink-dim); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.st-presets button[aria-pressed="true"] { border-color: var(--s-x-green); background: var(--s-x-green-soft); color: var(--s-x-green); }
+
+.st-langs { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; border: 0; padding: 0; margin: 0; }
+.st-langs legend { padding: 0; margin-bottom: 8px; }
+.st-langs .s-chip span { flex-direction: column; gap: 1px; min-height: 56px; }
+.st-langs .s-chip small { font-size: 11px; font-weight: 500; color: var(--s-ink-faint); }
+.st-ai .s-chip input:checked + span { border-color: var(--s-x-purple); background: var(--s-x-purple-soft); color: var(--s-x-purple); }
+.st-screen .s-uichoice { margin: 0; }
 
 /* "What went wrong?" under a wrong answer (includes/mistake_chips.php). */
 .mt-box { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 10px 12px; border-radius: var(--s-radius);

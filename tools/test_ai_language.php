@@ -85,7 +85,7 @@ try {
     $h = http($jar, 'student/login.php')['body'];
     http($jar, 'student/login.php', ['_csrf' => csrf($h), 'roll_no' => 'ZZLANG2', 'password' => $pw]);
     $p = http($jar, 'student/profile.php');
-    check('the profile offers the choice', $p['code'] === 200 && str_contains($p['body'], 'AI teacher\'s language') && str_contains($p['body'], 'The institute\'s choice (Hinglish)'), (string)$p['code']);
+    check('the profile offers the choice', $p['code'] === 200 && str_contains($p['body'], 'AI teacher\'s language') && str_contains($p['body'], 'name="ai_language" value="" checked><span>Institute\'s choice<small>Hinglish</small>'), (string)$p['code']);
     http($jar, 'student/profile.php', ['_csrf' => csrf($p['body']), 'action' => 'ai_language', 'ai_language' => 'english']);
     check('saving it from the profile works', Ai::studentLanguage($b) === 'english');
     http($jar, 'student/profile.php', ['_csrf' => csrf($p['body']), 'action' => 'ai_language', 'ai_language' => 'klingon']);

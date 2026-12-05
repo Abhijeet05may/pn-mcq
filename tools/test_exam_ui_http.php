@@ -160,7 +160,7 @@ try {
     $s->post('student/login.php', ['_csrf' => Browser::csrf($h), 'roll_no' => 'ZZUI1', 'password' => 'secret1']);
     $h = $s->get('student/profile.php');
     check('profile offers the default test screen', str_contains($h, 'name="preferred_ui"') && clean($h));
-    check('with no preference the global default is shown', (bool)preg_match('/value="exam_center" selected/', $h));
+    check('with no preference the global default is shown', (bool)preg_match('/name="preferred_ui" value="exam_center" checked/', $h));
     $s->post('student/profile.php', ['_csrf' => Browser::csrf($h), 'action' => 'ui', 'preferred_ui' => 'modern']);
     check('profile saves the preference', ExamUi::preferred($sid) === 'modern');
     $s->post('student/profile.php', ['_csrf' => 'nope', 'action' => 'ui', 'preferred_ui' => 'exam_center']);
