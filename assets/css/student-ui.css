@@ -384,6 +384,22 @@ a.s-row:hover { border-color: var(--s-primary); background: var(--s-primary-soft
 }
 .s-select:focus, .s-input:focus { outline: none; border-color: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
 .s-select:disabled { background: var(--s-sunken); color: var(--s-ink-faint); }
+/* A password with the eye that shows it (ff_eye(), assets/js/inputs.js); the eye is drawn only with script on. */
+.s-pw { position: relative; }
+.s-pw .s-input { padding-right: 52px; }
+.s-pw .fc-eye {
+    position: absolute; top: 2px; right: 2px; /* the 48px box: stays put when a message appears under it */
+    width: 44px; height: 44px; display: none; place-items: center;
+    border: 0; border-radius: var(--s-radius); background: transparent; color: var(--s-ink-faint); cursor: pointer;
+}
+html.js .s-pw .fc-eye { display: grid; }
+.s-pw .fc-eye:hover { color: var(--s-ink); background: var(--s-sunken); }
+.s-pw .fc-eye:focus-visible { outline: 2px solid var(--s-primary); outline-offset: -2px; }
+.s-pw .fc-eye .eye-slash { display: none; }
+.s-pw .fc-eye[aria-pressed="true"] .eye-slash { display: inline; }
+.s-pw .fc-eye[aria-pressed="true"] { color: var(--s-primary); }
+/* Edge draws its own eye in a password box; one is enough. */
+.s-pw input::-ms-reveal, .s-pw input::-ms-clear { display: none; }
 
 /* The practice page's chapter list: tick one or several (select.php). */
 .s-chaplist {

@@ -6,6 +6,7 @@
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
+require_once __DIR__ . '/../includes/form_fields.php';
 
 Student::requireStudent();
 $studentId = Student::id();
@@ -406,15 +407,15 @@ student_shell_start('Profile', 'profile');
                 <h2 style="margin: 0;">Change password</h2>
                 <div class="s-field">
                     <label for="pw-cur">Current password</label>
-                    <input type="password" id="pw-cur" name="current" class="s-input" required autocomplete="current-password">
+                    <div class="s-pw"><input type="password" id="pw-cur" name="current" class="s-input" required autocomplete="current-password"><?= ff_eye('pw-cur') ?></div>
                 </div>
                 <div class="s-field">
                     <label for="pw-new">New password (at least <?= Validate::PASSWORD_MIN ?> characters)</label>
-                    <input type="password" id="pw-new" name="new" class="s-input" required minlength="<?= Validate::PASSWORD_MIN ?>" maxlength="<?= Validate::PASSWORD_MAX ?>" autocomplete="new-password" data-rule="password">
+                    <div class="s-pw"><input type="password" id="pw-new" name="new" class="s-input" required minlength="<?= Validate::PASSWORD_MIN ?>" maxlength="<?= Validate::PASSWORD_MAX ?>" autocomplete="new-password" data-rule="password"><?= ff_eye('pw-new') ?></div>
                 </div>
                 <div class="s-field">
                     <label for="pw-again">Confirm new password</label>
-                    <input type="password" id="pw-again" name="again" class="s-input" required minlength="<?= Validate::PASSWORD_MIN ?>" maxlength="<?= Validate::PASSWORD_MAX ?>" autocomplete="new-password" data-rule="confirm">
+                    <div class="s-pw"><input type="password" id="pw-again" name="again" class="s-input" required minlength="<?= Validate::PASSWORD_MIN ?>" maxlength="<?= Validate::PASSWORD_MAX ?>" autocomplete="new-password" data-rule="confirm"><?= ff_eye('pw-again') ?></div>
                 </div>
                 <button type="submit" class="s-btn">Change password</button>
             </form>
