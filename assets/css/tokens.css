@@ -252,6 +252,7 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     --s-primary-hover: #0b5a73;
     --s-primary-soft: #e4f1f6;
     --s-on-primary: #ffffff;
+    --s-switch-knob: #ffffff;
 
     --s-ok: #1f7a3f;
     --s-warn: #9a5f0b;
@@ -402,6 +403,7 @@ body.s-themed {
     --s-primary-hover: #4a3ade;
     --s-primary-soft: #eceafe;
     --s-on-primary: #ffffff;
+    --s-switch-knob: #ffffff;
     --s-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
     --s-shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
     --s-chrome-bg: #ffffff;
@@ -425,6 +427,7 @@ body.s-themed {
     --s-primary-hover: #9b8fff;
     --s-primary-soft: #20203e;
     --s-on-primary: #0b0c10;
+    --s-switch-knob: #ffffff;
     --s-ok: #22c55e;
     --s-ok-soft: #11261a;
     --s-warn: #f5c27a;
@@ -466,6 +469,7 @@ body.s-themed {
         --s-primary-hover: #9b8fff;
         --s-primary-soft: #20203e;
         --s-on-primary: #0b0c10;
+        --s-switch-knob: #ffffff;
         --s-ok: #22c55e;
         --s-ok-soft: #11261a;
         --s-warn: #f5c27a;

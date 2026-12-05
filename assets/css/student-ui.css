@@ -423,6 +423,32 @@ a.s-row:hover { border-color: var(--s-primary); background: var(--s-primary-soft
 }
 .s-check input { width: 20px; height: 20px; margin: 0; flex: none; accent-color: var(--s-primary); }
 
+/* A list of on/off choices drawn as switches. Each is still a checkbox, so
+   the form posts as before; the box is hidden and the track drawn beside it. */
+.s-switches { display: flex; flex-direction: column; }
+.s-switch {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    min-height: var(--s-tap-min); padding: 6px 0; font-size: 14px; cursor: pointer;
+    border-top: 1px solid var(--s-line-soft);
+}
+.s-switch:first-child { border-top: 0; }
+.s-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.s-switch-track {
+    position: relative; flex: none; width: 44px; height: 24px; border-radius: 12px;
+    background: var(--s-line); transition: background .15s;
+}
+.s-switch-track::after {
+    content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--s-switch-knob); box-shadow: var(--s-shadow-sm); transition: transform .18s ease;
+}
+.s-switch input:checked ~ .s-switch-track { background: var(--s-primary); }
+.s-switch input:checked ~ .s-switch-track::after { transform: translateX(20px); }
+.s-switch input:focus-visible ~ .s-switch-track { box-shadow: 0 0 0 3px var(--s-primary-soft); outline: 2px solid var(--s-primary); outline-offset: 2px; }
+.s-switch:hover .s-switch-track { filter: brightness(.96); }
+@media (prefers-reduced-motion: reduce) {
+    .s-switch-track, .s-switch-track::after { transition: none; }
+}
+
 /* A bar of actions that stays in reach of the thumb on a phone. */
 .s-actionbar {
     position: sticky; bottom: 0; z-index: 15;

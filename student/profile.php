@@ -383,12 +383,15 @@ student_shell_start('Profile', 'profile');
                     <input type="hidden" name="action" value="emails">
                     <h2 style="margin: 0;">Emails</h2>
                     <p class="s-small" style="margin: 0;">Send me an email when:</p>
+                    <div class="s-switches">
                     <?php foreach (Notify::KINDS as $kind => $k): if (!$k['student']) continue; ?>
-                        <label class="s-check" style="background: none; padding: 0;">
-                            <input type="checkbox" name="mail[]" value="<?= e($kind) ?>" <?= Notify::stopped((string)$me['email'], $kind) ? '' : 'checked' ?>>
+                        <label class="s-switch">
+                            <input type="checkbox" role="switch" name="mail[]" value="<?= e($kind) ?>" <?= Notify::stopped((string)$me['email'], $kind) ? '' : 'checked' ?>>
                             <span><?= e($k['label']) ?></span>
+                            <span class="s-switch-track" aria-hidden="true"></span>
                         </label>
                     <?php endforeach; ?>
+                    </div>
                     <p class="s-small" style="margin: 0;">Sign-in codes and answers to your own requests are always sent.</p>
                     <button type="submit" class="s-btn">Save</button>
                 </form>
