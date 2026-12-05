@@ -1397,6 +1397,17 @@ final class Help
                 'Check who it reaches first, then send. Every message sent is listed below and in Staff activity.',
             ],
         ],
+        'admin/ai_chats.php' => [
+            'What students asked the AI teacher on its own page, and what it answered.',
+            [
+                'Reading only: nothing here changes a conversation. A photo a student sent went to the AI and was not kept; the conversation says that there was one.',
+                'You see the students of your branches. Opening a conversation is noted for the super admin, as opening a student\'s record is.',
+                '"Sent to a teacher" means the student pressed "Ask a teacher" under an answer: it became a doubt, answered under Doubts.',
+                'Conversations are deleted six months after their last message, and with the student\'s account. The student can delete one sooner.',
+                'The page and the student\'s AI teacher page are switched on and off together in the Control Panel (AI teacher page).',
+            ],
+        ],
+
         'admin/chat.php' => [
             'Conversations with students, parents and teachers.',
             [

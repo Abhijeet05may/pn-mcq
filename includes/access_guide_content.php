@@ -337,6 +337,10 @@ return [
             'hi' => ['App ke andar baat-cheet: students, parents aur teachers se; kisi student ke baare me har conversation padhna.', 'Admin ke messages band.'],
             'en' => ['Conversations inside the app with students, parents and teachers; reading every conversation about a student.', 'The admin\'s messages are locked.'],
         ],
+        'people.ai_chats' => [
+            'hi' => ['Students ne AI teacher page par kya poocha aur AI ne kya jawab diya, padhna (sirf padhna). Admin ki branches tak; har khulna super admin ke liye note hota hai.', 'AI teacher chats ka page band; students AI se poochte rehte hain.'],
+            'en' => ['Reading what students asked the AI teacher on its page and what it answered (reading only). Kept to the admin\'s branches; each opening is noted for the super admin.', 'The AI teacher chats page is locked; students can still ask the AI.'],
+        ],
         'people.messages' => [
             'hi' => ['Public Contact page se aaye sandesh (inbox).', 'Contact messages ka inbox band.'],
             'en' => ['The inbox of the public Contact page.', 'The Contact inbox is locked.'],
@@ -648,6 +652,10 @@ return [
         'ai_teacher' => [
             'hi' => ['Students ke liye AI: "Explain with AI", milta-julta sawaal, test review, weekly plan. AI helpers me key chahiye.', 'AI teacher gayab.'],
             'en' => ['AI for students: Explain with AI, a similar question, the test review, the weekly plan. Needs a key under AI helpers.', 'The AI teacher is gone.'],
+        ],
+        'ai_ask' => [
+            'hi' => ['AI teacher ka apna page: student koi bhi padhai ka sawaal likh kar ya photo se pooche, AI step by step samjhaye; jawab teacher ko doubt bana kar bhej sake. Baatcheet 6 mahine rehti hai, office padh sakta hai. Test chalte waqt band. AI teacher (students) on hona chahiye.', 'AI teacher page aur admin ka AI teacher chats gayab; Explain with AI jaise helpers chalte rehte hain.'],
+            'en' => ['The AI teacher\'s own page: a student asks any study question, typed or as a photo, and the AI explains step by step; an answer can go on to a teacher as a doubt. Conversations are kept six months and the office can read them. Closed while a test is running. Needs AI teacher (students) on.', 'The AI teacher page and the admin\'s AI teacher chats are gone; Explain with AI and the other helpers stay.'],
         ],
         'ai_generator' => [
             'hi' => ['AI draft sawaal likhta hai; staff review karke bank me daalte hain.', 'AI generator gayab.'],

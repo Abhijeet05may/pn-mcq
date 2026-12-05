@@ -79,6 +79,7 @@ final class MyData
             'lectures_watched' => Lectures::exportFor($id),
             'badges'         => Badges::exportFor($id),
             'tickets'        => Ticket::export('student', $id),
+            'ai_teacher'     => AiTutor::exportFor($id),
             'surveys_answered' => Survey::export('s', $id),
             'teacher_notes'  => self::teacherNotes($id),
             'record'         => StudentRecord::export($id),
@@ -194,6 +195,8 @@ final class MyData
             // (the anonymous answers stay, as nobody can tell them apart) (migration 086).
             Ticket::eraseStudent($id);
             Survey::erase('s', $id);
+            // What they asked the AI teacher on its page (migration 088).
+            AiTutor::eraseStudent($id);
             Attendance::erase($id);
             // Out of every batch too (migration 042).
             Db::run('UPDATE students SET batch_id = NULL WHERE id = ?', [$id]);

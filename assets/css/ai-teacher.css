@@ -1,0 +1,123 @@
+/* ==================================================================
+   The AI teacher's own page (student/ai_teacher.php). --s- tokens only,
+   so it follows the student pages' day and night.
+   ================================================================== */
+
+.at-head { display: flex; flex-direction: row; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.at-left { font-size: 13px; color: var(--s-ink-dim); background: var(--s-card); border: 1px solid var(--s-line); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.at-left b { color: var(--s-primary); font-size: 15px; }
+.at-left.low b { color: var(--s-warn); }
+.at-locked { display: grid; gap: 10px; justify-items: start; }
+.at-locked h2 { margin: 0; font-size: 18px; }
+
+.at-wrap svg, .at-head svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.at-wrap { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+.at-side, .at-pane { background: var(--s-card); border: 1px solid var(--s-line); border-radius: 16px; min-width: 0; overflow: hidden; }
+
+/* ---- earlier questions ---- */
+.at-side { display: flex; flex-direction: column; }
+.at-side-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--s-line); }
+.at-side-head h2 { margin: 0; font-size: 16px; }
+.at-side-head .s-btn svg { width: 16px; height: 16px; }
+.at-side-empty { padding: 20px 16px; margin: 0; font-size: 14px; }
+.at-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; align-content: start; overflow-y: auto; }
+.at-list a { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; color: var(--s-ink); text-decoration: none; position: relative; }
+.at-list a:hover { background: var(--s-sunken); }
+.at-list a[aria-current="page"] { background: var(--s-primary-soft); }
+.at-list a[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--s-primary); }
+.at-list-t { font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.at-list-m { font-size: 12px; color: var(--s-ink-dim); }
+
+/* ---- the conversation ---- */
+.at-pane { display: flex; flex-direction: column; }
+.at-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--s-line); flex-wrap: wrap; }
+.at-top-t { flex: 1; min-width: 0; }
+.at-top-t h2 { margin: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-top-t p { margin: 2px 0 0; font-size: 13px; }
+.at-to-list { display: none; align-items: center; gap: 4px; width: 100%; font-size: 14px; font-weight: 600; color: var(--s-primary); text-decoration: none; }
+.at-err { margin: 12px 16px 0; padding: 10px 12px; border: 1px solid var(--s-danger); color: var(--s-danger); border-radius: 10px; font-size: 14px; }
+.at-block { display: flex; align-items: center; gap: 8px; margin: 12px 16px; padding: 12px 14px; border-radius: 12px; background: var(--s-warn-soft); color: var(--s-ink); font-size: 14px; }
+.at-block svg { color: var(--s-warn); }
+.at-block a { color: var(--s-primary); font-weight: 600; }
+
+.at-msgs { list-style: none; margin: 0; padding: 18px 16px; display: flex; flex-direction: column; gap: 14px; background: var(--s-sunken); flex: 1; overflow-y: auto; min-height: 260px; }
+.at-msg { display: flex; gap: 10px; align-items: flex-start; }
+.at-msg.me { justify-content: flex-end; }
+.at-av { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; flex: none; background: var(--s-primary-soft); color: var(--s-primary); }
+.at-av svg { width: 18px; height: 18px; }
+.at-av.big { width: 64px; height: 64px; }
+.at-av.big svg { width: 30px; height: 30px; }
+.at-bubble { max-width: min(82%, 680px); min-width: 0; padding: 10px 14px 8px; border-radius: 16px; }
+.at-msg.me .at-bubble { background: var(--s-primary-soft); border-bottom-right-radius: 4px; }
+.at-msg.ai .at-bubble { background: var(--s-card); border: 1px solid var(--s-line); border-top-left-radius: 4px; }
+.at-from { font-size: 12.5px; font-weight: 700; color: var(--s-primary); margin-bottom: 4px; }
+.at-text { line-height: 1.6; overflow-wrap: anywhere; }
+.at-text .katex-display { overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.at-time { font-size: 11.5px; color: var(--s-ink-dim); margin-top: 6px; }
+.at-msg.me .at-time { text-align: right; }
+.at-photo-tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--s-ink-dim); margin-bottom: 4px; }
+.at-photo-tag svg { width: 15px; height: 15px; }
+.at-photo-img { display: block; max-width: 220px; max-height: 220px; border-radius: 10px; margin-bottom: 6px; background: var(--s-figure-bg); }
+.at-sent { display: flex; align-items: center; gap: 6px; margin: 10px 0 0; font-size: 13px; color: var(--s-ink-dim); }
+.at-sent svg { width: 16px; height: 16px; color: var(--s-ok); }
+.at-sent a { color: var(--s-primary); font-weight: 600; }
+.at-ask { margin-top: 10px; border-top: 1px dashed var(--s-line); padding-top: 8px; }
+.at-ask summary { cursor: pointer; font-size: 13.5px; font-weight: 600; color: var(--s-primary); }
+.at-ask-form { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-top: 10px; }
+.at-ask-form label { display: grid; gap: 4px; font-size: 12.5px; color: var(--s-ink-dim); font-weight: 600; }
+.at-ask-form select { font: inherit; font-size: 14px; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink); }
+.at-ask-form .at-note { flex-basis: 100%; }
+
+/* The AI writing: three dots. */
+.at-typing .at-bubble { display: inline-flex; gap: 5px; padding: 14px 16px; }
+.at-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--s-ink-faint); animation: at-dot 1.2s infinite ease-in-out; }
+.at-typing i:nth-child(2) { animation-delay: .15s; }
+.at-typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes at-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .at-typing i { animation: none; opacity: .7; } }
+
+/* ---- nothing asked yet ---- */
+.at-start { flex: 1; display: grid; justify-items: center; align-content: center; gap: 10px; padding: 36px 20px; text-align: center; background: var(--s-sunken); min-height: 260px; }
+.at-start h2 { margin: 4px 0 0; font-size: 20px; }
+.at-start p { margin: 0; max-width: 48ch; }
+.at-ideas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+.at-idea { font: inherit; font-size: 13.5px; font-weight: 600; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink); cursor: pointer; }
+.at-idea:hover { border-color: var(--s-primary); color: var(--s-primary); }
+html:not(.js) .at-ideas { display: none; }
+
+/* ---- asking ---- */
+.at-compose { padding: 12px 16px 14px; border-top: 1px solid var(--s-line); display: grid; gap: 8px; }
+.at-topic { display: grid; gap: 4px; font-size: 13px; font-weight: 600; color: var(--s-ink-dim); }
+.at-topic select { font: inherit; font-size: 14px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink); max-width: 420px; }
+.at-field { border: 1px solid var(--s-line); border-radius: 16px; background: var(--s-card); }
+.at-field:focus-within { border-color: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
+.at-field textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; color: var(--s-ink); font: inherit;
+                     padding: 12px 14px 4px; min-height: 48px; max-height: 220px; resize: none; outline: none; line-height: 1.5; }
+.at-preview { display: flex; align-items: center; gap: 10px; padding: 10px 12px 0; }
+.at-preview[hidden] { display: none; }
+.at-preview img { width: 56px; height: 56px; object-fit: cover; border-radius: 10px; border: 1px solid var(--s-line); background: var(--s-figure-bg); }
+.at-preview span { flex: 1; min-width: 0; font-size: 13px; color: var(--s-ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.at-preview button { font: inherit; font-size: 13px; font-weight: 600; border: 0; background: none; color: var(--s-danger); cursor: pointer; padding: 6px; }
+.at-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px 10px; }
+.at-photo { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; font-weight: 600; color: var(--s-ink-dim); padding: 7px 12px; border-radius: 10px; cursor: pointer; }
+.at-photo:hover, .at-photo:focus-within { background: var(--s-sunken); color: var(--s-ink); }
+.at-photo input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+.at-hint { flex: 1; font-size: 12px; color: var(--s-ink-faint); }
+.at-bar .s-btn { gap: 6px; }
+.at-bar .s-btn svg { width: 16px; height: 16px; }
+.at-note { margin: 0; font-size: 12px; color: var(--s-ink-dim); }
+
+@media (min-width: 900px) {
+    .at-wrap { grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); align-items: stretch; }
+    .at-side, .at-pane { height: calc(100vh - 210px); min-height: 540px; }
+    .at-list { flex: 1; }
+}
+/* A phone shows the conversation, with a way to the earlier questions. */
+@media (max-width: 899px) {
+    .at-wrap:not(.show-list) .at-side { display: none; }
+    .at-wrap.show-list .at-pane { display: none; }
+    .at-to-list { display: inline-flex; }
+    .at-bubble { max-width: 88%; }
+    .at-hint { visibility: hidden; }
+    .at-msgs { max-height: 62vh; }
+}

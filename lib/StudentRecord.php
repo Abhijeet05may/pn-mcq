@@ -43,6 +43,7 @@ final class StudentRecord
         'admin/student_edit.php' => 'Student details (admin)', 'admin/student_view.php' => 'Student window (admin)',
         'admin/attempt_view.php' => 'A paper (admin)', 'teacher/student.php' => 'Student page (teacher)', 'teacher/attempt.php' => 'A paper (teacher)',
         'admin/student_doc.php' => 'A document (admin)', 'admin/chat.php' => 'A conversation (admin)',
+        'admin/ai_chats.php' => 'AI teacher conversation (admin)',
     ];
 
     private static ?bool $ready = null;

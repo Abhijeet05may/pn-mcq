@@ -31,7 +31,7 @@ return static function (array $ctx): array {
         'For an account: your roll number, batch and password (stored only as a one-way hash, never readable, even by us).',
         'If you are a student of the institute, what it keeps on your record: date of birth, gender (or that you prefer not to say), address, school and class, admission number and date, an emergency contact (name, relation, mobile) and your photo, and documents the institute keeps for you (such as a marksheet, a birth or transfer certificate, or a photo ID as a picture). We never keep an Aadhaar or any other identity number. Your teachers see your photo, nothing else of this record. Each time a member of staff opens your record or one of your papers, we note who and when, so the institute can check that only those who need it looked.',
         'Your tests: the answers you choose, your marks, the time you take, how sure you said you were, and how often you left the test screen.',
-        'What you write to us: doubts you ask (with any photo or PDF you add to them), mistakes you report in a question, and anything you type into the AI teacher.',
+        'What you write to us: doubts you ask (with any photo or PDF you add to them), mistakes you report in a question, and anything you type into the AI teacher. On the AI teacher\'s own page, where the institute switches it on, we keep each question you ask and the answer, and note that you sent a photo (the photo itself goes to the AI service and is not kept). The institute\'s office can read these conversations.',
         'Messages in the app, where the institute switches them on: what you and your teachers or the office write to each other, with any photo or PDF, and when each was read. Nobody in a conversation is shown your mobile number or email. The institute\'s office can read every conversation about a student, so that it can keep them safe and answer for them.',
         'Parent-teacher meetings, where the institute holds them: the time a parent books with each teacher and for which child. The teacher sees the time and the student\'s name, roll number and batch, never the parent\'s mobile number or email.',
         'Tickets, where the institute switches them on: a complaint or request you raise with the office, its category, what you and the office write, with any photo or PDF, and when it was answered and resolved. Only the office reads them; a parent\'s ticket is not shown to the child.',
@@ -63,7 +63,7 @@ return static function (array $ctx): array {
         $share[] = 'Google, only if you choose to sign in with Google.';
     }
     if ($ctx['ai']) {
-        $share[] = 'The AI service that writes the AI teacher\'s answers. It receives the question, your answer choice and what you type to the AI teacher; never your name, email, mobile or roll number. Do not type personal details there.';
+        $share[] = 'The AI service that writes the AI teacher\'s answers. It receives the question, your answer choice and what you type to the AI teacher, and a photo of a question you send it; never your name, email, mobile or roll number. Do not type personal details there.';
     }
 
     $privacy = [
@@ -99,6 +99,7 @@ return static function (array $ctx): array {
             'Messages in the app: while your account is in use. Deleting a student\'s account deletes every conversation about them; deleting a parent\'s account deletes the conversations they are in.',
             'Parent-teacher meeting bookings: while the accounts are in use; deleted with the parent\'s or the student\'s account.',
             'Tickets: ' . Privacy::TICKET_MONTHS . ' months after a resolved ticket was last changed; deleted, with its files, with the account of the student it is about, or of the parent who raised it.',
+            'Conversations on the AI teacher\'s page: ' . Privacy::AI_CHAT_MONTHS . ' months after the last message; you can delete one sooner, and all go with your account.',
             'Feedback surveys: the note that you answered goes with your account; the anonymous answers stay with the survey until the institute deletes it, as nobody can tell whose they are.',
             'Your record (date of birth, address, school, emergency contact, photo, documents and the rest): while your account is in use; emptied, and the photo and documents deleted, when the account is deleted. The note of which staff member opened your record: ' . Privacy::DATA_VIEW_MONTHS . ' months.',
             'Attendance, homework you handed in, your written answers in class tests, marks of tests on paper with their remarks, remarks on your report cards, and teachers\' notes about you: while your account is in use; removed with it (the marks of a class test or a test on paper stay, without your name or the remark, as for any test).',

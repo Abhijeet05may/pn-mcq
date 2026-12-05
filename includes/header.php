@@ -120,6 +120,7 @@ if (Auth::isAdmin()) {
     'admission' => ['Admission', 'admin/admission.php'],
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'chat'      => ['Conversations', 'admin/chat.php'],
+    'ai-chats'  => ['AI teacher chats', 'admin/ai_chats.php'],
     'tickets'   => ['Tickets',   'admin/tickets.php'],
     'surveys'   => ['Feedback surveys', 'admin/surveys.php'],
     'messages'  => ['Messages',  'admin/messages.php'],

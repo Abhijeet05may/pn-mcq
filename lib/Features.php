@@ -68,6 +68,7 @@ final class Features
         'notes'        => ['Study notes', 'content', 'Notes staff upload and students read on the site.', 'Students and staff'],
         'posters'      => ['Posters carousel', 'content', 'Pictures that turn at the top of the dashboard and the test lists.', 'Students and staff'],
         'ai_teacher'   => ['AI teacher (students)', 'ai', 'Explain with AI, a similar question, the test review and the weekly plan. Needs the AI helper on (AI helpers).', 'Students'],
+        'ai_ask'       => ['AI teacher page', 'ai', 'A page where a student asks the AI teacher any study question, typed or as a photo, and can send an answer on to a teacher as a doubt. Conversations are kept six months and the office can read them. Needs AI teacher (students) on; closed while a test of theirs is running.', 'Students and admins'],
         'ai_generator' => ['AI generator', 'ai', 'AI writes draft questions for staff to review before they reach the bank.', 'Staff'],
         'ai_fixer'     => ['AI fixer', 'ai', 'AI checks the bank (wording, LaTeX, solutions, options, keys and figures) and proposes fixes.', 'Staff'],
         'plans'        => ['Plans and online payment', 'money', 'Paid plans, checkout and receipts. Plans already bought keep working.', 'Students and staff'],
@@ -86,7 +87,7 @@ final class Features
      * needs the owner's own account, money taken online, the owner's product
      * for outside teachers, the AI with its running cost, and branches.
      */
-    public const PRESET_SKIP = ['videos', 'zoom', 'messaging', 'tutors', 'fees_online', 'branches', 'ai_teacher', 'ai_generator', 'ai_fixer'];
+    public const PRESET_SKIP = ['videos', 'zoom', 'messaging', 'tutors', 'fees_online', 'branches', 'ai_teacher', 'ai_ask', 'ai_generator', 'ai_fixer'];
 
     /**
      * Starting sets of features for a kind of institute (F79): key => [name,
@@ -126,6 +127,7 @@ final class Features
         'fees' => 'fees', 'fee-structures' => 'fees', 'ledger' => 'ledger', 'payroll' => 'payroll', 'teacher-salary' => 'payroll', 'my-salary' => 'payroll',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
+        'ai-chats' => 'ai_ask',
     ];
 
     /** Feature access values (lib/Access.php) that read as none while their feature is off. */

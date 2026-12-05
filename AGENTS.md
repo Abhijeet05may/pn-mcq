@@ -3468,6 +3468,43 @@ only reader and writer of `students.welcomed_at` and of the settings
   it closes with its button or Esc, with or without script.
 - Test: `tools/test_welcome_popup.php`.
 
+## Later additions (migration 088)
+
+**The AI teacher's own page** (`lib/AiTutor.php`, the only reader and writer
+of `ai_chats` and `ai_chat_messages`; `student/ai_teacher.php`,
+`admin/ai_chats.php`; owner's request of 6 Dec 2026: any study question,
+typed or as a photo, kept six months, the office reads whole conversations).
+- Who may use it is `AiTutor::canUse()` and nowhere else: Control Panel
+  `ai_ask` ("AI teacher page", on until switched off) **and** `ai_teacher`,
+  `Ai::enabled()`, and the student's Feature access value `ai_per_day`. Each
+  answer is one call against the same daily count as every student helper
+  (`Ai::remaining()`, `ai_usage` `student:<id>`); there is no second limit.
+- **Never while a paper of theirs takes answers** (`AiTutor::testBlock()`:
+  in progress, not the daily set, deadline within the grace window, or no
+  clock and started in the last three hours). Rule 1's spirit: a question
+  pasted from a running test would be the key. `quiz.php` never links here.
+- The call is `Ai::tutor()` (inside `Ai`, for `system()` and the student's
+  language): the question, the chapter if picked and the last
+  `AiTutor::HISTORY` messages, never a name, email or mobile. Nothing is kept
+  when the AI fails, so the student asks again.
+- **A photo is sent to the AI and never stored**: checked by its content
+  (`photoBytes()`, JPG/PNG/WEBP up to `PHOTO_BYTES`; the browser makes it
+  smaller first), and `had_photo` records only that there was one.
+- "Ask a teacher" under an answer (`askTeacher()`) makes one doubt through
+  `Doubts::ask()`, with the question and the answer read from the
+  conversation, never the form; `doubt_id` on the answer stops a second.
+  Only a student of a batch, within `doubts_per_day` (`teacherBlock()`).
+- Staff (`admin/ai_chats.php`, part `people.ai_chats`) read conversations of
+  their branches' students (`Branch::andStudentIn()`, `allowsStudent()`);
+  opening one is a `staff_data_views` line (`StudentRecord::PAGES`). Reading
+  only. Not in `qbank/` or `teacher/`: each conversation names its student.
+- Kept `Privacy::AI_CHAT_MONTHS` (6) after the last message (`Retention`,
+  `purgeOld()`); in the data download (`exportFor()`), deleted by
+  `MyData::erase()`; the student deletes one sooner. The Privacy Policy names
+  it (`Privacy::VERSION` 2026-12-06).
+- Test: `tools/test_ai_teacher.php`, through `tools/scratch/run_with_mock.php`
+  (the mock's free reply now says `[images: n]` when a picture came).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

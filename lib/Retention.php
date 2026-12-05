@@ -43,6 +43,8 @@ final class Retention
         $out['applications'] = Admission::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::APPLICATION_MONTHS . ' months', $now)));
         // A resolved ticket, with its files (migration 086).
         $out['tickets'] = Ticket::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::TICKET_MONTHS . ' months', $now)));
+        // A conversation on the AI teacher's page (migration 088).
+        $out['ai_chats'] = AiTutor::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::AI_CHAT_MONTHS . ' months', $now)));
         $out['enquiries'] = Enquiry::purgeOld(date('Y-m-d H:i:s', strtotime('-' . Privacy::ENQUIRY_MONTHS . ' months', $now)));
         $out['punch_locations'] = Attendance::clearOldLocations(date('Y-m-d H:i:s', strtotime('-' . Privacy::PUNCH_LOCATION_MONTHS . ' months', $now)));
         // Who opened which student's record (migration 068).

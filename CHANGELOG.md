@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.70.0 — 6 December 2026
+
+Migration 088 (`ai_chats`, `ai_chat_messages`).
+
+- **The AI teacher's own page** (student menu > AI teacher). A student asks
+  any study question in their own words, or as a photo from their book, and
+  the AI explains it step by step; they ask again below the answer until it is
+  clear. Earlier questions are listed beside the page and can be deleted.
+  Each answer uses one of the student's AI answers for the day (Feature access
+  "AI teacher answers a day"). The page is closed while one of their tests is
+  running. A student of a batch can send an answer that is still not clear to
+  their teacher as a doubt ("Ask a teacher").
+- The photo goes to the AI and is not kept. Conversations are kept six months
+  after their last message, are in the student's data download and are
+  deleted with the account. The Privacy Policy says so (version 2026-12-06:
+  every account is asked to agree again).
+- **AI teacher chats** (Admin > Students). The office reads every
+  conversation of its branches' students; each opening is noted for the super
+  admin under Data views. Control access part "AI teacher chats".
+- Control Panel: "AI teacher page" switches the student page and the staff
+  list together; it also needs the AI teacher switched on.
+- Also since 1.69.0: the student Profile's emails as switches, the password
+  eye, "Sign out on this device", a day, night and device switch in the
+  student sidebar, the Profile's Study tab, a larger calendar on a computer,
+  and Conversations laid out like a messenger.
+
 ## 1.69.0 — 6 December 2026
 
 Migration 087 (`students.welcomed_at`).

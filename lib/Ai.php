@@ -635,6 +635,61 @@ final class Ai
         ), self::describe($q) . "\nThe student's doubt: " . mb_substr($doubt, 0, 2000), true);
     }
 
+    /**
+     * The AI teacher's own page (lib/AiTutor.php): an answer to any study
+     * question the student types, with an optional photo of it. Earlier
+     * turns of the same conversation come as [['role' => 'student'|'ai',
+     * 'body' => ...], ...]. Never cached (each question is the student's
+     * own) and counted against their daily answers like every helper.
+     *
+     * @param array{mime:string,data:string}|null $photo
+     * @throws RuntimeException with a message safe to show a student
+     */
+    public static function tutor(int $studentId, array $history, string $question, ?array $photo, string $subject, string $chapter): string
+    {
+        if (!self::enabled()) {
+            throw new RuntimeException('The AI teacher is switched off.');
+        }
+        if (self::remaining($studentId) <= 0) {
+            throw new RuntimeException('You have used today\'s AI answers. They reset tomorrow.');
+        }
+        [$known, $exam] = self::studentContext($studentId);
+        $subject = $subject !== '' ? $subject : $known;
+        $role = self::fill('You are a patient {subject} teacher for a student preparing for {exam}.', $subject, $exam)
+            . ' The student asks you a study question in their own words' . ($photo ? ', with a photo of it' : '') . '.'
+            . ' Explain the idea first, then solve it step by step, and end with the answer and one line on how to check it.'
+            . ' If the photo or question is unclear, say what you cannot read instead of guessing.'
+            . ' If it is not about studies, say kindly that you only help with studies.'
+            . ' Never ask for or repeat personal details. You are an AI, not their teacher: when unsure, say so and suggest asking their teacher.';
+        $lines = [];
+        if ($chapter !== '') {
+            $lines[] = 'Chapter: ' . $chapter;
+        }
+        if ($history) {
+            $lines[] = 'Earlier in this conversation:';
+            foreach ($history as $h) {
+                $lines[] = ($h['role'] === 'ai' ? 'You: ' : 'Student: ') . mb_substr((string)$h['body'], 0, 1500);
+            }
+            $lines[] = '';
+        }
+        $lines[] = 'The student asks: ' . ($question !== '' ? mb_substr($question, 0, 2000) : 'Please solve the question in the photo.');
+
+        $provider = self::provider();
+        $r = AiClient::call($provider, self::model($provider, true), self::system($role, $studentId), implode("\n", $lines), [
+            'max_tokens' => 1500,
+            'images'     => $photo ? [$photo] : [],
+            'timeout'    => 60,
+            'switch_on_timeout' => true,
+            'who'        => 'student:' . $studentId,
+        ]);
+        if (!$r['ok'] || trim($r['text']) === '') {
+            // The provider's own words may name keys and settings; the student gets a plain line.
+            error_log('AI teacher failed: ' . (string)$r['error']);
+            throw new RuntimeException('The AI teacher could not answer just now. Please try again in a minute.');
+        }
+        return trim($r['text']);
+    }
+
     /** A short note on one finished paper. Cached per attempt. */
     public static function testSummary(int $studentId, array $attempt, array $report): string
     {

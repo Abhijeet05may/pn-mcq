@@ -89,6 +89,7 @@ final class StaffAccess
         'people.doubts'  => ['Doubts', 'people', 'Reading and answering students\' doubts.', false],
         'people.bulk'    => ['Message to many', 'people', 'Notices and emails to a batch\'s students or parents, every student or parent, or enquiries.', false],
         'people.chat'    => ['Conversations', 'people', 'Messages with students, parents and teachers; reading every conversation about a student (decision F32).', false],
+        'people.ai_chats' => ['AI teacher chats', 'people', 'Reading what students asked the AI teacher on its own page, and what it answered. Kept to the admin\'s branches; each opening is noted for the super admin.', false],
         'people.messages' => ['Contact messages', 'people', 'The inbox of the public Contact page.', false],
         'people.notices' => ['Notices to students', 'people', 'Announcements on the student dashboard.', false],
         'tests.patterns' => ['Marking and mock papers', 'tests', 'Exam patterns, sections, marking and schedules.', false],
@@ -189,7 +190,7 @@ final class StaffAccess
         'people.admission' => 'admission',
         'academic.lectures' => 'videos', 'teach.lectures' => 'videos', 'teach.lectures_publish' => 'videos',
         'money.fees' => 'fees', 'money.ledger' => 'ledger', 'money.payroll' => 'payroll',
-        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.chat' => 'chat', 'people.bulk' => 'bulk', 'teach.messages' => 'chat', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
+        'people.doubts' => 'doubts', 'teach.doubts' => 'doubts', 'people.chat' => 'chat', 'people.ai_chats' => 'ai_ask', 'people.bulk' => 'bulk', 'teach.messages' => 'chat', 'people.messages' => 'contact', 'tests.group' => 'group_tests',
         'site.posters' => 'posters', 'site.blog' => 'blog', 'site.course_pages' => 'course_pages', 'money.plans' => 'plans',
     ];
 
@@ -251,7 +252,7 @@ final class StaffAccess
         'admin/fees.php' => 'money.fees', 'admin/fee_structures.php' => 'money.fees', 'admin/fee_student.php' => 'money.fees', 'admin/fee_receipt.php' => 'money.fees',
         'admin/at_risk.php' => 'people.at_risk', 'teacher/at_risk.php' => 'teach.students',
         'admin/surveys.php' => 'people.surveys', 'admin/tickets.php' => 'people.tickets', 'admin/ticket_file.php' => 'people.tickets',
-        'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat', 'admin/bulk.php' => 'people.bulk',
+        'admin/doubts.php' => 'people.doubts', 'admin/doubt_file.php' => 'people.doubts', 'admin/chat.php' => 'people.chat', 'admin/chat_file.php' => 'people.chat', 'admin/ai_chats.php' => 'people.ai_chats', 'admin/bulk.php' => 'people.bulk',
         'admin/messages.php' => 'people.messages',
         'admin/announcements.php' => 'people.notices',
         'admin/patterns.php' => 'tests.patterns', 'admin/paper_analysis.php' => 'tests.patterns', 'admin/pattern_edit.php' => 'tests.patterns',

@@ -50,6 +50,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'inbox'    => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
         'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
         'messages' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
+        'ai-teacher' => '<path d="M12 3l1.8 4.6L18.5 9l-4.7 1.4L12 15l-1.8-4.6L5.5 9l4.7-1.4z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/>',
         'doubts'   => '<path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M10 8.5a2 2 0 1 1 2.8 1.8c-.5.2-.8.7-.8 1.2M12 14h.01"/>',
         'plans'    => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
         'surveys'  => '<path d="M9 3h6v3H9z"/><path d="M15 4.5h3a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5.5a1 1 0 0 1 1-1h3"/><path d="M8.5 11h1M12 11h3.5M8.5 15h1M12 15h3.5"/>',
@@ -156,6 +157,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         // Badges (migration 082): kept on an account.
         if ($signedIn && Badges::on()) {
             $groups['Study tools'][] = ['badges', 'Badges', url('student/badges.php')];
+        }
+        // The AI teacher's own page (migration 088): only to an account it is open to.
+        if ($signedIn && AiTutor::canUse((int)Student::id())) {
+            $groups['Study tools'][] = ['ai-teacher', 'AI teacher', url('student/ai_teacher.php')];
         }
         if (Features::on('doubts')) {
             $groups['Study tools'][] = ['doubts', 'Doubts', url('student/doubts.php')];
