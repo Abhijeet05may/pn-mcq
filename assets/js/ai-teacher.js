@@ -166,7 +166,8 @@
         } else {
             send.textContent = 'Asking…';
         }
-        fetch(form.action, { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+        // getAttribute, not form.action: the form's hidden field named "action" hides that property.
+        fetch(form.getAttribute('action'), { method: 'POST', body: data, credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
             .then(function (r) { return r.json().catch(function () { return null; }); })
             .then(function (d) {
                 if (d && d.ok && d.redirect) { window.location.href = d.redirect; return; }
