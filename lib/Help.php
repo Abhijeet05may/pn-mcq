@@ -1690,6 +1690,16 @@ final class Help
             ],
         ],
 
+        'super/ai_students.php' => [
+            'How much each student used the AI helpers. Only you see this page.',
+            [
+                'Answers and tokens are what the AI provider reported for each answer: the AI teacher page, explanations, doubt replies and every other student helper. A saved answer given again costs nothing and is not counted.',
+                'The estimated cost uses today\'s provider and the prices under AI helpers > Question generator, in rupees at the rate set there. If the provider was changed during the period, it is only an estimate.',
+                'Today shows the answers used and left against the student\'s own daily limit (Feature access, never more than the site\'s limit on AI helpers).',
+                'Chats opens that student\'s conversations with the AI teacher.',
+            ],
+        ],
+
         'super/data_views.php' => [
             'Who opened which student\'s record. Only you see this page.',
             [

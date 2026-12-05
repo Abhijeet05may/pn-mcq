@@ -3504,6 +3504,11 @@ typed or as a photo, kept six months, the office reads whole conversations).
   it (`Privacy::VERSION` 2026-12-06).
 - Test: `tools/test_ai_teacher.php`, through `tools/scratch/run_with_mock.php`
   (the mock's free reply now says `[images: n]` when a picture came).
+- **AI use by student** (`super/ai_students.php`, super admin only; reading
+  only through `Ai::usageByStudent()`): each student's answers and tokens from
+  `ai_usage` (as the provider reported them, every student helper together),
+  an estimated cost at today's provider's prices (`AiGenerator::cost()`, in
+  rupees), and today's answers against `Ai::remaining()`.
 
 ## Design
 

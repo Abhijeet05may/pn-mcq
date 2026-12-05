@@ -28,6 +28,10 @@ Migration 088 (`ai_chats`, `ai_chat_messages`).
   admin under Data views. Control access part "AI teacher chats".
 - Control Panel: "AI teacher page" switches the student page and the staff
   list together; it also needs the AI teacher switched on.
+- **AI use by student** (Super admin > AI use by student). How much each
+  student used the AI helpers today or in the last 7, 30 or 90 days: answers,
+  tokens, an estimated cost in rupees at the provider's prices, and today's
+  answers used and left. Search by name or roll number.
 - Also since 1.69.0: the student Profile's emails as switches, the password
   eye, "Sign out on this device", a day, night and device switch in the
   student sidebar, the Profile's Study tab, a larger calendar on a computer,

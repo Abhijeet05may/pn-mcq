@@ -144,6 +144,36 @@ final class Ai
         return max(0, $limit - $used);
     }
 
+    /**
+     * What each student used, for super/ai_students.php: answers and tokens
+     * over the last $days days (0: today), as the providers reported them
+     * into ai_usage. Accounts only; a guest has no AI helpers.
+     *
+     * @return list<array{id:int,name:string,roll_no:string,type:string,days:int,answers:int,tin:int,tout:int}>
+     */
+    public static function usageByStudent(int $days, string $q = '', string $sort = 'answers', int $limit = 200): array
+    {
+        $args = [];
+        $where = "u.who LIKE 'student:%' AND u.day >= CURDATE() - INTERVAL " . max(0, min($days, 400)) . ' DAY';
+        $q = trim($q);
+        if ($q !== '') {
+            $where .= ' AND (s.name LIKE ? OR s.roll_no LIKE ?)';
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            array_push($args, $like, $like);
+        }
+        $order = safe_sort($sort, ['answers', 'tokens'], 'answers') === 'tokens' ? 'tokens DESC, answers DESC' : 'answers DESC, tokens DESC';
+        $rows = Db::all("SELECT s.id, s.name, s.roll_no, s.account_type, s.signup_source,
+                                COUNT(DISTINCT u.day) AS days, SUM(u.calls) AS answers,
+                                SUM(u.input_tokens) AS tin, SUM(u.output_tokens) AS tout,
+                                SUM(u.input_tokens) + SUM(u.output_tokens) AS tokens
+                           FROM ai_usage u JOIN students s ON s.id = CAST(SUBSTRING(u.who, 9) AS UNSIGNED)
+                          WHERE $where
+                          GROUP BY s.id ORDER BY $order, s.name LIMIT " . max(1, $limit), $args);
+        return array_map(static fn($r) => ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'roll_no' => (string)$r['roll_no'],
+            'type' => Student::type($r), 'days' => (int)$r['days'], 'answers' => (int)$r['answers'],
+            'tin' => (int)$r['tin'], 'tout' => (int)$r['tout']], $rows);
+    }
+
     public const LANGUAGE_NAMES = ['hinglish' => 'Hinglish', 'english' => 'English', 'hindi' => 'Hindi'];
 
     /** The institute's language for AI answers (the super admin's setting). */

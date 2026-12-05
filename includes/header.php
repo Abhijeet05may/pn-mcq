@@ -231,6 +231,7 @@ if (Auth::isSuper()) {
       'super-setup'  => ['Site profile', 'super/setup.php'],
       'super-branches' => ['Branches', 'super/branches.php'],
       'super-ai'     => ['AI helpers',  'super/ai.php'],
+      'super-ai-students' => ['AI use by student', 'super/ai_students.php'],
       'super-integrations' => ['Integrations', 'super/integrations.php'],
       'super-tutors' => ['Teacher users', 'super/tutors.php'],
       'super-tutor-products' => ['Teacher products', 'super/tutor_products.php'],
