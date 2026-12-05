@@ -50,6 +50,12 @@ $pfMethod = ['password' => 'Password', 'code' => 'Email code', 'google' => 'Goog
                                 <input type="hidden" name="device" value="<?= (int)$d['id'] ?>">
                                 <button type="submit" class="s-btn quiet">Sign out</button>
                             </form>
+                        <?php else: ?>
+                            <?php /* This device: the menu's own Sign out, which also takes it off this list. */ ?>
+                            <form method="post" action="<?= e(url('student/logout.php')) ?>" style="margin: 0;">
+                                <?= csrf_field() ?>
+                                <button type="submit" class="s-btn quiet">Sign out</button>
+                            </form>
                         <?php endif; ?>
                     </li>
                 <?php endforeach; ?>

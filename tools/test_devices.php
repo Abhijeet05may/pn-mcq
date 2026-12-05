@@ -155,6 +155,17 @@ try {
     signin($pc2, $rollA, 'secret34x');
     check('a device idle for ' . Access::DEVICE_IDLE_DAYS . ' days frees its place', str_contains($pc2->location, 'home.php') && count(devices($a)) === 2, $pc2->location);
 
+    // ---- this device signs itself out from the list ------------------------------------------------------
+    $h = $pc2->get('student/profile.php');
+    $pane = preg_match('#id="pf-devices".*?</ul>#s', $h, $m) ? $m[0] : '';
+    check('this device has its own Sign out, the menu\'s', (bool)preg_match('#<li class="pd-item is-this">.*?action="[^"]*/logout\.php".*?Sign out</button>#s', $pane), substr(strip_tags($pane), 0, 200));
+    $pc2->post('student/logout.php', ['_csrf' => Browser::csrf($h)]);
+    $out = $pc2->location;
+    $home = $pc2->get('student/home.php');
+    check('pressing it signs this device out and takes it off the list', count(devices($a)) === 1 && str_contains($out, 'login.php') && $pc2->location !== '' && !str_contains($home, 'Signed-in devices'),
+        count(devices($a)) . ' | ' . $out . ' | ' . $pc2->location);
+    signin($pc2, $rollA, 'secret34x');
+
     // ---- staff ----------------------------------------------------------------------------------------
     $pw = 'Dv#' . $tag . 'x1';
     foreach (['admin', 'editor'] as $role) {
