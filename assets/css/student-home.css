@@ -206,3 +206,49 @@
 
     .chart-plot { height: 170px; }
 }
+
+/* ---- Welcome on the first visit (lib/Welcome.php) -------------------- */
+.welcome {
+    width: min(560px, calc(100vw - 24px)); max-height: calc(100vh - 24px);
+    margin: auto; padding: 0; border: 0; border-radius: 16px; overflow: auto;
+    background: var(--s-card); color: var(--s-ink); box-shadow: var(--s-shadow-md);
+}
+/* Printed open for a browser without script: then it sits in the page. */
+.welcome[open]:not(:modal) { position: fixed; inset: 12px; z-index: 50; }
+.welcome::backdrop { background: var(--s-overlay); }
+.welcome-head {
+    padding: 22px 22px 18px;
+    background: linear-gradient(135deg, var(--s-aside-from), var(--s-aside-to));
+    color: var(--s-aside-ink);
+}
+.welcome-kicker { margin: 0 0 4px; font-size: 13px; color: var(--s-aside-dim); }
+.welcome-head h2 { margin: 0 0 6px; font-size: 24px; color: var(--s-aside-ink); }
+.welcome-head p { margin: 0; color: var(--s-aside-dim); line-height: 1.45; }
+.welcome-facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.welcome-facts span { padding: 4px 10px; border-radius: 999px; background: var(--s-aside-chip); font-size: 13px; color: var(--s-aside-dim); }
+.welcome-facts b { color: var(--s-aside-ink); }
+.welcome-body { padding: 18px 22px 4px; }
+.welcome-note {
+    margin: 0 0 16px; padding: 12px 14px; border-radius: var(--s-radius-lg);
+    border-left: 3px solid var(--s-primary); background: var(--s-sunken); line-height: 1.5;
+}
+.welcome-sub { margin: 0 0 8px; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--s-ink-faint); }
+.welcome-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.welcome-list a {
+    display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: var(--s-radius-lg);
+    color: inherit; text-decoration: none;
+}
+.welcome-list a:hover, .welcome-list a:focus-visible { background: var(--s-sunken); }
+.welcome-list .ico { width: 36px; height: 36px; border-radius: 10px; }
+.welcome-list .ico svg { width: 18px; height: 18px; }
+.welcome-list b { display: block; font-size: 14px; }
+.welcome-list small { display: block; font-size: 13px; color: var(--s-ink-dim); line-height: 1.4; }
+.welcome-tests { margin: 10px 0 0; }
+.welcome-foot {
+    position: sticky; bottom: 0; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end;
+    padding: 14px 22px 18px; background: var(--s-card); border-top: 1px solid var(--s-line-soft);
+}
+.welcome-body { padding-bottom: 14px; }
+@media (min-width: 600px) {
+    .welcome-list { grid-template-columns: 1fr 1fr; }
+}

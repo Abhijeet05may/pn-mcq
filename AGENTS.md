@@ -3443,6 +3443,31 @@ session), with each one's value now. It reads only and changes nothing.
   `tools/test_access_guide.php` fails; so does a key left there after the code
   dropped it.
 
+## Later additions (migration 087)
+
+**A welcome on the first visit to the dashboard** (`lib/Welcome.php`, the
+only reader and writer of `students.welcomed_at` and of the settings
+`welcome_note_student` / `welcome_note_user`; owner's request of 6 Dec 2026).
+- `Welcome::claim()` marks the account in the same UPDATE that decides it is
+  due, so the window shows once per account on whichever device, and never
+  twice from two tabs. `student/home.php` calls it and must show the window on
+  that same response. Every sign-in lands there; a group link that sends the
+  student on (`after_signin`) leaves it for the next visit.
+- What it lists is `Welcome::content()`, read from the same switches as the
+  student's menu (`Features::on()`, `Access`, `DailySet::available()`,
+  `Notes::canRead()`, a batch for batch work), so it never offers what is off
+  for that person. An institute student sees their roll number and batch; a
+  user never a roll number, but their tests a day and "See plans" while a plan
+  is on sale.
+- The admin's note (Settings > Welcome message, one per kind of account) is
+  plain text, printed with `e()` and line breaks only; `settings.welcome` in
+  Staff activity.
+- Migration 087 marks accounts already in use (signed in or with a paper) as
+  welcomed (owner's choice: only new accounts see it).
+- The window is a `<dialog>` printed open and made modal by a line of script;
+  it closes with its button or Esc, with or without script.
+- Test: `tools/test_welcome_popup.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

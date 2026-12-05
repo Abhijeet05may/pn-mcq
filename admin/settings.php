@@ -43,6 +43,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'admis
     redirect('admin/settings.php#admission');
 }
 
+// The admin's own words in the welcome a new account sees once on its dashboard (lib/Welcome.php, migration 087).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'welcome_note') {
+    csrf_check();
+    Welcome::saveNotes((array)($_POST['welcome'] ?? []));
+    StaffAudit::log('settings.welcome', 'Changed the welcome message for new accounts');
+    flash('Saved. New accounts see it on their first visit to the dashboard.', 'success');
+    redirect('admin/settings.php#welcome');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'exam_banks') {
     csrf_check();
     ExamBank::save((array)($_POST['exam_banks'] ?? []));
@@ -207,6 +216,7 @@ require __DIR__ . '/../includes/header.php';
         <a href="#results">After a test</a>
         <?php if ($isSuper): ?><a href="#sign-in">Student sign-in</a><?php endif; ?>
         <a href="#test-screen">Test screen</a>
+        <?php if (Welcome::ready()): ?><a href="#welcome">Welcome message</a><?php endif; ?>
         <a href="#exam-banks">Questions under each exam</a>
         <div class="st-related">
             <span class="st-nav-head">Elsewhere</span>
@@ -311,6 +321,25 @@ require __DIR__ . '/../includes/header.php';
                     <input type="text" id="adm-prefix" name="admission_prefix" class="form-control" maxlength="12" value="<?= e((string)(get_setting('admission_prefix') ?: 'ADM')) ?>"></div>
                 <div class="form-group"><span class="cell-sub">Next: <?= e(StudentRecord::nextAdmissionNo()) ?></span></div>
                 <div class="form-group"><button type="submit" class="btn">Save</button></div>
+            </form>
+        </div>
+        <?php endif; ?>
+
+        <?php if (Welcome::ready()): ?>
+        <div class="panel" id="welcome">
+            <div class="st-head">
+                <span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg></span>
+                <div><h2>Welcome message</h2><p>A new account sees a welcome window once, on its first visit to the dashboard: their name, roll number and batch for an institute student, and the parts of the site open to them. Your message, if you write one, is shown at the top of it. Leave a box empty to show the window without it.</p></div>
+            </div>
+            <form method="post" action="settings.php" style="display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5);">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="welcome_note">
+                <div class="form-group"><label class="form-label" for="welcome-student">For institute students</label>
+                    <textarea id="welcome-student" name="welcome[student]" class="form-control" rows="4" maxlength="<?= Welcome::NOTE_MAX ?>" placeholder="For example: Classes start on Monday at 8 am. Bring your ID card."><?= e(Welcome::note(Student::TYPE_STUDENT)) ?></textarea></div>
+                <div class="form-group"><label class="form-label" for="welcome-user">For users (who made their own account)</label>
+                    <textarea id="welcome-user" name="welcome[user]" class="form-control" rows="4" maxlength="<?= Welcome::NOTE_MAX ?>" placeholder="For example: Start with a practice test in your first chapter."><?= e(Welcome::note(Student::TYPE_USER)) ?></textarea></div>
+                <p class="cell-sub" style="margin: 0;">Plain text, up to <?= Welcome::NOTE_MAX ?> characters each; line breaks are kept. Accounts already in use before this was added are not shown the window.</p>
+                <div><button type="submit" class="btn">Save message</button></div>
             </form>
         </div>
         <?php endif; ?>

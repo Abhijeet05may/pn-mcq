@@ -31,6 +31,7 @@ final class StaffAudit
         'attendance.reject'  => 'Refused an attendance correction',
         'attendance.slack'   => 'Set the minutes for a late or early class',
         'settings.admission' => 'Set how admission numbers start',
+        'settings.welcome'   => 'Changed the welcome message for new accounts',
         'document.add'       => 'Added a student\'s document',
         'document.verify'    => 'Marked a student\'s document checked',
         'document.unverify'  => 'Took the checked mark off a student\'s document',

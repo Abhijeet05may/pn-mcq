@@ -221,6 +221,9 @@ $goalPct  = min(100, (int)round(100 * $today / max(1, $goal)));
 
 $pastShown = 6;
 
+// The first visit to the dashboard is welcomed, once (lib/Welcome.php, migration 087).
+$welcome = Welcome::claim($studentId) ? Welcome::content() : null;
+
 require_once __DIR__ . '/../includes/student_shell.php';
 require_once __DIR__ . '/../includes/poster_carousel.php';
 require_once __DIR__ . '/../includes/badges_view.php';
@@ -615,4 +618,43 @@ $pastRow = static function (array $a) use ($showResult): void {
         </section>
     </div>
 </main>
+<?php if ($welcome): ?>
+    <?php /* Printed open, so it shows without script too; the script makes it a modal window. */ ?>
+    <dialog class="welcome" id="welcome" open aria-labelledby="welcome-title">
+        <div class="welcome-head">
+            <p class="welcome-kicker">Welcome to <?= e(brand_name()) ?></p>
+            <h2 id="welcome-title">Hello, <?= e(trim(strtok($welcome['name'], ' ') ?: $welcome['name'])) ?></h2>
+            <p>Your account is ready. This is your dashboard: your tests, results and what to do next start here.</p>
+            <?php if ($welcome['roll'] !== '' || $welcome['batches'] !== ''): ?>
+                <div class="welcome-facts">
+                    <?php if ($welcome['roll'] !== ''): ?><span>Roll number <b><?= e($welcome['roll']) ?></b></span><?php endif; ?>
+                    <?php if ($welcome['batches'] !== ''): ?><span>Batch <b><?= e($welcome['batches']) ?></b></span><?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+        <div class="welcome-body">
+            <?php if ($welcome['note'] !== ''): ?>
+                <div class="welcome-note"><?= nl2br(e($welcome['note'])) ?></div>
+            <?php endif; ?>
+            <p class="welcome-sub">What you can do here</p>
+            <ul class="welcome-list">
+                <?php foreach ($welcome['points'] as $p): ?>
+                    <li><a href="<?= e($p['href']) ?>"><span class="ico"><?= home_icon($p['icon']) ?></span>
+                        <span><b><?= e($p['title']) ?></b><small><?= e($p['text']) ?></small></span></a></li>
+                <?php endforeach; ?>
+            </ul>
+            <?php if ($welcome['tests'] !== null): ?><p class="s-small welcome-tests"><?= e($welcome['tests']) ?></p><?php endif; ?>
+        </div>
+        <form method="dialog" class="welcome-foot">
+            <?php if ($welcome['plans']): ?><a class="s-btn quiet" href="<?= e(url('student/plans.php')) ?>">See plans</a><?php endif; ?>
+            <button type="submit" class="s-btn" autofocus>Go to my dashboard</button>
+        </form>
+    </dialog>
+    <script>
+    (function () {
+        var d = document.getElementById('welcome');
+        if (d && typeof d.showModal === 'function') { d.close(); d.showModal(); d.scrollTop = 0; }
+    })();
+    </script>
+<?php endif; ?>
 <?php student_shell_end(); ?>

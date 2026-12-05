@@ -7,6 +7,21 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.69.0 — 6 December 2026
+
+Migration 087 (`students.welcomed_at`).
+
+- **A welcome on the first visit** (the student dashboard). A new institute
+  student or user who opens their dashboard for the first time sees a welcome
+  window once, on whichever device: their first name, an institute student's
+  roll number and batch, and up to six parts of the site open to them
+  (practice, mock tests, class tests, timetable, homework, daily revision,
+  notes and the rest), each only while it is switched on for them. A user also
+  sees their tests a day and, while a plan is on sale, "See plans". The admin
+  may add a message of their own, one for institute students and one for
+  users, under Admin > Settings > Welcome message. Accounts already in use
+  before this release are not shown it.
+
 ## 1.68.0 — 4 December 2026
 
 No migration.

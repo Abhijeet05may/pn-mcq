@@ -112,6 +112,7 @@ final class Migrator
         '084_parent_from_student.sql'    => [['c', 'parent_students.confirmed_at'], ['c', 'parent_students.source']],
         '085_admission.sql'              => [['t', 'admission_applications'], ['t', 'application_files']],
         '086_surveys_tickets.sql'        => [['t', 'surveys'], ['t', 'survey_questions'], ['t', 'survey_responses'], ['t', 'survey_takers'], ['t', 'tickets'], ['t', 'ticket_messages']],
+        '087_welcome.sql'                => [['c', 'students.welcomed_at']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */
