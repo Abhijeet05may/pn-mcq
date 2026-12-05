@@ -34,9 +34,12 @@ function chat_handle(array $v, string $self): array
         if ($msgs && $t['member']) {
             Chat::markRead($v, (int)$t['id']);
         }
+        // The day of the last message shown, so a new day still gets its line above it.
+        $day = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_GET['day'] ?? '')) ? (string)$_GET['day'] : '';
         ob_start();
-        chat_messages_html($msgs, $self);
-        echo json_encode(['html' => ob_get_clean(), 'last' => $msgs ? (int)end($msgs)['id'] : (int)($_GET['after'] ?? 0), 'unread' => Chat::unreadCount($v)]);
+        chat_messages_html($msgs, $self, $day);
+        echo json_encode(['html' => ob_get_clean(), 'last' => $msgs ? (int)end($msgs)['id'] : (int)($_GET['after'] ?? 0),
+            'day' => $msgs ? substr((string)end($msgs)['created_at'], 0, 10) : $day, 'unread' => Chat::unreadCount($v)]);
         exit;
     }
 
@@ -92,17 +95,85 @@ function chat_handle(array $v, string $self): array
     ];
 }
 
-/** The messages as list items (the page and the poll share it). */
-function chat_messages_html(array $msgs, string $self): void
+/** Two letters for a person's round mark, from their label ("Neha Rao (teacher)" → "NR"). */
+function chat_initials(string $label): string
+{
+    $label = trim((string)preg_replace('/\(.*?\)/u', '', $label));
+    $words = preg_split('/[\s,]+/u', $label, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $out = '';
+    foreach (array_slice($words, 0, 2) as $w) {
+        $out .= mb_strtoupper(mb_substr($w, 0, 1));
+    }
+    return $out !== '' ? $out : '?';
+}
+
+/** The round mark beside a conversation: a building for the office, else two letters. */
+function chat_avatar(string $label): string
+{
+    if (str_starts_with($label, 'The office')) {
+        return '<svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 10h.01M15 10h.01"/></svg>';
+    }
+    return e(chat_initials($label));
+}
+
+/** When a conversation last moved: the time today, the day this year, else the date. */
+function chat_when(?string $at): string
+{
+    $ts = $at ? strtotime($at) : false;
+    if (!$ts) {
+        return '';
+    }
+    if (date('Y-m-d', $ts) === date('Y-m-d')) {
+        return date('h:i A', $ts);
+    }
+    if (date('Y-m-d', $ts) === date('Y-m-d', strtotime('-1 day'))) {
+        return 'Yesterday';
+    }
+    return date(date('Y', $ts) === date('Y') ? 'j M' : 'j M Y', $ts);
+}
+
+/** The line between days: Today, Yesterday, or the date. */
+function chat_day_label(string $day): string
+{
+    if ($day === date('Y-m-d')) {
+        return 'Today';
+    }
+    if ($day === date('Y-m-d', strtotime('-1 day'))) {
+        return 'Yesterday';
+    }
+    $ts = strtotime($day);
+    return $ts ? date('l, j F Y', $ts) : $day;
+}
+
+/**
+ * The messages as list items (the page and the poll share it), with a line
+ * above the first message of each day. $prevDay is the day of the message
+ * shown just before these ('' for none).
+ */
+function chat_messages_html(array $msgs, string $self, string $prevDay = ''): void
 {
     $fileBase = preg_replace('~chat\.php$~', 'chat_file.php', $self);
-    foreach ($msgs as $m): ?>
+    foreach ($msgs as $m):
+        $day = substr((string)$m['created_at'], 0, 10);
+        if ($day !== $prevDay): $prevDay = $day; ?>
+            <li class="c-day" role="separator"><span><?= e(chat_day_label($day)) ?></span></li>
+        <?php endif; ?>
         <li class="c-msg<?= $m['mine'] ? ' mine' : '' ?>" data-id="<?= (int)$m['id'] ?>">
-            <div class="c-meta"><b><?= e($m['mine'] ? 'You' : (string)$m['who']) ?></b> · <?= e(fmt_datetime((string)$m['created_at'])) ?></div>
-            <div class="c-body"><?= e((string)$m['body']) ?></div>
-            <?php if ($m['files']): ?>
-                <div class="c-files"><?php foreach ($m['files'] as $i => $f): ?><a href="<?= e(url($fileBase . '?m=' . (int)$m['id'] . '&i=' . $i)) ?>" target="_blank" rel="noopener"><?= e((string)$f['name']) ?></a><?php endforeach; ?></div>
-            <?php endif; ?>
+            <div class="c-bubble">
+                <?php if (!$m['mine']): ?><div class="c-from"><?= e((string)$m['who']) ?></div><?php endif; ?>
+                <?php if (trim((string)$m['body']) !== ''): ?><div class="c-body"><?= e((string)$m['body']) ?></div><?php endif; ?>
+                <?php if ($m['files']): ?>
+                    <div class="c-files"><?php foreach ($m['files'] as $i => $f):
+                        $pdf = (bool)preg_match('/\.pdf$/i', (string)$f['name']); ?>
+                        <a class="c-file" href="<?= e(url($fileBase . '?m=' . (int)$m['id'] . '&i=' . $i)) ?>" target="_blank" rel="noopener">
+                            <?php if ($pdf): ?><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg>
+                            <?php else: ?><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 17-5-5-9 8"/></svg><?php endif; ?>
+                            <span><?= e((string)$f['name']) ?></span>
+                        </a>
+                    <?php endforeach; ?></div>
+                <?php endif; ?>
+                <div class="c-time"><?= $m['mine'] ? 'You · ' : '' ?><time datetime="<?= e(str_replace(' ', 'T', (string)$m['created_at'])) ?>" title="<?= e(fmt_datetime((string)$m['created_at'])) ?>"><?= e(date('h:i A', strtotime((string)$m['created_at']))) ?></time></div>
+            </div>
         </li>
     <?php endforeach;
 }
@@ -111,7 +182,12 @@ function chat_render(array $v, array $s, string $self): void
 {
     $isAdmin = $v['kind'] === 'staff' && in_array($v['role'], [ROLE_ADMIN, ROLE_SUPER], true);
     $tabQ = $s['tab'] !== 'mine' ? '&tab=' . $s['tab'] : '';
+    $listUrl = url($self . ($s['tab'] !== 'mine' ? '?tab=' . $s['tab'] : ''));
     $t = $s['thread'];
+    $open = $t || $s['new'];
+    $back = '<a class="c-back" href="' . e($listUrl) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All conversations</a>';
+    $clip = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 11-8.6 8.6a5 5 0 0 1-7-7L14 4a3.4 3.4 0 0 1 4.8 4.8L10.2 17.4a1.7 1.7 0 0 1-2.4-2.4L15.5 7.3"/></svg>';
+    $plane = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg>';
     ?>
     <style>
         /* The --s- tokens are defined on every page and turn dark only inside body.s-themed (student, parent and
@@ -119,125 +195,238 @@ function chat_render(array $v, array $s, string $self): void
         .c-wrap { --c-line: var(--border); --c-card: var(--surface-raised); --c-sunken: var(--surface-sunken);
                   --c-ink: var(--text-primary); --c-dim: var(--text-muted); --c-accent: var(--accent);
                   --c-accent-soft: var(--accent-soft); --c-on: var(--text-on-accent); --c-bad: var(--state-danger); --c-radius: var(--radius, 8px);
-                  display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); color: var(--c-ink); }
+                  display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); color: var(--c-ink); }
         .s-themed .c-wrap { --c-line: var(--s-line); --c-card: var(--s-card); --c-sunken: var(--s-sunken);
                   --c-ink: var(--s-ink); --c-dim: var(--s-ink-dim); --c-accent: var(--s-primary);
                   --c-accent-soft: var(--s-primary-soft); --c-on: var(--s-on-primary); --c-bad: var(--s-danger); --c-radius: var(--s-radius, 8px); }
-        @media (min-width: 900px) { .c-wrap { grid-template-columns: minmax(240px, 1fr) minmax(0, 2fr); align-items: start; } }
-        .c-box { background: var(--c-card); border: 1px solid var(--c-line); border-radius: var(--c-radius); padding: 12px; min-width: 0; }
-        .c-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-        .c-head h2 { margin: 0; font-size: 17px; }
-        .c-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-        .c-btn { display: inline-block; font: inherit; font-size: 14px; padding: 6px 12px; border-radius: var(--c-radius); border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-ink); text-decoration: none; cursor: pointer; }
-        .c-btn.go { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on); }
-        .c-btn[aria-current="page"] { background: var(--c-accent-soft); border-color: var(--c-accent); }
-        .c-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-        .c-list a { display: grid; gap: 2px; padding: 8px 10px; border-radius: var(--c-radius); color: var(--c-ink); text-decoration: none; border: 1px solid transparent; }
-        .c-list a:hover, .c-list a[aria-current="page"] { background: var(--c-sunken); border-color: var(--c-line); }
-        .c-list .c-who { font-weight: 600; display: flex; justify-content: space-between; gap: 6px; }
-        .c-list .c-snip { font-size: 13px; color: var(--c-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .c-badge { background: var(--c-accent); color: var(--c-on); border-radius: 999px; font-size: 12px; padding: 0 7px; font-weight: 600; }
-        .c-pill { font-size: 12px; color: var(--c-dim); border: 1px solid var(--c-line); border-radius: 999px; padding: 0 7px; }
-        .c-msgs { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; max-height: 60vh; overflow-y: auto; }
-        .c-msg { background: var(--c-sunken); border-radius: var(--c-radius); padding: 8px 10px; max-width: 85%; justify-self: start; }
-        .c-msg.mine { background: var(--c-accent-soft); justify-self: end; }
-        .c-meta { font-size: 12px; color: var(--c-dim); margin-bottom: 2px; }
-        .c-body { white-space: pre-wrap; overflow-wrap: anywhere; }
-        .c-files { display: flex; gap: 10px; flex-wrap: wrap; font-size: 13px; margin-top: 4px; }
-        .c-form { display: grid; gap: 8px; }
-        .c-form label { font-size: 13px; color: var(--c-dim); display: grid; gap: 4px; }
-        .c-form textarea, .c-form input[type=text], .c-form input[type=search], .c-form select { font: inherit; padding: 8px 10px; border-radius: var(--c-radius); border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-ink); width: 100%; box-sizing: border-box; }
-        .c-form textarea { min-height: 90px; resize: vertical; }
+        .c-wrap svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+        .c-box { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 14px; min-width: 0; overflow: hidden; }
         .c-note { font-size: 13px; color: var(--c-dim); margin: 0; }
-        .c-err { border: 1px solid var(--c-bad, currentColor); border-radius: var(--c-radius); padding: 8px 10px; }
+        .c-err { margin: 12px 16px 0; border: 1px solid var(--c-bad); color: var(--c-bad); border-radius: var(--c-radius); padding: 8px 12px; font-size: 14px; }
+        .c-btn { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 14px; font-weight: 600; padding: 8px 14px; border-radius: 10px;
+                 border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-ink); text-decoration: none; cursor: pointer; }
+        .c-btn:hover { background: var(--c-sunken); }
+        .c-btn.go { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-on); }
+        .c-btn.go:hover { filter: brightness(1.08); }
+        .c-btn:disabled { opacity: .6; cursor: default; }
+        .c-av { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; flex: none;
+                background: var(--c-accent-soft); color: var(--c-accent); font-weight: 700; font-size: 15px; letter-spacing: .02em; }
+
+        /* ---- the list of conversations ---- */
+        .c-side-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px 16px 12px; border-bottom: 1px solid var(--c-line); }
+        .c-side-head h2 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+        .c-count { font-size: 12px; font-weight: 700; color: var(--c-dim); background: var(--c-sunken); border-radius: 999px; padding: 1px 8px; }
+        .c-tabs { display: flex; gap: 4px; padding: 10px 12px 0; flex-wrap: wrap; }
+        .c-tabs a { font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 999px; color: var(--c-dim); text-decoration: none; border: 1px solid transparent; }
+        .c-tabs a:hover { color: var(--c-ink); }
+        .c-tabs a[aria-current="page"] { background: var(--c-accent-soft); color: var(--c-accent); }
+        .c-list { list-style: none; margin: 0; padding: 8px; display: grid; gap: 2px; align-content: start; }
+        .c-list a { display: flex; gap: 12px; align-items: flex-start; padding: 10px; border-radius: 12px; color: var(--c-ink); text-decoration: none; position: relative; }
+        .c-list a:hover { background: var(--c-sunken); }
+        .c-list a[aria-current="page"] { background: var(--c-accent-soft); }
+        .c-list a[aria-current="page"]::before { content: ''; position: absolute; left: 0; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--c-accent); }
+        .c-item { flex: 1; min-width: 0; display: grid; gap: 2px; }
+        .c-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; min-width: 0; }
+        .c-who { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-at { font-size: 12px; color: var(--c-dim); flex: none; }
+        .c-subj { font-size: 13px; font-weight: 600; color: var(--c-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-snip { font-size: 13px; color: var(--c-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-list a.unread .c-snip { color: var(--c-ink); font-weight: 600; }
+        .c-badge { background: var(--c-accent); color: var(--c-on); border-radius: 999px; font-size: 12px; min-width: 20px; padding: 1px 6px; font-weight: 700; text-align: center; flex: none; }
+        .c-pill { justify-self: start; font-size: 11.5px; font-weight: 600; color: var(--c-dim); border: 1px solid var(--c-line); border-radius: 999px; padding: 0 8px; }
+        .c-side-empty { padding: 28px 18px; text-align: center; }
+
+        /* ---- the open conversation ---- */
+        .c-pane { display: flex; flex-direction: column; }
+        .c-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--c-line); flex-wrap: wrap; }
+        .c-top-name { flex: 1; min-width: 0; }
+        .c-top-name h2 { margin: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-top-name .c-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-top-name .c-note.c-wrapline { white-space: normal; }
+        .c-back { display: none; align-items: center; gap: 4px; font-size: 14px; font-weight: 600; color: var(--c-accent); text-decoration: none; width: 100%; }
+        .c-info { margin: 0; padding: 8px 16px; font-size: 13px; color: var(--c-dim); background: var(--c-sunken); border-bottom: 1px solid var(--c-line); }
+        .c-msgs { list-style: none; margin: 0; padding: 16px; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; background: var(--c-sunken); flex: 1; min-height: 240px; max-height: 60vh; }
+        .c-day { align-self: center; margin: 8px 0; }
+        .c-day span { font-size: 12px; font-weight: 600; color: var(--c-dim); background: var(--c-card); border: 1px solid var(--c-line); border-radius: 999px; padding: 3px 12px; }
+        .c-msg { display: flex; }
+        .c-msg.mine { justify-content: flex-end; }
+        .c-bubble { max-width: min(78%, 560px); padding: 8px 12px 6px; border-radius: 16px 16px 16px 4px; background: var(--c-card); border: 1px solid var(--c-line); }
+        .c-msg.mine .c-bubble { border-radius: 16px 16px 4px 16px; background: var(--c-accent-soft); border-color: transparent; }
+        .c-from { font-size: 12.5px; font-weight: 700; color: var(--c-accent); margin-bottom: 2px; }
+        .c-body { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; }
+        .c-time { font-size: 11.5px; color: var(--c-dim); text-align: right; margin-top: 4px; }
+        .c-files { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+        .c-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 10px;
+                  background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-ink); text-decoration: none; }
+        .c-file:hover { border-color: var(--c-accent); color: var(--c-accent); }
+        .c-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-file svg { width: 16px; height: 16px; color: var(--c-accent); }
+        .c-stop { margin: 0; padding: 14px 16px; font-size: 14px; color: var(--c-dim); border-top: 1px solid var(--c-line); text-align: center; }
+
+        /* ---- writing ---- */
+        .c-compose { padding: 12px 16px 14px; border-top: 1px solid var(--c-line); display: grid; gap: 6px; }
+        .c-field { border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-card); }
+        .c-field:focus-within { border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
+        .c-field textarea { display: block; width: 100%; box-sizing: border-box; border: 0; background: transparent; color: var(--c-ink); font: inherit;
+                            padding: 12px 14px 4px; min-height: 48px; max-height: 200px; resize: none; outline: none; line-height: 1.45; }
+        .c-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px 10px; }
+        .c-wrap .c-attach { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--c-dim);
+                    padding: 6px 10px; border-radius: 10px; cursor: pointer; }
+        .c-wrap .c-attach:hover, .c-wrap .c-attach:focus-within { background: var(--c-sunken); color: var(--c-ink); }
+        .c-attach input { position: absolute; inset: 0; opacity: 0; width: 100%; cursor: pointer; }
+        .c-picked { flex: 1; min-width: 0; font-size: 12.5px; color: var(--c-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .c-bar .c-btn.go { margin-left: auto; border-radius: 12px; }
+        .c-hint { font-size: 12px; color: var(--c-dim); margin: 0 4px; }
+
+        /* ---- a new message ---- */
+        .c-new { padding: 16px; display: grid; gap: 14px; }
+        .c-new label { font-size: 13px; font-weight: 600; color: var(--c-dim); display: grid; gap: 6px; }
+        .c-new input[type=text], .c-new input[type=search], .c-new select { font: inherit; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--c-line);
+                  background: var(--c-card); color: var(--c-ink); width: 100%; box-sizing: border-box; }
+        .c-new input:focus, .c-new select:focus { outline: none; border-color: var(--c-accent); box-shadow: 0 0 0 3px var(--c-accent-soft); }
+        .c-new .c-compose { padding: 0; border: 0; }
+        .c-find { display: flex; gap: 8px; align-items: end; }
+        .c-find label { flex: 1; }
+
+        /* ---- nothing chosen ---- */
+        .c-empty { flex: 1; display: grid; place-items: center; align-content: center; gap: 10px; padding: 48px 20px; text-align: center; min-height: 300px; }
+        .c-empty .c-av { width: 64px; height: 64px; }
+        .c-empty .c-av svg { width: 30px; height: 30px; }
+        .c-empty h2 { margin: 0; font-size: 18px; }
+
+        @media (min-width: 900px) {
+            .c-wrap { grid-template-columns: minmax(280px, 360px) minmax(0, 1fr); align-items: stretch; }
+            .c-side, .c-pane { height: calc(100vh - 200px); min-height: 520px; }
+            .c-side { display: flex; flex-direction: column; }
+            .c-side .c-list, .c-side .c-side-empty { overflow-y: auto; flex: 1; }
+            .c-msgs { max-height: none; }
+            .c-new { overflow-y: auto; }
+        }
+        /* A phone shows one part at a time: the list, or the conversation with a way back to it. */
+        @media (max-width: 899px) {
+            .c-wrap.is-open .c-side { display: none; }
+            .c-wrap:not(.is-open) .c-pane { display: none; }
+            .c-back { display: inline-flex; }
+            .c-bubble { max-width: 88%; }
+        }
     </style>
-    <div class="c-wrap">
-        <section class="c-box" aria-label="Conversations">
-            <div class="c-head"><h2>Conversations</h2><a class="c-btn go" href="<?= e(url($self . '?new=1' . $tabQ)) ?>">New message</a></div>
+    <div class="c-wrap<?= $open ? ' is-open' : '' ?>">
+        <aside class="c-box c-side" aria-label="Conversations">
+            <div class="c-side-head">
+                <h2>Chats<?php if ($s['threads']): ?> <span class="c-count"><?= count($s['threads']) ?></span><?php endif; ?></h2>
+                <a class="c-btn go" href="<?= e(url($self . '?new=1' . $tabQ)) ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>New message</a>
+            </div>
             <?php if ($isAdmin): ?>
                 <nav class="c-tabs" aria-label="Which conversations">
                     <?php foreach (['mine' => 'Mine', 'office' => 'To the office', 'all' => 'All about students'] as $k => $l): ?>
-                        <a class="c-btn" href="<?= e(url($self . ($k !== 'mine' ? '?tab=' . $k : ''))) ?>" <?= $s['tab'] === $k ? 'aria-current="page"' : '' ?>><?= e($l) ?></a>
+                        <a href="<?= e(url($self . ($k !== 'mine' ? '?tab=' . $k : ''))) ?>" <?= $s['tab'] === $k ? 'aria-current="page"' : '' ?>><?= e($l) ?></a>
                     <?php endforeach; ?>
                 </nav>
             <?php endif; ?>
             <?php if (!$s['threads']): ?>
-                <p class="c-note">No conversations yet. Press New message to write to someone.</p>
+                <div class="c-side-empty"><p class="c-note">No conversations yet. Press New message to write to someone.</p></div>
             <?php else: ?>
                 <ul class="c-list">
-                    <?php foreach ($s['threads'] as $th): ?>
-                        <li><a href="<?= e(url($self . '?t=' . (int)$th['id'] . $tabQ)) ?>#end" <?= $t && (int)$t['id'] === (int)$th['id'] ? 'aria-current="page"' : '' ?>>
-                            <span class="c-who"><span><?= e((string)$th['other']) ?></span><?php if ((int)$th['unread'] > 0): ?><span class="c-badge"><?= (int)$th['unread'] ?></span><?php endif; ?></span>
-                            <?php if ($th['subject']): ?><span class="c-snip"><?= e((string)$th['subject']) ?></span><?php endif; ?>
-                            <span class="c-snip"><?= e(mb_strimwidth((string)$th['last_body'], 0, 90, '…')) ?></span>
-                            <?php if ($th['status'] === 'closed'): ?><span class="c-pill">closed</span><?php endif; ?>
+                    <?php foreach ($s['threads'] as $th):
+                        $unread = (int)$th['unread']; ?>
+                        <li><a href="<?= e(url($self . '?t=' . (int)$th['id'] . $tabQ)) ?>#end" class="<?= $unread > 0 ? 'unread' : '' ?>" <?= $t && (int)$t['id'] === (int)$th['id'] ? 'aria-current="page"' : '' ?>>
+                            <span class="c-av" aria-hidden="true"><?= chat_avatar((string)$th['other']) ?></span>
+                            <span class="c-item">
+                                <span class="c-row"><span class="c-who"><?= e((string)$th['other']) ?></span><span class="c-at"><?= e(chat_when($th['last_message_at'] ?? $th['created_at'] ?? null)) ?></span></span>
+                                <?php if ($th['subject']): ?><span class="c-subj"><?= e((string)$th['subject']) ?></span><?php endif; ?>
+                                <span class="c-row"><span class="c-snip"><?= e(mb_strimwidth((string)$th['last_body'], 0, 90, '…')) ?></span><?php if ($unread > 0): ?><span class="c-badge" aria-label="<?= $unread ?> unread"><?= $unread ?></span><?php endif; ?></span>
+                                <?php if ($th['status'] === 'closed'): ?><span class="c-pill">Closed</span><?php endif; ?>
+                            </span>
                         </a></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
-        </section>
+        </aside>
 
-        <section class="c-box" aria-label="<?= $s['new'] ? 'New message' : 'Conversation' ?>">
-            <?php if ($s['error']): ?><p class="c-err" role="alert"><?= e($s['error']) ?></p><?php endif; ?>
+        <section class="c-box c-pane" aria-label="<?= $s['new'] ? 'New message' : 'Conversation' ?>">
             <?php if ($s['new']): ?>
-                <h2 style="margin: 0 0 8px; font-size: 17px;">New message</h2>
-                <?php if ($isAdmin): ?>
-                    <form method="get" action="<?= e(url($self)) ?>" class="c-form" style="margin-bottom: 10px;">
-                        <input type="hidden" name="new" value="1"><?php if ($s['tab'] !== 'mine'): ?><input type="hidden" name="tab" value="<?= e($s['tab']) ?>"><?php endif; ?>
-                        <label for="c-q">Find a student (name or roll number), to write to them or their parents
-                            <input type="search" id="c-q" name="q" value="<?= e($s['q']) ?>" placeholder="Aarav or JEE27-014"></label>
-                        <div><button type="submit" class="c-btn">Find</button></div>
-                    </form>
-                <?php endif; ?>
-                <?php if (!$s['contacts']): ?>
-                    <p class="c-note"><?= $isAdmin ? 'Find a student above, or there is no teacher to write to yet.' : 'There is nobody to write to yet: you need to be in a batch with a teacher.' ?></p>
-                <?php else: ?>
-                    <form method="post" action="<?= e(url($self . ($s['tab'] !== 'mine' ? '?tab=' . $s['tab'] : ''))) ?>" class="c-form" enctype="multipart/form-data">
-                        <?= csrf_field() ?><input type="hidden" name="action" value="start">
-                        <label for="c-to">To
-                            <select id="c-to" name="to" required>
-                                <?php foreach ($s['contacts'] as $c): ?><option value="<?= e($c['key']) ?>" <?= ($_POST['to'] ?? '') === $c['key'] ? 'selected' : '' ?>><?= e($c['label']) ?></option><?php endforeach; ?>
-                            </select></label>
-                        <label for="c-subject"><span>About (optional)</span>
-                            <input type="text" id="c-subject" name="subject" maxlength="120" value="<?= e((string)($_POST['subject'] ?? '')) ?>" placeholder="Missed class on Monday"></label>
-                        <label for="c-body">Message
-                            <textarea id="c-body" name="body" maxlength="<?= Chat::BODY_MAX ?>" required><?= e((string)($_POST['body'] ?? '')) ?></textarea></label>
-                        <label for="c-files"><span>Photo or PDF (optional, up to <?= Chat::MAX_FILES ?>)</span>
-                            <input type="file" id="c-files" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"></label>
-                        <div><button type="submit" class="c-btn go">Send</button></div>
-                        <p class="c-note">Nobody here sees your mobile number or email.<?= $v['kind'] !== 'staff' ? ' The institute\'s office can read conversations.' : '' ?></p>
-                    </form>
-                <?php endif; ?>
-            <?php elseif ($t): ?>
-                <div class="c-head">
-                    <div><h2><?= e(Chat::otherLabel($v, $t)) ?></h2>
-                        <?php if ($t['subject']): ?><span class="c-note"><?= e((string)$t['subject']) ?></span><?php endif; ?></div>
+                <div class="c-top"><?= $back ?><div class="c-top-name"><h2>New message</h2><p class="c-note c-wrapline">Nobody here sees your mobile number or email.<?= $v['kind'] !== 'staff' ? ' The institute\'s office can read conversations.' : '' ?></p></div></div>
+                <?php if ($s['error']): ?><p class="c-err" role="alert"><?= e($s['error']) ?></p><?php endif; ?>
+                <div class="c-new">
                     <?php if ($isAdmin): ?>
-                        <form method="post" action="<?= e(url($self . ($s['tab'] !== 'mine' ? '?tab=' . $s['tab'] : ''))) ?>">
+                        <form method="get" action="<?= e(url($self)) ?>" class="c-find">
+                            <input type="hidden" name="new" value="1"><?php if ($s['tab'] !== 'mine'): ?><input type="hidden" name="tab" value="<?= e($s['tab']) ?>"><?php endif; ?>
+                            <label for="c-q">Find a student (name or roll number), to write to them or their parents
+                                <input type="search" id="c-q" name="q" value="<?= e($s['q']) ?>" placeholder="Aarav or JEE27-014"></label>
+                            <button type="submit" class="c-btn">Find</button>
+                        </form>
+                    <?php endif; ?>
+                    <?php if (!$s['contacts']): ?>
+                        <p class="c-note"><?= $isAdmin ? 'Find a student above, or there is no teacher to write to yet.' : 'There is nobody to write to yet: you need to be in a batch with a teacher.' ?></p>
+                    <?php else: ?>
+                        <form method="post" action="<?= e($listUrl) ?>" class="c-new" style="padding: 0;" enctype="multipart/form-data" data-chat-form>
+                            <?= csrf_field() ?><input type="hidden" name="action" value="start">
+                            <label for="c-to">To
+                                <select id="c-to" name="to" required>
+                                    <?php foreach ($s['contacts'] as $c): ?><option value="<?= e($c['key']) ?>" <?= ($_POST['to'] ?? '') === $c['key'] ? 'selected' : '' ?>><?= e($c['label']) ?></option><?php endforeach; ?>
+                                </select></label>
+                            <label for="c-subject"><span>About (optional)</span>
+                                <input type="text" id="c-subject" name="subject" maxlength="120" value="<?= e((string)($_POST['subject'] ?? '')) ?>" placeholder="Missed class on Monday"></label>
+                            <div class="c-compose">
+                                <label for="c-body">Message</label>
+                                <div class="c-field">
+                                    <textarea id="c-body" name="body" rows="3" maxlength="<?= Chat::BODY_MAX ?>" required placeholder="Write your message"><?= e((string)($_POST['body'] ?? '')) ?></textarea>
+                                    <div class="c-bar">
+                                        <label class="c-attach" title="Attach a photo or PDF"><?= $clip ?><span>Photo or PDF</span><input type="file" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" aria-label="Attach a photo or PDF (up to <?= Chat::MAX_FILES ?>)"></label>
+                                        <span class="c-picked" aria-live="polite"></span>
+                                        <button type="submit" class="c-btn go">Send <?= $plane ?></button>
+                                    </div>
+                                </div>
+                                <p class="c-hint">Up to <?= Chat::MAX_FILES ?> photos or PDFs. Ctrl + Enter sends.</p>
+                            </div>
+                        </form>
+                    <?php endif; ?>
+                </div>
+            <?php elseif ($t):
+                $other = Chat::otherLabel($v, $t); ?>
+                <div class="c-top">
+                    <?= $back ?>
+                    <span class="c-av" aria-hidden="true"><?= chat_avatar($other) ?></span>
+                    <div class="c-top-name"><h2><?= e($other) ?></h2>
+                        <p class="c-note"><?= $t['subject'] ? e((string)$t['subject']) : 'Conversation' ?><?= $t['status'] === 'closed' ? ' · Closed' : '' ?></p></div>
+                    <?php if ($isAdmin): ?>
+                        <form method="post" action="<?= e($listUrl) ?>">
                             <?= csrf_field() ?><input type="hidden" name="t" value="<?= (int)$t['id'] ?>">
                             <button type="submit" name="action" value="<?= $t['status'] === 'closed' ? 'reopen' : 'close' ?>" class="c-btn"><?= $t['status'] === 'closed' ? 'Open again' : 'Close conversation' ?></button>
                         </form>
                     <?php endif; ?>
                 </div>
-                <?php if (!$t['member']): ?><p class="c-note" style="margin-bottom: 8px;">You are reading this as the office; writing here adds you to it.</p><?php endif; ?>
-                <ul class="c-msgs" data-chat-thread="<?= (int)$t['id'] ?>" data-last="<?= $s['messages'] ? (int)end($s['messages'])['id'] : 0 ?>" aria-live="polite">
+                <?php if (!$t['member']): ?><p class="c-info">You are reading this as the office; writing here adds you to it.</p><?php endif; ?>
+                <?php if ($s['error']): ?><p class="c-err" role="alert"><?= e($s['error']) ?></p><?php endif; ?>
+                <?php $lastMsg = $s['messages'] ? end($s['messages']) : null; ?>
+                <ul class="c-msgs" data-chat-thread="<?= (int)$t['id'] ?>" data-last="<?= $lastMsg ? (int)$lastMsg['id'] : 0 ?>" data-day="<?= $lastMsg ? e(substr((string)$lastMsg['created_at'], 0, 10)) : '' ?>" aria-live="polite">
                     <?php chat_messages_html($s['messages'], $self); ?>
                 </ul>
                 <span id="end"></span>
                 <?php if ($s['why']): ?>
-                    <p class="c-note"><?= e($s['why']) ?></p>
+                    <p class="c-stop"><?= e($s['why']) ?></p>
                 <?php else: ?>
-                    <form method="post" action="<?= e(url($self . ($s['tab'] !== 'mine' ? '?tab=' . $s['tab'] : ''))) ?>" class="c-form" enctype="multipart/form-data">
+                    <form method="post" action="<?= e($listUrl) ?>" class="c-compose" enctype="multipart/form-data" data-chat-form>
                         <?= csrf_field() ?><input type="hidden" name="action" value="send"><input type="hidden" name="t" value="<?= (int)$t['id'] ?>">
-                        <label for="c-reply">Reply
-                            <textarea id="c-reply" name="body" maxlength="<?= Chat::BODY_MAX ?>" required></textarea></label>
-                        <label for="c-rfiles"><span>Photo or PDF (optional, up to <?= Chat::MAX_FILES ?>)</span>
-                            <input type="file" id="c-rfiles" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf"></label>
-                        <div><button type="submit" class="c-btn go">Send</button></div>
+                        <div class="c-field">
+                            <textarea id="c-reply" name="body" rows="1" maxlength="<?= Chat::BODY_MAX ?>" required placeholder="Write a reply" aria-label="Reply"></textarea>
+                            <div class="c-bar">
+                                <label class="c-attach" title="Attach a photo or PDF"><?= $clip ?><span>Photo or PDF</span><input type="file" name="files[]" multiple accept=".jpg,.jpeg,.png,.webp,.pdf" aria-label="Attach a photo or PDF (up to <?= Chat::MAX_FILES ?>)"></label>
+                                <span class="c-picked" aria-live="polite"></span>
+                                <button type="submit" class="c-btn go">Send <?= $plane ?></button>
+                            </div>
+                        </div>
+                        <p class="c-hint">Up to <?= Chat::MAX_FILES ?> photos or PDFs. Ctrl + Enter sends.</p>
                     </form>
                 <?php endif; ?>
             <?php else: ?>
-                <p class="c-note">Choose a conversation, or press New message.</p>
+                <?php if ($s['error']): ?><p class="c-err" role="alert"><?= e($s['error']) ?></p><?php endif; ?>
+                <div class="c-empty">
+                    <span class="c-av" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></span>
+                    <h2>Your conversations</h2>
+                    <p class="c-note">Choose a conversation on the left, or start a new one.</p>
+                    <a class="c-btn go" href="<?= e(url($self . '?new=1' . $tabQ)) ?>">New message</a>
+                </div>
             <?php endif; ?>
         </section>
     </div>
