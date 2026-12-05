@@ -66,6 +66,19 @@ function calendar_view(array $events, string $month, string $base, ?callable $ac
         .cal-item.holiday .cal-kind { color: var(--k-warn); }
         .cal-item p { margin: 2px 0 0; color: var(--k-dim); font-size: 13.5px; white-space: pre-line; }
         @media (max-width: 600px) { .cal-d { min-height: 44px; } .cal-e { display: none; } .cal-d.has::after { content: '•'; color: var(--k-accent); } .cal-d.hol::after { color: var(--k-warn); } }
+        /* On a computer the month fills the page: tall days, a larger heading, today ringed. */
+        @media (min-width: 900px) {
+            .cal { gap: 16px; }
+            .cal-nav h2 { font-size: 24px; }
+            .cal-nav a { font-size: 16px; padding: 6px 12px; border: 1px solid var(--k-line); border-radius: var(--k-radius); background: var(--k-card); }
+            .cal-h { padding: 12px 6px; font-size: 13.5px; text-transform: uppercase; letter-spacing: .05em; }
+            .cal-d { min-height: 118px; padding: 8px 10px; font-size: 13px; }
+            .cal-n { display: inline-grid; place-items: center; min-width: 30px; height: 30px; font-size: 15px; border-radius: 999px; }
+            .cal-d.out .cal-n { color: var(--k-dim); font-weight: 500; }
+            .cal-d.today .cal-n { text-decoration: none; border: 2px solid var(--k-accent); }
+            .cal-e { margin-top: 6px; padding: 3px 8px; border-radius: 6px; background: var(--k-sunken); font-size: 12.5px; }
+            .cal-e.holiday { background: transparent; border: 1px solid var(--k-warn); }
+        }
     </style>
     <div class="cal">
         <div class="cal-nav">

@@ -20,7 +20,7 @@ $events = Calendar::forStudent($sid, $month . '-01', date('Y-m-t', strtotime($mo
 
 student_shell_start('Calendar', 'calendar');
 ?>
-<main class="s-main narrow">
+<main class="s-main">
     <div class="s-head">
         <h1>Calendar</h1>
         <p>Holidays, exams and events. On a holiday there are no classes.</p>
