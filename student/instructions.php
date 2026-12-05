@@ -213,7 +213,7 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
                 </div>
             <?php elseif (Pattern::scheduleLabel($pattern) !== null): ?>
                 <div class="s-note">
-                    <?= e(Pattern::scheduleLabel($pattern)) ?>. The test ends for everyone at the closing time, even if you started late.
+                    <?= e(Pattern::scheduleLabel($pattern)) ?>.<?php if (!empty($pattern['closes_at'])): ?> The test ends for everyone at the closing time, even if you started late.<?php endif; ?>
                 </div>
             <?php endif; ?>
 
