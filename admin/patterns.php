@@ -14,6 +14,10 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 
 $patterns = Db::all("SELECT * FROM exam_patterns WHERE mode <> 'teacher' ORDER BY mode, is_active DESC, name");
+// An uploaded mock paper is fixed: its sections are its file's, and it is
+// managed on qbank/mock_papers.php (lib/MockPaper.php), never here.
+$uploaded = MockPaper::patternIds();
+$patterns = array_values(array_filter($patterns, static fn(array $p): bool => !in_array((int)$p['id'], $uploaded, true)));
 $sectionsBy = [];
 foreach (Db::all('SELECT * FROM exam_sections ORDER BY pattern_id, sort_order, section_no') as $s) {
     $sectionsBy[(int)$s['pattern_id']][] = $s;

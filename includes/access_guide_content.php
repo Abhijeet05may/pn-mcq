@@ -209,6 +209,10 @@ return [
             'hi' => ['Doosre ka likha sawaal jaanch kar "verified" karna, ya note ke saath wapas bhejna. Jisne sawaal aakhri baar badla, woh khud verify nahi kar sakta.', 'Verify page band. Settings me "sirf jaanche hue sawaal" on ho to naye sawaal papers me nahi aayenge jab tak koi aur jaanche.'],
             'en' => ['Verify a question someone else wrote, or send it back with a note. Nobody verifies a question they changed last.', 'The verify page is locked. With "only checked questions in papers" on, new questions stay out of papers until someone else checks them.'],
         ],
+        'bank.mocks' => [
+            'hi' => ['Excel ya CSV file se poora mock test upload karna: kisi course (NEET, JEE Mains...) ka tay paper, har student ko wahi sawaal usi kram mein. Draft banta hai, publish karne par us course ke students ko dikhta hai. Iske sawaal bank aur practice mein kabhi nahi aate.', 'Mock tests from a file ka page band: na naya paper, na publish.'],
+            'en' => ['Upload a full mock test from an Excel or CSV file: a fixed paper for one course (NEET, JEE Mains...), the same questions in the same order for everyone. It is a draft until published, then its course\'s students see it. Its questions never join the bank or practice.', 'The Mock tests from a file page is locked: no new paper and no publishing.'],
+        ],
         'bank.papers' => [
             'hi' => ['Bank se DPP ya practice paper banana aur print / PDF karna, answer key aur Set B ke saath. Control Panel ka "Papers to print" bhi on hona chahiye.', 'Papers to print ka page band.'],
             'en' => ['Build a DPP or practice paper from the bank and print it or save it as PDF, with its key and a Set B. Needs "Papers to print" on in the Control Panel.', 'The Papers to print page is locked.'],

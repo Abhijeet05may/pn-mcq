@@ -97,7 +97,14 @@ final class Attempt
         }
 
         $chapterIds = self::chapterList($chapters);
-        $picked = self::pickAll(self::scaleSections($sections, $count), $category, $chapterIds, $level);
+        // An uploaded mock paper (lib/MockPaper.php) is fixed: the same
+        // questions in the same order for everyone, never picked.
+        $fixed = $count === null ? MockPaper::paper($patternId) : null;
+        if ($fixed !== null) {
+            $picked = $fixed;
+        } else {
+            $picked = self::pickAll(self::scaleSections($sections, $count), $category, $chapterIds, $level);
+        }
         if ($count !== null) {
             $picked = array_slice($picked, 0, $count);
         }
@@ -464,6 +471,9 @@ final class Attempt
         $sections = Pattern::sections($patternId);
         if (!$sections) {
             return 0;
+        }
+        if ($count === null && ($fixed = MockPaper::paper($patternId)) !== null) {
+            return count($fixed);
         }
         $n = count(self::pickAll(self::scaleSections($sections, $count), $category, self::chapterList($chapters), $level));
         return $count === null ? $n : min($n, $count);

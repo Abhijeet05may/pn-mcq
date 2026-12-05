@@ -18,6 +18,8 @@ if ($id && !$q) {
 
 // An AI question goes back to the AI questions list it was opened from.
 $listPage = ($q['source'] ?? '') === 'ai' ? 'ai_questions.php' : 'questions.php';
+// An uploaded mock paper's question goes back to its paper (lib/MockPaper.php).
+$mockOf = ($q['source'] ?? '') === 'mock' ? MockPaper::ofQuestion($id) : null;
 
 $errors = [];
 $duplicateWarning = [];
@@ -72,6 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           flash('It is like ' . implode(', ', $parts) . (count($near) > 3 ? ' and ' . (count($near) - 3) . ' more' : '')
             . ' in this chapter. Check it is not a repeat.', 'warn');
         }
+        if ($mockOf) {
+          redirect('qbank/mock_paper.php?id=' . (int)$mockOf['id'] . '#q');
+        }
         redirect('qbank/' . $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : ''));
       } catch (Exception $e) {
         $errors[] = error_text($e);
@@ -111,6 +116,11 @@ require __DIR__ . '/../includes/header.php';
 
 <div class="panel" style="max-width: 900px; margin: 0 auto var(--space-6);">
   <div class="panel-body">
+
+    <?php if ($mockOf): ?>
+      <p class="hint" style="margin-top: 0;">This question belongs to the uploaded mock test
+        <a href="<?= e(url('qbank/mock_paper.php?id=' . (int)$mockOf['id'])) ?>"><?= e((string)$mockOf['name']) ?></a> only: it stays out of the bank and practice, whatever "Visible" says.</p>
+    <?php endif; ?>
 
     <?php if ($errors): ?>
       <div class="notice notice-error" style="margin-bottom: var(--space-5);">

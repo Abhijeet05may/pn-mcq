@@ -48,7 +48,7 @@ final class SheetImport
      * @return array{questions:array<int,array>,notes:string[]}
      * @throws RuntimeException with a message safe to show
      */
-    public function parse(string $file, string $difficulty = 'medium', float $tolerance = 0.01, array $topics = []): array
+    public function parse(string $file, string $difficulty = 'medium', float $tolerance = 0.01, ?array $topics = []): array
     {
         if (!is_file($file) || filesize($file) === 0) {
             throw new RuntimeException('That file is empty.');
@@ -86,8 +86,11 @@ final class SheetImport
     // ---- the workbook ---------------------------------------------------------
 
     /** @return array<string,int> a topic's name in lower case => its id */
-    private static function topicIds(array $topics): array
+    private static function topicIds(?array $topics): ?array
     {
+        if ($topics === null) {
+            return null;
+        }
         $topicIds = [];
         foreach ($topics as $t) {
             $topicIds[mb_strtolower(Topic::cleanName((string)$t['name']))] = (int)$t['id'];
@@ -103,7 +106,7 @@ final class SheetImport
      * √ and ° would arrive garbled. Comma, semicolon or tab between cells:
      * whichever gives the Question and Answer columns.
      */
-    private function readCsv(string $file, string $difficulty, float $tolerance, array $topics): array
+    private function readCsv(string $file, string $difficulty, float $tolerance, ?array $topics): array
     {
         $this->csv = true;
         $raw = (string)file_get_contents($file);
@@ -194,7 +197,7 @@ final class SheetImport
         return [];
     }
 
-    private function readWorkbook(ZipArchive $zip, string $difficulty, float $tolerance, array $topics): array
+    private function readWorkbook(ZipArchive $zip, string $difficulty, float $tolerance, ?array $topics): array
     {
         $topicIds = self::topicIds($topics);
         $rels = $this->relationships($zip, 'xl/workbook.xml');
@@ -502,7 +505,7 @@ final class SheetImport
 
     // ---- the questions --------------------------------------------------------
 
-    private function readQuestions(string $sheet, bool $nameSheet, array $data, array $header, string $difficulty, float $tolerance, array $topicIds, array &$questions): void
+    private function readQuestions(string $sheet, bool $nameSheet, array $data, array $header, string $difficulty, float $tolerance, ?array $topicIds, array &$questions): void
     {
         $colOf = array_flip($header['cols']);
         $unread = $header['unknown'];
@@ -543,7 +546,7 @@ final class SheetImport
         }
     }
 
-    private function question(callable $get, array $header, array $cells, string $difficulty, float $tolerance, array $topicIds): array
+    private function question(callable $get, array $header, array $cells, string $difficulty, float $tolerance, ?array $topicIds): array
     {
         $q = [
             'position' => 0, 'difficulty' => $difficulty, 'question' => '',
@@ -607,7 +610,10 @@ final class SheetImport
             }
         }
         $topic = Topic::cleanName($get('topic')['text']);
-        if ($topic !== '') {
+        // As written, for a reader with no chapter of its own (an uploaded
+        // mock paper, lib/MockPaper.php), which matches it to a chapter.
+        $q['topic_name'] = $topic;
+        if ($topic !== '' && $topicIds !== null) {
             if (isset($topicIds[mb_strtolower($topic)])) {
                 $q['topic_id'] = $topicIds[mb_strtolower($topic)];
             } else {

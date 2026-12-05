@@ -3510,6 +3510,51 @@ typed or as a photo, kept six months, the office reads whole conversations).
   an estimated cost at today's provider's prices (`AiGenerator::cost()`, in
   rupees), and today's answers against `Ai::remaining()`.
 
+## Later additions (migration 089)
+
+**Full mock tests uploaded from a file** (`lib/MockPaper.php`, the only
+reader and writer of `mock_papers`, `mock_paper_files` and
+`mock_paper_questions`; `qbank/mock_papers.php`, `mock_preview.php`,
+`mock_paper.php`, part `bank.mocks`, editors may hold it; owner's request of
+6 Dec 2026: each mock separate and fixed, its questions in a table of its own,
+one file or several, subjects shown on every paper).
+- **A paper is an `exam_patterns` row (mode `mock`, the course as its
+  `category`) with a fixed list of questions.** `Attempt::start()` and
+  `countAvailable()` ask `MockPaper::paper()` first: the same questions in the
+  same order for everyone, never picked. Everything else is a mock paper's:
+  the student lists (`Exams::mockPapers()`), `Pattern::closedReason()`, the
+  test screen, Scorer, results, rank, challenges and Mark again.
+- **Each question is a private copy** (`questions.source = 'mock'`,
+  `is_active` 0), belonging to one paper (`mock_paper_questions.question_id`
+  unique): `Question::bankSql()` leaves it out of every bank page, no picker
+  deals it (practice, other mocks, daily set, group and class tests), and the
+  same file uploaded twice makes two sets. `Question::save()` keeps any
+  paper copy (`Question::isPaperCopy()`, class tests' too) inactive whatever
+  the editor's Visible box says; `verifyBlock()` refuses one. The editor names
+  the paper and goes back to it after Save.
+- A file is read by `SheetImport` (the Excel import's format, `topics` null so
+  the Topic is kept as `topic_name`) and waits in `$_SESSION['mock_import']`
+  (rule 9). Each Topic is matched to a chapter of the file's subject in the
+  course's banks (`MockPaper::matchChapter()`: exact, suggested, none); a person
+  confirms each, or makes a hidden chapter for it. A question with a problem
+  (`MockPaper::problems()`: `Question::validate()`, a named missing figure)
+  stops the save: the paper keeps the file's numbering, so nothing is skipped.
+- `MockPaper::save()` is one transaction: figures out of staging, a section per
+  question type in the file's order (named by subject, `subject_id` set,
+  marking from the form, else the course's practice pattern, else
+  `DEFAULT_MARKS`), the copies, their order. A second file adds its own
+  sections after the others.
+- A paper is a draft (`is_active` 0) until `publish()`; `unpublish()` hides it
+  again. **Questions, files and marking change only while nobody has started
+  it** (`lockedReason()`); name, times and attempts change any time. Delete only
+  then, with its copies and their figures. `mock.*` lines in Staff activity.
+- `admin/patterns.php` leaves uploaded papers out and `pattern_edit.php` sends
+  one to its own page.
+- **Subject badges** on every mock card (`student/select.php`) and the staff
+  lists come from `Pattern::subjectNames()`: the sections' own subjects, else
+  the course's subjects.
+- Test: `tools/test_mock_upload.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

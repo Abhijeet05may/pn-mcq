@@ -45,14 +45,22 @@ final class Question
     /**
      * SQL true for a row of the bank (alias of questions): every question
      * but the frozen copies a class test serves (source 'teacher', lib/
-     * TeacherTest.php), which belong to their teacher's pool (decision F25).
+     * TeacherTest.php), which belong to their teacher's pool (decision F25),
+     * and an uploaded mock paper's own questions (source 'mock',
+     * lib/MockPaper.php), which belong to that paper alone.
      * Bank-wide staff pages (the list, counts, publishing, the AI checker and
      * generator) add it; a page reached through a paper does not.
      */
     public static function bankSql(string $alias = ''): string
     {
         $p = $alias === '' ? '' : preg_replace('/[^a-z0-9_]/i', '', $alias) . '.';
-        return '(' . $p . 'source IS NULL OR ' . $p . "source <> 'teacher')";
+        return '(' . $p . 'source IS NULL OR ' . $p . "source NOT IN ('teacher', 'mock'))";
+    }
+
+    /** A paper's own copy (a class test's or an uploaded mock's): never in the bank, never dealt elsewhere. */
+    public static function isPaperCopy(?array $q): bool
+    {
+        return $q !== null && in_array($q['source'] ?? '', ['teacher', 'mock'], true);
     }
 
     public static function find(int $id): ?array
@@ -483,7 +491,7 @@ final class Question
         // Where a row came from is set once, when it is made, and an edit
         // never changes it. A published row keeps the sender's answer.
         if (!$id) {
-            $row['source'] = in_array($in['source'] ?? '', ['manual', 'docx', 'ai'], true)
+            $row['source'] = in_array($in['source'] ?? '', ['manual', 'docx', 'ai', 'mock'], true)
                 ? $in['source'] : ($pathsFromImport ? 'docx' : 'manual');
             // The import it came in with (lib/ImportBatch.php); only the importer names one.
             if ($pathsFromImport && !empty($in['batch_id'])) {
@@ -504,6 +512,11 @@ final class Question
         }
 
         $existing = $id ? self::find($id) : null;
+        // A paper's own copy stays out of every picker whatever the editor's
+        // "Visible" box says: switched on, practice would deal it.
+        if (self::isPaperCopy($existing) || ($row['source'] ?? '') === 'mock') {
+            $row['is_active'] = 0;
+        }
 
         // On bulk import, the promoted paths arrive in $in.
         if ($pathsFromImport && array_key_exists('image', $in)) {
@@ -649,6 +662,9 @@ final class Question
         }
         if ($q['source'] === 'teacher') {
             return 'A class test\'s copy is not part of the bank.';
+        }
+        if ($q['source'] === 'mock') {
+            return 'An uploaded mock paper\'s question is not part of the bank.';
         }
         if ($q['edited_by'] !== null && (int)$q['edited_by'] === (int)$staff['id']) {
             return 'You changed this question last, so someone else checks it.';

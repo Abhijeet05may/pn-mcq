@@ -19,6 +19,10 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_ADMIN);
 
 $id = (int)($_GET['id'] ?? 0);
+// An uploaded mock paper's sections are its file's; it is changed on its own page.
+if ($id > 0 && ($upload = MockPaper::forPattern($id))) {
+    redirect('qbank/mock_paper.php?id=' . (int)$upload['id']);
+}
 
 const PARTIAL_SCHEMES = ['none', 'jee_adv_partial'];
 

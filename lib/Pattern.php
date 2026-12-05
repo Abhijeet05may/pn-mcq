@@ -102,6 +102,25 @@ final class Pattern
         );
     }
 
+    /**
+     * The subjects a paper carries, for its badges: its sections' own
+     * subjects in paper order, or where no section names one (a section
+     * drawing from any subject) the subjects its course teaches.
+     *
+     * @return string[]
+     */
+    public static function subjectNames(array $pattern): array
+    {
+        $names = array_values(array_unique(array_filter(array_column(Db::all(
+            'SELECT sj.name FROM exam_sections s JOIN subjects sj ON sj.id = s.subject_id
+              WHERE s.pattern_id = ? ORDER BY s.sort_order, s.section_no', [(int)$pattern['id']]), 'name'))));
+        if ($names || empty($pattern['category'])) {
+            return $names;
+        }
+        $c = Course::find((string)$pattern['category']);
+        return $c ? array_values(array_column(Course::subjects((int)$c['id']), 'name')) : [];
+    }
+
     /** @return array<int,array> sections in paper order */
     public static function sections(int $patternId): array
     {

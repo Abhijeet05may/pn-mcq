@@ -417,6 +417,7 @@ student_shell_start(
         }
         $cards[] = [
             'p' => $p, 'why' => $why, 'done' => $done, 'state' => $state, 'best' => $best,
+            'subjects' => Pattern::subjectNames($p),
             'q' => array_sum(array_map(static fn($s) => (int)$s['question_count'], Pattern::sections((int)$p['id']))),
             'href' => url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode($exam)),
         ];
@@ -488,6 +489,11 @@ student_shell_start(
                     <?php endif; ?>
 
                     <h3><?= e($p['name']) ?></h3>
+                    <?php if ($c['subjects']): ?>
+                        <ul class="s-xsubj" aria-label="Subjects in this paper">
+                            <?php foreach ($c['subjects'] as $sn): ?><li><?= e($sn) ?></li><?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
                     <p class="s-small" style="margin: 0;">
                         <?= (int)$p['duration_min'] ?> min<?= $c['q'] > 0 ? ' · ' . $c['q'] . ' questions' : '' ?>
                         <?= (int)$p['max_attempts'] > 0 ? ' · ' . ((int)$p['max_attempts'] === 1 ? 'one attempt' : (int)$p['max_attempts'] . ' attempts') : '' ?>

@@ -882,6 +882,36 @@ final class Help
             ],
         ],
 
+        'qbank/mock_papers.php' => [
+            'Upload a full mock test from an Excel or CSV file, for one course (NEET, JEE Mains, JEE Advanced, BITSAT...).',
+            [
+                'Choose the course, give the paper a name and time, pick the subject of the file and read it. The next page shows every question and matches each Topic to a chapter.',
+                'The paper is fixed: every student gets the same questions in the file\'s order. Its questions belong to it alone and never join the question bank, practice or another paper, even if the same file is uploaded again.',
+                'A paper is a draft until you publish it on its page. Then students of its course see it under their mock tests, with its subjects as badges.',
+                'The file has the same columns as Bulk upload\'s Excel import (open "The file\'s format" under the file box).',
+            ],
+        ],
+
+        'qbank/mock_preview.php' => [
+            'Check a mock test file before it goes on the paper. Nothing is saved until you press Save.',
+            [
+                'Each Topic in the file is matched to a chapter of the subject: green is exact, amber is a close guess to check, red needs you to choose. "New chapter" makes one, hidden from practice; it only names the questions on results.',
+                'A question marked in red has a problem (a missing figure, no answer, an empty option). The paper keeps the file\'s numbering, so put it right in the file and read it again.',
+                'Cancel throws the file away. Save puts every question on the paper in one go.',
+            ],
+        ],
+
+        'qbank/mock_paper.php' => [
+            'One uploaded mock test: its details, marking, files and questions.',
+            [
+                'Publish puts it on the students\' list for its course; "Take off the students\' list" hides it again, and a paper already started can still be finished.',
+                'Add another file to add a subject (Chemistry, Maths): each file adds its own sections after the ones before.',
+                'Questions, files and marking change only until a student starts the paper. The name, times and attempts can change at any time.',
+                'Edit opens a question in the editor; it goes back to this page after Save. A mistake in the key after students sat it is put right by an admin under Mark again.',
+                'Delete works only while nobody has started it.',
+            ],
+        ],
+
         'qbank/print_papers.php' => [
             'Papers to print: a DPP, a practice paper or a test paper made from the bank.',
             [

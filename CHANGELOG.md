@@ -7,6 +7,28 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.71.0 — 6 December 2026
+
+Migration 089 (`mock_papers`, `mock_paper_files`, `mock_paper_questions`;
+`questions.source` takes `mock`).
+
+- **Mock tests from a file** (Question bank > Mock tests from a file). Editors,
+  admins and the super admin upload a full mock test from an Excel or CSV file
+  (the same columns as Bulk upload's Excel import) for one course: NEET, JEE
+  Mains, JEE Advanced, BITSAT or any other. The next page shows every question
+  with its figures and maths, and matches each Topic to a chapter (exact,
+  a guess to check, or choose; a new hidden chapter if none fits). Saved, the
+  paper is a draft; published, its course's students see it under their mock
+  tests.
+- The paper is fixed: every student gets the same questions in the file's
+  order, with marking per section. Its questions belong to it alone: never in
+  the question bank, practice or another paper.
+- A paper may have several files, one per subject (Physics, Chemistry,
+  Maths), each adding its own sections. Questions and marking change only
+  until a student starts it.
+- Every mock paper's card now shows its subjects as badges.
+- Control access part "Mock tests from a file" (editors may hold it).
+
 ## 1.70.0 — 6 December 2026
 
 Migration 088 (`ai_chats`, `ai_chat_messages`).
