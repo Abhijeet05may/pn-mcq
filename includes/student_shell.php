@@ -304,7 +304,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             <?php endif; ?>
         <?php endif; ?>
         <div class="s-side-actions">
-            <?= theme_button() ?>
+            <?= theme_switch() ?>
             <?php if ($signedIn): ?>
                 <form method="post" action="<?= e(url('student/logout.php')) ?>">
                     <?= csrf_field() ?>

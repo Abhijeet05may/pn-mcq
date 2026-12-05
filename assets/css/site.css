@@ -25,6 +25,21 @@
 /* Without JavaScript it can do nothing, so it is not shown. */
 html:not(.js) [data-theme-toggle] { display: none; }
 
+/* The three-way switch (theme_switch()): day, night, as the device. */
+.t-seg {
+    display: inline-flex; align-items: center; gap: 2px; flex: none; padding: 3px;
+    border: 1px solid var(--s-line); border-radius: 999px; background: var(--s-card);
+}
+.t-seg button {
+    display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0;
+    border: 0; border-radius: 50%; background: transparent; color: var(--s-ink-faint); cursor: pointer;
+}
+.t-seg button:hover { color: var(--s-ink); }
+.t-seg button[aria-pressed="true"] { background: var(--s-primary-soft); color: var(--s-primary); }
+.t-seg button:focus-visible { outline: 2px solid var(--s-primary); outline-offset: 1px; }
+.t-seg svg { width: 17px; height: 17px; }
+html:not(.js) .t-seg { display: none; }
+
 /* ---- a field's message (assets/js/inputs.js) ------------------------ */
 .js-err { color: var(--s-danger); font-size: 13px; margin-top: 6px; font-weight: 500; }
 .js-err[hidden] { display: none; }

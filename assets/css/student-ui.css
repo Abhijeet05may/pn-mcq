@@ -604,6 +604,7 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     html.s-mini .s-side-foot { align-items: center; padding: 12px 8px; }
     html.s-mini .s-side-user { padding: 0; }
     html.s-mini .s-side-actions { flex-direction: column; }
+    html.s-mini .s-side-actions .t-seg { flex-direction: column; border-radius: 22px; }
     html.s-mini .s-side-actions .s-btn { width: 42px; padding: 0; }
     html.s-mini .s-side-nav .s-num, html.s-mini .s-side-nav .s-live { display: none; }
     html.s-mini .s-plan { padding: 8px; justify-content: center; }
