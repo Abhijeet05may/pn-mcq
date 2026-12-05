@@ -490,7 +490,10 @@ final class Chat
             if (!$u) {
                 return 'A former member of staff';
             }
-            return $u['display_name'] . ' (' . ($u['role'] === ROLE_TEACHER ? 'teacher' : 'office') . ')';
+            // An account with no display name (the installed super admin has none) is named by its side alone.
+            $name = trim((string)$u['display_name']);
+            $side = $u['role'] === ROLE_TEACHER ? 'teacher' : 'office';
+            return $name !== '' ? $name . ' (' . $side . ')' : ($side === 'teacher' ? 'Teacher' : 'The office');
         }
         if ($kind === 'student') {
             $s = Db::one('SELECT name, roll_no FROM students WHERE id = ?', [$id]);
