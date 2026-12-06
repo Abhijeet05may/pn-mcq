@@ -7,6 +7,17 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.86.0 — 7 December 2026
+
+- **A teacher account's Buy access redesigned**: a band saying where they
+  stand (free plan, or open until a day with the days left) with this month's
+  papers; on the free plan, the free plan beside a plan; product cards with
+  the price a month worked out, "Best value" on the lowest price a day, and
+  "You have it until" on one they hold; checkout as the order beside the
+  payment (code, price, discount, total, the Terms, Pay); what they bought
+  with Running, Starts later or Over; and short questions. Paying, codes and
+  starting a product are unchanged.
+
 ## 1.85.0 — 7 December 2026
 
 - **A teacher account's Paper design redesigned**: four numbered parts (top

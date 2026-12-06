@@ -274,7 +274,7 @@ try {
 
     // ---- their page and their data -----------------------------------------------------------------------------
     $pg = http($t, 'tutor/products.php');
-    check('their page lists what they bought, one waiting to start', str_contains($pg['body'], 'What you bought') && str_contains($pg['body'], 'starts later') && str_contains($pg['body'], 'Given by the institute'));
+    check('their page lists what they bought, one waiting to start', str_contains($pg['body'], 'What you bought') && str_contains($pg['body'], '>Starts later<') && str_contains($pg['body'], 'Given by the institute'));
     $ex = Tutor::export($tid);
     check('their data download lists the purchases', count($ex['purchases'] ?? []) === 4 && ($ex['purchases'][0]['product'] ?? '') !== '');
 
