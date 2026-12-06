@@ -30,6 +30,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 tutor_open('My account', $tutor, 'account');
 ?>
 <h1 style="margin: 0;">My account</h1>
+<div class="t-two">
 <section class="s-card">
     <div class="s-label">Your details</div>
     <ul class="t-list" style="margin-top: 8px;">
@@ -50,4 +51,5 @@ tutor_open('My account', $tutor, 'account');
         <button type="submit" class="s-btn danger">Delete my account</button>
     </form>
 </section>
+</div>
 <?php tutor_close(); ?>

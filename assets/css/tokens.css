@@ -306,6 +306,8 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     /* Behind a question's figure, by night as by day: the figures are
        black lines on a transparent ground and vanish on a dark page. */
     --s-figure-bg: #ffffff;
+    /* Text on that white ground (a teacher user's paper preview), by night too. */
+    --s-figure-ink: #1f2933;
     /* The reader's name across a note's page (student/note.php): the page
        is white by night too, so the mark stays dark. */
     --s-note-mark: #1f2933;

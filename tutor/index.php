@@ -1,34 +1,105 @@
 <?php
 /**
- * A teacher user's home (lib/Tutor.php, Phase 9). What they can do comes in
- * steps: papers from the bank with the paper builder, then products to buy.
- * Until those are switched on here it says so plainly, and promises nothing.
+ * A teacher user's home (lib/Tutor.php, Phase 9): their access to the paper
+ * builder and what is left this month, their latest papers, the way to each
+ * part, and how the top of their paper will look. What it shows comes from
+ * Tutor::paperAccess() and their own papers only; it promises nothing that
+ * is not switched on. Styles: assets/css/tutor.css.
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/tutor_shell.php';
 
 $tutor = Tutor::requireTutor();
 $access = Tutor::paperAccess($tutor);
+$papers = PrintPaper::listFor(Tutor::who($tutor), 200);
+$recent = array_slice($papers, 0, 5);
+$links = tutor_links($tutor);
+$onSale = TutorShop::ready() && TutorShop::products(true);
+$until = $access['until'] ? date('j M Y', (int)strtotime((string)$access['until'])) : null;
+$perMonth = max(1, (int)$access['per_month']);
+$usedPct = min(100, (int)round(100 * (int)$access['used'] / $perMonth));
+$logo = !empty($tutor['logo_path']) ? image_url((string)$tutor['logo_path']) : null;
+$first = trim(explode(' ', (string)$tutor['name'])[0]) ?: (string)$tutor['name'];
+
 tutor_open('Home', $tutor, 'index');
 ?>
-<h1 style="margin: 0;">Welcome, <?= e((string)$tutor['name']) ?></h1>
-<section class="s-card">
-    <div class="s-label">Your papers</div>
-    <p>Build test papers and DPPs from our question bank, with your own institute's name and logo at the top, and print them or save them as PDF with an answer key.</p>
-    <?php if ($access['open']): ?>
-        <p class="s-small" style="margin-bottom: 10px;">Open until <?= e(date('j M Y', (int)strtotime((string)$access['until']))) ?> · <?= (int)$access['used'] ?> of <?= (int)$access['per_month'] ?> papers this month.</p>
-        <a class="s-btn" href="<?= e(url('tutor/papers.php')) ?>">My papers</a>
-    <?php else: ?>
-        <p class="s-small s-muted" style="margin-bottom: 10px;"><?= e($access['why']) ?></p>
-        <?php if (TutorShop::products(true)): ?><a class="s-btn" href="<?= e(url('tutor/products.php')) ?>">Buy access</a><?php endif; ?>
+<section class="th-hero">
+    <div>
+        <p class="th-hi">Welcome back</p>
+        <h1><?= e($first) ?></h1>
+        <div class="th-chips">
+            <?php if ($tutor['institute_name']): ?><span class="th-chip"><?= tutor_icon('profile') ?><?= e((string)$tutor['institute_name']) ?></span><?php endif; ?>
+            <span class="th-chip"><?= tutor_icon($access['open'] ? 'key' : 'lock') ?><?= $access['open'] ? 'Paper builder open until ' . e((string)$until) : ($until ? 'Access ended ' . e((string)$until) : 'No access yet') ?></span>
+        </div>
+    </div>
+    <?php if ($access['can_start']): ?>
+        <a class="s-btn" href="<?= e(url('tutor/papers.php')) ?>#start"><?= tutor_icon('plus') ?> New paper</a>
+    <?php elseif ($onSale): ?>
+        <a class="s-btn" href="<?= e(url('tutor/products.php')) ?>"><?= tutor_icon('products') ?> Buy access</a>
     <?php endif; ?>
 </section>
-<section class="s-card">
-    <div class="s-label">On your papers</div>
-    <ul class="t-list" style="margin-top: 8px;">
-        <li><span>Institute</span><b><?= $tutor['institute_name'] ? e((string)$tutor['institute_name']) : '<span class="s-muted">not given</span>' ?></b></li>
-        <li><span>Logo</span><b><?= $tutor['logo_path'] ? '<img src="' . e((string)image_url((string)$tutor['logo_path'])) . '" alt="Your logo" style="max-height: 40px;">' : '<span class="s-muted">none</span>' ?></b></li>
-    </ul>
-    <a class="s-btn quiet" href="<?= e(url('tutor/profile.php')) ?>" style="margin-top: 10px;">Change these</a>
-</section>
+
+<div class="th-stats">
+    <div class="th-stat<?= $access['open'] ? '' : ' off' ?>">
+        <b><?= (int)$access['used'] ?> / <?= (int)$access['per_month'] ?></b><span>Papers this month</span>
+        <div class="th-bar<?= $usedPct >= 100 ? ' full' : '' ?>" aria-hidden="true"><i style="width: <?= $usedPct ?>%"></i></div>
+    </div>
+    <div class="th-stat<?= $access['open'] ? '' : ' off' ?>"><b><?= $access['open'] ? e(date('j M', (int)strtotime((string)$access['until']))) : '–' ?></b><span><?= $access['open'] ? 'Access until' : 'No access now' ?></span></div>
+    <div class="th-stat"><b><?= (int)$access['max_questions'] ?></b><span>Questions a paper</span></div>
+    <div class="th-stat"><b><?= count($papers) ?></b><span>Papers made</span></div>
+</div>
+
+<div class="th-grid">
+    <div class="th-col">
+        <?php if (!$access['open'] || $access['why'] !== ''): ?>
+            <section class="s-card">
+                <div class="s-label">Your access</div>
+                <p class="th-note" style="margin-top: 6px;"><?= e($access['why']) ?></p>
+                <?php if ($onSale): ?><a class="s-btn" href="<?= e(url('tutor/products.php')) ?>" style="margin-top: 12px;">See what you can buy</a><?php endif; ?>
+            </section>
+        <?php endif; ?>
+
+        <section class="s-card">
+            <div class="th-card-head"><div class="s-label">Latest papers</div><?php if ($papers): ?><a href="<?= e(url('tutor/papers.php')) ?>">All papers</a><?php endif; ?></div>
+            <?php if (!$recent): ?>
+                <p class="th-empty">No papers yet. Build a test paper or a DPP from our question bank, with your institute's name and logo at the top, then print it or save it as PDF with an answer key.</p>
+            <?php else: ?>
+                <ul class="th-papers">
+                    <?php foreach ($recent as $p): ?>
+                        <li>
+                            <span class="th-ico"><?= tutor_icon('papers') ?></span>
+                            <div class="th-pmain">
+                                <a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a>
+                                <span><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> question<?= (int)$p['items'] === 1 ? '' : 's' ?> · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span>
+                            </div>
+                            <?php if ((int)$p['items'] > 0): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+        </section>
+
+        <section aria-label="Go to">
+            <div class="th-tools">
+                <a class="th-tool<?= $access['can_start'] ? '' : ' locked' ?>" href="<?= e(url('tutor/papers.php')) ?><?= $access['can_start'] ? '#start' : '' ?>"><span class="th-ico"><?= tutor_icon('plus') ?></span><span><b>New paper</b><small><?= $access['can_start'] ? 'Test or DPP' : 'Needs access' ?></small></span></a>
+                <a class="th-tool" href="<?= e(url('tutor/papers.php')) ?>"><span class="th-ico"><?= tutor_icon('print') ?></span><span><b>My papers</b><small>Open, print, answer key</small></span></a>
+                <?php if (isset($links['notes'])): ?><a class="th-tool" href="<?= e(url('tutor/notes.php')) ?>"><span class="th-ico"><?= tutor_icon('notes') ?></span><span><b>Notes</b><small>In your product</small></span></a><?php endif; ?>
+                <?php if (isset($links['products'])): ?><a class="th-tool" href="<?= e(url('tutor/products.php')) ?>"><span class="th-ico"><?= tutor_icon('products') ?></span><span><b>Buy access</b><small>Products and purchases</small></span></a><?php endif; ?>
+                <a class="th-tool" href="<?= e(url('tutor/profile.php')) ?>"><span class="th-ico"><?= tutor_icon('profile') ?></span><span><b>My profile</b><small>Name and logo on papers</small></span></a>
+            </div>
+        </section>
+    </div>
+
+    <aside class="th-col" aria-label="On your papers">
+        <section class="s-card">
+            <div class="th-card-head"><div class="s-label">On your papers</div><a href="<?= e(url('tutor/profile.php')) ?>">Change</a></div>
+            <?= tutor_paper_preview($tutor) ?>
+            <ul class="t-list th-brand-facts">
+                <li><span>Institute</span><b><?= $tutor['institute_name'] ? e((string)$tutor['institute_name']) : '<span class="s-muted">not given</span>' ?></b></li>
+                <li><span>Logo</span><b><?= $logo ? 'added' : '<span class="s-muted">none</span>' ?></b></li>
+            </ul>
+            <?php if (!$logo || !$tutor['institute_name']): ?><p class="th-note">Add <?= !$tutor['institute_name'] ? 'your institute\'s name' : '' ?><?= !$tutor['institute_name'] && !$logo ? ' and ' : '' ?><?= !$logo ? 'a logo' : '' ?> under My profile to print it at the top of every paper.</p><?php endif; ?>
+        </section>
+    </aside>
+</div>
 <?php tutor_close(); ?>

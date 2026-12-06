@@ -29,6 +29,8 @@ $list = PrintPaper::listFor($who);
 tutor_open('My papers', $tutor, 'papers');
 ?>
 <h1 style="margin: 0;">My papers</h1>
+<div class="s-split">
+<aside class="s-split-side" aria-label="Your access">
 <section class="s-card">
     <div class="s-label">Your access</div>
     <?php if ($access['open']): ?>
@@ -39,7 +41,7 @@ tutor_open('My papers', $tutor, 'papers');
 </section>
 
 <?php if ($access['can_start']): ?>
-    <section class="s-card">
+    <section class="s-card" id="start">
         <div class="s-label">Start a paper</div>
         <?php if ($error): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="<?= e(url('tutor/papers.php')) ?>" style="margin-top: 8px;">
@@ -56,20 +58,29 @@ tutor_open('My papers', $tutor, 'papers');
     </section>
 <?php endif; ?>
 
+</aside>
+
+<div class="s-split-main">
 <section class="s-card">
-    <div class="s-label">Your papers</div>
+    <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div></div>
     <?php if (!$list): ?>
-        <p class="s-muted">None yet.</p>
+        <p class="th-empty">None yet. <?= $access['can_start'] ? 'Start one with the form beside this list.' : '' ?></p>
     <?php else: ?>
-        <ul class="t-list" style="margin-top: 8px;">
+        <ul class="th-papers">
             <?php foreach ($list as $p): ?>
                 <li>
-                    <span><a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a><br>
-                        <span class="s-small s-muted"><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> questions · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span></span>
+                    <span class="th-ico"><?= tutor_icon('papers') ?></span>
+                    <div class="th-pmain">
+                        <a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a>
+                        <span><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> questions · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span>
+                    </div>
+                    <a class="s-btn quiet sm" href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>">Open</a>
                     <?php if ((int)$p['items'] > 0): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
                 </li>
             <?php endforeach; ?>
         </ul>
     <?php endif; ?>
 </section>
+</div>
+</div>
 <?php tutor_close(); ?>

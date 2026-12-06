@@ -3641,6 +3641,13 @@ serves both. From 1100px they are two columns through `.s-split` in
 `student-ui.css` (the side first in the page, so a phone shows it above the
 list); Results puts its papers two to a row instead.
 
+**Teacher users' frame** (1.75.0): `includes/tutor_shell.php` draws the student
+frame (`s-sidebar`, `s-topbar`, `s-tabbar` from `student-ui.css`, run by
+`student-shell.js`) with the teacher's own menu (`tutor_links()`, the one
+list) and icons (`tutor_icon()`); page styles are `assets/css/tutor.css`.
+`tutor_paper_preview()` draws the top of their paper on `--s-figure-bg` with
+`--s-figure-ink`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
