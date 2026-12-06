@@ -149,7 +149,7 @@ ob_start(); ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/student-doubts.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>" onload="if(window.renderMathInElement) renderMathInElement(document.body, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}], throwOnError: false });"></script>
-<script defer src="<?= e(asset_url('assets/js/doubts.js')) ?>"></script>
+<script defer src="<?= e(asset_url('assets/js/compose.js')) ?>"></script>
 <?php
 student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
 ?>

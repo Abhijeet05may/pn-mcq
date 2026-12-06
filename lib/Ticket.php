@@ -274,7 +274,8 @@ final class Ticket
 
     private const COLS = "t.*, s.name AS student_name, s.roll_no, COALESCE(NULLIF(au.display_name, ''), au.username) AS assigned_name,
                           (SELECT MAX(m.created_at) FROM ticket_messages m WHERE m.ticket_id = t.id) AS last_at,
-                          (SELECT m.author_kind FROM ticket_messages m WHERE m.ticket_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_by";
+                          (SELECT m.author_kind FROM ticket_messages m WHERE m.ticket_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_by,
+                          (SELECT LEFT(m.body, 160) FROM ticket_messages m WHERE m.ticket_id = t.id ORDER BY m.id DESC LIMIT 1) AS last_body";
 
     /** One ticket the viewer may read, else null. */
     public static function find(array $v, int $id): ?array

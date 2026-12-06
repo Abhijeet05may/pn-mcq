@@ -1,5 +1,6 @@
-/* The Doubts page: a count of what is typed, and the names of the files
-   picked. The page works without it. */
+/* Forms where a student writes and attaches (Doubts, Tickets): a count of
+   what is typed (data-count-for) and the names of the files picked
+   (data-picked-for, chips styled by data-chip). Pages work without it. */
 (function () {
     'use strict';
     document.querySelectorAll('[data-count-for]').forEach(function (out) {
@@ -17,7 +18,7 @@
             out.textContent = '';
             Array.prototype.forEach.call(input.files || [], function (f) {
                 var chip = document.createElement('span');
-                chip.className = 'dt-file';
+                chip.className = out.getAttribute('data-chip') || 'dt-file';
                 var name = document.createElement('span');
                 name.textContent = f.name;
                 chip.appendChild(name);
