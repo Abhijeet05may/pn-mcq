@@ -5,7 +5,9 @@
 // the super admin's chapters list; exam patterns as templates (only those
 // offered, only open chapters, sections with the pattern's own names, kinds,
 // counts and marks, shared between the chapters in turn, a pattern too big
-// refused before anything is made, a short section reported). Removes
+// refused before anything is made, a short section reported). 1.76.1: with
+// more than one subject, chapter lists are grouped by course and subject, and
+// a section of one subject takes only that subject's chapters. Removes
 // everything it made, and puts settings back.
 //
 //     php tools/test_tutor_trial_templates.php
@@ -82,6 +84,7 @@ $qids = [];
 $patterns = [];
 $products = [];
 $subject = 0;
+$subject2 = 0;
 $jars = [];
 $saved = [];
 foreach (['staff_2step', 'staff_alert_email', 'tutors_enabled', 'tutor_trial_product', 'tutor_templates', 'mail_driver', 'mail_host'] as $k) {
@@ -129,9 +132,10 @@ try {
     $q($chapters['c'], 'single', "ZZ TT c single closed $tag");
     $pattern = static function (string $name, array $sections) use (&$patterns, $tag): int {
         $id = Db::insert('exam_patterns', ['name' => "$name $tag", 'code' => 'zztt' . count($patterns) . $tag, 'mode' => 'practice', 'duration_min' => 60, 'is_active' => 1]);
-        foreach ($sections as $i => [$sn, $type, $count, $marks]) {
+        foreach ($sections as $i => $sec) {
+            [$sn, $type, $count, $marks] = $sec;
             Db::insert('exam_sections', ['pattern_id' => $id, 'section_no' => $i + 1, 'sort_order' => $i + 1, 'name' => $sn, 'question_type' => $type,
-                'question_count' => $count, 'marks_correct' => $marks, 'marks_wrong' => -1]);
+                'question_count' => $count, 'marks_correct' => $marks, 'marks_wrong' => -1, 'subject_id' => $sec[4] ?? null]);
         }
         return $patterns[] = $id;
     };
@@ -243,6 +247,48 @@ try {
     check('making it from the page opens the new paper with its questions', $pid > 0 && str_contains($r['loc'], 'tutor/paper.php?id=' . $pid) && count(PrintPaper::items(PrintPaper::find($pid))) === 6);
     $r = http($t1, 'tutor/papers.php', ['_csrf' => csrf($pp['body']), 'action' => 'template', 'pattern_id' => $pA, 'tpl_title' => '']);
     check('without a chapter the page says why, beside the pattern form', $r['code'] === 200 && str_contains($r['body'], 'Tick at least one chapter'));
+
+    // ---- more than one subject (1.76.1) ------------------------------------------------------------
+    $subject2 = Db::insert('subjects', ['name' => "ZZ TT chem $tag"]);
+    $chapters['d'] = Db::insert('chapters', ['name' => "ZZ TT chapter D $tag", 'category' => $c1, 'subject_id' => $subject2, 'is_visible' => 1, 'tutor_open' => 1]);
+    for ($i = 1; $i <= 3; $i++) {
+        $q($chapters['d'], 'single', "ZZ TT d single $i $tag");
+    }
+    $groups = Tutor::chapterGroups(PrintPaper::chapters($who));
+    check('chapter lists are grouped by course and subject once there are several', isset($groups["$c1 · ZZ TT chem $tag"], $groups["$c1 · ZZ TT subject $tag"])
+        && array_column($groups["$c1 · ZZ TT chem $tag"], 'id') === [$chapters['d']], json_encode(array_keys($groups)));
+    check('with one subject a list is grouped by course alone, as before', array_keys(Tutor::chapterGroups([['category' => 'X', 'subject_id' => 1, 'subject_name' => 'P'], ['category' => 'Y', 'subject_id' => 1, 'subject_name' => 'P']])) === ['X', 'Y']);
+
+    $pSubj = $pattern('ZZ TT two subjects', [['Phys part', 'single', 2, 4, $subject], ['Chem part', 'single', 2, 4, $subject2], ['Any part', 'single', 2, 4]]);
+    PrintPaper::setTemplates($suRow, [$pA, $pShort, $pSubj]);
+    $tplS = array_column(PrintPaper::templates(), null, 'id')[$pSubj] ?? null;
+    check('a template knows each section\'s subject', $tplS && $tplS['sections'][0]['subject_id'] === $subject && $tplS['sections'][1]['subject'] === "ZZ TT chem $tag" && $tplS['sections'][2]['subject_id'] === null);
+    $made = PrintPaper::fromTemplate($who, $pSubj, [$chapters['a'], $chapters['b'], $chapters['d']]);
+    $bySec = [];
+    foreach (PrintPaper::items(PrintPaper::find($made['id'])) as $it) {
+        $bySec[$it['section']][] = (int)Db::value('SELECT chapter_id FROM questions WHERE id = ?', [(int)$it['bank_question_id']]);
+    }
+    check('a section of one subject takes only that subject\'s chapters', $made['added'] === 6 && !$made['short']
+        && array_unique($bySec['Phys part'] ?? []) === [$chapters['a']] && array_unique($bySec['Chem part'] ?? []) === [$chapters['d']], json_encode($bySec));
+    check('a section of no subject still takes every chapter ticked', count($bySec['Any part'] ?? []) === 2 && !array_diff($bySec['Any part'], [$chapters['a'], $chapters['b'], $chapters['d']]));
+    $made = PrintPaper::fromTemplate($who, $pSubj, [$chapters['a'], $chapters['b']]);
+    $chemShort = array_values(array_filter($made['short'], static fn($s) => $s['name'] === 'Chem part'));
+    check('with no chapter of its subject ticked, the section stays empty and says why', count($made['short']) === 1 && $chemShort
+        && $chemShort[0]['got'] === 0 && !empty($chemShort[0]['no_chapter']) && $chemShort[0]['subject'] === "ZZ TT chem $tag" && $made['added'] === 4, json_encode($made['short']));
+
+    $pp = http($t1, 'tutor/papers.php');
+    check('My papers groups the pattern\'s chapters by subject', str_contains($pp['body'], '<span class="t-chap-group">' . e("$c1 · ZZ TT chem $tag") . '</span>'));
+    http($t1, 'tutor/papers.php', ['_csrf' => csrf($pp['body']), 'action' => 'template', 'pattern_id' => $pSubj, 'chapter_ids' => [$chapters['a']], 'tpl_title' => '']);
+    $pid2 = (int)Db::value("SELECT id FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? ORDER BY id DESC LIMIT 1", [(int)$tu1['id']]);
+    $pg = http($t1, 'tutor/paper.php?id=' . $pid2);
+    check('the paper page names the section with no chapter of its subject', str_contains($pg['body'], 'Chem part: 0 of 2 (no ZZ TT chem ' . $tag . ' chapter was ticked).'));
+    check('the paper page\'s chapter lists are grouped by course and subject', str_contains($pg['body'], '<optgroup label="' . e("$c1 · ZZ TT chem $tag") . '">'));
+
+    $sp = http($su, 'superadmin/tutors.php');
+    check('the super admin\'s chapters show a heading per subject, and each pattern its subjects', str_contains($sp['body'], "<b>ZZ TT chem $tag</b>")
+        && str_contains($sp['body'], "ZZ TT subject $tag, ZZ TT chem $tag"));
+    $prod = http($su, 'superadmin/tutor_products.php');
+    check('a product\'s chapters are grouped by course and subject', str_contains($prod['body'], '<b>' . e("$c1 · ZZ TT chem $tag") . '</b>'));
 } finally {
     Db::run('UPDATE chapters SET tutor_open = 0');
     if ($openBefore) {
@@ -275,8 +321,10 @@ try {
     foreach ($chapters as $id) {
         Db::run('DELETE FROM chapters WHERE id = ?', [$id]);
     }
-    if ($subject) {
-        Db::run('DELETE FROM subjects WHERE id = ?', [$subject]);
+    foreach ([$subject, $subject2] as $sid) {
+        if ($sid) {
+            Db::run('DELETE FROM subjects WHERE id = ?', [$sid]);
+        }
     }
     foreach ($staff as $id) {
         Db::run('DELETE FROM staff_audit WHERE staff_id = ?', [$id]);

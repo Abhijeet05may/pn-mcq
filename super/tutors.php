@@ -154,13 +154,15 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <?php
-    $allChapters = Db::all('SELECT c.id, c.name, c.category, c.tutor_open,
+    $allChapters = Db::all('SELECT c.id, c.name, c.category, c.tutor_open, c.subject_id, s.name AS subject_name,
                                    (SELECT COUNT(*) FROM questions q WHERE q.chapter_id = c.id AND ' . PrintPaper::bankSql('q') . ') AS n
-                              FROM chapters c WHERE c.is_visible = 1 ORDER BY c.category, c.sort_order, c.name');
+                              FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id WHERE c.is_visible = 1 ORDER BY ' . Tutor::CHAPTER_ORDER);
     $byCourse = [];
     foreach ($allChapters as $c) {
         $byCourse[(string)($c['category'] ?: 'Other')][] = $c;
     }
+    // Inside a course, a heading per subject once the chapters span more than one.
+    $manySubjects = count(array_unique(array_map(static fn($c) => (int)($c['subject_id'] ?? 0), $allChapters))) > 1;
     ?>
     <div class="panel" id="chapters">
         <div class="panel-head">Chapters teachers may use</div>
@@ -187,11 +189,20 @@ require __DIR__ . '/../includes/header.php';
                             <button type="submit" name="bulk" value="open-course:<?= e($rawCourse) ?>" class="btn btn-sm">Open all of <?= e($course) ?></button>
                             <button type="submit" name="bulk" value="close-course:<?= e($rawCourse) ?>" class="btn btn-sm">Close all of <?= e($course) ?></button>
                         </div>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin: 8px 0 0 16px;">
-                            <?php foreach ($chs as $c): ?>
-                                <label class="check-inline"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= (int)$c['tutor_open'] === 1 ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?> <span class="cell-sub">(<?= (int)$c['n'] ?>)</span></span></label>
-                            <?php endforeach; ?>
-                        </div>
+                        <?php $bySubject = [];
+                        foreach ($chs as $c) {
+                            $bySubject[$manySubjects ? (string)(($c['subject_name'] ?? '') ?: 'No subject') : ''][] = $c;
+                        }
+                        foreach ($bySubject as $subjectName => $subChs): ?>
+                            <?php if ($subjectName !== ''): $subOpen = count(array_filter($subChs, static fn($c) => (int)$c['tutor_open'] === 1)); ?>
+                                <div style="margin: 12px 0 0 16px;"><b><?= e($subjectName) ?></b> <span class="cell-sub"><?= $subOpen ?> of <?= count($subChs) ?> open</span></div>
+                            <?php endif; ?>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin: 8px 0 0 16px;">
+                                <?php foreach ($subChs as $c): ?>
+                                    <label class="check-inline"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= (int)$c['tutor_open'] === 1 ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?> <span class="cell-sub">(<?= (int)$c['n'] ?>)</span></span></label>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endforeach; ?>
                     </details>
                 <?php endforeach; ?>
                 <button type="submit" class="btn btn-primary">Save the chapters</button>
@@ -212,7 +223,7 @@ require __DIR__ . '/../includes/header.php';
                     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 16px; margin-bottom: var(--space-3);">
                         <?php foreach ($allTemplates as $tp): ?>
                             <label class="check-inline"><input type="checkbox" name="pattern_ids[]" value="<?= $tp['id'] ?>" <?= $tp['offered'] ? 'checked' : '' ?>>
-                                <span><?= e($tp['name']) ?> <span class="cell-sub">· <?= $tp['total'] ?> questions · <?= e(PrintPaper::num($tp['marks'])) ?> marks<?= $tp['skipped'] ? ' · ' . $tp['skipped'] . ' section' . ($tp['skipped'] === 1 ? '' : 's') . ' left out' : '' ?></span></span></label>
+                                <span><?= e($tp['name']) ?> <span class="cell-sub">· <?= $tp['total'] ?> questions · <?= e(PrintPaper::num($tp['marks'])) ?> marks<?= $tp['skipped'] ? ' · ' . $tp['skipped'] . ' section' . ($tp['skipped'] === 1 ? '' : 's') . ' left out' : '' ?><?php $tpSubjects = array_values(array_unique(array_filter(array_column($tp['sections'], 'subject')))); ?><?= $tpSubjects ? ' · ' . e(implode(', ', $tpSubjects)) : '' ?></span></span></label>
                         <?php endforeach; ?>
                     </div>
                     <button type="submit" class="btn btn-primary">Save the patterns</button>

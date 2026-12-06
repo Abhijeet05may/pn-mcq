@@ -417,6 +417,30 @@ final class Tutor
         return array_map('intval', array_column($rows, 'id'));
     }
 
+    /** The order of every chapter list for teachers: course, subject, then the chapter's own place. */
+    public const CHAPTER_ORDER = 'c.category, s.name, c.sort_order, c.name';
+
+    /**
+     * Chapter rows (category, subject_id, subject_name) in groups for a list,
+     * order kept: by course, and by course and subject once they span more
+     * than one subject. With one subject the lists read as they always did.
+     *
+     * @return array<string, array[]> label => rows
+     */
+    public static function chapterGroups(array $rows): array
+    {
+        $many = count(array_unique(array_map(static fn($c) => (int)($c['subject_id'] ?? 0), $rows))) > 1;
+        $out = [];
+        foreach ($rows as $c) {
+            $label = (string)(($c['category'] ?? '') ?: 'Other');
+            if ($many) {
+                $label .= ' · ' . (string)(($c['subject_name'] ?? '') ?: 'No subject');
+            }
+            $out[$label][] = $c;
+        }
+        return $out;
+    }
+
     /**
      * The chapters teachers may use (decision F4): exactly the ones ticked;
      * the only writer of chapters.tutor_open. A staff log line.

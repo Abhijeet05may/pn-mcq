@@ -83,7 +83,9 @@ $codesOn = Coupons::kindReady();
 $codes = $codesOn ? Db::all("SELECT c.*, (SELECT COUNT(*) FROM coupon_uses u WHERE u.coupon_id = c.id) AS used FROM coupons c WHERE 1=1" . Coupons::kindSql('products', 'c') . ' ORDER BY c.id DESC') : [];
 $editCode = $codesOn && (int)($_GET['code'] ?? 0) > 0 ? Db::one('SELECT * FROM coupons c WHERE c.id = ?' . Coupons::kindSql('products', 'c'), [(int)$_GET['code']]) : null;
 $productNames = array_column($products, 'name', 'id');
-$openChapters = TutorShop::ready() ? Db::all('SELECT id, name, category FROM chapters WHERE tutor_open = 1 AND is_visible = 1 ORDER BY category, sort_order, name') : [];
+$openChapters = TutorShop::ready() ? Db::all('SELECT c.id, c.name, c.category, c.subject_id, s.name AS subject_name
+                                               FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id
+                                              WHERE c.tutor_open = 1 AND c.is_visible = 1 ORDER BY ' . Tutor::CHAPTER_ORDER) : [];
 $recent = TutorShop::ready() ? Db::all('SELECT u.*, p.name, t.name AS tutor_name, t.email FROM tutor_purchases u JOIN tutor_products p ON p.id = u.product_id
                                           LEFT JOIN tutors t ON t.id = u.tutor_id ORDER BY u.id DESC LIMIT 100') : [];
 $sales = TutorShop::sales();
@@ -175,11 +177,14 @@ require __DIR__ . '/../includes/header.php';
                     <?php if (!$openChapters): ?>
                         <p class="cell-sub">No chapter is open to teachers yet. Tick them on <a href="<?= e(url('super/tutors.php')) ?>#chapters">Teacher users</a>.</p>
                     <?php else: ?>
-                        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; margin: 8px 0 0 16px;">
-                            <?php foreach ($openChapters as $c): ?>
-                                <label class="check-inline"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $picked, true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?> <span class="cell-sub"><?= e((string)$c['category']) ?></span></span></label>
-                            <?php endforeach; ?>
-                        </div>
+                        <?php foreach (Tutor::chapterGroups($openChapters) as $group => $chs): ?>
+                            <div style="margin: 10px 0 0 16px;"><b><?= e($group) ?></b></div>
+                            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; margin: 6px 0 0 16px;">
+                                <?php foreach ($chs as $c): ?>
+                                    <label class="check-inline"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $picked, true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
+                                <?php endforeach; ?>
+                            </div>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                 </details>
                 <?php if (TutorShop::notesReady()): ?>

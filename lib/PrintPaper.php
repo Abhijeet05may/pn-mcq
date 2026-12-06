@@ -114,8 +114,9 @@ final class PrintPaper
             if ($only === []) {
                 return [];
             }
-            return Db::all('SELECT id, name, category, subject_id FROM chapters WHERE tutor_open = 1 AND is_visible = 1'
-                . ($only !== null ? ' AND id IN (' . implode(',', array_map('intval', $only)) . ')' : '') . ' ORDER BY category, sort_order, name');
+            return Db::all('SELECT c.id, c.name, c.category, c.subject_id, s.name AS subject_name
+                              FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id WHERE c.tutor_open = 1 AND c.is_visible = 1'
+                . ($only !== null ? ' AND c.id IN (' . implode(',', array_map('intval', $only)) . ')' : '') . ' ORDER BY ' . Tutor::CHAPTER_ORDER);
         }
         return Db::all('SELECT id, name, category, subject_id FROM chapters ORDER BY category, sort_order, name');
     }
@@ -408,12 +409,16 @@ final class PrintPaper
         foreach ($patterns as $p) {
             $sections = [];
             $skipped = 0;
-            foreach (Db::all('SELECT name, question_type, question_count, marks_correct FROM exam_sections WHERE pattern_id = ? ORDER BY sort_order, section_no', [(int)$p['id']]) as $s) {
+            foreach (Db::all('SELECT x.name, x.question_type, x.question_count, x.marks_correct, x.subject_id, s.name AS subject_name
+                                FROM exam_sections x LEFT JOIN subjects s ON s.id = x.subject_id
+                               WHERE x.pattern_id = ? ORDER BY x.sort_order, x.section_no', [(int)$p['id']]) as $s) {
                 if (!in_array($s['question_type'], self::TEMPLATE_TYPES, true) || (int)$s['question_count'] < 1) {
                     $skipped++;
                     continue;
                 }
-                $sections[] = ['name' => (string)$s['name'], 'type' => (string)$s['question_type'], 'count' => (int)$s['question_count'], 'marks' => (float)$s['marks_correct']];
+                // A section of one subject (NULL: any) takes only that subject's chapters.
+                $sections[] = ['name' => (string)$s['name'], 'type' => (string)$s['question_type'], 'count' => (int)$s['question_count'], 'marks' => (float)$s['marks_correct'],
+                               'subject_id' => $s['subject_id'] !== null ? (int)$s['subject_id'] : null, 'subject' => (string)($s['subject_name'] ?? '')];
             }
             if (!$sections) {
                 continue;
@@ -465,8 +470,11 @@ final class PrintPaper
         if ($tpl === null) {
             throw new InvalidArgumentException('Choose one of the patterns offered.');
         }
-        $allowed = array_map('intval', array_column(self::chapters($staff), 'id'));
-        $chosen = array_values(array_intersect($allowed, array_map('intval', $chapterIds)));
+        $subjectOf = [];
+        foreach (self::chapters($staff) as $c) {
+            $subjectOf[(int)$c['id']] = (int)($c['subject_id'] ?? 0);
+        }
+        $chosen = array_values(array_intersect(array_keys($subjectOf), array_map('intval', $chapterIds)));
         if (!$chosen) {
             throw new InvalidArgumentException('Tick at least one chapter you may use.');
         }
@@ -483,9 +491,15 @@ final class PrintPaper
         $added = 0;
         $short = [];
         foreach ($tpl['sections'] as $s) {
+            // A Physics section is filled from the Physics chapters ticked, never another subject's.
+            $from = $s['subject_id'] === null ? $chosen : array_values(array_filter($chosen, static fn($ch) => $subjectOf[$ch] === $s['subject_id']));
+            if (!$from) {
+                $short[] = ['name' => $s['name'], 'got' => 0, 'want' => $s['count'], 'subject' => $s['subject'] ?: 'its subject', 'no_chapter' => true];
+                continue;
+            }
             // Each chapter's questions of this kind in a random order, then one from each in turn.
             $lists = [];
-            foreach ($chosen as $ch) {
+            foreach ($from as $ch) {
                 $lists[] = array_map('intval', array_column(Db::all(
                     'SELECT q.id FROM questions q WHERE q.chapter_id = ? AND q.question_type = ? AND ' . self::bankSql('q')
                     . ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)

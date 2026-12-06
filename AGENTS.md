@@ -3670,6 +3670,14 @@ list) and icons (`tutor_icon()`); page styles are `assets/css/tutor.css`.
   allows); passage and written sections are left out. Larger than their
   questions a paper: refused before a paper is made. Marks and counts are
   never written in code: change a pattern and the template follows.
+- **More than one subject** (1.76.1): a section with a `subject_id` is filled
+  only from the ticked chapters of that subject (none ticked: left empty and
+  reported with `no_chapter`); a section of no subject from every chapter
+  ticked. Every chapter list for teacher users is ordered by
+  `Tutor::CHAPTER_ORDER` and grouped by `Tutor::chapterGroups()`: by course,
+  and by course and subject once the rows span more than one subject, so a
+  single-subject copy looks as before. A new teacher-user chapter list uses
+  both.
 - Test: `tools/test_tutor_trial_templates.php`.
 
 ## Design

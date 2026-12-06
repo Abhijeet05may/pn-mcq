@@ -76,14 +76,17 @@ $total = array_sum(array_map(static fn($it) => (float)($it['marks'] ?? 0), $item
 $chapters = PrintPaper::chapters($who);
 $found = $pick['chapter'] > 0 ? PrintPaper::search($who, $paper, $pick['chapter'], $pick['type'], $pick['level'], $pick['text'], $pick['page']) : null;
 
-/** A chapter <select>, grouped by course. */
+/** A chapter <select>, grouped by course, and by subject once there are several. */
 $chapterSelect = static function (string $name, int $chosen, string $idAttr) use ($chapters): void { ?>
     <select id="<?= e($idAttr) ?>" name="<?= e($name) ?>" class="s-select" required>
         <option value="">Choose a chapter</option>
-        <?php $cat = null; foreach ($chapters as $c):
-            if ($c['category'] !== $cat): ?><?= $cat !== null ? '</optgroup>' : '' ?><optgroup label="<?= e((string)($c['category'] ?: 'Other')) ?>"><?php $cat = $c['category']; endif; ?>
-            <option value="<?= (int)$c['id'] ?>" <?= $chosen === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?></option>
-        <?php endforeach; ?><?= $cat !== null ? '</optgroup>' : '' ?>
+        <?php foreach (Tutor::chapterGroups($chapters) as $group => $chs): ?>
+            <optgroup label="<?= e($group) ?>">
+                <?php foreach ($chs as $c): ?>
+                    <option value="<?= (int)$c['id'] ?>" <?= $chosen === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?></option>
+                <?php endforeach; ?>
+            </optgroup>
+        <?php endforeach; ?>
     </select>
 <?php };
 

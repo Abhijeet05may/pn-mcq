@@ -7,6 +7,46 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.76.1 — 7 December 2026
+
+- **Teacher accounts with more than one subject.** Every chapter list for
+  teacher users (the paper builder, "Start from an exam pattern", the super
+  admin's chapters and a product's chapters) is grouped by course and subject
+  once the chapters span more than one subject; with one subject they read as
+  before.
+- **A paper from an exam pattern keeps each section to its subject.** A
+  Physics section is filled only from the Physics chapters ticked, never
+  another subject's; with no chapter of its subject ticked the section stays
+  empty and the message says so. A section of no subject takes every chapter
+  ticked, as before. The super admin's pattern list names each pattern's
+  subjects.
+
+## 1.76.0 — 6 December 2026
+
+- **Free trial for teacher accounts.** The super admin picks a product on
+  Teacher products; every new teacher account gets it once, shown as "Free
+  trial" with its end date.
+- **Open or close many chapters at once** on Teacher users: Open all / Close
+  all of a course, or of every chapter of a subject.
+- **Papers from an exam pattern.** A teacher picks a pattern and chapters and
+  gets a test paper with the pattern's sections, kinds of question, counts and
+  marks. The super admin chooses which patterns are offered.
+
+## 1.75.1 — 6 December 2026
+
+- The teacher's paper builder is two columns: the paper on one side, adding
+  questions on the other.
+
+## 1.75.0 — 6 December 2026
+
+- **Teacher accounts with a sidebar.** The teacher users' pages use the
+  student site's frame: a sidebar menu on a computer, a tab bar on a phone, a
+  new home page and a preview of the paper's top.
+
+## 1.74.1 — 6 December 2026
+
+- Doubts, Tickets and Results use the whole width of a wide screen.
+
 ## 1.74.0 — 6 December 2026
 
 - **A Results page for students.** "Results" in the menu now opens a page of

@@ -24,7 +24,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $made = PrintPaper::fromTemplate($who, $tplPick['pattern'], $tplPick['chapters'], $tplPick['title']);
             $msg = 'Paper made from the pattern: ' . $made['added'] . ' questions.';
             foreach ($made['short'] as $sh) {
-                $msg .= ' ' . $sh['name'] . ': ' . $sh['got'] . ' of ' . $sh['want'] . ' (the chapters chosen have no more of that kind).';
+                $msg .= ' ' . $sh['name'] . ': ' . $sh['got'] . ' of ' . $sh['want'] . (!empty($sh['no_chapter'])
+                    ? ' (no ' . $sh['subject'] . ' chapter was ticked).'
+                    : ' (the chapters chosen have no more of that kind).');
             }
             flash($msg, $made['short'] ? 'error' : 'success');
             redirect('tutor/paper.php?id=' . $made['id']);
@@ -75,7 +77,7 @@ tutor_open('My papers', $tutor, 'papers');
 <?php if ($templates && $tplChapters): ?>
     <section class="s-card" id="pattern">
         <div class="s-label">Start from an exam pattern</div>
-        <p class="th-note" style="margin: 4px 0 10px;">Sections, kinds of question, counts and marks as the exam sets them; the questions are picked at random from the chapters you tick, in turn.</p>
+        <p class="th-note" style="margin: 4px 0 10px;">Sections, kinds of question, counts and marks as the exam sets them; the questions are picked at random from the chapters you tick, in turn. A section of one subject is filled only from that subject's chapters, so tick some of each.</p>
         <?php if ($error && $tplError): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="<?= e(url('tutor/papers.php')) ?>#pattern">
             <?= csrf_field() ?><input type="hidden" name="action" value="template">
@@ -88,8 +90,10 @@ tutor_open('My papers', $tutor, 'papers');
             <div class="t-field"><label for="tp-ttl">Title <span class="s-small s-muted">optional, the pattern's name if empty</span></label><input type="text" id="tp-ttl" name="tpl_title" class="s-input" maxlength="160" value="<?= e($tplPick['title']) ?>"></div>
             <fieldset class="t-field t-chapters">
                 <legend>Chapters</legend>
-                <?php $tplCat = null; foreach ($tplChapters as $c): if (($c['category'] ?? '') !== $tplCat): $tplCat = (string)($c['category'] ?? ''); ?><span class="t-chap-group"><?= e($tplCat ?: 'Other') ?></span><?php endif; ?>
-                    <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $tplPick['chapters'], true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
+                <?php foreach (Tutor::chapterGroups($tplChapters) as $group => $chs): ?><span class="t-chap-group"><?= e($group) ?></span>
+                    <?php foreach ($chs as $c): ?>
+                        <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $tplPick['chapters'], true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
+                    <?php endforeach; ?>
                 <?php endforeach; ?>
             </fieldset>
             <button type="submit" class="s-btn">Make the paper</button>
