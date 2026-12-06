@@ -93,6 +93,8 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
 <h1 style="margin: 0;"><?= e((string)$paper['title']) ?></h1>
 <?php if ($error): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
 
+<div class="s-split">
+<div class="s-split-main">
 <section class="s-card">
     <p style="margin: 0 0 10px;"><?= e(PrintPaper::KINDS[$paper['kind']] ?? '') ?> · <?= count($items) ?> of up to <?= (int)$access['max_questions'] ?> questions<?= $total > 0 ? ' · ' . e(PrintPaper::num($total)) . ' marks' : '' ?></p>
     <?php if ($items): ?>
@@ -140,26 +142,7 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
     <?php endif; ?>
 </section>
 
-<?php if ($access['open']): ?>
-    <section class="s-card">
-        <div class="s-label">Add questions at random from a chapter</div>
-        <?php if (!$chapters): ?>
-            <p class="s-muted">No chapter is open to teachers yet.</p>
-        <?php else: ?>
-            <form method="post" action="<?= e(url($self)) ?>" style="margin-top: 8px;">
-                <?= csrf_field() ?><input type="hidden" name="action" value="random">
-                <div class="t-field"><label for="r-ch">Chapter</label><?php $chapterSelect('chapter_id', $pick['chapter'], 'r-ch'); ?></div>
-                <div class="t-field"><label for="r-type">Kind</label><select id="r-type" name="type" class="s-select"><option value="">Any</option><?php foreach (['single', 'multiple', 'numerical'] as $t): ?><option value="<?= $t ?>"><?= e(PrintPaper::TYPES[$t]) ?></option><?php endforeach; ?></select></div>
-                <div class="t-field"><label for="r-level">Level</label><select id="r-level" name="level" class="s-select"><option value="">Any</option><?php foreach (PrintPaper::LEVELS as $k => $l): ?><option value="<?= $k ?>"><?= e($l) ?></option><?php endforeach; ?></select></div>
-                <div class="t-field"><label for="r-count">How many</label><input type="number" id="r-count" name="count" class="s-input" min="1" max="<?= PrintPaper::MAX_PICK ?>" value="10" required></div>
-                <div class="t-field"><label for="r-sec">Section <span class="s-small s-muted">optional</span></label><input type="text" id="r-sec" name="section" class="s-input" maxlength="80" placeholder="Section A"></div>
-                <div class="t-field"><label for="r-mk">Marks each <span class="s-small s-muted">optional</span></label><input type="number" id="r-mk" name="marks" class="s-input" min="0" max="1000" step="0.5"></div>
-                <button type="submit" class="s-btn">Add at random</button>
-            </form>
-        <?php endif; ?>
-    </section>
-
-    <?php if ($chapters): ?>
+<?php if ($access['open'] && $chapters): ?>
         <section class="s-card" id="pick">
             <div class="s-label">Choose questions yourself</div>
             <form method="get" action="<?= e(url('tutor/paper.php')) ?>" style="margin-top: 8px;">
@@ -191,7 +174,30 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
                 <?php endif; ?>
             <?php endif; ?>
         </section>
-    <?php endif; ?>
+<?php endif; ?>
+</div>
+
+<aside class="s-split-side" aria-label="Add questions and the paper's details">
+<?php if ($access['open']): ?>
+    <section class="s-card">
+        <div class="s-label">Add questions at random from a chapter</div>
+        <?php if (!$chapters): ?>
+            <p class="s-muted">No chapter is open to teachers yet.</p>
+        <?php else: ?>
+            <form method="post" action="<?= e(url($self)) ?>" style="margin-top: 8px;">
+                <?= csrf_field() ?><input type="hidden" name="action" value="random">
+                <div class="t-field"><label for="r-ch">Chapter</label><?php $chapterSelect('chapter_id', $pick['chapter'], 'r-ch'); ?></div>
+                <div class="t-grid2">
+                <div class="t-field"><label for="r-type">Kind</label><select id="r-type" name="type" class="s-select"><option value="">Any</option><?php foreach (['single', 'multiple', 'numerical'] as $t): ?><option value="<?= $t ?>"><?= e(PrintPaper::TYPES[$t]) ?></option><?php endforeach; ?></select></div>
+                <div class="t-field"><label for="r-level">Level</label><select id="r-level" name="level" class="s-select"><option value="">Any</option><?php foreach (PrintPaper::LEVELS as $k => $l): ?><option value="<?= $k ?>"><?= e($l) ?></option><?php endforeach; ?></select></div>
+                <div class="t-field"><label for="r-count">How many</label><input type="number" id="r-count" name="count" class="s-input" min="1" max="<?= PrintPaper::MAX_PICK ?>" value="10" required></div>
+                <div class="t-field"><label for="r-sec">Section <span class="s-small s-muted">optional</span></label><input type="text" id="r-sec" name="section" class="s-input" maxlength="80" placeholder="Section A"></div>
+                <div class="t-field"><label for="r-mk">Marks each <span class="s-small s-muted">optional</span></label><input type="number" id="r-mk" name="marks" class="s-input" min="0" max="1000" step="0.5"></div>
+                </div>
+                <button type="submit" class="s-btn">Add at random</button>
+            </form>
+        <?php endif; ?>
+    </section>
 <?php else: ?>
     <section class="s-card"><p class="s-muted" style="margin: 0;"><?= e($access['why']) ?> You can still print the papers you made.</p></section>
 <?php endif; ?>
@@ -213,6 +219,8 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
         <button type="submit" class="s-btn danger sm">Delete the paper</button>
     </form>
 </section>
+</aside>
+</div>
 
 <style>
     .tp-items { margin: 8px 0 12px; padding-left: 0; list-style: none; display: grid; gap: 12px; }
@@ -221,6 +229,7 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
     .tp-tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
     .tp-tools .s-input { width: 150px; }
     .tp-tools .tp-mk { width: 90px; }
+    @media (max-width: 599px) { .tp-tools .s-input { width: auto; flex: 1 1 110px; } .tp-tools .tp-mk { flex: 0 1 76px; } }
     .tp-fig { background: var(--s-figure-bg); display: inline-block; padding: 6px; border-radius: 8px; margin: 4px 0; }
     .tp-fig img { max-width: 100%; max-height: 200px; }
     .tp-found { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--s-line); border-radius: 10px; margin-bottom: 6px; }
