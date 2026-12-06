@@ -130,15 +130,18 @@ try {
         && http($t, 'student/home.php')['code'] === 302);
 
     // ---- the profile and logo ------------------------------------------------------------------------------
-    $pr = http($t, 'tutor/profile.php');
+    // The institute and logo are on Paper design since 1.80.0; the name and the rest on My profile.
+    $pr = http($t, 'tutor/design.php');
     $png = sys_get_temp_dir() . "/zz_tu_$tag.png";
     file_put_contents($png, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='));
     $fake = sys_get_temp_dir() . "/zz_tu_$tag.png.php";
     file_put_contents($fake, '<?php echo 1;');
-    $bl = http($t, 'tutor/profile.php', ['_csrf' => csrf($pr['body']), 'name' => 'Ravi Kumar', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '', 'about' => '', 'logo' => new CURLFile($fake, 'image/png', 'logo.png')], true);
+    $bl = http($t, 'tutor/design.php', ['_csrf' => csrf($pr['body']), 'institute_name' => "ZZ Bright Classes $tag", 'columns' => '2', 'font' => 'normal', 'logo' => new CURLFile($fake, 'image/png', 'logo.png')], true);
     check('a logo that is not a picture is refused, and the page says why', Tutor::byEmail($email)['logo_path'] === null && $bl['code'] === 200 && str_contains($bl['body'], 'Only JPG, PNG and WEBP'));
     $pr = http($t, 'tutor/profile.php');
-    http($t, 'tutor/profile.php', ['_csrf' => csrf($pr['body']), 'name' => 'Ravi K', 'institute_name' => "ZZ Bright Classes $tag", 'phone' => '', 'about' => 'Physics', 'logo' => new CURLFile($png, 'image/png', 'logo.php')], true);
+    http($t, 'tutor/profile.php', ['_csrf' => csrf($pr['body']), 'name' => 'Ravi K', 'phone' => '', 'about' => 'Physics']);
+    $pr = http($t, 'tutor/design.php');
+    http($t, 'tutor/design.php', ['_csrf' => csrf($pr['body']), 'institute_name' => "ZZ Bright Classes $tag", 'columns' => '2', 'font' => 'normal', 'logo' => new CURLFile($png, 'image/png', 'logo.php')], true);
     $tu = Tutor::byEmail($email);
     check('a picture is kept under our own name, the type from its content', $tu['name'] === 'Ravi K' && $tu['phone'] === null && preg_match('~^uploads/tutors/\d{8}_[0-9a-f]{16}\.png$~', (string)$tu['logo_path']) === 1
         && is_file(APP_ROOT . '/' . $tu['logo_path']), (string)$tu['logo_path']);

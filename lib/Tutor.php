@@ -134,27 +134,109 @@ final class Tutor
         return $id;
     }
 
-    /** Change their own details (not the email: it is the sign-in). */
+    /**
+     * Change their own details (not the email: it is the sign-in). The
+     * institute is changed only when the form sent it: since 1.80.0 it is on
+     * Paper design, not My profile.
+     */
     public static function update(int $id, array $in): void
     {
         Db::update('tutors', self::fields($in), 'id = ?', [$id]);
+    }
+
+    /** The name printed at the top of their papers (Paper design). */
+    public static function setInstitute(int $id, string $name): void
+    {
+        Db::update('tutors', ['institute_name' => self::institute($name)], 'id = ?', [$id]);
+    }
+
+    private static function institute(string $name): ?string
+    {
+        $institute = trim((string)preg_replace('/\s+/u', ' ', $name));
+        if (mb_strlen($institute) > 160) {
+            throw new InvalidArgumentException('The institute name is up to 160 characters.');
+        }
+        return $institute !== '' ? $institute : null;
     }
 
     /** @return array<string, mixed> */
     private static function fields(array $in): array
     {
         $name = Validate::name((string)($in['name'] ?? ''));
-        $institute = trim((string)preg_replace('/\s+/u', ' ', (string)($in['institute_name'] ?? '')));
-        if (mb_strlen($institute) > 160) {
-            throw new InvalidArgumentException('The institute name is up to 160 characters.');
-        }
         $phone = trim((string)($in['phone'] ?? ''));
-        return [
+        $row = [
             'name' => $name,
-            'institute_name' => $institute !== '' ? $institute : null,
             'phone' => Validate::phone($phone),
             'about' => mb_substr(trim((string)preg_replace('/\s+/u', ' ', (string)($in['about'] ?? ''))), 0, 500) ?: null,
         ];
+        if (array_key_exists('institute_name', $in)) {
+            $row['institute_name'] = self::institute((string)$in['institute_name']);
+        }
+        return $row;
+    }
+
+    // ---- how their papers look (1.80.0) --------------------------------------------------------------
+
+    /** The look every paper had before Paper design: what a design falls back to. */
+    public const DESIGN_DEFAULTS = ['tagline' => '', 'footer' => '', 'columns' => 2, 'font' => 'normal', 'instructions' => '', 'show_marks' => 1];
+
+    private static ?bool $designReady = null;
+
+    /** True once migration 093 has added tutors.paper_design. */
+    public static function designReady(): bool
+    {
+        if (self::$designReady === null) {
+            try {
+                self::$designReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tutors' AND COLUMN_NAME = 'paper_design'");
+            } catch (Throwable $e) {
+                self::$designReady = false;
+            }
+        }
+        return self::$designReady;
+    }
+
+    /**
+     * A design read from its stored JSON (a tutor row's paper_design, or a
+     * paper's owner_design), every key present and in range; NULL or broken
+     * JSON is the defaults.
+     *
+     * @return array{tagline:string, footer:string, columns:int, font:string, instructions:string, show_marks:int}
+     */
+    public static function design(?string $json): array
+    {
+        $d = $json ? json_decode($json, true) : null;
+        $d = is_array($d) ? $d : [];
+        return [
+            'tagline' => mb_substr(trim((string)($d['tagline'] ?? '')), 0, 160),
+            'footer' => mb_substr(trim((string)($d['footer'] ?? '')), 0, 160),
+            'columns' => (int)($d['columns'] ?? 2) === 1 ? 1 : 2,
+            'font' => ($d['font'] ?? '') === 'large' ? 'large' : 'normal',
+            'instructions' => mb_substr(trim((string)($d['instructions'] ?? '')), 0, 2000),
+            'show_marks' => (int)($d['show_marks'] ?? 1) === 0 ? 0 : 1,
+        ];
+    }
+
+    /** Save their design from the Paper design form; the institute and logo are saved beside it. */
+    public static function saveDesign(int $id, array $in): void
+    {
+        if (!self::designReady()) {
+            throw new RuntimeException('Paper design needs the database update (migration 093).');
+        }
+        $oneLine = static fn(string $s): string => trim((string)preg_replace('/\s+/u', ' ', $s));
+        foreach (['tagline' => 'The line under the name', 'footer' => 'The footer line'] as $k => $label) {
+            if (mb_strlen($oneLine((string)($in[$k] ?? ''))) > 160) {
+                throw new InvalidArgumentException($label . ' is up to 160 characters.');
+            }
+        }
+        if (mb_strlen(trim((string)($in['instructions'] ?? ''))) > 2000) {
+            throw new InvalidArgumentException('The instructions are up to 2,000 characters.');
+        }
+        $d = self::design(json_encode([
+            'tagline' => $oneLine((string)($in['tagline'] ?? '')), 'footer' => $oneLine((string)($in['footer'] ?? '')),
+            'columns' => (int)($in['columns'] ?? 2), 'font' => (string)($in['font'] ?? 'normal'),
+            'instructions' => str_replace("\r\n", "\n", trim((string)($in['instructions'] ?? ''))), 'show_marks' => empty($in['show_marks']) ? 0 : 1,
+        ]));
+        Db::update('tutors', ['paper_design' => json_encode($d, JSON_UNESCAPED_UNICODE)], 'id = ?', [$id]);
     }
 
     /** Agree again to a changed Privacy Policy. */
@@ -745,6 +827,8 @@ final class Tutor
         $t = self::find($id) ?? [];
         return [
             'account' => array_intersect_key($t, array_flip(['name', 'email', 'phone', 'institute_name', 'about', 'status', 'consent_version', 'consent_at', 'last_login_at', 'created_at'])),
+            // How their papers look (1.80.0).
+            'paper_design' => self::designReady() ? self::design($t['paper_design'] ?? null) : null,
             'consents' => Db::all("SELECT version, created_at FROM consents WHERE context = 'tutor' AND email = ? ORDER BY id", [(string)($t['email'] ?? '')]),
             // Whether Google is joined, never Google's number for them.
             'google_joined' => !empty($t['google_sub']),

@@ -7,6 +7,17 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.80.0 — 7 December 2026
+
+Migration: `093_tutor_paper_design.sql`.
+
+- **Paper design, a page of its own** for teacher accounts: the institute's
+  name and logo, a line under the name (address, phone or tagline), a footer
+  line, questions in one or two columns, normal or large text, and the
+  instructions and marks setting new papers start with. A preview beside the
+  form changes as it is filled. Every print, PDF and free-plan view follows it.
+- **My profile** is now the person only: name, mobile and what they teach.
+
 ## 1.79.0 — 7 December 2026
 
 - **A free plan for teacher accounts.** A teacher with no plan may make 1

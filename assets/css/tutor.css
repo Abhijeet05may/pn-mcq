@@ -219,3 +219,14 @@
     .tv-nts h2 { font-size: 46pt; margin: 0 0 8mm; letter-spacing: 0.06em; }
     .tv-nts p { font-size: 13pt; margin: 0 0 4mm; }
 }
+
+/* Paper design (1.80.0): the preview follows the design. */
+.th-sheet-name em { display: block; font-style: normal; font-weight: 500; font-size: 11.5px; opacity: .8; margin-top: 2px; }
+.th-sheet-body { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+.th-sheet.one .th-sheet-body { grid-template-columns: 1fr; }
+.th-sheet.one .th-col2 { display: none; }
+.th-sheet.large .th-sheet-lines i { height: 8px; }
+.th-sheet.large .th-sheet-name { font-size: 18px; }
+.th-sheet-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--s-line-soft); text-align: center; font-size: 11.5px; font-weight: 600; }
+.th-sheet [hidden] { display: none; }
+.td-opts { display: flex; flex-wrap: wrap; gap: 6px; }

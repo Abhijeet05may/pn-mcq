@@ -118,6 +118,7 @@ final class Migrator
         '090_study_library.sql'          => [['t', 'note_class_batches'], ['c', 'notes.key_file_path'], ['c', 'notes.category_id'], ['c', 'note_categories.colour']],
         '091_tutor_paper_log.sql'        => [['t', 'tutor_paper_log']],
         '092_tutor_downloads.sql'        => [['c', 'print_papers.printed_at'], ['c', 'tutors.first_print_at']],
+        '093_tutor_paper_design.sql'     => [['c', 'tutors.paper_design']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

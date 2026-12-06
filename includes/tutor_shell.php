@@ -38,6 +38,7 @@ function tutor_icon(string $k): string
         'download' => '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
         'check'    => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
         'bolt'     => '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
+        'design'   => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 10.5h5M8 15h3.5v3H8z"/>',
     ];
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         . ($paths[$k] ?? '') . '</svg>';
@@ -46,7 +47,9 @@ function tutor_icon(string $k): string
 /** The teacher's pages, in menu order: key => [label, path, group]. */
 function tutor_links(array $tutor): array
 {
-    $links = ['index' => ['Home', 'tutor/index.php', 'Papers'], 'papers' => ['My papers', 'tutor/papers.php', 'Papers']];
+    $links = ['index' => ['Home', 'tutor/index.php', 'Papers'], 'papers' => ['My papers', 'tutor/papers.php', 'Papers'],
+        // How their papers look: the institute, logo and layout (1.80.0), apart from My profile.
+        'design' => ['Paper design', 'tutor/design.php', 'Papers']];
     // Study notes in a product they hold (migration 083).
     if (TutorShop::notesAccess((int)$tutor['id']) !== null) {
         $links['notes'] = ['Notes', 'tutor/notes.php', 'Papers'];
@@ -59,14 +62,25 @@ function tutor_links(array $tutor): array
 }
 
 /** A small picture of the top of their paper: logo, the name printed, a title line. */
+/**
+ * The top of their paper as it prints, from their institute, logo and Paper
+ * design (1.80.0). The data-pv hooks let the Paper design page redraw it as
+ * the form is changed.
+ */
 function tutor_paper_preview(array $tutor): string
 {
     $logo = !empty($tutor['logo_path']) ? image_url((string)$tutor['logo_path']) : null;
-    return '<div class="th-sheet" role="img" aria-label="How the top of your paper looks">'
+    $d = Tutor::design($tutor['paper_design'] ?? null);
+    $lines = '<i></i><i></i><i></i><i></i>';
+    return '<div class="th-sheet' . ($d['columns'] === 1 ? ' one' : '') . ($d['font'] === 'large' ? ' large' : '') . '" data-pv="sheet" role="img" aria-label="How the top of your paper looks">'
         . '<div class="th-sheet-head">'
-        . ($logo ? '<img src="' . e($logo) . '" alt="">' : '<span class="th-sheet-logo">logo</span>')
-        . '<div class="th-sheet-name">' . e((string)($tutor['institute_name'] ?: $tutor['name'])) . '<small>DPP 07: Laws of motion · 30 min</small></div>'
-        . '</div><div class="th-sheet-lines" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>';
+        . '<img src="' . e((string)$logo) . '" alt="" data-pv="logo"' . ($logo ? '' : ' hidden') . '>'
+        . '<span class="th-sheet-logo" data-pv="nologo"' . ($logo ? ' hidden' : '') . '>logo</span>'
+        . '<div class="th-sheet-name"><span data-pv="name">' . e((string)($tutor['institute_name'] ?: $tutor['name'])) . '</span>'
+        . '<em data-pv="tagline"' . ($d['tagline'] === '' ? ' hidden' : '') . '>' . e($d['tagline']) . '</em>'
+        . '<small>DPP 07: Laws of motion · 30 min</small></div>'
+        . '</div><div class="th-sheet-body" aria-hidden="true"><div class="th-sheet-lines">' . $lines . '</div><div class="th-sheet-lines th-col2">' . $lines . '</div></div>'
+        . '<div class="th-sheet-foot" data-pv="footer"' . ($d['footer'] === '' ? ' hidden' : '') . '>' . e($d['footer']) . '</div></div>';
 }
 
 function tutor_open(string $title, array $tutor, string $page = 'index', string $head = ''): void

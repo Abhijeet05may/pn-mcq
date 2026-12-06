@@ -3772,6 +3772,25 @@ account makes papers but never downloads them).
 - Tests that are about accounts with no plan set the free plan to 0.
   Test: `tools/test_tutor_free_plan.php`.
 
+## Later additions (migration 093, 1.80.0)
+
+**Paper design apart from My profile** (`tutor/design.php`, owner's request).
+- `tutors.paper_design` is JSON read only through `Tutor::design()` (every
+  key present and in range; NULL is `Tutor::DESIGN_DEFAULTS`, the look before)
+  and written only by `Tutor::saveDesign()`. The institute is
+  `Tutor::setInstitute()`; `Tutor::update()` (My profile) changes it only when
+  the form sent it, so the profile never wipes it. The design page saves the
+  institute, design and logo in one transaction.
+- `PrintPaper::find()` carries `owner_design` for a teacher user's paper;
+  `includes/print_paper_out.php` turns it into the line under the name
+  (`.tag`), the footer line (`.pfoot`) and the body classes `pd-one` / `pd-large`.
+  Staff papers have no design and keep the one look.
+- New papers (`quick()`, `fromTemplate()`, the empty paper's form defaults)
+  start with the design's instructions and marks setting.
+- `tutor_paper_preview()` draws the design; its `data-pv` hooks let the
+  design page redraw it as the form changes.
+- Test: `tools/test_tutor_design.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -21,6 +21,9 @@ $set = ($_GET['set'] ?? 'A') === 'B' ? 'B' : 'A';
 $keyMode = !empty($_GET['key']);
 $L = PrintPaper::layout($paper, $set);
 $byTutor = ($paper['owner_kind'] ?? 'staff') === 'tutor';
+// A teacher user's Paper design (1.80.0): a line under the name, a footer line, columns and font. Staff papers keep the one look.
+$design = $byTutor ? Tutor::design($paper['owner_design'] ?? null) : null;
+$bodyClass = trim((!empty($printFreeView) ? 'free-view ' : '') . ($design && $design['columns'] === 1 ? 'pd-one ' : '') . ($design && $design['font'] === 'large' ? 'pd-large' : ''));
 // A teacher user's paper carries their own institute and logo, never ours.
 $logo = $byTutor ? (!empty($paper['owner_logo']) ? image_url((string)$paper['owner_logo']) : null) : brand_logo_url();
 $head = (string)($paper['header_name'] ?: ($byTutor ? ($paper['owner_institute'] ?: $paper['owner_name']) : brand_name()));
@@ -94,6 +97,10 @@ $twoUp = static function (array $q, array $order): bool {
         .sol { break-inside: avoid; margin: 0 0 9px; }
         .sol-a { font-size: 9.5pt; color: var(--text-secondary); }
         .foot { text-align: center; font-size: 8pt; color: var(--text-muted); margin-top: 10px; }
+        .top .tag { font-size: 9.5pt; color: var(--text-secondary); margin-top: 1px; }
+        .pfoot { text-align: center; font-weight: 600; margin-top: 10px; }
+        body.pd-large { font-size: 12pt; }
+        body.pd-one .cols { column-count: 1; column-rule: none; }
         table { border-collapse: collapse; max-width: 100%; font-size: 9.5pt; }
         td, th { border: 1px solid var(--border-strong); padding: 2px 5px; }
         @media screen and (max-width: 760px) {
@@ -133,7 +140,7 @@ $twoUp = static function (array $q, array $order): bool {
         }
     </style>
 </head>
-<body<?= !empty($printFreeView) ? ' class="free-view" oncontextmenu="return false"' : '' ?>>
+<body<?= $bodyClass !== '' ? ' class="' . e($bodyClass) . '"' : '' ?><?= !empty($printFreeView) ? ' oncontextmenu="return false"' : '' ?>>
 <?php if (!empty($printFreeView)):
     $fvLine = 'NOT TO BE SOLD · ' . $printFreeView['name'] . ' · ' . $printFreeView['email'] . ($printFreeView['phone'] !== '' ? ' · ' . $printFreeView['phone'] : '');
     $fvRows = max(14, 8 + 3 * array_sum(array_map(static fn($s) => count($s['rows'] ?? []), $L['sections'] ?? [])));
@@ -175,6 +182,7 @@ $twoUp = static function (array $q, array $order): bool {
     <div class="top">
         <?php if ($logo): ?><div><img src="<?= e($logo) ?>" alt=""></div><?php endif; ?>
         <div class="inst"><?= e($head) ?></div>
+        <?php if ($design && $design['tagline'] !== ''): ?><div class="tag"><?= e($design['tagline']) ?></div><?php endif; ?>
         <div class="title"><?= e((string)$paper['title']) ?><?= $keyMode ? ' · Answer key' : '' ?></div>
         <div class="meta">
             <span><?= e(PrintPaper::KINDS[$paper['kind']] ?? '') ?> · Set <?= $set ?></span>
@@ -253,6 +261,7 @@ $twoUp = static function (array $q, array $order): bool {
         </div>
     <?php endif; ?>
 
+    <?php if ($design && $design['footer'] !== ''): ?><div class="pfoot"><?= e($design['footer']) ?></div><?php endif; ?>
     <div class="foot"><?= e($head) ?> · Paper <?= $id ?> · Set <?= $set ?><?php if ($byTutor): ?> · Licensed to <?= e((string)$paper['owner_name']) ?> (<?= e((string)$paper['owner_email']) ?>) by <?= e(brand_name()) ?><?php endif; ?><?php if (!empty($printTrialMark)): ?> · Made on a free trial<?php endif; ?></div>
 </div>
 

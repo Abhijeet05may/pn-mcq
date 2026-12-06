@@ -31,7 +31,7 @@ $steps = Tutor::firstSteps($tutor);
 $stepsLeft = count(array_filter($steps, static fn($s) => !$s['done']));
 $stepText = [
     'access'   => ['Open the paper builder', $onSale ? 'Buy access to start making papers.' : 'The institute opens it for you.', 'tutor/products.php', $onSale ? 'See access' : ''],
-    'profile'  => ['Put your institute on your papers', 'Your institute\'s name, and a logo if you like, print at the top of every paper.', 'tutor/profile.php', 'Add it'],
+    'profile'  => ['Put your institute on your papers', 'Your institute\'s name, and a logo if you like, print at the top of every paper.', 'tutor/design.php', 'Add it'],
     // A button only where the step can be taken now.
     'paper'    => ['Make your first paper', 'A quick paper takes a minute: tick chapters, choose how many questions.', 'tutor/papers.php#quick', $access['can_start'] ? 'Quick paper' : ''],
     'download' => $access['free'] && !$printOpen
@@ -164,14 +164,14 @@ tutor_open('Home', $tutor, 'index');
                 <a class="th-tool" href="<?= e(url('tutor/papers.php')) ?>"><span class="th-ico"><?= tutor_icon('print') ?></span><span><b>My papers</b><small>Open, print, answer key</small></span></a>
                 <?php if (isset($links['notes'])): ?><a class="th-tool" href="<?= e(url('tutor/notes.php')) ?>"><span class="th-ico"><?= tutor_icon('notes') ?></span><span><b>Notes</b><small>In your product</small></span></a><?php endif; ?>
                 <?php if (isset($links['products'])): ?><a class="th-tool" href="<?= e(url('tutor/products.php')) ?>"><span class="th-ico"><?= tutor_icon('products') ?></span><span><b>Buy access</b><small>Products and purchases</small></span></a><?php endif; ?>
-                <a class="th-tool" href="<?= e(url('tutor/profile.php')) ?>"><span class="th-ico"><?= tutor_icon('profile') ?></span><span><b>My profile</b><small>Name and logo on papers</small></span></a>
+                <a class="th-tool" href="<?= e(url('tutor/design.php')) ?>"><span class="th-ico"><?= tutor_icon('design') ?></span><span><b>Paper design</b><small>Name, logo and layout</small></span></a>
             </div>
         </section>
     </div>
 
     <aside class="th-col" aria-label="On your papers">
         <section class="s-card">
-            <div class="th-card-head"><div class="s-label">On your papers</div><a href="<?= e(url('tutor/profile.php')) ?>">Change</a></div>
+            <div class="th-card-head"><div class="s-label">On your papers</div><a href="<?= e(url('tutor/design.php')) ?>">Change</a></div>
             <?= tutor_paper_preview($tutor) ?>
             <ul class="t-list th-brand-facts">
                 <li><span>Institute</span><b><?= $tutor['institute_name'] ? e((string)$tutor['institute_name']) : '<span class="s-muted">not given</span>' ?></b></li>

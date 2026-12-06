@@ -273,7 +273,9 @@ final class PrintPaper
                               FROM print_papers p LEFT JOIN admin_users au ON au.id = p.owner_id WHERE p.id = ?', [$id]) ?: null;
         }
         return Db::one("SELECT p.*, COALESCE(au.display_name, tu.name) AS owner_name, COALESCE(au.role, 'tutor') AS owner_role,
-                               tu.email AS owner_email, tu.institute_name AS owner_institute, tu.logo_path AS owner_logo
+                               tu.email AS owner_email, tu.institute_name AS owner_institute, tu.logo_path AS owner_logo"
+                               // A teacher user's paper design (migration 093), read by the print page.
+                               . (Tutor::designReady() ? ', tu.paper_design AS owner_design' : '') . "
                           FROM print_papers p
                           LEFT JOIN admin_users au ON au.id = p.owner_id AND p.owner_kind = 'staff'
                           LEFT JOIN tutors tu ON tu.id = p.owner_id AND p.owner_kind = 'tutor'
@@ -480,10 +482,12 @@ final class PrintPaper
             throw new InvalidArgumentException('This pattern has ' . $tpl['total'] . ' questions; your papers take up to ' . $max . '.');
         }
         $t = Tutor::find((int)$staff['id']) ?? [];
+        // New papers start with the instructions and marks setting of their Paper design (1.80.0).
+        $design = Tutor::design($t['paper_design'] ?? null);
         $id = self::create($staff, [
             'kind' => 'test', 'title' => trim($title) !== '' ? $title : $tpl['name'],
             'header_name' => (string)(($t['institute_name'] ?? '') ?: ($t['name'] ?? '')),
-            'duration_min' => $tpl['duration_min'] ? (string)$tpl['duration_min'] : '', 'instructions' => '', 'show_marks' => 1,
+            'duration_min' => $tpl['duration_min'] ? (string)$tpl['duration_min'] : '', 'instructions' => $design['instructions'], 'show_marks' => $design['show_marks'],
         ]);
         $added = 0;
         $short = [];
@@ -585,10 +589,12 @@ final class PrintPaper
             $title = self::KINDS[$kind] . ' · ' . $names[$chosen[0]] . (count($chosen) > 1 ? ' + ' . (count($chosen) - 1) . ' more' : '') . ' · ' . date('j M');
         }
         $t = Tutor::find((int)$staff['id']) ?? [];
+        // New papers start with the instructions and marks setting of their Paper design (1.80.0).
+        $design = Tutor::design($t['paper_design'] ?? null);
         $id = self::create($staff, [
             'kind' => $kind, 'title' => mb_substr($title, 0, 160),
             'header_name' => (string)(($t['institute_name'] ?? '') ?: ($t['name'] ?? '')),
-            'duration_min' => '', 'instructions' => '', 'show_marks' => 1,
+            'duration_min' => '', 'instructions' => $design['instructions'], 'show_marks' => $design['show_marks'],
         ]);
         return ['id' => $id, 'added' => self::insert($id, $pick, 'bank_question_id', '', ''), 'want' => $count];
     }

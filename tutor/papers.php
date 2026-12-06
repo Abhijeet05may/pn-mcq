@@ -10,7 +10,9 @@ require_once __DIR__ . '/../includes/tutor_shell.php';
 $tutor = Tutor::requireTutor();
 $who = Tutor::who($tutor);
 $access = Tutor::paperAccess($tutor);
-$form = ['kind' => 'dpp', 'title' => '', 'header_name' => (string)($tutor['institute_name'] ?: $tutor['name']), 'duration_min' => '', 'instructions' => '', 'show_marks' => 1];
+// The empty paper starts with the instructions and marks setting of their Paper design (1.80.0).
+$design = Tutor::design($tutor['paper_design'] ?? null);
+$form = ['kind' => 'dpp', 'title' => '', 'header_name' => (string)($tutor['institute_name'] ?: $tutor['name']), 'duration_min' => '', 'instructions' => $design['instructions'], 'show_marks' => $design['show_marks']];
 $error = null;
 // Which form the error belongs to: quick, template or start.
 $errorFor = '';
