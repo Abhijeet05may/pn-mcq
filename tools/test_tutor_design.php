@@ -111,7 +111,7 @@ try {
     $dz = http($t, 'tutor/design.php');
     check('the design page has the top, layout and new-paper settings with a preview', str_contains($dz['body'], 'name="institute_name"') && str_contains($dz['body'], 'name="tagline"')
         && str_contains($dz['body'], 'name="footer"') && str_contains($dz['body'], 'name="columns"') && str_contains($dz['body'], 'name="font"')
-        && str_contains($dz['body'], 'name="instructions"') && str_contains($dz['body'], 'data-pv="sheet"'));
+        && str_contains($dz['body'], 'name="instructions"') && str_contains($dz['body'], 'id="td-sheet"'));
     $r = http($t, 'tutor/design.php', ['_csrf' => csrf($dz['body']), 'institute_name' => "ZZ Neha Academy $tag", 'tagline' => str_repeat('x', 161), 'footer' => '', 'columns' => '2', 'font' => 'normal', 'instructions' => '']);
     check('a line over 160 characters is refused, and nothing is saved', $r['code'] === 200 && str_contains($r['body'], 'up to 160 characters') && Tutor::find($tid)['institute_name'] === "ZZ Neha Classes $tag");
     $r = http($t, 'tutor/design.php', ['_csrf' => csrf($dz['body']), 'institute_name' => "ZZ Neha Academy $tag", 'tagline' => 'Boring Road, Patna · 9876500000', 'footer' => 'All the best',
@@ -121,7 +121,7 @@ try {
         && Tutor::find($tid)['institute_name'] === "ZZ Neha Academy $tag" && $d['tagline'] === 'Boring Road, Patna · 9876500000' && $d['footer'] === 'All the best'
         && $d['columns'] === 1 && $d['font'] === 'large' && $d['instructions'] === "Each question carries 4 marks.\nNo calculators." && $d['show_marks'] === 0, json_encode($d));
     $dz = http($t, 'tutor/design.php');
-    check('the preview shows it', str_contains($dz['body'], 'th-sheet one large') && str_contains($dz['body'], 'Boring Road, Patna') && str_contains($dz['body'], '>All the best</div>'));
+    check('the sample page shows it: one column, large text, no marks, the line, the instructions and the footer', str_contains($dz['body'], 'td-sheet one large nomarks') && str_contains($dz['body'], 'Boring Road, Patna') && str_contains($dz['body'], '>All the best</div>') && str_contains($dz['body'], '<li>No calculators.</li>'));
 
     // ---- new papers and the print follow it ----------------------------------------------------------
     $who = Tutor::who(Tutor::find($tid));

@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.85.0 — 7 December 2026
+
+- **A teacher account's Paper design redesigned**: four numbered parts (top
+  of the paper with a logo box, layout as picture choices, foot, and what new
+  papers start with: ready instruction lines and a marks switch) beside a
+  whole sample page that changes as the form is filled (logo, name, line,
+  instructions, one or two columns, text size, marks, footer). A save bar
+  shows once something changed, with Discard. On a phone, "See the preview"
+  goes to the sample page.
+
 ## 1.84.0 — 7 December 2026
 
 - **A teacher account's My profile redesigned**: a band with their initial
