@@ -3551,12 +3551,26 @@ one file or several, subjects shown on every paper).
   again. **Questions, files and marking change only while nobody has started
   it** (`lockedReason()`); name, times and attempts change any time. Delete only
   then, with its copies and their figures. `mock.*` lines in Staff activity.
-- `admin/patterns.php` leaves uploaded papers out and `pattern_edit.php` sends
-  one to its own page.
+- **The AI fixer on the preview** (1.72.0; `MockPaper::aiCheck()`, `aiUse()`,
+  `aiDraw()`; `qbank/mock_ai.php`, `assets/js/mock-ai.js`): "Check with AI" on
+  a card, or "Check all" one card at a time, runs `AiFixer::analyse()` on the
+  waiting question and keeps its answer on the session's copy. Nothing changes
+  until a person presses a part, each once and read from the session, never
+  from the browser: `fix` (the safe fixes), `proposal` (the rewrite), `key`
+  (the AI's answer, checked against the question's options), `figure` (a
+  drawing from `AiGenerator::drawFor()`, made by `draw` on a press into the
+  file's own staging folder, so Save moves it; it replaces the figure said to
+  be wrong, else fills the column, and clears `figure_missing`). A figure the
+  file names and lacks is a figure to draw. Each check and drawing counts
+  against `AiFixer::dailyLimit()`. Offered only by `aiOffered()`: the fixer
+  on and the person's `ai.checker` part; the page guards both.
 - **Subject badges** on every mock card (`student/select.php`) and the staff
   lists come from `Pattern::subjectNames()`: the sections' own subjects, else
   the course's subjects.
-- Test: `tools/test_mock_upload.php`.
+- `admin/patterns.php` leaves uploaded papers out and `pattern_edit.php` sends
+  one to its own page.
+- Tests: `tools/test_mock_upload.php`; `tools/test_mock_ai.php` through
+  `tools/scratch/run_with_mock.php`.
 
 ## Design
 

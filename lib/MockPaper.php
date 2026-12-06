@@ -61,7 +61,7 @@ final class MockPaper
         return Db::all('SELECT m.*, p.name, p.category, p.duration_min, p.is_active, p.opens_at, p.closes_at, p.max_attempts,
                                (SELECT COUNT(*) FROM mock_paper_questions q WHERE q.mock_paper_id = m.id) AS questions,
                                (SELECT COUNT(*) FROM quiz_attempts a WHERE a.pattern_id = m.pattern_id) AS attempts,
-                               u.display_name AS created_by_name
+                               COALESCE(NULLIF(u.display_name, \'\'), u.username) AS created_by_name
                           FROM mock_papers m JOIN exam_patterns p ON p.id = m.pattern_id
                           LEFT JOIN admin_users u ON u.id = m.created_by
                          ORDER BY m.id DESC');
@@ -290,6 +290,207 @@ final class MockPaper
             $out[] = $e;
         }
         return array_values(array_unique($out));
+    }
+
+    /** How the preview draws a waiting question (includes/mock_question_card.php). */
+    public static function cardOptions(array $q, int $i, string $subject, bool $ai): array
+    {
+        $problems = (array)($q['problems'] ?? []);
+        $notes = array_values(array_filter(array_merge((array)($q['issues'] ?? []), (array)($q['notes'] ?? [])),
+            static fn($n) => !in_array($n, $problems, true)));
+        return ['problems' => $problems, 'notes' => $notes, 'chapter' => self::topicOf($q, $subject),
+            'ai' => $ai ? ['i' => $i, 'result' => $q['ai'] ?? null] : null];
+    }
+
+    // ---- the AI fixer on a waiting file (1.72.0) ------------------------
+
+    /** The fixer may be offered on the preview: switched on, and the person's AI checker part. */
+    public static function aiOffered(): bool
+    {
+        return Features::visible('ai_fixer') && AiFixer::enabled() && StaffAccess::allows('ai.checker');
+    }
+
+    /**
+     * Asks the AI fixer about one waiting question and keeps what it says on
+     * the question (the session's copy), for the person to use part by part.
+     * Writes nothing else.
+     */
+    public static function aiCheck(array &$import, int $i): array
+    {
+        $q = $import['questions'][$i] ?? null;
+        if (!is_array($q)) {
+            throw new InvalidArgumentException('That question is not in the file.');
+        }
+        self::aiRoom();
+        $subject = (string)(Db::value('SELECT name FROM subjects WHERE id = ?', [(int)$import['subject_id']]) ?: '');
+        $ask = $q + ['subject' => $subject, 'category' => (string)$import['course']];
+        $r = AiFixer::analyse($ask, AiFixer::localIssues($ask), 'aifix');
+        if (!$r['ok']) {
+            throw new RuntimeException('The AI did not answer: ' . $r['error']);
+        }
+        $figure = $r['figure'];
+        // A figure the file names and does not give is one to draw, whatever the AI said.
+        if ($figure === null && in_array('image', (array)($q['figure_missing'] ?? []), true)) {
+            $figure = ['problem' => 'missing', 'for' => 'question', 'old' => null, 'detail' => 'The file names a figure that is not in it.'];
+        }
+        $import['questions'][$i]['ai'] = [
+            'issues' => array_map(static fn($x) => (AiFixer::TYPE_LABELS[$x['type']] ?? $x['type']) . ' — ' . AiFixer::fieldName((string)$x['field']) . ': ' . $x['detail'], $r['issues']),
+            'fixed' => $r['fixed'], 'proposal' => $r['proposal'], 'figure' => $figure,
+            'ai_answer' => $r['agrees'] === false ? $r['ai_answer'] : null, 'figure_new' => null, 'used' => [],
+        ];
+        return $import['questions'][$i]['ai'];
+    }
+
+    /**
+     * Uses one part of what the AI said on a waiting question: 'fix' (its
+     * safe fixes), 'proposal' (its rewrite), 'key' (its answer as the key) or
+     * 'figure' (the figure drawn). Each is read from the session, never from
+     * the browser, and each is used once.
+     */
+    public static function aiUse(array &$import, int $i, string $part): void
+    {
+        $q = $import['questions'][$i] ?? null;
+        $ai = is_array($q) ? ($q['ai'] ?? null) : null;
+        if (!is_array($ai)) {
+            throw new InvalidArgumentException('Check that question with AI first.');
+        }
+        if (in_array($part, $ai['used'], true)) {
+            throw new InvalidArgumentException('That part is used already.');
+        }
+        switch ($part) {
+            case 'fix':
+                if (!$ai['fixed']) {
+                    throw new InvalidArgumentException('There is no fix to use.');
+                }
+                foreach ($ai['fixed'] as $f => $text) {
+                    $q[$f] = $text;
+                }
+                break;
+            case 'proposal':
+                if (!$ai['proposal']) {
+                    throw new InvalidArgumentException('There is no rewrite to use.');
+                }
+                foreach (AiFixer::FIELDS as $f) {
+                    if (isset($ai['proposal'][$f]) && is_string($ai['proposal'][$f])) {
+                        $q[$f] = $ai['proposal'][$f];
+                    }
+                }
+                break;
+            case 'key':
+                $q = self::aiKey($q, (string)$ai['ai_answer']);
+                break;
+            case 'figure':
+                $q = self::aiFigureIn($q, $ai);
+                break;
+            default:
+                throw new InvalidArgumentException('Unknown part.');
+        }
+        $ai['used'][] = $part;
+        $q['ai'] = $ai;
+        $q['problems'] = self::problems($q);
+        $import['questions'][$i] = $q;
+    }
+
+    /**
+     * Draws a new figure for a waiting question the AI said lacks one or has
+     * a wrong one: one model call, on a press. The drawing waits in the file's
+     * own staging folder, so Save moves it with the rest; "Use this figure"
+     * puts it in.
+     */
+    public static function aiDraw(array &$import, int $i): string
+    {
+        $q = $import['questions'][$i] ?? null;
+        $ai = is_array($q) ? ($q['ai'] ?? null) : null;
+        if (!is_array($ai) || empty($ai['figure']) || in_array('figure', $ai['used'], true)) {
+            throw new InvalidArgumentException('This question does not need a new figure.');
+        }
+        self::aiRoom();
+        $fig = $ai['figure'];
+        $old = '';
+        $oldPath = !empty($fig['old']) ? APP_ROOT . '/' . ltrim((string)$fig['old'], '/') : '';
+        if ($oldPath !== '' && is_file($oldPath) && str_ends_with(strtolower($oldPath), '.svg') && filesize($oldPath) <= 8000) {
+            $old = (string)file_get_contents($oldPath);
+        }
+        $subject = (string)(Db::value('SELECT name FROM subjects WHERE id = ?', [(int)$import['subject_id']]) ?: '');
+        $row = $q + ['subject' => $subject, 'category' => (string)$import['course'], 'chapter_name' => (string)($q['topic_name'] ?? ''), 'topic_name' => ''];
+        $fields = [];
+        foreach (['question', 'solution', 'option1', 'option2', 'option3', 'option4'] as $k) {
+            $fields[$k] = (string)($q[$k] ?? '');
+        }
+        $hint = trim(($fig['problem'] === 'missing' ? 'The figure is missing. ' : 'The current figure is wrong. ') . (string)$fig['detail']);
+        $svg = AiGenerator::drawFor($row, $fields, (string)$fig['for'], $old, $hint, 'aifix');
+        AiClient::countItems('aifix-items', 1);
+        $dir = rtrim(UPLOAD_DIR, '/\\') . '/temp/' . preg_replace('/[^a-f0-9]/', '', (string)$import['token']);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            throw new RuntimeException('Cannot write to the uploads folder.');
+        }
+        $name = 'ai_' . bin2hex(random_bytes(8)) . '.svg';
+        if (file_put_contents("$dir/$name", $svg) === false) {
+            throw new RuntimeException('Saving the figure failed.');
+        }
+        if (!empty($ai['figure_new'])) {
+            @unlink(APP_ROOT . '/' . ltrim((string)$ai['figure_new'], '/'));
+        }
+        $path = 'uploads/temp/' . basename($dir) . '/' . $name;
+        $import['questions'][$i]['ai']['figure_new'] = $path;
+        return $path;
+    }
+
+    /** Today's AI checks are not used up. */
+    private static function aiRoom(): void
+    {
+        if (!AiFixer::enabled()) {
+            throw new RuntimeException('The AI fixer is switched off.');
+        }
+        if (AiFixer::usedToday() >= AiFixer::dailyLimit()) {
+            throw new RuntimeException('Today\'s limit of AI checks is reached. It resets at midnight.');
+        }
+    }
+
+    /** The AI's answer as the key, held to the question's own options. */
+    private static function aiKey(array $q, string $ans): array
+    {
+        if ($ans === '') {
+            throw new InvalidArgumentException('The AI agreed with the key; there is nothing to change.');
+        }
+        if ($q['question_type'] === 'numerical') {
+            if (!is_numeric($ans)) {
+                throw new InvalidArgumentException('The AI\'s answer is not a number.');
+            }
+            $q['numerical_answer'] = sprintf('%.15g', (float)$ans);
+            return $q;
+        }
+        $opts = parse_options($ans);
+        foreach ($opts as $o) {
+            if (trim((string)($q["option$o"] ?? '')) === '' && empty($q["option{$o}_image"]) && !(!empty($q['options_in_figure']) && $o <= 4)) {
+                throw new InvalidArgumentException('The AI\'s answer names option ' . option_letter($o) . ', which the question does not have.');
+            }
+        }
+        if (!$opts || ($q['question_type'] === 'single' && count($opts) !== 1)) {
+            throw new InvalidArgumentException('A single-correct question needs exactly one answer. Change the key in the file if it is wrong.');
+        }
+        $q['correct_options'] = implode(',', $opts);
+        return $q;
+    }
+
+    /** The drawn figure in place of the one it replaces (or the missing one). */
+    private static function aiFigureIn(array $q, array $ai): array
+    {
+        $new = (string)($ai['figure_new'] ?? '');
+        if ($new === '' || !is_file(APP_ROOT . '/' . $new)) {
+            throw new InvalidArgumentException('Draw the new figure first.');
+        }
+        $forSolution = ($ai['figure']['for'] ?? '') === 'solution';
+        $column = $forSolution ? 'solution_image' : 'image';
+        $text = $forSolution ? 'solution' : 'question';
+        $old = (string)($ai['figure']['old'] ?? '');
+        if ($old !== '' && str_contains((string)$q[$text], '[[img:' . $old)) {
+            $q[$text] = (string)preg_replace('/\[\[img:' . preg_quote($old, '/') . '((?:\|w=\d{1,3})?)\]\]/', '[[img:' . $new . '$1]]', (string)$q[$text], 1);
+        } else {
+            $q[$column] = $new;
+        }
+        $q['figure_missing'] = array_values(array_diff((array)($q['figure_missing'] ?? []), [$column]));
+        return $q;
     }
 
     /** Discards a file waiting in the session and its staged pictures. */

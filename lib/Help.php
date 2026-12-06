@@ -896,7 +896,8 @@ final class Help
             'Check a mock test file before it goes on the paper. Nothing is saved until you press Save.',
             [
                 'Each question is filed under its Topic as written in the file: a chapter of that name if the course has one, else one made with that name, hidden from practice, which only names the questions on results. A question with no Topic goes under "<subject> (no topic)".',
-                'A question marked in red has a problem (a missing figure, no answer, an empty option). The paper keeps the file\'s numbering, so put it right in the file and read it again.',
+                'A question marked in red has a problem (a missing figure, no answer, an empty option). The paper keeps the file\'s numbering, so put it right with the AI check, or in the file and read it again.',
+                'Check with AI on a card (or Check all with AI at the top) looks at the question\'s text, maths, figure and answer. Nothing changes until you press a button under it: Use the fix (formatting and LaTeX), Use the rewrite (read it first), Draw a new figure then Use this figure, or Use the AI\'s answer as the key. Each check and each drawing uses one of the day\'s AI checks; shown only while the AI checker is on.',
                 'Cancel throws the file away. Save puts every question on the paper in one go.',
             ],
         ],

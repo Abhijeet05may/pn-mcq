@@ -44,3 +44,17 @@
 .mq-sol { margin-top: var(--space-2); }
 .mq-sol summary { cursor: pointer; font-weight: 600; color: var(--accent); }
 .mq-section-title { margin: var(--space-4) 0 var(--space-2); font-size: 16px; }
+
+/* The AI fixer on the preview */
+.mq-ai { margin-top: var(--space-3); padding: var(--space-3); border-radius: var(--radius); border: 1px dashed var(--border-strong); background: var(--surface-sunken); display: grid; gap: var(--space-2); }
+.mq-ai h4 { margin: 0; font-size: 14px; }
+.mq-ai-ok { margin: 0; color: var(--state-success); font-weight: 600; }
+.mq-ai-issues { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-secondary); }
+.mq-ai-part { display: grid; gap: 6px; padding-top: var(--space-2); border-top: 1px solid var(--border); justify-items: start; }
+.mq-ai-part p { margin: 0; }
+.mq-ai-field { display: grid; gap: 2px; width: 100%; padding: 6px 8px; border-radius: var(--radius); background: var(--surface-raised); border: 1px solid var(--border); }
+.mq-ai-done { color: var(--state-success); font-weight: 600; font-size: 13.5px; }
+.mq.is-busy { opacity: .6; }
+.mq-ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.mq-ai-bar progress { width: 180px; }
+.mq-ai-err { margin: var(--space-2) 0 0; color: var(--state-danger); font-size: 13.5px; }

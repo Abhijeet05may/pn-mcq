@@ -1,8 +1,9 @@
 <?php
 /**
  * A mock test file read and waiting (lib/MockPaper.php): every question as
- * it will be on the paper, with the Topic it is filed under, and Save. What
- * waits is in the session (rule 9); the form sends only Save or Cancel.
+ * it will be on the paper, with the Topic it is filed under, the AI fixer on
+ * each card (qbank/mock_ai.php, assets/js/mock-ai.js), and Save. What waits is
+ * in the session (rule 9); the form sends only Save or Cancel.
  */
 declare(strict_types=1);
 
@@ -42,6 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $subject = (string)(Db::value('SELECT name FROM subjects WHERE id = ?', [(int)$import['subject_id']]) ?: '');
 $problems = array_sum(array_map(static fn($q) => count($q['problems'] ?? []) > 0 ? 1 : 0, $import['questions']));
+$aiOn = MockPaper::aiOffered();
 $byType = array_count_values(array_column($import['questions'], 'question_type'));
 
 $pageTitle = 'Check the mock test file';
@@ -65,9 +67,16 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<?php if ($problems): ?>
-    <div class="panel"><div class="panel-body mq-problem" style="margin: 0;">
-        <?= $problems ?> question<?= $problems === 1 ? ' has a problem' : 's have problems' ?> (marked in red below). The paper keeps the file's order and numbering, so nothing is saved until the file is put right and read again.
+
+<div class="panel" id="mq-problems"<?= $problems ? '' : ' hidden' ?>><div class="panel-body mq-problem" style="margin: 0;">
+    <span data-mq-count><?= $problems ?></span> question(s) have a problem (marked in red below). The paper keeps the file's order and numbering, so nothing is saved until each is put right<?= $aiOn ? ': with the AI check on its card, or in the file, read again' : ' in the file and read again' ?>.
+</div></div>
+
+<?php if ($aiOn): ?>
+    <div class="panel"><div class="panel-body mq-ai-bar" id="mq-ai-bar">
+        <button type="button" class="btn" data-mq-all>Check all with AI</button>
+        <progress max="<?= count($import['questions']) ?>" value="0" hidden></progress>
+        <span class="cell-sub" data-mq-status>The AI checks each question's text, maths, figure and answer. Nothing changes until you press a button on its card. Each check uses one of today's <?= AiFixer::dailyLimit() ?> AI checks (<?= max(0, AiFixer::dailyLimit() - AiFixer::usedToday()) ?> left).</span>
     </div></div>
 <?php endif; ?>
 
@@ -83,20 +92,17 @@ require __DIR__ . '/../includes/header.php';
         <div class="panel-head panel-head-split"><span>The questions, as they will be on the paper</span>
             <span class="mp-actions">
                 <button type="submit" name="action" value="cancel" class="btn btn-sm" formnovalidate>Cancel</button>
-                <button type="submit" name="action" value="save" class="btn btn-primary btn-sm" <?= $problems ? 'disabled' : '' ?>>Save to the paper</button>
+                <button type="submit" name="action" value="save" class="btn btn-primary btn-sm" data-mq-save <?= $problems ? 'disabled' : '' ?>>Save to the paper</button>
             </span>
         </div>
         <div class="panel-body mq-list">
             <?php foreach ($import['questions'] as $i => $q):
-                $notes = array_merge((array)($q['issues'] ?? []), (array)($q['notes'] ?? []));
-                $notes = array_values(array_filter($notes, static fn($n) => !in_array($n, $q['problems'] ?? [], true)));
-                mock_q_card($q, $i + 1, ['problems' => $q['problems'] ?? [], 'notes' => $notes,
-                    'chapter' => MockPaper::topicOf($q, $subject)]);
+                mock_q_card($q, $i + 1, MockPaper::cardOptions($q, $i, $subject, $aiOn));
             endforeach; ?>
         </div>
         <div class="panel-body mp-actions" style="border-top: 1px solid var(--border);">
             <button type="submit" name="action" value="cancel" class="btn" formnovalidate>Cancel</button>
-            <button type="submit" name="action" value="save" class="btn btn-primary" <?= $problems ? 'disabled' : '' ?>>Save to the paper</button>
+            <button type="submit" name="action" value="save" class="btn btn-primary" data-mq-save <?= $problems ? 'disabled' : '' ?>>Save to the paper</button>
             <?php if (!$paper): ?><span class="hint">It is saved as a draft. Students see it only after you publish it.</span><?php endif; ?>
         </div>
     </div>
@@ -105,13 +111,5 @@ require __DIR__ . '/../includes/header.php';
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>"></script>
-<script>
-window.addEventListener('load', function () {
-    if (!window.renderMathInElement) { return; }
-    document.querySelectorAll('.mq-text, .mq-opt').forEach(function (el) {
-        renderMathInElement(el, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\[', right: '\\]', display: true },
-            { left: '$', right: '$', display: false }, { left: '\\(', right: '\\)', display: false }], throwOnError: false });
-    });
-});
-</script>
+<script defer src="<?= e(asset_url('assets/js/mock-ai.js')) ?>" data-endpoint="<?= e(url('qbank/mock_ai.php')) ?>" data-csrf="<?= e(csrf_token()) ?>" id="mock-ai-js"></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -146,7 +146,7 @@ try {
     check('the same Topic twice makes one chapter, not two', (int)$qs[3]['chapter_id'] === $newChapter
         && (int)Db::value('SELECT COUNT(*) FROM chapters WHERE name = ?', ["Zzz Unknown Topic $tag"]) === 1);
     check('the figure moved out of staging with the question', !empty($qs[1]['image']) && !str_contains((string)$qs[1]['image'], 'temp/') && is_file(APP_ROOT . '/' . $qs[1]['image']));
-    check('the staging folder is gone', !is_dir(UPLOAD_DIR . 'temp/' . $import['token']));
+    check('the staging folder is gone', !is_dir(UPLOAD_DIR . '/temp/' . $import['token']));
     check('its subjects are the file\'s', Pattern::subjectNames(['id' => $pid, 'category' => $course]) === [(string)Db::value('SELECT name FROM subjects WHERE id = ?', [$subject])]);
     check('the pattern pages leave it out', in_array($pid, MockPaper::patternIds(), true));
 

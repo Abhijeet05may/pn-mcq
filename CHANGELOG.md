@@ -7,6 +7,20 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.72.0 — 6 December 2026
+
+No migration.
+
+- **The AI fixer on the mock test preview.** Each question has "Check with
+  AI", and "Check all with AI" goes through them one by one (with Stop). The AI
+  looks at the text, maths, figure and answer. Nothing changes until you press
+  a button under its findings: "Use the fix" (formatting, LaTeX, spelling),
+  "Use the rewrite" (read it first), "Draw a new figure" then "Use this
+  figure" (for a figure that is missing or wrong; a question held back for a
+  missing figure can then be saved), or "Use the AI's answer as the key".
+  Each check and each drawing uses one of the day's AI checks. Shown while the
+  AI checker is on and the person may use it (Control access "AI checker").
+
 ## 1.71.1 — 6 December 2026
 
 No migration.
