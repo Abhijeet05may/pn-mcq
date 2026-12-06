@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.84.0 — 7 December 2026
+
+- **A teacher account's My profile redesigned**: a band with their initial
+  (or logo), name, institute and since when, their plan, papers made and what
+  they teach, with Paper design and Settings; the details form with +91 beside
+  the mobile, one-click subjects for "What you teach", the email shown locked
+  (their sign-in) and Save on only once something changed; beside it the
+  paper preview and the way to devices, their plan and their data.
+
 ## 1.83.1 — 7 December 2026
 
 - A teacher account's Settings page in rows: signed-in devices beside the
