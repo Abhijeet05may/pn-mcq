@@ -421,6 +421,22 @@ try {
     check('with notes switched off, no notes email', Notify::queueNewNotes(strtotime('+1 day', strtotime("$today 19:00"))) === 0);
     Notes::setEnabled(true);
 
+    // A class kept for a batch: only that batch hears of its files.
+    $tomorrow = date('Y-m-d', strtotime('+1 day', strtotime($today)));
+    $bmMail = 'zz-notes-bm-' . strtolower($tag) . '@example.com';
+    Db::run("UPDATE students SET email = ?, signup_source = 'staff' WHERE id = ?", [$bmMail, $people['batchmate']]);
+    Notes::saveClass($sec, ['name' => "$tag Class 8", 'sort_order' => 1, 'is_active' => 1, 'batch_ids' => [$batch]]);
+    Db::run('UPDATE notes SET created_at = ? WHERE id = ?', ["$tomorrow 12:00:00", $ro]);
+    Notify::queueNewNotes(strtotime("$tomorrow 19:00"));
+    $bm = Db::one("SELECT * FROM mail_queue WHERE kind = 'new_notes' AND to_email = ? AND ref = ?", [$bmMail, 'notes:' . $tomorrow]);
+    check('a file of a class kept for a batch is emailed to that batch\'s students', $bm && str_contains($bm['body_text'], "$tag Read only") && str_contains($bm['subject'], "$tag Read only"), json_encode($bm));
+    check('and to no student outside the batch', !Db::value("SELECT 1 FROM mail_queue WHERE kind = 'new_notes' AND to_email = ? AND ref = ?", ['zz-notes-' . strtolower($tag) . '@example.com', 'notes:' . $tomorrow]));
+    $row = ['batch_id' => null, 'class_batches' => []];
+    check('a file for everyone is open to a student in no batch', Notes::openToBatches($row, []));
+    check('a file kept for a batch is open only to that batch', Notes::openToBatches(['batch_id' => $batch] + $row, [$batch]) && !Notes::openToBatches(['batch_id' => $batch] + $row, [$batch + 1]));
+    check('a file of a class kept for batches needs one of them', Notes::openToBatches(['class_batches' => [$batch]] + $row, [7, $batch]) && !Notes::openToBatches(['class_batches' => [$batch]] + $row, []));
+    Notes::saveClass($sec, ['name' => "$tag Class 8", 'sort_order' => 1, 'is_active' => 1, 'batch_ids' => []]);
+
     $links = Notes::forBankChapters([$bank, 999999999]);
     check('a bank chapter with open notes leads to its notes chapter', ($links[$bank]['id'] ?? 0) === $ch && $links[$bank]['notes'] === 3 && !isset($links[999999999]), json_encode($links));
     Notes::setEnabled(false);

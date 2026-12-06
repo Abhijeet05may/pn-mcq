@@ -1512,7 +1512,11 @@ for "Practise this chapter". Notes carry no student data, so `qbank/`.
   18:00 to today's, to every account with an email that may read notes
   (`Notify::queueNewNotes()`, from `cron/mail.php`; ref `notes:<day>`).
   It counts uploads (`created_at`): a note uploaded hidden and shown later
-  is not announced.
+  is not announced. Each account's email lists only the files it may open
+  (1.73.1): `Notes::addedBetween()` gives the day's files with their
+  class's batches, and `Notes::openToBatches()` (the batch rules of
+  `openSql()`, for a student the request is not about) filters them per
+  student; an account with nothing new gets no email.
 - Test: `tools/test_notes.php`.
 
 ## Later additions (no migration)

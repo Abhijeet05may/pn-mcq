@@ -1023,15 +1023,43 @@ final class Notes
         );
     }
 
-    /** Open files uploaded in [$from, $until), oldest first, for the day's email. */
+    /**
+     * Files uploaded in [$from, $until) that are open to someone, oldest
+     * first, for the day's email, each with `class_batches` (the batches its
+     * class is kept for, [] for everyone). Who may see each is decided per
+     * student with openToBatches(): the cron job has no student session.
+     */
     public static function addedBetween(string $from, string $until): array
     {
         if (!self::treeReady()) {
             return [];
         }
-        return Db::all('SELECT ' . self::COLS_SQL . self::JOIN_SQL . '
-                         WHERE ' . self::openSql() . ' AND n.created_at >= ? AND n.created_at < ?
-                         ORDER BY n.created_at, n.id', [$from, $until]);
+        $rows = Db::all('SELECT ' . self::COLS_SQL . ', (SELECT GROUP_CONCAT(x.batch_id) FROM note_class_batches x WHERE x.section_id = s.id) AS class_batch_list'
+            . self::JOIN_SQL . ' WHERE ' . self::FOLDERS_ON
+            . " AND n.status = 'published' AND (n.opens_at IS NULL OR n.opens_at <= NOW())
+                AND n.created_at >= ? AND n.created_at < ?
+              ORDER BY n.created_at, n.id", [$from, $until]);
+        foreach ($rows as &$r) {
+            $r['class_batches'] = array_values(array_filter(array_map('intval', explode(',', (string)$r['class_batch_list']))));
+            unset($r['class_batch_list']);
+        }
+        unset($r);
+        return $rows;
+    }
+
+    /**
+     * Whether a row of addedBetween() is open to a student in these
+     * batches: the same batch rules as openSql(), for a student the request
+     * is not about.
+     */
+    public static function openToBatches(array $file, array $batchIds): bool
+    {
+        $mine = array_map('intval', $batchIds);
+        if ($file['batch_id'] !== null && !in_array((int)$file['batch_id'], $mine, true)) {
+            return false;
+        }
+        $class = $file['class_batches'] ?? [];
+        return !$class || array_intersect($class, $mine);
     }
 
     /** The files of a page a student opened last, newest first, still open. */

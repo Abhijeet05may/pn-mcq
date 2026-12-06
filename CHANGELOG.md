@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.73.1 — 6 December 2026
+
+- **The evening email of new study files follows the batches.** A file of a
+  class kept for batches (or a file kept for one batch) is now announced to
+  the students of those batches, who were left out before; each student's
+  email lists only the files they can open, and a student with nothing new
+  gets none.
+
 ## 1.73.0 — 6 December 2026
 
 Migration 090 (run `pn_db_update.php`).

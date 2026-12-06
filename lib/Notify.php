@@ -741,12 +741,13 @@ final class Notify
     public const NOTES_HOUR = 18;
 
     /**
-     * Once a day, from NOTES_HOUR: the study notes shown to students in
-     * the day before (from yesterday's NOTES_HOUR to today's), to every
-     * account with an email that may read notes (Notes::canRead() for that
-     * account). One email a day, whatever the number of notes; none on a
-     * day without new notes, or while notes are switched off. Safe to run
-     * every few minutes: the ref is the day.
+     * Once a day, from NOTES_HOUR: the study files uploaded in the day
+     * before (from yesterday's NOTES_HOUR to today's), to every account with
+     * an email that may read notes, each listing only the files that
+     * account may open (a class or file kept for batches reaches only
+     * students of those batches). One email a day, whatever the number;
+     * none to an account with nothing new, or while notes are switched off.
+     * Safe to run every few minutes: the ref is the day.
      *
      * @return int emails queued
      */
@@ -758,24 +759,31 @@ final class Notify
         }
         $until = date('Y-m-d', $now) . sprintf(' %02d:00:00', self::NOTES_HOUR);
         $from = date('Y-m-d H:i:s', strtotime($until) - 86400);
-        $fresh = Notes::addedBetween($from, $until);
-        if (!$fresh) {
+        $all = Notes::addedBetween($from, $until);
+        if (!$all) {
             return 0;
         }
-        $lines = [];
-        foreach (array_slice($fresh, 0, 8) as $f) {
-            $lines[] = '• ' . $f['title'] . ' (' . (Notes::KINDS[$f['kind']] ?? 'Notes') . ', ' . ($f['chapter_name'] ?? $f['subject_name']) . ')';
-        }
-        if (count($fresh) > 8) {
-            $lines[] = 'and ' . (count($fresh) - 8) . ' more.';
-        }
-        $count = count($fresh);
-        $subject = $count === 1 ? 'New study notes: ' . $fresh[0]['title'] : $count . ' new study notes';
         $n = 0;
         foreach (Db::all("SELECT id, name, email FROM students WHERE is_active = 1 AND deleted_at IS NULL AND email IS NOT NULL AND email <> ''") as $s) {
             if (!Access::allows('notes', ['id' => (int)$s['id']])) {
                 continue;
             }
+            // Each student is told only of the files their own pages show:
+            // a class or file kept for batches reaches only those batches.
+            $mine = Batch::idsOf((int)$s['id']);
+            $fresh = array_values(array_filter($all, static fn(array $f): bool => Notes::openToBatches($f, $mine)));
+            if (!$fresh) {
+                continue;
+            }
+            $lines = [];
+            foreach (array_slice($fresh, 0, 8) as $f) {
+                $lines[] = '• ' . $f['title'] . ' (' . (Notes::KINDS[$f['kind']] ?? 'Notes') . ', ' . ($f['chapter_name'] ?? $f['subject_name']) . ')';
+            }
+            if (count($fresh) > 8) {
+                $lines[] = 'and ' . (count($fresh) - 8) . ' more.';
+            }
+            $count = count($fresh);
+            $subject = $count === 1 ? 'New study notes: ' . $fresh[0]['title'] : $count . ' new study notes';
             if (self::queue((string)$s['email'], 'new_notes', $subject, array_merge(
                 ['Hello ' . $s['name'] . ',', ($count === 1 ? 'A new note was' : $count . ' new notes were') . ' added for you today:'],
                 [implode("\n", $lines)]
