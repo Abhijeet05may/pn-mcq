@@ -56,7 +56,7 @@ foreach ($keys as $k) {
 }
 // Whether teachers publish without review is the admin's choice (Control access);
 // the run takes the review path, and puts the admin's choice back after.
-$publishRows = Db::all("SELECT * FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key IN ('teach.publish', 'teach.lectures_publish')");
+$publishRows = Db::all("SELECT * FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key IN ('teach.publish', 'teach.lectures_publish', 'teach.materials')");
 $tag = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6);
 $T = 'ZZReach ' . $tag;
 $pw = 'Reach#' . $tag . '9x';
@@ -112,11 +112,13 @@ try {
     set_setting('student_login', 'optional');
     set_setting('guest_verify', 'off');
     settings_cache(true);
-    Db::run("DELETE FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key IN ('teach.publish', 'teach.lectures_publish')");
+    Db::run("DELETE FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key IN ('teach.publish', 'teach.lectures_publish', 'teach.materials')");
     if ($publishRows) {
         echo 'note: on this machine teachers ' . implode(', ', array_map(static fn($r) => $r['perm_key'] . ' = ' . $r['value'], $publishRows))
             . " (Control access); the run uses the starting values (review first).\n";
     }
+    // A teacher's uploads are off until the admin opens them (090); this run opens them.
+    Db::insert('staff_permissions', ['audience' => 'role:teacher', 'perm_key' => 'teach.materials', 'value' => 1]);
 
     // ---- people ---------------------------------------------------------------------------------
     $staff = [];
@@ -186,9 +188,9 @@ try {
         'kind' => 'dpp', 'batch_id' => $bA, 'opens_at' => '', 'is_active' => 1]);
     $upload($jars['editor'], 'qbank/notes.php', ['action' => 'save', 'id' => 0, 'note_chapter_id' => $chap, 'title' => "$T N3 note opening tomorrow",
         'kind' => 'note', 'batch_id' => 0, 'opens_at' => date('Y-m-d\TH:i', time() + 86400), 'is_active' => 1]);
-    $upload($jars['teacher'], 'teacher/materials.php', ['action' => 'upload', 'note_chapter_id' => $chap, 'title' => "$T N4 teacher DPP",
+    $upload($jars['teacher'], 'teacher/materials.php', ['action' => 'upload', 'place' => 'h:' . $chap, 'title' => "$T N4 teacher DPP",
         'kind' => 'dpp', 'batch_id' => $bA, 'opens_at' => '', 'description' => '']);
-    $upload($jars['teacher'], 'teacher/materials.php', ['action' => 'upload', 'note_chapter_id' => $chap, 'title' => "$T N5 teacher DPP sent back",
+    $upload($jars['teacher'], 'teacher/materials.php', ['action' => 'upload', 'place' => 'h:' . $chap, 'title' => "$T N5 teacher DPP sent back",
         'kind' => 'dpp', 'batch_id' => $bA, 'opens_at' => '', 'description' => '']);
     $n = [];
     foreach (['N1 note for all', 'N2 DPP for batch A', 'N3 note opening tomorrow', 'N4 teacher DPP', 'N5 teacher DPP sent back'] as $t) {
@@ -220,7 +222,9 @@ try {
         return $r['code'] === 200 && str_contains($r['body'], htmlspecialchars($title, ENT_QUOTES));
     };
     $listed = static function (string $who, string $kind, string $title) use (&$jars, $chap): bool {
-        $r = http($jars[$who], $kind === 'note' ? "student/notes.php?chapter=$chap" : 'student/lectures.php');
+        // A file is listed on its own kind's page (090): a DPP on student/dpp.php.
+        $page = $kind === 'note' ? Notes::PAGES[Notes::pageOf((string)Db::value('SELECT kind FROM notes WHERE title = ?', [$title]))][2] : '';
+        $r = http($jars[$who], $kind === 'note' ? "$page?chapter=$chap" : 'student/lectures.php');
         return $r['code'] === 200 && str_contains($r['body'], htmlspecialchars($title, ENT_QUOTES));
     };
     $expect = static function (string $label, string $kind, int $id, array $yes) use ($viewers, $sees, $listed): void {
@@ -275,7 +279,7 @@ try {
         }
     }
     settings_cache(true);
-    Db::run("DELETE FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key IN ('teach.publish', 'teach.lectures_publish')");
+    Db::run("DELETE FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key IN ('teach.publish', 'teach.lectures_publish', 'teach.materials')");
     foreach ($publishRows as $row) {
         Db::insert('staff_permissions', $row);
     }

@@ -72,3 +72,14 @@
     .nv-print-note { display: block !important; }
 }
 .nv-print-note { display: none; }
+
+/* A worksheet with its answer key (migration 090). */
+.nt-card-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.nt-card-wrap .nt-card { flex: 1; }
+.nt-key-link { display: flex; align-items: center; justify-content: center; min-height: 36px; padding: 0 12px; border: 1px dashed var(--s-primary); border-radius: var(--s-radius-lg); color: var(--s-primary); font-size: 13px; font-weight: 600; text-decoration: none; }
+.nt-key-link:hover { background: var(--s-primary-soft); }
+.nt-sub { margin: 14px 0 8px; font-size: 14px; font-weight: 600; color: var(--s-ink-dim); }
+.nt-sub:first-of-type { margin-top: 0; }
+.nv-switch { display: inline-flex; gap: 4px; padding: 3px; border: 1px solid var(--s-line); border-radius: 999px; background: var(--s-card); }
+.nv-switch a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-radius: 999px; color: var(--s-ink-dim); font-size: 13px; font-weight: 600; text-decoration: none; }
+.nv-switch a[aria-current="page"] { background: var(--s-primary-soft); color: var(--s-primary); }

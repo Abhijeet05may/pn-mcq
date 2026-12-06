@@ -73,8 +73,8 @@ try {
     foreach (['ed' => ROLE_EDITOR, 't' => ROLE_TEACHER, 't2' => ROLE_TEACHER] as $k => $role) {
         $staff[$k] = Db::insert('admin_users', ['username' => "zz_mt_{$k}_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => "ZZ mt $k", 'role' => $role]);
     }
-    $sec = Notes::saveSection(0, ['name' => "ZZ Sec $tag", 'colour' => 'blue', 'is_active' => 1]);
-    $cat = Notes::saveCategory(0, ['section_id' => $sec, 'name' => "ZZ Cat $tag", 'is_active' => 1]);
+    $sec = Notes::saveClass(0, ['name' => "ZZ Sec $tag", 'is_active' => 1]);
+    $cat = Notes::saveSubject(0, ['section_id' => $sec, 'name' => "ZZ Cat $tag", 'colour' => 'blue', 'is_active' => 1]);
     $chap = Notes::saveChapter(0, ['category_id' => $cat, 'name' => "ZZ Chap $tag", 'is_active' => 1]);
     $folders = [$chap, $cat, $sec];
     $b1 = Batch::save(['name' => "ZZ MT1 $tag", 'is_active' => 1]);
@@ -108,17 +108,19 @@ try {
 
     // ---- the teacher uploads -------------------------------------------------------------
     $t = $sign('t');
+    check('a teacher\'s uploads are off until the admin opens them (090)', http($t, 'teacher/materials.php')['code'] === 403);
+    StaffAccess::saveRole(ROLE_TEACHER, ['teach.materials' => true], ['id' => 0, 'role' => ROLE_SUPER, 'name' => 'test']);
     $p = http($t, 'teacher/materials.php');
     check('the teacher\'s page offers their batch and the folders', $p['code'] === 200 && str_contains($p['body'], "ZZ MT1 $tag") && !str_contains($p['body'], "ZZ MT2 $tag") && str_contains($p['body'], "ZZ Chap $tag"));
-    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'dpp', 'batch_id' => $b2, 'note_chapter_id' => $chap,
+    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'dpp', 'batch_id' => $b2, 'place' => 'h:' . $chap,
         'title' => "Wrong batch $tag", 'file' => new CURLFile($pdf, 'application/pdf', 'dpp.pdf')]);
     check('an upload for another batch is refused', !Db::value('SELECT 1 FROM notes WHERE title = ?', ["Wrong batch $tag"]));
-    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'dpp', 'batch_id' => $b1, 'note_chapter_id' => $chap,
+    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'dpp', 'batch_id' => $b1, 'place' => 'h:' . $chap,
         'title' => "DPP one $tag", 'description' => 'Vectors', 'file' => new CURLFile($pdf, 'application/pdf', 'dpp.pdf')]);
     $n1 = Db::one('SELECT * FROM notes WHERE title = ?', ["DPP one $tag"]);
     check('it is saved waiting for review, for that batch', $n1 && $n1['status'] === 'pending' && $n1['kind'] === 'dpp' && (int)$n1['batch_id'] === $b1 && (int)$n1['uploaded_by_id'] === $staff['t']);
     $sa = $student('A');
-    check('no student sees it before review', !str_contains(http($sa, 'student/notes.php?q=' . urlencode("DPP one $tag"))['body'], "DPP one $tag")
+    check('no student sees it before review', !str_contains(http($sa, 'student/dpp.php?q=' . urlencode("DPP one $tag"))['body'], "DPP one $tag")
         && http($sa, 'student/note.php?id=' . (int)$n1['id'])['code'] !== 200);
 
     // ---- the editor reviews ----------------------------------------------------------------
@@ -132,10 +134,10 @@ try {
     check('approved, it is published, with who decided', Db::value('SELECT status FROM notes WHERE id = ?', [(int)$n1['id']]) === 'published'
         && (int)Db::value('SELECT reviewed_by_id FROM notes WHERE id = ?', [(int)$n1['id']]) === $staff['ed']);
     check('the decision is in the staff record', (bool)Db::value("SELECT 1 FROM staff_audit WHERE action = 'material.approve' AND staff_id = ?", [$staff['ed']]));
-    $h = http($sa, 'student/notes.php?q=' . urlencode("DPP one $tag"))['body'];
-    check('the batch\'s student sees it, marked DPP', str_contains($h, "DPP one $tag") && str_contains($h, 'DPP ·') && http($sa, 'student/note.php?id=' . (int)$n1['id'])['code'] === 200);
+    $h = http($sa, 'student/dpp.php?q=' . urlencode("DPP one $tag"))['body'];
+    check('the batch\'s student sees it on the DPP page', str_contains($h, "DPP one $tag") && http($sa, 'student/note.php?id=' . (int)$n1['id'])['code'] === 200);
     $sb = $student('B');
-    check('a student of another batch does not', !str_contains(http($sb, 'student/notes.php?q=' . urlencode("DPP one $tag"))['body'], "DPP one $tag")
+    check('a student of another batch does not', !str_contains(http($sb, 'student/dpp.php?q=' . urlencode("DPP one $tag"))['body'], "DPP one $tag")
         && http($sb, 'student/note.php?id=' . (int)$n1['id'])['code'] !== 200);
 
     // A release time.
@@ -146,7 +148,7 @@ try {
 
     // Sent back.
     $p = http($t, 'teacher/materials.php');
-    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'answer_key', 'batch_id' => $b1, 'note_chapter_id' => $chap,
+    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'worksheet', 'batch_id' => $b1, 'place' => 'h:' . $chap,
         'title' => "Key two $tag", 'file' => new CURLFile($pdf, 'application/pdf', 'key.pdf')]);
     $n2 = (int)Db::value('SELECT id FROM notes WHERE title = ?', ["Key two $tag"]);
     http($ed, 'editor/notes_review.php', ['_csrf' => $tok, 'id' => $n2, 'action' => 'reject', 'note' => "Q7 is wrong $tag"]);
@@ -166,7 +168,7 @@ try {
     // Publish without review.
     StaffAccess::saveRole(ROLE_TEACHER, ['teach.publish' => true], ['id' => 0, 'role' => ROLE_SUPER, 'name' => 'test']);
     $p = http($t, 'teacher/materials.php');
-    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'worksheet', 'batch_id' => $b1, 'note_chapter_id' => $chap,
+    http($t, 'teacher/materials.php', ['_csrf' => csrf($p['body']), 'action' => 'upload', 'kind' => 'worksheet', 'batch_id' => $b1, 'place' => 'h:' . $chap,
         'title' => "Sheet three $tag", 'file' => new CURLFile($pdf, 'application/pdf', 'sheet.pdf')]);
     check('a teacher allowed to publish skips review', Db::value('SELECT status FROM notes WHERE title = ?', ["Sheet three $tag"]) === 'published');
     StaffAccess::saveRole(ROLE_TEACHER, ['teach.materials' => false], ['id' => 0, 'role' => ROLE_SUPER, 'name' => 'test']);

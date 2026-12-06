@@ -1,7 +1,7 @@
 <?php
 /**
  * A note's file, for staff: shown in the browser (?id=, a PDF or a
- * picture) or downloaded (&dl=1). Staff see every note, switched off or
+ * picture) or downloaded (&dl=1); &key=1 is a worksheet's answer key. Staff see every note, switched off or
  * not, whatever the student switch says.
  */
 
@@ -16,6 +16,14 @@ $note = Notes::find((int)($_GET['id'] ?? 0));
 if (!$note) {
     http_response_code(404);
     exit('No such note.');
+}
+// &key=1: the worksheet's answer key, kept in the same row (migration 090).
+if (!empty($_GET['key'])) {
+    if (!Notes::hasKey($note)) {
+        http_response_code(404);
+        exit('This worksheet has no answer key.');
+    }
+    $note = Notes::keyFile($note);
 }
 $inline = empty($_GET['dl']) && in_array($note['file_ext'], ['pdf', 'jpg', 'png', 'webp'], true);
 Notes::send($note, $inline);

@@ -131,17 +131,20 @@ final class Help
         ],
 
         'qbank/notes.php' => [
-            'Study notes for students: upload, arrange and check them.',
+            'Study material for students: notes, DPPs, worksheets with their answer keys, syllabus and references.',
             [
-                'Upload notes: choose the chapter, then the file. PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and JPG, PNG or WEBP pictures are taken, up to the size shown in the window. The type is read from the file itself, not its name.',
+                'The tabs split the list the way students see it: each kind has its own page for them (Notes, DPP, Worksheets, Syllabus, Reference), offered only once it holds a file they may open.',
+                'Upload: choose the kind and where it goes (class › subject › chapter), then the file. A syllabus or reference may go on the whole subject. Every batch ticked for the class on Classes & subjects sees it.',
+                'A worksheet takes its answer key in the same window, as a second file; students see the key beside the worksheet. Edit it later to add, replace or remove the key.',
+                'Files: PDF, Word (.docx), PowerPoint (.pptx), Excel (.xlsx) and JPG, PNG or WEBP pictures are taken, up to the size shown in the window. The type is read from the file itself, not its name.',
                 'The eye opens a PDF or picture in a window; other files download. Students read PDFs on the site and download the rest.',
                 '"Students may download a PDF or picture" is off by default, so it can only be read on the site, with the student\'s name faintly across each page. Nothing can stop a screenshot, but a file is never at an address anyone can share: every file is checked against who is asking.',
-                'A picture is optional. Choosing a PDF draws its first page as the cover, in the browser, at no cost; a picture you choose wins. Anything else without a picture shows a cover in its section\'s colour with its title.',
+                'A picture is optional. Choosing a PDF draws its first page as the cover, in the browser, at no cost; a picture you choose wins. Anything else without a picture shows a cover in its subject\'s colour with its title.',
                 '"Covers from PDFs" gives every PDF note without a picture its first page as the cover, one at a time; keep the page open until it reloads.',
                 '"AI cover" (while the super admin has the AI helper on) draws a cover with the note\'s title and a picture of the topic. Check the spelling before "Use this cover"; nothing is kept until then, and "Make another" asks again. Only the title, description and where the note is filed are sent.',
                 'Hide keeps a note but takes it away from students; Delete removes it and its file for good. Opened counts how many times students opened it.',
-                'Students see a note only while it, its chapter, category and section are all shown, and while the super admin has notes switched on.',
-                'Kind says what it is (notes, DPP, worksheet, syllabus, answer key, reference). "For" keeps a file to one batch\'s students. "Show from" hides it until that time: an answer key after the test.',
+                'Students see a file only while it, its chapter, subject and class are all shown, its class is for one of their batches (or for everyone), and the super admin has notes switched on.',
+                '"Show from" hides a file until that time.',
                 'A teacher\'s upload waits for review ("Waiting for review") until an admin or editor approves it on Review uploads; students do not see it before.',
             ],
         ],
@@ -157,23 +160,23 @@ final class Help
         ],
 
         'teacher/materials.php' => [
-            'Your study material for your batches: notes, DPPs, worksheets, syllabus, answer keys.',
+            'Your study material for your batches: notes, DPPs, worksheets with their answer keys, syllabus, references.',
             [
-                'Choose the kind, the batch and the folder, give it a title and pick the file. Only that batch\'s students see it.',
-                '"Show from" keeps it hidden until a time: an answer key after the test.',
+                'Choose the kind, the batch and where it goes (class › subject › chapter), give it a title and pick the file. Only that batch\'s students see it. A worksheet takes its answer key as a second file.',
+                '"Show from" keeps it hidden until a time.',
                 'Unless the admin lets you publish without review, an admin or editor approves each upload first. Sent back? The reason is shown; delete it, fix the file and upload again.',
                 'PDFs and pictures are read on the site with the student\'s name across each page unless you allow downloads.',
             ],
         ],
 
         'qbank/note_folders.php' => [
-            'Where notes are filed: sections, their categories, and chapters.',
+            'Where study material is filed: classes or exams, their subjects, and chapters.',
             [
-                'A section is a subject (Physics), a category an exam or class inside it (NEET, Class 11), and notes are uploaded into a chapter. Students browse in the same order, by the Order numbers.',
-                '"Import from the question bank" adds a section for each subject, a category for each course and a chapter for each bank chapter, joined to it. It only adds what is missing, so it is safe to press again.',
-                'Practice from the question bank: a chapter joined to a bank chapter gives its notes a "Practise this chapter" button for students.',
-                'Switching something off hides it, and everything under it, from students. Only an empty section, category or chapter can be deleted.',
-                'The section\'s colour is used on its badge and on the covers of notes without a picture.',
+                'A class or exam (Class 8, NEET) holds subjects (Physics), and a subject holds chapters. Notes, DPPs and worksheets go into a chapter; a syllabus or reference may sit on the whole subject. Students browse in the same order, by the Order numbers.',
+                'Tick the batches a class is for: every one of them sees exactly the same files, so Class 8 with three batches needs each file uploaded once. A class with no batch ticked is for everyone who may read notes (students with a plan and no batch, for instance).',
+                'This tree is the study material\'s own; the question bank is not touched by it.',
+                'Switching something off hides it, and everything under it, from students. Only an empty class, subject or chapter can be deleted.',
+                'The subject\'s colour is used on its badge and on the covers of files without a picture.',
             ],
         ],
 

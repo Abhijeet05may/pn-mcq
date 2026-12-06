@@ -46,7 +46,7 @@ require __DIR__ . '/../includes/header.php';
         </div>
         <div class="panel-body">
             <p class="hint" style="margin-top: 0;">
-                <?= e((string)$n['section_name']) ?> › <?= e((string)$n['chapter_name']) ?>
+                <?= e($n['class_name'] . ' › ' . $n['subject_name'] . ' › ' . ($n['chapter_name'] ?? 'whole subject')) ?>
                 · For <?= $n['batch_name'] ? e((string)$n['batch_name']) . ' only' : 'everyone who may read notes' ?>
                 <?php if (!empty($n['opens_at'])): ?> · from <?= e(fmt_datetime((string)$n['opens_at'])) ?><?php endif; ?>
                 · <?= $n['allow_download'] ? 'may be downloaded' : 'view only' ?>
@@ -54,6 +54,7 @@ require __DIR__ . '/../includes/header.php';
             <?php if ($n['description'] !== ''): ?><p style="white-space: pre-wrap;"><?= e((string)$n['description']) ?></p><?php endif; ?>
             <p>
                 <a class="btn btn-sm" href="<?= e(url('qbank/note_file.php?id=' . (int)$n['id'] . ($viewable($n) ? '' : '&dl=1'))) ?>" target="_blank" rel="noopener"><?= $viewable($n) ? 'Open the file' : 'Download the file' ?></a>
+                <?php if (Notes::hasKey($n)): ?><a class="btn btn-sm" href="<?= e(url('qbank/note_file.php?id=' . (int)$n['id'] . '&key=1')) ?>" target="_blank" rel="noopener">Open the answer key</a><?php endif; ?>
             </p>
             <form method="post" action="notes_review.php" style="display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: flex-end;">
                 <?= csrf_field() ?>

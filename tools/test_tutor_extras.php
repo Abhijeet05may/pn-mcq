@@ -207,16 +207,16 @@ try {
     settings_cache(true);
 
     // ---- notes in a product ---------------------------------------------------------------------------
-    $sec = Notes::saveSection(0, ['name' => "ZZ TX Sec $tag", 'colour' => 'blue', 'is_active' => 1]);
-    $sec2 = Notes::saveSection(0, ['name' => "ZZ TX Other $tag", 'colour' => 'green', 'is_active' => 1]);
-    $cat = Notes::saveCategory(0, ['section_id' => $sec, 'name' => "ZZ TX Cat $tag", 'is_active' => 1]);
-    $cat2 = Notes::saveCategory(0, ['section_id' => $sec2, 'name' => "ZZ TX Cat2 $tag", 'is_active' => 1]);
+    $sec = Notes::saveClass(0, ['name' => "ZZ TX Sec $tag", 'is_active' => 1]);
+    $sec2 = Notes::saveClass(0, ['name' => "ZZ TX Other $tag", 'is_active' => 1]);
+    $cat = Notes::saveSubject(0, ['section_id' => $sec, 'name' => "ZZ TX Cat $tag", 'colour' => 'blue', 'is_active' => 1]);
+    $cat2 = Notes::saveSubject(0, ['section_id' => $sec2, 'name' => "ZZ TX Cat2 $tag", 'colour' => 'green', 'is_active' => 1]);
     $chap = Notes::saveChapter(0, ['category_id' => $cat, 'name' => "ZZ TX Chap $tag", 'is_active' => 1]);
     $chap2 = Notes::saveChapter(0, ['category_id' => $cat2, 'name' => "ZZ TX Chap2 $tag", 'is_active' => 1]);
     $folders = [[$chap, $cat, $sec], [$chap2, $cat2, $sec2]];
     $batch = Batch::save(['name' => "ZZ TX Batch $tag", 'is_active' => 1]);
     $mkNote = static function (int $ch, string $title, ?int $b) use ($pdfRel): int {
-        return Db::insert('notes', ['note_chapter_id' => $ch, 'kind' => 'note', 'batch_id' => $b, 'title' => $title, 'description' => '', 'file_path' => $pdfRel,
+        return Db::insert('notes', ['note_chapter_id' => $ch, 'category_id' => (int)Db::value('SELECT category_id FROM note_chapters WHERE id = ?', [$ch]), 'kind' => 'note', 'batch_id' => $b, 'title' => $title, 'description' => '', 'file_path' => $pdfRel,
             'file_name' => 'n.pdf', 'file_ext' => 'pdf', 'file_bytes' => 120, 'allow_download' => 0, 'is_active' => 1, 'status' => 'published']);
     };
     $notes[] = $open = $mkNote($chap, "ZZ TX Open $tag", null);

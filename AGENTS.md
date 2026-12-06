@@ -3572,6 +3572,50 @@ one file or several, subjects shown on every paper).
 - Tests: `tools/test_mock_upload.php`; `tools/test_mock_ai.php` through
   `tools/scratch/run_with_mock.php`.
 
+## Later additions (migration 090)
+
+**The study library by class** (`lib/Notes.php` stays the only reader and
+writer, now also of `note_class_batches`; owner's request of 6 Dec 2026).
+- **The tree is class or exam > subject > chapter**, the library's own and
+  apart from the question bank (no import from it any more):
+  `note_sections` is the class or exam, `note_categories` the subject (with
+  the covers' `colour`), `note_chapters` the chapter. Migration 090 turned the
+  old subject > class tree round in place (category ids kept), guarded by the
+  setting `notes_tree_090`. Use `classes()`, `subjects()`, `chapters()`,
+  `tree()` (keys `subjects`, `chapters`); rows carry `class_name`,
+  `subject_name`, `chapter_name` (NULL without a chapter) and `colour`.
+- **`notes.category_id` is every file's subject**; `note_chapter_id` is NULL
+  only for a kind in `Notes::NO_CHAPTER` (syllabus, reference). `save()`
+  takes `place` (`h:<chapter>` / `s:<subject>`, `parsePlace()`) or the ids;
+  `placeFields()` refuses a whole-subject place for other kinds. Moving a
+  chapter to another subject moves its files' `category_id` (`saveChapter()`).
+  Every read joins `n.category_id`, LEFT JOINs the chapter (`JOIN_SQL`).
+- **A class names its batches** (`note_class_batches`; none: everyone who may
+  read notes). Whether a student sees a file is still `openSql()` and
+  `isOpen()` only, which now also ask the class's batches against
+  `Batch::idsOf()`. `saveClass()` changes only the batches the form showed
+  (an admin kept to branches sees theirs). Teacher users never see a class
+  kept for batches (`tutorSql()`), and the products' notes sections are classes.
+- **A student page per kind** (`Notes::PAGES`): Notes `student/notes.php`,
+  DPP `dpp.php`, Worksheets `worksheets.php` (worksheets and old answer keys),
+  Syllabus `syllabus.php`, Reference `reference.php`; the four set
+  `$notesPage` and include `notes.php`. **A page is offered only while it
+  holds a file the student may open** (`Notes::pageCounts()`, once a request):
+  the menu group "Study material", the Welcome window; opened with none it
+  goes home. A new kind is one more entry in `PAGES` and `UPLOAD_KINDS`.
+- **A worksheet carries its answer key** (`notes.key_file_*`), uploaded with it
+  (`key_file`) and shown beside it; `&key=1` on every file and reader page
+  (student, staff, teacher, teacher user) serves it through
+  `Notes::keyFile()` under the same download rule. A new answer key alone is
+  refused (`UPLOAD_KINDS`); changing a worksheet's kind deletes its key.
+- The upload pickers are `includes/note_place.php`, with
+  `assets/js/note-form.js` (key box for a worksheet; whole subject only for a
+  syllabus or reference). The staff list has a tab per page.
+- A teacher's `teach.materials` starts off (`StaffAccess::TEACHER`): the
+  institute's editors and admins upload.
+- Tests: `tools/test_notes.php`, `test_materials.php`,
+  `test_content_reach_http.php`, `test_tutor_extras.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

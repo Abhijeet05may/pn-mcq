@@ -764,7 +764,7 @@ final class Notify
         }
         $lines = [];
         foreach (array_slice($fresh, 0, 8) as $f) {
-            $lines[] = '• ' . $f['title'] . ' (' . $f['chapter_name'] . ')';
+            $lines[] = '• ' . $f['title'] . ' (' . (Notes::KINDS[$f['kind']] ?? 'Notes') . ', ' . ($f['chapter_name'] ?? $f['subject_name']) . ')';
         }
         if (count($fresh) > 8) {
             $lines[] = 'and ' . (count($fresh) - 8) . ' more.';
@@ -779,7 +779,7 @@ final class Notify
             if (self::queue((string)$s['email'], 'new_notes', $subject, array_merge(
                 ['Hello ' . $s['name'] . ',', ($count === 1 ? 'A new note was' : $count . ' new notes were') . ' added for you today:'],
                 [implode("\n", $lines)]
-            ), ['Read the notes', self::siteUrl('student/notes.php')], 'notes:' . date('Y-m-d', $now))) {
+            ), ['Open it', self::siteUrl(Notes::PAGES[Notes::pageOf((string)$fresh[0]['kind'])][2])], 'notes:' . date('Y-m-d', $now))) {
                 $n++;
             }
         }

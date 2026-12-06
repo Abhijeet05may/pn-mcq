@@ -18,6 +18,15 @@ if (!$note || !Notes::tutorMayRead($note, $sections)) {
     http_response_code(404);
     exit('This note is not available.');
 }
+$keyQ = '';
+if (!empty($_GET['key'])) {
+    if (!Notes::hasKey($note)) {
+        http_response_code(404);
+        exit('This worksheet has no answer key.');
+    }
+    $note = Notes::keyFile($note) + ['id' => $id];
+    $keyQ = '&key=1';
+}
 if (!empty($_GET['dl'])) {
     if (!Notes::canDownload($note)) {
         http_response_code(403);
@@ -26,10 +35,10 @@ if (!empty($_GET['dl'])) {
     Notes::send($note, false);
 }
 if (!in_array($note['file_ext'], ['pdf', 'jpg', 'png', 'webp'], true)) {
-    redirect('tutor/note.php?id=' . $id);
+    redirect('tutor/note.php?id=' . $id . $keyQ);
 }
 $dest = strtolower((string)($_SERVER['HTTP_SEC_FETCH_DEST'] ?? ''));
 if (!Notes::canDownload($note) && in_array($dest, ['document', 'iframe', 'frame', 'embed', 'object'], true)) {
-    redirect('tutor/note.php?id=' . $id);
+    redirect('tutor/note.php?id=' . $id . $keyQ);
 }
 Notes::send($note, true);

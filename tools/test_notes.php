@@ -1,8 +1,10 @@
 <?php
 // Study notes, staff side (migration 037, lib/Notes.php): Feature access
-// values, the file type read from content, the folder tree and its
-// guards, the import from the question bank, saving, replacing and
-// deleting a note with its file, the staff pages over HTTP, the file
+// values, the file type read from content, the folder tree (class >
+// subject > chapter, migration 090) and its guards, saving, replacing and
+// deleting a note with its file, a worksheet with its answer key, a
+// syllabus on the whole subject, classes kept for batches, a page per
+// kind shown only with files, the staff pages over HTTP, the file
 // never served from uploads/, the super admin's switch, and the student
 // side: the menu, the library, the reader and its mark, files only to
 // those allowed (read-only never downloaded), a free user locked out,
@@ -110,31 +112,30 @@ try {
     check('a program named .pdf is refused', Notes::detect($f['tmp_name']) === null);
     check('the size limit is never above 25 MB', Notes::maxBytes() <= Notes::MAX_BYTES && Notes::maxBytes() > 0);
 
-    // ---- the tree -------------------------------------------------------------------
-    $sec = Notes::saveSection(0, ['name' => "$tag Physics", 'colour' => 'purple', 'sort_order' => 1, 'is_active' => 1]);
-    check('a section is added', $sec > 0 && Db::value('SELECT colour FROM note_sections WHERE id = ?', [$sec]) === 'purple');
-    check('a second section of the same name is refused', throws(fn() => Notes::saveSection(0, ['name' => "$tag Physics"])));
-    check('an unknown colour becomes blue', Db::value('SELECT colour FROM note_sections WHERE id = ?', [Notes::saveSection(0, ['name' => "$tag Bio", 'colour' => 'red; x'])]) === 'blue');
-    check('a category needs its section', throws(fn() => Notes::saveCategory(0, ['section_id' => 0, 'name' => 'NEET'])));
-    $cat = Notes::saveCategory(0, ['section_id' => $sec, 'name' => 'NEET', 'is_active' => 1]);
+    // ---- the tree: class > subject > chapter (090) -----------------------------------
+    check('migration 090 has run', Notes::treeReady());
+    $sec = Notes::saveClass(0, ['name' => "$tag Class 8", 'sort_order' => 1, 'is_active' => 1]);
+    check('a class is added, for everyone', $sec > 0 && !Db::value('SELECT 1 FROM note_class_batches WHERE section_id = ?', [$sec]));
+    check('a second class of the same name is refused', throws(fn() => Notes::saveClass(0, ['name' => "$tag Class 8"])));
+    check('a subject needs its class', throws(fn() => Notes::saveSubject(0, ['section_id' => 0, 'name' => 'Physics'])));
+    $cat = Notes::saveSubject(0, ['section_id' => $sec, 'name' => 'Physics', 'colour' => 'purple', 'is_active' => 1]);
+    check('a subject keeps its colour', Db::value('SELECT colour FROM note_categories WHERE id = ?', [$cat]) === 'purple');
+    check('an unknown colour becomes blue', Db::value('SELECT colour FROM note_categories WHERE id = ?', [Notes::saveSubject(0, ['section_id' => $sec, 'name' => 'Biology', 'colour' => 'red; x'])]) === 'blue');
+    $ch = Notes::saveChapter(0, ['category_id' => $cat, 'name' => 'Gravitation', 'is_active' => 1]);
+    // A chapter linked to a bank chapter before 090 keeps the link; the form no longer sends one.
     $bank = (int)Db::value('SELECT id FROM chapters ORDER BY id LIMIT 1');
-    $ch = Notes::saveChapter(0, ['category_id' => $cat, 'name' => 'Gravitation', 'chapter_id' => $bank, 'is_active' => 1]);
-    check('a chapter is added, joined to a bank chapter', (int)Db::value('SELECT chapter_id FROM note_chapters WHERE id = ?', [$ch]) === $bank);
-    $ch2 = Notes::saveChapter(0, ['category_id' => $cat, 'name' => 'Friction', 'chapter_id' => 999999999, 'is_active' => 1]);
-    check('an unknown bank chapter is left empty', Db::value('SELECT chapter_id FROM note_chapters WHERE id = ?', [$ch2]) === null);
-    check('a section holding a category is not deleted', throws(fn() => Notes::deleteFolder('section', $sec)));
+    Db::run('UPDATE note_chapters SET chapter_id = ? WHERE id = ?', [$bank, $ch]);
+    Notes::saveChapter($ch, ['category_id' => $cat, 'name' => 'Gravitation', 'is_active' => 1]);
+    check('saving a chapter keeps an old link to the bank', (int)Db::value('SELECT chapter_id FROM note_chapters WHERE id = ?', [$ch]) === $bank);
+    $ch2 = Notes::saveChapter(0, ['category_id' => $cat, 'name' => 'Friction', 'is_active' => 1]);
+    check('a class holding a subject is not deleted', throws(fn() => Notes::deleteFolder('class', $sec)));
     Notes::deleteFolder('chapter', $ch2);
     check('an empty chapter is deleted', !Db::value('SELECT 1 FROM note_chapters WHERE id = ?', [$ch2]));
     $tree = Notes::tree();
-    check('the tree nests section > category > chapter', isset($tree[$sec]['categories'][$cat]['chapters'][$ch]));
-
-    // ---- import from the bank -------------------------------------------------------
-    $bankCount = (int)Db::value('SELECT COUNT(*) FROM chapters c JOIN subjects s ON s.id = c.subject_id WHERE c.is_visible = 1 AND s.is_active = 1');
-    $first = Notes::importFromBank();
-    $joined = (int)Db::value('SELECT COUNT(DISTINCT chapter_id) FROM note_chapters WHERE chapter_id IS NOT NULL');
-    check('import makes a chapter for every visible bank chapter', $joined >= $bankCount, "$joined of $bankCount; made " . json_encode($first));
-    $again = Notes::importFromBank();
-    check('a second import adds nothing', array_sum($again) === 0, json_encode($again));
+    check('the tree nests class > subject > chapter', isset($tree[$sec]['subjects'][$cat]['chapters'][$ch]));
+    check('the library has no import from the question bank (090)', !method_exists('Notes', 'importFromBank'));
+    check('a place reads as a chapter or a whole subject', Notes::parsePlace('h:' . $ch) === ['note_chapter_id' => $ch, 'category_id' => 0]
+        && Notes::parsePlace('s:' . $cat) === ['note_chapter_id' => 0, 'category_id' => $cat] && Notes::parsePlace('x:1') === ['note_chapter_id' => 0, 'category_id' => 0]);
 
     // ---- notes and their files ------------------------------------------------------
     check('a new note needs a file', throws(fn() => Notes::save(0, ['note_chapter_id' => $ch, 'title' => 'x'], [], 'test')));
@@ -160,7 +161,7 @@ try {
     Notes::setActive($nid, true, 'test');
     check('shown again, it is open to students', Notes::isOpen(Notes::find($nid)));
     Db::update('note_categories', ['is_active' => 0], 'id = ?', [$cat]);
-    check('a category switched off closes its notes', !Notes::isOpen(Notes::find($nid)));
+    check('a subject switched off closes its notes', !Notes::isOpen(Notes::find($nid)));
     Db::update('note_categories', ['is_active' => 1], 'id = ?', [$cat]);
     $path = $n['file_path'];
     Notes::delete($nid);
@@ -179,15 +180,15 @@ try {
     Notes::setEnabled(true);
     settings_cache(true);
     $h = $ed->get('qbank/note_folders.php');
-    check('switched on, an editor opens Sections & chapters', $ed->status === 200 && str_contains($h, "$tag Physics") && clean($h), (string)$ed->status);
+    check('switched on, an editor opens Classes & subjects', $ed->status === 200 && str_contains($h, "$tag Class 8") && str_contains($h, 'Physics') && !str_contains($h, 'Import from the question bank') && clean($h), (string)$ed->status);
     $ed->post('qbank/note_folders.php', ['_csrf' => Browser::csrf($h), 'action' => 'chapter', 'id' => '', 'category_id' => $cat, 'name' => 'Gravitation', 'sort_order' => 1, 'is_active' => 1]);
     $h = $ed->get('qbank/note_folders.php');
     check('a refused save is not hidden', !str_contains($ed->location, 'note_folders') || str_contains($h, 'already has a chapter'));
     $h = $ed->get('qbank/notes.php');
-    check('an editor opens Notes', $ed->status === 200 && str_contains($h, 'Upload notes') && clean($h), (string)$ed->status);
+    check('an editor opens Study material with a tab per page', $ed->status === 200 && str_contains($h, '+ Upload') && str_contains($h, 'Worksheets + answer keys') && clean($h), (string)$ed->status);
     $tmp = tempnam(sys_get_temp_dir(), 'nt');
     file_put_contents($tmp, pdf('http'));
-    $ed->post('qbank/notes.php', ['_csrf' => Browser::csrf($h), 'action' => 'save', 'id' => '', 'note_chapter_id' => $ch, 'title' => "$tag Uploaded", 'is_active' => '1',
+    $ed->post('qbank/notes.php', ['_csrf' => Browser::csrf($h), 'action' => 'save', 'id' => '', 'kind' => 'note', 'place' => 'h:' . $ch, 'title' => "$tag Uploaded", 'is_active' => '1',
         'file' => new CURLFile($tmp, 'application/pdf', 'chapter notes.pdf')], true);
     $hid = (int)Db::value('SELECT id FROM notes WHERE title = ?', ["$tag Uploaded"]);
     check('an editor uploads a PDF from the page', $hid > 0, $ed->location);
@@ -269,7 +270,7 @@ try {
     $px = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Slides", 'is_active' => 1], ['file' => upload(office('ppt/presentation.xml'), 'Slides.pptx')], 'test');
     $hidden = Notes::save(0, ['note_chapter_id' => $ch, 'title' => "$tag Hidden"], ['file' => upload(pdf(), 'h.pdf')], 'test');
     $lib = Notes::library();
-    check('the library holds the open chapter with its open notes only', ($lib[$sec]['categories'][$cat]['chapters'][$ch]['notes'] ?? 0) === 3, json_encode($lib[$sec]['categories'][$cat]['chapters'][$ch] ?? null));
+    check('the library holds the open chapter with its open notes only', ($lib[$sec]['subjects'][$cat]['chapters'][$ch]['notes'] ?? 0) === 3, json_encode($lib[$sec]['subjects'][$cat]['chapters'][$ch] ?? null));
     check('search finds an open note and never a hidden one', count(Notes::openSearch("$tag Read")) === 1 && !Notes::openSearch("$tag Hidden"));
     check('a Word, PowerPoint or Excel file always downloads; a PDF only when allowed',
         Notes::canDownload(Notes::find($px)) && !Notes::canDownload(Notes::find($ro)) && Notes::canDownload(Notes::find($ok)));
@@ -314,11 +315,75 @@ try {
     $h = $in->get('student/notes.php');
     check('the library shows what was opened lately', str_contains($h, 'Opened lately'));
 
+    // ---- a page per kind, a worksheet with its key, a syllabus, batches (090) -----------
+    $h = $in->get('student/home.php');
+    check('only a page holding files is in the menu', str_contains($h, 'student/notes.php') && !str_contains($h, 'student/dpp.php') && !str_contains($h, 'student/worksheets.php'));
+    $in->get('student/dpp.php');
+    check('a page with nothing on it goes home', $in->status === 302 && str_contains($in->location, 'home'), $in->status . ' ' . $in->location);
+    check('a new answer key alone is refused', throws(fn() => Notes::save(0, ['kind' => 'answer_key', 'note_chapter_id' => $ch, 'title' => 'k'], ['file' => upload(pdf(), 'k.pdf')], 'test')));
+    check('a DPP on the whole subject is refused', throws(fn() => Notes::save(0, ['kind' => 'dpp', 'category_id' => $cat, 'title' => 'd'], ['file' => upload(pdf(), 'd.pdf')], 'test')));
+    $ws = Notes::save(0, ['kind' => 'worksheet', 'place' => 'h:' . $ch, 'title' => "$tag Sheet one", 'is_active' => 1],
+        ['file' => upload(pdf('sheet'), 'Sheet.pdf'), 'key_file' => upload(pdf('the key'), 'Sheet key.pdf')], 'test');
+    $w = Notes::find($ws);
+    check('a worksheet is saved with its answer key, as our own file', Notes::hasKey($w) && $w['key_file_name'] === 'Sheet key.pdf' && $w['key_file_ext'] === 'pdf'
+        && preg_match('#^uploads/notes/\d{8}_[0-9a-f]{16}\.pdf$#', (string)$w['key_file_path']) && is_file(APP_ROOT . '/' . $w['key_file_path']), json_encode($w));
+    $nk = Notes::save(0, ['kind' => 'note', 'note_chapter_id' => $ch, 'title' => "$tag Not a sheet", 'is_active' => 0], ['file' => upload(pdf(), 'n.pdf'), 'key_file' => upload(pdf(), 'k.pdf')], 'test');
+    check('a key sent with anything but a worksheet is not kept', !Notes::hasKey(Notes::find($nk)));
+    $sy = Notes::save(0, ['kind' => 'syllabus', 'place' => 's:' . $cat, 'title' => "$tag Syllabus", 'is_active' => 1], ['file' => upload(pdf('syl'), 'syl.pdf')], 'test');
+    $y = Notes::find($sy);
+    check('a syllabus sits on the whole subject', $y['note_chapter_id'] === null && (int)$y['category_id'] === $cat && $y['chapter_name'] === null && Notes::isOpen($y));
+    $h = $in->get('student/home.php');
+    check('the menu now offers Worksheets and Syllabus, still not DPP', str_contains($h, 'student/worksheets.php') && str_contains($h, 'student/syllabus.php') && !str_contains($h, 'student/dpp.php') && clean($h));
+    $h = $in->get('student/worksheets.php?chapter=' . $ch);
+    check('the Worksheets page shows the sheet with its answer key, and no notes', $in->status === 200 && str_contains($h, "$tag Sheet one")
+        && str_contains($h, 'note.php?id=' . $ws . '&amp;key=1') && !str_contains($h, "$tag Read only") && clean($h));
+    $h = $in->get('student/notes.php?chapter=' . $ch);
+    check('the Notes page does not show the worksheet', !str_contains($h, "$tag Sheet one"));
+    $h = $in->get('student/note.php?id=' . $ws . '&key=1');
+    check('the answer key opens in the reader beside its worksheet', $in->status === 200 && str_contains($h, 'Answer key: ' . "$tag Sheet one")
+        && str_contains($h, 'note_file.php?id=' . $ws . '&amp;key=1') && str_contains($h, 'nv-switch') && clean($h));
+    $b = $in->get('student/note_file.php?id=' . $ws . '&key=1', ['Sec-Fetch-Dest: empty']);
+    check('the reader gets the key, not the sheet', $in->status === 200 && str_contains($b, 'the key'));
+    $in->get('student/note_file.php?id=' . $ws . '&key=1&dl=1');
+    check('a read-only key is never downloaded', $in->status === 403);
+    $in->get('student/note_file.php?id=' . $ro . '&key=1', ['Sec-Fetch-Dest: empty']);
+    check('a file with no key answers 404 for one', $in->status === 404);
+    $h = $in->get('student/syllabus.php');
+    check('the Syllabus page lists the subject\'s syllabus at once', $in->status === 200 && str_contains($h, "$tag Syllabus") && clean($h));
+    $keyPath = (string)$w['key_file_path'];
+    Notes::save($ws, ['kind' => 'worksheet', 'place' => 'h:' . $ch, 'title' => "$tag Sheet one", 'is_active' => 1, 'remove_key' => 1], [], 'test');
+    check('removing the key deletes its file and keeps the sheet', !Notes::hasKey(Notes::find($ws)) && !is_file(APP_ROOT . '/' . $keyPath) && is_file(APP_ROOT . '/' . $w['file_path']));
+    Notes::save($ws, ['kind' => 'worksheet', 'title' => "$tag Sheet one", 'is_active' => 1], ['key_file' => upload(pdf('key two'), 'k2.pdf')], 'test');
+    $keyPath = (string)Notes::find($ws)['key_file_path'];
+    Notes::save($ws, ['kind' => 'note', 'title' => "$tag Sheet one", 'is_active' => 1], [], 'test');
+    check('a worksheet changed to another kind loses its key file, and keeps its chapter', !Notes::hasKey(Notes::find($ws)) && !is_file(APP_ROOT . '/' . $keyPath) && (int)Notes::find($ws)['note_chapter_id'] === $ch);
+    Notes::delete($ws);
+
+    $batch = Batch::save(['name' => "ZZ NT $tag", 'is_active' => 1]);
+    $people['batchmate'] = Student::save(0, ['roll_no' => 'ZZNTB' . substr($tag, 2), 'name' => 'Zz batch', 'is_active' => 1], 'secret12');
+    Batch::add($batch, [$people['batchmate']]);
+    Notes::saveClass($sec, ['name' => "$tag Class 8", 'sort_order' => 1, 'is_active' => 1, 'batch_ids' => [$batch]]);
+    check('a class names its batches', Db::value('SELECT batch_id FROM note_class_batches WHERE section_id = ?', [$sec]) == $batch);
+    $h = $in->get('student/home.php');
+    check('a student in none of the class\'s batches sees none of its pages', !str_contains($h, 'student/notes.php') && !str_contains($h, 'student/syllabus.php'));
+    $in->get('student/note.php?id=' . $ro);
+    check('nor opens its files', $in->status === 302 && !str_contains($in->location, 'note.php'));
+    check('teacher users never see a class kept for batches', !isset(Notes::tutorLibrary([])[$sec]));
+    Batch::add($batch, [$people['inst']]);
+    $h = $in->get('student/home.php');
+    check('put in one of its batches, the student sees it all again', str_contains($h, 'student/notes.php') && str_contains($h, 'student/syllabus.php'));
+    Notes::saveClass($sec, ['name' => "$tag Class 8", 'sort_order' => 1, 'is_active' => 1, 'batch_ids' => []], [999999999]);
+    check('a batch the form did not show is kept', Db::value('SELECT batch_id FROM note_class_batches WHERE section_id = ?', [$sec]) == $batch);
+    Notes::saveClass($sec, ['name' => "$tag Class 8", 'sort_order' => 1, 'is_active' => 1, 'batch_ids' => []]);
+    check('with no batch ticked the class is for everyone again', !Db::value('SELECT 1 FROM note_class_batches WHERE section_id = ?', [$sec]) && isset(Notes::tutorLibrary([])[$sec]));
+    Notes::delete($sy);
+    Notes::delete($nk);
+
     $fr = $login($people['free']);
     $h = $fr->get('student/notes.php');
-    check('a free user sees the notes locked, with the way to a plan', $fr->status === 200 && str_contains($h, 'Notes come with a plan') && !str_contains($h, 'note.php?id=') && clean($h));
+    check('a free user sees the notes locked, with the way to a plan', $fr->status === 200 && str_contains($h, 'Study material comes with a plan') && !str_contains($h, 'note.php?id=') && clean($h));
     $fr->get('student/note.php?id=' . $ro);
-    check('a free user cannot open a note', $fr->status === 302 && str_contains($fr->location, 'notes.php'));
+    check('a free user cannot open a note', $fr->status === 302 && str_contains($fr->location, 'home'));
     $fr->get('student/note_file.php?id=' . $ok . '&dl=1');
     check('nor fetch its file', $fr->status === 404);
 
@@ -369,7 +434,7 @@ try {
     }
     Db::run("DELETE FROM mail_queue WHERE kind = 'new_notes' AND to_email LIKE 'zz-notes-%@example.com'");
     foreach ($people as $id) {
-        foreach (['student_sessions', 'student_logins', 'consents', 'note_views'] as $t) {
+        foreach (['student_sessions', 'student_logins', 'consents', 'note_views', 'student_batches'] as $t) {
             Db::run("DELETE FROM $t WHERE student_id = ?", [$id]);
         }
         Db::run('DELETE FROM students WHERE id = ?', [$id]);
@@ -378,6 +443,10 @@ try {
         Db::run('DELETE FROM admin_users WHERE id = ?', [$id]);
     }
     Db::run("DELETE FROM login_attempts WHERE username LIKE 'zz_notes_%'");
+    if (isset($batch)) {
+        Db::run('DELETE FROM student_batches WHERE batch_id = ?', [$batch]);
+        Db::run('DELETE FROM batches WHERE id = ?', [$batch]);
+    }
     set_setting('notes_enabled', (string)($wasOn ?? '0'));
     if ($wasOn === null) {
         Db::run("DELETE FROM app_settings WHERE setting_key = 'notes_enabled'");

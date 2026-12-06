@@ -16,5 +16,13 @@ if (!$note || (int)($note['uploaded_by_id'] ?? 0) !== (int)Auth::user()['id']) {
     http_response_code(404);
     exit('No such file.');
 }
+// &key=1: the worksheet's answer key, kept in the same row (migration 090).
+if (!empty($_GET['key'])) {
+    if (!Notes::hasKey($note)) {
+        http_response_code(404);
+        exit('This worksheet has no answer key.');
+    }
+    $note = Notes::keyFile($note);
+}
 $inline = empty($_GET['dl']) && in_array($note['file_ext'], ['pdf', 'jpg', 'png', 'webp'], true);
 Notes::send($note, $inline);

@@ -10,8 +10,14 @@
 
     function fill(form, data) {
         Object.keys(data).forEach(function (name) {
-            var v = data[name] === null || data[name] === undefined ? '' : String(data[name]);
             var els = form.querySelectorAll('[name="' + name + '"]');
+            // A list (batch_ids[]): tick exactly the boxes it names.
+            if (Array.isArray(data[name])) {
+                var list = data[name].map(String);
+                els.forEach(function (el) { el.checked = list.indexOf(el.value) !== -1; });
+                return;
+            }
+            var v = data[name] === null || data[name] === undefined ? '' : String(data[name]);
             els.forEach(function (el) {
                 if (el.type === 'checkbox') {
                     el.checked = v === '1';

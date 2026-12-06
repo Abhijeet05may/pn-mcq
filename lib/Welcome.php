@@ -110,8 +110,9 @@ final class Welcome
         if (DailySet::available()) {
             $add('flame', 'Daily revision', 'Ten questions a day from your own mistakes and weak chapters.', 'student/daily.php');
         }
-        if (Notes::canRead()) {
-            $add('layers', 'Study notes', 'Notes and sheets for each chapter.', 'student/notes.php');
+        // Study material (migration 090): the first page that holds a file for them.
+        if (Notes::canRead() && ($firstPage = array_key_first(array_filter(Notes::pageCounts())))) {
+            $add('layers', 'Study material', 'Notes, DPPs, worksheets and more for your class.', Notes::PAGES[$firstPage][2]);
         }
         if (Features::on('videos') && Lectures::ready() && $id > 0 && Lectures::forStudent($id)) {
             $add('play', 'Lectures', 'Recorded classes to watch again.', 'student/lectures.php');

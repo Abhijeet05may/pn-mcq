@@ -76,10 +76,10 @@ $navGroups[] = [
 ];
 // Notes are written by the same people as questions; no student data here.
 $navGroups[] = [
-  'key' => 'notes', 'label' => 'Notes',
+  'key' => 'notes', 'label' => 'Study material',
   'items' => [
-    'notes'        => ['Notes',               'qbank/notes.php'],
-    'note-folders' => ['Sections & chapters', 'qbank/note_folders.php'],
+    'notes'        => ['Study material',      'qbank/notes.php'],
+    'note-folders' => ['Classes & subjects',  'qbank/note_folders.php'],
     'notes-review' => ['Review uploads', 'qbank/notes_review.php'],
   ],
 ];

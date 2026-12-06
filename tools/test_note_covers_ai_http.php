@@ -41,8 +41,8 @@ try {
     set_setting('ai_enabled', '1');
     // Staff reach notes only while notes are on (Control Panel).
     set_setting('notes_enabled', '1');
-    $sec = Notes::saveSection(0, ['name' => 'ZZ Cover section', 'colour' => 'green', 'is_active' => 1]);
-    $cat = Notes::saveCategory(0, ['section_id' => $sec, 'name' => 'ZZ Class', 'is_active' => 1]);
+    $sec = Notes::saveClass(0, ['name' => 'ZZ Cover section', 'is_active' => 1]);
+    $cat = Notes::saveSubject(0, ['section_id' => $sec, 'name' => 'ZZ Class', 'colour' => 'green', 'is_active' => 1]);
     $ch = Notes::saveChapter(0, ['category_id' => $cat, 'name' => 'ZZ Optics', 'is_active' => 1]);
     $make = static function (string $title) use ($ch): int {
         $tmp = tempnam(sys_get_temp_dir(), 'nt');

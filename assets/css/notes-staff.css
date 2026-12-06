@@ -63,3 +63,14 @@
 .nt-ai-box { display: grid; place-items: center; min-height: 240px; border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-sunken); padding: var(--space-2); }
 .nt-ai-box img { width: 100%; height: auto; border-radius: 4px; }
 .nt-thumb img[src$=".svg"], .nt-thumb img { object-position: top; }
+
+/* Classes and subjects (migration 090). */
+.nt-cat-head .grow .nt-chip { min-width: 30px; height: 24px; margin-right: 6px; font-size: 11px; vertical-align: middle; }
+.nt-batches { border: 0; padding: 0; margin: 0; min-width: 0; }
+.nt-batch-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 4px 12px; max-height: 220px; overflow-y: auto; padding: var(--space-2); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-sunken); }
+.nt-batch-list .check-inline { margin: 0; }
+.nt-tabs-staff { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 var(--space-3); }
+.nt-tabs-staff a { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font-size: 14px; text-decoration: none; }
+.nt-tabs-staff a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
+.nt-tabs-staff small { font-size: 12px; opacity: .8; }
+.nt-key { display: flex; flex-direction: column; gap: 4px; padding: var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-sunken); }

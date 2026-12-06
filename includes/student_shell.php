@@ -20,7 +20,8 @@ require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 
 /**
- * @param string $active   home | practice | daily | groups | mock | notebook | notes | progress | doubts
+ * @param string $active   home | practice | daily | groups | mock | notebook | notes | dpp | worksheets
+ *                         | syllabus | reference | progress | doubts
  *                         | results | plans | profile | ''
  * @param array  $opts     'head' => extra markup for <head>,
  *                         'tabbar' => false to leave the phone tab bar off
@@ -47,6 +48,10 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'homework' => '<path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><path d="M8.5 13.5l2.5 2.5 4.5-5"/>',
         'lectures' => '<rect x="2" y="5" width="15" height="14" rx="2"/><path d="M17 10l5-3v10l-5-3z"/>',
         'notes'    => '<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/>',
+        'dpp'      => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+        'worksheets' => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h4"/><path d="M15 16l1.5 1.5L19 15"/>',
+        'syllabus' => '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/><path d="M9 7h7M9 11h5"/>',
+        'reference' => '<path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/>',
         'inbox'    => '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
         'calendar' => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/>',
         'messages' => '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8 11h8M8 14h5"/>',
@@ -128,6 +133,17 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];
         }
         $groups['Full mock tests'] = 'exams';
+        // Study material (migration 090): a page per kind, each only while it holds a file
+        // for them; shown to those without access too, as the page says how to get it.
+        $study = [];
+        foreach (Notes::pageCounts() as $pk => $pn) {
+            if ($pn > 0) {
+                $study[] = [$pk, Notes::PAGES[$pk][0], Notes::pageUrl($pk)];
+            }
+        }
+        if ($study) {
+            $groups['Study material'] = $study;
+        }
         $groups['Study tools'] = [];
         if (Features::on('notebook')) {
             $groups['Study tools'][] = ['notebook', 'Notebook', url('student/notebook.php')];
@@ -143,13 +159,9 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         if ($signedIn && Features::on('homework') && Homework::ready() && Batch::idsOf((int)Student::id())) {
             $groups['Study tools'][] = ['homework', 'Homework', url('student/homework.php'), Homework::dueCount((int)Student::id())];
         }
-        // Shown whenever notes are on, to those without them too: the page says how to get them.
         // Recorded lectures (migration 057): only while switched on and one is open to them.
         if (Features::on('videos') && Lectures::ready() && Lectures::forStudent((int)Student::id())) {
             $groups['Study tools'][] = ['lectures', 'Lectures', url('student/lectures.php')];
-        }
-        if (Notes::enabled()) {
-            $groups['Study tools'][] = ['notes', 'Notes', url('student/notes.php')];
         }
         if (Features::on('progress')) {
             $groups['Study tools'][] = ['progress', 'Progress', url('student/progress.php')];

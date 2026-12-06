@@ -1,8 +1,8 @@
 <?php
 /**
  * A teacher's study material (Phase 2.1, decision F26): notes, DPPs,
- * worksheets, syllabus, answer keys and references for one of their
- * batches, filed in the notes folders (lib/Notes.php). An upload waits
+ * worksheets with their answer keys, syllabus and references for one of
+ * their batches, filed by class, subject and chapter (lib/Notes.php). An upload waits
  * for an admin or an editor to approve it unless the teacher may publish
  * without review (Control access). The teacher sees why one was sent back.
  */
@@ -12,13 +12,14 @@ require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('notes');
+require_once __DIR__ . '/../includes/note_place.php';
 
 $me = Auth::user();
 $tid = (int)$me['id'];
 $errors = [];
 $direct = StaffAccess::allows('teach.publish');
 $batches = array_filter(Batch::ofTeacher($tid), static fn($b) => (int)$b['is_active'] === 1);
-$form = ['kind' => 'dpp', 'batch_id' => 0, 'note_chapter_id' => 0, 'title' => '', 'description' => '', 'opens_at' => '', 'allow_download' => 0];
+$form = ['kind' => 'dpp', 'batch_id' => 0, 'place' => '', 'title' => '', 'description' => '', 'opens_at' => '', 'allow_download' => 0];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -33,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     throw new RuntimeException('Choose one of your batches.');
                 }
                 Notes::save(0, [
-                    'note_chapter_id' => (int)$form['note_chapter_id'], 'title' => $form['title'], 'description' => $form['description'],
+                    'place' => (string)$form['place'], 'title' => $form['title'], 'description' => $form['description'],
                     'allow_download' => !empty($_POST['allow_download']), 'is_active' => 1, 'sort_order' => 0,
                     'kind' => $form['kind'], 'batch_id' => (int)$form['batch_id'], 'opens_at' => $form['opens_at'],
                     'status' => $direct ? 'published' : 'pending', 'uploaded_by_id' => $tid,
@@ -82,7 +83,7 @@ require __DIR__ . '/../includes/header.php';
         <?php if (!$batches): ?>
             <span class="cell-sub">You have no batch yet.</span>
         <?php elseif (!$tree): ?>
-            <span class="cell-sub">There are no note folders yet. Ask the admin or an editor to make them (Notes, Sections &amp; chapters).</span>
+            <span class="cell-sub">There are no classes and subjects yet. Ask the admin or an editor to make them (Study material, Classes &amp; subjects).</span>
         <?php else: ?>
             <form method="post" action="materials.php" enctype="multipart/form-data">
                 <?= csrf_field() ?>
@@ -90,9 +91,7 @@ require __DIR__ . '/../includes/header.php';
                 <div class="field-row">
                     <div class="form-group">
                         <label class="form-label" for="m-kind">Kind</label>
-                        <select id="m-kind" name="kind" class="form-control">
-                            <?php foreach (Notes::KINDS as $kk => $kl): ?><option value="<?= e($kk) ?>" <?= $form['kind'] === $kk ? 'selected' : '' ?>><?= e($kl) ?></option><?php endforeach; ?>
-                        </select>
+                        <?= note_kind_select('m-kind', (string)$form['kind']) ?>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="m-batch">Batch</label>
@@ -101,15 +100,8 @@ require __DIR__ . '/../includes/header.php';
                         </select>
                     </div>
                     <div class="form-group grow-2">
-                        <label class="form-label" for="m-chapter">Folder (chapter)</label>
-                        <select id="m-chapter" name="note_chapter_id" class="form-control" required>
-                            <option value="">Choose</option>
-                            <?php foreach ($tree as $sct): foreach ($sct['categories'] as $cat): ?>
-                                <optgroup label="<?= e($sct['name'] . ' › ' . $cat['name']) ?>">
-                                    <?php foreach ($cat['chapters'] as $h): ?><option value="<?= (int)$h['id'] ?>" <?= (int)$form['note_chapter_id'] === (int)$h['id'] ? 'selected' : '' ?>><?= e($h['name']) ?></option><?php endforeach; ?>
-                                </optgroup>
-                            <?php endforeach; endforeach; ?>
-                        </select>
+                        <label class="form-label" for="m-place">Where (class › subject › chapter)</label>
+                        <?= note_place_select($tree, 'm-place', (string)$form['place']) ?>
                     </div>
                 </div>
                 <div class="field-row">
@@ -130,6 +122,10 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="m-file">File <span class="cell-sub">PDF, Word, PowerPoint, Excel or a picture, up to <?= e(Notes::size(Notes::maxBytes())) ?></span></label>
                     <input type="file" id="m-file" name="file" class="form-control" required accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp">
                 </div>
+                <div class="form-group" data-note-key<?= $form['kind'] === 'worksheet' ? '' : ' hidden' ?>>
+                    <label class="form-label" for="m-key">Answer key <span class="cell-sub">optional; shown with the worksheet</span></label>
+                    <input type="file" id="m-key" name="key_file" class="form-control" accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp">
+                </div>
                 <label class="check-inline"><input type="checkbox" name="allow_download" value="1" <?= !empty($form['allow_download']) ? 'checked' : '' ?>> <span>Students may download a PDF or picture (off: read on the site only)</span></label>
                 <p style="margin: var(--space-3) 0 0;"><button type="submit" class="btn btn-primary">Upload</button></p>
             </form>
@@ -148,7 +144,7 @@ require __DIR__ . '/../includes/header.php';
                 <tbody>
                 <?php foreach ($mine as $n): ?>
                     <tr>
-                        <td class="cell-main"><?= e((string)$n['title']) ?><span class="cell-sub" style="display: block;"><?= e(Notes::KINDS[$n['kind']] ?? 'Notes') ?> · <?= e((string)$n['chapter_name']) ?> · <?= e(date('j M Y', (int)strtotime((string)$n['created_at']))) ?></span></td>
+                        <td class="cell-main"><?= e((string)$n['title']) ?><span class="cell-sub" style="display: block;"><?= e(Notes::KINDS[$n['kind']] ?? 'Notes') ?><?= Notes::hasKey($n) ? ' + answer key' : '' ?> · <?= e($n['class_name'] . ' › ' . $n['subject_name'] . ' › ' . ($n['chapter_name'] ?? 'whole subject')) ?> · <?= e(date('j M Y', (int)strtotime((string)$n['created_at']))) ?></span></td>
                         <td><?= e((string)($n['batch_name'] ?? 'Everyone')) ?><?php if (!empty($n['opens_at']) && strtotime((string)$n['opens_at']) > time()): ?><span class="cell-sub" style="display: block;">from <?= e(fmt_datetime((string)$n['opens_at'])) ?></span><?php endif; ?></td>
                         <td><?= $statusPill((string)$n['status']) ?><?php if ($n['status'] === 'rejected' && $n['review_note']): ?><span class="cell-sub" style="display: block;">Why: <?= e((string)$n['review_note']) ?></span><?php endif; ?></td>
                         <td class="actions">
@@ -168,5 +164,7 @@ require __DIR__ . '/../includes/header.php';
         <p class="hint" style="margin: var(--space-3) var(--space-4);">Sent back? Delete it, fix the file, and upload it again.</p>
     <?php endif; ?>
 </div>
+
+<script src="<?= e(asset_url('assets/js/note-form.js')) ?>" defer></script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

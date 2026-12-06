@@ -234,12 +234,12 @@ return [
             'en' => ['The question bank\'s AI tools page.', 'The AI tools page is locked.'],
         ],
         'notes.upload' => [
-            'hi' => ['Study notes, DPP, worksheet, syllabus, answer key upload karna, badalna, chhupana; kis batch ke liye aur kab khule. Control Panel ka "Study notes" on hona chahiye.', 'Notes ka page band; jo notes pehle se hain woh students ko dikhte rehte hain.'],
-            'en' => ['Upload, change and hide notes, DPPs, worksheets, syllabus and answer keys; for which batch and from when. Needs "Study notes" on in the Control Panel.', 'The notes page is locked; notes already up stay with students.'],
+            'hi' => ['Notes, DPP, worksheet (answer key ke saath), syllabus, reference upload karna, badalna, chhupana; kis class/subject/chapter mein aur kab khule. Control Panel ka "Study notes" on hona chahiye.', 'Study material ka page band; jo files pehle se hain woh students ko dikhti rehti hain.'],
+            'en' => ['Upload, change and hide notes, DPPs, worksheets with their answer keys, syllabus and references; in which class, subject and chapter, and from when. Needs "Study notes" on in the Control Panel.', 'The study material page is locked; files already up stay with students.'],
         ],
         'notes.folders' => [
-            'hi' => ['Notes ka ped banana: section (jaise Physics) > category (jaise NEET) > chapter.', 'Folders nahi badal sakte; notes maujooda folders me hi jaate hain.'],
-            'en' => ['Shape the notes tree: section (Physics) > category (NEET) > chapter.', 'The folders cannot change; notes go into the ones there.'],
+            'hi' => ['Study material ka ped banana: class ya exam (jaise Class 8, NEET) > subject (Physics) > chapter, aur har class ke batches tick karna.', 'Folders nahi badal sakte; files maujooda folders me hi jaati hain.'],
+            'en' => ['Shape the study material tree: class or exam (Class 8, NEET) > subject (Physics) > chapter, and tick the batches each class is for.', 'The folders cannot change; files go into the ones there.'],
         ],
         'notes.review' => [
             'hi' => ['Teachers ke upload kiye notes, DPP, worksheet approve karna, ya wajah likh kar wapas bhejna. Editor bhi le sakta hai.', 'Teachers ke upload ruke rahenge jab tak "Review" wala koi aur approve na kare.'],

@@ -916,8 +916,8 @@ final class Ai
             . 'each line under 16 characters so it stays in the left half. Above it, in small capitals (font-size 20), write the label exactly as given. '
             . 'No other words, no numbers that are not in the title, no logos, no people\'s faces. Keep it under 12000 characters. Reply with the SVG only, no explanation, no code fence.',
             'Title: ' . $note['title'] . "\n"
-            . 'Label: ' . mb_strtoupper((string)$note['section_name']) . "\n"
-            . 'Chapter: ' . $note['chapter_name'] . ' (' . $note['category_name'] . ")\n"
+            . 'Label: ' . mb_strtoupper((string)$note['subject_name']) . "\n"
+            . 'Chapter: ' . ($note['chapter_name'] ?? $note['subject_name']) . ' (' . $note['class_name'] . ")\n"
             . 'About: ' . ((string)($note['description'] ?? '') !== '' ? $note['description'] : '(not given)'),
             true, 6000);
     }

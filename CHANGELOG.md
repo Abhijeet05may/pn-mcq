@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.73.0 — 6 December 2026
+
+Migration 090 (run `pn_db_update.php`).
+
+- **Study material by class.** The library is now filed class or exam >
+  subject > chapter (Class 8 > Science > Force and Pressure), kept apart from
+  the question bank. The old tree turns round by itself: "Physics > IIT-JEE
+  Mains" becomes "IIT-JEE Mains > Physics", with every chapter and file kept.
+  "Import from the question bank" is gone from the notes.
+- **A class names its batches.** Tick 8A, 8B and 8C on Class 8 and all three
+  see exactly the same files; a class with no batch ticked is for everyone who
+  may read notes. A student sees only their own classes.
+- **A page per kind for students.** Notes, DPP, Worksheets, Syllabus and
+  Reference each have their own page under "Study material" in the menu, shown
+  only once it holds a file the student may open. The staff list has the same
+  tabs.
+- **Worksheets with their answer key.** A worksheet is uploaded with its
+  answer key as a second file, and students see the key beside it (Worksheet /
+  Answer key in the reader).
+- **Syllabus and references on the whole subject**, without a chapter.
+- **Uploads are the editors' and admins'.** A teacher's "Upload study
+  material" is off until the admin opens it under Control access.
+
 ## 1.72.0 — 6 December 2026
 
 No migration.

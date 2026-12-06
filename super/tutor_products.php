@@ -75,7 +75,7 @@ if ($form === null) {
 }
 $picked = array_map('intval', (array)$form['chapter_ids']);
 $pickedSections = array_map('intval', (array)($form['note_section_ids'] ?? []));
-$noteSections = TutorShop::notesReady() ? Notes::sections(true) : [];
+$noteSections = TutorShop::notesReady() && Notes::treeReady() ? array_filter(Notes::classes(true), static fn($c) => !$c['batch_ids']) : [];
 $codesOn = Coupons::kindReady();
 $codes = $codesOn ? Db::all("SELECT c.*, (SELECT COUNT(*) FROM coupon_uses u WHERE u.coupon_id = c.id) AS used FROM coupons c WHERE 1=1" . Coupons::kindSql('products', 'c') . ' ORDER BY c.id DESC') : [];
 $editCode = $codesOn && (int)($_GET['code'] ?? 0) > 0 ? Db::one('SELECT * FROM coupons c WHERE c.id = ?' . Coupons::kindSql('products', 'c'), [(int)$_GET['code']]) : null;
@@ -181,7 +181,7 @@ require __DIR__ . '/../includes/header.php';
                 </details>
                 <?php if (TutorShop::notesReady()): ?>
                     <details <?= (int)($form['notes'] ?? 0) ? 'open' : '' ?> style="margin-bottom: var(--space-3);">
-                        <summary><b>Study notes</b> <span class="cell-sub"><?= (int)($form['notes'] ?? 0) ? ($pickedSections ? count($pickedSections) . ' section' . (count($pickedSections) === 1 ? '' : 's') : 'every section') : 'not in this product' ?></span></summary>
+                        <summary><b>Study notes</b> <span class="cell-sub"><?= (int)($form['notes'] ?? 0) ? ($pickedSections ? count($pickedSections) . ' class' . (count($pickedSections) === 1 ? '' : 'es') : 'every class') : 'not in this product' ?></span></summary>
                         <label class="check-inline" style="margin: 8px 0 0 16px;"><input type="checkbox" name="notes" value="1" <?= (int)($form['notes'] ?? 0) ? 'checked' : '' ?>> <span>Buyers read the study notes open to everyone, on the site with their name across each page (downloads only where a note allows)</span></label>
                         <?php if ($noteSections): ?>
                             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 16px; margin: 8px 0 0 16px;">
@@ -189,7 +189,7 @@ require __DIR__ . '/../includes/header.php';
                                     <label class="check-inline"><input type="checkbox" name="note_section_ids[]" value="<?= (int)$s['id'] ?>" <?= in_array((int)$s['id'], $pickedSections, true) ? 'checked' : '' ?>> <span><?= e((string)$s['name']) ?></span></label>
                                 <?php endforeach; ?>
                             </div>
-                            <p class="cell-sub" style="margin: 6px 0 0 16px;">None ticked: every section. Notes kept for a batch are never shown to teacher users.</p>
+                            <p class="cell-sub" style="margin: 6px 0 0 16px;">None ticked: every class or exam. A class kept for batches, and a file kept for one batch, are never shown to teacher users.</p>
                         <?php endif; ?>
                         <?php if (!Notes::enabled()): ?><p class="cell-sub" style="margin: 6px 0 0 16px;">Study notes are off for the site, so this does nothing until they are on.</p><?php endif; ?>
                     </details>

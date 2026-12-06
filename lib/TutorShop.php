@@ -68,7 +68,7 @@ final class TutorShop
         return self::$notesReady;
     }
 
-    /** The note sections a product lets its buyer read (none: every section). */
+    /** The study material classes (note_sections) a product lets its buyer read (none: every class). */
     public static function productNoteSections(int $id): array
     {
         return self::notesReady() ? array_map('intval', array_column(Db::all('SELECT section_id FROM tutor_product_note_sections WHERE product_id = ?', [$id]), 'section_id')) : [];
@@ -150,7 +150,7 @@ final class TutorShop
         }
         $ids = self::productNoteSections((int)$p['id']);
         $names = $ids ? array_column(Db::all('SELECT name FROM note_sections WHERE id IN (' . implode(',', $ids) . ') ORDER BY sort_order, name'), 'name') : [];
-        return ['Study notes to read on the site' . ($names ? ': ' . implode(', ', $names) : ', every section')];
+        return ['Study notes to read on the site' . ($names ? ': ' . implode(', ', $names) : ', every class')];
     }
 
     /**

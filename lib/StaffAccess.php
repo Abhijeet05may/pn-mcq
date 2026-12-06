@@ -63,8 +63,8 @@ final class StaffAccess
         'ai.generator'   => ['AI generator and studio', 'ai', 'AI writes draft questions for a person to review.', true],
         'ai.checker'     => ['AI checker and fixes', 'ai', 'AI checks questions and proposes fixes; also "Split options with AI" in the import.', true],
         'ai.tools'       => ['AI tools', 'ai', 'The AI tools page of the question bank.', true],
-        'notes.upload'   => ['Study notes', 'notes', 'Upload, change and hide notes.', true],
-        'notes.folders'  => ['Note sections and chapters', 'notes', 'Shape the notes tree: sections, categories, chapters.', true],
+        'notes.upload'   => ['Study material', 'notes', 'Upload, change and hide notes, DPPs, worksheets, syllabus and references.', true],
+        'notes.folders'  => ['Classes and subjects', 'notes', 'Shape the study material tree: classes and exams, subjects, chapters, and the batches each class is for.', true],
         'notes.review'   => ['Review teachers\' uploads', 'notes', 'Approve or send back the study files teachers upload (decision F26).', true],
         'people.students' => ['Institute students', 'people', 'Student accounts, their import and their devices.', false],
         'people.users'   => ['Users', 'people', 'Accounts people made themselves.', false],
@@ -143,7 +143,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 1, 'teach.publish' => 0, 'teach.lectures' => 1, 'teach.lectures_publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1, 'teach.ptm' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 0, 'teach.publish' => 0, 'teach.lectures' => 1, 'teach.lectures_publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1, 'teach.ptm' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0, 'bank.verify' => 0, 'bank.mocks' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
