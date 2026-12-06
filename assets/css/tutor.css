@@ -93,3 +93,51 @@
 .t-chapters legend { font-weight: 600; font-size: 14px; padding: 0 4px; }
 .t-chap-group { display: block; margin: 8px 0 4px; font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--s-ink-faint); }
 .t-chap { display: flex; align-items: center; gap: 8px; padding: 4px 0; font-size: 14px; }
+
+/* My papers as cards (1.76.3). */
+.tp-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.tp-usage { padding: 12px 14px; border-radius: 12px; background: var(--s-sunken); border: 1px solid var(--s-line-soft); margin-bottom: 14px; }
+.tp-usage-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; color: var(--s-ink-dim); }
+.tp-usage-row b { color: var(--s-ink); }
+.tp-bar { height: 8px; margin: 8px 0 6px; border-radius: 999px; background: var(--s-line-soft); overflow: hidden; }
+.tp-bar i { display: block; height: 100%; border-radius: 999px; background: var(--s-primary); }
+.tp-usage.near .tp-bar i { background: var(--s-warn); }
+.tp-usage.full .tp-bar i { background: var(--s-danger); }
+.tp-usage.full .tp-usage-row b { color: var(--s-danger); }
+.tp-usage-note { margin: 0; font-size: 12.5px; color: var(--s-ink-faint); }
+.tp-tabs { display: flex; gap: 4px; padding: 4px; overflow-x: auto; scrollbar-width: none; border-radius: 12px;
+    background: var(--s-sunken); border: 1px solid var(--s-line-soft); }
+.tp-tabs::-webkit-scrollbar { display: none; }
+.tp-tabs a { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 9px; min-height: 38px;
+    font-size: 14px; font-weight: 600; color: var(--s-ink-dim); text-decoration: none; }
+.tp-tabs a:hover { color: var(--s-ink); }
+.tp-tabs a[aria-current="page"] { background: var(--s-card); color: var(--s-ink); box-shadow: var(--s-shadow-sm); }
+.tp-n { min-width: 22px; padding: 1px 7px; border-radius: 999px; font-size: 12px; text-align: center;
+    background: var(--s-card); color: var(--s-ink-dim); border: 1px solid var(--s-line-soft); }
+.tp-tabs a[aria-current="page"] .tp-n { background: var(--s-primary-soft); color: var(--s-primary); border-color: transparent; }
+.tp-search { display: flex; gap: 8px; margin: 12px 0 14px; }
+.tp-search .s-input { flex: 1; min-width: 0; }
+.tp-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); }
+.tp-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 14px; background: var(--s-card);
+    border: 1px solid var(--s-line); transition: border-color .15s, box-shadow .15s; }
+.tp-card:hover { border-color: var(--s-primary); box-shadow: var(--s-shadow-sm); }
+.tp-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tp-kind { padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+.tp-kind.k-dpp { background: var(--s-x-indigo-soft); color: var(--s-x-indigo); }
+.tp-kind.k-practice { background: var(--s-x-green-soft); color: var(--s-x-green); }
+.tp-kind.k-test { background: var(--s-x-orange-soft); color: var(--s-x-orange); }
+.tp-date { font-size: 12px; color: var(--s-ink-faint); }
+.tp-title { font-size: 16px; font-weight: 700; line-height: 1.3; color: var(--s-ink); text-decoration: none;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.tp-title:hover { color: var(--s-primary); }
+.tp-head { font-size: 12.5px; color: var(--s-ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tp-meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--s-ink-dim); }
+.tp-meta b { color: var(--s-ink); }
+.tp-empty-pill { padding: 2px 8px; border-radius: 999px; font-size: 12px; background: var(--s-warn-soft); color: var(--s-warn); }
+.tp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; border-top: 1px solid var(--s-line-soft); }
+.tp-none { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 24px 12px;
+    border: 1px dashed var(--s-line); border-radius: 14px; }
+.tp-none p { margin: 0; color: var(--s-ink-dim); font-size: 14px; }
+/* On a phone their papers come first; the forms to start one follow (New paper jumps there). */
+.tp-split > .s-split-main { order: -1; }
+@media (min-width: 1100px) { .tp-new { display: none; } }

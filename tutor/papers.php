@@ -42,16 +42,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $templates = $access['can_start'] ? PrintPaper::templates() : [];
 $tplChapters = $templates ? PrintPaper::chapters($who) : [];
 $list = PrintPaper::listFor($who);
+// Tabs by kind and a search by title, over the list already read.
+$kindTab = isset(PrintPaper::KINDS[$_GET['kind'] ?? '']) ? (string)$_GET['kind'] : '';
+$search = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
+$kindCounts = array_count_values(array_map(static fn($p) => (string)$p['kind'], $list));
+$shown = array_values(array_filter($list, static fn($p) => ($kindTab === '' || $p['kind'] === $kindTab)
+    && ($search === '' || mb_stripos((string)$p['title'], $search) !== false)));
 
 tutor_open('My papers', $tutor, 'papers');
 ?>
 <h1 style="margin: 0;">My papers</h1>
-<div class="s-split">
+<div class="s-split tp-split">
 <aside class="s-split-side" aria-label="Your access">
 <section class="s-card">
     <div class="s-label">Your access</div>
     <?php if ($access['open']): ?>
-        <p style="margin: 6px 0 0;">Open until <b><?= e(date('j M Y', (int)strtotime((string)$access['until']))) ?></b> · <?= (int)$access['used'] ?> of <?= (int)$access['per_month'] ?> papers started this month · up to <?= (int)$access['max_questions'] ?> questions a paper.</p>
+        <p style="margin: 6px 0 0;">Open until <b><?= e(date('j M Y', (int)strtotime((string)$access['until']))) ?></b> · <?= (int)$access['per_month'] ?> papers a month · up to <?= (int)$access['max_questions'] ?> questions a paper.</p>
     <?php else: ?>
         <p style="margin: 6px 0 0;" class="s-muted"><?= e($access['why']) ?></p>
     <?php endif; ?>
@@ -61,7 +67,7 @@ tutor_open('My papers', $tutor, 'papers');
     <section class="s-card" id="start">
         <div class="s-label">Start a paper</div>
         <?php if ($error && !$tplError): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
-        <form method="post" action="<?= e(url('tutor/papers.php')) ?>" style="margin-top: 8px;">
+        <form method="post" action="<?= e(url('tutor/papers.php')) ?>#start" style="margin-top: 8px;">
             <?= csrf_field() ?>
             <div class="t-field"><label for="tp-title">Title</label><input type="text" id="tp-title" name="title" class="s-input" maxlength="160" required placeholder="DPP 07: Laws of motion" value="<?= e((string)$form['title']) ?>"></div>
             <div class="t-field"><label for="tp-kind">Kind</label>
@@ -105,23 +111,63 @@ tutor_open('My papers', $tutor, 'papers');
 
 <div class="s-split-main">
 <section class="s-card">
-    <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div></div>
+    <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div><?php if ($access['can_start']): ?><a class="tp-new" href="#start">+ New paper</a><?php endif; ?></div>
+    <?php if ($access['open']):
+        $usedShare = $access['per_month'] > 0 ? min(100, (int)round(100 * $access['used'] / $access['per_month'])) : 100;
+        $usedState = $access['used'] >= $access['per_month'] ? 'full' : ($usedShare >= 80 ? 'near' : ''); ?>
+        <div class="tp-usage <?= $usedState ?>">
+            <div class="tp-usage-row"><span>This month</span><b><?= (int)$access['used'] ?> of <?= (int)$access['per_month'] ?> papers</b></div>
+            <div class="tp-bar" role="progressbar" aria-label="Papers made this month" aria-valuemin="0" aria-valuemax="<?= (int)$access['per_month'] ?>" aria-valuenow="<?= (int)$access['used'] ?>"><i style="width: <?= $usedShare ?>%"></i></div>
+            <?php if ($usedState === 'full'): ?><p class="tp-usage-note">All used: new papers from the first of next month. Papers made still open and print.</p>
+            <?php else: ?><p class="tp-usage-note">A deleted paper still counts for its month.</p><?php endif; ?>
+        </div>
+    <?php endif; ?>
     <?php if (!$list): ?>
-        <p class="th-empty">None yet. <?= $access['can_start'] ? 'Start one with the form beside this list.' : '' ?></p>
+        <div class="tp-none">
+            <span class="th-ico"><?= tutor_icon('papers') ?></span>
+            <p><b>No papers yet.</b><br><?= $access['can_start'] ? 'Start one with the form beside this list, or from an exam pattern.' : 'Once your access is open you can start one here.' ?></p>
+            <?php if ($access['can_start']): ?><a class="s-btn sm" href="#start">Start a paper</a><?php endif; ?>
+        </div>
     <?php else: ?>
-        <ul class="th-papers">
-            <?php foreach ($list as $p): ?>
-                <li>
-                    <span class="th-ico"><?= tutor_icon('papers') ?></span>
-                    <div class="th-pmain">
-                        <a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a>
-                        <span><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> questions · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span>
-                    </div>
-                    <a class="s-btn quiet sm" href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>">Open</a>
-                    <?php if ((int)$p['items'] > 0): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
-                </li>
+        <nav class="tp-tabs" aria-label="Kind of paper">
+            <a href="<?= e(url('tutor/papers.php' . ($search !== '' ? '?q=' . rawurlencode($search) : ''))) ?>" <?= $kindTab === '' ? 'aria-current="page"' : '' ?>>All <span class="tp-n"><?= count($list) ?></span></a>
+            <?php foreach (PrintPaper::KINDS as $k => $label): if (empty($kindCounts[$k])) continue; ?>
+                <a href="<?= e(url('tutor/papers.php?kind=' . $k . ($search !== '' ? '&q=' . rawurlencode($search) : ''))) ?>" <?= $kindTab === $k ? 'aria-current="page"' : '' ?>><?= e($label) ?> <span class="tp-n"><?= (int)$kindCounts[$k] ?></span></a>
             <?php endforeach; ?>
-        </ul>
+        </nav>
+        <form class="tp-search" method="get" action="<?= e(url('tutor/papers.php')) ?>" role="search">
+            <?php if ($kindTab !== ''): ?><input type="hidden" name="kind" value="<?= e($kindTab) ?>"><?php endif; ?>
+            <label class="tp-sr" for="tp-q">Search your papers</label>
+            <input type="search" id="tp-q" name="q" class="s-input" placeholder="Search by title" value="<?= e($search) ?>" maxlength="80">
+            <button type="submit" class="s-btn quiet sm">Search</button>
+        </form>
+        <?php if (!$shown): ?>
+            <p class="th-empty">No paper matches. <a href="<?= e(url('tutor/papers.php')) ?>">Show all</a></p>
+        <?php else: ?>
+            <ul class="tp-grid">
+                <?php foreach ($shown as $p): $pid = (int)$p['id']; $n = (int)$p['items']; $open = url('tutor/paper.php?id=' . $pid); ?>
+                    <li class="tp-card">
+                        <div class="tp-top">
+                            <span class="tp-kind k-<?= e((string)$p['kind']) ?>"><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?></span>
+                            <span class="tp-date" title="Last changed">Changed <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span>
+                        </div>
+                        <a class="tp-title" href="<?= e($open) ?>"><?= e((string)$p['title']) ?></a>
+                        <?php if ((string)$p['header_name'] !== ''): ?><span class="tp-head"><?= e((string)$p['header_name']) ?></span><?php endif; ?>
+                        <div class="tp-meta">
+                            <?php if ($n > 0): ?><span><b><?= $n ?></b> question<?= $n === 1 ? '' : 's' ?></span><?php else: ?><span class="tp-empty-pill">No questions yet</span><?php endif; ?>
+                            <?php if ((int)$p['duration_min'] > 0): ?><span><b><?= (int)$p['duration_min'] ?></b> min</span><?php endif; ?>
+                        </div>
+                        <div class="tp-actions">
+                            <a class="s-btn sm" href="<?= e($open) ?>"><?= $n > 0 ? 'Open' : 'Add questions' ?></a>
+                            <?php if ($n > 0): ?>
+                                <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid)) ?>" target="_blank" rel="noopener">Print</a>
+                                <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&key=1')) ?>" target="_blank" rel="noopener">Answer key</a>
+                            <?php endif; ?>
+                        </div>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     <?php endif; ?>
 </section>
 </div>

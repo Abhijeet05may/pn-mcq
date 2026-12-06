@@ -3691,6 +3691,11 @@ transaction under a lock on the `tutors` row, and `papersThisMonth()` counts
 the log; deleting a paper leaves its line. The lines go with the account
 (foreign key). Before 091 has run (`Tutor::logReady()`), the papers kept are
 counted, as before. Test: `tools/test_tutor_papers.php`.
+- `tutor/papers.php` (1.76.3) draws the papers as cards (`tp-` styles in
+  `assets/css/tutor.css`), with this month's count from
+  `Tutor::paperAccess()`, tabs by kind and a search by title over
+  `PrintPaper::listFor()`; on a phone the list comes before the forms
+  (`.tp-split`).
 
 ## Design
 

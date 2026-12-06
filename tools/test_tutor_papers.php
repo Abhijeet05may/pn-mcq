@@ -193,6 +193,17 @@ try {
         && threw(static fn() => PrintPaper::create($who, ['kind' => 'dpp', 'title' => 'after delete']), 'papers'));
     $pp = http($t, 'tutor/papers.php');
     check('the page says the month is used up after a delete', str_contains($pp['body'], '2 of 2 papers') && !str_contains($pp['body'], 'name="action" value="template"'));
+    // 1.76.3: the papers as cards, with tabs by kind and a search.
+    check('each paper is a card with Open, Print and Answer key', substr_count($pp['body'], 'class="tp-card"') === 1
+        && str_contains($pp['body'], 'tutor/paper_out.php?id=' . $pid . '&amp;key=1') && str_contains($pp['body'], 'class="tp-kind k-')
+        && str_contains($pp['body'], 'class="tp-usage full"'));
+    $kindOf = (string)PrintPaper::find($pid)['kind'];
+    check('a tab for each kind they have, with its count', (bool)preg_match('/kind=' . $kindOf . '"[^>]*>[^<]+<span class="tp-n">1<\/span>/', $pp['body']));
+    $other = $kindOf === 'test' ? 'dpp' : 'test';
+    check('a tab filters the cards, and a kind they have none of shows none', str_contains(http($t, 'tutor/papers.php?kind=' . $kindOf)['body'], 'class="tp-card"')
+        && str_contains(http($t, 'tutor/papers.php?kind=' . $other)['body'], 'No paper matches'));
+    check('the search finds by title, and says when nothing matches', str_contains(http($t, 'tutor/papers.php?q=' . rawurlencode(mb_substr((string)PrintPaper::find($pid)['title'], 0, 6)))['body'], 'class="tp-card"')
+        && str_contains(http($t, 'tutor/papers.php?q=zz-no-such-paper')['body'], 'No paper matches'));
     Db::run('UPDATE tutors SET access_until = ? WHERE id = ?', [date('Y-m-d', strtotime('-1 day')), $tid]);
     $bp = http($t, 'tutor/paper.php?id=' . $pid);
     check('access that ended stops new questions, and says so', str_contains($bp['body'], 'Your access ended') && !str_contains($bp['body'], 'name="action" value="random"'));

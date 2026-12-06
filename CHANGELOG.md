@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.76.3 — 7 December 2026
+
+- **A teacher account's papers as cards.** My papers shows each paper as a
+  card: its kind, title, the name on top, questions, time, when it last
+  changed, and Open, Print and Answer key (Add questions for an empty one).
+  Above them: this month's papers against the limit (amber near it, red when
+  used up), tabs by kind with counts, and a search by title. On a phone the
+  papers come first, with "New paper" to the form.
+
 ## 1.76.2 — 7 December 2026
 
 Migration: `091_tutor_paper_log.sql`.
