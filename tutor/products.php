@@ -92,7 +92,9 @@ tutor_open('Buy access', $tutor, 'products');
     <div class="s-label">Now</div>
     <p style="margin: 6px 0 0;"><?= $access['open']
         ? 'Your paper builder is open until <b>' . e(date('j M Y', (int)strtotime((string)$access['until']))) . '</b> · ' . (int)$access['per_month'] . ' papers a month · up to ' . (int)$access['max_questions'] . ' questions a paper.'
-        : e($access['why']) ?></p>
+        : ($access['free']
+            ? '<b>Free plan</b>: ' . (int)$access['per_month'] . ' paper' . ((int)$access['per_month'] === 1 ? '' : 's') . ' a month, seen on screen only with your details across it; no download or print. A plan below gives more papers and clean PDFs to download and print.'
+            : e($access['why'])) ?></p>
 </section>
 
 <?php if ($buying): ?>

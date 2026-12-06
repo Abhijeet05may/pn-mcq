@@ -118,10 +118,35 @@ $twoUp = static function (array $q, array $order): bool {
         .trial-mark { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; overflow: hidden; }
         .trial-mark span { transform: rotate(-32deg); font-size: 44pt; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap;
                            color: var(--text-muted); opacity: 0.16; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        /* A teacher user on the free plan (1.79.0): their details across the paper on screen; any print or PDF is the notice alone. */
+        body.free-view { background: var(--surface-raised); }
+        body.free-view .sheet { position: relative; overflow: hidden; margin: 0 auto; box-shadow: none; -webkit-user-select: none; user-select: none; }
+        .fv-mark { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+        .fv-mark div { position: absolute; left: -70%; top: -30%; width: 240%; transform: rotate(-24deg); transform-origin: center; }
+        .fv-mark p { margin: 0 0 54px; white-space: nowrap; font-size: 12pt; font-weight: 700; letter-spacing: 0.03em; color: var(--text-muted); opacity: 0.22; }
+        .nts { display: none; }
+        @media print {
+            body.free-view > *:not(.nts) { display: none !important; }
+            body.free-view .nts { display: block; text-align: center; padding-top: 70mm; color: var(--text-primary); }
+            .nts h1 { font-size: 46pt; margin: 0 0 8mm; letter-spacing: 0.06em; }
+            .nts p { font-size: 13pt; margin: 0 0 4mm; }
+        }
     </style>
 </head>
-<body>
+<body<?= !empty($printFreeView) ? ' class="free-view" oncontextmenu="return false"' : '' ?>>
+<?php if (!empty($printFreeView)):
+    $fvLine = 'NOT TO BE SOLD · ' . $printFreeView['name'] . ' · ' . $printFreeView['email'] . ($printFreeView['phone'] !== '' ? ' · ' . $printFreeView['phone'] : '');
+    $fvRows = max(14, 8 + 3 * array_sum(array_map(static fn($s) => count($s['rows'] ?? []), $L['sections'] ?? [])));
+    $fvUrl = function_exists('public_url') ? public_url('tutor/products.php') : ''; ?>
+    <div class="nts" role="note">
+        <h1>NOT TO BE SOLD</h1>
+        <p>This paper was made on a free account and cannot be printed or downloaded.</p>
+        <p>Account: <?= e($printFreeView['name']) ?> · <?= e($printFreeView['email']) ?></p>
+        <p>Buy a plan on <?= e(brand_name()) ?><?= $fvUrl !== '' ? ' (' . e($fvUrl) . ')' : '' ?> to download and print your papers.</p>
+    </div>
+<?php endif; ?>
 <?php if (!empty($printTrialMark)): ?><div class="trial-mark" aria-hidden="true"><span><?= e((string)$printTrialMark) ?></span></div><?php endif; ?>
+<?php if (empty($printFreeView)): ?>
 <div class="bar">
     <button type="button" class="go" onclick="window.print()"><?= !empty($printGuide) ? 'Download PDF / Print' : 'Print or save as PDF' ?></button>
     <a href="<?= e($self . ($keyMode ? '&key=1' : '')) ?>"<?= $set === 'A' ? ' aria-current="page"' : '' ?>>Set A</a>
@@ -129,6 +154,7 @@ $twoUp = static function (array $q, array $order): bool {
     <a href="<?= e($self . ($set === 'B' ? '&set=B' : '') . ($keyMode ? '' : '&key=1')) ?>"><?= $keyMode ? 'The paper' : 'Answer key' ?></a>
     <span class="hint">In the print window choose "Save as PDF" for a file.</span>
 </div>
+<?php endif; ?>
 <?php if (!empty($printGuide)): /* A teacher user's guide to saving the PDF (1.78.0); open the first time, then folded. */ ?>
 <details class="guide" id="pdf-guide">
     <summary>How to save this as a PDF</summary>
@@ -145,6 +171,7 @@ $twoUp = static function (array $q, array $order): bool {
 <?php endif; ?>
 
 <div class="sheet tex">
+    <?php if (!empty($printFreeView)): ?><div class="fv-mark" aria-hidden="true"><div><?php for ($i = 0; $i < $fvRows; $i++): ?><p><?= e($fvLine . '     ' . $fvLine) ?></p><?php endfor; ?></div></div><?php endif; ?>
     <div class="top">
         <?php if ($logo): ?><div><img src="<?= e($logo) ?>" alt=""></div><?php endif; ?>
         <div class="inst"><?= e($head) ?></div>

@@ -73,7 +73,7 @@ $qids = [];
 $products = [];
 $jars = [];
 $saved = [];
-foreach (['staff_2step', 'staff_alert_email', 'tutors_enabled', 'tutor_print_grace_days', 'tutor_papers_month', 'tutor_paper_questions', 'mail_driver', 'mail_host', 'site_address'] as $k) {
+foreach (['tutor_free_papers_month', 'staff_2step', 'staff_alert_email', 'tutors_enabled', 'tutor_print_grace_days', 'tutor_papers_month', 'tutor_paper_questions', 'mail_driver', 'mail_host', 'site_address'] as $k) {
     $saved[$k] = get_setting($k);
 }
 set_setting('staff_2step', '0');
@@ -82,6 +82,8 @@ set_setting('tutors_enabled', '1');
 set_setting('mail_driver', 'smtp');
 set_setting('mail_host', '');
 Db::run("DELETE FROM app_settings WHERE setting_key = 'tutor_print_grace_days'");
+// These checks are about accounts with no free plan (1.79.0 adds one; tools/test_tutor_free_plan.php covers it).
+set_setting('tutor_free_papers_month', '0');
 settings_cache(true);
 $openBefore = array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id'));
 $jar = static function () use (&$jars): string {

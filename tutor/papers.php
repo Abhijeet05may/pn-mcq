@@ -67,6 +67,8 @@ $chapterBoxes = static function (array $picked) use ($myChapters): void {
 $list = PrintPaper::listFor($who);
 // Printing is the plan's too (1.77.0).
 $printWhy = Tutor::printBlock($tutor);
+// The free plan (1.79.0): papers are seen inside the panel, never downloaded.
+$viewOnly = $printWhy !== null && $access['free'];
 $onSale = TutorShop::ready() && TutorShop::products(true);
 // Tabs by kind and a search by title, over the list already read.
 $kindTab = isset(PrintPaper::KINDS[$_GET['kind'] ?? '']) ? (string)$_GET['kind'] : '';
@@ -82,7 +84,10 @@ tutor_open('My papers', $tutor, 'papers');
 <aside class="s-split-side" aria-label="Your access">
 <section class="s-card">
     <div class="s-label">Your access</div>
-    <?php if ($access['open']): ?>
+    <?php if ($access['free']): ?>
+        <p style="margin: 6px 0 0;"><b>Free plan</b> · <?= (int)$access['per_month'] ?> paper<?= (int)$access['per_month'] === 1 ? '' : 's' ?> a month · up to <?= (int)$access['max_questions'] ?> questions · seen here only, with your details across it.</p>
+        <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>" style="margin-top: 10px;"><?= tutor_icon('download') ?> Buy a plan to download</a><?php endif; ?>
+    <?php elseif ($access['open']): ?>
         <p style="margin: 6px 0 0;">Open until <b><?= e(date('j M Y', (int)strtotime((string)$access['until']))) ?></b> · <?= (int)$access['per_month'] ?> papers a month · up to <?= (int)$access['max_questions'] ?> questions a paper.</p>
     <?php else: ?>
         <p style="margin: 6px 0 0;" class="s-muted"><?= e($access['why']) ?></p>
@@ -162,17 +167,18 @@ tutor_open('My papers', $tutor, 'papers');
     <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div><?php if ($access['can_start']): ?><a class="tp-new" href="<?= $myChapters ? '#quick' : '#start' ?>">+ New paper</a><?php endif; ?></div>
     <?php if ($list && $printWhy !== null): ?>
         <div class="tp-renew" role="note">
-            <p><?= e($printWhy) ?></p>
+            <p><?= e($viewOnly ? 'Free plan: open a paper to see it here. Downloading and printing come with a plan.' : $printWhy) ?></p>
             <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>">Buy access</a><?php endif; ?>
         </div>
     <?php endif; ?>
-    <?php if ($access['open']):
+    <?php if ($access['open'] || $access['free']):
         $usedShare = $access['per_month'] > 0 ? min(100, (int)round(100 * $access['used'] / $access['per_month'])) : 100;
         $usedState = $access['used'] >= $access['per_month'] ? 'full' : ($usedShare >= 80 ? 'near' : ''); ?>
         <div class="tp-usage <?= $usedState ?>">
             <div class="tp-usage-row"><span>This month</span><b><?= (int)$access['used'] ?> of <?= (int)$access['per_month'] ?> papers</b></div>
             <div class="tp-bar" role="progressbar" aria-label="Papers made this month" aria-valuemin="0" aria-valuemax="<?= (int)$access['per_month'] ?>" aria-valuenow="<?= (int)$access['used'] ?>"><i style="width: <?= $usedShare ?>%"></i></div>
-            <?php if ($usedState === 'full'): ?><p class="tp-usage-note">All used: new papers from the first of next month. Papers made still open and print.</p>
+            <?php if ($access['free']): ?><p class="tp-usage-note">Free plan<?= $usedState === 'full' ? ': used for this month. More from the first of next month, or buy a plan for more papers and downloads.' : '. A deleted paper still counts for its month.' ?></p>
+            <?php elseif ($usedState === 'full'): ?><p class="tp-usage-note">All used: new papers from the first of next month. Papers made still open and print.</p>
             <?php else: ?><p class="tp-usage-note">A deleted paper still counts for its month.</p><?php endif; ?>
         </div>
     <?php endif; ?>
@@ -216,6 +222,10 @@ tutor_open('My papers', $tutor, 'papers');
                             <?php if ($n > 0 && $printWhy === null): ?>
                                 <a class="s-btn sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&download=1')) ?>" target="_blank" rel="noopener"><?= tutor_icon('download') ?> Download PDF</a>
                                 <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&key=1&download=1')) ?>" target="_blank" rel="noopener">Answer key</a>
+                                <a class="s-btn quiet sm" href="<?= e($open) ?>">Open</a>
+                            <?php elseif ($n > 0 && $viewOnly): ?>
+                                <a class="s-btn sm" href="<?= e(url('tutor/paper_view.php?id=' . $pid)) ?>">View</a>
+                                <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_view.php?id=' . $pid . '&key=1')) ?>">Answer key</a>
                                 <a class="s-btn quiet sm" href="<?= e($open) ?>">Open</a>
                             <?php else: ?>
                                 <a class="s-btn sm" href="<?= e($open) ?>"><?= $n > 0 ? 'Open' : 'Add questions' ?></a>

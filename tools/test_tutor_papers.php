@@ -84,7 +84,7 @@ $qids = [];
 $group = 0;
 $jars = [];
 $saved = [];
-foreach (['staff_2step', 'staff_alert_email', 'tutors_enabled', 'tutor_papers_month', 'tutor_paper_questions', 'mail_driver', 'mail_host'] as $k) {
+foreach (['tutor_free_papers_month', 'staff_2step', 'staff_alert_email', 'tutors_enabled', 'tutor_papers_month', 'tutor_paper_questions', 'mail_driver', 'mail_host'] as $k) {
     $saved[$k] = get_setting($k);
 }
 set_setting('staff_2step', '0');
@@ -92,6 +92,8 @@ set_setting('staff_alert_email', '');
 set_setting('tutors_enabled', '1');
 set_setting('mail_driver', 'smtp');
 set_setting('mail_host', '');
+// These checks are about accounts with no free plan (1.79.0 adds one; tools/test_tutor_free_plan.php covers it).
+set_setting('tutor_free_papers_month', '0');
 settings_cache(true);
 $openBefore = array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id'));
 $logFile = APP_ROOT . '/logs/app-error.log';

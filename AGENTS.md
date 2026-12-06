@@ -3749,6 +3749,29 @@ they pay to make papers and to download them).
   code that covers the price lead to Home.
 - Test: `tools/test_tutor_quick_start.php`.
 
+## Later additions (no migration, 1.79.0)
+
+**The free plan for teacher users** (owner's rule of 7 Dec 2026: a free
+account makes papers but never downloads them).
+- `Tutor::paperAccess()` returns `free` and `edit` beside `open`: with no
+  access and the setting `tutor_free_papers_month` above 0 (`freePapers()`,
+  default 1, super admin, Tutors > The usual limits), `free` and `edit` are
+  true and `per_month` is the free number. **`open` still means a plan or a
+  grant running**; adding questions asks `edit`, printing still asks
+  `printBlock()`, which a free account never passes.
+- **`Tutor::viewOnly()`** (printing closed and on the free plan) turns the
+  print page into the view inside the panel: `tutor/paper_out.php` sends
+  such a teacher to `tutor/paper_view.php`, which frames
+  `tutor/paper_out.php?view=1`. That sets `$printFreeView` (name, email,
+  mobile) and `includes/print_paper_out.php` draws no bar, guide or download,
+  lays their details with "NOT TO BE SOLD" across the sheet (`.fv-mark`),
+  and prints only the `.nts` notice; the panel page prints only its own
+  `.tv-nts`. A free view records no download (`notePrint()` is not called).
+- Screenshots and the browser's tools cannot be stopped: the rule is that
+  whatever leaves the screen carries the teacher's details or the notice.
+- Tests that are about accounts with no plan set the free plan to 0.
+  Test: `tools/test_tutor_free_plan.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

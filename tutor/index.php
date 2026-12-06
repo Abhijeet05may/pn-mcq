@@ -34,7 +34,9 @@ $stepText = [
     'profile'  => ['Put your institute on your papers', 'Your institute\'s name, and a logo if you like, print at the top of every paper.', 'tutor/profile.php', 'Add it'],
     // A button only where the step can be taken now.
     'paper'    => ['Make your first paper', 'A quick paper takes a minute: tick chapters, choose how many questions.', 'tutor/papers.php#quick', $access['can_start'] ? 'Quick paper' : ''],
-    'download' => ['Download it as a PDF', 'Open a paper and press Download PDF; print it or send it on WhatsApp.', 'tutor/papers.php', $papers && $printOpen ? 'My papers' : ''],
+    'download' => $access['free'] && !$printOpen
+        ? ['Download it as a PDF', 'On the free plan papers are seen here only; downloading and printing come with a plan.', 'tutor/products.php', $onSale ? 'Buy a plan' : '']
+        : ['Download it as a PDF', 'Open a paper and press Download PDF; print it or send it on WhatsApp.', 'tutor/papers.php', $papers && $printOpen ? 'My papers' : ''],
 ];
 
 tutor_open('Home', $tutor, 'index');
@@ -45,7 +47,7 @@ tutor_open('Home', $tutor, 'index');
         <h1><?= e($first) ?></h1>
         <div class="th-chips">
             <?php if ($tutor['institute_name']): ?><span class="th-chip"><?= tutor_icon('profile') ?><?= e((string)$tutor['institute_name']) ?></span><?php endif; ?>
-            <span class="th-chip"><?= tutor_icon($access['open'] ? 'key' : 'lock') ?><?= $access['open'] ? 'Paper builder open until ' . e((string)$until) : ($until ? 'Access ended ' . e((string)$until) : 'No access yet') ?></span>
+            <span class="th-chip"><?= tutor_icon($access['open'] ? 'key' : 'lock') ?><?= $access['open'] ? 'Paper builder open until ' . e((string)$until) : ($access['free'] ? 'Free plan · ' . (int)$access['per_month'] . ' paper' . ((int)$access['per_month'] === 1 ? '' : 's') . ' a month' : ($until ? 'Access ended ' . e((string)$until) : 'No access yet')) ?></span>
             <?php if ($trialUntil): ?><span class="th-chip"><?= tutor_icon('products') ?>Free trial until <?= e(date('j M Y', (int)strtotime($trialUntil))) ?></span><?php endif; ?>
         </div>
     </div>
@@ -117,7 +119,7 @@ tutor_open('Home', $tutor, 'index');
 <?php endif; ?>
 
 <div class="th-stats">
-    <div class="th-stat<?= $access['open'] ? '' : ' off' ?>">
+    <div class="th-stat<?= $access['edit'] ? '' : ' off' ?>">
         <b><?= (int)$access['used'] ?> / <?= (int)$access['per_month'] ?></b><span>Papers this month</span>
         <div class="th-bar<?= $usedPct >= 100 ? ' full' : '' ?>" aria-hidden="true"><i style="width: <?= $usedPct ?>%"></i></div>
     </div>
@@ -131,7 +133,7 @@ tutor_open('Home', $tutor, 'index');
         <?php if (!$access['open'] || $access['why'] !== ''): ?>
             <section class="s-card">
                 <div class="s-label">Your access</div>
-                <p class="th-note" style="margin-top: 6px;"><?= e($access['why']) ?></p>
+                <p class="th-note" style="margin-top: 6px;"><?= e($access['why'] !== '' ? $access['why'] : 'You are on the free plan: ' . (int)$access['per_month'] . ' paper' . ((int)$access['per_month'] === 1 ? '' : 's') . ' a month, seen here with your details across it. A plan gives more papers and clean PDFs to download and print.') ?></p>
                 <?php if ($onSale): ?><a class="s-btn" href="<?= e(url('tutor/products.php')) ?>" style="margin-top: 12px;">See what you can buy</a><?php endif; ?>
             </section>
         <?php endif; ?>
@@ -149,7 +151,7 @@ tutor_open('Home', $tutor, 'index');
                                 <a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a>
                                 <span><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> question<?= (int)$p['items'] === 1 ? '' : 's' ?> · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span>
                             </div>
-                            <?php if ((int)$p['items'] > 0 && $printOpen): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
+                            <?php if ((int)$p['items'] > 0 && $printOpen): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'] . '&download=1')) ?>" target="_blank" rel="noopener">Download</a><?php elseif ((int)$p['items'] > 0 && $access['free']): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_view.php?id=' . (int)$p['id'])) ?>">View</a><?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>

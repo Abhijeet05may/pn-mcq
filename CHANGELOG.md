@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.79.0 — 7 December 2026
+
+- **A free plan for teacher accounts.** A teacher with no plan may make 1
+  paper a month (the super admin sets the number under Teacher users > The
+  usual limits; 0 switches the free plan off). They see their papers and
+  answer keys only inside their panel, with their name, email and mobile
+  across the page; there is no Download, and printing or saving it as a PDF
+  gives only a "NOT TO BE SOLD" page. A plan brings Download PDF back.
+
 ## 1.78.0 — 7 December 2026
 
 Migration: `092_tutor_downloads.sql`.

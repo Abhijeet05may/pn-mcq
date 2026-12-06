@@ -200,3 +200,22 @@
 .tw-step-ok { font-size: 12px; font-weight: 700; color: var(--s-ok); }
 /* An icon inside any button of the teacher's pages keeps its size. */
 .s-btn > svg { flex: none; width: 16px; height: 16px; }
+
+/* The free plan's view inside the panel (1.79.0): the paper in a frame; a print is the notice alone. */
+.tv-page { display: flex; flex-direction: column; gap: 14px; }
+.tv-band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 14px;
+    background: var(--s-warn-soft); border: 1px solid var(--s-line-soft); }
+.tv-band > div { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
+.tv-band b { color: var(--s-ink); }
+.tv-band span:not(.th-ico) { font-size: 13.5px; color: var(--s-ink-dim); }
+.tv-band .th-ico { background: var(--s-card); color: var(--s-warn); }
+.tv-frame-wrap { border-radius: 14px; overflow: hidden; border: 1px solid var(--s-line); background: var(--s-figure-bg); }
+.tv-frame { display: block; width: 100%; min-height: 70vh; border: 0; }
+.tv-nts { display: none; }
+@media print {
+    body * { visibility: hidden !important; }
+    .tv-nts, .tv-nts * { visibility: visible !important; }
+    .tv-nts { display: block; position: absolute; top: 0; left: 0; right: 0; padding-top: 70mm; text-align: center; color: var(--s-ink); }
+    .tv-nts h2 { font-size: 46pt; margin: 0 0 8mm; letter-spacing: 0.06em; }
+    .tv-nts p { font-size: 13pt; margin: 0 0 4mm; }
+}

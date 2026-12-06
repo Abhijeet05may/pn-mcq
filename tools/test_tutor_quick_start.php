@@ -83,12 +83,14 @@ $products = [];
 $suId = 0;
 $jars = [];
 $saved = [];
-foreach (['tutors_enabled', 'mail_driver', 'mail_host'] as $k) {
+foreach (['tutor_free_papers_month', 'tutors_enabled', 'mail_driver', 'mail_host'] as $k) {
     $saved[$k] = get_setting($k);
 }
 set_setting('tutors_enabled', '1');
 set_setting('mail_driver', 'smtp');
 set_setting('mail_host', '');
+// These checks are about accounts with no free plan (1.79.0 adds one; tools/test_tutor_free_plan.php covers it).
+set_setting('tutor_free_papers_month', '0');
 settings_cache(true);
 $openBefore = array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id'));
 

@@ -394,11 +394,41 @@ final class Tutor
         $open = $until !== null && $until >= $today;
         $used = self::papersThisMonth((int)$t['id']);
         $shop = TutorShop::ready() && TutorShop::products(true) ? ' Choose a product under Buy access.' : ' The institute opens it for you.';
+        // The free plan (1.79.0): without access, a few papers a month to see on screen only.
+        $freeLimit = self::freePapers();
+        $free = !$open && $freeLimit > 0 && ($t['status'] ?? 'active') === 'active';
+        if ($free) {
+            $why = $used >= $freeLimit
+                ? 'On the free plan you can make ' . $freeLimit . ' paper' . ($freeLimit === 1 ? '' : 's') . ' a month, and you have. More from the first of next month, or buy a plan for more papers and to download them.'
+                : '';
+            return ['open' => false, 'free' => true, 'edit' => true, 'until' => $until, 'per_month' => $freeLimit, 'used' => $used, 'max_questions' => $lim['questions'],
+                'can_start' => $used < $freeLimit, 'why' => $why];
+        }
         $why = !$open
             ? ($until === null ? 'You do not have access to the paper builder yet.' . $shop : 'Your access ended on ' . date('j M Y', (int)strtotime((string)$until)) . '.' . $shop)
             : ($used >= $lim['papers'] ? 'You have started all ' . $lim['papers'] . ' papers for this month. More from the first of next month.' : '');
-        return ['open' => $open, 'until' => $until, 'per_month' => $lim['papers'], 'used' => $used, 'max_questions' => $lim['questions'],
+        return ['open' => $open, 'free' => false, 'edit' => $open, 'until' => $until, 'per_month' => $lim['papers'], 'used' => $used, 'max_questions' => $lim['questions'],
             'can_start' => $open && $used < $lim['papers'], 'why' => $why];
+    }
+
+    /** Papers a month on the free plan (setting tutor_free_papers_month, default 1; 0: no free plan). */
+    public const DEFAULT_FREE_PAPERS = 1;
+
+    public static function freePapers(): int
+    {
+        $v = get_setting('tutor_free_papers_month');
+        return $v === null || $v === '' ? self::DEFAULT_FREE_PAPERS : max(0, min(100, (int)$v));
+    }
+
+    /**
+     * True when their papers are to be seen on screen only: the free plan,
+     * and printing closed (a paid account in its days after the end still
+     * prints). Their print page then becomes the view inside the panel,
+     * with their details across it and "NOT TO BE SOLD" for any print.
+     */
+    public static function viewOnly(array $t): bool
+    {
+        return self::printBlock($t) !== null && self::paperAccess($t)['free'];
     }
 
     /** Why they may not start a paper now, or null. */
@@ -461,8 +491,10 @@ final class Tutor
         $made = self::logReady()
             ? (bool)Db::value('SELECT 1 FROM tutor_paper_log WHERE tutor_id = ? LIMIT 1', [$id])
             : (bool)Db::value("SELECT 1 FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? LIMIT 1", [$id]);
+        $a = self::paperAccess($t);
         return [
-            ['key' => 'access', 'done' => self::paperAccess($t)['open']],
+            // The free plan opens the builder too (1.79.0); downloading still waits for a plan.
+            ['key' => 'access', 'done' => $a['open'] || $a['free']],
             ['key' => 'profile', 'done' => trim((string)($t['institute_name'] ?? '')) !== ''],
             ['key' => 'paper', 'done' => $made],
             ['key' => 'download', 'done' => !empty($t['first_print_at'])],

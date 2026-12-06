@@ -86,7 +86,7 @@ $products = [];
 $tid = 0;
 $jars = [];
 $saved = [];
-foreach (['staff_2step', 'staff_alert_email', 'tutors_enabled', 'mail_driver', 'mail_host', 'site_address',
+foreach (['tutor_free_papers_month', 'staff_2step', 'staff_alert_email', 'tutors_enabled', 'mail_driver', 'mail_host', 'site_address',
           'pay_gateway', 'pay_mode', 'rzp_key_id', 'rzp_key_secret', 'rzp_webhook_secret', 'payu_key', 'payu_salt'] as $k) {
     $saved[$k] = get_setting($k);
 }
@@ -101,6 +101,8 @@ set_setting('pay_mode', 'test');
 set_setting('rzp_key_id', 'rzp_test_MOCKKEY123');
 set_setting('rzp_key_secret', Secret::encrypt('mocksecret'));
 set_setting('rzp_webhook_secret', Secret::encrypt('mockhook'));
+// These checks are about accounts with no free plan (1.79.0 adds one; tools/test_tutor_free_plan.php covers it).
+set_setting('tutor_free_papers_month', '0');
 settings_cache(true);
 $openBefore = array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id'));
 $logFile = APP_ROOT . '/logs/app-error.log';

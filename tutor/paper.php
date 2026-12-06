@@ -21,6 +21,8 @@ $access = Tutor::paperAccess($tutor);
 // Printing is the plan's too (1.77.0): closed once access ends; the trial's prints carry its mark.
 $printWhy = Tutor::printBlock($tutor);
 $asTrial = $printWhy === null && Tutor::printsAsTrial($tutor);
+// The free plan (1.79.0): papers are seen inside the panel, never downloaded.
+$viewOnly = $printWhy !== null && $access['free'];
 $onSale = TutorShop::ready() && TutorShop::products(true);
 $self = 'tutor/paper.php?id=' . $id;
 $pick = ['chapter' => (int)($_GET['chapter'] ?? 0), 'type' => (string)($_GET['type'] ?? ''), 'level' => (string)($_GET['level'] ?? ''),
@@ -33,7 +35,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $section = (string)($_POST['section'] ?? '');
     $marks = (string)($_POST['marks'] ?? '');
     try {
-        if (in_array($action, ['random', 'bank'], true) && !$access['open']) {
+        if (in_array($action, ['random', 'bank'], true) && !$access['edit']) {
             throw new InvalidArgumentException($access['why']);
         }
         if ($action === 'items') {
@@ -104,7 +106,14 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
 <div class="s-split-main">
 <section class="s-card">
     <p style="margin: 0 0 10px;"><?= e(PrintPaper::KINDS[$paper['kind']] ?? '') ?> · <?= count($items) ?> of up to <?= (int)$access['max_questions'] ?> questions<?= $total > 0 ? ' · ' . e(PrintPaper::num($total)) . ' marks' : '' ?></p>
-    <?php if ($items && $printWhy !== null): ?>
+    <?php if ($items && $viewOnly): ?>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <a class="s-btn" href="<?= e(url('tutor/paper_view.php?id=' . $id)) ?>">View paper</a>
+            <a class="s-btn quiet" href="<?= e(url('tutor/paper_view.php?id=' . $id . '&key=1')) ?>">View answer key</a>
+            <?php if ($onSale): ?><a class="s-btn quiet" href="<?= e(url('tutor/products.php')) ?>"><?= tutor_icon('download') ?> Buy a plan to download</a><?php endif; ?>
+        </div>
+        <p class="s-small s-muted" style="margin: 8px 0 0;">Free plan: papers are seen here, with your details across them; downloading and printing come with a plan.</p>
+    <?php elseif ($items && $printWhy !== null): ?>
         <div class="tp-renew" role="note">
             <p><?= e($printWhy) ?></p>
             <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>">Buy access</a><?php endif; ?>
@@ -157,7 +166,7 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
     <?php endif; ?>
 </section>
 
-<?php if ($access['open'] && $chapters): ?>
+<?php if ($access['edit'] && $chapters): ?>
         <section class="s-card" id="pick">
             <div class="s-label">Choose questions yourself</div>
             <form method="get" action="<?= e(url('tutor/paper.php')) ?>" style="margin-top: 8px;">
@@ -193,7 +202,7 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
 </div>
 
 <aside class="s-split-side" aria-label="Add questions and the paper's details">
-<?php if ($access['open']): ?>
+<?php if ($access['edit']): ?>
     <section class="s-card">
         <div class="s-label">Add questions at random from a chapter</div>
         <?php if (!$chapters): ?>

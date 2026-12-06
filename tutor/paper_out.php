@@ -13,16 +13,24 @@ require_once __DIR__ . '/../config/config.php';
 
 $tutor = Tutor::requireTutor();
 $why = Tutor::printBlock($tutor);
-if ($why !== null) {
+$id = (int)($_GET['id'] ?? 0);
+if ($why !== null && Tutor::viewOnly($tutor)) {
+    // The free plan (1.79.0): seen only inside the panel (tutor/paper_view.php frames this page
+    // with view=1), the teacher's details across it, and any print or PDF is "NOT TO BE SOLD".
+    if (empty($_GET['view'])) {
+        redirect('tutor/paper_view.php?id=' . $id . (!empty($_GET['key']) ? '&key=1' : ''));
+    }
+    $printFreeView = ['name' => (string)$tutor['name'], 'email' => (string)$tutor['email'], 'phone' => (string)($tutor['phone'] ?? '')];
+} elseif ($why !== null) {
     flash($why, 'error');
-    $id = (int)($_GET['id'] ?? 0);
     redirect($id > 0 ? 'tutor/paper.php?id=' . $id : 'tutor/papers.php');
+} else {
+    $printTrialMark = Tutor::printsAsTrial($tutor) ? 'Free trial · ' . brand_name() : null;
+    // "Download PDF" (1.78.0): the print window opens by itself, the file is named after the paper, and a guide says how to save it.
+    $printDownload = !empty($_GET['download']);
+    $printGuide = true;
+    Tutor::notePrint((int)$tutor['id'], $id);
 }
-$printTrialMark = Tutor::printsAsTrial($tutor) ? 'Free trial · ' . brand_name() : null;
-// "Download PDF" (1.78.0): the print window opens by itself, the file is named after the paper, and a guide says how to save it.
-$printDownload = !empty($_GET['download']);
-$printGuide = true;
-Tutor::notePrint((int)$tutor['id'], (int)($_GET['id'] ?? 0));
 $printAs = Tutor::who($tutor);
 $listPage = 'tutor/papers.php';
 require __DIR__ . '/../includes/print_paper_out.php';
