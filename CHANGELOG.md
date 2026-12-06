@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.76.2 — 7 December 2026
+
+Migration: `091_tutor_paper_log.sql`.
+
+- **A teacher account's papers a month can no longer be passed by deleting.**
+  A paper made counts for its month even after it is deleted; before, a
+  teacher could make, print and delete papers without end. Papers already
+  made are counted from the start. Two presses at once cannot both take the
+  last place.
+
 ## 1.76.1 — 7 December 2026
 
 - **Teacher accounts with more than one subject.** Every chapter list for

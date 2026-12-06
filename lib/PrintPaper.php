@@ -209,15 +209,12 @@ final class PrintPaper
     public static function create(array $staff, array $in): int
     {
         $row = self::fields($in) + ['owner_id' => (int)$staff['id']];
-        if (self::isTutor($staff)) {
-            // Within their access and this month's papers (lib/Tutor.php).
-            $why = Tutor::startBlock((int)$staff['id']);
-            if ($why !== null) {
-                throw new InvalidArgumentException($why);
-            }
-        }
         if (self::kindReady()) {
             $row['owner_kind'] = self::kindOf($staff);
+        }
+        if (self::isTutor($staff)) {
+            // Within their access and this month's papers, counted when made (lib/Tutor.php).
+            return Tutor::makePaper((int)$staff['id'], static fn(): int => Db::insert('print_papers', $row));
         }
         return Db::insert('print_papers', $row);
     }

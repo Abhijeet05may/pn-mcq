@@ -116,6 +116,7 @@ final class Migrator
         '088_ai_teacher.sql'             => [['t', 'ai_chats'], ['t', 'ai_chat_messages']],
         '089_mock_uploads.sql'           => [['e', 'questions.source', 'mock'], ['t', 'mock_papers'], ['t', 'mock_paper_files'], ['t', 'mock_paper_questions']],
         '090_study_library.sql'          => [['t', 'note_class_batches'], ['c', 'notes.key_file_path'], ['c', 'notes.category_id'], ['c', 'note_categories.colour']],
+        '091_tutor_paper_log.sql'        => [['t', 'tutor_paper_log']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

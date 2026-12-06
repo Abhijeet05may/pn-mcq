@@ -319,10 +319,58 @@ final class Tutor
         ];
     }
 
-    /** Papers started since the first of this month. */
+    private static ?bool $logReady = null;
+
+    /** True once migration 091 has made tutor_paper_log. */
+    public static function logReady(): bool
+    {
+        if (self::$logReady === null) {
+            try {
+                self::$logReady = (bool)Db::value("SELECT 1 FROM information_schema.TABLES WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tutor_paper_log'");
+            } catch (Throwable $e) {
+                self::$logReady = false;
+            }
+        }
+        return self::$logReady;
+    }
+
+    /**
+     * Papers started since the first of this month, deleted ones included
+     * (migration 091): deleting a paper never gives its place back. Before
+     * 091 has run, the papers still kept, as before.
+     */
     public static function papersThisMonth(int $id): int
     {
-        return (int)Db::value("SELECT COUNT(*) FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? AND created_at >= ?", [$id, date('Y-m-01 00:00:00')]);
+        return self::logReady()
+            ? (int)Db::value('SELECT COUNT(*) FROM tutor_paper_log WHERE tutor_id = ? AND created_at >= ?', [$id, date('Y-m-01 00:00:00')])
+            : (int)Db::value("SELECT COUNT(*) FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? AND created_at >= ?", [$id, date('Y-m-01 00:00:00')]);
+    }
+
+    /**
+     * Make one of their papers: the check of their access and this month's
+     * papers, the paper and its line in tutor_paper_log, in one transaction
+     * under a lock on their account, so two presses at once cannot both take
+     * the last place. $insert makes the paper and returns its id.
+     */
+    public static function makePaper(int $id, callable $insert): int
+    {
+        Db::begin();
+        try {
+            Db::value('SELECT id FROM tutors WHERE id = ? FOR UPDATE', [$id]);
+            $why = self::startBlock($id);
+            if ($why !== null) {
+                throw new InvalidArgumentException($why);
+            }
+            $paperId = (int)$insert();
+            if (self::logReady()) {
+                Db::insert('tutor_paper_log', ['tutor_id' => $id, 'paper_id' => $paperId]);
+            }
+            Db::commit();
+            return $paperId;
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
+        }
     }
 
     /**

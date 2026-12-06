@@ -3680,6 +3680,18 @@ list) and icons (`tutor_icon()`); page styles are `assets/css/tutor.css`.
   both.
 - Test: `tools/test_tutor_trial_templates.php`.
 
+## Later additions (migration 091)
+
+**Teacher users' papers counted when made** (`tutor_paper_log`, read and
+written only by `lib/Tutor.php`). The month's papers were counted from
+`print_papers`, so a paper made, printed and deleted gave its place back.
+Now `Tutor::makePaper()` (called by `PrintPaper::create()` for a teacher
+user) checks `startBlock()`, makes the paper and writes its log line in one
+transaction under a lock on the `tutors` row, and `papersThisMonth()` counts
+the log; deleting a paper leaves its line. The lines go with the account
+(foreign key). Before 091 has run (`Tutor::logReady()`), the papers kept are
+counted, as before. Test: `tools/test_tutor_papers.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -182,8 +182,17 @@ try {
     check('a staff member with the same id is not the teacher user', !PrintPaper::forStaff(['id' => $tid, 'role' => ROLE_EDITOR], $pid));
 
     // ---- the month's limit and access that ends ----------------------------------------------------------
-    PrintPaper::create($who, ['kind' => 'dpp', 'title' => "ZZ TP second $tag"]);
+    $second = PrintPaper::create($who, ['kind' => 'dpp', 'title' => "ZZ TP second $tag"]);
     check('papers a month is their limit (2)', threw(static fn() => PrintPaper::create($who, ['kind' => 'dpp', 'title' => 'third'])) && !Tutor::paperAccess(Tutor::find($tid))['can_start']);
+    check('a refused paper leaves nothing behind', (int)Db::value("SELECT COUNT(*) FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ?", [$tid]) === 2
+        && (int)Db::value('SELECT COUNT(*) FROM tutor_paper_log WHERE tutor_id = ?', [$tid]) === 2);
+    // Migration 091: a paper made, printed and deleted still counts, so deleting never gives its place back.
+    $dp = http($t, 'tutor/paper.php?id=' . $second);
+    http($t, 'tutor/paper.php?id=' . $second, ['_csrf' => csrf($dp['body']), 'action' => 'delete']);
+    check('a deleted paper still counts this month, and no new one can be made', !PrintPaper::find($second) && Tutor::papersThisMonth($tid) === 2
+        && threw(static fn() => PrintPaper::create($who, ['kind' => 'dpp', 'title' => 'after delete']), 'papers'));
+    $pp = http($t, 'tutor/papers.php');
+    check('the page says the month is used up after a delete', str_contains($pp['body'], '2 of 2 papers') && !str_contains($pp['body'], 'name="action" value="template"'));
     Db::run('UPDATE tutors SET access_until = ? WHERE id = ?', [date('Y-m-d', strtotime('-1 day')), $tid]);
     $bp = http($t, 'tutor/paper.php?id=' . $pid);
     check('access that ended stops new questions, and says so', str_contains($bp['body'], 'Your access ended') && !str_contains($bp['body'], 'name="action" value="random"'));
