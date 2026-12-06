@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.73.2 — 6 December 2026
+
+- **The student's Doubts page, redesigned.** Tabs with counts (All, Waiting,
+  Answered, Clear), each doubt a short conversation (the question's chapter,
+  what you asked, the teacher's reply first), the AI's answer folded once a
+  teacher has replied, the whole question one tap away, doubts left today,
+  and a tidier form with a box for photos and a count of what is typed. A
+  long formula scrolls inside its box on a phone.
+
 ## 1.73.1 — 6 December 2026
 
 - **The evening email of new study files follows the batches.** A file of a

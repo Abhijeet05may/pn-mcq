@@ -1,0 +1,28 @@
+/* The Doubts page: a count of what is typed, and the names of the files
+   picked. The page works without it. */
+(function () {
+    'use strict';
+    document.querySelectorAll('[data-count-for]').forEach(function (out) {
+        var box = document.getElementById(out.getAttribute('data-count-for'));
+        if (!box) { return; }
+        var max = parseInt(box.getAttribute('maxlength'), 10) || 0;
+        var show = function () { out.textContent = box.value.length + (max ? ' / ' + max : ''); };
+        box.addEventListener('input', show);
+        show();
+    });
+    document.querySelectorAll('[data-picked-for]').forEach(function (out) {
+        var input = document.getElementById(out.getAttribute('data-picked-for'));
+        if (!input) { return; }
+        input.addEventListener('change', function () {
+            out.textContent = '';
+            Array.prototype.forEach.call(input.files || [], function (f) {
+                var chip = document.createElement('span');
+                chip.className = 'dt-file';
+                var name = document.createElement('span');
+                name.textContent = f.name;
+                chip.appendChild(name);
+                out.appendChild(chip);
+            });
+        });
+    });
+}());
