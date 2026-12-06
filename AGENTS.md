@@ -3534,9 +3534,12 @@ one file or several, subjects shown on every paper).
   the paper and goes back to it after Save.
 - A file is read by `SheetImport` (the Excel import's format, `topics` null so
   the Topic is kept as `topic_name`) and waits in `$_SESSION['mock_import']`
-  (rule 9). Each Topic is matched to a chapter of the file's subject in the
-  course's banks (`MockPaper::matchChapter()`: exact, suggested, none); a person
-  confirms each, or makes a hidden chapter for it. A question with a problem
+  (rule 9). **Each question is filed under its own Topic as written, never
+  matched to another chapter by a guess** (owner's choice, 6 Dec 2026, 1.71.1):
+  `MockPaper::chapterFor()` takes the chapter of that name (`nameKey()`: case,
+  spaces and punctuation aside) in the course's banks, else makes one of that
+  name, hidden from practice, which later files find again; no Topic is
+  "<subject> (no topic)" (`topicOf()`). Nobody is asked. A question with a problem
   (`MockPaper::problems()`: `Question::validate()`, a named missing figure)
   stops the save: the paper keeps the file's numbering, so nothing is skipped.
 - `MockPaper::save()` is one transaction: figures out of staging, a section per

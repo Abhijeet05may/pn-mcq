@@ -185,7 +185,7 @@ final class MockPaper
         return $rows ?: Db::all('SELECT id, name FROM subjects ORDER BY name');
     }
 
-    /** Chapters a file's topics may be matched to: the subject's chapters in the course's own bank and the banks it offers. */
+    /** The subject's chapters in the course's own bank and the banks it offers, the course's own first. */
     public static function chapters(string $course, int $subjectId): array
     {
         $sources = ExamBank::sources($course) ?: [$course];
@@ -209,50 +209,25 @@ final class MockPaper
         return $out;
     }
 
-    /**
-     * A file's topic matched to a chapter: exact (names agree once spaces,
-     * case and punctuation are set aside), suggested (close enough to offer,
-     * for a person to check) or none.
-     *
-     * @return array{id:int,how:string}
-     */
-    public static function matchChapter(string $topic, array $chapters): array
+    /** A name as chapters are compared: case, spaces and punctuation set aside. */
+    public static function nameKey(string $name): string
     {
-        $norm = static fn(string $s): string => (string)preg_replace('/[^a-z0-9]+/', '', mb_strtolower($s));
-        $words = static function (string $s): array {
-            $w = preg_split('/[^a-z0-9]+/', mb_strtolower($s), -1, PREG_SPLIT_NO_EMPTY) ?: [];
-            return array_values(array_diff($w, ['and', 'of', 'the', 'in', 'a', 'an', 'its', 'to']));
-        };
-        $t = $norm($topic);
-        if ($t === '') {
-            return ['id' => 0, 'how' => 'none'];
-        }
-        $best = 0;
-        $score = 0.0;
-        foreach ($chapters as $c) {
-            $n = $norm((string)$c['name']);
-            if ($n === $t) {
-                return ['id' => (int)$c['id'], 'how' => 'exact'];
-            }
-            similar_text($t, $n, $pct);
-            $a = $words($topic);
-            $b = $words((string)$c['name']);
-            $j = $a && $b ? count(array_intersect($a, $b)) / count(array_unique(array_merge($a, $b))) : 0;
-            $s = max($pct / 100, $j);
-            if ($s > $score) {
-                $score = $s;
-                $best = (int)$c['id'];
-            }
-        }
-        return $score >= 0.7 ? ['id' => $best, 'how' => 'suggested'] : ['id' => 0, 'how' => 'none'];
+        return (string)preg_replace('/[^a-z0-9]+/', '', mb_strtolower($name));
+    }
+
+    /** The name a question is filed under: its Topic as written, or "<Subject> (no topic)". */
+    public static function topicOf(array $q, string $subjectName): string
+    {
+        $t = trim((string)($q['topic_name'] ?? ''));
+        return mb_substr($t !== '' ? $t : $subjectName . ' (no topic)', 0, 150);
     }
 
     // ---- a file waiting to be saved ------------------------------------
 
     /**
      * Reads an uploaded file into what waits in the session: the questions as
-     * SheetImport gives them, the file's notes, the topics with the chapter
-     * each matches, and each question's problems (which stop a save).
+     * SheetImport gives them (each with its Topic as written), the file's
+     * notes, and each question's problems (which stop a save).
      *
      * @param array $upload one entry of $_FILES
      */
@@ -287,22 +262,13 @@ final class MockPaper
             ImageExtractor::discard($token);
             throw new InvalidArgumentException('No questions were found in that file.');
         }
-        $chapters = self::chapters($course, $subjectId);
-        $topics = [];
-        foreach ($questions as $i => &$q) {
-            $name0 = trim((string)($q['topic_name'] ?? ''));
-            $key = mb_strtolower($name0);
-            if (!isset($topics[$key])) {
-                $topics[$key] = ['name' => $name0, 'count' => 0] + self::matchChapter($name0, $chapters);
-            }
-            $topics[$key]['count']++;
-            $q['topic_key'] = $key;
+        foreach ($questions as &$q) {
             $q['problems'] = self::problems($q);
         }
         unset($q);
         return [
             'token' => $token, 'file' => mb_substr(mb_scrub($name), 0, 255), 'course' => $course, 'subject_id' => $subjectId,
-            'questions' => $questions, 'notes' => $read['notes'], 'topics' => $topics,
+            'questions' => $questions, 'notes' => $read['notes'],
         ];
     }
 
@@ -411,13 +377,13 @@ final class MockPaper
     /**
      * Saves a waiting file onto a paper: a new paper (with $details and
      * $marks) or one that exists ($mockId). Every question must be clear of
-     * problems and every topic must have a chapter. One transaction: either
-     * the whole file goes on, or nothing does.
+     * problems. Each is filed under its own Topic (chapterFor()), never
+     * matched to another chapter by a guess (owner's choice, 6 Dec 2026). One
+     * transaction: either the whole file goes on, or nothing does.
      *
-     * @param array<string,int> $map topic key => chapter id (0: make the chapter, hidden)
      * @return int the paper's id
      */
-    public static function save(array $staff, array $import, array $map, ?array $details = null, ?array $marks = null, int $mockId = 0): int
+    public static function save(array $staff, array $import, ?array $details = null, ?array $marks = null, int $mockId = 0): int
     {
         if (!self::ready()) {
             throw new InvalidArgumentException('Run the database update first (migration 089).');
@@ -429,10 +395,6 @@ final class MockPaper
         }
         $course = (string)$import['course'];
         $subjectId = (int)$import['subject_id'];
-        $allowed = [];
-        foreach (self::chapters($course, $subjectId) as $c) {
-            $allowed[(int)$c['id']] = (string)$c['category'];
-        }
         $subjectName = (string)(Db::value('SELECT name FROM subjects WHERE id = ?', [$subjectId]) ?: 'Questions');
 
         $m = $mockId > 0 ? self::find($mockId) : null;
@@ -453,23 +415,7 @@ final class MockPaper
         @set_time_limit(180);
         Db::begin();
         try {
-            // Topics without a chapter of their own get one, hidden from
-            // practice: it names the topic on results and nothing more.
-            $chapterFor = [];
-            foreach ($import['topics'] as $key => $t) {
-                $cid = (int)($map[$key] ?? -1);
-                if ($cid > 0) {
-                    if (!isset($allowed[$cid])) {
-                        throw new InvalidArgumentException('Choose a chapter of ' . $subjectName . ' for "' . ($t['name'] !== '' ? $t['name'] : 'no topic') . '".');
-                    }
-                    $chapterFor[$key] = [$cid, $allowed[$cid]];
-                } elseif ($cid === 0 && $t['name'] !== '') {
-                    $new = Chapter::save(['name' => mb_substr($t['name'], 0, 150), 'category' => $course, 'is_visible' => 0, 'subject_id' => $subjectId]);
-                    $chapterFor[$key] = [$new, $course];
-                } else {
-                    throw new InvalidArgumentException('Choose a chapter for "' . ($t['name'] !== '' ? $t['name'] : 'questions with no topic') . '".');
-                }
-            }
+            $chapterFor = self::chapterFor($course, $subjectId);
 
             if (!$m) {
                 $marks ??= self::defaultMarks($course);
@@ -507,7 +453,7 @@ final class MockPaper
 
             $position = (int)Db::value('SELECT COALESCE(MAX(position), 0) FROM mock_paper_questions WHERE mock_paper_id = ?', [$mockId]);
             foreach ($import['questions'] as $q) {
-                [$cid, $cat] = $chapterFor[$q['topic_key']];
+                [$cid, $cat] = $chapterFor(self::topicOf($q, $subjectName));
                 $qid = self::copyIn($q, $cid, $cat, (string)$import['token']);
                 Db::insert('mock_paper_questions', ['mock_paper_id' => $mockId, 'file_id' => $fileId,
                     'section_id' => $sectionFor[$q['question_type']], 'question_id' => $qid, 'position' => ++$position]);
@@ -520,6 +466,29 @@ final class MockPaper
         ImageExtractor::discard((string)$import['token']);
         self::audit('mock.upload', $mockId, ['file' => $import['file'], 'questions' => count($import['questions'])], $staff);
         return $mockId;
+    }
+
+    /**
+     * Files a question under its Topic: the chapter of that name in the
+     * course's banks when there is one (the same name is the same topic),
+     * else a chapter of that name made now, hidden from practice (it names
+     * the topic on results and nothing more) and found again by later files.
+     *
+     * @return callable(string):array{0:int,1:string} chapter id and category
+     */
+    private static function chapterFor(string $course, int $subjectId): callable
+    {
+        $byName = [];
+        foreach (self::chapters($course, $subjectId) as $c) {
+            $byName[self::nameKey((string)$c['name'])] ??= [(int)$c['id'], (string)$c['category']];
+        }
+        return static function (string $name) use (&$byName, $course, $subjectId): array {
+            $key = self::nameKey($name);
+            if (!isset($byName[$key])) {
+                $byName[$key] = [Chapter::save(['name' => $name, 'category' => $course, 'is_visible' => 0, 'subject_id' => $subjectId]), $course];
+            }
+            return $byName[$key];
+        };
     }
 
     /** One question as the paper's private copy, its figures moved out of staging first. */

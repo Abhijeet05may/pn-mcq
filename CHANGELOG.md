@@ -7,6 +7,17 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.71.1 — 6 December 2026
+
+No migration.
+
+- **Mock tests from a file: topics as in the file.** The preview no longer
+  asks to match each Topic to a chapter. Each question is filed under its own
+  Topic: the chapter of that name when the course has one, else a chapter of
+  that name made for it, hidden from practice, so results show each topic by
+  the file's own name. A question with no Topic goes under
+  "<subject> (no topic)".
+
 ## 1.71.0 — 6 December 2026
 
 Migration 089 (`mock_papers`, `mock_paper_files`, `mock_paper_questions`;

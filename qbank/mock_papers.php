@@ -3,7 +3,7 @@
  * Full mock tests uploaded from a file (lib/MockPaper.php, migration 089):
  * the list of uploaded papers and the form for a new one. Reading the file
  * leaves it waiting in the session for qbank/mock_preview.php, where the
- * topics are matched to chapters and the paper is saved as a draft.
+ * questions are checked and the paper is saved as a draft.
  */
 declare(strict_types=1);
 
@@ -136,7 +136,7 @@ require __DIR__ . '/../includes/header.php';
                 <p>One question a row, the same format as Bulk upload's Excel import. The first row names the columns:</p>
                 <p><code>S.No</code>, <code>Type</code> (single, multiple or numerical), <code>Question</code>, <code>Question Image (SVG)</code>,
                     <code>Option (a)</code> to <code>Option (d)</code> with their <code>Image (SVG)</code> columns, <code>Correct Option</code> ((b), or the number for numerical),
-                    <code>Solution</code>, <code>Solution Image (SVG)</code>, <code>Difficulty</code> and <code>Topic</code> (the chapter, matched to the bank's chapters on the next page).</p>
+                    <code>Solution</code>, <code>Solution Image (SVG)</code>, <code>Difficulty</code> and <code>Topic</code> (each question is filed under its Topic as written; results show how each topic went).</p>
                 <p>Questions keep the file's order. They belong to this paper only: they never join the question bank, practice or another paper.</p>
             </details>
         </div>

@@ -885,7 +885,7 @@ final class Help
         'qbank/mock_papers.php' => [
             'Upload a full mock test from an Excel or CSV file, for one course (NEET, JEE Mains, JEE Advanced, BITSAT...).',
             [
-                'Choose the course, give the paper a name and time, pick the subject of the file and read it. The next page shows every question and matches each Topic to a chapter.',
+                'Choose the course, give the paper a name and time, pick the subject of the file and read it. The next page shows every question, with the Topic it is filed under.',
                 'The paper is fixed: every student gets the same questions in the file\'s order. Its questions belong to it alone and never join the question bank, practice or another paper, even if the same file is uploaded again.',
                 'A paper is a draft until you publish it on its page. Then students of its course see it under their mock tests, with its subjects as badges.',
                 'The file has the same columns as Bulk upload\'s Excel import (open "The file\'s format" under the file box).',
@@ -895,7 +895,7 @@ final class Help
         'qbank/mock_preview.php' => [
             'Check a mock test file before it goes on the paper. Nothing is saved until you press Save.',
             [
-                'Each Topic in the file is matched to a chapter of the subject: green is exact, amber is a close guess to check, red needs you to choose. "New chapter" makes one, hidden from practice; it only names the questions on results.',
+                'Each question is filed under its Topic as written in the file: a chapter of that name if the course has one, else one made with that name, hidden from practice, which only names the questions on results. A question with no Topic goes under "<subject> (no topic)".',
                 'A question marked in red has a problem (a missing figure, no answer, an empty option). The paper keeps the file\'s numbering, so put it right in the file and read it again.',
                 'Cancel throws the file away. Save puts every question on the paper in one go.',
             ],

@@ -15,11 +15,6 @@
 .mp-state { font-weight: 600; }
 .mp-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .mp-actions form { margin: 0; }
-.mp-topics select { min-width: 260px; max-width: 100%; }
-.mp-how { font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-.mp-how.exact { background: var(--state-success-soft); color: var(--state-success); }
-.mp-how.suggested { background: var(--state-warning-soft); color: var(--state-warning); }
-.mp-how.none { background: var(--state-danger-soft); color: var(--state-danger); }
 .mp-sum { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; }
 .mp-sum div { display: grid; }
 .mp-sum dt { font-size: 12px; color: var(--text-muted); }

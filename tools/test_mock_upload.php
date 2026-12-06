@@ -1,6 +1,6 @@
 <?php
 // Full mock tests uploaded from a file (migration 089, lib/MockPaper.php):
-// a file is read and its topics matched to chapters; saving makes a draft
+// a file is read; each question is filed under its own Topic; saving makes a draft
 // paper whose questions are private copies (never in the bank or practice);
 // publishing puts it on the course's mock list with its subjects; every
 // student gets the same questions in the same order; a second file adds a
@@ -96,20 +96,16 @@ try {
         json_encode(array_column($import['questions'], 'question_type')));
     check('no question has a problem', array_sum(array_map(static fn($q) => count($q['problems']), $import['questions'])) === 0,
         json_encode(array_column($import['questions'], 'problems')));
-    $tk = array_keys($import['topics']);
-    check('two topics, each counted', count($tk) === 2 && $import['topics'][$tk[0]]['count'] === 2 && $import['topics'][$tk[1]]['count'] === 2);
-    check('a topic named as a chapter matches it exactly', $import['topics'][$tk[0]]['how'] === 'exact' && $import['topics'][$tk[0]]['id'] === (int)$exactChapter['id']);
-    check('a topic like no chapter is left to choose', $import['topics'][$tk[1]]['how'] === 'none');
+    check('each question keeps its Topic as written', array_column($import['questions'], 'topic_name') === [$exactChapter['name'], "Zzz Unknown Topic $tag", $exactChapter['name'], "Zzz Unknown Topic $tag"]);
+    check('nothing is matched to a chapter by a guess', !isset($import['topics']) && !method_exists(MockPaper::class, 'matchChapter'));
     check('the figure is staged for the preview', !empty($import['questions'][1]['image']) && is_file(APP_ROOT . '/' . $import['questions'][1]['image']));
-    $near = MockPaper::matchChapter('Current Electricity', [['id' => 7, 'name' => 'Current Eleciticity'], ['id' => 8, 'name' => 'Optics']]);
-    check('a chapter name with a typo is offered as a suggestion', $near === ['id' => 7, 'how' => 'suggested'], json_encode($near));
     check('a wrong course or subject is refused', throws(fn() => MockPaper::readPath($f1, 't.csv', 'No Such Course', $subject), 'course')
         && throws(fn() => MockPaper::readPath($f1, 't.csv', $course, 999999), 'subject'));
 
     $files[] = $bad = csv_file([[1, 'numerical', "ZZ mock $tag: no answer", '', '', '', '', '', '', '', '']]);
     $badImport = MockPaper::readPath($bad, 'bad.csv', $course, $subject);
     check('a question with no answer has a problem', count($badImport['questions'][0]['problems']) > 0);
-    check('and the file cannot be saved', throws(fn() => MockPaper::save(['id' => 0, 'name' => 'test'], $badImport, ['' => (int)$exactChapter['id']],
+    check('and the file cannot be saved', throws(fn() => MockPaper::save(['id' => 0, 'name' => 'test'], $badImport,
         MockPaper::details(['name' => 'x', 'course' => $course, 'duration_min' => 10], true)), 'problem'));
     MockPaper::discard($badImport);
 
@@ -124,8 +120,7 @@ try {
     // ---- saving a new paper -------------------------------------------------------------------
     $details = MockPaper::details(['name' => "ZZ Mock $TAG", 'course' => $course, 'duration_min' => 60, 'max_attempts' => 0], true);
     $marks = MockPaper::marks(['single' => ['correct' => 4, 'wrong' => -1], 'multiple' => ['correct' => 4, 'wrong' => -2, 'partial' => 1], 'numerical' => ['correct' => 4, 'wrong' => 0]], $course);
-    check('a topic left without a chapter is refused', throws(fn() => MockPaper::save(['id' => 0, 'name' => 'test'], $import, [$tk[0] => (int)$exactChapter['id'], $tk[1] => -1], $details, $marks), 'Choose a chapter'));
-    $mid = MockPaper::save(['id' => 0, 'name' => 'test'], $import, [$tk[0] => (int)$exactChapter['id'], $tk[1] => 0], $details, $marks);
+    $mid = MockPaper::save(['id' => 0, 'name' => 'test'], $import, $details, $marks);
     $mockIds[] = $mid;
     $m = MockPaper::find($mid);
     $pid = (int)$m['pattern_id'];
@@ -144,9 +139,12 @@ try {
     check('the bank\'s pages never see them', (int)Db::value("SELECT COUNT(*) FROM questions WHERE id IN ($in) AND " . Question::bankSql()) === 0);
     $newChapter = (int)$qs[1]['chapter_id'];
     $madeChapters[] = $newChapter;
-    check('a topic given "New chapter" gets one, hidden from practice', $newChapter !== (int)$exactChapter['id']
+    check('a Topic that is a chapter\'s name goes under that chapter', (int)$qs[0]['chapter_id'] === (int)$exactChapter['id'] && (int)$qs[2]['chapter_id'] === (int)$exactChapter['id']);
+    check('a Topic with no chapter of its name gets one, by that name, hidden from practice', $newChapter !== (int)$exactChapter['id']
         && Db::value('SELECT name FROM chapters WHERE id = ?', [$newChapter]) === "Zzz Unknown Topic $tag"
         && (int)Db::value('SELECT is_visible FROM chapters WHERE id = ?', [$newChapter]) === 0);
+    check('the same Topic twice makes one chapter, not two', (int)$qs[3]['chapter_id'] === $newChapter
+        && (int)Db::value('SELECT COUNT(*) FROM chapters WHERE name = ?', ["Zzz Unknown Topic $tag"]) === 1);
     check('the figure moved out of staging with the question', !empty($qs[1]['image']) && !str_contains((string)$qs[1]['image'], 'temp/') && is_file(APP_ROOT . '/' . $qs[1]['image']));
     check('the staging folder is gone', !is_dir(UPLOAD_DIR . 'temp/' . $import['token']));
     check('its subjects are the file\'s', Pattern::subjectNames(['id' => $pid, 'category' => $course]) === [(string)Db::value('SELECT name FROM subjects WHERE id = ?', [$subject])]);
@@ -198,13 +196,21 @@ try {
     $attempts = [];
 
     // ---- a second file ------------------------------------------------------------------------
-    $files[] = $f2 = csv_file([[1, 'single', "ZZ mock $tag second file", '', 'p', 'q', 'r', 's', '(d)', '', $exactChapter['name']]]);
+    $files[] = $f2 = csv_file([[1, 'single', "ZZ mock $tag second file", '', 'p', 'q', 'r', 's', '(d)', '', "zzz unknown  TOPIC $tag"],
+        [2, 'single', "ZZ mock $tag no topic", '', 'p', 'q', 'r', 's', '(a)', '', '']]);
     $second = MockPaper::readPath($f2, 'second.csv', $course, $subject);
-    MockPaper::save(['id' => 0, 'name' => 'test'], $second, [array_key_first($second['topics']) => (int)$exactChapter['id']], null, null, $mid);
+    MockPaper::save(['id' => 0, 'name' => 'test'], $second, null, null, $mid);
+    $sq = array_slice(MockPaper::questions($mid), -2);
+    $subjectName = (string)Db::value('SELECT name FROM subjects WHERE id = ?', [$subject]);
+    $noTopic = (int)$sq[1]['chapter_id'];
+    $madeChapters[] = $noTopic;
+    check('a later file finds the Topic\'s chapter again, whatever its case or spaces', (int)$sq[0]['chapter_id'] === $newChapter);
+    check('a question with no Topic goes under "<subject> (no topic)", hidden', Db::value('SELECT name FROM chapters WHERE id = ?', [$noTopic]) === $subjectName . ' (no topic)'
+        && (int)Db::value('SELECT is_visible FROM chapters WHERE id = ?', [$noTopic]) === 0);
     $secs2 = MockPaper::sections($mid);
     $fixed2 = MockPaper::paper($pid);
-    check('a second file adds its own section after the others', count($secs2) === 4 && (int)end($secs2)['held'] === 1
-        && count($fixed2) === 5 && str_contains((string)Question::find((int)end($fixed2)['question_id'])['question'], 'second file'));
+    check('a second file adds its own section after the others', count($secs2) === 4 && (int)end($secs2)['held'] === 2
+        && count($fixed2) === 6 && str_contains((string)Question::find((int)$fixed2[4]['question_id'])['question'], 'second file'));
     check('two files on the paper', count(MockPaper::files($mid)) === 2);
     $f2id = (int)MockPaper::files($mid)[1]['id'];
     $secondQ = (int)end($fixed2)['question_id'];
@@ -225,9 +231,10 @@ try {
         'sheet' => new CURLFile($f3, 'text/csv', 'web.csv')], true);
     check('reading a file goes to the preview', in_array($r['code'], [302, 303], true) && str_contains(location($r), 'mock_preview'), $r['code'] . ' ' . location($r));
     $pv = http($jar, 'qbank/mock_preview.php');
-    check('the preview shows the questions and the topics', $pv['code'] === 200 && str_contains($pv['body'], 'which are vectors?') && str_contains($pv['body'], "Zzz Unknown Topic $tag")
+    check('the preview shows the questions with their Topics, and no chapter matching', $pv['code'] === 200 && str_contains($pv['body'], 'which are vectors?') && str_contains($pv['body'], "Zzz Unknown Topic $tag")
+        && !str_contains($pv['body'], 'Topics and chapters') && !str_contains($pv['body'], 'name="chapter[')
         && substr_count($pv['body'], 'class="mq') >= 4, (string)$pv['code']);
-    $r = http($jar, 'qbank/mock_preview.php', ['_csrf' => csrf($pv['body']), 'action' => 'save', 'chapter' => [0 => (string)$exactChapter['id'], 1 => (string)$newChapter]]);
+    $r = http($jar, 'qbank/mock_preview.php', ['_csrf' => csrf($pv['body']), 'action' => 'save']);
     preg_match('/mock_paper\.php\?id=(\d+)/', location($r), $mm);
     $webId = (int)($mm[1] ?? 0);
     $mockIds[] = $webId;
