@@ -3836,6 +3836,13 @@ mention of "the super admin's page" for teacher users above now means these.
 - Test: `tools/test_tutor_admin_access.php`; the other teacher-user tests use
   the super admin's address of the admin pages (`superadmin/admin/…`).
 
+**The teacher users' colours** (1.83.0, owner's request): navy and teal, set
+only for `body.s-themed.t-page` at the end of `tokens.css` (day, and night by
+both the switch and the device), with the sidebar's own tokens inside
+`.t-page .s-sidebar` so it stays navy by day; `.t-page .s-sidebar` takes its
+own `--s-ink` as its text colour. Students' `--s-` values are untouched; a new
+teacher-panel colour is a token there, never a colour in `tutor.css`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

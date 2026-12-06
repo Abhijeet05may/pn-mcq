@@ -7,6 +7,13 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.83.0 — 7 December 2026
+
+- **The teacher users' panel in navy and teal**: a navy sidebar, teal for
+  buttons, links and the page chosen, a navy-to-teal band on Home, and a
+  light grey-blue page; the same colours deeper at night. Students' pages keep
+  their own colours.
+
 ## 1.82.0 — 7 December 2026
 
 - **Admins run teacher users too.** Teacher users, their devices and Teacher

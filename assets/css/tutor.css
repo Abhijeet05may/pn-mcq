@@ -246,3 +246,6 @@
 .ts-table td:nth-child(2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ts-devices li > div > span.ts-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14.5px; color: var(--s-ink); }
 .ts-head .ts-this { margin-left: 0; }
+
+/* The navy sidebar (1.83.0): its text takes the sidebar's own ink, not the page's. */
+.t-page .s-sidebar { color: var(--s-ink); }

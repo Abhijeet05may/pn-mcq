@@ -662,3 +662,90 @@ body.s-themed {
         --s-x-gold: #e3c25a; --s-x-gold-soft: #33290c; --s-x-grey: #aab6c2; --s-x-grey-soft: #222c36;
     }
 }
+
+/* Teacher users' panel (1.83.0): navy and teal, its own look apart from the
+   students' purple. Only body.t-page (includes/tutor_shell.php) reads these;
+   the sidebar is navy by day and night, so its own tokens are set inside it. */
+body.s-themed.t-page {
+    --s-page: #f3f5f8;
+    --s-card: #ffffff;
+    --s-sunken: #eef2f6;
+    --s-line: #d8dee7;
+    --s-line-soft: #e7ebf1;
+    --s-ink: #0f1b2d;
+    --s-ink-dim: #475569;
+    --s-ink-faint: #64748b;
+    --s-primary: #0f766e;
+    --s-primary-hover: #115e59;
+    --s-primary-soft: #e3f2f0;
+    --s-on-primary: #ffffff;
+    --s-chrome-bg: #ffffff;
+    --s-chrome-border: #d8dee7;
+    --s-aside-from: #0f2a4a;
+    --s-aside-to: #0f5a55;
+}
+body.s-themed.t-page .s-sidebar {
+    --s-card: #0f1f35;
+    --s-sunken: #17304f;
+    --s-line: #1e3657;
+    --s-line-soft: #1a2f4c;
+    --s-ink: #e8eef6;
+    --s-ink-dim: #b3c0d2;
+    --s-ink-faint: #8495ad;
+    --s-primary: #5eead4;
+    --s-primary-hover: #99f6e4;
+    --s-primary-soft: #133f47;
+    --s-on-primary: #062421;
+}
+@media screen {
+:root[data-theme="dark"] body.s-themed.t-page {
+    --s-page: #0a101c;
+    --s-card: #101a2a;
+    --s-sunken: #0c1422;
+    --s-line: #24324a;
+    --s-line-soft: #1a2639;
+    --s-ink: #e6edf6;
+    --s-ink-dim: #a5b2c6;
+    --s-ink-faint: #7d8ca3;
+    --s-primary: #2dd4bf;
+    --s-primary-hover: #5eead4;
+    --s-primary-soft: #0f2f2d;
+    --s-on-primary: #04201d;
+    --s-chrome-bg: #101a2a;
+    --s-chrome-border: #24324a;
+    --s-aside-from: #12305a;
+    --s-aside-to: #0b3b38;
+}
+:root[data-theme="dark"] body.s-themed.t-page .s-sidebar {
+    --s-card: #0b1424;
+    --s-sunken: #13223a;
+    --s-line: #1c2c45;
+    --s-line-soft: #17263d;
+}
+}
+@media screen and (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) body.s-themed.t-page {
+        --s-page: #0a101c;
+        --s-card: #101a2a;
+        --s-sunken: #0c1422;
+        --s-line: #24324a;
+        --s-line-soft: #1a2639;
+        --s-ink: #e6edf6;
+        --s-ink-dim: #a5b2c6;
+        --s-ink-faint: #7d8ca3;
+        --s-primary: #2dd4bf;
+        --s-primary-hover: #5eead4;
+        --s-primary-soft: #0f2f2d;
+        --s-on-primary: #04201d;
+        --s-chrome-bg: #101a2a;
+        --s-chrome-border: #24324a;
+        --s-aside-from: #12305a;
+        --s-aside-to: #0b3b38;
+    }
+    :root:not([data-theme="light"]) body.s-themed.t-page .s-sidebar {
+        --s-card: #0b1424;
+        --s-sunken: #13223a;
+        --s-line: #1c2c45;
+        --s-line-soft: #17263d;
+    }
+}
