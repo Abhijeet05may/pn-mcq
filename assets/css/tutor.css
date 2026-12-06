@@ -155,3 +155,48 @@
 .tp-renew-band.soon .th-ico { background: var(--s-card); color: var(--s-warn); }
 .tp-renew-band.ended { background: var(--s-danger-soft); }
 .tp-renew-band.ended .th-ico { background: var(--s-card); color: var(--s-danger); }
+
+/* Quick paper, the Home checklist and a plan just bought (1.78.0). */
+.tq-card { border-color: var(--s-primary); }
+.tq-head { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
+.tq-seg { border: 0; padding: 0; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px; }
+.tq-seg legend { width: 100%; padding: 0; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; color: var(--s-ink); }
+.tq-seg label { position: relative; }
+.tq-seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.tq-seg span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink-dim); }
+.tq-seg input:checked + span { background: var(--s-primary-soft); color: var(--s-primary); border-color: var(--s-primary); }
+.tq-seg input:focus-visible + span { outline: 2px solid var(--s-primary); outline-offset: 2px; }
+.tq-go { width: 100%; justify-content: center; }
+.tq-go svg, .tp-actions svg, .tw-plan-go svg { width: 16px; height: 16px; }
+.tq-more > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.tq-more > summary::-webkit-details-marker { display: none; }
+.tq-more > summary::before { content: "+"; font-weight: 700; color: var(--s-primary); }
+.tq-more[open] > summary::before { content: "–"; }
+.tp-dl { display: inline-flex; align-items: center; gap: 4px; color: var(--s-ok); }
+.tp-dl svg { width: 14px; height: 14px; }
+.tw-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; margin: 0 0 16px; border-radius: 14px;
+    background: var(--s-ok-soft); border: 1px solid var(--s-line-soft); }
+.tw-plan .th-ico { background: var(--s-card); color: var(--s-ok); }
+.tw-plan-text { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
+.tw-plan-text b { color: var(--s-ink); }
+.tw-plan-text span { font-size: 13.5px; color: var(--s-ink-dim); }
+.tw-plan-go { display: flex; flex-wrap: wrap; gap: 8px; }
+.tw-steps { margin-bottom: 16px; }
+.tw-steps-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.tw-steps-bar { height: 6px; margin: 10px 0 12px; border-radius: 999px; background: var(--s-line-soft); overflow: hidden; }
+.tw-steps-bar i { display: block; height: 100%; background: var(--s-ok); border-radius: 999px; }
+.tw-steps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tw-steps-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--s-line-soft); }
+.tw-steps-list li > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; }
+.tw-steps-list li > div > span:not(.tw-step-ok) { font-size: 13px; color: var(--s-ink-dim); }
+.tw-steps-list li.next { border-color: var(--s-primary); background: var(--s-primary-soft); }
+.tw-steps-list li.done b { color: var(--s-ink-dim); }
+.tw-step-n { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 700;
+    background: var(--s-sunken); color: var(--s-ink-dim); border: 1px solid var(--s-line); }
+.tw-step-n svg { width: 15px; height: 15px; }
+.tw-steps-list li.next .tw-step-n { background: var(--s-primary); color: var(--s-card); border-color: var(--s-primary); }
+.tw-steps-list li.done .tw-step-n { background: var(--s-ok-soft); color: var(--s-ok); border-color: transparent; }
+.tw-step-ok { font-size: 12px; font-weight: 700; color: var(--s-ok); }
+/* An icon inside any button of the teacher's pages keeps its size. */
+.s-btn > svg { flex: none; width: 16px; height: 16px; }

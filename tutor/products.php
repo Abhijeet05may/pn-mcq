@@ -38,8 +38,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $go = Payments::startTutor((int)$tutor['id'], $chosen, (string)($_POST['phone'] ?? ''), $code);
             if ($go['kind'] === 'free') {
+                // Home shows what it gives and the way to the first paper (1.78.0).
                 flash('The code covers the whole price: your access has started.');
-                redirect('tutor/products.php');
+                redirect('tutor/index.php');
             }
             if ($go['kind'] === 'redirect') {
                 header('Location: ' . $go['url'], true, 303);

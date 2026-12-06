@@ -12,14 +12,28 @@ $who = Tutor::who($tutor);
 $access = Tutor::paperAccess($tutor);
 $form = ['kind' => 'dpp', 'title' => '', 'header_name' => (string)($tutor['institute_name'] ?: $tutor['name']), 'duration_min' => '', 'instructions' => '', 'show_marks' => 1];
 $error = null;
-$tplError = false;
+// Which form the error belongs to: quick, template or start.
+$errorFor = '';
 $tplPick = ['pattern' => 0, 'chapters' => [], 'title' => ''];
+$maxQ = min(PrintPaper::MAX_ITEMS, (int)$access['max_questions']);
+$quick = ['kind' => 'dpp', 'chapters' => [], 'count' => (string)min(15, $maxQ), 'level' => 'mix', 'title' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $form = array_merge($form, array_intersect_key($_POST, $form), ['show_marks' => empty($_POST['show_marks']) ? 0 : 1]);
+    $action = (string)($_POST['action'] ?? '');
     try {
-        if (($_POST['action'] ?? '') === 'template') {
+        if ($action === 'quick') {
+            // A whole paper from one form (1.78.0), then straight to it with Download PDF.
+            $quick = ['kind' => (string)($_POST['q_kind'] ?? 'dpp'), 'chapters' => array_map('intval', (array)($_POST['chapter_ids'] ?? [])),
+                'count' => (string)($_POST['q_count'] ?? ''), 'level' => (string)($_POST['q_level'] ?? 'mix'), 'title' => (string)($_POST['q_title'] ?? '')];
+            $made = PrintPaper::quick($who, $quick['kind'], $quick['chapters'], (int)$quick['count'], $quick['level'], $quick['title']);
+            flash($made['added'] < $made['want']
+                ? 'Paper ready with ' . $made['added'] . ' of ' . $made['want'] . ' questions: the chapters chosen have no more of that level. Add more below, or download it as it is.'
+                : 'Paper ready: ' . $made['added'] . ' questions. Download it as a PDF, or change it below.', $made['added'] < $made['want'] ? 'error' : 'success');
+            redirect('tutor/paper.php?id=' . $made['id']);
+        }
+        if ($action === 'template') {
             $tplPick = ['pattern' => (int)($_POST['pattern_id'] ?? 0), 'chapters' => array_map('intval', (array)($_POST['chapter_ids'] ?? [])), 'title' => (string)($_POST['tpl_title'] ?? '')];
             $made = PrintPaper::fromTemplate($who, $tplPick['pattern'], $tplPick['chapters'], $tplPick['title']);
             $msg = 'Paper made from the pattern: ' . $made['added'] . ' questions.';
@@ -36,11 +50,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('tutor/paper.php?id=' . $id);
     } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
-        $tplError = ($_POST['action'] ?? '') === 'template';
+        $errorFor = in_array($action, ['quick', 'template'], true) ? $action : 'start';
     }
 }
 $templates = $access['can_start'] ? PrintPaper::templates() : [];
-$tplChapters = $templates ? PrintPaper::chapters($who) : [];
+$myChapters = $access['can_start'] ? PrintPaper::chapters($who) : [];
+$tplChapters = $templates ? $myChapters : [];
+/** Chapter tick boxes, grouped by course (and subject when there are several). */
+$chapterBoxes = static function (array $picked) use ($myChapters): void {
+    foreach (Tutor::chapterGroups($myChapters) as $group => $chs): ?><span class="t-chap-group"><?= e($group) ?></span>
+        <?php foreach ($chs as $c): ?>
+            <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $picked, true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
+        <?php endforeach;
+    endforeach;
+};
 $list = PrintPaper::listFor($who);
 // Printing is the plan's too (1.77.0).
 $printWhy = Tutor::printBlock($tutor);
@@ -66,10 +89,36 @@ tutor_open('My papers', $tutor, 'papers');
     <?php endif; ?>
 </section>
 
+<?php if ($access['can_start'] && $myChapters): ?>
+    <section class="s-card tq-card" id="quick">
+        <div class="tq-head"><span class="th-ico"><?= tutor_icon('bolt') ?></span><div><div class="s-label" style="margin: 0;">Quick paper</div><p class="th-note" style="margin: 2px 0 0;">Pick chapters and a number; the paper is ready to download.</p></div></div>
+        <?php if ($error && $errorFor === 'quick'): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
+        <form method="post" action="<?= e(url('tutor/papers.php')) ?>#quick">
+            <?= csrf_field() ?><input type="hidden" name="action" value="quick">
+            <fieldset class="t-field tq-seg">
+                <legend>Kind</legend>
+                <?php foreach (PrintPaper::KINDS as $k => $l): ?>
+                    <label><input type="radio" name="q_kind" value="<?= e($k) ?>" <?= $quick['kind'] === $k ? 'checked' : '' ?>><span><?= e($l) ?></span></label>
+                <?php endforeach; ?>
+            </fieldset>
+            <fieldset class="t-field t-chapters">
+                <legend>Chapters</legend>
+                <?php $chapterBoxes($quick['chapters']); ?>
+            </fieldset>
+            <div class="t-grid2">
+                <div class="t-field"><label for="tq-n">Questions <span class="s-small s-muted">up to <?= $maxQ ?></span></label><input type="number" id="tq-n" name="q_count" class="s-input" min="1" max="<?= $maxQ ?>" required value="<?= e($quick['count']) ?>"></div>
+                <div class="t-field"><label for="tq-l">Level</label>
+                    <select id="tq-l" name="q_level" class="s-select"><option value="mix">Mix</option><?php foreach (PrintPaper::LEVELS as $k => $l): ?><option value="<?= e($k) ?>" <?= $quick['level'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+            </div>
+            <div class="t-field"><label for="tq-t">Title <span class="s-small s-muted">optional, made for you if empty</span></label><input type="text" id="tq-t" name="q_title" class="s-input" maxlength="160" placeholder="DPP · Friction · <?= e(date('j M')) ?>" value="<?= e($quick['title']) ?>"></div>
+            <button type="submit" class="s-btn tq-go"><?= tutor_icon('bolt') ?> Make the paper</button>
+        </form>
+    </section>
+<?php endif; ?>
 <?php if ($access['can_start']): ?>
-    <section class="s-card" id="start">
-        <div class="s-label">Start a paper</div>
-        <?php if ($error && !$tplError): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
+    <details class="s-card tq-more" id="start" <?= ($error && $errorFor === 'start') || !$myChapters ? 'open' : '' ?>>
+        <summary><span class="s-label" style="margin: 0;">Start an empty paper</span> <span class="s-small s-muted">choose every question yourself</span></summary>
+        <?php if ($error && $errorFor === 'start'): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="<?= e(url('tutor/papers.php')) ?>#start" style="margin-top: 8px;">
             <?= csrf_field() ?>
             <div class="t-field"><label for="tp-title">Title</label><input type="text" id="tp-title" name="title" class="s-input" maxlength="160" required placeholder="DPP 07: Laws of motion" value="<?= e((string)$form['title']) ?>"></div>
@@ -81,13 +130,13 @@ tutor_open('My papers', $tutor, 'papers');
             <label style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;"><input type="checkbox" name="show_marks" value="1" <?= !empty($form['show_marks']) ? 'checked' : '' ?>> <span>Print the marks beside each question</span></label>
             <button type="submit" class="s-btn">Start and add questions</button>
         </form>
-    </section>
+    </details>
 <?php endif; ?>
 <?php if ($templates && $tplChapters): ?>
     <section class="s-card" id="pattern">
         <div class="s-label">Start from an exam pattern</div>
         <p class="th-note" style="margin: 4px 0 10px;">Sections, kinds of question, counts and marks as the exam sets them; the questions are picked at random from the chapters you tick, in turn. A section of one subject is filled only from that subject's chapters, so tick some of each.</p>
-        <?php if ($error && $tplError): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
+        <?php if ($error && $errorFor === 'template'): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="<?= e(url('tutor/papers.php')) ?>#pattern">
             <?= csrf_field() ?><input type="hidden" name="action" value="template">
             <div class="t-field"><label for="tp-pat">Pattern</label>
@@ -99,11 +148,7 @@ tutor_open('My papers', $tutor, 'papers');
             <div class="t-field"><label for="tp-ttl">Title <span class="s-small s-muted">optional, the pattern's name if empty</span></label><input type="text" id="tp-ttl" name="tpl_title" class="s-input" maxlength="160" value="<?= e($tplPick['title']) ?>"></div>
             <fieldset class="t-field t-chapters">
                 <legend>Chapters</legend>
-                <?php foreach (Tutor::chapterGroups($tplChapters) as $group => $chs): ?><span class="t-chap-group"><?= e($group) ?></span>
-                    <?php foreach ($chs as $c): ?>
-                        <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $tplPick['chapters'], true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
-                    <?php endforeach; ?>
-                <?php endforeach; ?>
+                <?php $chapterBoxes($tplPick['chapters']); ?>
             </fieldset>
             <button type="submit" class="s-btn">Make the paper</button>
         </form>
@@ -114,7 +159,7 @@ tutor_open('My papers', $tutor, 'papers');
 
 <div class="s-split-main">
 <section class="s-card">
-    <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div><?php if ($access['can_start']): ?><a class="tp-new" href="#start">+ New paper</a><?php endif; ?></div>
+    <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div><?php if ($access['can_start']): ?><a class="tp-new" href="<?= $myChapters ? '#quick' : '#start' ?>">+ New paper</a><?php endif; ?></div>
     <?php if ($list && $printWhy !== null): ?>
         <div class="tp-renew" role="note">
             <p><?= e($printWhy) ?></p>
@@ -135,7 +180,7 @@ tutor_open('My papers', $tutor, 'papers');
         <div class="tp-none">
             <span class="th-ico"><?= tutor_icon('papers') ?></span>
             <p><b>No papers yet.</b><br><?= $access['can_start'] ? 'Start one with the form beside this list, or from an exam pattern.' : 'Once your access is open you can start one here.' ?></p>
-            <?php if ($access['can_start']): ?><a class="s-btn sm" href="#start">Start a paper</a><?php endif; ?>
+            <?php if ($access['can_start']): ?><a class="s-btn sm" href="<?= $myChapters ? '#quick' : '#start' ?>">Make a quick paper</a><?php endif; ?>
         </div>
     <?php else: ?>
         <nav class="tp-tabs" aria-label="Kind of paper">
@@ -165,14 +210,16 @@ tutor_open('My papers', $tutor, 'papers');
                         <div class="tp-meta">
                             <?php if ($n > 0): ?><span><b><?= $n ?></b> question<?= $n === 1 ? '' : 's' ?></span><?php else: ?><span class="tp-empty-pill">No questions yet</span><?php endif; ?>
                             <?php if ((int)$p['duration_min'] > 0): ?><span><b><?= (int)$p['duration_min'] ?></b> min</span><?php endif; ?>
+                            <?php if (!empty($p['printed_at'])): ?><span class="tp-dl"><?= tutor_icon('check') ?>Downloaded <?= e(date('j M', (int)strtotime((string)$p['printed_at']))) ?></span><?php endif; ?>
                         </div>
                         <div class="tp-actions">
-                            <a class="s-btn sm" href="<?= e($open) ?>"><?= $n > 0 ? 'Open' : 'Add questions' ?></a>
                             <?php if ($n > 0 && $printWhy === null): ?>
-                                <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid)) ?>" target="_blank" rel="noopener">Print</a>
-                                <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&key=1')) ?>" target="_blank" rel="noopener">Answer key</a>
-                            <?php elseif ($n > 0 && $onSale): ?>
-                                <a class="s-btn quiet sm" href="<?= e(url('tutor/products.php')) ?>">Renew to print</a>
+                                <a class="s-btn sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&download=1')) ?>" target="_blank" rel="noopener"><?= tutor_icon('download') ?> Download PDF</a>
+                                <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&key=1&download=1')) ?>" target="_blank" rel="noopener">Answer key</a>
+                                <a class="s-btn quiet sm" href="<?= e($open) ?>">Open</a>
+                            <?php else: ?>
+                                <a class="s-btn sm" href="<?= e($open) ?>"><?= $n > 0 ? 'Open' : 'Add questions' ?></a>
+                                <?php if ($n > 0 && $onSale): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/products.php')) ?>">Renew to print</a><?php endif; ?>
                             <?php endif; ?>
                         </div>
                     </li>

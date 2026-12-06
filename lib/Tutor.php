@@ -412,6 +412,83 @@ final class Tutor
         return $a['can_start'] ? null : $a['why'];
     }
 
+    // ---- downloads and the first steps (1.78.0) ------------------------------------------------------
+
+    private static ?bool $downloadsReady = null;
+
+    /** True once migration 092 has added print_papers.printed_at and tutors.first_print_at. */
+    public static function downloadsReady(): bool
+    {
+        if (self::$downloadsReady === null) {
+            try {
+                self::$downloadsReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'tutors' AND COLUMN_NAME = 'first_print_at'");
+            } catch (Throwable $e) {
+                self::$downloadsReady = false;
+            }
+        }
+        return self::$downloadsReady;
+    }
+
+    /**
+     * Their paper's print page was opened (to print or save as PDF): the
+     * paper's printed_at, for its card, and their first_print_at, the last
+     * step of the Home checklist. The paper's own updated_at is kept, so a
+     * download never reads as a change. Never stops the print.
+     */
+    public static function notePrint(int $id, int $paperId): void
+    {
+        if (!self::downloadsReady()) {
+            return;
+        }
+        try {
+            Db::run("UPDATE print_papers SET printed_at = NOW(), updated_at = updated_at WHERE id = ? AND owner_kind = 'tutor' AND owner_id = ?", [$paperId, $id]);
+            Db::run('UPDATE tutors SET first_print_at = NOW() WHERE id = ? AND first_print_at IS NULL', [$id]);
+        } catch (Throwable $e) {
+            error_log('Tutor::notePrint: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * The Home checklist for a new teacher: access, their institute's name
+     * on papers, a first paper, a first download. Each with whether it is
+     * done; all done, Home leaves it out.
+     *
+     * @return list<array{key:string, done:bool}>
+     */
+    public static function firstSteps(array $t): array
+    {
+        $id = (int)$t['id'];
+        $made = self::logReady()
+            ? (bool)Db::value('SELECT 1 FROM tutor_paper_log WHERE tutor_id = ? LIMIT 1', [$id])
+            : (bool)Db::value("SELECT 1 FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? LIMIT 1", [$id]);
+        return [
+            ['key' => 'access', 'done' => self::paperAccess($t)['open']],
+            ['key' => 'profile', 'done' => trim((string)($t['institute_name'] ?? '')) !== ''],
+            ['key' => 'paper', 'done' => $made],
+            ['key' => 'download', 'done' => !empty($t['first_print_at'])],
+        ];
+    }
+
+    /**
+     * A purchase (not the trial) that started in the last day and that this
+     * browser has not been told about yet: Home shows it once, with what it
+     * gives and the way to the first paper. Works whether the purchase came
+     * back from a gateway, a code or the super admin.
+     */
+    public static function newPlan(array $t): ?array
+    {
+        if (!TutorShop::ready()) {
+            return null;
+        }
+        $u = Db::one('SELECT u.*, p.name, p.papers_month, p.paper_questions FROM tutor_purchases u JOIN tutor_products p ON p.id = u.product_id
+                       WHERE u.tutor_id = ? AND u.created_at >= NOW() - INTERVAL 1 DAY ORDER BY u.id DESC LIMIT 1', [(int)$t['id']]);
+        if (!$u || TutorShop::isTrial($u) || (int)($_SESSION['tutor_plan_seen'] ?? 0) === (int)$u['id']) {
+            return null;
+        }
+        $_SESSION['tutor_plan_seen'] = (int)$u['id'];
+        return $u;
+    }
+
     // ---- printing is part of the plan (1.77.0) -------------------------------------------------------
 
     /** How many days lead up to the end of access before they are reminded. */

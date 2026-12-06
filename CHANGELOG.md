@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.78.0 — 7 December 2026
+
+Migration: `092_tutor_downloads.sql`.
+
+- **Download PDF in one press** for teacher accounts: the print window opens
+  by itself, the file is named after the paper ("… - Answer key" for the
+  key), and a short guide says how to save it on a computer, an Android phone
+  or an iPhone. Cards and the paper page lead with Download PDF; a card says
+  when the paper was last downloaded.
+- **Quick paper**: kind, chapters, how many questions and a level on one
+  form; the paper is made and opens ready to download. A search that finds
+  nothing makes no paper and uses none of the month's papers. The empty
+  paper is still there, under "Start an empty paper".
+- **Getting started** on a new teacher's Home: open the paper builder, put
+  the institute on papers, make the first paper, download it; it goes once
+  all four are done, or on Hide.
+- **After buying**, the payment page leads to the first paper (or the
+  papers), and Home says once what the purchase gives, with Make a quick
+  paper and Download your papers.
+
 ## 1.77.0 — 7 December 2026
 
 - **Printing is part of a teacher account's plan.** A paper, its Set B and its

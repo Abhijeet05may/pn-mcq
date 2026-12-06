@@ -3722,6 +3722,33 @@ they pay to make papers and to download them).
   end date (refs `tutorend:<id>:<day>`, `tutorended:<id>:<day>`).
 - Test: `tools/test_tutor_print_plan.php`.
 
+## Later additions (migration 092, 1.78.0)
+
+**From sign-up to a PDF** (owner's request: easy to download after buying).
+- **Download PDF** is `tutor/paper_out.php?…&download=1`: the page sets
+  `$printGuide` (always, for a teacher user) and `$printDownload`;
+  `includes/print_paper_out.php` then titles the page with the paper's name
+  (the browser's file name), draws the "How to save this as a PDF" guide
+  (screen only; open the first time on a device, localStorage `pn-pdf-guide`)
+  and, for a download, calls `window.print()` once drawn. Staff print pages
+  set neither and are unchanged.
+- **`Tutor::notePrint()` is the only writer of `print_papers.printed_at` and
+  `tutors.first_print_at`** (092), from `tutor/paper_out.php` after
+  `printBlock()` passed. It keeps `updated_at` (that column updates itself),
+  so a download is never a change.
+- **`PrintPaper::quick()`**: picks first (a share of each chapter in turn, the
+  level or any), makes the paper only when something was found, so nothing
+  found uses none of the month; the title is made when empty. `tutor/papers.php`
+  opens with it (`#quick`); the empty paper is folded under it (`#start`).
+- **Getting started** is `Tutor::firstSteps()`: access, institute name, a
+  paper made (`tutor_paper_log`), a first download. Home draws it until all
+  are done; Hide keeps it away on that device until the count changes.
+- **A purchase just made** (`Tutor::newPlan()`): a non-trial purchase from
+  the last day, shown on Home once per browser (`$_SESSION['tutor_plan_seen']`),
+  whatever brought it (gateway, code, super admin). `pay/return.php` and a
+  code that covers the price lead to Home.
+- Test: `tools/test_tutor_quick_start.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

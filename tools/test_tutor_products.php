@@ -179,7 +179,7 @@ try {
     $pay = Payments::byRef($pay['order_ref']);
     $u1 = Db::one('SELECT * FROM tutor_purchases WHERE payment_id = ?', [(int)$pay['id']]);
     check('back on our page: paid, the product named, and the way to their papers', $pay['status'] === 'paid' && str_contains($ret['body'], 'Payment received')
-        && str_contains($ret['body'], "ZZ TSH Starter $tag") && str_contains($ret['body'], 'Go to my papers') && str_contains($ret['body'], 'tutor/index.php'));
+        && str_contains($ret['body'], "ZZ TSH Starter $tag") && (str_contains($ret['body'], 'Make your first paper') || str_contains($ret['body'], 'Download your papers')) && str_contains($ret['body'], 'tutor/index.php'));
     check('a purchase of 30 days from today, ₹499 by payment; no plan purchase', $u1 && $u1['starts_on'] === date('Y-m-d') && $u1['ends_on'] === date('Y-m-d', strtotime('+29 days'))
         && (int)$u1['amount_paise'] === 49900 && $u1['source'] === 'payment' && $pay['purchase_id'] === null);
     http($t, $back, null, true);
@@ -224,7 +224,7 @@ try {
         'email' => $ff['email'], 'udf1' => $ff['udf1'], 'udf2' => '', 'udf3' => '', 'udf4' => '', 'udf5' => '', 'status' => 'success', 'mihpayid' => 'PAYUT' . $tag];
     $res['hash'] = Payments::payuResponseHash($res, 'payusalt');
     $ret = http($jar(), 'pay/return.php?g=payu', $res);
-    check('PayU success, without our cookie: paid, the way to their papers', str_contains($ret['body'], 'Payment received') && str_contains($ret['body'], 'Go to my papers')
+    check('PayU success, without our cookie: paid, the way to their papers', str_contains($ret['body'], 'Payment received') && (str_contains($ret['body'], 'Make your first paper') || str_contains($ret['body'], 'Download your papers'))
         && Payments::byRef($ff['txnid'])['status'] === 'paid');
     $acc = Tutor::paperAccess(Tutor::find($tid));
     check('two products: papers added (5 + 20), questions the larger (80)', $acc['per_month'] === 25 && $acc['max_questions'] === 80);

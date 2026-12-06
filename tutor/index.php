@@ -24,6 +24,18 @@ $first = trim(explode(' ', (string)$tutor['name'])[0]) ?: (string)$tutor['name']
 // A few days before access ends, and once it has (1.77.0).
 $renew = Tutor::renewState($tutor);
 $printOpen = Tutor::printBlock($tutor) === null;
+// A purchase just made: shown once, with the way to the first paper (1.78.0).
+$newPlan = Tutor::newPlan($tutor);
+// The first steps of a new teacher (1.78.0); gone once all are done.
+$steps = Tutor::firstSteps($tutor);
+$stepsLeft = count(array_filter($steps, static fn($s) => !$s['done']));
+$stepText = [
+    'access'   => ['Open the paper builder', $onSale ? 'Buy access to start making papers.' : 'The institute opens it for you.', 'tutor/products.php', $onSale ? 'See access' : ''],
+    'profile'  => ['Put your institute on your papers', 'Your institute\'s name, and a logo if you like, print at the top of every paper.', 'tutor/profile.php', 'Add it'],
+    // A button only where the step can be taken now.
+    'paper'    => ['Make your first paper', 'A quick paper takes a minute: tick chapters, choose how many questions.', 'tutor/papers.php#quick', $access['can_start'] ? 'Quick paper' : ''],
+    'download' => ['Download it as a PDF', 'Open a paper and press Download PDF; print it or send it on WhatsApp.', 'tutor/papers.php', $papers && $printOpen ? 'My papers' : ''],
+];
 
 tutor_open('Home', $tutor, 'index');
 ?>
@@ -38,7 +50,7 @@ tutor_open('Home', $tutor, 'index');
         </div>
     </div>
     <?php if ($access['can_start']): ?>
-        <a class="s-btn" href="<?= e(url('tutor/papers.php')) ?>#start"><?= tutor_icon('plus') ?> New paper</a>
+        <a class="s-btn" href="<?= e(url('tutor/papers.php')) ?>#quick"><?= tutor_icon('plus') ?> New paper</a>
     <?php elseif ($onSale): ?>
         <a class="s-btn" href="<?= e(url('tutor/products.php')) ?>"><?= tutor_icon('products') ?> Buy access</a>
     <?php endif; ?>
@@ -58,6 +70,50 @@ tutor_open('Home', $tutor, 'index');
         </div>
         <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>"><?= $renew['stage'] === 'ended' ? 'Buy access' : 'Renew' ?></a><?php endif; ?>
     </div>
+<?php endif; ?>
+
+<?php if ($newPlan): $npLater = (string)$newPlan['starts_on'] > date('Y-m-d'); ?>
+    <section class="tw-plan" role="status">
+        <span class="th-ico"><?= tutor_icon('check') ?></span>
+        <div class="tw-plan-text">
+            <b><?= e((string)$newPlan['name']) ?> <?= $npLater ? 'starts on ' . e(date('j M Y', (int)strtotime((string)$newPlan['starts_on']))) . ', when your current access ends' : 'is on' ?>.</b>
+            <span>Until <?= e(date('j M Y', (int)strtotime((string)$newPlan['ends_on']))) ?> · <?= (int)$newPlan['papers_month'] ?> papers a month · up to <?= (int)$newPlan['paper_questions'] ?> questions a paper. A receipt is in your email.</span>
+        </div>
+        <div class="tw-plan-go">
+            <?php if ($access['can_start']): ?><a class="s-btn sm" href="<?= e(url('tutor/papers.php')) ?>#quick"><?= tutor_icon('bolt') ?> Make a quick paper</a><?php endif; ?>
+            <?php if ($papers && $printOpen): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/papers.php')) ?>"><?= tutor_icon('download') ?> Download your papers</a><?php endif; ?>
+        </div>
+    </section>
+<?php endif; ?>
+
+<?php if ($stepsLeft > 0): $stepsDone = count($steps) - $stepsLeft; ?>
+    <section class="s-card tw-steps" id="first-steps" aria-label="Getting started">
+        <div class="tw-steps-head">
+            <div><div class="s-label" style="margin: 0;">Getting started</div><p class="th-note" style="margin: 2px 0 0;"><?= $stepsDone ?> of <?= count($steps) ?> done: a few minutes to your first PDF.</p></div>
+            <button type="button" class="s-btn quiet sm" data-hide-steps hidden>Hide</button>
+        </div>
+        <div class="tw-steps-bar" aria-hidden="true"><i style="width: <?= (int)round(100 * $stepsDone / count($steps)) ?>%"></i></div>
+        <ol class="tw-steps-list">
+            <?php $nextShown = false; foreach ($steps as $i => $s): [$label, $help, $href, $btn] = $stepText[$s['key']];
+                $isNext = !$s['done'] && !$nextShown; $nextShown = $nextShown || $isNext; ?>
+                <li class="<?= $s['done'] ? 'done' : ($isNext ? 'next' : '') ?>">
+                    <span class="tw-step-n" aria-hidden="true"><?= $s['done'] ? tutor_icon('check') : $i + 1 ?></span>
+                    <div><b><?= e($label) ?></b><?= $s['done'] ? ' <span class="tw-step-ok">Done</span>' : '<span>' . e($help) . '</span>' ?></div>
+                    <?php if (!$s['done'] && $btn !== ''): ?><a class="s-btn <?= $isNext ? '' : 'quiet ' ?>sm" href="<?= e(url($href)) ?>"><?= e($btn) ?></a><?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    </section>
+    <script>
+        (function () {
+            // "Hide" keeps it away on this device until something changes how many steps are left.
+            var box = document.getElementById('first-steps'), key = 'pn-tutor-steps', left = '<?= $stepsLeft ?>';
+            try { if (localStorage.getItem(key) === left) { box.hidden = true; return; } } catch (e) {}
+            var b = box.querySelector('[data-hide-steps]');
+            b.hidden = false;
+            b.addEventListener('click', function () { try { localStorage.setItem(key, left); } catch (e) {} box.hidden = true; });
+        })();
+    </script>
 <?php endif; ?>
 
 <div class="th-stats">

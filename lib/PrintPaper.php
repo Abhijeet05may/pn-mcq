@@ -524,6 +524,75 @@ final class PrintPaper
         return ['id' => $id, 'added' => $added, 'short' => $short];
     }
 
+    // ---- a quick paper for teacher users (1.78.0) ---------------------------------------------
+
+    /**
+     * A whole paper from one form: a kind, chapters, how many questions and a
+     * level ('' or 'mix': any). The questions are picked first, a share from
+     * each chapter in turn, and the paper is made only when at least one was
+     * found, so a search that finds nothing never uses up one of the month's
+     * papers. Fewer found than asked: the paper has what there was.
+     *
+     * @return array{id:int, added:int, want:int}
+     */
+    public static function quick(array $staff, string $kind, array $chapterIds, int $count, string $level, string $title = ''): array
+    {
+        if (!self::isTutor($staff)) {
+            throw new InvalidArgumentException('A quick paper is for teacher accounts.');
+        }
+        if (!isset(self::KINDS[$kind])) {
+            throw new InvalidArgumentException('Choose DPP, practice paper or test paper.');
+        }
+        $names = [];
+        foreach (self::chapters($staff) as $c) {
+            $names[(int)$c['id']] = (string)$c['name'];
+        }
+        $chosen = array_values(array_intersect(array_keys($names), array_map('intval', $chapterIds)));
+        if (!$chosen) {
+            throw new InvalidArgumentException('Tick at least one chapter you may use.');
+        }
+        $max = min(self::MAX_ITEMS, Tutor::limits((int)$staff['id'])['questions']);
+        if ($count < 1 || $count > $max) {
+            throw new InvalidArgumentException('Ask for 1 to ' . $max . ' questions.');
+        }
+        $byLevel = isset(self::LEVELS[$level]);
+        // Each chapter's questions in a random order, then one from each in turn.
+        $lists = [];
+        foreach ($chosen as $ch) {
+            $lists[] = array_map('intval', array_column(Db::all(
+                'SELECT q.id FROM questions q WHERE q.chapter_id = ? AND ' . self::bankSql('q') . ($byLevel ? ' AND q.difficulty = ?' : '')
+                . ' ORDER BY RAND() LIMIT ' . $count, $byLevel ? [$ch, $level] : [$ch]), 'id'));
+        }
+        $pick = [];
+        for ($round = 0; count($pick) < $count; $round++) {
+            $any = false;
+            foreach ($lists as $l) {
+                if (isset($l[$round]) && count($pick) < $count) {
+                    $pick[] = $l[$round];
+                    $any = true;
+                }
+            }
+            if (!$any) {
+                break;
+            }
+        }
+        if (!$pick) {
+            throw new InvalidArgumentException($byLevel
+                ? 'Those chapters have no ' . strtolower(self::LEVELS[$level]) . ' questions. Try Mix, or other chapters.'
+                : 'Those chapters have no questions you can use yet. Try other chapters.');
+        }
+        if (trim($title) === '') {
+            $title = self::KINDS[$kind] . ' · ' . $names[$chosen[0]] . (count($chosen) > 1 ? ' + ' . (count($chosen) - 1) . ' more' : '') . ' · ' . date('j M');
+        }
+        $t = Tutor::find((int)$staff['id']) ?? [];
+        $id = self::create($staff, [
+            'kind' => $kind, 'title' => mb_substr($title, 0, 160),
+            'header_name' => (string)(($t['institute_name'] ?? '') ?: ($t['name'] ?? '')),
+            'duration_min' => '', 'instructions' => '', 'show_marks' => 1,
+        ]);
+        return ['id' => $id, 'added' => self::insert($id, $pick, 'bank_question_id', '', ''), 'want' => $count];
+    }
+
     /** Add questions from the teacher's own pool. Returns how many were added. */
     public static function addPool(array $staff, int $id, array $poolIds, string $section = '', string $marks = ''): int
     {

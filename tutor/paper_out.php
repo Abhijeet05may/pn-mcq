@@ -19,6 +19,10 @@ if ($why !== null) {
     redirect($id > 0 ? 'tutor/paper.php?id=' . $id : 'tutor/papers.php');
 }
 $printTrialMark = Tutor::printsAsTrial($tutor) ? 'Free trial · ' . brand_name() : null;
+// "Download PDF" (1.78.0): the print window opens by itself, the file is named after the paper, and a guide says how to save it.
+$printDownload = !empty($_GET['download']);
+$printGuide = true;
+Tutor::notePrint((int)$tutor['id'], (int)($_GET['id'] ?? 0));
 $printAs = Tutor::who($tutor);
 $listPage = 'tutor/papers.php';
 require __DIR__ . '/../includes/print_paper_out.php';

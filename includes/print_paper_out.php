@@ -42,7 +42,11 @@ $twoUp = static function (array $q, array $order): bool {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
+    <?php if (!empty($printGuide)): /* The browser names a saved PDF after the title: the paper's name, nothing more. */ ?>
+    <title><?= e(trim(preg_replace('/[\\\\\/:*?"<>|]+/', ' ', (string)$paper['title']))) ?><?= $set === 'B' ? ' - Set B' : '' ?><?= $keyMode ? ' - Answer key' : '' ?></title>
+    <?php else: ?>
     <title><?= e((string)$paper['title']) ?><?= $keyMode ? ' · answer key' : '' ?> · Set <?= $set ?></title>
+    <?php endif; ?>
     <?= favicon_tag() ?>
     <link rel="stylesheet" href="<?= e(url('assets/css/tokens.css')) ?>">
     <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
@@ -102,6 +106,14 @@ $twoUp = static function (array $q, array $order): bool {
             .bar { display: none; }
             .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
         }
+        .guide { width: 210mm; max-width: calc(100% - 24px); margin: 12px auto 0; padding: 10px 16px; background: var(--surface-raised);
+                 border: 1px solid var(--border); border-radius: 8px; font-size: 10pt; }
+        .guide summary { cursor: pointer; font-weight: 600; color: var(--accent); }
+        .guide-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px 18px; margin-top: 8px; }
+        .guide ol { margin: 4px 0 0; padding-left: 18px; }
+        .guide li { margin: 2px 0; }
+        .guide-note { margin: 8px 0 2px; color: var(--text-muted); font-size: 9.5pt; }
+        @media print { .guide { display: none; } }
         /* A teacher user's free trial: across every page, on screen and on paper (fixed repeats per printed page). */
         .trial-mark { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; overflow: hidden; }
         .trial-mark span { transform: rotate(-32deg); font-size: 44pt; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap;
@@ -111,12 +123,26 @@ $twoUp = static function (array $q, array $order): bool {
 <body>
 <?php if (!empty($printTrialMark)): ?><div class="trial-mark" aria-hidden="true"><span><?= e((string)$printTrialMark) ?></span></div><?php endif; ?>
 <div class="bar">
-    <button type="button" class="go" onclick="window.print()">Print or save as PDF</button>
+    <button type="button" class="go" onclick="window.print()"><?= !empty($printGuide) ? 'Download PDF / Print' : 'Print or save as PDF' ?></button>
     <a href="<?= e($self . ($keyMode ? '&key=1' : '')) ?>"<?= $set === 'A' ? ' aria-current="page"' : '' ?>>Set A</a>
     <a href="<?= e($self . '&set=B' . ($keyMode ? '&key=1' : '')) ?>"<?= $set === 'B' ? ' aria-current="page"' : '' ?>>Set B</a>
     <a href="<?= e($self . ($set === 'B' ? '&set=B' : '') . ($keyMode ? '' : '&key=1')) ?>"><?= $keyMode ? 'The paper' : 'Answer key' ?></a>
     <span class="hint">In the print window choose "Save as PDF" for a file.</span>
 </div>
+<?php if (!empty($printGuide)): /* A teacher user's guide to saving the PDF (1.78.0); open the first time, then folded. */ ?>
+<details class="guide" id="pdf-guide">
+    <summary>How to save this as a PDF</summary>
+    <div class="guide-cols">
+        <div><b>On a computer</b>
+            <ol><li>Press <i>Download PDF / Print</i>; a print window opens.</li><li>Set <i>Destination</i> (or <i>Printer</i>) to <i>Save as PDF</i>.</li><li>Press <i>Save</i> and choose a folder. The file is named after the paper.</li></ol></div>
+        <div><b>On an Android phone</b>
+            <ol><li>Press <i>Download PDF / Print</i>.</li><li>At the top, choose <i>Save as PDF</i> in place of a printer.</li><li>Tap the round PDF button and then <i>Save</i>; it goes to Downloads.</li></ol></div>
+        <div><b>On an iPhone or iPad</b>
+            <ol><li>Press <i>Download PDF / Print</i>.</li><li>Tap the <i>Share</i> button at the top of the print screen.</li><li>Choose <i>Save to Files</i>, or send it straight on WhatsApp.</li></ol></div>
+    </div>
+    <p class="guide-note">To print on paper, choose your printer in the same window. Set B and the answer key save the same way.</p>
+</details>
+<?php endif; ?>
 
 <div class="sheet tex">
     <div class="top">
@@ -210,5 +236,23 @@ $twoUp = static function (array $q, array $order): bool {
         renderMathInElement(document.querySelector('.tex'), { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}, {left: '\\[', right: '\\]', display: true}], throwOnError: false });
     }
 </script>
+<?php if (!empty($printGuide)): ?>
+<script>
+    (function () {
+        // The guide opens the first time on this device, then stays folded.
+        var g = document.getElementById('pdf-guide');
+        try {
+            if (g && !localStorage.getItem('pn-pdf-guide')) { g.open = true; localStorage.setItem('pn-pdf-guide', '1'); }
+        } catch (e) { if (g) { g.open = true; } }
+        <?php if (!empty($printDownload)): ?>
+        // "Download PDF": once the maths, fonts and pictures are drawn, open the print window by itself.
+        window.addEventListener('load', function () {
+            var go = function () { setTimeout(function () { window.print(); }, 250); };
+            if (document.fonts && document.fonts.ready) { document.fonts.ready.then(go); } else { go(); }
+        });
+        <?php endif; ?>
+    })();
+</script>
+<?php endif; ?>
 </body>
 </html>

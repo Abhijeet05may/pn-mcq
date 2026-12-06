@@ -111,10 +111,12 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
         </div>
     <?php elseif ($items): ?>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-            <a class="s-btn" href="<?= e(url('tutor/paper_out.php?id=' . $id)) ?>" target="_blank" rel="noopener">Print the paper</a>
-            <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&set=B')) ?>" target="_blank" rel="noopener">Set B</a>
-            <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&key=1')) ?>" target="_blank" rel="noopener">Answer key</a>
+            <a class="s-btn" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&download=1')) ?>" target="_blank" rel="noopener"><?= tutor_icon('download') ?> Download PDF</a>
+            <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&key=1&download=1')) ?>" target="_blank" rel="noopener">Answer key PDF</a>
+            <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&set=B&download=1')) ?>" target="_blank" rel="noopener">Set B</a>
+            <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id)) ?>" target="_blank" rel="noopener">Preview</a>
         </div>
+        <?php if (!empty($paper['printed_at'])): ?><p class="s-small s-muted" style="margin: 8px 0 0;">Last downloaded <?= e(date('j M Y, g:i a', (int)strtotime((string)$paper['printed_at']))) ?>.</p><?php endif; ?>
         <?php if ($asTrial): ?><p class="s-small s-muted" style="margin: 8px 0 0;">On the free trial every printed page carries a "Free trial" mark<?= $onSale ? '; <a href="' . e(url('tutor/products.php')) . '">buy access</a> to print without it' : '' ?>.</p><?php endif; ?>
     <?php else: ?>
         <p class="s-small s-muted" style="margin: 0;">Add questions below, then print.</p>

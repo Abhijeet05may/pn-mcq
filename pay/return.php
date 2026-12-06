@@ -28,6 +28,8 @@ if ($forTutor) {
     $purchase = $pay && $pay['purchase_id'] ? Db::one('SELECT ends_at FROM plan_purchases WHERE id = ?', [(int)$pay['purchase_id']]) : null;
 }
 $home = $forTutor ? url('tutor/index.php') : url('student/home.php');
+// A teacher goes on to their first paper, or to download the ones they have (1.78.0): Home shows what the purchase gives.
+$tutorHasPapers = $forTutor && (bool)Db::value("SELECT 1 FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ? LIMIT 1", [(int)$pay['tutor_id']]);
 $shop = $forTutor ? url('tutor/products.php') : url('student/plans.php');
 // Institute fees paid online (migration 074): back to the fees, with the receipt number.
 $forFee = $pay && !empty($pay['student_fee_id']);
@@ -70,7 +72,7 @@ $officer = Privacy::officer();
             </div>
             <?php endif; ?>
             <p class="alt-link">Payment reference: <strong><?= e($pay['order_ref']) ?></strong></p>
-            <a class="btn" href="<?= e($home) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;"><?= $forFee ? 'Back to fees' : ($forTutor ? 'Go to my papers' : 'Go to my dashboard') ?></a>
+            <a class="btn" href="<?= e($home) ?>" style="display: block; text-align: center; text-decoration: none; margin-top: 16px;"><?= $forFee ? 'Back to fees' : ($forTutor ? ($tutorHasPapers ? 'Download your papers' : 'Make your first paper') : 'Go to my dashboard') ?></a>
         <?php elseif ($pay && $pay['status'] === 'created'): ?>
             <div class="header-logo"><h1>Payment being confirmed</h1></div>
             <div class="notice">If money has left your account, <?= $forFee ? 'it goes on the fee account' : ($forTutor ? 'it starts' : 'your plan starts') ?> as soon as the payment company confirms it, usually within a few minutes, and we email you a receipt.</div>

@@ -153,7 +153,7 @@ try {
 
     // ---- building a paper -----------------------------------------------------------------------------
     $pp = http($t, 'tutor/papers.php');
-    check('with access the page offers to start a paper', str_contains($pp['body'], 'Start a paper') && str_contains($pp['body'], '0 of 2 papers'));
+    check('with access the page offers to start a paper', str_contains($pp['body'], 'Start an empty paper') && str_contains($pp['body'], '0 of 2 papers'));
     $r = http($t, 'tutor/papers.php', ['_csrf' => csrf($pp['body']), 'title' => "ZZ TP DPP $tag", 'kind' => 'dpp', 'header_name' => "ZZ Meera Classes $tag", 'show_marks' => '1']);
     $pid = (int)Db::value("SELECT id FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ?", [$tid]);
     check('a paper is started as theirs', $pid > 0 && str_contains($r['loc'], 'tutor/paper.php?id=' . $pid));
