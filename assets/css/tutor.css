@@ -141,3 +141,17 @@
 /* On a phone their papers come first; the forms to start one follow (New paper jumps there). */
 .tp-split > .s-split-main { order: -1; }
 @media (min-width: 1100px) { .tp-new { display: none; } }
+
+/* Printing is the plan's (1.77.0): the note where printing is closed, and the band before access ends. */
+.tp-renew { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 14px;
+    border-radius: 12px; background: var(--s-danger-soft); border: 1px solid var(--s-line-soft); }
+.tp-renew p { margin: 0; font-size: 14px; color: var(--s-ink); flex: 1 1 240px; }
+.tp-renew-band { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; margin: 0 0 16px; border-radius: 14px;
+    border: 1px solid var(--s-line-soft); }
+.tp-renew-band > div { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; }
+.tp-renew-band b { color: var(--s-ink); }
+.tp-renew-band span:not(.th-ico) { font-size: 13.5px; color: var(--s-ink-dim); }
+.tp-renew-band.soon { background: var(--s-warn-soft); }
+.tp-renew-band.soon .th-ico { background: var(--s-card); color: var(--s-warn); }
+.tp-renew-band.ended { background: var(--s-danger-soft); }
+.tp-renew-band.ended .th-ico { background: var(--s-card); color: var(--s-danger); }

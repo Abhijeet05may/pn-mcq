@@ -3697,6 +3697,31 @@ counted, as before. Test: `tools/test_tutor_papers.php`.
   `PrintPaper::listFor()`; on a phone the list comes before the forms
   (`.tp-split`).
 
+## Later additions (no migration, 1.77.0)
+
+**Printing is part of a teacher user's plan** (owner's rule of 7 Dec 2026:
+they pay to make papers and to download them).
+- **Whether they may print is `Tutor::printBlock()` and nowhere else**: the
+  paper, Set B and the answer key, only while `paperAccess()` is open or
+  within the setting `tutor_print_grace_days` (super admin, Tutors > The usual
+  limits, 0 to 30, default 0) after it ends. `tutor/paper_out.php` asks it
+  before anything is drawn and sends a refusal back to the paper page; every
+  Print link (paper page, cards, Home) asks it too. The papers stay. "Save as
+  PDF" is the browser's: closing the print page is the only lock there is.
+- **The trial's mark** (`Tutor::printsAsTrial()`): while only the free trial
+  opens access (no grant of the super admin's own today, every running
+  purchase `TutorShop::isTrial()`, or in the days after, the last one was),
+  `tutor/paper_out.php` sets `$printTrialMark` and
+  `includes/print_paper_out.php` draws it across every page (a fixed element
+  repeats on each printed page) and adds "Made on a free trial" to the foot.
+- **Renewing** (`Tutor::renewState()`, `RENEW_DAYS` 3): 'soon' with three days
+  or fewer left, 'ended' once over; a renewal waiting to start already carries
+  the end on (`TutorShop::today()`). Home draws the band.
+  `Tutor::queueRenewReminders()` (from `cron/mail.php`, only with the site
+  address saved) queues the optional `tutor_access` email once per stage and
+  end date (refs `tutorend:<id>:<day>`, `tutorended:<id>:<day>`).
+- Test: `tools/test_tutor_print_plan.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -57,6 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 set_setting($k, $v);
             }
+            // Days papers still print after a teacher's access ends (1.77.0); 0: printing stops with access.
+            $grace = trim((string)($_POST['tutor_print_grace_days'] ?? '0'));
+            if (!ctype_digit($grace) || (int)$grace > 30) {
+                throw new InvalidArgumentException('Give the days papers still print as a number from 0 to 30.');
+            }
+            set_setting('tutor_print_grace_days', $grace);
             flash('The usual limits are saved.');
         }
         redirect('super/tutors.php');
@@ -239,9 +245,10 @@ require __DIR__ . '/../includes/header.php';
                 <?= csrf_field() ?><input type="hidden" name="action" value="defaults">
                 <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-pm">Papers a month</label><input type="number" id="d-pm" name="tutor_papers_month" class="form-control" min="1" max="1000" required value="<?= e((string)(get_setting('tutor_papers_month') ?: Tutor::DEFAULT_PAPERS_MONTH)) ?>"></div>
                 <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-pq">Questions a paper</label><input type="number" id="d-pq" name="tutor_paper_questions" class="form-control" min="1" max="<?= PrintPaper::MAX_ITEMS ?>" required value="<?= e((string)(get_setting('tutor_paper_questions') ?: Tutor::DEFAULT_PAPER_QUESTIONS)) ?>"></div>
+                <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-pg">Days papers still print after access ends</label><input type="number" id="d-pg" name="tutor_print_grace_days" class="form-control" min="0" max="30" required value="<?= Tutor::printGraceDays() ?>"></div>
                 <button type="submit" class="btn">Save</button>
             </form>
-            <p class="cell-sub" style="margin-bottom: 0;">For every teacher without limits of their own. A teacher's own numbers, on their row above, take the place of these.</p>
+            <p class="cell-sub" style="margin-bottom: 0;">For every teacher without limits of their own. A teacher's own numbers, on their row above, take the place of these. Printing a paper, its Set B and its answer key comes with access: with 0 days it stops the day access ends; the papers stay, to print again on renewing. Prints made on the free trial carry a "Free trial" mark on every page.</p>
         </div>
     </div>
 <?php endif; ?>

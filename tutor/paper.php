@@ -18,6 +18,10 @@ if (!$paper) {
     redirect('tutor/papers.php');
 }
 $access = Tutor::paperAccess($tutor);
+// Printing is the plan's too (1.77.0): closed once access ends; the trial's prints carry its mark.
+$printWhy = Tutor::printBlock($tutor);
+$asTrial = $printWhy === null && Tutor::printsAsTrial($tutor);
+$onSale = TutorShop::ready() && TutorShop::products(true);
 $self = 'tutor/paper.php?id=' . $id;
 $pick = ['chapter' => (int)($_GET['chapter'] ?? 0), 'type' => (string)($_GET['type'] ?? ''), 'level' => (string)($_GET['level'] ?? ''),
     'text' => (string)($_GET['text'] ?? ''), 'page' => max(1, (int)($_GET['page'] ?? 1))];
@@ -100,12 +104,18 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
 <div class="s-split-main">
 <section class="s-card">
     <p style="margin: 0 0 10px;"><?= e(PrintPaper::KINDS[$paper['kind']] ?? '') ?> · <?= count($items) ?> of up to <?= (int)$access['max_questions'] ?> questions<?= $total > 0 ? ' · ' . e(PrintPaper::num($total)) . ' marks' : '' ?></p>
-    <?php if ($items): ?>
+    <?php if ($items && $printWhy !== null): ?>
+        <div class="tp-renew" role="note">
+            <p><?= e($printWhy) ?></p>
+            <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>">Buy access</a><?php endif; ?>
+        </div>
+    <?php elseif ($items): ?>
         <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <a class="s-btn" href="<?= e(url('tutor/paper_out.php?id=' . $id)) ?>" target="_blank" rel="noopener">Print the paper</a>
             <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&set=B')) ?>" target="_blank" rel="noopener">Set B</a>
             <a class="s-btn quiet" href="<?= e(url('tutor/paper_out.php?id=' . $id . '&key=1')) ?>" target="_blank" rel="noopener">Answer key</a>
         </div>
+        <?php if ($asTrial): ?><p class="s-small s-muted" style="margin: 8px 0 0;">On the free trial every printed page carries a "Free trial" mark<?= $onSale ? '; <a href="' . e(url('tutor/products.php')) . '">buy access</a> to print without it' : '' ?>.</p><?php endif; ?>
     <?php else: ?>
         <p class="s-small s-muted" style="margin: 0;">Add questions below, then print.</p>
     <?php endif; ?>
@@ -202,7 +212,7 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
         <?php endif; ?>
     </section>
 <?php else: ?>
-    <section class="s-card"><p class="s-muted" style="margin: 0;"><?= e($access['why']) ?> You can still print the papers you made.</p></section>
+    <section class="s-card"><p class="s-muted" style="margin: 0;"><?= e($access['why']) ?><?= $printWhy === null ? ' You can still print the papers you made.' : '' ?></p></section>
 <?php endif; ?>
 
 <section class="s-card">

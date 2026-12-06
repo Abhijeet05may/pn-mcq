@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.77.0 — 7 December 2026
+
+- **Printing is part of a teacher account's plan.** A paper, its Set B and its
+  answer key print only while the teacher's access runs. Once it ends the
+  print page does not open; the papers are kept and print again on renewing.
+  The super admin may allow a few days after the end (Teacher users > The
+  usual limits, 0 by default).
+- **Free-trial prints are marked.** While a teacher is on the free trial,
+  every printed page carries a faint "Free trial" mark and the foot says it
+  was made on a free trial. A paid product or the super admin's own grant
+  prints without it.
+- **Reminders to renew.** Three days before a teacher's access ends, Home
+  shows a band with the day and a Renew button, and an email goes out; once
+  it has ended, a red band and one more email. Nothing is sent when the next
+  product is already bought.
+
 ## 1.76.3 — 7 December 2026
 
 - **A teacher account's papers as cards.** My papers shows each paper as a

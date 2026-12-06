@@ -5,8 +5,8 @@
 // never a coming group test's, within the papers a month and questions a paper
 // they are allowed; staff and teacher users never see each other's papers;
 // the print carries the teacher's own institute and logo and a line naming
-// them as licensee; access that ended stops new papers and new questions but
-// keeps printing; deleting the account takes their papers. Removes everything
+// them as licensee; access that ended stops new papers, new questions and
+// printing (1.77.0); deleting the account takes their papers. Removes everything
 // it made, and puts settings back.
 //
 //     php tools/test_tutor_papers.php
@@ -207,7 +207,10 @@ try {
     Db::run('UPDATE tutors SET access_until = ? WHERE id = ?', [date('Y-m-d', strtotime('-1 day')), $tid]);
     $bp = http($t, 'tutor/paper.php?id=' . $pid);
     check('access that ended stops new questions, and says so', str_contains($bp['body'], 'Your access ended') && !str_contains($bp['body'], 'name="action" value="random"'));
-    check('but the papers made still print', http($t, 'tutor/paper_out.php?id=' . $pid)['code'] === 200);
+    // 1.77.0: printing is the plan's too; the papers stay.
+    $po = http($t, 'tutor/paper_out.php?id=' . $pid . '&key=1');
+    check('nor do papers print once access ended (the answer key neither); the papers stay', $po['code'] === 302 && str_contains($po['loc'], 'tutor/paper.php?id=' . $pid)
+        && !str_contains($bp['body'], 'tutor/paper_out.php?id=' . $pid) && str_contains($bp['body'], 'Renew it to print') && (bool)PrintPaper::find($pid));
 
     // ---- deleting the account ----------------------------------------------------------------------------
     Tutor::deleteSelf($tid);

@@ -102,9 +102,14 @@ $twoUp = static function (array $q, array $order): bool {
             .bar { display: none; }
             .sheet { width: auto; margin: 0; padding: 0; box-shadow: none; }
         }
+        /* A teacher user's free trial: across every page, on screen and on paper (fixed repeats per printed page). */
+        .trial-mark { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; pointer-events: none; overflow: hidden; }
+        .trial-mark span { transform: rotate(-32deg); font-size: 44pt; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap;
+                           color: var(--text-muted); opacity: 0.16; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     </style>
 </head>
 <body>
+<?php if (!empty($printTrialMark)): ?><div class="trial-mark" aria-hidden="true"><span><?= e((string)$printTrialMark) ?></span></div><?php endif; ?>
 <div class="bar">
     <button type="button" class="go" onclick="window.print()">Print or save as PDF</button>
     <a href="<?= e($self . ($keyMode ? '&key=1' : '')) ?>"<?= $set === 'A' ? ' aria-current="page"' : '' ?>>Set A</a>
@@ -195,7 +200,7 @@ $twoUp = static function (array $q, array $order): bool {
         </div>
     <?php endif; ?>
 
-    <div class="foot"><?= e($head) ?> · Paper <?= $id ?> · Set <?= $set ?><?php if ($byTutor): ?> · Licensed to <?= e((string)$paper['owner_name']) ?> (<?= e((string)$paper['owner_email']) ?>) by <?= e(brand_name()) ?><?php endif; ?></div>
+    <div class="foot"><?= e($head) ?> · Paper <?= $id ?> · Set <?= $set ?><?php if ($byTutor): ?> · Licensed to <?= e((string)$paper['owner_name']) ?> (<?= e((string)$paper['owner_email']) ?>) by <?= e(brand_name()) ?><?php endif; ?><?php if (!empty($printTrialMark)): ?> · Made on a free trial<?php endif; ?></div>
 </div>
 
 <script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>

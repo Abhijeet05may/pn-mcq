@@ -42,6 +42,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $templates = $access['can_start'] ? PrintPaper::templates() : [];
 $tplChapters = $templates ? PrintPaper::chapters($who) : [];
 $list = PrintPaper::listFor($who);
+// Printing is the plan's too (1.77.0).
+$printWhy = Tutor::printBlock($tutor);
+$onSale = TutorShop::ready() && TutorShop::products(true);
 // Tabs by kind and a search by title, over the list already read.
 $kindTab = isset(PrintPaper::KINDS[$_GET['kind'] ?? '']) ? (string)$_GET['kind'] : '';
 $search = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 80);
@@ -112,6 +115,12 @@ tutor_open('My papers', $tutor, 'papers');
 <div class="s-split-main">
 <section class="s-card">
     <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div><?php if ($access['can_start']): ?><a class="tp-new" href="#start">+ New paper</a><?php endif; ?></div>
+    <?php if ($list && $printWhy !== null): ?>
+        <div class="tp-renew" role="note">
+            <p><?= e($printWhy) ?></p>
+            <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>">Buy access</a><?php endif; ?>
+        </div>
+    <?php endif; ?>
     <?php if ($access['open']):
         $usedShare = $access['per_month'] > 0 ? min(100, (int)round(100 * $access['used'] / $access['per_month'])) : 100;
         $usedState = $access['used'] >= $access['per_month'] ? 'full' : ($usedShare >= 80 ? 'near' : ''); ?>
@@ -159,9 +168,11 @@ tutor_open('My papers', $tutor, 'papers');
                         </div>
                         <div class="tp-actions">
                             <a class="s-btn sm" href="<?= e($open) ?>"><?= $n > 0 ? 'Open' : 'Add questions' ?></a>
-                            <?php if ($n > 0): ?>
+                            <?php if ($n > 0 && $printWhy === null): ?>
                                 <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid)) ?>" target="_blank" rel="noopener">Print</a>
                                 <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&key=1')) ?>" target="_blank" rel="noopener">Answer key</a>
+                            <?php elseif ($n > 0 && $onSale): ?>
+                                <a class="s-btn quiet sm" href="<?= e(url('tutor/products.php')) ?>">Renew to print</a>
                             <?php endif; ?>
                         </div>
                     </li>

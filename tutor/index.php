@@ -21,6 +21,9 @@ $usedPct = min(100, (int)round(100 * (int)$access['used'] / $perMonth));
 $logo = !empty($tutor['logo_path']) ? image_url((string)$tutor['logo_path']) : null;
 $trialUntil = TutorShop::ready() ? TutorShop::trialUntil((int)$tutor['id']) : null;
 $first = trim(explode(' ', (string)$tutor['name'])[0]) ?: (string)$tutor['name'];
+// A few days before access ends, and once it has (1.77.0).
+$renew = Tutor::renewState($tutor);
+$printOpen = Tutor::printBlock($tutor) === null;
 
 tutor_open('Home', $tutor, 'index');
 ?>
@@ -40,6 +43,22 @@ tutor_open('Home', $tutor, 'index');
         <a class="s-btn" href="<?= e(url('tutor/products.php')) ?>"><?= tutor_icon('products') ?> Buy access</a>
     <?php endif; ?>
 </section>
+
+<?php if ($renew): $rWhen = date('j M Y', (int)strtotime($renew['until'])); $rWhat = $renew['trial'] ? 'Your free trial' : 'Your access'; ?>
+    <div class="tp-renew-band <?= $renew['stage'] === 'ended' ? 'ended' : 'soon' ?>" role="<?= $renew['stage'] === 'ended' ? 'alert' : 'status' ?>">
+        <span class="th-ico"><?= tutor_icon($renew['stage'] === 'ended' ? 'lock' : 'key') ?></span>
+        <div>
+            <?php if ($renew['stage'] === 'soon'): ?>
+                <b><?= e($rWhat) ?> ends <?= $renew['days'] === 0 ? 'today' : ($renew['days'] === 1 ? 'tomorrow' : 'in ' . $renew['days'] . ' days') ?>, on <?= e($rWhen) ?>.</b>
+                <span>After that you cannot start a paper or print the ones you made. <?= $onSale ? 'Buy access now and the new days follow straight on.' : 'Ask the institute to open it again.' ?></span>
+            <?php else: ?>
+                <b><?= e($rWhat) ?> ended on <?= e($rWhen) ?>.</b>
+                <span>Your papers are all kept. <?= $onSale ? 'Buy access to start papers and print them again.' : 'Ask the institute to open it again.' ?></span>
+            <?php endif; ?>
+        </div>
+        <?php if ($onSale): ?><a class="s-btn sm" href="<?= e(url('tutor/products.php')) ?>"><?= $renew['stage'] === 'ended' ? 'Buy access' : 'Renew' ?></a><?php endif; ?>
+    </div>
+<?php endif; ?>
 
 <div class="th-stats">
     <div class="th-stat<?= $access['open'] ? '' : ' off' ?>">
@@ -74,7 +93,7 @@ tutor_open('Home', $tutor, 'index');
                                 <a href="<?= e(url('tutor/paper.php?id=' . (int)$p['id'])) ?>"><?= e((string)$p['title']) ?></a>
                                 <span><?= e(PrintPaper::KINDS[$p['kind']] ?? '') ?> · <?= (int)$p['items'] ?> question<?= (int)$p['items'] === 1 ? '' : 's' ?> · <?= e(date('j M Y', (int)strtotime((string)$p['updated_at']))) ?></span>
                             </div>
-                            <?php if ((int)$p['items'] > 0): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
+                            <?php if ((int)$p['items'] > 0 && $printOpen): ?><a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . (int)$p['id'])) ?>" target="_blank" rel="noopener">Print</a><?php endif; ?>
                         </li>
                     <?php endforeach; ?>
                 </ul>

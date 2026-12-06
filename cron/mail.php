@@ -43,6 +43,8 @@ try {
         $mocks = Notify::queueMockOpenings();
         $digest = Notify::queueStaffDigest();
         $plans = Notify::queuePlanReminders();
+        // A teacher user's paper builder access ending soon, or just ended (1.77.0).
+        $plans += Tutor::queueRenewReminders();
         $groups = GroupTest::queueReminders();
         $notes = Notify::queueNewNotes();
         // The day's classes, once each morning (Phase 10.1).

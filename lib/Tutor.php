@@ -412,6 +412,128 @@ final class Tutor
         return $a['can_start'] ? null : $a['why'];
     }
 
+    // ---- printing is part of the plan (1.77.0) -------------------------------------------------------
+
+    /** How many days lead up to the end of access before they are reminded. */
+    public const RENEW_DAYS = 3;
+
+    /** Days papers still print after access ends (setting tutor_print_grace_days; 0: none). */
+    public static function printGraceDays(): int
+    {
+        $v = get_setting('tutor_print_grace_days');
+        return $v === null || $v === '' ? 0 : max(0, min(30, (int)$v));
+    }
+
+    /**
+     * Why their papers may not be printed now (the paper, Set B and the
+     * answer key alike), or null. Printing, like making a paper, is the
+     * plan's: once access ends, and the super admin's days after it, nothing
+     * prints. The papers stay, to print again on renewing.
+     */
+    public static function printBlock(array $t): ?string
+    {
+        if (($t['status'] ?? '') !== 'active') {
+            return 'This teacher account is not open.';
+        }
+        $a = self::paperAccess($t);
+        if ($a['open']) {
+            return null;
+        }
+        $grace = self::printGraceDays();
+        if ($a['until'] !== null && $grace > 0 && date('Y-m-d') <= date('Y-m-d', (int)strtotime($a['until'] . ' +' . $grace . ' days'))) {
+            return null;
+        }
+        return $a['until'] === null
+            ? 'Printing comes with access to the paper builder.'
+            : 'Your access ended on ' . date('j M Y', (int)strtotime((string)$a['until'])) . '. Renew it to print your papers again; they are all kept.';
+    }
+
+    /**
+     * True while what lets them print is only the free trial: no grant of the
+     * super admin's own covers today and every purchase running is the trial
+     * (or, in the days after access ends, the last one was). Their prints then
+     * carry the trial's mark.
+     */
+    public static function printsAsTrial(array $t): bool
+    {
+        $today = date('Y-m-d');
+        if (!empty($t['access_until']) && $t['access_until'] >= $today) {
+            return false;
+        }
+        if (!TutorShop::ready()) {
+            return false;
+        }
+        $running = TutorShop::active((int)$t['id']);
+        if ($running) {
+            foreach ($running as $u) {
+                if (!TutorShop::isTrial($u)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        $last = Db::one('SELECT * FROM tutor_purchases WHERE tutor_id = ? AND starts_on <= CURDATE() ORDER BY ends_on DESC, id DESC LIMIT 1', [(int)$t['id']]);
+        return $last !== null && TutorShop::isTrial($last) && (empty($t['access_until']) || $t['access_until'] < $last['ends_on']);
+    }
+
+    /**
+     * Whether to remind them now: 'soon' with RENEW_DAYS or fewer left (0:
+     * ends today), 'ended' once it has ended; null otherwise. A renewal
+     * waiting to start already carries the end on (TutorShop::today()).
+     *
+     * @return array{stage: string, until: string, days: int, trial: bool}|null
+     */
+    public static function renewState(array $t): ?array
+    {
+        $a = self::paperAccess($t);
+        if ($a['until'] === null) {
+            return null;
+        }
+        $days = (int)round(((int)strtotime((string)$a['until']) - (int)strtotime(date('Y-m-d'))) / 86400);
+        $trial = self::printsAsTrial($t);
+        if ($a['open']) {
+            return $days <= self::RENEW_DAYS ? ['stage' => 'soon', 'until' => (string)$a['until'], 'days' => max(0, $days), 'trial' => $trial] : null;
+        }
+        return ['stage' => 'ended', 'until' => (string)$a['until'], 'days' => $days, 'trial' => $trial];
+    }
+
+    /**
+     * From cron/mail.php: one email RENEW_DAYS before their access ends and
+     * one the day after it ended (or the day after that, should the job miss
+     * a day), each once for that end date. Only open accounts, only while
+     * teacher users are on.
+     */
+    public static function queueRenewReminders(): int
+    {
+        if (!self::on() || !TutorShop::ready()) {
+            return 0;
+        }
+        $from = date('Y-m-d', strtotime('-2 days'));
+        $to = date('Y-m-d', strtotime('+' . self::RENEW_DAYS . ' days'));
+        $rows = Db::all("SELECT * FROM tutors t WHERE t.status = 'active' AND (t.access_until BETWEEN ? AND ?
+                            OR EXISTS (SELECT 1 FROM tutor_purchases u WHERE u.tutor_id = t.id AND u.ends_on BETWEEN ? AND ?))", [$from, $to, $from, $to]);
+        $shop = TutorShop::products(true) ? ['Buy access', Notify::siteUrl('tutor/products.php')] : null;
+        $n = 0;
+        foreach ($rows as $t) {
+            $r = self::renewState($t);
+            if ($r === null || ($r['stage'] === 'ended' && $r['until'] < $from)) {
+                continue;
+            }
+            $what = $r['trial'] ? 'Your free trial of the paper builder' : 'Your access to the paper builder';
+            $when = date('j M Y', (int)strtotime($r['until']));
+            $paras = $r['stage'] === 'soon'
+                ? ['Hello ' . $t['name'] . ',', $what . ' ends on ' . $when . '. After that you cannot start a paper or print the ones you have made.',
+                   $shop ? 'Buy access before then and the new days follow straight on.' : 'Ask the institute to open it again before then.']
+                : ['Hello ' . $t['name'] . ',', $what . ' ended on ' . $when . '. Your papers are all kept.',
+                   $shop ? 'Buy access to start papers and print them again.' : 'Ask the institute to open it again.'];
+            $subject = $r['stage'] === 'soon' ? ($r['trial'] ? 'Your free trial ends on ' : 'Your access ends on ') . date('j M', (int)strtotime($r['until'])) : ($r['trial'] ? 'Your free trial has ended' : 'Your access has ended');
+            if (Notify::queue((string)$t['email'], 'tutor_access', $subject, $paras, $shop, ($r['stage'] === 'soon' ? 'tutorend:' : 'tutorended:') . (int)$t['id'] . ':' . $r['until'])) {
+                $n++;
+            }
+        }
+        return $n;
+    }
+
     /**
      * The super admin opens papers for a teacher until a day, with their own
      * limits (empty: the site's). A staff log line.

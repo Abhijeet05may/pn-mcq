@@ -33,6 +33,8 @@ final class Notify
         'doubt_answered' => ['label' => 'A teacher answers my doubt',      'optional' => true,  'student' => true],
         'mock_open'      => ['label' => 'A new mock paper opens',          'optional' => true,  'student' => true],
         'plan_expiry'    => ['label' => 'My plan is about to end',         'optional' => true,  'student' => true],
+        // A teacher user's paper builder access ending (1.77.0); not a student's switch.
+        'tutor_access'   => ['label' => 'My paper builder access is about to end', 'optional' => true, 'student' => false],
         'new_notes'      => ['label' => 'New study notes are added (once a day)', 'optional' => true, 'student' => true],
         'group_reminder' => ['label' => 'A group test I am in is about to start', 'optional' => true, 'student' => true],
         'new_device'     => ['label' => 'My account is signed in on a new device', 'optional' => true, 'student' => true],
