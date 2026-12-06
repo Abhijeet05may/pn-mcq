@@ -19,6 +19,7 @@ $until = $access['until'] ? date('j M Y', (int)strtotime((string)$access['until'
 $perMonth = max(1, (int)$access['per_month']);
 $usedPct = min(100, (int)round(100 * (int)$access['used'] / $perMonth));
 $logo = !empty($tutor['logo_path']) ? image_url((string)$tutor['logo_path']) : null;
+$trialUntil = TutorShop::ready() ? TutorShop::trialUntil((int)$tutor['id']) : null;
 $first = trim(explode(' ', (string)$tutor['name'])[0]) ?: (string)$tutor['name'];
 
 tutor_open('Home', $tutor, 'index');
@@ -30,6 +31,7 @@ tutor_open('Home', $tutor, 'index');
         <div class="th-chips">
             <?php if ($tutor['institute_name']): ?><span class="th-chip"><?= tutor_icon('profile') ?><?= e((string)$tutor['institute_name']) ?></span><?php endif; ?>
             <span class="th-chip"><?= tutor_icon($access['open'] ? 'key' : 'lock') ?><?= $access['open'] ? 'Paper builder open until ' . e((string)$until) : ($until ? 'Access ended ' . e((string)$until) : 'No access yet') ?></span>
+            <?php if ($trialUntil): ?><span class="th-chip"><?= tutor_icon('products') ?>Free trial until <?= e(date('j M Y', (int)strtotime($trialUntil))) ?></span><?php endif; ?>
         </div>
     </div>
     <?php if ($access['can_start']): ?>

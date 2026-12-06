@@ -104,6 +104,8 @@ final class StaffAudit
         'tutor.grant'   => 'Gave a teacher user a product',
         'tutor.coupon'  => 'Added or changed an offer code for teacher products',
         'tutor.end'     => 'Ended a teacher user\'s purchase',
+        'tutor.trial'   => 'Chose the free trial for new teacher accounts',
+        'tutor.templates' => 'Chose the exam patterns teachers may start a paper from',
         'offline.change' => 'Changed marks of an offline test already published',
         'parent.link'   => 'Added a parent to a student',
         'parent.unlink' => 'Took a parent off a student',

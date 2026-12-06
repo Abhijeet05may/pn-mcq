@@ -46,6 +46,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Coupons::save($cid, ['for_kind' => 'products', 'plan_ids' => []] + $_POST, (string)($me['name'] ?? 'super admin'));
             StaffAudit::log('tutor.coupon', Coupons::normalise((string)($_POST['code'] ?? '')), ['id' => $cid ?: null], $me);
             flash('Code saved.');
+        } elseif ($action === 'trial') {
+            TutorShop::setTrialProduct($me, (int)($_POST['trial_product'] ?? 0));
+            flash(TutorShop::trialProduct() ? 'New teacher accounts now start with a free trial.' : 'The free trial is off.');
         } elseif ($action === 'end') {
             TutorShop::end($me, (int)($_POST['purchase_id'] ?? 0), (string)($_POST['note'] ?? ''));
             flash('Purchase ended. It covered up to yesterday.');
@@ -258,6 +261,27 @@ require __DIR__ . '/../includes/header.php';
     </div>
     <?php endif; ?>
 
+    <div class="panel" id="trial">
+        <div class="panel-head">Free trial on sign-up</div>
+        <div class="panel-body">
+            <?php $trialP = TutorShop::trialProduct(); ?>
+            <?php if (!$products): ?>
+                <span class="cell-sub">Add a product first. A trial is a product given free when a teacher makes an account.</span>
+            <?php else: ?>
+                <form method="post" action="tutor_products.php#trial" class="field-row" style="align-items: end;">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="trial">
+                    <div class="form-group grow-2" style="margin-bottom: 0;"><label class="form-label" for="t-p">Every new teacher account starts free with</label>
+                        <select id="t-p" name="trial_product" class="form-control">
+                            <option value="0">No free trial</option>
+                            <?php foreach ($products as $p): ?><option value="<?= (int)$p['id'] ?>" <?= $trialP && (int)$trialP['id'] === (int)$p['id'] ? 'selected' : '' ?>><?= e((string)$p['name']) ?> · <?= (int)$p['days'] ?> days · <?= (int)$p['papers_month'] ?> papers a month<?= (int)$p['is_active'] ? '' : ' (off sale)' ?></option><?php endforeach; ?>
+                        </select></div>
+                    <button type="submit" class="btn">Save</button>
+                </form>
+                <p class="cell-sub" style="margin-bottom: 0;">Once per account, at sign-up; their Buy access page shows it as "Free trial". Make a product just for the trial (a few days and papers) and keep it off sale, so nobody can buy it. An account deleted and made again with the same email gets the trial again.</p>
+            <?php endif; ?>
+        </div>
+    </div>
+
     <div class="panel">
         <div class="panel-head">Give a product</div>
         <div class="panel-body">
@@ -295,7 +319,7 @@ require __DIR__ . '/../includes/header.php';
                             <td><?= e(date('j M Y', (int)strtotime((string)$u['starts_on']))) ?></td>
                             <td><?= e(date('j M Y', (int)strtotime((string)$u['ends_on']))) ?><?= $running ? '' : ' <span class="pill">over</span>' ?></td>
                             <td class="num"><?= e(Plans::money((int)$u['amount_paise'])) ?></td>
-                            <td><?= match ($u['source']) { 'payment' => 'Online payment', 'coupon' => 'Offer code', default => 'Given' } ?><?php if ($u['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$u['note']) ?></span><?php endif; ?></td>
+                            <td><?= TutorShop::isTrial($u) ? 'Free trial' : match ($u['source']) { 'payment' => 'Online payment', 'coupon' => 'Offer code', default => 'Given' } ?><?php if ($u['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$u['note']) ?></span><?php endif; ?></td>
                             <td class="actions">
                                 <?php if ($running && $u['tutor_name'] !== null): ?>
                                     <form method="post" action="tutor_products.php" class="inline-form" style="display: flex; gap: 6px;">

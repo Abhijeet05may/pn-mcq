@@ -384,6 +384,135 @@ final class PrintPaper
         return self::insert($id, $ids, 'bank_question_id', $section, $marks);
     }
 
+    // ---- exam patterns as templates for teacher users (1.76.0) -------------------------------
+
+    /** Section types a template fills: a passage or a written answer is never offered to teachers. */
+    private const TEMPLATE_TYPES = ['single', 'multiple', 'numerical'];
+
+    /**
+     * Exam patterns a teacher user may start a paper from: active practice
+     * and mock patterns with at least one section of a type above. The marks
+     * and counts are the pattern's own, so they stay what the admin set.
+     * Offered: those in the setting tutor_templates (a JSON list of ids),
+     * every one while it was never saved. $all gives every eligible pattern
+     * with 'offered', for the super admin's page.
+     *
+     * @return list<array{id:int,name:string,duration_min:?int,sections:list<array{name:string,type:string,count:int,marks:float}>,total:int,marks:float,skipped:int,offered:bool}>
+     */
+    public static function templates(bool $all = false): array
+    {
+        $chosen = get_setting('tutor_templates');
+        $ids = $chosen === null || $chosen === '' ? null : array_map('intval', (array)json_decode($chosen, true));
+        $patterns = Db::all("SELECT id, name, duration_min FROM exam_patterns WHERE is_active = 1 AND mode IN ('practice', 'mock') ORDER BY name");
+        $out = [];
+        foreach ($patterns as $p) {
+            $sections = [];
+            $skipped = 0;
+            foreach (Db::all('SELECT name, question_type, question_count, marks_correct FROM exam_sections WHERE pattern_id = ? ORDER BY sort_order, section_no', [(int)$p['id']]) as $s) {
+                if (!in_array($s['question_type'], self::TEMPLATE_TYPES, true) || (int)$s['question_count'] < 1) {
+                    $skipped++;
+                    continue;
+                }
+                $sections[] = ['name' => (string)$s['name'], 'type' => (string)$s['question_type'], 'count' => (int)$s['question_count'], 'marks' => (float)$s['marks_correct']];
+            }
+            if (!$sections) {
+                continue;
+            }
+            $offered = $ids === null || in_array((int)$p['id'], $ids, true);
+            if (!$all && !$offered) {
+                continue;
+            }
+            $out[] = [
+                'id' => (int)$p['id'], 'name' => (string)$p['name'], 'duration_min' => $p['duration_min'] !== null ? (int)$p['duration_min'] : null,
+                'sections' => $sections, 'total' => array_sum(array_column($sections, 'count')),
+                'marks' => array_sum(array_map(static fn($s) => $s['count'] * $s['marks'], $sections)), 'skipped' => $skipped, 'offered' => $offered,
+            ];
+        }
+        return $out;
+    }
+
+    /** The super admin chooses the patterns offered to teachers. A staff log line. */
+    public static function setTemplates(array $staff, array $patternIds): int
+    {
+        $eligible = array_column(self::templates(true), 'id');
+        $ids = array_values(array_intersect($eligible, array_map('intval', $patternIds)));
+        set_setting('tutor_templates', json_encode($ids));
+        StaffAudit::log('tutor.templates', count($ids) . ' exam patterns offered to teachers', ['patterns' => $ids], $staff);
+        return count($ids);
+    }
+
+    /**
+     * A teacher user's paper made from an exam pattern: one section for each
+     * of the pattern's fillable sections, with its name, kind of question,
+     * count and marks, filled at random from the chapters chosen, taking
+     * turns between them. Refused before anything is made when the pattern
+     * is larger than their papers may be. A section short of questions is
+     * filled as far as it goes and reported.
+     *
+     * @return array{id:int,added:int,short:list<array{name:string,got:int,want:int}>}
+     */
+    public static function fromTemplate(array $staff, int $patternId, array $chapterIds, string $title = ''): array
+    {
+        if (!self::isTutor($staff)) {
+            throw new InvalidArgumentException('Patterns are for teacher accounts.');
+        }
+        $tpl = null;
+        foreach (self::templates() as $t) {
+            if ($t['id'] === $patternId) {
+                $tpl = $t;
+            }
+        }
+        if ($tpl === null) {
+            throw new InvalidArgumentException('Choose one of the patterns offered.');
+        }
+        $allowed = array_map('intval', array_column(self::chapters($staff), 'id'));
+        $chosen = array_values(array_intersect($allowed, array_map('intval', $chapterIds)));
+        if (!$chosen) {
+            throw new InvalidArgumentException('Tick at least one chapter you may use.');
+        }
+        $max = Tutor::limits((int)$staff['id'])['questions'];
+        if ($tpl['total'] > $max) {
+            throw new InvalidArgumentException('This pattern has ' . $tpl['total'] . ' questions; your papers take up to ' . $max . '.');
+        }
+        $t = Tutor::find((int)$staff['id']) ?? [];
+        $id = self::create($staff, [
+            'kind' => 'test', 'title' => trim($title) !== '' ? $title : $tpl['name'],
+            'header_name' => (string)(($t['institute_name'] ?? '') ?: ($t['name'] ?? '')),
+            'duration_min' => $tpl['duration_min'] ? (string)$tpl['duration_min'] : '', 'instructions' => '', 'show_marks' => 1,
+        ]);
+        $added = 0;
+        $short = [];
+        foreach ($tpl['sections'] as $s) {
+            // Each chapter's questions of this kind in a random order, then one from each in turn.
+            $lists = [];
+            foreach ($chosen as $ch) {
+                $lists[] = array_map('intval', array_column(Db::all(
+                    'SELECT q.id FROM questions q WHERE q.chapter_id = ? AND q.question_type = ? AND ' . self::bankSql('q')
+                    . ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)
+                       ORDER BY RAND() LIMIT ' . (int)$s['count'], [$ch, $s['type'], $id]), 'id'));
+            }
+            $pick = [];
+            for ($round = 0; count($pick) < $s['count'] && $lists; $round++) {
+                $any = false;
+                foreach ($lists as $l) {
+                    if (isset($l[$round]) && count($pick) < $s['count']) {
+                        $pick[] = $l[$round];
+                        $any = true;
+                    }
+                }
+                if (!$any) {
+                    break;
+                }
+            }
+            $got = $pick ? self::insert($id, $pick, 'bank_question_id', $s['name'], self::num($s['marks'])) : 0;
+            $added += $got;
+            if ($got < $s['count']) {
+                $short[] = ['name' => $s['name'], 'got' => $got, 'want' => $s['count']];
+            }
+        }
+        return ['id' => $id, 'added' => $added, 'short' => $short];
+    }
+
     /** Add questions from the teacher's own pool. Returns how many were added. */
     public static function addPool(array $staff, int $id, array $poolIds, string $section = '', string $marks = ''): int
     {

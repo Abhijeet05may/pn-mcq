@@ -397,6 +397,27 @@ final class Tutor
     }
 
     /**
+     * The visible chapters of one course ('course', its name; '' for chapters
+     * of no course) or one subject ('subject', its id), for "Open all" and
+     * "Close all" on the super admin's page. Reads only.
+     *
+     * @return int[]
+     */
+    public static function chaptersIn(string $kind, string $key): array
+    {
+        if ($kind === 'subject') {
+            $rows = Db::all('SELECT id FROM chapters WHERE is_visible = 1 AND subject_id = ?', [(int)$key]);
+        } elseif ($kind === 'course') {
+            $rows = $key === ''
+                ? Db::all("SELECT id FROM chapters WHERE is_visible = 1 AND (category IS NULL OR category = '')")
+                : Db::all('SELECT id FROM chapters WHERE is_visible = 1 AND category = ?', [$key]);
+        } else {
+            return [];
+        }
+        return array_map('intval', array_column($rows, 'id'));
+    }
+
+    /**
      * The chapters teachers may use (decision F4): exactly the ones ticked;
      * the only writer of chapters.tutor_open. A staff log line.
      *

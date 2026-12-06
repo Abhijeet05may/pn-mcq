@@ -169,7 +169,7 @@ tutor_open('Buy access', $tutor, 'products');
         <div class="s-label">What you bought</div>
         <ul class="t-list" style="margin-top: 8px;">
             <?php foreach ($mine as $u): ?>
-                <li><span><?= e((string)$u['name']) ?><span class="s-small s-muted" style="display: block;"><?= match ($u['source']) { 'payment' => e(Plans::money((int)$u['amount_paise'])) . ' paid online', 'coupon' => 'With an offer code', default => 'Given by the institute' } ?></span></span>
+                <li><span><?= e((string)$u['name']) ?><span class="s-small s-muted" style="display: block;"><?= TutorShop::isTrial($u) ? 'Free trial' : match ($u['source']) { 'payment' => e(Plans::money((int)$u['amount_paise'])) . ' paid online', 'coupon' => 'With an offer code', default => 'Given by the institute' } ?></span></span>
                     <b class="s-small"><?= e(date('j M Y', (int)strtotime((string)$u['starts_on']))) ?> – <?= e(date('j M Y', (int)strtotime((string)$u['ends_on']))) ?>
                         <?= $u['ends_on'] < $today ? '<span class="s-muted">(over)</span>' : ($u['starts_on'] > $today ? '<span class="s-muted">(starts later)</span>' : '') ?></b></li>
             <?php endforeach; ?>

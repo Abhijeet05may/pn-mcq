@@ -814,6 +814,8 @@ final class Help
                 'The whole feature is off until it is switched on in the Control Panel (Teacher users).',
                 'Paper builder: give a teacher access until a day on their row, with papers a month and questions a paper of their own (empty: the usual limits below). When access ends they cannot start papers or add questions; papers made still print.',
                 'Chapters teachers may use: tick only chapters whose questions are wholly the institute\'s own. Teachers see nothing of the others. Their printed papers carry their own institute and logo and a line naming them as licensee.',
+                '"Open all" and "Close all" tick or untick every chapter of a course, or of a subject chosen above the list, and save at once (ticks you changed and did not save are kept).',
+                'Exam patterns teachers may start from: a teacher picks one and ticks chapters, and gets a paper with its sections, kinds of question, counts and marks, filled at random from those chapters. They are your active practice and mock patterns; paragraph and written sections are left out. Until you save this list, every one is offered.',
             ],
         ],
 
@@ -824,6 +826,7 @@ final class Help
                 'Teachers pay through the same gateway as students\' plans (Payment settings). A product starts only when the gateway confirms the money, and a receipt is emailed.',
                 'Buying the same product again adds its days after the one held. Different products run together: papers a month are added up, questions a paper are the largest, chapters are all of them.',
                 'Give a product by hand for money taken at the office or a trial, with a note; End stops a purchase today. Both are in Staff activity. A refund itself is made in the gateway\'s dashboard.',
+                'Free trial on sign-up: choose a product and every new teacher account starts with it free, once; their purchases call it "Free trial". Make a product just for the trial and keep it off sale. An account deleted and made again with the same email gets it again.',
                 'A product someone bought cannot be deleted; take it off sale. The super admin\'s own access on Teacher users, with its own limits, still works beside products and wins where it sets a limit.',
                 'Study notes: tick it in a product and its buyers read the notes open to everyone (never a batch\'s), in the sections ticked or all of them, on the site with their name and email across each page. Downloads only where a note allows them.',
                 'Offer codes for products are made here and are separate from the admin\'s plan codes: a percentage or rupees off, for chosen products or all, between dates, uses in all and per teacher. A use counts once the money is paid; a code that takes off the whole price starts the product at once. They work while "Offer and redeem codes" is on in the Control Panel.',

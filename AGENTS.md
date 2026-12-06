@@ -3648,6 +3648,30 @@ list) and icons (`tutor_icon()`); page styles are `assets/css/tutor.css`.
 `tutor_paper_preview()` draws the top of their paper on `--s-figure-bg` with
 `--s-figure-ink`.
 
+## Later additions (no migration, 1.76.0)
+
+**Teacher users: free trial, chapters in bulk, papers from a pattern.**
+- **Free trial**: the setting `tutor_trial_product` (Teacher products page,
+  `TutorShop::setTrialProduct()`, `tutor.trial`). `TutorShop::startTrial()`,
+  called by `tutor/signup.php` after the account is made, grants that product
+  through `grant()` as source `staff` with no staff member and the note
+  `TutorShop::TRIAL_NOTE`; that triple is a trial (`isTrial()`), so no
+  migration was needed. Once per account; never throws. An account deleted
+  and made again with the same email gets it again (nothing keeps the email).
+- **Chapters in bulk** on `super/tutors.php`: "Open all" / "Close all" of a
+  course or of a subject (`Tutor::chaptersIn()`, reads only) are merged with
+  the ticks the form holds and saved through `Tutor::setOpenChapters()`.
+- **Exam patterns as templates** (`PrintPaper::templates()`,
+  `fromTemplate()`, `setTemplates()`): active practice and mock patterns with
+  a single, multiple or numerical section; offered while in the setting
+  `tutor_templates` (JSON ids; never saved: every one). A teacher user's paper
+  from one has the pattern's section names, kinds, counts and marks, filled at
+  random from the chapters ticked in turn (only those `PrintPaper::chapters()`
+  allows); passage and written sections are left out. Larger than their
+  questions a paper: refused before a paper is made. Marks and counts are
+  never written in code: change a pattern and the template follows.
+- Test: `tools/test_tutor_trial_templates.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -28,7 +28,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $id = Tutor::create($email, $form + ['consent' => !empty($_POST['consent']), 'google_sub' => (string)($new['google_sub'] ?? '')]);
         unset($_SESSION['tutor_new']);
         Tutor::signIn($id);
-        flash('Your teacher account is ready.');
+        // The free trial, while the super admin has one set (TutorShop::startTrial()).
+        $trial = TutorShop::startTrial($id);
+        flash($trial ? 'Your teacher account is ready. Your free trial runs until ' . date('j M Y', (int)strtotime((string)$trial['ends_on'])) . '.' : 'Your teacher account is ready.');
         redirect('tutor/index.php');
     } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);

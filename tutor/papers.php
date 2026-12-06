@@ -12,18 +12,33 @@ $who = Tutor::who($tutor);
 $access = Tutor::paperAccess($tutor);
 $form = ['kind' => 'dpp', 'title' => '', 'header_name' => (string)($tutor['institute_name'] ?: $tutor['name']), 'duration_min' => '', 'instructions' => '', 'show_marks' => 1];
 $error = null;
+$tplError = false;
+$tplPick = ['pattern' => 0, 'chapters' => [], 'title' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $form = array_merge($form, array_intersect_key($_POST, $form), ['show_marks' => empty($_POST['show_marks']) ? 0 : 1]);
     try {
+        if (($_POST['action'] ?? '') === 'template') {
+            $tplPick = ['pattern' => (int)($_POST['pattern_id'] ?? 0), 'chapters' => array_map('intval', (array)($_POST['chapter_ids'] ?? [])), 'title' => (string)($_POST['tpl_title'] ?? '')];
+            $made = PrintPaper::fromTemplate($who, $tplPick['pattern'], $tplPick['chapters'], $tplPick['title']);
+            $msg = 'Paper made from the pattern: ' . $made['added'] . ' questions.';
+            foreach ($made['short'] as $sh) {
+                $msg .= ' ' . $sh['name'] . ': ' . $sh['got'] . ' of ' . $sh['want'] . ' (the chapters chosen have no more of that kind).';
+            }
+            flash($msg, $made['short'] ? 'error' : 'success');
+            redirect('tutor/paper.php?id=' . $made['id']);
+        }
         $id = PrintPaper::create($who, $form);
         flash('Paper started. Add its questions below.');
         redirect('tutor/paper.php?id=' . $id);
     } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
+        $tplError = ($_POST['action'] ?? '') === 'template';
     }
 }
+$templates = $access['can_start'] ? PrintPaper::templates() : [];
+$tplChapters = $templates ? PrintPaper::chapters($who) : [];
 $list = PrintPaper::listFor($who);
 
 tutor_open('My papers', $tutor, 'papers');
@@ -43,7 +58,7 @@ tutor_open('My papers', $tutor, 'papers');
 <?php if ($access['can_start']): ?>
     <section class="s-card" id="start">
         <div class="s-label">Start a paper</div>
-        <?php if ($error): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
+        <?php if ($error && !$tplError): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
         <form method="post" action="<?= e(url('tutor/papers.php')) ?>" style="margin-top: 8px;">
             <?= csrf_field() ?>
             <div class="t-field"><label for="tp-title">Title</label><input type="text" id="tp-title" name="title" class="s-input" maxlength="160" required placeholder="DPP 07: Laws of motion" value="<?= e((string)$form['title']) ?>"></div>
@@ -54,6 +69,30 @@ tutor_open('My papers', $tutor, 'papers');
             <div class="t-field"><label for="tp-ins">Instructions <span class="s-small s-muted">optional, one a line</span></label><textarea id="tp-ins" name="instructions" class="s-input" rows="3" maxlength="4000"><?= e((string)$form['instructions']) ?></textarea></div>
             <label style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;"><input type="checkbox" name="show_marks" value="1" <?= !empty($form['show_marks']) ? 'checked' : '' ?>> <span>Print the marks beside each question</span></label>
             <button type="submit" class="s-btn">Start and add questions</button>
+        </form>
+    </section>
+<?php endif; ?>
+<?php if ($templates && $tplChapters): ?>
+    <section class="s-card" id="pattern">
+        <div class="s-label">Start from an exam pattern</div>
+        <p class="th-note" style="margin: 4px 0 10px;">Sections, kinds of question, counts and marks as the exam sets them; the questions are picked at random from the chapters you tick, in turn.</p>
+        <?php if ($error && $tplError): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
+        <form method="post" action="<?= e(url('tutor/papers.php')) ?>#pattern">
+            <?= csrf_field() ?><input type="hidden" name="action" value="template">
+            <div class="t-field"><label for="tp-pat">Pattern</label>
+                <select id="tp-pat" name="pattern_id" class="s-select" required>
+                    <?php foreach ($templates as $tp): $tooBig = $tp['total'] > (int)$access['max_questions']; ?>
+                        <option value="<?= $tp['id'] ?>" <?= $tooBig ? 'disabled' : '' ?> <?= $tplPick['pattern'] === $tp['id'] ? 'selected' : '' ?>><?= e($tp['name']) ?> · <?= $tp['total'] ?> questions · <?= e(PrintPaper::num($tp['marks'])) ?> marks<?= $tooBig ? ' (more than your ' . (int)$access['max_questions'] . ')' : '' ?></option>
+                    <?php endforeach; ?>
+                </select></div>
+            <div class="t-field"><label for="tp-ttl">Title <span class="s-small s-muted">optional, the pattern's name if empty</span></label><input type="text" id="tp-ttl" name="tpl_title" class="s-input" maxlength="160" value="<?= e($tplPick['title']) ?>"></div>
+            <fieldset class="t-field t-chapters">
+                <legend>Chapters</legend>
+                <?php $tplCat = null; foreach ($tplChapters as $c): if (($c['category'] ?? '') !== $tplCat): $tplCat = (string)($c['category'] ?? ''); ?><span class="t-chap-group"><?= e($tplCat ?: 'Other') ?></span><?php endif; ?>
+                    <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $tplPick['chapters'], true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
+                <?php endforeach; ?>
+            </fieldset>
+            <button type="submit" class="s-btn">Make the paper</button>
         </form>
     </section>
 <?php endif; ?>

@@ -28,8 +28,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             Tutor::setAccess($me, $id, (string)($_POST['until'] ?? ''), (string)($_POST['papers'] ?? ''), (string)($_POST['questions'] ?? ''));
             flash('Paper builder access saved.');
         } elseif (($_POST['action'] ?? '') === 'chapters') {
-            $n = Tutor::setOpenChapters($me, (array)($_POST['chapter_ids'] ?? []));
+            // The ticks as the form holds them, then "Open all" / "Close all" of a
+            // course or subject on top, so ticks not yet saved are kept too.
+            $ids = array_map('intval', (array)($_POST['chapter_ids'] ?? []));
+            $bulk = (string)($_POST['bulk'] ?? '');
+            $group = null;
+            if ($bulk === 'open-subject' || $bulk === 'close-subject') {
+                if ((int)($_POST['bulk_subject'] ?? 0) <= 0) {
+                    throw new InvalidArgumentException('Choose a subject first.');
+                }
+                $group = Tutor::chaptersIn('subject', (string)(int)$_POST['bulk_subject']);
+            } elseif (preg_match('/^(open|close)-course:(.*)$/s', $bulk, $bm)) {
+                $group = Tutor::chaptersIn('course', $bm[2]);
+            }
+            if ($group !== null) {
+                $ids = str_starts_with($bulk, 'open') ? array_values(array_unique(array_merge($ids, $group))) : array_values(array_diff($ids, $group));
+            }
+            $n = Tutor::setOpenChapters($me, $ids);
             flash("$n chapter" . ($n === 1 ? ' is' : 's are') . ' open to teachers.');
+        } elseif (($_POST['action'] ?? '') === 'templates') {
+            $n = PrintPaper::setTemplates($me, (array)($_POST['pattern_ids'] ?? []));
+            flash("$n exam pattern" . ($n === 1 ? ' is' : 's are') . ' offered to teachers.');
         } elseif (($_POST['action'] ?? '') === 'defaults') {
             foreach (['tutor_papers_month' => 1000, 'tutor_paper_questions' => PrintPaper::MAX_ITEMS] as $k => $max) {
                 $v = trim((string)($_POST[$k] ?? ''));
@@ -149,9 +168,25 @@ require __DIR__ . '/../includes/header.php';
             <p class="cell-sub" style="margin-top: 0;">Tick only chapters whose questions are wholly the institute's own: questions taken from other publishers' books or DPPs must not be sold. Teachers see nothing of an unticked chapter.</p>
             <form method="post" action="tutors.php#chapters">
                 <?= csrf_field() ?><input type="hidden" name="action" value="chapters">
-                <?php foreach ($byCourse as $course => $chs): $open = count(array_filter($chs, static fn($c) => (int)$c['tutor_open'] === 1)); ?>
+                <?php $bulkSubjects = Db::all('SELECT s.id, s.name, (SELECT COUNT(*) FROM chapters c WHERE c.subject_id = s.id AND c.is_visible = 1) AS n FROM subjects s ORDER BY s.name'); ?>
+                <?php if ($bulkSubjects): ?>
+                    <div class="field-row" style="align-items: end; margin-bottom: var(--space-3);">
+                        <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="b-subj">Every chapter of a subject</label>
+                            <select id="b-subj" name="bulk_subject" class="form-control">
+                                <option value="0">Choose a subject</option>
+                                <?php foreach ($bulkSubjects as $bs): ?><option value="<?= (int)$bs['id'] ?>"><?= e((string)$bs['name']) ?> · <?= (int)$bs['n'] ?> chapters</option><?php endforeach; ?>
+                            </select></div>
+                        <button type="submit" name="bulk" value="open-subject" class="btn btn-sm">Open all</button>
+                        <button type="submit" name="bulk" value="close-subject" class="btn btn-sm">Close all</button>
+                    </div>
+                <?php endif; ?>
+                <?php foreach ($byCourse as $course => $chs): $open = count(array_filter($chs, static fn($c) => (int)$c['tutor_open'] === 1)); $rawCourse = (string)($chs[0]['category'] ?? ''); ?>
                     <details <?= $open ? 'open' : '' ?> style="margin-bottom: 8px;">
                         <summary><b><?= e($course) ?></b> <span class="cell-sub"><?= $open ?> of <?= count($chs) ?> open</span></summary>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0 16px;">
+                            <button type="submit" name="bulk" value="open-course:<?= e($rawCourse) ?>" class="btn btn-sm">Open all of <?= e($course) ?></button>
+                            <button type="submit" name="bulk" value="close-course:<?= e($rawCourse) ?>" class="btn btn-sm">Close all of <?= e($course) ?></button>
+                        </div>
                         <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 4px 16px; margin: 8px 0 0 16px;">
                             <?php foreach ($chs as $c): ?>
                                 <label class="check-inline"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= (int)$c['tutor_open'] === 1 ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?> <span class="cell-sub">(<?= (int)$c['n'] ?>)</span></span></label>
@@ -161,6 +196,28 @@ require __DIR__ . '/../includes/header.php';
                 <?php endforeach; ?>
                 <button type="submit" class="btn btn-primary">Save the chapters</button>
             </form>
+        </div>
+    </div>
+
+    <?php $allTemplates = PrintPaper::templates(true); ?>
+    <div class="panel" id="templates">
+        <div class="panel-head">Exam patterns teachers may start from <span class="cell-sub"><?= count(array_filter($allTemplates, static fn($t) => $t['offered'])) ?> of <?= count($allTemplates) ?> offered</span></div>
+        <div class="panel-body">
+            <p class="cell-sub" style="margin-top: 0;">A teacher picks a pattern and chapters, and gets a paper with the pattern's sections, kinds of question, counts and marks, filled at random. These are your active practice and mock patterns, so changing a pattern changes what teachers get. Paragraph and written sections are left out: passages are never offered to teachers.</p>
+            <?php if (!$allTemplates): ?>
+                <span class="cell-sub">No active pattern has a single, multiple or numerical section.</span>
+            <?php else: ?>
+                <form method="post" action="tutors.php#templates">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="templates">
+                    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 6px 16px; margin-bottom: var(--space-3);">
+                        <?php foreach ($allTemplates as $tp): ?>
+                            <label class="check-inline"><input type="checkbox" name="pattern_ids[]" value="<?= $tp['id'] ?>" <?= $tp['offered'] ? 'checked' : '' ?>>
+                                <span><?= e($tp['name']) ?> <span class="cell-sub">· <?= $tp['total'] ?> questions · <?= e(PrintPaper::num($tp['marks'])) ?> marks<?= $tp['skipped'] ? ' · ' . $tp['skipped'] . ' section' . ($tp['skipped'] === 1 ? '' : 's') . ' left out' : '' ?></span></span></label>
+                        <?php endforeach; ?>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Save the patterns</button>
+                </form>
+            <?php endif; ?>
         </div>
     </div>
 

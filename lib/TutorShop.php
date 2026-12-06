@@ -255,6 +255,74 @@ final class TutorShop
                          WHERE u.tutor_id = ? AND u.starts_on <= CURDATE() AND u.ends_on >= CURDATE() ORDER BY u.ends_on', [$tutorId]);
     }
 
+    // ---- the free trial (1.76.0) -------------------------------------------------------------
+
+    /**
+     * A free trial is a purchase of the product the super admin chose
+     * (setting tutor_trial_product), given at sign-up: source 'staff' with no
+     * staff member and this note, so no migration was needed. A staff grant
+     * always names its staff member, so it is never mistaken for one.
+     */
+    public const TRIAL_NOTE = 'Free trial on sign-up';
+
+    /** The product a new teacher account starts free, or null while the trial is off. */
+    public static function trialProduct(): ?array
+    {
+        $id = (int)(get_setting('tutor_trial_product') ?? 0);
+        return $id > 0 ? self::product($id) : null;
+    }
+
+    /** Choose the trial's product (0: no trial). A staff log line. */
+    public static function setTrialProduct(array $staff, int $productId): void
+    {
+        if ($productId > 0 && !self::product($productId)) {
+            throw new InvalidArgumentException('That product no longer exists.');
+        }
+        set_setting('tutor_trial_product', $productId > 0 ? (string)$productId : '');
+        $p = $productId > 0 ? self::product($productId) : null;
+        StaffAudit::log('tutor.trial', $p ? 'Free trial: ' . (string)$p['name'] : 'Free trial switched off', ['product' => $productId ?: null], $staff);
+    }
+
+    /** Whether a purchase row is a free trial. */
+    public static function isTrial(array $u): bool
+    {
+        return ($u['source'] ?? '') === 'staff' && empty($u['created_by']) && (string)($u['note'] ?? '') === self::TRIAL_NOTE;
+    }
+
+    /**
+     * Start the free trial for a new account: once per account, only while a
+     * trial product is chosen. Returns the purchase, or null. Never throws, so
+     * a trial problem never stops an account being made.
+     */
+    public static function startTrial(int $tutorId): ?array
+    {
+        try {
+            $p = self::trialProduct();
+            if (!self::ready() || !$p) {
+                return null;
+            }
+            if (Db::value("SELECT 1 FROM tutor_purchases WHERE tutor_id = ? AND source = 'staff' AND created_by IS NULL AND note = ?", [$tutorId, self::TRIAL_NOTE])) {
+                return null;
+            }
+            $id = self::grant($tutorId, (int)$p['id'], 'staff', 0, null, self::TRIAL_NOTE, null);
+            return Db::one('SELECT * FROM tutor_purchases WHERE id = ?', [$id]);
+        } catch (Throwable $e) {
+            error_log('Teacher free trial not started: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /** The last day of a free trial running today, or null. */
+    public static function trialUntil(int $tutorId): ?string
+    {
+        foreach (self::active($tutorId) as $u) {
+            if (self::isTrial($u)) {
+                return (string)$u['ends_on'];
+            }
+        }
+        return null;
+    }
+
     /** Every purchase, newest first: running, waiting to start, and over. */
     public static function purchases(int $tutorId): array
     {
