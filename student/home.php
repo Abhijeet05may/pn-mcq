@@ -390,7 +390,7 @@ $pastRow = static function (array $a) use ($showResult): void {
         <section class="s-card o-past" id="results" aria-label="Past tests">
             <div class="card-head">
                 <div class="s-label">Past tests</div>
-                <?php if ($history): ?><span class="s-small"><?= count($history) ?><?= count($history) === 30 ? '+' : '' ?></span><?php endif; ?>
+                <?php if ($history): ?><a href="<?= e(url('student/results.php')) ?>">See all results</a><?php endif; ?>
             </div>
             <?php if (!$history): ?>
                 <p class="s-muted">No tests yet. Start with a short chapter practice; your score, accuracy and trend fill in from there.</p>

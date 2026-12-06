@@ -3620,6 +3620,24 @@ writer, now also of `note_class_batches`; owner's request of 6 Dec 2026).
 - Tests: `tools/test_notes.php`, `test_materials.php`,
   `test_content_reach_http.php`, `test_tutor_extras.php`.
 
+## Later additions (no migration, 1.74.0)
+
+**The student's Results page** (`student/results.php`, owner's request of
+6 Dec 2026). The menu's and the tab bar's "Results" open it (it was the
+dashboard's `#results`); the dashboard keeps its short "Past tests" with a
+link. Tiles, the trend and the list read only what the result page would
+show (`Attempt::shownSql()`) and no score at all while
+`show_result_to_student` is off. Tabs by `quiz_attempts.mode` (a kind never
+sat has none), a search over the paper's name, chapter, group or class
+test title, by month, 30 a page. The tiles and the chart reuse
+`student-home.css`. Test: `tools/test_results_page.php`.
+
+**Doubts and tickets redesigned** (1.73.2, 1.74.0): `student/doubts.php` and
+`includes/ticket_person.php` (students' and parents' tickets) are tabs with
+counts and conversation cards, styled by `student-doubts.css` and
+`tickets-person.css`; `assets/js/compose.js` (count of what is typed, names
+of the files picked) serves both.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -7,6 +7,18 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.74.0 — 6 December 2026
+
+- **A Results page for students.** "Results" in the menu now opens a page of
+  its own: tests finished, average score, accuracy and best score, the score
+  trend, tabs by kind of test (Practice, Mock tests, Class tests, Group tests,
+  Daily revision), a search by test or chapter, and every paper by month with
+  its marks, a right / wrong / skipped bar and "View result". Nothing is shown
+  that the result page would not show, and no score while results are hidden.
+- **Tickets redesigned** for students and parents: tabs with counts, a card
+  per ticket with its last message, category buttons and a photo box on the
+  form, and each ticket as a conversation with Sent, Answered and Resolved.
+
 ## 1.73.2 — 6 December 2026
 
 - **The student's Doubts page, redesigned.** Tabs with counts (All, Waiting,

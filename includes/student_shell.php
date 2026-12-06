@@ -184,7 +184,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         if (!$groups['Study tools']) {
             unset($groups['Study tools']);
         }
-        $account =[['results', 'Results', url('student/home.php') . '#results']];
+        $account =[['results', 'Results', url('student/results.php')]];
         // Institute fees (migration 055): only to a student with a fee account.
         if (Features::on('fees') && Fees::hasAny((int)Student::id())) {
             $account[] = ['fees', 'Fees', url('student/fees.php')];
@@ -206,7 +206,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             ['home', 'Home', url('student/home.php')],
             ['practice', 'Practice', url('student/select.php?mode=practice')],
             ['mock', 'Mocks', $mockHref],
-            ['results', 'Results', url('student/home.php') . '#results'],
+            ['results', 'Results', url('student/results.php')],
         ];
         if (Features::on('notebook')) {
             array_splice($tabs, 3, 0, [['notebook', 'Notebook', url('student/notebook.php')]]);
