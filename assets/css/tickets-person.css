@@ -98,3 +98,11 @@ textarea.s-input.tk-text { min-height: 120px; padding: 10px 12px; resize: vertic
     .tk-msg { max-width: 94%; }
     .tk-top .s-pill { margin-left: 0; }
 }
+
+/* The ticket's facts and the "solved" button, in the side card. */
+.tk-facts { display: grid; gap: 6px; margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--s-line-soft); font-size: 13px; }
+.tk-facts div { display: flex; justify-content: space-between; gap: 10px; }
+.tk-facts dt { color: var(--s-ink-faint); }
+.tk-facts dd { margin: 0; color: var(--s-ink); text-align: right; }
+.tk-solved { margin-top: 14px; display: flex; }
+.tk-solved .s-btn { flex: 1; }

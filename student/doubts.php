@@ -153,7 +153,7 @@ ob_start(); ?>
 <?php
 student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
 ?>
-<main class="s-main narrow">
+<main class="s-main dt-main">
     <div class="dt-head">
         <div class="s-head">
             <h1>Doubts</h1>
@@ -164,18 +164,20 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
         <?php endif; ?>
     </div>
 
+    <div class="s-split">
+    <aside class="s-split-side" aria-label="Ask a doubt">
     <?php if ($question && $earlier): ?>
         <details class="s-card dt-before" open>
             <summary>Before you ask: a teacher has answered this question before</summary>
             <?php foreach ($earlier as $r): ?>
                 <div class="dt-msg teacher"><span class="dt-who">Teacher · <?= e(date('j M Y', strtotime((string)$r['replied_at']))) ?></span><div class="dt-text"><?= e($r['reply']) ?></div></div>
             <?php endforeach; ?>
-            <p class="s-small" style="margin: 10px 0 0;">Still not clear? Ask below and your teacher will reply to you.</p>
+            <p class="s-small" style="margin: 10px 0 0;">Still not clear? Ask your teacher here and they will reply to you.</p>
         </details>
     <?php endif; ?>
 
     <?php if ($question || $general): ?>
-        <details class="s-card dt-askbox" id="ask" <?= $askOpen ? 'open' : '' ?>>
+        <details class="s-card dt-askbox" id="ask" data-open-wide <?= $askOpen ? 'open' : '' ?>>
             <summary><?= $question ? 'Ask your teacher about this question' : 'Ask a doubt' ?><span class="dt-plus" aria-hidden="true">+</span></summary>
             <form method="post" action="doubts.php" class="dt-ask" enctype="multipart/form-data">
                 <?= csrf_field() ?>
@@ -233,7 +235,17 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
     <?php elseif ($error): ?>
         <div class="s-note bad"><?= e($error) ?></div>
     <?php endif; ?>
+        <section class="s-card dt-how<?= $tabCount['all'] > 0 ? ' wide-only' : '' ?>" aria-label="How doubts work">
+            <div class="s-label">How it works</div>
+            <ol>
+                <li>Ask from a question on your result page or in your notebook<?= $general ? ', or about a subject here' : '' ?>.</li>
+                <li>Your teacher replies on this page. Where the AI tutor is on, it gives a first answer at once.</li>
+                <li>Once you understand, press <b>It is clear now</b>.</li>
+            </ol>
+        </section>
+    </aside>
 
+    <div class="s-split-main">
     <?php if ($tabCount['all'] > 0): ?>
         <nav class="dt-tabs" aria-label="Show doubts">
             <?php foreach ($tabs as $key => [$label]): ?>
@@ -303,5 +315,7 @@ student_shell_start('Doubts', 'doubts', ['head' => ob_get_clean()]);
             <?php endforeach; ?>
         </div>
     <?php endif; ?>
+    </div>
+    </div>
 </main>
 <?php student_shell_end(); ?>

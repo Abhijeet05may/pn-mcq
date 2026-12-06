@@ -24,7 +24,7 @@ if (isset($_GET['id']) && !$ticket) {
 
 student_shell_start($ticket ? (string)$ticket['subject'] : 'Tickets', 'tickets');
 ?>
-<main class="s-main narrow">
+<main class="s-main">
     <div class="s-head">
         <h1>Tickets</h1>
         <p>A problem or a request for the office: fees, the app, classes, the building. The office answers here and you are emailed.</p>

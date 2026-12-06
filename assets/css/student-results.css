@@ -1,7 +1,6 @@
 /* The student's Results page (student/results.php). The tiles and the chart
    are the dashboard's (student-home.css); this adds the rest. --s- tokens only. */
 
-.rs-main { max-width: 860px; }
 .rs-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @media (min-width: 720px) { .rs-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (min-width: 900px) {
@@ -28,6 +27,8 @@
 
 .rs-month { margin: 8px 0 -4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--s-ink-faint); }
 .rs-list { display: flex; flex-direction: column; gap: 10px; }
+/* On a wide screen the papers sit two to a row, so the page uses its width. */
+@media (min-width: 1100px) { .rs-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .rs-search { flex: 0 1 420px; } .rs-tools { flex-direction: row; align-items: center; justify-content: space-between; flex-wrap: wrap; } }
 .rs-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: var(--s-radius-lg);
     background: var(--s-card); border: 1px solid var(--s-line); box-shadow: var(--s-shadow-sm); }
 .rs-ico { width: 40px; height: 40px; }

@@ -3636,7 +3636,10 @@ test title, by month, 30 a page. The tiles and the chart reuse
 `includes/ticket_person.php` (students' and parents' tickets) are tabs with
 counts and conversation cards, styled by `student-doubts.css` and
 `tickets-person.css`; `assets/js/compose.js` (count of what is typed, names
-of the files picked) serves both.
+of the files picked, `details[data-open-wide]` opened where there is room)
+serves both. From 1100px they are two columns through `.s-split` in
+`student-ui.css` (the side first in the page, so a phone shows it above the
+list); Results puts its papers two to a row instead.
 
 ## Design
 

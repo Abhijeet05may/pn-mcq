@@ -105,3 +105,13 @@ textarea.s-input.dt-body { min-height: 120px; padding: 10px 12px; resize: vertic
     .dt-card { padding: 14px; }
     .dt-top .s-pill { margin-left: 0; }
 }
+
+/* How it works, beside the list on a wide screen. */
+.dt-how ol { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--s-ink-dim); }
+.dt-how b { color: var(--s-ink); }
+/* A long answer scrolls in its box with a thin bar, not the system's thick one. */
+.dt-ai > .dt-text, .dt-ask-q { scrollbar-width: thin; scrollbar-color: var(--s-line) transparent; }
+.dt-ai > .dt-text::-webkit-scrollbar, .dt-ask-q::-webkit-scrollbar { width: 6px; height: 6px; }
+.dt-ai > .dt-text::-webkit-scrollbar-thumb, .dt-ask-q::-webkit-scrollbar-thumb { background: var(--s-line); border-radius: 3px; }
+/* On a phone the list matters more than the help, once there is a list. */
+@media (max-width: 1099px) { .dt-how.wide-only { display: none; } }

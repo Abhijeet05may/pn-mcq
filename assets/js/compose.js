@@ -1,8 +1,13 @@
 /* Forms where a student writes and attaches (Doubts, Tickets): a count of
    what is typed (data-count-for) and the names of the files picked
-   (data-picked-for, chips styled by data-chip). Pages work without it. */
+   (data-picked-for, chips styled by data-chip), and a form folded on a
+   phone shown open where the page has room beside the list
+   (details[data-open-wide]). Pages work without it. */
 (function () {
     'use strict';
+    if (window.matchMedia && window.matchMedia('(min-width: 1100px)').matches) {
+        document.querySelectorAll('details[data-open-wide]').forEach(function (d) { d.open = true; });
+    }
     document.querySelectorAll('[data-count-for]').forEach(function (out) {
         var box = document.getElementById(out.getAttribute('data-count-for'));
         if (!box) { return; }

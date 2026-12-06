@@ -700,6 +700,18 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     .s-actionbar { position: static; margin: 0; padding: 0; border: 0; background: none; }
 }
 
+/* A main column and a side column from 1100px (Doubts, Tickets, Results).
+   The side comes first in the page, so a phone shows it above the list;
+   a wide screen moves it to the right. .stick keeps a short side in view. */
+.s-split { display: flex; flex-direction: column; gap: 14px; }
+.s-split > .s-split-main, .s-split > .s-split-side { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 1100px) {
+    .s-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 400px); gap: 24px; align-items: start; }
+    .s-split > .s-split-main { grid-column: 1; grid-row: 1; gap: 16px; }
+    .s-split > .s-split-side { grid-column: 2; grid-row: 1; gap: 16px; }
+    .s-split > .s-split-side.stick { position: sticky; top: 24px; }
+}
+
 @media print {
     body.s-page { padding: 0; background: none; }
     .s-topbar, .s-tabbar, .s-sidebar, .s-scrim, .no-print { display: none !important; }

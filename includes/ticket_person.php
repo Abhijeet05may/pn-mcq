@@ -88,8 +88,10 @@ function ticket_person_list(array $v, string $page, ?array $children, ?string $e
     $list = $show === 'all' ? $all : array_values(array_filter($all, static fn(array $t): bool => $t['status'] === $show));
     $pill = ['open' => 'warn', 'answered' => 'ok', 'resolved' => ''];
     ?>
+    <div class="s-split">
+    <aside class="s-split-side" aria-label="Raise a ticket">
     <?php if ($error): ?><div class="s-note bad"><?= e($error) ?></div><?php endif; ?>
-    <details class="s-card tk-new" <?= $error || !$all ? 'open' : '' ?>>
+    <details class="s-card tk-new" data-open-wide <?= $error || !$all ? 'open' : '' ?>>
         <summary><span>Raise a ticket<small>The office answers here, and you are emailed.</small></span><span class="tk-plus" aria-hidden="true">+</span></summary>
         <form method="post" action="<?= e(url($page)) ?>" enctype="multipart/form-data" class="tk-form">
             <?= csrf_field() ?><input type="hidden" name="action" value="raise">
@@ -114,7 +116,12 @@ function ticket_person_list(array $v, string $page, ?array $children, ?string $e
             <div class="tk-actions"><button type="submit" class="s-btn">Send to the office</button></div>
         </form>
     </details>
+    </aside>
 
+    <div class="s-split-main">
+    <?php if (!$all): ?>
+        <div class="s-card tk-empty"><b>No tickets yet</b>When something needs the office, raise a ticket and follow it here.</div>
+    <?php endif; ?>
     <?php if ($all): ?>
         <nav class="tk-tabs" aria-label="Show tickets">
             <?php foreach ($tabs as $key => $label): ?>
@@ -145,6 +152,8 @@ function ticket_person_list(array $v, string $page, ?array $children, ?string $e
             </div>
         <?php endif; ?>
     <?php endif; ?>
+    </div>
+    </div>
     <?php
 }
 
@@ -159,6 +168,8 @@ function ticket_person_one(array $v, array $t, string $page, string $filePage, ?
     ?>
     <a class="tk-back" href="<?= e(url($page)) ?>">← Your tickets</a>
     <?php if ($error): ?><div class="s-note bad"><?= e($error) ?></div><?php endif; ?>
+    <div class="s-split">
+    <aside class="s-split-side stick" aria-label="This ticket">
     <section class="s-card tk-head">
         <div class="tk-top">
             <span class="tk-chip"><?= e(Ticket::CATEGORIES[$t['category']] ?? '') ?></span>
@@ -171,7 +182,21 @@ function ticket_person_one(array $v, array $t, string $page, string $filePage, ?
             <li class="<?= $answered ? 'done' : 'now' ?>"><i></i><?= $answered ? 'Answered' : 'With the office' ?></li>
             <li class="<?= $resolved ? 'done' : ($t['status'] === 'answered' ? 'now' : '') ?>"><i></i>Resolved</li>
         </ol>
+        <dl class="tk-facts">
+            <div><dt>Raised</dt><dd><?= e(fmt_datetime((string)$t['created_at'])) ?></dd></div>
+            <?php if (!empty($t['first_reply_at'])): ?><div><dt>First answer</dt><dd><?= e(fmt_datetime((string)$t['first_reply_at'])) ?></dd></div><?php endif; ?>
+            <?php if ($resolved && !empty($t['resolved_at'])): ?><div><dt>Resolved</dt><dd><?= e(fmt_datetime((string)$t['resolved_at'])) ?></dd></div><?php endif; ?>
+        </dl>
+        <?php if (!$resolved): ?>
+            <form method="post" action="<?= e(url($page . '?id=' . (int)$t['id'])) ?>" class="tk-solved">
+                <?= csrf_field() ?><input type="hidden" name="action" value="resolve"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
+                <button type="submit" class="s-btn quiet sm">My problem is solved</button>
+            </form>
+        <?php endif; ?>
     </section>
+    </aside>
+
+    <div class="s-split-main">
     <section class="s-card">
         <div class="tk-thread">
             <?php foreach (Ticket::messages($v, $t) as $m):
@@ -199,12 +224,8 @@ function ticket_person_one(array $v, array $t, string $page, string $filePage, ?
             <?php ticket_person_drop('tk-rfiles', 'Optional, up to ' . Ticket::MAX_FILES); ?>
             <div class="tk-actions"><button type="submit" class="s-btn">Send</button></div>
         </form>
-        <?php if (!$resolved): ?>
-            <form method="post" action="<?= e(url($page . '?id=' . (int)$t['id'])) ?>" class="tk-actions" style="margin-top: 10px; justify-content: flex-start;">
-                <?= csrf_field() ?><input type="hidden" name="action" value="resolve"><input type="hidden" name="id" value="<?= (int)$t['id'] ?>">
-                <button type="submit" class="s-btn quiet sm">My problem is solved</button>
-            </form>
-        <?php endif; ?>
     </section>
+    </div>
+    </div>
     <?php
 }
