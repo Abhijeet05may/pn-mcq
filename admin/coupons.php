@@ -64,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $plans = Plans::all();
 $planNames = array_column($plans, 'name', 'id');
-// Plan codes only: teacher products' codes are the super admin's (super/tutor_products.php, migration 083).
+// Plan codes only: teacher products' codes are on admin/tutor_products.php (migration 083; the super admin's until 1.82.0).
 $coupons = Db::all('SELECT c.*, (SELECT COUNT(*) FROM coupon_uses u WHERE u.coupon_id = c.id) AS used FROM coupons c WHERE 1=1' . Coupons::kindSql('plans', 'c') . ' ORDER BY c.id DESC');
 $edit = $editId > 0 ? Db::one('SELECT * FROM coupons c WHERE c.id = ?' . Coupons::kindSql('plans', 'c'), [$editId]) : null;
 $f = $_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'coupon' ? $_POST : ($edit ? [

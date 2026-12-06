@@ -124,11 +124,11 @@ try {
     $sj = $jar();
     $h = http($sj, 'super/login.php')['body'];
     http($sj, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_tx_su_$tag", 'password' => $pw]);
-    $sp = http($sj, 'superadmin/tutor_products.php');
+    $sp = http($sj, 'superadmin/admin/tutor_products.php');
     check('the products page has offer codes and the notes choice', $sp['code'] === 200 && str_contains($sp['body'], 'Offer codes for products') && str_contains($sp['body'], 'Study notes'));
-    http($sj, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'code', 'code_id' => 0, 'code' => "zz-twenty-$tag", 'kind' => 'percent', 'value' => '20',
+    http($sj, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'code', 'code_id' => 0, 'code' => "zz-twenty-$tag", 'kind' => 'percent', 'value' => '20',
         'product_ids' => [$p1], 'per_student' => 1, 'is_active' => 1]);
-    http($sj, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'code', 'code_id' => 0, 'code' => "ZZFREE$TAG", 'kind' => 'percent', 'value' => '100', 'per_student' => 1, 'is_active' => 1]);
+    http($sj, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'code', 'code_id' => 0, 'code' => "ZZFREE$TAG", 'kind' => 'percent', 'value' => '100', 'per_student' => 1, 'is_active' => 1]);
     $c20 = Db::one('SELECT * FROM coupons WHERE code = ?', ["ZZTWENTY$TAG"]);
     $cFree = Db::one('SELECT * FROM coupons WHERE code = ?', ["ZZFREE$TAG"]);
     $codes = array_filter([(int)($c20['id'] ?? 0), (int)($cFree['id'] ?? 0)]);
@@ -224,8 +224,8 @@ try {
     $notes[] = $otherSec = $mkNote($chap2, "ZZ TX Elsewhere $tag", null);
     check('no product with notes: no Notes, and the page sends them home', TutorShop::notesAccess($tid) === null && !str_contains(http($t, 'tutor/index.php')['body'], 'tutor/notes.php')
         && http($t, 'tutor/notes.php')['code'] === 302);
-    $sp = http($sj, 'superadmin/tutor_products.php');
-    http($sj, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'save', 'id' => 0, 'name' => "ZZ TX Notes $tag", 'price' => '200', 'days' => '30',
+    $sp = http($sj, 'superadmin/admin/tutor_products.php');
+    http($sj, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'save', 'id' => 0, 'name' => "ZZ TX Notes $tag", 'price' => '200', 'days' => '30',
         'papers_month' => '1', 'paper_questions' => '10', 'is_active' => '1', 'notes' => '1', 'note_section_ids' => [$sec]]);
     $p3 = (int)Db::value('SELECT id FROM tutor_products WHERE name = ?', ["ZZ TX Notes $tag"]);
     $products[] = $p3;

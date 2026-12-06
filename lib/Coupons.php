@@ -10,7 +10,7 @@
  * the plan with no payment.
  *
  * Since migration 083 a coupon is for plans (the admin's, admin/coupons.php)
- * or for teacher users' products (the super admin's, super/tutor_products.php,
+ * or for teacher users' products (admin/tutor_products.php since 1.82.0,
  * decision F82): for_kind keeps them apart, so a plan code never prices a
  * product and the other way round. A teacher's use is counted by tutor_id.
  *

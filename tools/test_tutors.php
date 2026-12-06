@@ -154,11 +154,11 @@ try {
     $su = $jar();
     $h = http($su, 'super/login.php')['body'];
     http($su, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_tu_su_$tag", 'password' => $pw]);
-    $sp = http($su, 'superadmin/tutors.php');
+    $sp = http($su, 'superadmin/admin/tutors.php');
     check('the super admin lists teacher users', $sp['code'] === 200 && str_contains($sp['body'], $email) && str_contains($sp['body'], "ZZ Bright Classes $tag"));
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'block', 'id' => $tu['id'], 'note' => '']);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'block', 'id' => $tu['id'], 'note' => '']);
     check('closing needs a note', Tutor::byEmail($email)['status'] === 'active');
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'block', 'id' => $tu['id'], 'note' => 'Shared the papers on a public group']);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'block', 'id' => $tu['id'], 'note' => 'Shared the papers on a public group']);
     check('closed, with the note, in the staff log', Tutor::byEmail($email)['status'] === 'blocked' && Tutor::byEmail($email)['blocked_note'] === 'Shared the papers on a public group'
         && (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.block' AND staff_id = ?", [$staff['su']]) === 1);
     $out = http($t, 'tutor/index.php');
@@ -170,8 +170,8 @@ try {
     $lg = http($t2, 'tutor/login.php');
     $r = http($t2, 'tutor/login.php', ['_csrf' => csrf($lg['body']), 'step' => 'code', 'code' => lastCode($email)]);
     check('and cannot sign in again while closed', str_contains($r['body'], 'This teacher account is closed') && empty(Tutor::byEmail($email)['last_login_at']) === false);
-    $sp = http($su, 'superadmin/tutors.php');
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'unblock', 'id' => $tu['id']]);
+    $sp = http($su, 'superadmin/admin/tutors.php');
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'unblock', 'id' => $tu['id']]);
     check('opened again, logged', Tutor::byEmail($email)['status'] === 'active' && (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.unblock' AND staff_id = ?", [$staff['su']]) === 1);
 
     // ---- signing in again, and a changed Privacy Policy ----------------------------------------------------------
@@ -203,7 +203,7 @@ try {
     // ---- switched off again --------------------------------------------------------------------------------------
     set_setting('tutors_enabled', '0');
     settings_cache(true);
-    check('switched off: the pages are not there', http($jar(), 'tutor/login.php')['code'] === 404 && str_contains(http($su, 'superadmin/tutors.php')['body'], 'switched off'));
+    check('switched off: the pages are not there', http($jar(), 'tutor/login.php')['code'] === 404 && str_contains(http($su, 'superadmin/admin/tutors.php')['body'], 'switched off'));
 
     clearstatcache();
     $logged = is_file($logFile) ? (string)file_get_contents($logFile, false, null, $logAt) : '';

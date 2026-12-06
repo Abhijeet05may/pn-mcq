@@ -189,13 +189,13 @@ try {
     $s = $jar();
     $h = http($s, 'super/login.php')['body'];
     http($s, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_dv_su_$tag", 'password' => $pw]);
-    $list = http($s, 'superadmin/tutors.php');
+    $list = http($s, 'superadmin/admin/tutors.php');
     check('the super admin\'s list shows the last sign-in IP and the way to the devices', str_contains($list['body'], 'tutor_devices.php?id=' . $tid) && str_contains($list['body'], '>IP ')
         && str_contains($list['body'], 'name="tutor_devices"'));
-    $dv = http($s, 'superadmin/tutor_devices.php?id=' . $tid);
+    $dv = http($s, 'superadmin/admin/tutor_devices.php?id=' . $tid);
     check('it lists the device and the sign-ins with IPs', $dv['code'] === 200 && str_contains($dv['body'], 'signed in on 1 of 1 devices') && str_contains($dv['body'], 'Sign-ins')
         && str_contains($dv['body'], 'Email code'));
-    http($s, 'superadmin/tutor_devices.php', ['_csrf' => csrf($dv['body']), 'action' => 'all_out', 'id' => $tid]);
+    http($s, 'superadmin/admin/tutor_devices.php', ['_csrf' => csrf($dv['body']), 'action' => 'all_out', 'id' => $tid]);
     $eHome = http($e, 'tutor/index.php');
     check('and signs every device out, in Staff activity', $count($tid) === 0 && (bool)Db::value("SELECT 1 FROM staff_audit WHERE action = 'tutor.signout' AND staff_id = ?", [$suId])
         && str_contains($eHome['loc'], 'tutor/login.php'), 'count ' . $count($tid) . ' audit ' . (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.signout'") . ' loc ' . $eHome['loc'] . ' code ' . $eHome['code']);

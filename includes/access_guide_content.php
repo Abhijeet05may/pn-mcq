@@ -285,6 +285,10 @@ return [
             'hi' => ['Students ke parents aur guardians jodna, unki details dekhna, hatana.', 'Parents ka page aur student page par parent wala hissa band.'],
             'en' => ['Add parents and guardians to students, see their details, take them off.', 'The parents page and the parent part of a student\'s page are locked.'],
         ],
+        'people.tutors' => [
+            'hi' => ['Bahar ke teachers (teacher users): unke account band/chalu karna, access dena, devices aur sign-in IP dekhna, kaun se chapters aur exam patterns unhe milein, aur aam limits (papers, free plan, devices).', 'Teacher users ka page aur unke devices wala page band; teacher users apna kaam karte rehte hain.'],
+            'en' => ['Outside teachers (teacher users): closing or opening an account, giving access, their devices and sign-in IPs, the chapters and exam patterns they may use, and the usual limits (papers, free plan, devices).', 'The teacher users page and their devices page are locked; teacher users carry on as before.'],
+        ],
         'academic.tests' => [
             'hi' => ['Har teacher ke class tests, unke papers aur result, result publish karna, written answers jaanchna.', 'Class tests ka admin page band; teacher apne test khud chalate rehte hain.'],
             'en' => ['Every teacher\'s class tests, their papers and results, publishing results, checking written answers.', 'The admin\'s class tests page is locked; teachers still run their own.'],
@@ -400,6 +404,10 @@ return [
         'money.access' => [
             'hi' => ['Feature access page: guest, free user, institute student aur har plan ko kya milega (neeche section dekhiye).', 'Feature access page band.'],
             'en' => ['The Feature access page: what guests, users, institute students and each plan get (see the section below).', 'The Feature access page is locked.'],
+        ],
+        'money.tutor_products' => [
+            'hi' => ['Teacher users kya khareedte hain: products aur daam, free trial, offer codes, kisi ko product dena ya khatam karna, aur unke payments.', 'Teacher products ka page band; jo khareeda ja chuka hai wo chalta rehta hai.'],
+            'en' => ['What teacher users buy: products and prices, the free trial, offer codes, giving or ending a purchase, and their payments.', 'The teacher products page is locked; what was bought keeps running.'],
         ],
         'admin.staff' => [
             'hi' => ['Editors aur teachers ke account banana aur badalna. Admins ke account sirf super admin badalta hai.', 'Staff page band; admin naya editor ya teacher nahi bana sakta.'],

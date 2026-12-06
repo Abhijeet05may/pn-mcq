@@ -76,6 +76,8 @@ final class StaffAccess
         'people.enquiries' => ['Enquiries', 'people', 'Enquiries, follow-up, demo classes and admitting a student.', false],
         'people.admission' => ['Admission', 'people', 'The admission desk, and the applications from the public admission form.', false],
         'people.parents' => ['Parents', 'people', 'Adding parents and guardians to students, and seeing their details.', false],
+        // Teacher users (outside teachers who buy the paper builder): the super admin's until 1.82.0.
+        'people.tutors'  => ['Teacher users', 'people', 'Teachers outside the institute: their accounts, closing one, giving access, their devices and sign-in IPs, the chapters and exam patterns they may use, and the usual limits.', false],
         'academic.tests' => ['Class tests', 'academic', 'Every teacher\'s class tests, their papers and results, and publishing results.', false],
         'academic.cards' => ['Report cards', 'academic', 'Terms of a batch, the report cards worked out from tests, attendance and homework, remarks, publishing and printing.', false],
         'academic.offline' => ['Offline tests', 'academic', 'Tests sat on paper: adding one for any batch, typing its marks and publishing them.', false],
@@ -104,6 +106,7 @@ final class StaffAccess
         'money.payroll'  => ['Salaries', 'money', 'Staff salary profiles, each month\'s slips and paying them. Shut for admins until the super admin opens it.', false],
         'money.ledger'   => ['Income and expenses', 'money', 'The income and expense book: money spent or received outside fees and plans, with bills, and the month\'s statement.', false],
         'money.fees'     => ['Institute fees', 'money', 'Fee structures, students\' fee accounts, recording payments and receipts, reversals.', false],
+        'money.tutor_products' => ['Teacher products', 'money', 'What teacher users buy: products and prices, the free trial, offer codes, giving or ending a purchase, and their payments.', false],
         'money.access'   => ['Student feature access', 'money', 'What guests, users, institute students and each plan may use.', false],
         'admin.staff'    => ['Editors and teachers', 'admin', 'Making and changing editor and teacher accounts.', false],
         'admin.control'  => ['Control access', 'admin', 'Locking and unlocking parts of the staff side for editors and teachers (this page).', false],
@@ -168,6 +171,8 @@ final class StaffAccess
         'people.users', 'people.guests', 'people.messages',
         'money.plans', 'money.access', 'site.posters', 'site.blog', 'site.course_pages', 'academic.courses',
         'admin.settings', 'admin.control',
+        // Teacher users belong to no branch (1.82.0).
+        'people.tutors', 'money.tutor_products',
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
@@ -187,6 +192,7 @@ final class StaffAccess
         'bank.papers' => 'paper_builder', 'teach.papers' => 'paper_builder',
         'academic.cards' => 'report_cards', 'teach.cards' => 'report_cards',
         'people.parents' => 'parents',
+        'people.tutors' => 'tutors', 'money.tutor_products' => 'tutors',
         'people.enquiries' => 'crm',
         'people.admission' => 'admission',
         'academic.lectures' => 'videos', 'teach.lectures' => 'videos', 'teach.lectures_publish' => 'videos',
@@ -208,6 +214,7 @@ final class StaffAccess
 
     /** page => the part it belongs to. Every qbank/ and admin/ page is here or in OPEN_PAGES. */
     public const PAGES = [
+        'admin/tutors.php' => 'people.tutors', 'admin/tutor_devices.php' => 'people.tutors', 'admin/tutor_products.php' => 'money.tutor_products',
         'qbank/questions.php' => 'bank.view', 'qbank/ai_questions.php' => 'bank.view', 'qbank/passages.php' => 'bank.view',
         'qbank/question_edit.php' => 'bank.edit', 'qbank/passage_edit.php' => 'bank.edit', 'qbank/rich_image.php' => 'bank.edit',
         'qbank/duplicate_question.php' => 'bank.edit', 'qbank/questions_bulk.php' => 'bank.view', 'qbank/item_stats_refresh.php' => 'bank.view', 'qbank/ai_figure.php' => 'bank.edit',

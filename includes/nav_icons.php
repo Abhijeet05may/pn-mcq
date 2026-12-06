@@ -78,8 +78,8 @@ function nav_icon(string $key): string
         'report-cards' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h5M8 16h3M15 15l1.5 1.5L19 14"/>',
         'teacher-report-cards' => '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 8h8M8 12h5M8 16h3M15 15l1.5 1.5L19 14"/>',
         // A person with a spark: teacher users from outside.
-        'super-tutor-products' => '<path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.8h-9a2 2 0 0 1-2-1.8z"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/>',
-        'super-tutors' => '<circle cx="12" cy="7" r="3.2"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M16.5 4.5l1.5-1.5M18.5 8h2"/>',
+        'tutor-products' => '<path d="M4 7h16l-1.5 11a2 2 0 0 1-2 1.8h-9a2 2 0 0 1-2-1.8z"/><path d="M9 7V5.5a3 3 0 0 1 6 0V7"/>',
+        'tutors' => '<circle cx="12" cy="7" r="3.2"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/><path d="M16.5 4.5l1.5-1.5M18.5 8h2"/>',
         // A shield with a tick: checking questions.
         'verify' => '<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
         // A tag: putting questions on their topics.

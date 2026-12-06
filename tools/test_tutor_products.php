@@ -129,14 +129,14 @@ try {
     $su = $jar();
     $h = http($su, 'super/login.php')['body'];
     http($su, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_tsh_su_$tag", 'password' => $pw]);
-    $sp = http($su, 'superadmin/tutor_products.php');
+    $sp = http($su, 'superadmin/admin/tutor_products.php');
     check('the products page opens for the super admin', $sp['code'] === 200 && str_contains($sp['body'], 'Add a product') && str_contains($sp['body'], "ZZ TSH one $tag")
         && !str_contains($sp['body'], "ZZ TSH shut $tag"));
-    $bad = http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'save', 'id' => 0, 'name' => "ZZ TSH Starter $tag", 'price' => '0.5',
+    $bad = http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'save', 'id' => 0, 'name' => "ZZ TSH Starter $tag", 'price' => '0.5',
         'days' => '30', 'papers_month' => '5', 'paper_questions' => '30', 'is_active' => '1']);
     check('a price under ₹1 is refused, and the form keeps what was typed', $bad['code'] === 200 && str_contains($bad['body'], 'Price: rupees') && str_contains($bad['body'], "ZZ TSH Starter $tag")
         && !Db::value('SELECT 1 FROM tutor_products WHERE name = ?', ["ZZ TSH Starter $tag"]));
-    http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'save', 'id' => 0, 'name' => "ZZ TSH Starter $tag", 'price' => '499',
+    http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'save', 'id' => 0, 'name' => "ZZ TSH Starter $tag", 'price' => '499',
         'days' => '30', 'papers_month' => '5', 'paper_questions' => '30', 'is_active' => '1', 'chapter_ids' => [$one, $shut]]);
     $p1 = (int)Db::value('SELECT id FROM tutor_products WHERE name = ?', ["ZZ TSH Starter $tag"]);
     $products[] = $p1;
@@ -234,19 +234,19 @@ try {
     check('a product for every chapter opens all the open ones, never a shut one', in_array($one, $chs, true) && in_array($two, $chs, true) && !in_array($shut, $chs, true));
 
     // ---- the super admin gives and ends ------------------------------------------------------------------------
-    $sp = http($su, 'superadmin/tutor_products.php');
+    $sp = http($su, 'superadmin/admin/tutor_products.php');
     check('the page lists their purchases and payments', str_contains($sp['body'], 'Ravi Shop') && str_contains($sp['body'], $ff['txnid']) && str_contains($sp['body'], $ref));
-    $r = http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'grant', 'email' => $email, 'product_id' => $p3, 'note' => '']);
+    $r = http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'grant', 'email' => $email, 'product_id' => $p3, 'note' => '']);
     check('giving without a reason is refused', str_contains($r['body'], 'Say why') && (int)Db::value('SELECT COUNT(*) FROM tutor_purchases WHERE tutor_id = ? AND product_id = ?', [$tid, $p3]) === 0);
-    $r = http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'grant', 'email' => "nobody.$tag@example.com", 'product_id' => $p3, 'note' => 'x']);
+    $r = http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'grant', 'email' => "nobody.$tag@example.com", 'product_id' => $p3, 'note' => 'x']);
     check('an email that is no teacher is refused', str_contains($r['body'], 'No teacher user has that email'));
-    http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'grant', 'email' => $email, 'product_id' => $p3, 'note' => 'Paid at the office']);
+    http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'grant', 'email' => $email, 'product_id' => $p3, 'note' => 'Paid at the office']);
     $u3 = Db::one('SELECT * FROM tutor_purchases WHERE tutor_id = ? AND product_id = ?', [$tid, $p3]);
     check('given by hand: today for 7 days, nothing paid, logged', $u3 && $u3['source'] === 'staff' && (int)$u3['amount_paise'] === 0 && $u3['ends_on'] === date('Y-m-d', strtotime('+6 days'))
         && (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.grant' AND staff_id = ?", [$staff['su']]) === 1);
-    http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'end', 'purchase_id' => (int)$u3['id'], 'note' => '']);
+    http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'end', 'purchase_id' => (int)$u3['id'], 'note' => '']);
     check('ending without a reason is refused', Db::value('SELECT ends_on FROM tutor_purchases WHERE id = ?', [(int)$u3['id']]) === $u3['ends_on']);
-    http($su, 'superadmin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'end', 'purchase_id' => (int)$u3['id'], 'note' => 'Given by mistake']);
+    http($su, 'superadmin/admin/tutor_products.php', ['_csrf' => csrf($sp['body']), 'action' => 'end', 'purchase_id' => (int)$u3['id'], 'note' => 'Given by mistake']);
     check('ended: it covers up to yesterday, logged', Db::value('SELECT ends_on FROM tutor_purchases WHERE id = ?', [(int)$u3['id']]) === date('Y-m-d', strtotime('-1 day'))
         && (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.end' AND staff_id = ?", [$staff['su']]) === 1
         && Tutor::paperAccess(Tutor::find($tid))['per_month'] === 25);
@@ -270,7 +270,7 @@ try {
     http($ad, 'login.php', ['_csrf' => csrf($h), 'username' => "zz_tsh_ad_$tag", 'password' => $pw]);
     $ap = http($ad, 'admin/payments.php');
     check('the admin\'s Payments page lists no teacher payment', $ap['code'] === 200 && !str_contains($ap['body'], $ref) && !str_contains($ap['body'], $ff['txnid']));
-    check('the admin never opens the teacher products page', http($ad, 'superadmin/tutor_products.php')['code'] !== 200);
+    check('the admin never opens the teacher products page', http($ad, 'superadmin/admin/tutor_products.php')['code'] !== 200);
 
     // ---- their page and their data -----------------------------------------------------------------------------
     $pg = http($t, 'tutor/products.php');

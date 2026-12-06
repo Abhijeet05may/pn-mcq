@@ -17,7 +17,7 @@ final class Revenue
     {
         $where = ['pay.status = ?', 'pay.paid_at >= ?', 'pay.paid_at < DATE_ADD(?, INTERVAL 1 DAY)'];
         $params = [$status, $from, $to];
-        // Teacher users' products are counted on their own page (super/tutor_products.php), not as plans.
+        // Teacher users' products are counted on their own page (admin/tutor_products.php), not as plans.
         if (TutorShop::payReady()) {
             $where[] = 'pay.tutor_id IS NULL';
         }

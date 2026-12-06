@@ -121,7 +121,7 @@ final class Features
         'print-papers' => 'paper_builder', 'teacher-print-papers' => 'paper_builder',
         'report-cards' => 'report_cards', 'teacher-report-cards' => 'report_cards',
         'parents' => 'parents',
-        'super-tutors' => 'tutors', 'super-tutor-products' => 'tutors',
+        'tutors' => 'tutors', 'tutor-products' => 'tutors',
         'enquiries' => 'crm', 'admission' => 'admission',
         'lectures' => 'videos', 'teacher-lectures' => 'videos',
         'fees' => 'fees', 'fee-structures' => 'fees', 'ledger' => 'ledger', 'payroll' => 'payroll', 'teacher-salary' => 'payroll', 'my-salary' => 'payroll',

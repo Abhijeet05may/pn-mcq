@@ -181,20 +181,20 @@ try {
     $su = $jar();
     $h = http($su, 'super/login.php')['body'];
     http($su, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_tt_su_$tag", 'password' => $pw]);
-    $sp = http($su, 'superadmin/tutors.php');
+    $sp = http($su, 'superadmin/admin/tutors.php');
     check('the chapters list offers Open all / Close all for a course and a subject', str_contains($sp['body'], 'value="open-course:' . e($c1) . '"')
         && str_contains($sp['body'], 'value="open-subject"') && str_contains($sp['body'], "ZZ TT subject $tag"));
     $open = static fn(string $k): bool => (int)Db::value('SELECT tutor_open FROM chapters WHERE id = ?', [$chapters[$k]]) === 1;
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $openBefore, 'bulk' => 'open-course:' . $c1]);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $openBefore, 'bulk' => 'open-course:' . $c1]);
     check('Open all of a course opens its chapters only, keeping the others as ticked', $open('a') && $open('b') && !$open('c')
         && count(array_intersect($openBefore, array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id')))) === count($openBefore));
     $now = array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id'));
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $now, 'bulk' => 'open-subject', 'bulk_subject' => $subject]);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $now, 'bulk' => 'open-subject', 'bulk_subject' => $subject]);
     check('Open all of a subject opens its chapters in every course', $open('a') && $open('b') && $open('c'));
     $now = array_map('intval', array_column(Db::all('SELECT id FROM chapters WHERE tutor_open = 1'), 'id'));
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $now, 'bulk' => 'close-course:' . $c2]);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $now, 'bulk' => 'close-course:' . $c2]);
     check('Close all of a course closes its chapters only', $open('a') && $open('b') && !$open('c'));
-    $r = http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $now, 'bulk' => 'open-subject', 'bulk_subject' => '0']);
+    $r = http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => $now, 'bulk' => 'open-subject', 'bulk_subject' => '0']);
     check('a subject must be chosen, and nothing changes without one', $r['code'] === 200 && str_contains($r['body'], 'Choose a subject first.') && $open('a') && !$open('c'));
     check('each change is a staff log line', (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.chapters' AND staff_id = ?", [$staff['su']]) === 3);
 
@@ -202,7 +202,7 @@ try {
     $all = array_column(PrintPaper::templates(true), null, 'id');
     check('patterns with a single, multiple or numerical section are templates, every one offered until saved', isset($all[$pA], $all[$pBig], $all[$pShort]) && !isset($all[$pOnlyPassage])
         && $all[$pA]['offered'] && $all[$pA]['total'] === 6 && $all[$pA]['skipped'] === 1 && (float)$all[$pA]['marks'] === 22.0, json_encode($all[$pA] ?? null));
-    $r = http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'templates', 'pattern_ids' => [$pA, $pShort, $pOnlyPassage]]);
+    $r = http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'templates', 'pattern_ids' => [$pA, $pShort, $pOnlyPassage]]);
     settings_cache(true);    // the page saved it; this process read the settings before
     $offered = array_column(PrintPaper::templates(), 'id');
     check('the super admin chooses which are offered (a pattern that cannot be a template is ignored), logged', in_array($pA, $offered, true) && in_array($pShort, $offered, true)
@@ -284,10 +284,10 @@ try {
     check('the paper page names the section with no chapter of its subject', str_contains($pg['body'], 'Chem part: 0 of 2 (no ZZ TT chem ' . $tag . ' chapter was ticked).'));
     check('the paper page\'s chapter lists are grouped by course and subject', str_contains($pg['body'], '<optgroup label="' . e("$c1 · ZZ TT chem $tag") . '">'));
 
-    $sp = http($su, 'superadmin/tutors.php');
+    $sp = http($su, 'superadmin/admin/tutors.php');
     check('the super admin\'s chapters show a heading per subject, and each pattern its subjects', str_contains($sp['body'], "<b>ZZ TT chem $tag</b>")
         && str_contains($sp['body'], "ZZ TT subject $tag, ZZ TT chem $tag"));
-    $prod = http($su, 'superadmin/tutor_products.php');
+    $prod = http($su, 'superadmin/admin/tutor_products.php');
     check('a product\'s chapters are grouped by course and subject', str_contains($prod['body'], '<b>' . e("$c1 · ZZ TT chem $tag") . '</b>'));
 } finally {
     Db::run('UPDATE chapters SET tutor_open = 0');

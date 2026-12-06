@@ -806,7 +806,7 @@ final class Help
             ],
         ],
 
-        'super/tutors.php' => [
+        'admin/tutors.php' => [
             'Teacher users: teachers outside the institute who buy the paper builder and content.',
             [
                 'They sign up and sign in at tutor/ with a code sent to their email; there is no password. They never see a student, a mark or a phone number.',
@@ -822,7 +822,7 @@ final class Help
             ],
         ],
 
-        'super/tutor_products.php' => [
+        'admin/tutor_products.php' => [
             'Teacher products: what teacher users buy, and their purchases.',
             [
                 'A product is days of the paper builder with papers a month, questions a paper and, if you tick any, only those chapters (none ticked: every chapter open to teachers). Its card shows exactly these numbers.',

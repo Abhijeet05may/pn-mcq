@@ -178,12 +178,12 @@ try {
     $sj = $jar();
     $h = http($sj, 'super/login.php')['body'];
     http($sj, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_pp_su_$tag", 'password' => $pw]);
-    $sp = http($sj, 'superadmin/tutors.php');
+    $sp = http($sj, 'superadmin/admin/tutors.php');
     check('the usual limits ask for the days papers still print', str_contains($sp['body'], 'name="tutor_print_grace_days"'));
-    $r = http($sj, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'defaults', 'tutor_papers_month' => '20', 'tutor_paper_questions' => '60', 'tutor_print_grace_days' => '31']);
+    $r = http($sj, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'defaults', 'tutor_papers_month' => '20', 'tutor_paper_questions' => '60', 'tutor_print_grace_days' => '31']);
     settings_cache(true);
     check('more than 30 days is refused', Tutor::printGraceDays() === 0);
-    http($sj, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'defaults', 'tutor_papers_month' => '20', 'tutor_paper_questions' => '60', 'tutor_print_grace_days' => '2']);
+    http($sj, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'defaults', 'tutor_papers_month' => '20', 'tutor_paper_questions' => '60', 'tutor_print_grace_days' => '2']);
     settings_cache(true);
     check('with 2 days, a paper ended yesterday still prints (still marked as the trial\'s)', Tutor::printGraceDays() === 2 && Tutor::printBlock(Tutor::find($tid)) === null
         && Tutor::printsAsTrial(Tutor::find($tid)) && str_contains(http($t, 'tutor/paper_out.php?id=' . $pid)['body'], 'class="trial-mark"'));

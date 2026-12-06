@@ -143,10 +143,10 @@ try {
     $su = $jar();
     $h = http($su, 'super/login.php')['body'];
     http($su, 'super/login.php', ['_csrf' => csrf($h), 'username' => "zz_tp_su_$tag", 'password' => $pw]);
-    $sp = http($su, 'superadmin/tutors.php');
+    $sp = http($su, 'superadmin/admin/tutors.php');
     check('the super admin\'s page lists chapters to open', str_contains($sp['body'], 'Chapters teachers may use') && str_contains($sp['body'], "ZZ TP sold $tag"));
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'access', 'id' => $tid, 'until' => date('Y-m-d', strtotime('+30 days')), 'papers' => '2', 'questions' => '4']);
-    http($su, 'superadmin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => array_merge($openBefore, [$sold])]);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'access', 'id' => $tid, 'until' => date('Y-m-d', strtotime('+30 days')), 'papers' => '2', 'questions' => '4']);
+    http($su, 'superadmin/admin/tutors.php', ['_csrf' => csrf($sp['body']), 'action' => 'chapters', 'chapter_ids' => array_merge($openBefore, [$sold])]);
     $tu = Tutor::find($tid);
     check('access until a day, with limits of their own, logged', $tu['access_until'] === date('Y-m-d', strtotime('+30 days')) && (int)$tu['papers_month'] === 2 && (int)$tu['paper_questions'] === 4
         && (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'tutor.access' AND staff_id = ?", [$staff['su']]) === 1);

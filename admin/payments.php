@@ -31,7 +31,7 @@ $rows = Db::all(
       WHERE $where ORDER BY pay.id DESC LIMIT 200",
     $params
 );
-// Plans only: teacher users' products are the super admin's (super/tutor_products.php).
+// Plans only: teacher users' products are on their own page (admin/tutor_products.php).
 $sum = Db::one("SELECT COUNT(*) n, COALESCE(SUM(amount_paise), 0) total FROM payments WHERE status = 'paid' AND paid_at >= DATE_FORMAT(NOW(), '%Y-%m-01')"
     . (TutorShop::payReady() ? ' AND tutor_id IS NULL' : '') . ' AND plan_id IS NOT NULL');
 

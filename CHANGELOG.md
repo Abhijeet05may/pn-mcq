@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.82.0 — 7 December 2026
+
+- **Admins run teacher users too.** Teacher users, their devices and Teacher
+  products moved from the super admin's pages to the admin's (Students >
+  Teacher users, Plans & money > Teacher products). Two Control access parts
+  say who opens them: "Teacher users" and "Teacher products"; both are open to
+  admins until the super admin locks them, never to editors, and an admin kept
+  to branches gets them only when the super admin gives them. The old
+  addresses lead to the new pages.
+
 ## 1.81.0 — 7 December 2026
 
 Migration: `094_tutor_sessions.sql`. Privacy Policy version 2026-12-07:

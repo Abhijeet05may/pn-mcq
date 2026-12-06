@@ -3819,6 +3819,23 @@ students' device rule of migration 036, for teacher users).
   (`Privacy::VERSION` 2026-12-07).
 - Test: `tools/test_tutor_devices.php`.
 
+## Later additions (no migration, 1.82.0)
+
+**Teacher users are the admin's** (owner's request: admins yes, editors no).
+`super/tutors.php`, `super/tutor_products.php` and `super/tutor_devices.php`
+moved to `admin/` (the old addresses forward, like courses in 1.13.0). Every
+mention of "the super admin's page" for teacher users above now means these.
+- Two Control access parts: `people.tutors` (accounts, closing, access,
+  devices and sign-in IPs, chapters open, patterns offered, the usual limits;
+  `admin/tutors.php`, `admin/tutor_devices.php`) and `money.tutor_products`
+  (products, prices, trial, product codes, purchases, payments;
+  `admin/tutor_products.php`). Editors may never hold them; both are in
+  `StaffAccess::WHOLE_INSTITUTE` (teacher users have no branch) and tied to the
+  Control Panel feature `tutors` (`StaffAccess::FEATURE`).
+- Menu items `tutors` (Students) and `tutor-products` (Plans & money).
+- Test: `tools/test_tutor_admin_access.php`; the other teacher-user tests use
+  the super admin's address of the admin pages (`superadmin/admin/…`).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
