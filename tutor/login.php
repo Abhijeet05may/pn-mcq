@@ -48,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('This teacher account is closed. Please contact the institute.');
             }
             if ($t) {
-                Tutor::signIn((int)$t['id']);
+                Tutor::signIn((int)$t['id'], 'code');
                 redirect('tutor/index.php');
             }
             // A proven email with no account yet: make one next, within the code's own time.

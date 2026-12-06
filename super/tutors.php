@@ -69,6 +69,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new InvalidArgumentException('Give the free plan\'s papers a month as a number from 0 to 100.');
             }
             set_setting('tutor_free_papers_month', $free);
+            // Devices a teacher may be signed in on at once (1.81.0).
+            $devices = trim((string)($_POST['tutor_devices'] ?? (string)TutorSession::limit()));
+            if (!ctype_digit($devices) || (int)$devices < 1 || (int)$devices > 10) {
+                throw new InvalidArgumentException('Give the devices at once as a number from 1 to 10.');
+            }
+            set_setting('tutor_devices', $devices);
             flash('The usual limits are saved.');
         }
         redirect('super/tutors.php');
@@ -128,7 +134,8 @@ require __DIR__ . '/../includes/header.php';
                             <td class="cell-main"><?= e((string)$t['name']) ?><span class="cell-sub" style="display: block;"><?= e((string)$t['email']) ?><?= $t['phone'] ? ' · ' . e((string)$t['phone']) : '' ?></span></td>
                             <td><?= e((string)($t['institute_name'] ?? '—')) ?><?php if ($t['about']): ?><span class="cell-sub" style="display: block;"><?= e((string)$t['about']) ?></span><?php endif; ?></td>
                             <td><?= e(date('j M Y', (int)strtotime((string)$t['created_at']))) ?></td>
-                            <td><?= $t['last_login_at'] ? e(fmt_datetime((string)$t['last_login_at'])) . ($t['last_login_ip'] ? '<span class="cell-sub" style="display: block;">' . e((string)$t['last_login_ip']) . '</span>' : '') : '<span class="cell-sub">—</span>' ?></td>
+                            <td><?= $t['last_login_at'] ? e(fmt_datetime((string)$t['last_login_at'])) . ($t['last_login_ip'] ? '<span class="cell-sub" style="display: block;">IP ' . e((string)$t['last_login_ip']) . '</span>' : '') : '<span class="cell-sub">—</span>' ?>
+                                <?php if (TutorSession::ready()): ?><a class="cell-sub" style="display: block;" href="tutor_devices.php?id=<?= (int)$t['id'] ?>">Devices &amp; sign-ins</a><?php endif; ?></td>
                             <td style="min-width: 300px;">
                                 <?php $acc = Tutor::paperAccess($t); $held = TutorShop::active((int)$t['id']); ?>
                                 <?php if ($held): ?><span class="cell-sub" style="display: block;">Bought: <?= e(implode(', ', array_map(static fn($u) => $u['name'] . ' to ' . date('j M', (int)strtotime((string)$u['ends_on'])), $held))) ?></span><?php endif; ?>
@@ -253,9 +260,10 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-pq">Questions a paper</label><input type="number" id="d-pq" name="tutor_paper_questions" class="form-control" min="1" max="<?= PrintPaper::MAX_ITEMS ?>" required value="<?= e((string)(get_setting('tutor_paper_questions') ?: Tutor::DEFAULT_PAPER_QUESTIONS)) ?>"></div>
                 <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-pg">Days papers still print after access ends</label><input type="number" id="d-pg" name="tutor_print_grace_days" class="form-control" min="0" max="30" required value="<?= Tutor::printGraceDays() ?>"></div>
                 <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-fp">Free plan: papers a month</label><input type="number" id="d-fp" name="tutor_free_papers_month" class="form-control" min="0" max="100" required value="<?= Tutor::freePapers() ?>"></div>
+                <div class="form-group" style="margin-bottom: 0;"><label class="form-label" for="d-dv">Devices at once</label><input type="number" id="d-dv" name="tutor_devices" class="form-control" min="1" max="10" required value="<?= TutorSession::limit() ?>"></div>
                 <button type="submit" class="btn">Save</button>
             </form>
-            <p class="cell-sub" style="margin-bottom: 0;">For every teacher without limits of their own. A teacher's own numbers, on their row above, take the place of these. Printing a paper, its Set B and its answer key comes with access: with 0 days it stops the day access ends; the papers stay, to print again on renewing. Prints made on the free trial carry a "Free trial" mark on every page. The free plan is for a teacher with no access: that many papers a month, seen only inside their panel with their name and email across the page; a print or PDF of it shows only "NOT TO BE SOLD". 0 switches the free plan off.</p>
+            <p class="cell-sub" style="margin-bottom: 0;">For every teacher without limits of their own. A teacher's own numbers, on their row above, take the place of these. Printing a paper, its Set B and its answer key comes with access: with 0 days it stops the day access ends; the papers stay, to print again on renewing. Prints made on the free trial carry a "Free trial" mark on every page. The free plan is for a teacher with no access: that many papers a month, seen only inside their panel with their name and email across the page; a print or PDF of it shows only "NOT TO BE SOLD". 0 switches the free plan off. A teacher may be signed in on that many devices at once; signing in on one more asks which to sign out.</p>
         </div>
     </div>
 <?php endif; ?>

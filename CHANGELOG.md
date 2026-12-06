@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.81.0 — 7 December 2026
+
+Migration: `094_tutor_sessions.sql`. Privacy Policy version 2026-12-07:
+every account is asked to agree again once.
+
+- **Settings for teacher accounts**, in place of My account: the reminder
+  email on or off, the devices they are signed in on with each one's IP
+  (sign one out, or every other one), their recent sign-ins with IP, device
+  and way in, and their data (download, delete the account).
+- **The IP of every teacher sign-in is kept and shown** to the teacher in
+  Settings and to the super admin ("Devices & sign-ins" on Teacher users),
+  who can sign a device or all of them out. Kept for 90 days.
+- **At most 2 devices at once** (the super admin can change it). Signing in
+  on another asks which device to sign out, or to cancel; the device signed
+  out is told so on its next page. A device unused for 30 days frees its place.
+
 ## 1.80.0 — 7 December 2026
 
 Migration: `093_tutor_paper_design.sql`.

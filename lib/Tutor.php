@@ -91,7 +91,7 @@ final class Tutor
             if ($t['google_sub'] === null) {
                 Db::update('tutors', ['google_sub' => $g['sub']], 'id = ?', [(int)$t['id']]);
             }
-            self::signIn((int)$t['id']);
+            self::signIn((int)$t['id'], 'google');
             return 'tutor/index.php';
         }
         $_SESSION['tutor_new'] = ['email' => mb_strtolower($g['email']), 'at' => time(), 'name' => (string)$g['name'], 'google_sub' => $g['sub']];
@@ -247,17 +247,50 @@ final class Tutor
         Consent::record(['name' => $t['name'] ?? null, 'email' => $t['email'] ?? null, 'phone' => $t['phone'] ?? null], 'tutor', ['age' => 'adult', 'guardian' => null]);
     }
 
-    public static function signIn(int $id): void
+    /**
+     * Sign a proven teacher in ('code', 'google', 'signup'). Past their
+     * device limit nothing is signed out by itself (1.81.0): the sign-in
+     * waits in the session and they choose which device goes on
+     * tutor/devices_choose.php, which finishes it with completeSignIn().
+     */
+    public static function signIn(int $id, string $method = 'code'): void
     {
         session_regenerate_id(true);
+        if (TutorSession::full($id)) {
+            $_SESSION['tutor_device_pick'] = ['id' => $id, 'method' => $method, 'at' => time()];
+            redirect('tutor/devices_choose.php');
+        }
+        self::completeSignIn($id, $method);
+    }
+
+    /** The one place a teacher's session is made: the account, the sign-in time and IP, the device and its history. */
+    public static function completeSignIn(int $id, string $method): void
+    {
+        unset($_SESSION['tutor_device_pick']);
         $t = self::find($id);
-        $_SESSION['tutor'] = ['id' => $id, 'name' => (string)$t['name']];
+        // 'dev': this session was made with its device kept (1.81.0); one without it signed in before.
+        $_SESSION['tutor'] = ['id' => $id, 'name' => (string)$t['name'], 'dev' => 1];
         Db::update('tutors', ['last_login_at' => date('Y-m-d H:i:s'), 'last_login_ip' => client_ip() ?: null], 'id = ?', [$id]);
+        TutorSession::record($id, $method);
+    }
+
+    /** A sign-in waiting for its device to be chosen, still fresh, or null. */
+    public static function devicePick(): ?array
+    {
+        $p = $_SESSION['tutor_device_pick'] ?? null;
+        if (!is_array($p) || empty($p['id']) || time() - (int)($p['at'] ?? 0) > TutorSession::PICK_SECONDS) {
+            unset($_SESSION['tutor_device_pick']);
+            return null;
+        }
+        return $p;
     }
 
     public static function signOut(): void
     {
-        unset($_SESSION['tutor'], $_SESSION['tutor_code'], $_SESSION['tutor_new']);
+        if (!empty($_SESSION['tutor'])) {
+            TutorSession::forget();
+        }
+        unset($_SESSION['tutor'], $_SESSION['tutor_code'], $_SESSION['tutor_new'], $_SESSION['tutor_device_pick']);
     }
 
     /**
@@ -274,6 +307,12 @@ final class Tutor
             if ($t && $t['status'] === 'blocked') {
                 flash('This teacher account is closed. Please contact the institute.', 'error');
             }
+            redirect('tutor/login.php');
+        }
+        // A device signed out from another one (1.81.0) is out here too. Unset first, so its record is not forgotten twice.
+        if (!TutorSession::still($id, !empty($_SESSION['tutor']['dev']))) {
+            unset($_SESSION['tutor']);
+            flash('You were signed out on this device from another one. Sign in again to carry on.', 'error');
             redirect('tutor/login.php');
         }
         if (!$consentPage && $t['consent_version'] !== Privacy::VERSION) {
@@ -829,6 +868,8 @@ final class Tutor
             'account' => array_intersect_key($t, array_flip(['name', 'email', 'phone', 'institute_name', 'about', 'status', 'consent_version', 'consent_at', 'last_login_at', 'created_at'])),
             // How their papers look (1.80.0).
             'paper_design' => self::designReady() ? self::design($t['paper_design'] ?? null) : null,
+            // Their devices and sign-ins, with IPs (1.81.0); never a session hash.
+            'sign_ins' => TutorSession::export((int)($t['id'] ?? 0)),
             'consents' => Db::all("SELECT version, created_at FROM consents WHERE context = 'tutor' AND email = ? ORDER BY id", [(string)($t['email'] ?? '')]),
             // Whether Google is joined, never Google's number for them.
             'google_joined' => !empty($t['google_sub']),

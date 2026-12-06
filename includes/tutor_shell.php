@@ -7,7 +7,7 @@
  * tokens; the site footer. assets/js/student-shell.js runs the drawer and
  * the fold, as on the student pages.
  *
- *     tutor_open('My account', $tutor, 'account');
+ *     tutor_open('Settings', $tutor, 'settings');
  *     ... page ...
  *     tutor_close();
  */
@@ -39,6 +39,9 @@ function tutor_icon(string $k): string
         'check'    => '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
         'bolt'     => '<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>',
         'design'   => '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 10.5h5M8 15h3.5v3H8z"/>',
+        'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+        'phone'    => '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
+        'computer' => '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
     ];
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         . ($paths[$k] ?? '') . '</svg>';
@@ -58,7 +61,7 @@ function tutor_links(array $tutor): array
     if (TutorShop::ready() && (TutorShop::products(true) || TutorShop::purchases((int)$tutor['id']))) {
         $links['products'] = ['Buy access', 'tutor/products.php', 'Account'];
     }
-    return $links + ['profile' => ['My profile', 'tutor/profile.php', 'Account'], 'account' => ['My account', 'tutor/account.php', 'Account']];
+    return $links + ['profile' => ['My profile', 'tutor/profile.php', 'Account'], 'settings' => ['Settings', 'tutor/settings.php', 'Account']];
 }
 
 /** A small picture of the top of their paper: logo, the name printed, a title line. */
@@ -95,7 +98,7 @@ function tutor_open(string $title, array $tutor, string $page = 'index', string 
             . tutor_icon($key) . '<span class="s-tx">' . e($it[0]) . '</span></a>';
     };
     // The phone's tab bar: home, papers, notes when they have them, and the account.
-    $tabs = array_intersect_key($links, array_flip(['index', 'papers', 'notes', 'account']));
+    $tabs = array_intersect_key($links, array_flip(['index', 'papers', 'notes', 'settings']));
     $GLOBALS['__tutor_shell'] = ['tabs' => $tabs, 'link' => $link];
     $brand = '<a class="s-brand" href="' . e(url('tutor/index.php')) . '">'
         . (brand_logo_url()

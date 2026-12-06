@@ -230,3 +230,19 @@
 .th-sheet-foot { margin-top: 12px; padding-top: 8px; border-top: 1px solid var(--s-line-soft); text-align: center; font-size: 11.5px; font-weight: 600; }
 .th-sheet [hidden] { display: none; }
 .td-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* Settings (1.81.0): devices with their IPs, and the sign-in history. */
+.ts-devices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ts-devices li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--s-line-soft); }
+.ts-devices li.this { border-color: var(--s-primary); background: var(--s-primary-soft); }
+.ts-devices li > div { flex: 1 1 240px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ts-devices li > div > span { font-size: 13px; color: var(--s-ink-dim); overflow-wrap: anywhere; }
+.ts-devices li > div > span b { color: var(--s-ink); font-weight: 600; }
+.ts-this { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: var(--s-card); color: var(--s-primary); }
+.ts-table-wrap { overflow-x: auto; }
+.ts-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.ts-table th { text-align: left; font-size: 12px; font-weight: 700; color: var(--s-ink-dim); padding: 6px 8px; border-bottom: 1px solid var(--s-line); white-space: nowrap; }
+.ts-table td { padding: 8px; border-bottom: 1px solid var(--s-line-soft); color: var(--s-ink); vertical-align: top; }
+.ts-table td:nth-child(2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ts-devices li > div > span.ts-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14.5px; color: var(--s-ink); }
+.ts-head .ts-this { margin-left: 0; }

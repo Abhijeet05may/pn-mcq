@@ -35,6 +35,8 @@ final class Retention
         $out['sign_in_records'] = Db::run('DELETE FROM student_logins WHERE created_at < ?', [$at(Privacy::LOGIN_RECORD_DAYS * $day)])->rowCount();
         // A device not seen for as long is no longer signed in anyway.
         $out['devices'] = Db::run('DELETE FROM student_sessions WHERE last_seen_at < ?', [$at(Privacy::LOGIN_RECORD_DAYS * $day)])->rowCount();
+        // Teacher users' sign-ins, the same period (1.81.0, lib/TutorSession.php).
+        $out['tutor_sign_ins'] = TutorSession::purgeOld();
         $out['test_ips'] = Db::run('UPDATE quiz_attempts SET ip_address = NULL WHERE ip_address IS NOT NULL AND started_at < ?',
             [$at(Privacy::ATTEMPT_IP_DAYS * $day)])->rowCount();
         $out['failed_sign_ins'] = Db::run('DELETE FROM login_attempts WHERE attempted_at < ?', [$at(Privacy::FAILED_LOGIN_DAYS * $day)])->rowCount();

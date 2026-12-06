@@ -19,7 +19,7 @@ final class Privacy
      * says in substance) asks every account to agree again at its next
      * visit; see Student::requireStudent().
      */
-    public const VERSION = '2026-12-06';
+    public const VERSION = '2026-12-07';
 
     /** Sign-in records (IP, device), for security. */
     public const LOGIN_RECORD_DAYS = 90;

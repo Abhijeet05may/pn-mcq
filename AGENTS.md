@@ -3791,6 +3791,34 @@ account makes papers but never downloads them).
   design page redraw it as the form changes.
 - Test: `tools/test_tutor_design.php`.
 
+## Later additions (migration 094, 1.81.0)
+
+**Teacher users' devices, sign-in IPs and Settings** (owner's request; the
+students' device rule of migration 036, for teacher users).
+- **`lib/TutorSession.php` is the only reader and writer of `tutor_sessions`
+  and `tutor_logins`.** A device is a session (SHA-256 of its id) with its
+  sign-in IP, last IP and way in; each sign-in is a line of history. At most
+  `TutorSession::limit()` (setting `tutor_devices`, default 2, super admin,
+  Tutors > The usual limits); a device unseen for `IDLE_DAYS` frees its place.
+- **`Tutor::signIn($id, $method)` never signs a device out by itself**: past
+  the limit it leaves `$_SESSION['tutor_device_pick']` (`PICK_SECONDS`) and
+  sends to `tutor/devices_choose.php`; `Tutor::completeSignIn()` is the one
+  place a teacher's session is made, and marks it `dev`.
+- `Tutor::requireTutor()` asks `TutorSession::still()`: a browser whose device
+  is gone is signed out with a message. Only a session without the `dev` mark
+  (signed in before 094) is taken on as a device instead, while there is room.
+  `Tutor::signOut()` forgets the device.
+- `tutor/settings.php` replaces My account (`tutor/account.php` sends there):
+  the optional `tutor_access` email through `Notify::stop()` / `resume()`,
+  devices, the last 20 sign-ins, the download (now with devices and sign-ins,
+  never a hash) and deleting the account. The super admin's
+  `super/tutor_devices.php` shows one teacher's devices and 50 sign-ins and
+  signs a device or all out (`tutor.signout` in Staff activity).
+- Sign-ins go after `Privacy::LOGIN_RECORD_DAYS` (`Retention`); both tables go
+  with the account (foreign keys). The Privacy Policy names them
+  (`Privacy::VERSION` 2026-12-07).
+- Test: `tools/test_tutor_devices.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

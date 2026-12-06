@@ -99,6 +99,7 @@ final class StaffAudit
         'tutor.block'   => 'Closed a teacher user\'s account',
         'tutor.unblock' => 'Opened a teacher user\'s account again',
         'tutor.access'  => 'Set a teacher user\'s paper builder access',
+        'tutor.signout' => 'Signed a teacher user out on a device',
         'tutor.chapters' => 'Chose the chapters teachers may use',
         'tutor.product' => 'Added, changed or deleted a teacher product',
         'tutor.grant'   => 'Gave a teacher user a product',

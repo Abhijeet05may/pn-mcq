@@ -189,13 +189,13 @@ try {
     check('and once agreed they go on', Tutor::byEmail($email)['consent_version'] === Privacy::VERSION && http($t2, 'tutor/index.php')['code'] === 200);
 
     // ---- their own data -------------------------------------------------------------------------------------------
-    $dl = http($t2, 'tutor/account.php?download=1');
+    $dl = http($t2, 'tutor/settings.php?download=1');
     $json = json_decode($dl['body'], true);
     check('they download what is kept about them', str_contains($dl['head'], 'application/json') && ($json['account']['email'] ?? '') === $email && !isset($json['account']['id']) && count($json['consents'] ?? []) >= 2);
-    $ac = http($t2, 'tutor/account.php');
-    http($t2, 'tutor/account.php', ['_csrf' => csrf($ac['body']), 'confirm' => 'delete']);
+    $ac = http($t2, 'tutor/settings.php');
+    http($t2, 'tutor/settings.php', ['_csrf' => csrf($ac['body']), 'action' => 'delete', 'confirm' => 'delete']);
     check('deleting needs DELETE typed', (bool)Tutor::byEmail($email));
-    http($t2, 'tutor/account.php', ['_csrf' => csrf($ac['body']), 'confirm' => 'DELETE']);
+    http($t2, 'tutor/settings.php', ['_csrf' => csrf($ac['body']), 'action' => 'delete', 'confirm' => 'DELETE']);
     check('the account and its logo are gone, the agreement kept without the name', !Tutor::byEmail($email) && !is_file($logo)
         && (int)Db::value("SELECT COUNT(*) FROM consents WHERE context = 'tutor' AND email = ?", [$email]) === 0);
     check('the student account with the same email is still there', (bool)Db::value('SELECT 1 FROM students WHERE id = ? AND email = ?', [$students['S'], $email]));
