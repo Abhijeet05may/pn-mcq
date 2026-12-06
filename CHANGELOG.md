@@ -7,6 +7,12 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.83.1 — 7 December 2026
+
+- A teacher account's Settings page in rows: signed-in devices beside the
+  emails, recent sign-ins beside their data, and deleting the account as one
+  strip under both; one column on a phone.
+
 ## 1.83.0 — 7 December 2026
 
 - **The teacher users' panel in navy and teal**: a navy sidebar, teal for

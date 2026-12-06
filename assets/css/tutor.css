@@ -249,3 +249,21 @@
 
 /* The navy sidebar (1.83.0): its text takes the sidebar's own ink, not the page's. */
 .t-page .s-sidebar { color: var(--s-ink); }
+
+/* Settings in rows (1.83.1): devices | emails, sign-ins | your data, then the delete strip. */
+.ts-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "devices" "signins" "emails" "data" "delete"; }
+.ts-devices-card { grid-area: devices; }
+.ts-emails-card { grid-area: emails; }
+.ts-signins-card { grid-area: signins; }
+.ts-data-card { grid-area: data; }
+.ts-delete-card { grid-area: delete; }
+@media (min-width: 1000px) {
+    .ts-grid { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+        grid-template-areas: "devices emails" "signins data" "delete delete"; }
+}
+.ts-check { display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px; }
+.ts-delete-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; border-color: var(--s-line); }
+.ts-delete-text { flex: 1 1 320px; min-width: 0; }
+.ts-delete-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ts-delete-form .s-input { width: 180px; max-width: 100%; }
