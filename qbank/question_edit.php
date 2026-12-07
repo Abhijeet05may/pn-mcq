@@ -114,18 +114,47 @@ $navKey = 'questions';
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<div class="panel" style="max-width: 900px; margin: 0 auto var(--space-6);">
-  <div class="panel-body">
+<?php
+// A picture box: its thumbnail (qbank.js redraws it when a file is chosen),
+// the file box and, when one is stored, a tick to remove it.
+$qeFigure = static function (string $name, string $previewId, ?string $current, string $label): void { ?>
+  <div class="qe-figure">
+    <div class="qe-thumb" id="<?= e($previewId) ?>">
+      <?php if (!empty($current)): ?>
+        <img src="<?= e(image_url($current)) ?>" alt="">
+      <?php else: ?>
+        <span class="qe-thumb-none">No picture</span>
+      <?php endif; ?>
+    </div>
+    <div class="qe-figure-body">
+      <label class="qe-label" for="f-file-<?= e($name) ?>"><?= e($label) ?> <span class="cell-sub">optional</span></label>
+      <input type="file" name="<?= e($name) ?>" id="f-file-<?= e($name) ?>" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="<?= e($previewId) ?>">
+      <?php if (!empty($current)): ?>
+        <label class="qe-remove"><input type="checkbox" name="remove_<?= e($name) ?>" value="1"> Remove this picture</label>
+      <?php endif; ?>
+    </div>
+  </div>
+<?php };
+$correctList = parse_options((string)$q['correct_options']);
+$verified = null;
+if ($id && Question::verifyReady() && ($vrow = Question::find($id))) {
+  $checker = $vrow['verified_by'] ? (string)(Db::value('SELECT display_name FROM admin_users WHERE id = ?', [(int)$vrow['verified_by']]) ?? 'a checker') : 'a checker';
+  $verified = ['row' => $vrow, 'by' => $checker];
+}
+$cancelHref = $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '');
+?>
 
+<div class="qe">
+  <div class="qe-notices">
     <?php if ($mockOf): ?>
-      <p class="hint" style="margin-top: 0;">This question belongs to the uploaded mock test
-        <a href="<?= e(url('qbank/mock_paper.php?id=' . (int)$mockOf['id'])) ?>"><?= e((string)$mockOf['name']) ?></a> only: it stays out of the bank and practice, whatever "Visible" says.</p>
+      <div class="notice notice-info">This question belongs to the uploaded mock test
+        <a href="<?= e(url('qbank/mock_paper.php?id=' . (int)$mockOf['id'])) ?>"><?= e((string)$mockOf['name']) ?></a> only: it stays out of the bank and practice, whatever "Visible" says.</div>
     <?php endif; ?>
 
     <?php if ($errors): ?>
-      <div class="notice notice-error" style="margin-bottom: var(--space-5);">
+      <div class="notice notice-error">
         <strong>Could not save:</strong>
-        <ul style="margin: var(--space-2) 0 0 var(--space-4);">
+        <ul class="qe-list">
           <?php foreach ($errors as $e): ?>
             <li><?= e($e) ?></li>
           <?php endforeach; ?>
@@ -133,15 +162,10 @@ require __DIR__ . '/../includes/header.php';
       </div>
     <?php endif; ?>
 
-    <?php // Checking (migration 062): what a checker said, or that it passed.
-    if ($id && Question::verifyReady() && ($vrow = Question::find($id))):
-      $checker = $vrow['verified_by'] ? (string)(Db::value('SELECT display_name FROM admin_users WHERE id = ?', [(int)$vrow['verified_by']]) ?? 'a checker') : 'a checker';
-      if (!empty($vrow['verify_note']) && empty($vrow['verified_at'])): ?>
-        <div class="notice notice-warn" style="margin-bottom: var(--space-4);"><strong>Sent back by <?= e($checker) ?>:</strong> <?= e((string)$vrow['verify_note']) ?> <span class="cell-sub">Put it right and save: it goes back to be checked.</span></div>
-      <?php elseif (!empty($vrow['verified_at'])): ?>
-        <div class="notice notice-success" style="margin-bottom: var(--space-4);">Verified by <?= e($checker) ?> on <?= e(fmt_datetime((string)$vrow['verified_at'])) ?>. <span class="cell-sub">Changing the text, options, key, solution or a picture takes the verification off.</span></div>
-      <?php endif;
-    endif; ?>
+    <?php // Checking (migration 062): what a checker said; a pass shows beside Save.
+    if ($verified && !empty($verified['row']['verify_note']) && empty($verified['row']['verified_at'])): ?>
+      <div class="notice notice-warn"><strong>Sent back by <?= e($verified['by']) ?>:</strong> <?= e((string)$verified['row']['verify_note']) ?> <span class="cell-sub">Put it right and save: it goes back to be checked.</span></div>
+    <?php endif; ?>
 
     <?php if ($alike['same'] || $alike['near']):
       $alikeLinks = [];
@@ -151,9 +175,9 @@ require __DIR__ . '/../includes/header.php';
       foreach ($alike['near'] as $nearId => $why) {
         $alikeLinks[] = [$nearId, Question::nearWhy($why)];
       } ?>
-      <div class="notice notice-<?= $alike['same'] ? 'warn' : 'info' ?>" style="margin-bottom: var(--space-4);">
+      <div class="notice notice-<?= $alike['same'] ? 'warn' : 'info' ?>">
         <strong>Also in this chapter:</strong>
-        <?php foreach (array_slice($alikeLinks, 0, 5) as $n => [$otherId, $why]): ?><?= $n ? '; ' : '' ?><a href="question_edit.php?id=<?= (int)$otherId ?>" target="_blank" style="color: inherit; text-decoration: underline;">#<?= (int)$otherId ?></a> (<?= e($why) ?>)<?php endforeach; ?><?= count($alikeLinks) > 5 ? '; and ' . (count($alikeLinks) - 5) . ' more' : '' ?>.
+        <?php foreach (array_slice($alikeLinks, 0, 5) as $n => [$otherId, $why]): ?><?= $n ? '; ' : '' ?><a href="question_edit.php?id=<?= (int)$otherId ?>" target="_blank" class="qe-inherit">#<?= (int)$otherId ?></a> (<?= e($why) ?>)<?php endforeach; ?><?= count($alikeLinks) > 5 ? '; and ' . (count($alikeLinks) - 5) . ' more' : '' ?>.
         <a href="<?= e(url('qbank/duplicate_question.php') . '?' . http_build_query(['view' => $alike['same'] ? null : 'near', 'chapter' => (int)$q['chapter_id'], 'search' => (string)$id])) ?>">Compare on the Duplicates page</a>
       </div>
     <?php endif; ?>
@@ -164,7 +188,7 @@ require __DIR__ . '/../includes/header.php';
                                 WHERE aa.question_id = ? AND a.status <> 'in_progress' AND aa.marked_key IS NOT NULL AND aa.marked_key <> ?
                                   AND aa.marked_key <> 'bonus' AND aa.marked_key NOT LIKE 'either:%'", [$id, (string)Rescore::keyOf($keyed)]);
       if ($stale > 0): ?>
-        <div class="notice notice-warn" style="margin-bottom: var(--space-4);">
+        <div class="notice notice-warn">
           <?= $stale ?> closed paper<?= $stale === 1 ? ' was' : 's were' ?> marked with an earlier key of this question; their marks stay until they are marked again.
           <?php if (StaffAccess::allowsPage('admin/rescore.php')): ?>
             <a href="<?= e(url('admin/rescore.php?id=' . $id)) ?>">Mark the papers again</a>
@@ -174,203 +198,155 @@ require __DIR__ . '/../includes/header.php';
         </div>
       <?php endif;
     endif; ?>
+  </div>
 
-    <?php // What students did with it (lib/ItemStats.php), as saved, not as typed.
-    if ($id && ItemStats::ready() && ($saved = Question::find($id))):
-      require_once __DIR__ . '/../includes/item_stats_view.php';
-      $st = ItemStats::of([$id])[$id] ?? null; ?>
-      <details class="istat-wrap" style="margin-bottom: var(--space-4);"<?= $st && (int)$st['key_doubt'] ? ' open' : '' ?>>
-        <summary>Students' results: <?= $st ? e(ItemStats::line($st)) . ((int)$st['key_doubt'] ? ' · key in doubt' : '') : 'not sat yet' ?></summary>
-        <?= item_stats_box($saved, $st) ?>
-      </details>
+  <form method="post" action="" enctype="multipart/form-data" id="question-form" class="qe-grid">
+    <?= csrf_field() ?>
+
+    <?php if ($duplicateWarning): ?>
+      <div class="notice notice-warn qe-span">
+        <strong>This looks like a duplicate.</strong>
+        The same question is already in this chapter:
+        <?php foreach ($duplicateWarning as $n => $dupId): ?><?= $n ? ', ' : '' ?><a href="question_edit.php?id=<?= (int)$dupId ?>" target="_blank" class="qe-inherit">#<?= (int)$dupId ?></a><?php endforeach; ?>.
+        <label class="qe-check"><input type="checkbox" name="force_duplicate_save" value="1"> I know, save another copy anyway</label>
+      </div>
     <?php endif; ?>
 
-    <form method="post" action="" enctype="multipart/form-data" id="question-form">
-      <?= csrf_field() ?>
-
-      <?php if ($duplicateWarning): ?>
-        <div class="notice notice-warn" style="margin-bottom: var(--space-5);">
-          <strong>Warning: This looks like a duplicate.</strong>
-          <p style="margin: var(--space-1) 0;">
-            The same question is already in this chapter:
-            <?php foreach ($duplicateWarning as $n => $dupId): ?><?= $n ? ', ' : '' ?><a href="question_edit.php?id=<?= (int)$dupId ?>" target="_blank" style="color: inherit; text-decoration: underline;">#<?= (int)$dupId ?></a><?php endforeach; ?>.
-          </p>
-          <label style="display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-weight: 600; cursor: pointer;">
-            <input type="checkbox" name="force_duplicate_save" value="1">
-            I know, save another copy anyway
-          </label>
+    <div class="qe-main">
+      <!-- The question -->
+      <section class="panel qe-card">
+        <div class="qe-card-head">
+          <h2>Question</h2>
+          <?php if ($id): ?><span class="cell-sub">#<?= (int)$id ?></span><?php endif; ?>
         </div>
-      <?php endif; ?>
 
-      <!-- 1. Type & Metadata -->
-      <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-5);">
-        <div class="form-group" style="flex: 1; min-width: 200px;">
-          <label class="form-label">Type</label>
-          <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-top: 8px;">
-            <?php foreach (['single' => 'Single', 'multiple' => 'One or more', 'numerical' => 'Numerical', 'passage' => 'Passage'] as $val => $label): ?>
-              <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer;">
-                <input type="radio" name="question_type" value="<?= $val ?>" <?= $q['question_type'] === $val ? 'checked' : '' ?> onchange="window.qbank.switchType()">
-                <?= $label ?>
-              </label>
-            <?php endforeach; ?>
+        <div class="qe-row">
+          <div>
+            <span class="qe-label" id="qe-type-label">Type</span>
+            <div class="qe-seg" role="radiogroup" aria-labelledby="qe-type-label">
+              <?php foreach (['single' => 'Single correct', 'multiple' => 'One or more', 'numerical' => 'Numerical', 'passage' => 'Passage'] as $val => $label): ?>
+                <label><input type="radio" class="visually-hidden" name="question_type" value="<?= $val ?>" <?= $q['question_type'] === $val ? 'checked' : '' ?> onchange="window.qbank.switchType()"><span><?= $label ?></span></label>
+              <?php endforeach; ?>
+            </div>
+          </div>
+          <div class="qe-passage" id="passage-select-wrap">
+            <label for="f-passage" class="qe-label">Passage</label>
+            <select name="passage_id" id="f-passage" class="form-control">
+              <option value="">Choose the passage</option>
+              <?php foreach ($passages as $p): ?>
+                <option value="<?= $p['id'] ?>" <?= $q['passage_id'] == $p['id'] ? 'selected' : '' ?>><?= e($p['title'] ?: 'Passage #' . $p['id']) ?></option>
+              <?php endforeach; ?>
+            </select>
           </div>
         </div>
 
-        <div class="form-group" style="flex: 1; min-width: 200px;" id="passage-select-wrap">
-          <label for="f-passage" class="form-label">Passage</label>
-          <select name="passage_id" id="f-passage" class="form-control">
-            <option value="">-- Select Passage --</option>
-            <?php foreach ($passages as $p): ?>
-              <option value="<?= $p['id'] ?>" <?= $q['passage_id'] == $p['id'] ? 'selected' : '' ?>><?= e($p['title'] ?: 'Passage #' . $p['id']) ?></option>
-            <?php endforeach; ?>
-          </select>
+        <div class="qe-field">
+          <label for="f-question" class="qe-label">Question text</label>
+          <textarea name="question" id="f-question" class="form-control katex-editor rich-editor" rows="6" required
+                    data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="question"><?= e($q['question']) ?></textarea>
+          <div class="qe-preview-label" aria-hidden="true">Preview</div>
+          <div class="katex-preview" id="preview-question"></div>
         </div>
-      </div>
 
-      <!-- 2. Question Body -->
-      <div class="form-group">
-        <label for="f-question" class="form-label">Question</label>
-        <textarea name="question" id="f-question" class="form-control katex-editor rich-editor" rows="5" required
-                  data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="question"><?= e($q['question']) ?></textarea>
-        <div class="katex-preview" id="preview-question"></div>
-      </div>
+        <?php $qeFigure('image', 'img-preview-q', $q['image'] ?? null, 'Question figure'); ?>
 
-      <div class="form-group" style="background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
-        <div style="flex: 1; min-width: 200px;">
-          <label class="form-label">Question Figure (Optional)</label>
-          <input type="file" name="image" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-q">
-          <?php if (!empty($q['image'])): ?>
-            <div style="margin-top: var(--space-2);">
-              <label style="cursor:pointer; color: var(--state-danger);">
-                <input type="checkbox" name="remove_image" value="1"> Remove current image
-              </label>
-            </div>
-          <?php endif; ?>
+        <div id="options-in-figure-wrap">
+          <label class="qe-check">
+            <input type="checkbox" name="options_in_figure" id="f-options-in-figure" value="1" <?= $q['options_in_figure'] ? 'checked' : '' ?> onchange="window.qbank.toggleFigureOptions()">
+            The choices are inside the figure above
+          </label>
+          <div class="hint">Tick it when the figure holds the four options labelled (a) to (d); the text boxes for them are then switched off.</div>
         </div>
-        <div id="img-preview-q" style="width: 100px; height: 100px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden;">
-          <?php if (!empty($q['image'])): ?>
-            <img src="<?= e(image_url($q['image'])) ?>" style="max-width: 100%; max-height: 100%;">
-          <?php else: ?>
-            <span style="color: var(--text-faint); font-size: 12px;">No image</span>
-          <?php endif; ?>
+      </section>
+
+      <!-- Options (single, one or more, passage) -->
+      <section class="panel qe-card" id="options-area">
+        <div class="qe-card-head">
+          <h2>Options &amp; answer</h2>
+          <span class="cell-sub" id="qe-key-hint">Press the letter of the right option.</span>
         </div>
-      </div>
-
-      <div class="form-group" style="margin: var(--space-4) 0;" id="options-in-figure-wrap">
-        <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer; font-weight: 500;">
-          <input type="checkbox" name="options_in_figure" id="f-options-in-figure" value="1" <?= $q['options_in_figure'] ? 'checked' : '' ?> onchange="window.qbank.toggleFigureOptions()">
-          The choices are inside the figure above
-        </label>
-        <div class="hint">Check this if the image contains the four options labelled (a) to (d). The text fields below will be disabled.</div>
-      </div>
-
-      <!-- 3. Options (Single / Multiple / Passage) -->
-      <div id="options-area" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
-        <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Options & Correct Answer</h3>
-
-        <?php
-        $correctList = parse_options((string)$q['correct_options']);
-        ?>
 
         <div id="options-container">
-          <?php for ($i = 1; $i <= 6; $i++): ?>
-            <div class="option-row" id="option-row-<?= $i ?>" style="display: <?= $i <= $showOptions ? 'flex' : 'none' ?>; gap: var(--space-3); margin-bottom: var(--space-4); align-items: flex-start; padding: var(--space-3); background: var(--surface-sunken); border-radius: var(--radius); border: 1px solid var(--border);">
-
-              <div style="padding-top: 10px;">
-                <label style="display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-page); cursor: pointer;" title="Mark correct" class="correct-tick-label">
-                  <input type="checkbox" name="correct_options[]" value="<?= $i ?>" <?= in_array($i, $correctList, true) ? 'checked' : '' ?> class="correct-tick" onchange="window.qbank.enforceSingleTick(this)">
-                  <span style="font-weight: bold;"><?= option_letter($i) ?></span>
-                </label>
+          <?php for ($i = 1; $i <= 6; $i++):
+            $hasPic = !empty($q["option{$i}_image"]); ?>
+            <div class="option-row qe-opt" id="option-row-<?= $i ?>" style="display: <?= $i <= $showOptions ? 'flex' : 'none' ?>;">
+              <label class="qe-key correct-tick-label" title="Mark <?= option_letter($i) ?> as a right answer">
+                <input type="checkbox" class="correct-tick visually-hidden" name="correct_options[]" value="<?= $i ?>" <?= in_array($i, $correctList, true) ? 'checked' : '' ?> onchange="window.qbank.enforceSingleTick(this)">
+                <span><?= option_letter($i) ?></span>
+              </label>
+              <div class="qe-opt-body option-text-wrap">
+                <textarea name="option<?= $i ?>" id="f-opt<?= $i ?>" class="form-control katex-editor" rows="2" aria-label="Option <?= option_letter($i) ?>" placeholder="Option <?= option_letter($i) ?>"><?= e($q["option$i"] ?? '') ?></textarea>
+                <div class="katex-preview qe-opt-preview" id="preview-opt<?= $i ?>"></div>
+                <details class="qe-pic"<?= $hasPic ? ' open' : '' ?>>
+                  <summary><?= $hasPic ? 'Picture' : 'Add a picture' ?></summary>
+                  <?php $qeFigure("option{$i}_image", "img-preview-opt{$i}", $q["option{$i}_image"] ?? null, 'Option ' . option_letter($i) . ' picture'); ?>
+                </details>
               </div>
-
-              <div style="flex: 1;" class="option-text-wrap">
-                <textarea name="option<?= $i ?>" id="f-opt<?= $i ?>" class="form-control katex-editor" rows="2" placeholder="Text for option <?= option_letter($i) ?>"><?= e($q["option$i"] ?? '') ?></textarea>
-                <div class="katex-preview" id="preview-opt<?= $i ?>" style="min-height: 24px;"></div>
-                
-                <div class="form-group" style="margin-top: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
-                  <div style="flex: 1; min-width: 200px;">
-                    <label class="form-label">Option Figure (Optional)</label>
-                    <input type="file" name="option<?= $i ?>_image" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-opt<?= $i ?>">
-                    <?php if (!empty($q["option{$i}_image"])): ?>
-                      <div style="margin-top: var(--space-2);">
-                        <label style="cursor:pointer; color: var(--state-danger);">
-                          <input type="checkbox" name="remove_option<?= $i ?>_image" value="1"> Remove current image
-                        </label>
-                      </div>
-                    <?php endif; ?>
-                  </div>
-                  <div id="img-preview-opt<?= $i ?>" style="width: 100px; height: 100px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden; flex-shrink: 0;">
-                    <?php if (!empty($q["option{$i}_image"])): ?>
-                      <img src="<?= e(image_url($q["option{$i}_image"])) ?>" style="max-width: 100%; max-height: 100%;">
-                    <?php else: ?>
-                      <span style="color: var(--text-faint); font-size: 12px;">No image</span>
-                    <?php endif; ?>
-                  </div>
-                </div>
-              </div>
-
             </div>
           <?php endfor; ?>
         </div>
 
-        <div style="margin-bottom: var(--space-4);" id="add-option-wrap" <?= $showOptions >= 6 ? 'hidden' : '' ?>>
-          <button type="button" class="btn" onclick="window.qbank.addOption()">+ Add option <?= option_letter($showOptions + 1) ?></button>
+        <div id="add-option-wrap" <?= $showOptions >= 6 ? 'hidden' : '' ?>>
+          <button type="button" class="btn btn-sm" onclick="window.qbank.addOption()">+ Add option <?= option_letter($showOptions + 1) ?></button>
         </div>
-      </div>
+      </section>
 
-      <!-- 4. Answer (Numerical) -->
-      <div id="numerical-area" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: none;">
-        <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Numerical Answer</h3>
-        <div style="display: flex; gap: var(--space-4);">
-          <div class="form-group" style="width: 150px;">
-            <label for="f-num-ans" class="form-label">Answer Value</label>
+      <!-- Numerical answer -->
+      <section class="panel qe-card" id="numerical-area" style="display: none;">
+        <div class="qe-card-head"><h2>Answer</h2></div>
+        <div class="qe-num">
+          <div>
+            <label for="f-num-ans" class="qe-label">Answer</label>
             <input type="number" step="any" name="numerical_answer" id="f-num-ans" class="form-control" value="<?= e((string)$q['numerical_answer']) ?>">
           </div>
-          <div class="form-group" style="width: 150px;">
-            <label for="f-num-tol" class="form-label">Tolerance (±)</label>
+          <div>
+            <label for="f-num-tol" class="qe-label">Tolerance (±)</label>
             <input type="number" step="any" name="numerical_tolerance" id="f-num-tol" class="form-control" value="<?= e((string)$q['numerical_tolerance']) ?>" min="0">
           </div>
         </div>
-      </div>
+        <p class="hint">A student's answer within the tolerance of the answer is marked right.</p>
+      </section>
 
-      <!-- 5. Solution -->
-      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
-        <h3 style="font-size: 15px; margin-bottom: var(--space-4);">Solution (Optional)</h3>
-
-        <div class="form-group">
-          <textarea name="solution" id="f-solution" class="form-control katex-editor rich-editor" rows="4"
+      <!-- Solution -->
+      <section class="panel qe-card">
+        <div class="qe-card-head"><h2>Solution</h2><span class="cell-sub">optional</span></div>
+        <div class="qe-field">
+          <label for="f-solution" class="visually-hidden">Solution</label>
+          <textarea name="solution" id="f-solution" class="form-control katex-editor rich-editor" rows="5"
                     data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="solution"><?= e($q['solution']) ?></textarea>
+          <div class="qe-preview-label" aria-hidden="true">Preview</div>
           <div class="katex-preview" id="preview-solution"></div>
         </div>
+        <?php $qeFigure('solution_image', 'img-preview-sol', $q['solution_image'] ?? null, 'Solution figure'); ?>
+      </section>
+    </div>
 
-        <div class="form-group" style="background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;">
-          <div style="flex: 1; min-width: 200px;">
-            <label class="form-label">Solution Figure</label>
-            <input type="file" name="solution_image" class="form-control image-upload" accept=".jpg,.jpeg,.png,.gif,.webp" data-preview="img-preview-sol">
-            <?php if (!empty($q['solution_image'])): ?>
-              <div style="margin-top: var(--space-2);">
-                <label style="cursor:pointer; color: var(--state-danger);">
-                  <input type="checkbox" name="remove_solution_image" value="1"> Remove current image
-                </label>
-              </div>
-            <?php endif; ?>
-          </div>
-          <div id="img-preview-sol" style="width: 100px; height: 100px; border: 1px solid var(--border); background: var(--surface-page); display: flex; align-items: center; justify-content: center; overflow: hidden;">
-            <?php if (!empty($q['solution_image'])): ?>
-              <img src="<?= e(image_url($q['solution_image'])) ?>" style="max-width: 100%; max-height: 100%;">
-            <?php else: ?>
-              <span style="color: var(--text-faint); font-size: 12px;">No image</span>
-            <?php endif; ?>
-          </div>
+    <aside class="qe-side">
+      <section class="panel qe-card qe-save">
+        <button type="submit" class="btn btn-primary qe-save-btn">Save question</button>
+        <div class="qe-save-links">
+          <a href="<?= e($cancelHref) ?>" class="btn">Cancel</a>
+          <?php if ($id): ?><a href="question_history.php?id=<?= $id ?>" class="btn">History</a><?php endif; ?>
         </div>
-      </div>
+        <label class="qe-switch">
+          <input type="checkbox" class="visually-hidden" name="is_active" value="1" <?= $q['is_active'] ? 'checked' : '' ?>>
+          <span class="qe-switch-track" aria-hidden="true"></span>
+          <span>Visible to students</span>
+        </label>
+        <?php if ($verified && !empty($verified['row']['verified_at'])): ?>
+          <p class="qe-status is-ok">Verified by <?= e($verified['by']) ?> on <?= e(fmt_datetime((string)$verified['row']['verified_at'])) ?>. <span class="cell-sub">Changing the text, options, key, solution or a picture takes it off.</span></p>
+        <?php elseif ($verified): ?>
+          <p class="qe-status">Not checked yet.</p>
+        <?php endif; ?>
+        <p class="qe-keys cell-sub"><kbd>Ctrl</kbd> + <kbd>S</kbd> saves.</p>
+      </section>
 
-      <!-- 6. Categorisation & Settings -->
-      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4); display: flex; gap: var(--space-4); flex-wrap: wrap;">
-        <div class="form-group" style="flex: 1; min-width: 200px;">
-          <label for="f-chap" class="form-label">Chapter</label>
+      <section class="panel qe-card">
+        <div class="qe-card-head"><h2>Where it goes</h2></div>
+        <div class="qe-field">
+          <label for="f-chap" class="qe-label">Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>
-            <option value="">-- Select --</option>
+            <option value="">Choose a chapter</option>
             <?php foreach ($chapters as $ch): ?>
               <option value="<?= $ch['id'] ?>" data-category="<?= e($ch['category']) ?>" <?= $q['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
             <?php endforeach; ?>
@@ -380,10 +356,10 @@ require __DIR__ . '/../includes/header.php';
         <?php if (Question::topicReady()):
           // The chapter's own topics (migration 061); the script below swaps them when the chapter changes.
           $topicsByChapter = Topic::byChapter(); ?>
-          <div class="form-group" style="flex: 1; min-width: 200px;">
-            <label for="f-topic" class="form-label">Topic <span class="cell-sub">optional</span></label>
+          <div class="qe-field">
+            <label for="f-topic" class="qe-label">Topic <span class="cell-sub">optional</span></label>
             <select name="topic_id" id="f-topic" class="form-control" data-chosen="<?= (int)($q['topic_id'] ?? 0) ?>">
-              <option value="">— No topic —</option>
+              <option value="">No topic</option>
               <?php foreach ($topicsByChapter[(int)($q['chapter_id'] ?? 0)] ?? [] as $t): ?>
                 <option value="<?= (int)$t['id'] ?>" <?= (int)($q['topic_id'] ?? 0) === (int)$t['id'] ? 'selected' : '' ?>><?= e($t['name']) ?></option>
               <?php endforeach; ?>
@@ -392,100 +368,101 @@ require __DIR__ . '/../includes/header.php';
           </div>
         <?php endif; ?>
 
-        <div class="form-group" style="flex: 1; min-width: 200px;">
-          <label for="f-cat-field" class="form-label">Category</label>
+        <div class="qe-field">
+          <label for="f-cat-field" class="qe-label">Course</label>
           <select name="category" id="f-cat-field" class="form-control" required>
-            <option value="">-- Select --</option>
+            <option value="">Choose a course</option>
             <?php foreach (Course::names() as $cat): ?>
               <option value="<?= e($cat) ?>" <?= $q['category'] === $cat ? 'selected' : '' ?>><?= e($cat) ?></option>
             <?php endforeach; ?>
           </select>
         </div>
 
-        <div class="form-group" style="flex: 1; min-width: 150px;">
-          <label for="f-diff-field" class="form-label">Difficulty</label>
-          <select name="difficulty" id="f-diff-field" class="form-control" required>
-            <option value="easy" <?= $q['difficulty'] === 'easy' ? 'selected' : '' ?>>Easy</option>
-            <option value="medium" <?= $q['difficulty'] === 'medium' ? 'selected' : '' ?>>Medium</option>
-            <option value="hard" <?= $q['difficulty'] === 'hard' ? 'selected' : '' ?>>Hard</option>
-          </select>
-        </div>
-
-        <div class="form-group" style="width: 100%; padding-top: var(--space-2);">
-          <label style="display: flex; align-items: center; gap: var(--space-2); cursor: pointer;">
-            <input type="checkbox" name="is_active" value="1" <?= $q['is_active'] ? 'checked' : '' ?>>
-            <span class="form-label" style="margin: 0;">Visible to students</span>
-          </label>
-        </div>
-      </div>
-
-      <?php if (Ai::enabled()): ?>
-        <div class="ai-panel" style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
-          <h3 style="font-size: 15px; margin-bottom: var(--space-2);">AI assistant</h3>
-          <p class="hint" style="margin-top: 0;">Works on what is in the form now, saved or not. Nothing is changed until you save; figures are not sent, so the AI cannot see them.</p>
-          <div style="display: flex; gap: var(--space-2); flex-wrap: wrap;">
-            <button type="button" class="btn btn-sm" data-qai="solution">Draft a solution</button>
-            <button type="button" class="btn btn-sm" data-qai="check">Check this question</button>
-            <button type="button" class="btn btn-sm" data-qai="tags">Suggest difficulty and chapter</button>
+        <div>
+          <span class="qe-label" id="qe-level-label">Difficulty</span>
+          <div class="qe-seg qe-seg-fill" role="radiogroup" aria-labelledby="qe-level-label">
+            <?php foreach (['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'] as $val => $label): ?>
+              <label><input type="radio" class="visually-hidden" name="difficulty" value="<?= $val ?>" required <?= $q['difficulty'] === $val ? 'checked' : '' ?>><span><?= $label ?></span></label>
+            <?php endforeach; ?>
           </div>
-          <div id="qai-out" class="notice notice-info" style="margin-top: var(--space-3); white-space: pre-wrap;" hidden></div>
         </div>
+      </section>
+
+      <?php if (Ai::enabled() || ($id && AiFixer::enabled())): ?>
+        <section class="panel qe-card">
+          <div class="qe-card-head"><h2>AI</h2></div>
+          <?php if (Ai::enabled()): ?>
+            <p class="hint qe-tight">Works on what is in the form now, saved or not. Nothing changes until you save; figures are not sent.</p>
+            <div class="qe-ai-btns">
+              <button type="button" class="btn btn-sm" data-qai="solution">Draft a solution</button>
+              <button type="button" class="btn btn-sm" data-qai="check">Check this question</button>
+              <button type="button" class="btn btn-sm" data-qai="tags">Suggest difficulty and chapter</button>
+            </div>
+            <div id="qai-out" class="notice notice-info qe-ai-out" hidden></div>
+          <?php endif; ?>
+          <?php if ($id && AiFixer::enabled()): ?>
+            <p class="hint qe-tight">The AI fixer checks the saved version, figures included. Nothing changes until you accept a fix.</p>
+            <div class="qe-ai-btns"><button type="button" class="btn btn-sm" id="aifix-one">Check with AI fixer</button></div>
+            <div id="aifix-out" class="notice notice-info qe-ai-out" hidden></div>
+          <?php endif; ?>
+        </section>
       <?php endif; ?>
 
-      <?php if ($id && AiFixer::enabled()): ?>
-        <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
-          <h3 style="font-size: 15px; margin-bottom: var(--space-2);">AI fixer</h3>
-          <p class="hint" style="margin-top: 0;">Checks the saved version: wording, LaTeX, the solution, the options, the key and the figures. Nothing changes until you accept a fix.</p>
-          <button type="button" class="btn btn-sm" id="aifix-one">Check with AI</button>
-          <div id="aifix-out" class="notice notice-info" style="margin-top: var(--space-3);" hidden></div>
-        </div>
-        <script>
-          (function () {
-            var btn = document.getElementById('aifix-one'), out = document.getElementById('aifix-out');
-            btn.addEventListener('click', function () {
-              var fd = new FormData();
-              fd.append('_csrf', document.querySelector('#question-form input[name="_csrf"]').value);
-              fd.append('question_id', <?= (int)$id ?>);
-              btn.disabled = true; out.hidden = false; out.className = 'notice notice-info';
-              out.textContent = 'The AI is reading the question. This can take up to half a minute.';
-              fetch(<?= json_encode(url('qbank/ai_fix_one.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
-                .then(function (r) { return r.json(); })
-                .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
-                .then(function (res) {
-                  btn.disabled = false;
-                  out.innerHTML = '';
-                  if (!res.ok) { out.className = 'notice notice-error'; out.textContent = res.error; return; }
-                  var head = document.createElement('div');
-                  head.textContent = res.issues.length
-                    ? res.issues.length + ' thing(s) found' + (res.fixes ? ', ' + res.fixes + ' field(s) with a suggested fix' : '') + (res.proposal ? ', and a proposal for missing content' : '') + '.'
-                    : 'Nothing found.';
-                  out.appendChild(head);
-                  var ul = document.createElement('ul');
-                  res.issues.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
-                  out.appendChild(ul);
-                  if (res.issues.length) {
-                    var a = document.createElement('a');
-                    a.href = res.review; a.className = 'btn btn-sm btn-primary'; a.textContent = 'Review and accept';
-                    out.appendChild(a);
-                  }
-                  out.className = 'notice ' + (res.agrees === false ? 'notice-error' : 'notice-info');
-                });
-            });
-          })();
-        </script>
+      <?php // What students did with it (lib/ItemStats.php), as saved, not as typed.
+      if ($id && ItemStats::ready() && ($saved = Question::find($id))):
+        require_once __DIR__ . '/../includes/item_stats_view.php';
+        $st = ItemStats::of([$id])[$id] ?? null; ?>
+        <details class="panel qe-card istat-wrap"<?= $st && (int)$st['key_doubt'] ? ' open' : '' ?>>
+          <summary>Students' results: <?= $st ? e(ItemStats::line($st)) . ((int)$st['key_doubt'] ? ' · key in doubt' : '') : 'not sat yet' ?></summary>
+          <?= item_stats_box($saved, $st) ?>
+        </details>
       <?php endif; ?>
+    </aside>
 
-      <div style="border-top: 1px solid var(--border); padding-top: var(--space-4); margin-top: var(--space-4);">
-        <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 12px 24px;">Save Question</button>
-        <a href="<?= e($listPage) ?><?= $q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] : '' ?>" class="btn" style="margin-left: var(--space-3);">Cancel</a>
-        <?php if ($id): ?>
-          <a href="question_history.php?id=<?= $id ?>" class="btn" style="margin-left: var(--space-3);">History</a>
-        <?php endif; ?>
-      </div>
-    </form>
-
-  </div>
+    <?php // On a phone the side comes after the form: Save stays in reach at the foot of the screen. ?>
+    <div class="qe-bar">
+      <a href="<?= e($cancelHref) ?>" class="btn">Cancel</a>
+      <button type="submit" class="btn btn-primary">Save question</button>
+    </div>
+  </form>
 </div>
+
+<?php if ($id && AiFixer::enabled()): ?>
+  <script>
+    (function () {
+      var btn = document.getElementById('aifix-one'), out = document.getElementById('aifix-out');
+      btn.addEventListener('click', function () {
+        var fd = new FormData();
+        fd.append('_csrf', document.querySelector('#question-form input[name="_csrf"]').value);
+        fd.append('question_id', <?= (int)$id ?>);
+        btn.disabled = true; out.hidden = false; out.className = 'notice notice-info qe-ai-out';
+        out.textContent = 'The AI is reading the question. This can take up to half a minute.';
+        fetch(<?= json_encode(url('qbank/ai_fix_one.php')) ?>, { method: 'POST', body: fd, credentials: 'same-origin' })
+          .then(function (r) { return r.json(); })
+          .catch(function () { return { ok: false, error: 'Could not reach the server.' }; })
+          .then(function (res) {
+            btn.disabled = false;
+            out.innerHTML = '';
+            if (!res.ok) { out.className = 'notice notice-error qe-ai-out'; out.textContent = res.error; return; }
+            var head = document.createElement('div');
+            head.textContent = res.issues.length
+              ? res.issues.length + ' thing(s) found' + (res.fixes ? ', ' + res.fixes + ' field(s) with a suggested fix' : '') + (res.proposal ? ', and a proposal for missing content' : '') + '.'
+              : 'Nothing found.';
+            out.appendChild(head);
+            var ul = document.createElement('ul');
+            res.issues.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+            out.appendChild(ul);
+            if (res.issues.length) {
+              var a = document.createElement('a');
+              a.href = res.review; a.className = 'btn btn-sm btn-primary'; a.textContent = 'Review and accept';
+              out.appendChild(a);
+            }
+            out.className = 'notice ' + (res.agrees === false ? 'notice-error' : 'notice-info') + ' qe-ai-out';
+          });
+      });
+    })();
+  </script>
+<?php endif; ?>
 
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
@@ -524,7 +501,7 @@ require __DIR__ . '/../includes/header.php';
               document.getElementById('f-solution').dispatchEvent(new Event('input'));
               out.textContent = 'A draft is in the Solution box. Read it and correct it before saving.';
             } else if (kind === 'tags') {
-              if (res.difficulty) document.getElementById('f-diff-field').value = res.difficulty;
+              if (res.difficulty) { var lv = form.querySelector('input[name="difficulty"][value="' + res.difficulty + '"]'); if (lv) lv.checked = true; }
               if (res.chapter_id) { document.getElementById('f-chap').value = String(res.chapter_id); document.getElementById('f-chap').dispatchEvent(new Event('change')); }
               out.textContent = 'Suggested: ' + (res.difficulty || '—') + ', ' + (res.chapter_name || '—') + '. ' + res.reason + ' The fields are filled in; change them if you disagree.';
             } else {
@@ -559,27 +536,44 @@ require __DIR__ . '/../includes/header.php';
   })();
 </script>
 
-<style>
-  /* Local style adjustments for the form */
-  .correct-tick:checked+span {
-    color: var(--state-success);
-  }
+<script>
+  // The line above the options says how many may be right; Ctrl+S saves; leaving
+  // with changes not saved asks first (a save, or Cancel pressed on purpose, does not).
+  (function () {
+    var form = document.getElementById('question-form');
+    var hint = document.getElementById('qe-key-hint');
+    function sayKey() {
+      var t = form.querySelector('input[name="question_type"]:checked');
+      if (hint && t) hint.textContent = t.value === 'multiple' ? 'Press the letter of every right option.' : 'Press the letter of the right option.';
+    }
+    form.querySelectorAll('input[name="question_type"]').forEach(function (r) { r.addEventListener('change', sayKey); });
+    sayKey();
 
-  .katex-preview {
-    margin-top: 8px;
-    padding: 8px;
-    background: var(--surface-page);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    min-height: 38px;
-  }
+    // An option's preview only when it shows something the box does not: maths, a picture or a table.
+    form.querySelectorAll('.qe-opt textarea').forEach(function (ta) {
+      var pv = document.getElementById(ta.id.replace('f-', 'preview-'));
+      function plain() { if (pv) pv.classList.toggle('is-plain', !/[$\\]|\[\[/.test(ta.value)); }
+      ta.addEventListener('input', plain);
+      plain();
+    });
 
-  .katex-error {
-    color: var(--state-danger);
-    font-size: 13px;
-    display: block;
-    margin-top: 4px;
-  }
-</style>
+    var dirty = false;
+    form.addEventListener('input', function () { dirty = true; });
+    form.addEventListener('change', function () { dirty = true; });
+    form.addEventListener('submit', function () { dirty = false; });
+    document.querySelectorAll('.qe a.btn').forEach(function (a) { a.addEventListener('click', function () { dirty = false; }); });
+    window.addEventListener('beforeunload', function (ev) {
+      if (!dirty) return;
+      ev.preventDefault();
+      ev.returnValue = '';
+    });
+    document.addEventListener('keydown', function (ev) {
+      if ((ev.ctrlKey || ev.metaKey) && !ev.altKey && (ev.key === 's' || ev.key === 'S')) {
+        ev.preventDefault();
+        if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      }
+    });
+  })();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

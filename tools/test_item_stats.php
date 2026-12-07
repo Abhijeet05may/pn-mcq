@@ -152,7 +152,7 @@ try {
     check('the filter on the page', substr_count($only, 'class="bulk-cb"') === 1 && str_contains($only, 'value="doubt" selected'));
     check('the demo test takes the filter', str_contains(http($jar, 'qbank/demo_test.php', ['_csrf' => csrf($list), 'list' => '', 'filters' => "chapter_id=$chapterId&results=doubt"])['loc'], 'demo_test.php'));
     $edit = http($jar, "qbank/question_edit.php?id=$single")['body'];
-    check('the editor: results, open because of the doubt', clean($edit) && str_contains($edit, "Students' results: 39% right") && preg_match('/<details class="istat-wrap"[^>]* open>/', $edit) === 1);
+    check('the editor: results, open because of the doubt', clean($edit) && str_contains($edit, "Students' results: 39% right") && preg_match('/<details class="[^"]*istat-wrap[^"]*"[^>]* open>/', $edit) === 1);
     set_setting('item_stats_at', date('Y-m-d H:i:s'));
     $r = follow($jar, http($jar, 'qbank/item_stats_refresh.php', ['_csrf' => csrf($list), 'return' => "chapter_id=$chapterId&results=doubt&evil=1"]));
     check('a press within minutes is refused', str_contains($r['body'], 'less than ' . ItemStats::PRESS_GAP_MIN . ' minutes ago'));

@@ -91,10 +91,12 @@
                 const ta = document.getElementById('f-opt' + i);
                 if (ta) ta.focus();
                 
-                // Hide button if we reached 6
+                // Hide button if we reached 6; else it names the next letter.
+                const btnWrap = document.getElementById('add-option-wrap');
                 if (i === 6) {
-                    const btnWrap = document.getElementById('add-option-wrap');
                     if (btnWrap) btnWrap.style.display = 'none';
+                } else if (btnWrap && btnWrap.querySelector('button')) {
+                    btnWrap.querySelector('button').textContent = '+ Add option ' + String.fromCharCode(97 + i);
                 }
                 break;
             }

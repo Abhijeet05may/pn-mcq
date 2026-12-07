@@ -7,6 +7,28 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.91.0 — 8 December 2026
+
+No migration. The question editor (`qbank/question_edit.php`) redesigned.
+
+- Two columns on a computer: the question, its options and the solution on
+  the left; on the right Save, Cancel and History (they stay in sight while
+  the page scrolls), Visible to students as a switch, whether it was
+  verified, then Chapter, Topic, Course and Difficulty, the AI tools and the
+  students' results. On a phone it is one column with Save in a bar at the
+  foot of the screen.
+- The type and the difficulty are buttons. Each option's letter is the
+  button that marks it right; a right option turns green with a tick. The
+  line above the options says whether one or several may be right.
+- The preview under the question and the solution is labelled. An option's
+  preview shows only when it has maths, a picture or a table.
+- An option's picture box is folded under "Add a picture" (open when the
+  option has one). Picture thumbnails sit on white, so a figure shows in
+  dark mode too.
+- Ctrl+S saves. Leaving the page with changes not saved asks first.
+- "+ Add option" names the next letter after each press.
+- Field names and saving are unchanged.
+
 ## 1.90.0 — 7 December 2026
 
 No migration. A shorter staff menu.

@@ -3958,6 +3958,14 @@ Control access and the Control Panel like an item; an item whose own page is
 locked gives its place to its first open tab. A new page that belongs to an
 item becomes one of its tabs rather than a new item; pages keep their
 addresses either way. Don't put a link to a sibling tab in `$pageActions`.
+**The question editor** (`qbank/question_edit.php`, 1.91.0) is two columns
+(`.qe-` styles in `admin.css`): the question, options and solution, and a side
+with Save (sticky), where it goes, AI and results; one column below 1100px with
+a Save bar. It still runs on `assets/js/qbank.js`, shared with the passage,
+import preview, AI fix and teacher editors: keep the ids, field names, the
+`option-row` / `correct-tick` classes and the inline `display` of
+`#options-area`, `#numerical-area`, `#passage-select-wrap` and the option rows,
+which that script switches.
 The top bar shows the menu group › page above the title, a three-way
 theme switch (light, dark, as the device; `setTheme()` in
 `assets/js/theme.js`), a link to the student site, and the staff

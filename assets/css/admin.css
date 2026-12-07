@@ -3029,3 +3029,115 @@ tr.row-muted td { color: var(--text-muted); }
     .ql-table .ql-lv .pill, .ql-table .ql-q .pill { margin-right: var(--space-1); }
     .ql-table .ql-lv .cell-sub { display: inline !important; margin-right: var(--space-2); }
 }
+
+/* -- the question editor (qbank/question_edit.php, 1.91.0) ------------
+   Two columns from 1100px: the question, its options and solution; beside
+   them Save (it stays in sight), where the question goes, the AI and the
+   students' results. One column below, with Save in a bar at the foot. */
+.qe { max-width: 1240px; margin: 0 auto; }
+.qe-notices:not(:empty) { display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.qe-notices .notice, .qe-span { margin: 0; }
+.qe-list { margin: var(--space-2) 0 0 var(--space-4); }
+.qe-inherit { color: inherit; text-decoration: underline; }
+.qe-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-5); align-items: start; }
+.qe-span { grid-column: 1 / -1; }
+.qe-main, .qe-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.qe-side { align-self: stretch; }
+.qe-card { margin: 0; padding: var(--space-5); }
+.qe-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.qe-card-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
+.qe-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
+.qe-field { margin-bottom: var(--space-4); }
+.qe-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; margin-bottom: var(--space-4); }
+.qe-passage { flex: 1; min-width: 220px; }
+.qe-check { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-weight: 500; cursor: pointer; }
+.qe-tight { margin: 0 0 var(--space-2); }
+
+/* Choices as joined buttons: the type of question, the difficulty. */
+.qe-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--surface-raised); }
+.qe-seg label { display: flex; cursor: pointer; }
+.qe-seg label + label span { border-left: 1px solid var(--border-strong); }
+.qe-seg span { padding: 7px 14px; font-size: 13.5px; font-weight: 550; color: var(--text-secondary); white-space: nowrap; }
+.qe-seg label:hover span { color: var(--text-primary); background: var(--surface-sunken); }
+.qe-seg input:checked + span { background: var(--accent-soft); color: var(--accent); }
+.qe-seg input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.qe-seg-fill { display: flex; }
+.qe-seg-fill label { flex: 1; }
+.qe-seg-fill span { flex: 1; text-align: center; }
+
+/* The rich editor's buttons sit on top of the box they work on. */
+.qe .rt-editor-tools .rt-toolbar { margin: 0; padding: 6px; background: var(--surface-sunken); border: 1px solid var(--border); border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
+.qe .rt-editor-tools + textarea { border-top-left-radius: 0; border-top-right-radius: 0; }
+.qe-preview-label { margin: var(--space-2) 0 4px; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.qe .katex-preview { padding: 10px 12px; background: var(--surface-page); border: 1px dashed var(--border-strong); border-radius: var(--radius); min-height: 40px; overflow-x: auto; }
+.qe .katex-preview:empty::before { content: "Nothing typed yet"; color: var(--text-faint); font-size: 13px; }
+.qe .katex-error { display: block; margin-top: 4px; color: var(--state-danger); font-size: 13px; }
+
+/* A picture: its thumbnail beside the file box. */
+.qe-figure { display: flex; gap: var(--space-4); align-items: center; padding: var(--space-3); background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius); }
+.qe-figure-body { flex: 1; min-width: 0; }
+.qe-figure-body .qe-label { margin-bottom: 4px; }
+.qe-thumb { flex: none; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--surface-page); border: 1px solid var(--border); border-radius: var(--radius); }
+.qe-thumb:has(img) { background: var(--figure-paper); }
+.qe-thumb img { max-width: 100%; max-height: 100%; }
+.qe-thumb-none { font-size: 12px; color: var(--text-faint); text-align: center; }
+.qe-remove { display: inline-flex; align-items: center; gap: 6px; margin-top: var(--space-2); font-size: 13px; color: var(--state-danger); cursor: pointer; }
+#options-in-figure-wrap { margin-top: var(--space-2); }
+#options-in-figure-wrap .hint { margin: 2px 0 0 26px; }
+
+/* An option: its letter is the button that marks it right. */
+.qe-opt { gap: var(--space-3); align-items: flex-start; padding: var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); }
+.qe-opt:has(.correct-tick:checked) { border-color: var(--state-success); background: var(--state-success-soft); }
+.qe-key { flex: none; cursor: pointer; padding-top: 2px; }
+.qe-key span { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-page); font-weight: 700; color: var(--text-secondary); }
+.qe-key:hover span { border-color: var(--state-success); color: var(--state-success); }
+.qe-key input:checked + span { background: var(--state-success); border-color: var(--state-success); color: var(--text-on-accent); }
+.qe-key input:checked + span::after { content: "✓"; position: absolute; right: -5px; bottom: -5px; width: 17px; height: 17px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--surface-raised); border: 1.5px solid var(--state-success); color: var(--state-success); font-size: 10px; font-weight: 800; }
+.qe-key input:focus-visible + span { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.qe-opt-body { flex: 1; min-width: 0; }
+.qe .qe-opt-preview { margin-top: 6px; min-height: 0; padding: 6px 10px; }
+.qe .qe-opt-preview:empty, .qe .qe-opt-preview.is-plain { display: none; }
+.qe-pic { margin-top: var(--space-2); }
+.qe-pic > summary { display: inline-block; cursor: pointer; font-size: 13px; color: var(--accent); }
+.qe-pic[open] > summary { margin-bottom: var(--space-2); }
+.qe-num { display: grid; grid-template-columns: repeat(2, minmax(0, 200px)); gap: var(--space-4); }
+
+/* The side: Save stays in sight while the form scrolls. */
+.qe-save { position: sticky; top: calc(var(--topbar-h) + var(--space-4)); z-index: 2; display: flex; flex-direction: column; gap: var(--space-3); }
+.qe-save-btn { width: 100%; justify-content: center; padding: 11px 16px; font-size: 15px; }
+.qe-save-links { display: flex; gap: var(--space-2); }
+.qe-save-links .btn { flex: 1; justify-content: center; }
+.qe-switch { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; font-weight: 550; }
+.qe-switch-track { flex: none; position: relative; width: 38px; height: 22px; border-radius: var(--radius-pill); background: var(--border-strong); transition: background .15s; }
+.qe-switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface-raised); transition: transform .15s; }
+.qe-switch input:checked + .qe-switch-track { background: var(--state-success); }
+.qe-switch input:checked + .qe-switch-track::after { transform: translateX(16px); }
+.qe-switch input:focus-visible + .qe-switch-track { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.qe-status { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--surface-sunken); font-size: 13px; color: var(--text-secondary); }
+.qe-status.is-ok { background: var(--state-success-soft); color: var(--state-success); }
+.qe-keys { margin: 0; }
+.qe-keys kbd { padding: 0 5px; border: 1px solid var(--border-strong); border-radius: 4px; font: inherit; font-size: 11px; }
+.qe-ai-btns { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+.qe-ai-out { margin: 0 0 var(--space-3); white-space: pre-wrap; }
+.qe-side .istat-wrap { padding: var(--space-4); }
+.qe-bar { display: none; }
+
+@media (max-width: 1100px) {
+    .qe-grid { grid-template-columns: minmax(0, 1fr); }
+    .qe-save { position: static; }
+    .qe-save .qe-save-btn, .qe-keys { display: none; }
+    .qe { padding-bottom: 72px; }
+    .qe-bar { display: flex; gap: var(--space-2); position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; padding: var(--space-3) var(--space-4); background: var(--surface-raised); border-top: 1px solid var(--border); box-shadow: var(--shadow-md); }
+    .qe-bar .btn { flex: 1; justify-content: center; }
+    .qe-bar .btn-primary { flex: 2; }
+}
+@media (max-width: 600px) {
+    .qe-card { padding: var(--space-4); }
+    .qe-row > div { flex: 1 1 100%; }
+    .qe-seg:not(.qe-seg-fill) { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+    .qe-seg:not(.qe-seg-fill) label { justify-content: stretch; }
+    .qe-seg:not(.qe-seg-fill) label:nth-child(3) span { border-left: 0; }
+    .qe-seg:not(.qe-seg-fill) label:nth-child(n+3) span { border-top: 1px solid var(--border-strong); }
+    .qe-seg:not(.qe-seg-fill) span { flex: 1; text-align: center; }
+    .qe-thumb { width: 64px; height: 64px; }
+}
