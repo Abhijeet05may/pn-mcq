@@ -120,6 +120,7 @@ final class Migrator
         '092_tutor_downloads.sql'        => [['c', 'print_papers.printed_at'], ['c', 'tutors.first_print_at']],
         '093_tutor_paper_design.sql'     => [['c', 'tutors.paper_design']],
         '094_tutor_sessions.sql'         => [['t', 'tutor_sessions'], ['t', 'tutor_logins']],
+        '095_print_paper_options.sql'    => [['c', 'print_papers.options']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

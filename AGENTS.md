@@ -3881,6 +3881,20 @@ reader and writer of `print_papers` and `print_paper_items`; owner's request).
   order), `moveSection()`, `renameSection()`, `sectionMarks()`, `reorder()`.
 - Test: `tools/test_tutor_paper_tools.php`.
 
+## Later additions (migration 095)
+
+**How a printed paper is laid out** (1.89.0; `print_papers.options`, JSON,
+read only through `PrintPaper::options()` and written only through
+`setOptions()` and `setSectionOptions()`; NULL prints as every paper did
+before). The test date, room to work (`SPACES`), each section on a new page,
+the key with or without solutions (`KEYS`), and per section heading the marks
+lost for a wrong answer and a line under it. `includes/print_paper_out.php`
+draws them (the heading's marking through `markingLine()`, one sentence added
+to the instructions); marking a paper never reads them, a printed paper only.
+`renameSection()` moves a section's choices with it; `next()` copies them
+without the date. Before 095 has run (`optionsReady()`) the boxes are not
+shown and the print reads the defaults. Test: `tools/test_print_options.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

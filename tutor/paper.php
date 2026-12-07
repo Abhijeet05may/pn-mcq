@@ -12,6 +12,11 @@
  * questions; sections renamed, marked and moved as one; the questions
  * arranged (easy first, by chapter, shuffled) or put at a number; and the
  * next paper of the series in one press.
+ *
+ * 1.89.0 (migration 095): how it prints. Per section the marks lost for a
+ * wrong answer and a line under its heading; for the paper the test date,
+ * room to work after each question, each section on a new page, and the
+ * answer key with or without the worked solutions (PrintPaper::options()).
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/tutor_shell.php';
@@ -36,6 +41,8 @@ $pick = ['chapter' => (int)($_GET['chapter'] ?? 0), 'type' => (string)($_GET['ty
     'text' => (string)($_GET['text'] ?? ''), 'new' => (string)($_GET['new'] ?? ''), 'page' => max(1, (int)($_GET['page'] ?? 1))];
 $passageChapter = (int)($_GET['pc'] ?? 0);
 $error = null;
+// How it prints (migration 095); before the update the boxes are not shown.
+$optionsOn = PrintPaper::optionsReady();
 
 /** "Easy 4, Medium 3 of 4" and how many had been on their papers before. */
 $addedNote = static function (int $added, int $reused, array $short): string {
@@ -122,6 +129,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($step === 'up' || $step === 'down') {
                 PrintPaper::moveSection($who, $id, $name, $step === 'up' ? -1 : 1);
             } else {
+                if ($optionsOn) {
+                    PrintPaper::setSectionOptions($who, $id, $name, (string)($_POST['neg'] ?? ''), (string)($_POST['note'] ?? ''));
+                }
                 if (trim((string)($_POST['all_marks'] ?? '')) !== '') {
                     PrintPaper::sectionMarks($who, $id, $name, (string)$_POST['all_marks']);
                 }
@@ -141,6 +151,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         if ($action === 'details') {
             PrintPaper::update($who, $id, $_POST);
+            if ($optionsOn) {
+                PrintPaper::setOptions($who, $id, $_POST);
+            }
             flash('Paper changed.');
             redirect($self);
         }
@@ -167,6 +180,7 @@ foreach ($items as $it) {
     }
 }
 $sections = PrintPaper::sectionNames($id);
+$opt = $optionsOn ? PrintPaper::options((array)PrintPaper::find($id)) : PrintPaper::OPTION_DEFAULTS;
 $passageChapters = array_values(array_filter($chapters, static fn($c) => ($cov[(int)$c['id']]['passages'] ?? 0) > 0));
 $passages = $passageChapter > 0 ? PrintPaper::passages($who, $passageChapter) : [];
 
@@ -419,10 +433,17 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
                         <button type="submit" name="step" value="up" class="s-btn quiet sm" <?= $si === 0 ? 'disabled' : '' ?> aria-label="Move the section up">↑</button>
                         <button type="submit" name="step" value="down" class="s-btn quiet sm" <?= $si === count($sections) - 1 ? 'disabled' : '' ?> aria-label="Move the section down">↓</button>
                     </span></div>
+                <?php $so = $opt['sections'][$sn] ?? ['neg' => null, 'note' => '']; ?>
+                <div class="t-field"><label for="sn-<?= $si ?>">Heading</label><input type="text" id="sn-<?= $si ?>" name="to" class="s-input" maxlength="80" value="<?= e($sn) ?>" placeholder="No heading"></div>
                 <div class="t-grid2">
-                    <div class="t-field"><label for="sn-<?= $si ?>">Heading</label><input type="text" id="sn-<?= $si ?>" name="to" class="s-input" maxlength="80" value="<?= e($sn) ?>" placeholder="No heading"></div>
                     <div class="t-field"><label for="sm-<?= $si ?>">Marks for each</label><input type="number" id="sm-<?= $si ?>" name="all_marks" class="s-input" min="0" max="1000" step="0.5" placeholder="Keep"></div>
+                    <?php if ($optionsOn): ?>
+                        <div class="t-field"><label for="sg-<?= $si ?>">Minus if wrong</label><input type="number" id="sg-<?= $si ?>" name="neg" class="s-input" min="0" max="1000" step="0.25" placeholder="None" value="<?= $so['neg'] !== null ? e(PrintPaper::num((float)$so['neg'])) : '' ?>"></div>
+                    <?php endif; ?>
                 </div>
+                <?php if ($optionsOn): ?>
+                    <div class="t-field"><label for="st-<?= $si ?>">Line under the heading <span class="s-small s-muted">optional</span></label><input type="text" id="st-<?= $si ?>" name="note" class="s-input" maxlength="<?= PrintPaper::NOTE_MAX ?>" placeholder="Each question has one right option." value="<?= e($so['note']) ?>"></div>
+                <?php endif; ?>
                 <button type="submit" name="step" value="save" class="s-btn quiet sm">Save the section</button>
             </form>
         <?php endforeach; ?>
@@ -440,6 +461,22 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
         <div class="t-field"><label for="d-min">Time in minutes</label><input type="number" id="d-min" name="duration_min" class="s-input" min="1" max="600" value="<?= e((string)$paper['duration_min']) ?>"></div>
         <div class="t-field"><label for="d-ins">Instructions</label><textarea id="d-ins" name="instructions" class="s-input" rows="3" maxlength="4000"><?= e((string)$paper['instructions']) ?></textarea></div>
         <label style="display: flex; gap: 8px; align-items: center; margin-bottom: 12px;"><input type="checkbox" name="show_marks" value="1" <?= (int)$paper['show_marks'] ? 'checked' : '' ?>> <span>Print the marks beside each question</span></label>
+        <?php if ($optionsOn): ?>
+            <div class="tp-print">
+                <div class="s-label">How it prints</div>
+                <div class="t-field"><label for="d-date">Date of the test <span class="s-small s-muted">optional, printed at the top</span></label><input type="date" id="d-date" name="test_date" class="s-input" value="<?= e($opt['date']) ?>"></div>
+                <fieldset class="t-field tq-seg">
+                    <legend>Room to work after each question</legend>
+                    <?php foreach (PrintPaper::SPACES as $k => [$l]): ?><label><input type="radio" name="space" value="<?= e($k) ?>" <?= $opt['space'] === $k ? 'checked' : '' ?>><span><?= e($l) ?></span></label><?php endforeach; ?>
+                </fieldset>
+                <fieldset class="t-field tq-seg">
+                    <legend>The answer key</legend>
+                    <?php foreach (PrintPaper::KEYS as $k => $l): ?><label><input type="radio" name="key" value="<?= e($k) ?>" <?= $opt['key'] === $k ? 'checked' : '' ?>><span><?= e($l) ?></span></label><?php endforeach; ?>
+                </fieldset>
+                <label class="tp-check"><input type="checkbox" name="section_page" value="1" <?= $opt['section_page'] ? 'checked' : '' ?>> <span>Start each section on a new page</span></label>
+                <p class="th-note" style="margin: 0 0 12px;">Marks lost for a wrong answer and a line under each heading are set per section, under Sections.</p>
+            </div>
+        <?php endif; ?>
         <button type="submit" class="s-btn quiet">Save changes</button>
     </form>
     <form method="post" action="<?= e(url($self)) ?>" style="margin-top: 10px;" onsubmit="return confirm('Delete this paper?');">

@@ -575,3 +575,5 @@
 .tp-tools .s-input { min-height: 36px; height: 36px; padding-top: 0; padding-bottom: 0; }
 .tp-tools .s-btn.sm { min-height: 36px; }
 @media (min-width: 600px) { .tp-tools input[name^="sec"] { width: 130px; } .tp-tools .tp-mk { width: 76px; } }
+.tp-print { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--s-line-soft); }
+.tp-print .s-label { margin-bottom: 8px; }

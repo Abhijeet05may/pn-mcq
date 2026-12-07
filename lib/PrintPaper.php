@@ -1150,6 +1150,10 @@ final class PrintPaper
             'kind' => $p['kind'], 'title' => self::nextTitle((string)$p['title']), 'header_name' => (string)$p['header_name'],
             'duration_min' => $p['duration_min'] !== null ? (string)$p['duration_min'] : '', 'instructions' => (string)$p['instructions'], 'show_marks' => (int)$p['show_marks'],
         ]);
+        if (self::optionsReady() && !empty($p['options'])) {
+            // The print choices come along; the test date is the new paper's own.
+            self::writeOptions($new, ['date' => ''] + self::options($p));
+        }
         $added = 0;
         foreach ($plan as $i => $step) {
             if ($step[0] === 'q') {
@@ -1324,8 +1328,145 @@ final class PrintPaper
     /** A section renamed: what is kept per section follows it (migration 095). */
     private static function onRename(int $id, string $from, string $to): void
     {
+        if ($from === $to || !self::optionsReady()) {
+            return;
+        }
+        $p = self::find($id);
+        $o = $p ? self::options($p) : null;
+        if ($o === null || !isset($o['sections'][$from])) {
+            return;
+        }
+        // Merged into a section that has its own choices: those stay.
+        $o['sections'][$to] ??= $o['sections'][$from];
+        unset($o['sections'][$from]);
+        self::writeOptions($id, $o);
     }
 
+    // ---- how it prints (migration 095, 1.89.0) -----------------------------------------------
+
+    /** What a paper with no choices prints as: as every paper did before 095. */
+    public const OPTION_DEFAULTS = ['date' => '', 'space' => 'none', 'section_page' => 0, 'key' => 'solutions', 'sections' => []];
+    /** Room to work after each question, in millimetres on the page. */
+    public const SPACES = ['none' => ['None', 0], 'small' => ['A little', 14], 'large' => ['A lot', 34]];
+    public const KEYS = ['solutions' => 'Answers and worked solutions', 'answers' => 'Answers only'];
+    public const NOTE_MAX = 160;
+
+    private static ?bool $optionsReady = null;
+
+    public static function optionsReady(): bool
+    {
+        if (self::$optionsReady === null) {
+            try {
+                self::$optionsReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'print_papers' AND COLUMN_NAME = 'options'");
+            } catch (PDOException $e) {
+                self::$optionsReady = false;
+            }
+        }
+        return self::$optionsReady;
+    }
+
+    /**
+     * A paper's print choices, every key present and in range. 'sections' is
+     * heading => ['neg' => marks lost for a wrong answer or null, 'note' => a
+     * line under the heading].
+     */
+    public static function options(array $p): array
+    {
+        $raw = json_decode((string)($p['options'] ?? ''), true);
+        $raw = is_array($raw) ? $raw : [];
+        $o = self::OPTION_DEFAULTS;
+        if (isset($raw['date']) && is_string($raw['date']) && self::validDate($raw['date'])) {
+            $o['date'] = $raw['date'];
+        }
+        if (isset($raw['space'], self::SPACES[$raw['space']])) {
+            $o['space'] = (string)$raw['space'];
+        }
+        $o['section_page'] = empty($raw['section_page']) ? 0 : 1;
+        if (isset($raw['key'], self::KEYS[$raw['key']])) {
+            $o['key'] = (string)$raw['key'];
+        }
+        foreach ((array)($raw['sections'] ?? []) as $name => $sec) {
+            if (!is_array($sec)) {
+                continue;
+            }
+            $neg = isset($sec['neg']) && is_numeric($sec['neg']) && (float)$sec['neg'] > 0 ? round((float)$sec['neg'], 2) : null;
+            $note = mb_substr(trim((string)($sec['note'] ?? '')), 0, self::NOTE_MAX);
+            if ($neg !== null || $note !== '') {
+                $o['sections'][(string)$name] = ['neg' => $neg, 'note' => $note];
+            }
+        }
+        return $o;
+    }
+
+    private static function validDate(string $d): bool
+    {
+        return (bool)preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $d, $m) && checkdate((int)$m[2], (int)$m[3], (int)$m[1]) && (int)$m[1] >= 2000 && (int)$m[1] <= 2100;
+    }
+
+    private static function writeOptions(int $id, array $o): void
+    {
+        $o['sections'] = array_filter($o['sections'], static fn($s) => $s['neg'] !== null || $s['note'] !== '');
+        Db::update('print_papers', ['options' => $o === self::OPTION_DEFAULTS ? null : json_encode($o, JSON_UNESCAPED_UNICODE)], 'id = ?', [$id]);
+    }
+
+    /** The paper's own choices: date, room to work, sections on new pages, the key. */
+    public static function setOptions(array $who, int $id, array $in): void
+    {
+        $p = self::own($who, $id);
+        if (!self::optionsReady()) {
+            throw new RuntimeException('These choices need the database update (migration 095).');
+        }
+        $o = self::options($p);
+        $date = trim((string)($in['test_date'] ?? ''));
+        if ($date !== '' && !self::validDate($date)) {
+            throw new InvalidArgumentException('Give the test date as a day of the calendar, or leave it empty.');
+        }
+        $space = (string)($in['space'] ?? 'none');
+        $key = (string)($in['key'] ?? 'solutions');
+        $o['date'] = $date;
+        $o['space'] = isset(self::SPACES[$space]) ? $space : 'none';
+        $o['section_page'] = empty($in['section_page']) ? 0 : 1;
+        $o['key'] = isset(self::KEYS[$key]) ? $key : 'solutions';
+        self::writeOptions($id, $o);
+    }
+
+    /** One section's marks lost for a wrong answer ('' none) and the line under its heading. */
+    public static function setSectionOptions(array $who, int $id, string $section, string $neg, string $note): void
+    {
+        $p = self::own($who, $id);
+        if (!self::optionsReady()) {
+            throw new RuntimeException('These choices need the database update (migration 095).');
+        }
+        if (!in_array($section, self::sectionNames($id), true)) {
+            throw new InvalidArgumentException('That section is not on the paper.');
+        }
+        $neg = trim(str_replace(',', '.', ltrim(trim($neg), '-−')));
+        if ($neg !== '' && (!is_numeric($neg) || (float)$neg < 0 || (float)$neg > 1000)) {
+            throw new InvalidArgumentException('Marks lost: a number from 0 to 1000, or leave it empty.');
+        }
+        $note = trim((string)preg_replace('/\s+/u', ' ', $note));
+        if (mb_strlen($note) > self::NOTE_MAX) {
+            throw new InvalidArgumentException('The line under a heading is up to ' . self::NOTE_MAX . ' characters.');
+        }
+        $o = self::options($p);
+        $o['sections'][$section] = ['neg' => $neg === '' || (float)$neg == 0.0 ? null : round((float)$neg, 2), 'note' => $note];
+        self::writeOptions($id, $o);
+    }
+
+    /**
+     * What a section's heading says about marking: "+4, −1 for a wrong answer"
+     * when every question has the same marks, else "−1 for a wrong answer";
+     * '' with no marks lost.
+     */
+    public static function markingLine(array $rows, ?float $neg): string
+    {
+        if ($neg === null) {
+            return '';
+        }
+        $marks = array_values(array_unique(array_map(static fn($r) => $r['marks'] === null ? 'x' : self::num((float)$r['marks']), $rows)));
+        $lose = '−' . self::num($neg) . ' for a wrong answer';
+        return count($marks) === 1 && $marks[0] !== 'x' ? '+' . $marks[0] . ' for a right answer, ' . $lose : $lose;
+    }
     // ---- printing -----------------------------------------------------------------------------
 
     /**

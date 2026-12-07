@@ -8,6 +8,11 @@
  *
  *   ?set=B   the questions of each section and the options in another order
  *   ?key=1   the answer key of that set, then the solutions
+ *
+ * The paper's own print choices (migration 095, PrintPaper::options()): the
+ * test date, room to work after each question, each section on a new page,
+ * the key with or without solutions, and per section the marks lost for a
+ * wrong answer and a line under its heading. NULL prints as before.
  */
 // A teacher user prints through tutor/paper_out.php, which sets $printAs (migration 064).
 $me = $printAs ?? Auth::user();
@@ -28,6 +33,19 @@ $bodyClass = trim((!empty($printFreeView) ? 'free-view ' : '') . ($design && $de
 $logo = $byTutor ? (!empty($paper['owner_logo']) ? image_url((string)$paper['owner_logo']) : null) : brand_logo_url();
 $head = (string)($paper['header_name'] ?: ($byTutor ? ($paper['owner_institute'] ?: $paper['owner_name']) : brand_name()));
 $showMarks = (int)$paper['show_marks'] === 1;
+$opt = PrintPaper::optionsReady() ? PrintPaper::options($paper) : PrintPaper::OPTION_DEFAULTS;
+// What the instructions add about wrong answers: one sentence for the whole paper, or a pointer to the sections.
+$negs = [];
+foreach ($L['sections'] as $sx) {
+    $negs[] = $opt['sections'][$sx['name']]['neg'] ?? null;
+}
+$negLine = '';
+if (array_filter($negs, static fn($n) => $n !== null)) {
+    $one = array_values(array_unique(array_map(static fn($n) => $n === null ? 'none' : PrintPaper::num((float)$n), $negs)));
+    $negLine = count($one) === 1
+        ? 'Each wrong answer loses ' . $one[0] . ' mark' . ($one[0] === '1' ? '' : 's') . '; a question left blank loses none.'
+        : 'Some sections take marks off for a wrong answer, as their headings say; a question left blank loses none.';
+}
 $self = basename($_SERVER['SCRIPT_NAME'] ?? 'print_paper_out.php') . '?id=' . $id;
 
 /** Short options sit two to a row; long ones or pictures one to a row. */
@@ -90,6 +108,12 @@ $twoUp = static function (array $q, array $order): bool {
         .opts.two { grid-template-columns: 1fr 1fr; }
         .opts li { display: flex; gap: 4px; align-items: baseline; }
         .opts b { font-weight: 600; }
+        .room { break-inside: avoid; }
+        .room-small { height: 14mm; }
+        .room-large { height: 34mm; }
+        .sec-mk { font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 9pt; color: var(--text-secondary); margin-left: 6px; }
+        .sec-note { font-size: 9.5pt; font-style: italic; margin: -3px 0 6px; color: var(--text-secondary); }
+        .new-page { break-before: page; page-break-before: always; }
         .write { height: 32mm; border: 1px dashed var(--border-strong); border-radius: 3px; margin-top: 4px; }
         .num-ans { margin-top: 3px; font-size: 9.5pt; }
         .key { display: grid; grid-template-columns: repeat(auto-fill, minmax(34mm, 1fr)); gap: 2px 8px; font-size: 10pt; margin: 4px 0 10px; }
@@ -186,19 +210,27 @@ $twoUp = static function (array $q, array $order): bool {
         <div class="title"><?= e((string)$paper['title']) ?><?= $keyMode ? ' · Answer key' : '' ?></div>
         <div class="meta">
             <span><?= e(PrintPaper::KINDS[$paper['kind']] ?? '') ?> · Set <?= $set ?></span>
-            <span><?= $L['count'] ?> question<?= $L['count'] === 1 ? '' : 's' ?><?= $paper['duration_min'] ? ' · Time: ' . (int)$paper['duration_min'] . ' min' : '' ?><?= $L['total'] > 0 ? ' · Maximum marks: ' . e(PrintPaper::num($L['total'])) : '' ?></span>
+            <span><?= $L['count'] ?> question<?= $L['count'] === 1 ? '' : 's' ?><?= $paper['duration_min'] ? ' · Time: ' . (int)$paper['duration_min'] . ' min' : '' ?><?= $opt['date'] !== '' ? ' · Date: ' . e(date('j M Y', (int)strtotime($opt['date']))) : '' ?><?= $L['total'] > 0 ? ' · Maximum marks: ' . e(PrintPaper::num($L['total'])) : '' ?></span>
         </div>
     </div>
 
     <?php if (!$keyMode): ?>
         <div class="who"><span>Name:</span><span>Roll no.:</span><span>Batch:</span></div>
         <?php $lines = array_values(array_filter(array_map('trim', preg_split('/\r\n|\r|\n/', (string)$paper['instructions']) ?: [])));
+        if ($negLine !== '') {
+            $lines[] = $negLine;
+        }
         if ($lines): ?>
             <ol class="ins"><?php foreach ($lines as $l): ?><li><?= e($l) ?></li><?php endforeach; ?></ol>
         <?php endif; ?>
 
-        <?php foreach ($L['sections'] as $s): ?>
-            <?php if ($s['name'] !== ''): ?><div class="sec"><?= e($s['name']) ?></div><?php endif; ?>
+        <?php foreach ($L['sections'] as $si => $s):
+            $so = $opt['sections'][$s['name']] ?? ['neg' => null, 'note' => ''];
+            $mk = PrintPaper::markingLine($s['rows'], $so['neg']);
+            $brk = $si > 0 && $opt['section_page'] ? ' new-page' : ''; ?>
+            <?php if ($s['name'] !== ''): ?><div class="sec<?= $brk ?>"><?= e($s['name']) ?><?php if ($mk !== ''): ?><span class="sec-mk">(<?= e($mk) ?>)</span><?php endif; ?></div>
+            <?php elseif ($brk !== '' || $mk !== ''): ?><div class="sec-note<?= $brk ?>"><?= e($mk) ?></div><?php endif; ?>
+            <?php if ($so['note'] !== ''): ?><div class="sec-note"><?= e($so['note']) ?></div><?php endif; ?>
             <div class="cols">
                 <?php foreach ($s['rows'] as $r):
                     $q = $r['q']; ?>
@@ -228,6 +260,7 @@ $twoUp = static function (array $q, array $order): bool {
                                 <?php elseif ($q['question_type'] === 'subjective'): ?>
                                     <div class="write" aria-hidden="true"></div>
                                 <?php endif; ?>
+                                <?php if ($opt['space'] !== 'none' && $q['question_type'] !== 'subjective'): ?><div class="room room-<?= e($opt['space']) ?>" aria-hidden="true"></div><?php endif; ?>
                             </div>
                             <?php if ($showMarks && $r['marks'] !== null): ?><span class="q-mk">[<?= e(PrintPaper::num($r['marks'])) ?>]</span><?php endif; ?>
                         </div>
@@ -238,6 +271,7 @@ $twoUp = static function (array $q, array $order): bool {
     <?php else: ?>
         <div class="sec" style="margin-top: 0;">Answer key · Set <?= $set ?></div>
         <div class="key"><?php foreach ($L['key'] as $n => $a): ?><div><b><?= (int)$n ?>.</b> <?= e($a) ?></div><?php endforeach; ?></div>
+        <?php if ($opt['key'] === 'solutions'): ?>
         <div class="sec">Solutions</div>
         <div class="cols">
             <?php foreach ($L['sections'] as $s): foreach ($s['rows'] as $r):
@@ -259,6 +293,7 @@ $twoUp = static function (array $q, array $order): bool {
                 </div>
             <?php endforeach; endforeach; ?>
         </div>
+        <?php endif; ?>
     <?php endif; ?>
 
     <?php if ($design && $design['footer'] !== ''): ?><div class="pfoot"><?= e($design['footer']) ?></div><?php endif; ?>

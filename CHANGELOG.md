@@ -7,6 +7,19 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.89.0 — 7 December 2026
+
+Migration **095** (open `pn_db_update.php` after uploading).
+
+- **How a paper prints, chosen per paper** (teacher accounts, under the
+  paper's details and its Sections): the date of the test at the top; room
+  to work after each question (none, a little, a lot); each section on a new
+  page; the answer key with the worked solutions or answers only. Per section:
+  the marks lost for a wrong answer, printed with its heading ("+4 for a right
+  answer, −1 for a wrong answer") and as one sentence in the instructions, and
+  a line under the heading. A renamed section keeps its choices; the next paper
+  of a series keeps them, without the date. A paper with no choices prints as
+  before.
 ## 1.88.0 — 7 December 2026
 
 - **Teacher accounts build papers by level.** The quick paper takes a mix
