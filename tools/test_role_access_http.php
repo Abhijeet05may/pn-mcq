@@ -167,7 +167,7 @@ $featureSetting = [];
 foreach (array_keys(Features::LIST) as $k) {
     $featureSetting[$k] = $own[$k] ?? 'feature_' . $k;
 }
-$settingKeys = array_merge(array_values($featureSetting), ['student_login', 'student_signup', 'guest_verify', 'show_result_to_student']);
+$settingKeys = array_merge(array_values($featureSetting), ['student_login', 'student_signup', 'guest_verify', 'show_result_to_student', 'tutor_free_papers_month']);
 $saved = [];
 foreach ($settingKeys as $k) {
     $saved[$k] = Db::value('SELECT setting_value FROM app_settings WHERE setting_key = ?', [$k]);
@@ -611,6 +611,7 @@ try {
     check('teacher user cannot open a staff paper by its id', !str_contains($r['body'], "$T staff paper"), short($r));
     $r = http($jars['tutor'], 'tutor/paper_out.php?id=' . $staffPaper);
     check('teacher user cannot print a staff paper by its id', !str_contains($r['body'], "$T staff paper"), short($r));
+    set_setting('tutor_free_papers_month', '0');
     $h = http($jars['tutor0'], 'tutor/papers.php')['body'];
     http($jars['tutor0'], 'tutor/papers.php', ['_csrf' => csrf($h) ?: csrf(http($jars['tutor0'], 'tutor/index.php')['body']), 'kind' => 'dpp', 'title' => "$T no access"]);
     check('teacher user without access posting a new paper makes none', !Db::value('SELECT 1 FROM print_papers WHERE owner_kind = ? AND owner_id = ?', ['tutor', $tutor0]));
@@ -646,6 +647,8 @@ try {
         $resetStaffAccess();
     };
     $matrix = [];   // key => role => [start, locked, link gone]
+    // Pages that check a second part besides their own.
+    $alsoNeeds = ['qbank/mock_ai.php' => 'ai.checker'];
     foreach (StaffAccess::PERMS as $key => [$label]) {
         foreach (['admin', 'editor', 'teacher'] as $role) {
             if (!StaffAccess::mayHold($role, $key) || empty($byKey[$key])) {
@@ -693,6 +696,12 @@ try {
                 }
                 if ($role === 'admin' || in_array($key, StaffAccess::ADMIN_OFF, true)) {
                     $setRow('role:admin', $key, 1);
+                }
+                foreach ($pages as $p) {
+                    if (isset($alsoNeeds[$p]) && StaffAccess::mayHold($role, $alsoNeeds[$p])) {
+                        $above[] = $alsoNeeds[$p];
+                        $setRow('role:' . $role, $alsoNeeds[$p], 1);
+                    }
                 }
                 $bad = [];
                 foreach ($pages as $p) {
