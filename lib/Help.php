@@ -621,6 +621,7 @@ final class Help
             [
                 'A user lives on the free limits or a paid plan (Feature access and Plans). The Plan column shows the plan running now, the courses it is for, and when it ends; Free means none. "Plan is for" finds users whose plan covers a course.',
                 'Make institute student turns a user into a student: no free-plan limits, no plan needed, and they move to the Students list. Their tests, notebook and plans so far stay. Give them a roll number and batch on their Edit page.',
+                'Edit opens a window over the list: name, contact, type, batches and password. Saved, you come back to this list with your filters, and a new password is shown once at the top. "More" in the window opens their full page (details, documents, parents, plan, access).',
                 'A user signs in with their email, an email code or Google. They are never shown a roll number.',
                 'The Tests number opens their attempts; "today" is what counts against the free daily limit (the daily revision set is not counted).',
                 'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results.',

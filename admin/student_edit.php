@@ -15,7 +15,8 @@
  * Since 1.92.0 the account is also added and changed in a window on
  * admin/students.php: ?part=1 gives that window's form (the fields are
  * includes/student_account_form.php, shared with this page), and a save from
- * it (from_list) goes back to the list, or to the window with its reasons.
+ * it (from_list, and list: students or users) goes back to that list, or to
+ * the window with its reasons.
  */
 
 declare(strict_types=1);
@@ -31,6 +32,9 @@ $listBack = (string)($_POST['back'] ?? $_GET['back'] ?? '');
 if (!str_starts_with($listBack, '?') || preg_match('/[\r\n]/', $listBack)) {
     $listBack = '';
 }
+$listName = (string)($_POST['list'] ?? $_GET['list'] ?? 'students');
+$listName = isset(STUDENT_WINDOW_LISTS[$listName]) ? $listName : 'students';
+$listPage = student_window_list($listName);
 
 $id      = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $student = $id > 0 ? Student::find($id) : null;
@@ -175,7 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['_student_pass'] = ['id' => $savedId, 'password' => $password];
         }
         flash($id > 0 ? 'Student saved.' : 'Student added.');
-        redirect($fromList ? 'admin/students.php' . $listBack : 'admin/student_edit.php?id=' . $savedId);
+        redirect($fromList ? $listPage . $listBack : 'admin/student_edit.php?id=' . $savedId);
     } catch (RuntimeException $e) {
         if ($e instanceof PDOException) {
             throw $e;
@@ -183,8 +187,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = $e->getMessage();
         if ($fromList) {
             $_SESSION['_student_form'] = ['id' => $id, 'errors' => $errors, 'choice' => $choice,
-                'form' => array_diff_key($form, ['password' => 1, '_csrf' => 1, 'from_list' => 1, 'back' => 1])];
-            redirect('admin/students.php' . $listBack);
+                'form' => array_diff_key($form, ['password' => 1, '_csrf' => 1, 'from_list' => 1, 'back' => 1, 'list' => 1])];
+            redirect($listPage . $listBack);
         }
     }
 }
@@ -194,7 +198,7 @@ if ($student && $_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 $form['batch_ids'] ??= $student ? Batch::idsOf($id) : [];
 if (!empty($_GET['part']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
-    student_account_window($form, $student, $id > 0 ? 'keep' : 'generate', [], $listBack);
+    student_account_window($form, $student, $id > 0 ? 'keep' : 'generate', [], $listBack, $listName);
     exit;
 }
 $record = $student ? StudentRecord::of($id) : [];

@@ -9,12 +9,15 @@
  * then moves to the Students list and needs no plan. Their own sign-in
  * number stays the system's; the student side never shows it to a user.
  *
- * Admin only: names, emails and phone numbers.
+ * Admin only: names, emails and phone numbers. Edit opens the account in a
+ * window over the list (1.92.1, includes/student_account_form.php).
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
+require_once __DIR__ . '/../includes/student_account_form.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -131,6 +134,7 @@ $navKey    = 'users';
 require __DIR__ . '/../includes/header.php';
 ?>
 <?php require __DIR__ . '/../includes/student_view_dialog.php'; ?>
+<?php student_window_top(); ?>
 
 <div class="stat-row" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--space-3); margin-bottom: var(--space-4);">
     <div class="panel" style="margin: 0;"><div class="panel-body"><div class="hint">Users</div><div style="font-size: 26px; font-weight: 700;"><?= $all ?></div></div></div>
@@ -254,7 +258,7 @@ require __DIR__ . '/../includes/header.php';
                             <td class="actions">
                                 <div class="actions-wrap">
                                     <?= sv_eye_button((int)$u['id'], (string)$u['name']) ?>
-                                    <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$u['id'])) ?>">Edit</a>
+                                    <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$u['id'])) ?>" data-stu-edit="<?= (int)$u['id'] ?>">Edit</a>
                                     <form method="post" action="users.php" class="inline-form"
                                           onsubmit="return confirm('Make this person an institute student? They move to the Students list, have no free-plan limits and need no plan.');">
                                         <?= csrf_field() ?>
@@ -304,5 +308,8 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 </div>
+
+<?php // Edit is fetched for the person pressed (includes/student_account_form.php). ?>
+<?php student_window_dialogs('users', $back, false); ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

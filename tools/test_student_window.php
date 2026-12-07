@@ -5,7 +5,8 @@
 // from the window goes back to the list with its filters and shows the new
 // password once; a refusal goes back to the window with what was typed and
 // the reason, never the password; a back that is not the list's own query is
-// ignored; the full edit page still saves as before. Removes its rows.
+// ignored; the Users list edits in the same window and goes back there
+// (1.92.1); the full edit page still saves as before. Removes its rows.
 //
 //     php tools/test_student_window.php
 
@@ -102,6 +103,29 @@ try {
     $r = http($jar, 'admin/student_edit.php?id=' . $sid, ['_csrf' => $tok, 'id' => $sid, 'from_list' => 1, 'back' => 'https://example.com/x', 'roll_no' => "ZZW-$tag", 'name' => 'ZZ Window Renamed',
         'account_type' => 'student', 'is_active' => 1, 'password_choice' => 'keep']);
     check('a back that is not a query is ignored', $r['code'] === 302 && !str_contains($r['loc'], 'example.com') && str_contains($r['loc'], 'students.php'), $r['loc']);
+
+    // The Users list (1.92.1): Edit in the same window, back to the Users list.
+    $uid = Student::save(0, ['roll_no' => "ZZW-{$tag}U", 'name' => 'ZZ Window User', 'phone' => '', 'email' => '', 'batch_id' => null, 'is_active' => 1], 'Zz#User12345');
+    Db::update('students', ['signup_source' => 'self', 'account_type' => null], 'id = ?', [$uid]);
+    $users = http($jar, 'admin/users.php?q=ZZ+Window', null, true)['body'];
+    check('users: Edit opens the window, and is still a link to the page', preg_match('#href="[^"]*student_edit\.php\?id=' . $uid . '" data-stu-edit="' . $uid . '"#', $users) === 1);
+    check('users: no Add window there', str_contains($users, 'id="pp-stu-edit"') && !str_contains($users, 'id="pp-stu-add"'));
+    $part = http($jar, "admin/student_edit.php?part=1&id=$uid&list=users&back=" . rawurlencode('?q=ZZ+Window'))['body'];
+    check('users: the window goes back to the Users list', str_contains($part, 'name="list" value="users"') && preg_match('#href="[^"]*users\.php\?q=ZZ\+Window"#', $part) === 1);
+    check('users: a user is named, not numbered, in the window', str_contains($part, 'Edit ZZ Window User') && !str_contains($part, 'Roll number ZZW-'));
+    $r = http($jar, 'admin/student_edit.php?id=' . $uid, ['_csrf' => $tok, 'id' => $uid, 'from_list' => 1, 'list' => 'users', 'back' => '?q=ZZ+Window', 'roll_no' => "ZZW-{$tag}U",
+        'name' => 'ZZ Window User', 'account_type' => 'user', 'is_active' => 1, 'password_choice' => 'generate']);
+    check('users: a save goes back to the Users list with its query', $r['code'] === 302 && str_contains($r['loc'], 'users.php?q=ZZ+Window'), $r['loc']);
+    $after = http($jar, 'admin/users.php?q=ZZ+Window', null, true)['body'];
+    check('users: the new password is shown there once, without a roll number', preg_match('#Password for <strong>ZZ Window User</strong>:\s*<code#', $after) === 1 && str_contains($after, 'give it to the person now'));
+    $r = http($jar, 'admin/student_edit.php?id=' . $uid, ['_csrf' => $tok, 'id' => $uid, 'from_list' => 1, 'list' => 'users', 'back' => '?q=ZZ+Window', 'roll_no' => "ZZW-$tag",
+        'name' => 'ZZ Clash', 'account_type' => 'user', 'is_active' => 1, 'password_choice' => 'keep']);
+    check('users: a refusal goes back to the Users list', $r['code'] === 302 && str_contains($r['loc'], 'users.php?q=ZZ+Window'), $r['loc']);
+    $back = http($jar, 'admin/users.php?q=ZZ+Window', null, true)['body'];
+    check('users: the Edit window comes back open, with the reason and what was typed', preg_match('#<dialog class="pp pp-stu" id="pp-stu-edit" aria-labelledby="pp-stu-title" open>.*?notice-error.*?value="ZZ Clash"#s', $back) === 1);
+    $r = http($jar, 'admin/student_edit.php?id=' . $uid, ['_csrf' => $tok, 'id' => $uid, 'from_list' => 1, 'list' => 'nowhere', 'back' => '', 'roll_no' => "ZZW-{$tag}U",
+        'name' => 'ZZ Window User', 'account_type' => 'user', 'is_active' => 1, 'password_choice' => 'keep']);
+    check('a list that is not one of the two goes to the Students list', $r['code'] === 302 && str_contains($r['loc'], 'students.php'), $r['loc']);
 
     // The full page as before.
     $page = http($jar, 'admin/student_edit.php?id=' . $sid, null, true)['body'];

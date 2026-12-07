@@ -3960,9 +3960,11 @@ item becomes one of its tabs rather than a new item; pages keep their
 addresses either way. Don't put a link to a sibling tab in `$pageActions`.
 **A student's account** (1.92.0) is drawn by `includes/student_account_form.php`
 (`student_account_fields()`, `student_account_window()`) in the Add / Edit window
-on `admin/students.php` and on `admin/student_edit.php`; only that page saves it.
-The window's form posts `from_list` and `back` (the list's own query, else
-nothing): saved, back to the list, the password shown there once from
+on `admin/students.php`, the Edit window on `admin/users.php` (1.92.1; both lists
+draw it with `student_window_top()` and `student_window_dialogs()`), and on
+`admin/student_edit.php`; only that page saves it. The window's form posts
+`from_list`, `list` (`STUDENT_WINDOW_LISTS`) and `back` (the list's own query,
+else nothing): saved, back to that list, the password shown there once from
 `$_SESSION['_student_pass']`; refused, back to the window from
 `$_SESSION['_student_form']` (never the password). Edit fetches
 `student_edit.php?part=1`, which runs the page's own checks first.

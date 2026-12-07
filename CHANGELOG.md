@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.92.1 — 8 December 2026
+
+No migration. Users (own accounts): Edit opens the same window as on the
+Students list. Saved, you are back on the Users list with its filters and a
+new password shown once (no roll number for a user); a refusal opens the
+window again with what was typed. The window's pieces are shared by both lists
+(`student_window_top()`, `student_window_dialogs()`); the form posts which
+list it came from (`students` or `users`, anything else is the Students list).
+
 ## 1.92.0 — 8 December 2026
 
 No migration. Adding and editing a student in a window.

@@ -108,29 +108,13 @@ function student_sort_link(string $col, string $label, string $current, string $
 // Where a toggle or delete returns to, so the filters survive it.
 $back = ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '';
 
-// A window that came back (a refusal from admin/student_edit.php), and a password just set.
-$stuBack = $_SESSION['_student_form'] ?? null;
-unset($_SESSION['_student_form']);
-$stuPass = $_SESSION['_student_pass'] ?? null;
-unset($_SESSION['_student_pass']);
-$stuPassRow = $stuPass ? Student::find((int)$stuPass['id']) : null;
-$stuEdit = $stuBack && (int)$stuBack['id'] > 0 ? Student::find((int)$stuBack['id']) : null;
-
 $pageTitle = 'Students';
 $area      = AREA_ADMIN;
 $navKey    = 'students';
 require __DIR__ . '/../includes/header.php';
 ?>
 <?php require __DIR__ . '/../includes/student_view_dialog.php'; ?>
-<?= pp_assets() ?>
-
-<?php if ($stuPass && $stuPassRow): ?>
-    <div class="notice notice-info">
-        Password for <strong><?= e((string)$stuPassRow['name']) ?></strong> (<?= e((string)$stuPassRow['roll_no']) ?>):
-        <code style="font-size: 1.15em; user-select: all;"><?= e((string)$stuPass['password']) ?></code>
-        — give it to the student now. It will not be shown again.
-    </div>
-<?php endif; ?>
+<?php student_window_top(); ?>
 
 <?php if ($loginMode === Student::LOGIN_OFF): ?>
     <div class="notice notice-warn">
@@ -287,39 +271,7 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
-<?php // The Add window is drawn here; the Edit window is fetched for the student pressed (admin/student_edit.php?part=1). ?>
-<dialog class="pp pp-stu" id="pp-stu-add" aria-labelledby="pp-stu-title"<?= $stuBack && (int)$stuBack['id'] === 0 ? ' open' : '' ?>>
-    <?php student_account_window($stuBack && (int)$stuBack['id'] === 0 ? $stuBack['form'] : ['roll_no' => '', 'name' => '', 'phone' => '', 'email' => '', 'batch_ids' => [], 'is_active' => 1],
-        null, $stuBack && (int)$stuBack['id'] === 0 ? (string)$stuBack['choice'] : 'generate', $stuBack && (int)$stuBack['id'] === 0 ? $stuBack['errors'] : [], $back); ?>
-</dialog>
-<dialog class="pp pp-stu" id="pp-stu-edit" aria-labelledby="pp-stu-title"<?= $stuEdit ? ' open' : '' ?>>
-    <?php if ($stuEdit) { student_account_window($stuBack['form'] + ['batch_ids' => []], $stuEdit, (string)$stuBack['choice'], $stuBack['errors'], $back); } ?>
-</dialog>
-<script>
-  // Edit opens the student's own form in the window; without script, or if it
-  // cannot be fetched, the link opens the full page as before.
-  (function () {
-    var dlg = document.getElementById('pp-stu-edit');
-    if (!dlg || typeof dlg.showModal !== 'function') return;
-    var back = <?= json_encode($back) ?>;
-    document.addEventListener('click', function (e) {
-      var a = e.target.closest('[data-stu-edit]');
-      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      e.preventDefault();
-      var src = <?= json_encode(url('admin/student_edit.php')) ?> + '?part=1&id=' + encodeURIComponent(a.getAttribute('data-stu-edit')) + '&back=' + encodeURIComponent(back);
-      fetch(src, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
-        .then(function (r) { return r.ok ? r.text() : ''; })
-        .catch(function () { return ''; })
-        .then(function (html) {
-          if (html.indexOf('class="sa-form"') === -1) { location.href = a.href; return; }
-          dlg.innerHTML = html;
-          if (dlg.open) dlg.close();
-          dlg.showModal();
-          var first = dlg.querySelector('input[name=roll_no]');
-          if (first) first.focus();
-        });
-    });
-  })();
-</script>
+<?php // The Add window is drawn here; Edit is fetched for the student pressed (includes/student_account_form.php). ?>
+<?php student_window_dialogs('students', $back, true); ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

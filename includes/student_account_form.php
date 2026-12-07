@@ -2,8 +2,8 @@
 /**
  * A student's account fields (roll number, name, contact, branch, batches,
  * type, sign-in, password), in two columns. One copy, drawn inside the Add /
- * Edit window on admin/students.php and on the full admin/student_edit.php
- * page (1.92.0). It draws fields only: the caller prints the <form>, the
+ * Edit window on admin/students.php (and the Edit window on admin/users.php,
+ * 1.92.1) and on the full admin/student_edit.php page (1.92.0). It draws fields only: the caller prints the <form>, the
  * token, the id and the buttons. Saving is admin/student_edit.php's.
  *
  * $form    what to show (the account, or what was typed and came back)
@@ -100,26 +100,43 @@ function student_account_fields(array $form, ?array $student, string $choice, st
     <?php
 }
 
+/** The lists the window opens from (1.92.1): the value posted as `list` => the page it goes back to. */
+const STUDENT_WINDOW_LISTS = ['students' => 'admin/students.php', 'users' => 'admin/users.php'];
+
+/** The list page named by a posted or asked-for `list`, else the Students list. */
+function student_window_list(string $list): string
+{
+    return STUDENT_WINDOW_LISTS[$list] ?? STUDENT_WINDOW_LISTS['students'];
+}
+
 /**
- * The Add / Edit window's form for admin/students.php: the fields above, the
- * reasons it came back, and the buttons. It posts to admin/student_edit.php
- * with from_list, which sends the person back to the list ($back, the list's
- * own query) when it is saved, and back to this window when it is not.
+ * The Add / Edit window's form for the Students and Users lists: the fields
+ * above, the reasons it came back, and the buttons. It posts to
+ * admin/student_edit.php with from_list and list, which send the person back
+ * to that list ($back, the list's own query) when it is saved, and back to
+ * this window when it is not.
  */
-function student_account_window(array $form, ?array $student, string $choice, array $errors, string $back): void
+function student_account_window(array $form, ?array $student, string $choice, array $errors, string $back, string $list = 'students'): void
 {
     $id = (int)($student['id'] ?? 0);
-    $close = url('admin/students.php') . $back;
+    $list = isset(STUDENT_WINDOW_LISTS[$list]) ? $list : 'students';
+    $close = url(student_window_list($list)) . $back;
+    // A user (own account) is named, not numbered, as on their full page.
+    $isUser = $student && Student::type($student) === Student::TYPE_USER;
+    $sub = !$id ? 'An institute student. Their details, documents and parents are added after, on their page.'
+        : ($isUser ? 'Their own account (sign-up or Google). Details, documents, parents, plan and access are on the full page.'
+            : 'Roll number ' . (string)$student['roll_no'] . '. Details, documents, parents, plan and access are on the full page.');
     ?>
     <form method="post" action="<?= e(url('admin/student_edit.php') . ($id ? '?id=' . $id : '')) ?>" class="sa-form">
         <?= csrf_field() ?>
         <input type="hidden" name="id" value="<?= $id ?>">
         <input type="hidden" name="from_list" value="1">
+        <input type="hidden" name="list" value="<?= e($list) ?>">
         <input type="hidden" name="back" value="<?= e($back) ?>">
         <div class="pp-head">
             <div>
                 <h2 id="pp-stu-title"><?= $id ? 'Edit ' . e((string)$student['name']) : 'Add a student' ?></h2>
-                <p><?= $id ? 'Roll number ' . e((string)$student['roll_no']) . '. Details, documents, parents, plan and access are on the full page.' : 'An institute student. Their details, documents and parents are added after, on their page.' ?></p>
+                <p><?= e($sub) ?></p>
             </div>
             <a class="pp-x pp-close" href="<?= e($close) ?>" aria-label="Close">&times;</a>
         </div>
@@ -135,5 +152,79 @@ function student_account_window(array $form, ?array $student, string $choice, ar
             <button type="submit" class="btn btn-primary"><?= $id ? 'Save changes' : 'Add student' ?></button>
         </div>
     </form>
+    <?php
+}
+
+/**
+ * At the top of a list, under the header: the window's styles and script, and
+ * a password just set from the window, shown this once (read from the session
+ * and forgotten there).
+ */
+function student_window_top(): void
+{
+    $pass = $_SESSION['_student_pass'] ?? null;
+    unset($_SESSION['_student_pass']);
+    $row = $pass ? Student::find((int)$pass['id']) : null;
+    echo pp_assets();
+    if (!$row) {
+        return;
+    }
+    $isUser = Student::type($row) === Student::TYPE_USER; ?>
+    <div class="notice notice-info">
+        Password for <strong><?= e((string)$row['name']) ?></strong><?= $isUser ? '' : ' (' . e((string)$row['roll_no']) . ')' ?>:
+        <code style="font-size: 1.15em; user-select: all;"><?= e((string)$pass['password']) ?></code>
+        — give it to the <?= $isUser ? 'person' : 'student' ?> now. It will not be shown again.
+    </div>
+    <?php
+}
+
+/**
+ * At the foot of a list: the Add window (drawn here, when $withAdd), the Edit
+ * window (fetched for the row pressed, from admin/student_edit.php?part=1),
+ * either printed open when a save from it came back refused, and the script.
+ * A [data-stu-edit] link opens Edit; without script it opens the full page.
+ */
+function student_window_dialogs(string $list, string $back, bool $withAdd): void
+{
+    $came = $_SESSION['_student_form'] ?? null;
+    unset($_SESSION['_student_form']);
+    $cameAdd = $came && (int)$came['id'] === 0;
+    $cameEdit = $came && (int)$came['id'] > 0 ? Student::find((int)$came['id']) : null;
+    if ($withAdd): ?>
+        <dialog class="pp pp-stu" id="pp-stu-add" aria-labelledby="pp-stu-title"<?= $cameAdd ? ' open' : '' ?>>
+            <?php student_account_window($cameAdd ? $came['form'] : ['roll_no' => '', 'name' => '', 'phone' => '', 'email' => '', 'batch_ids' => [], 'is_active' => 1],
+                null, $cameAdd ? (string)$came['choice'] : 'generate', $cameAdd ? $came['errors'] : [], $back, $list); ?>
+        </dialog>
+    <?php endif; ?>
+    <dialog class="pp pp-stu" id="pp-stu-edit" aria-labelledby="pp-stu-title"<?= $cameEdit ? ' open' : '' ?>>
+        <?php if ($cameEdit) { student_account_window($came['form'] + ['batch_ids' => []], $cameEdit, (string)$came['choice'], $came['errors'], $back, $list); } ?>
+    </dialog>
+    <script>
+      // Edit opens the person's own form in the window; without script, or if it
+      // cannot be fetched, the link opens the full page as before.
+      (function () {
+        var dlg = document.getElementById('pp-stu-edit');
+        if (!dlg || typeof dlg.showModal !== 'function') return;
+        var back = <?= json_encode($back) ?>, list = <?= json_encode($list) ?>;
+        document.addEventListener('click', function (e) {
+          var a = e.target.closest('[data-stu-edit]');
+          if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+          e.preventDefault();
+          var src = <?= json_encode(url('admin/student_edit.php')) ?> + '?part=1&id=' + encodeURIComponent(a.getAttribute('data-stu-edit'))
+            + '&list=' + encodeURIComponent(list) + '&back=' + encodeURIComponent(back);
+          fetch(src, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+            .then(function (r) { return r.ok ? r.text() : ''; })
+            .catch(function () { return ''; })
+            .then(function (html) {
+              if (html.indexOf('class="sa-form"') === -1) { location.href = a.href; return; }
+              dlg.innerHTML = html;
+              if (dlg.open) dlg.close();
+              dlg.showModal();
+              var first = dlg.querySelector('input[name=roll_no]');
+              if (first) first.focus();
+            });
+        });
+      })();
+    </script>
     <?php
 }
