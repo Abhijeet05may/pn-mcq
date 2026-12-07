@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.91.3 — 8 December 2026
+
+No migration. Study material: the Upload / Edit file window is wide on a
+computer (from 1000px): kind, show from, where, title and about on the left;
+the file, the answer key of a worksheet, the picture, order and the two
+switches on the right, so it shows whole without scrolling. A phone keeps one
+column.
+
 ## 1.91.2 — 8 December 2026
 
 No migration.

@@ -74,3 +74,13 @@
 .nt-tabs-staff a[aria-current="page"] { background: var(--accent); border-color: var(--accent); color: var(--text-on-accent); }
 .nt-tabs-staff small { font-size: 12px; opacity: .8; }
 .nt-key { display: flex; flex-direction: column; gap: 4px; padding: var(--space-3); border: 1px dashed var(--border); border-radius: var(--radius); background: var(--surface-sunken); }
+
+/* The upload window (1.91.3): wide on a computer, what and where on the left,
+   the files and the switches on the right, so it shows whole without scrolling. */
+.nt-up-col { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+@media (min-width: 1000px) {
+    .pp.pp-note { width: min(1080px, calc(100vw - 48px)); }
+    .pp-body.nt-up { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-6); align-items: start; }
+    .nt-up-col + .nt-up-col { padding-left: var(--space-6); border-left: 1px solid var(--border); }
+    .nt-up #nn-desc { min-height: 96px; }
+}

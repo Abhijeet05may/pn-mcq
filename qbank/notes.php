@@ -269,13 +269,14 @@ require_once __DIR__ . '/../includes/popup.php';
     <?php endif; ?>
 </div>
 
-<?= pp_open('note', $formId ? 'Edit file' : 'Upload a file', 'PDF, Word, PowerPoint, Excel or a picture, up to ' . Notes::size(Notes::maxBytes()) . '.', $open) ?>
+<?= pp_open('note', $formId ? 'Edit file' : 'Upload a file', 'PDF, Word, PowerPoint, Excel or a picture, up to ' . Notes::size(Notes::maxBytes()) . '.', $open, 'note') ?>
 <form method="post" action="notes.php" enctype="multipart/form-data" id="note-form">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="save">
     <input type="hidden" name="id" value="<?= $formId ?: '' ?>">
     <input type="hidden" name="back" value="<?= e($query(['open' => null, 'id' => null])) ?>">
-    <div class="pp-body">
+    <div class="pp-body nt-up">
+      <div class="nt-up-col">
         <div class="pp-grid">
             <div class="form-group">
                 <label class="form-label" for="nn-kind">Kind</label>
@@ -291,6 +292,16 @@ require_once __DIR__ . '/../includes/popup.php';
             <?= note_place_select($tree, 'nn-place', (string)($form['place'] ?? '')) ?>
             <span class="pp-sub">Class › subject › chapter. A syllabus or reference may go on the whole subject. Every batch ticked for the class sees it.</span>
         </div>
+        <div class="form-group">
+            <label class="form-label" for="nn-title">Title</label>
+            <input type="text" id="nn-title" name="title" class="form-control" maxlength="160" required placeholder="Gravitation: formula sheet" value="<?= e((string)($form['title'] ?? '')) ?>">
+        </div>
+        <div class="form-group">
+            <label class="form-label" for="nn-desc">About it <span class="cell-sub" style="display: inline;">(optional)</span></label>
+            <textarea id="nn-desc" name="description" class="form-control" rows="2" maxlength="500" placeholder="What is in it, in a line or two"><?= e((string)($form['description'] ?? '')) ?></textarea>
+        </div>
+      </div>
+      <div class="nt-up-col">
         <div class="nt-drop">
             <label class="form-label" for="nn-file" data-when-new<?= $formId ? ' hidden' : '' ?>>File</label>
             <label class="form-label" for="nn-file" data-when-edit<?= $formId ? '' : ' hidden' ?>>Replace the file <span class="cell-sub" style="display: inline;">(optional)</span></label>
@@ -303,14 +314,6 @@ require_once __DIR__ . '/../includes/popup.php';
             <input type="file" id="nn-key" name="key_file" class="form-control" accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp">
             <p class="hint" id="nn-key-now" style="margin: 0;"<?= ($current && Notes::hasKey($current)) ? '' : ' hidden' ?>><?= ($current && Notes::hasKey($current)) ? e('Now: ' . Notes::typeLabel((string)$current['key_file_ext']) . ', ' . Notes::size((float)$current['key_file_bytes']) . ': ' . $current['key_file_name']) : '' ?></p>
             <label class="check-inline" id="nn-key-remove"<?= ($current && Notes::hasKey($current)) ? '' : ' hidden' ?>><input type="checkbox" name="remove_key" value="1"> <span>Remove the answer key</span></label>
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="nn-title">Title</label>
-            <input type="text" id="nn-title" name="title" class="form-control" maxlength="160" required placeholder="Gravitation: formula sheet" value="<?= e((string)($form['title'] ?? '')) ?>">
-        </div>
-        <div class="form-group">
-            <label class="form-label" for="nn-desc">About it <span class="cell-sub" style="display: inline;">(optional)</span></label>
-            <textarea id="nn-desc" name="description" class="form-control" rows="2" maxlength="500" placeholder="What is in it, in a line or two"><?= e((string)($form['description'] ?? '')) ?></textarea>
         </div>
         <div class="pp-grid">
             <div class="form-group">
@@ -328,6 +331,7 @@ require_once __DIR__ . '/../includes/popup.php';
         </div>
         <label class="check-inline"><input type="checkbox" name="allow_download" value="1"<?= !empty($form['allow_download']) ? ' checked' : '' ?>> <span>Students may download a PDF or picture (off: they can only read it on the site). Word, PowerPoint and Excel files always download.</span></label>
         <label class="check-inline"><input type="checkbox" name="is_active" value="1"<?= !empty($form['is_active']) ? ' checked' : '' ?>> <span>Shown to students</span></label>
+      </div>
     </div>
     <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary" id="nn-save"><?= $formId ? 'Save' : 'Upload' ?></button></div>
 </form>
