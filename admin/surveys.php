@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('surveys');
@@ -53,14 +54,18 @@ if (isset($_GET['id']) && !$survey && !$errors) {
 $batches = Db::all('SELECT b.id, b.name FROM batches b WHERE b.is_active = 1' . Branch::andIn('b') . ' ORDER BY b.name');
 $wide = !Branch::limited($me);
 
+// The new survey form is a window (1.93.0), open again when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'create';
+
 $pageTitle = $survey ? (string)$survey['title'] : 'Feedback surveys';
 $area      = AREA_ADMIN;
 $navKey    = 'surveys';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <?php if ($survey):
     $results = Survey::results($survey); ?>
@@ -125,6 +130,7 @@ require __DIR__ . '/../includes/header.php';
 
 <?php else:
     $list = Survey::listForAdmin(); ?>
+    <div class="ps-head"><span class="grow"></span><a class="btn btn-primary" href="surveys.php?open=survey#pp-survey" data-pp="pp-survey">+ A new survey</a></div>
     <div class="panel"><div class="panel-body">
         <div class="table-wrap"><table class="table">
             <thead><tr><th>Survey</th><th>For</th><th>State</th><th class="num">Answers</th></tr></thead>
@@ -138,19 +144,21 @@ require __DIR__ . '/../includes/header.php';
                     <td class="num"><?= (int)$s['answers'] ?></td>
                 </tr>
             <?php endforeach; ?>
-            <?php if (!$list): ?><tr><td colspan="4" class="empty-state">No survey yet. Make one below.</td></tr><?php endif; ?>
+            <?php if (!$list): ?><tr><td colspan="4" class="empty-state">No survey yet. Press A new survey.</td></tr><?php endif; ?>
             </tbody>
         </table></div>
     </div></div>
 
-    <form method="post" action="surveys.php" class="panel" id="new"><div class="panel-body">
-        <h2 style="font-size: 16px; margin: 0 0 var(--space-3);">A new survey</h2>
+    <?= pp_open('survey', 'A new survey', 'Saved as a draft first: check the questions, then open it.', $formOpen, 'xwide') ?>
+    <form method="post" action="surveys.php"><div class="pp-body">
         <?= csrf_field() ?><input type="hidden" name="action" value="create">
+        <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+      <div class="pp-cols"><div class="pp-col">
         <div class="form-group"><label class="form-label" for="sv-title">Title</label>
             <input type="text" id="sv-title" name="title" class="form-control" maxlength="150" required value="<?= e((string)($_POST['title'] ?? '')) ?>" placeholder="End of term feedback"></div>
         <div class="form-group"><label class="form-label" for="sv-intro">Opening words <span class="cell-sub">optional</span></label>
             <textarea id="sv-intro" name="intro" class="form-control" rows="2" maxlength="2000"><?= e((string)($_POST['intro'] ?? '')) ?></textarea></div>
-        <div class="field-row" style="flex-wrap: wrap;">
+        <div class="pp-grid">
             <div class="form-group"><label class="form-label" for="sv-batch">Batch</label>
                 <select id="sv-batch" name="batch_id" class="form-control">
                     <?php if ($wide): ?><option value="0">Every batch</option><?php endif; ?>
@@ -165,6 +173,7 @@ require __DIR__ . '/../includes/header.php';
             <div class="form-group"><label class="form-label" for="sv-close">Closes <span class="cell-sub">optional</span></label>
                 <input type="datetime-local" id="sv-close" name="closes_at" class="form-control" value="<?= e((string)($_POST['closes_at'] ?? '')) ?>"></div>
         </div>
+      </div><div class="pp-col">
         <div class="form-group"><label class="check-inline"><input type="checkbox" name="teachers" value="1" <?= !empty($_POST['teachers']) ? 'checked' : '' ?>>
             <span>Rate each teacher on duty in the batch, 1 to 5 (one batch only). Each teacher sees their own average once <?= Survey::MIN_SHOW ?> have answered.</span></label></div>
         <div class="form-group"><label class="check-inline"><input type="checkbox" name="nps" value="1" <?= $_SERVER['REQUEST_METHOD'] !== 'POST' || !empty($_POST['nps']) ? 'checked' : '' ?>>
@@ -173,8 +182,11 @@ require __DIR__ . '/../includes/header.php';
             <textarea id="sv-ratings" name="ratings" class="form-control" rows="3" placeholder="How useful are the study materials?&#10;How well does the office answer your questions?"><?= e((string)($_POST['ratings'] ?? '')) ?></textarea></div>
         <div class="form-group"><label class="form-label" for="sv-texts">Written questions <span class="cell-sub">one a line, at most <?= Survey::MAX_TEXTS ?>; answering them is optional</span></label>
             <textarea id="sv-texts" name="texts" class="form-control" rows="2" placeholder="What should we do better?"><?= e((string)($_POST['texts'] ?? '')) ?></textarea></div>
-        <button type="submit" class="btn btn-primary">Save as a draft</button>
-        <p class="cell-sub" style="margin-bottom: 0;">Answers are anonymous: the app keeps who answered (so nobody answers twice) apart from what they said, with no time on either. Results show from <?= Survey::MIN_SHOW ?> answers; written answers come in no particular order.</p>
-    </div></form>
+      </div></div>
+        <p class="cell-sub" style="margin: 0;">Answers are anonymous: the app keeps who answered (so nobody answers twice) apart from what they said, with no time on either. Results show from <?= Survey::MIN_SHOW ?> answers; written answers come in no particular order.</p>
+    </div>
+    <div class="pp-foot"><a class="btn pp-close" href="surveys.php">Cancel</a><button type="submit" class="btn btn-primary">Save as a draft</button></div>
+    </form>
+    <?= pp_close() ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/lecture_staff.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('videos');
@@ -54,13 +55,18 @@ $rest = array_values(array_filter($list, static fn($l) => $l['status'] !== 'pend
 $batches = Db::all('SELECT b.id, b.name FROM batches b WHERE b.is_active = 1' . Branch::andIn('b') . ' ORDER BY b.name');
 $chapters = Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 ORDER BY category, sort_order, name');
 
+// The add form is a window (1.93.0), open again when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'add';
+
 $pageTitle = 'Recorded lectures';
 $navKey    = 'lectures';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
+<div class="ps-head"><span class="grow"></span><a class="btn btn-primary" href="lectures.php?open=lecture#pp-lecture" data-pp="pp-lecture">+ Add a lecture</a></div>
 
 <?php if ($waiting): ?>
     <div class="panel">
@@ -93,18 +99,18 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
-<div class="panel">
-    <div class="panel-head">Add a lecture</div>
-    <div class="panel-body">
+<?= pp_open('lecture', 'Add a lecture', 'An unlisted YouTube link or a video on your host. The video never passes through this server.', $formOpen, 'wide') ?>
         <form method="post" action="lectures.php">
             <?= csrf_field() ?><input type="hidden" name="action" value="add">
-            <div class="field-row">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
                 <div class="form-group grow-2"><label class="form-label" for="l-title">Title</label><input type="text" id="l-title" name="title" class="form-control" maxlength="160" required placeholder="Laws of motion, part 2" value="<?= e((string)$form['title']) ?>"></div>
                 <div class="form-group"><label class="form-label" for="l-prov">Where the video is</label>
                     <select id="l-prov" name="provider" class="form-control"><?php foreach (Lectures::providers() as $k => $label): ?><option value="<?= e($k) ?>" <?= $form['provider'] === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
                 <div class="form-group grow-2"><label class="form-label" for="l-video">Link or video id</label><input type="text" id="l-video" name="video" class="form-control" maxlength="300" required value="<?= e((string)$form['video']) ?>"></div>
             </div>
-            <div class="field-row">
+            <div class="pp-grid">
                 <div class="form-group"><label class="form-label" for="l-batch">For</label>
                     <select id="l-batch" name="batch_id" class="form-control">
                         <?php if (Branch::scope() === null): ?><option value="0">Every student (see Feature access)</option><?php endif; ?>
@@ -112,12 +118,12 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group grow-2"><label class="form-label" for="l-ch">Chapter <span class="cell-sub">optional</span></label>
                     <select id="l-ch" name="chapter_id" class="form-control"><option value="0">—</option>
                         <?php foreach ($chapters as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)$form['chapter_id'] === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?> — <?= e((string)$c['category']) ?></option><?php endforeach; ?></select></div>
-                <div class="form-group"><button type="submit" class="btn btn-primary">Add</button></div>
             </div>
             <p class="cell-sub" style="margin: 0;">YouTube: upload the video as <b>Unlisted</b>, then paste its link. Anyone with the link can watch it there, so use a video host for videos that must stay with your students<?= count(Lectures::providers()) === 1 ? ' (set one up under the super admin\'s Integrations)' : '' ?>.</p>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="lectures.php">Cancel</a><button type="submit" class="btn btn-primary">Add lecture</button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
     <div class="panel-head"><?= count($rest) ?> lecture<?= count($rest) === 1 ? '' : 's' ?></div>

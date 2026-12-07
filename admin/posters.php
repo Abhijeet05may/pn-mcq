@@ -10,6 +10,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('posters');
@@ -86,6 +87,8 @@ $dates = static function (array $p): string {
 $pageTitle = 'Posters';
 $area      = AREA_ADMIN;
 $navKey    = 'posters';
+// The form is a window (1.93.0): open while a poster is being changed, or a save came back refused.
+$formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $edit !== null);
 require __DIR__ . '/../includes/header.php';
 ?>
 <style>
@@ -155,7 +158,8 @@ require __DIR__ . '/../includes/header.php';
     .pst-who input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 
-<?php foreach ($errors as $err): ?><div class="notice notice-error"><?= e($err) ?></div><?php endforeach; ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?><div class="notice notice-error"><?= e($err) ?></div><?php endforeach; endif; ?>
 
 <div class="pst-top">
     <div class="stat-grid">
@@ -163,7 +167,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="stat-card"><div class="stat-val"><?= $tally['later'] ?></div><div class="stat-label">Start on a later day</div></div>
         <div class="stat-card"><div class="stat-val"><?= $tally['off'] ?></div><div class="stat-label">Switched off or ended</div></div>
     </div>
-    <a class="btn btn-primary" href="<?= e(url('admin/posters.php')) ?>#poster-form">Add a poster</a>
+    <a class="btn btn-primary" href="<?= e(url('admin/posters.php?open=poster')) ?>#pp-poster"<?= $edit ? '' : ' data-pp="pp-poster"' ?>>+ Add a poster</a>
 </div>
 
 <div class="panel">
@@ -200,7 +204,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel">
     <div class="panel-head">All posters · <?= count($posters) ?></div>
     <?php if (!$posters): ?>
-        <div class="panel-body"><div class="empty-state"><strong>No posters yet</strong>Add one below. Until then students see no carousel at all.</div></div>
+        <div class="panel-body"><div class="empty-state"><strong>No posters yet</strong>Press Add a poster. Until then students see no carousel at all.</div></div>
     <?php else: ?>
         <div class="pst-grid">
             <?php foreach ($posters as $i => $p):
@@ -234,7 +238,7 @@ require __DIR__ . '/../includes/header.php';
                             <?php endforeach; ?>
                         </span>
                         <span class="grow"></span>
-                        <a class="btn btn-sm" href="<?= e(url('admin/posters.php?edit=' . (int)$p['id'])) ?>#poster-form">Edit</a>
+                        <a class="btn btn-sm" href="<?= e(url('admin/posters.php?edit=' . (int)$p['id'])) ?>">Edit</a>
                         <form method="post" action="posters.php" class="inline-form">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="toggle">
@@ -254,16 +258,14 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
-<div class="panel" id="poster-form">
-    <div class="panel-head panel-head-split">
-        <span><?= $edit ? 'Edit "' . e($edit['title']) . '"' : 'Add a poster' ?></span>
-        <?php if ($edit): ?><a class="btn btn-sm" href="<?= e(url('admin/posters.php')) ?>">Cancel editing</a><?php endif; ?>
-    </div>
-    <div class="panel-body">
-        <form method="post" action="posters.php<?= $edit ? '?edit=' . (int)$edit['id'] : '' ?>" enctype="multipart/form-data" class="pst-form">
+<?= pp_open('poster', $edit ? 'Edit "' . $edit['title'] . '"' : 'Add a poster', 'A picture that turns at the top of the students\' dashboard and test pages.', $formOpen, 'xwide') ?>
+        <form method="post" action="posters.php<?= $edit ? '?edit=' . (int)$edit['id'] : '' ?>" enctype="multipart/form-data">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?= $edit ? (int)$edit['id'] : 0 ?>">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+          <div class="pst-form">
 
             <div>
                 <div class="form-group">
@@ -320,14 +322,12 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group">
                     <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= !empty($f['is_active']) ? 'checked' : '' ?>> <span>Show this poster to students</span></label>
                 </div>
-                <div class="row">
-                    <button type="submit" class="btn btn-primary"><?= $edit ? 'Save changes' : 'Add poster' ?></button>
-                    <?php if ($edit): ?> <a class="btn" href="<?= e(url('admin/posters.php')) ?>">Cancel</a><?php endif; ?>
-                </div>
             </div>
+          </div>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/posters.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $edit ? 'Save changes' : 'Add poster' ?></button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <script>
 (function () {

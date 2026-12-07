@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('ledger');
@@ -102,18 +103,23 @@ $q = static fn(array $over): string => url('admin/ledger.php?' . http_build_quer
 $prevM = date('Y-m', (int)strtotime($from . ' -1 month'));
 $nextM = date('Y-m', (int)strtotime($from . ' +1 month'));
 
+// The entry form is a window (1.93.0), open again when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'add';
+
 $pageTitle = 'Income & expenses';
 $area      = AREA_ADMIN;
 $navKey    = 'ledger';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 <div class="tabs" role="tablist" style="margin-bottom: var(--space-4); display: flex; gap: 8px; flex-wrap: wrap;">
     <a class="btn <?= $tab === 'entries' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/ledger.php?m=' . $month)) ?>">Entries</a>
     <a class="btn <?= $tab === 'month' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/ledger.php?tab=month&m=' . $month)) ?>">Month's statement</a>
     <a class="btn <?= $tab === 'heads' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/ledger.php?tab=heads')) ?>">Heads</a>
+    <?php if ($tab === 'entries' && Ledger::ready()): ?><span style="flex: 1;"></span><a class="btn btn-primary" href="<?= e(url('admin/ledger.php?m=' . $month . '&open=entry')) ?>#pp-entry" data-pp="pp-entry">+ Enter money spent or received</a><?php endif; ?>
 </div>
 
 <?php if ($tab !== 'heads'): ?>
@@ -143,12 +149,13 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <?php if ($tab === 'entries' && Ledger::ready()): ?>
-    <details class="panel" <?= $errors ? 'open' : '' ?>>
-        <summary class="panel-head" style="cursor: pointer;">Enter money spent or received</summary>
-        <form method="post" action="ledger.php?m=<?= e($month) ?>" enctype="multipart/form-data" class="panel-body">
+    <?= pp_open('entry', 'Enter money spent or received', 'Rent, bills, salaries, books sold: money outside fees and plans. An entry is never changed; a wrong one is cancelled.', $formOpen, 'wide') ?>
+        <form method="post" action="ledger.php?m=<?= e($month) ?>" enctype="multipart/form-data">
+          <div class="pp-body">
             <?= csrf_field() ?><input type="hidden" name="action" value="add">
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="le-c">Head</label>
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="le-c">Head</label>
                     <select id="le-c" name="category_id" class="form-control" required>
                         <?php foreach (Ledger::KINDS as $k => $label): ?>
                             <optgroup label="<?= e($label) ?>">
@@ -161,8 +168,8 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group"><label class="form-label" for="le-m">How</label><select id="le-m" name="method" class="form-control">
                     <?php foreach (Ledger::METHODS as $k => $label): ?><option value="<?= e($k) ?>" <?= $form['method'] === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
             </div>
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="le-p">Paid to / received from</label><input type="text" id="le-p" name="party" class="form-control" maxlength="120" value="<?= e((string)$form['party']) ?>" placeholder="Landlord, electricity board, shop..."></div>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="le-p">Paid to / received from</label><input type="text" id="le-p" name="party" class="form-control" maxlength="120" value="<?= e((string)$form['party']) ?>" placeholder="Landlord, electricity board, shop..."></div>
                 <div class="form-group"><label class="form-label" for="le-r">Reference</label><input type="text" id="le-r" name="reference" class="form-control" maxlength="80" value="<?= e((string)$form['reference']) ?>" placeholder="Bill or UPI number"></div>
                 <?php if ($branches): ?>
                     <div class="form-group"><label class="form-label" for="le-b">Branch</label><select id="le-b" name="branch_id" class="form-control">
@@ -170,14 +177,15 @@ require __DIR__ . '/../includes/header.php';
                         <?php foreach ($branches as $bid => $bn): ?><option value="<?= (int)$bid ?>" <?= (int)$form['branch_id'] === (int)$bid ? 'selected' : '' ?>><?= e($bn) ?></option><?php endforeach; ?></select></div>
                 <?php endif; ?>
             </div>
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="le-n">Note</label><input type="text" id="le-n" name="note" class="form-control" maxlength="255" value="<?= e((string)$form['note']) ?>"></div>
-                <div class="form-group grow-2"><label class="form-label" for="le-f">Bill (photo or PDF, optional)</label><input type="file" id="le-f" name="bill" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="le-n">Note</label><input type="text" id="le-n" name="note" class="form-control" maxlength="255" value="<?= e((string)$form['note']) ?>"></div>
+                <div class="form-group"><label class="form-label" for="le-f">Bill (photo or PDF, optional)</label><input type="file" id="le-f" name="bill" class="form-control" accept="image/jpeg,image/png,image/webp,application/pdf"></div>
             </div>
-            <p class="cell-sub" style="margin-top: 0;">Fees and plans are not entered here: the month's statement reads them where they are kept. An entry cannot be changed later; a wrong one is cancelled with a reason.</p>
-            <button type="submit" class="btn btn-primary">Enter it</button>
+            <p class="cell-sub" style="margin: 0;">Fees and plans are not entered here: the month's statement reads them where they are kept. An entry cannot be changed later; a wrong one is cancelled with a reason.</p>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/ledger.php?m=' . $month)) ?>">Cancel</a><button type="submit" class="btn btn-primary">Enter it</button></div>
         </form>
-    </details>
+    <?= pp_close() ?>
 
     <div class="panel">
         <div class="panel-head">Entries · income <?= e(Fees::money($sum['income'])) ?> · expenses <?= e(Fees::money($sum['expense'])) ?></div>

@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('plans');
@@ -53,18 +54,21 @@ foreach (Db::all('SELECT plan_id, COUNT(DISTINCT student_id) n FROM plan_purchas
     $holders[(int)$r['plan_id']] = (int)$r['n'];
 }
 
+// The form is a window (1.93.0): open while a plan is being changed, or a save came back refused.
+$formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $plan !== null);
+
 $pageTitle = 'Plans';
 $area      = AREA_ADMIN;
 $navKey    = 'plans';
 require __DIR__ . '/../includes/header.php';
 ?>
-
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <div class="panel">
-    <div class="panel-head">Paid plans</div>
+    <div class="panel-head panel-head-split"><span>Paid plans</span><a class="btn btn-sm btn-primary" href="plans.php?open=plan#pp-plan"<?= $plan ? '' : ' data-pp="pp-plan"' ?>>+ Add a plan</a></div>
     <div class="table-wrap">
         <table class="table">
             <thead><tr><th>Plan</th><th>Courses</th><th>Price</th><th>Days</th><th class="num">Holding it now</th><th>Status</th><th class="actions"></th></tr></thead>
@@ -89,7 +93,7 @@ require __DIR__ . '/../includes/header.php';
                     <td><?= $p['is_active'] ? '<span class="pill pill-ok">On sale to students</span>' : '<span class="pill">Off</span>' ?></td>
                     <td class="actions">
                         <div class="actions-wrap">
-                            <a class="btn btn-sm" href="<?= e(url('admin/plans.php?edit=' . (int)$p['id'])) ?>#plan-form">Edit</a>
+                            <a class="btn btn-sm" href="<?= e(url('admin/plans.php?edit=' . (int)$p['id'])) ?>">Edit</a>
                             <a class="btn btn-sm" href="<?= e(url('admin/access.php')) ?>">What it includes</a>
                             <form method="post" action="plans.php" class="inline-form" onsubmit="return confirm('Delete this plan? If anyone has held it, it is switched off instead.');">
                                 <?= csrf_field() ?>
@@ -106,15 +110,16 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<div class="panel" id="plan-form">
-    <div class="panel-head"><?= $plan ? 'Edit ' . e($plan['name']) : 'Add a plan' ?></div>
-    <div class="panel-body">
+<?= pp_open('plan', $plan ? 'Edit ' . $plan['name'] : 'Add a plan', 'What a plan includes is set on Feature access; its card\'s lines come from there.', $formOpen, 'xwide') ?>
         <form method="post" action="plans.php<?= $plan ? '?edit=' . (int)$plan['id'] : '' ?>" id="plan-edit">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?= $plan ? (int)$plan['id'] : 0 ?>">
-            <div class="field-row">
-                <div class="form-group grow-2">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+          <div class="pp-cols"><div class="pp-col">
+            <div class="pp-grid">
+                <div class="form-group">
                     <label class="form-label" for="pl-name">Name</label>
                     <input type="text" id="pl-name" name="name" class="form-control" maxlength="80" required value="<?= e((string)$form['name']) ?>" placeholder="All tests">
                 </div>
@@ -135,6 +140,7 @@ require __DIR__ . '/../includes/header.php';
                     <span class="hint" id="pl-ai-note">The AI writes from your draft and what the plan includes. Nothing is saved until you press Save.</span>
                 </div>
             </div>
+          </div><div class="pp-col">
             <?php if (count($allCourses) > 1): ?>
                 <div class="form-group">
                     <input type="hidden" name="courses_sent" value="1">
@@ -147,7 +153,7 @@ require __DIR__ . '/../includes/header.php';
                     <p class="hint">None ticked: every course. A user whose plan is not for a course gets the free account's limits in that course's tests. A student holds one plan at a time, so for two courses make one plan with both ticked.</p>
                 </div>
             <?php endif; ?>
-            <div class="field-row">
+            <div class="pp-grid">
                 <div class="form-group">
                     <label class="form-label" for="pl-sale">Sale price (₹, optional)</label>
                     <input type="text" id="pl-sale" name="sale_price" class="form-control" inputmode="decimal" value="<?= e((string)$form['sale_price']) ?>" placeholder="199">
@@ -160,18 +166,13 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="pl-order">Order on the page</label>
                     <input type="number" id="pl-order" name="sort_order" class="form-control" min="0" max="999" value="<?= (int)$form['sort_order'] ?>">
                 </div>
-                <div class="form-group col-auto">
-                    <label class="form-label">Students</label>
-                    <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= !empty($form['is_active']) ? 'checked' : '' ?>> <span>On sale</span></label>
-                </div>
             </div>
-            <div class="row">
-                <button type="submit" class="btn btn-primary"><?= $plan ? 'Save' : 'Add plan' ?></button>
-                <?php if ($plan): ?><a class="btn" href="<?= e(url('admin/plans.php')) ?>">Cancel</a><?php endif; ?>
-            </div>
+            <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= !empty($form['is_active']) ? 'checked' : '' ?>> <span>On sale to students</span></label>
+          </div></div>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/plans.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $plan ? 'Save' : 'Add plan' ?></button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <script>
 document.getElementById('pl-ai').addEventListener('click', function () {

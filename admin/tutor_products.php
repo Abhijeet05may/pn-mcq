@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('tutors');
@@ -93,14 +94,20 @@ $sales = TutorShop::sales();
 $month = TutorShop::payReady() ? Db::one("SELECT COUNT(*) n, COALESCE(SUM(amount_paise), 0) total FROM payments
                                            WHERE tutor_id IS NOT NULL AND status = 'paid' AND paid_at >= DATE_FORMAT(NOW(), '%Y-%m-01')") : ['n' => 0, 'total' => 0];
 
+// The product and product code forms are windows (1.93.0): open while one is being changed, or its save came back refused.
+$postAction = (string)($_POST['action'] ?? '');
+$formOpen = ($errors && $postAction === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editId > 0 && (int)$form['id'] > 0);
+$codeOpen = ($errors && $postAction === 'code') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editCode !== null);
+
 $pageTitle = 'Teacher products';
 $area      = AREA_ADMIN;
 $navKey    = 'tutor-products';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen && !$codeOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <?php if (!TutorShop::payReady()): ?>
     <div class="notice notice-error">Run the database update first (migration 065).</div>
@@ -121,9 +128,9 @@ require __DIR__ . '/../includes/header.php';
     </div>
 
     <div class="panel">
-        <div class="panel-head">Products · <?= count($products) ?></div>
+        <div class="panel-head panel-head-split"><span>Products · <?= count($products) ?></span><a class="btn btn-sm btn-primary" href="tutor_products.php?open=product#pp-product"<?= (int)$form['id'] ? '' : ' data-pp="pp-product"' ?>>+ Add a product</a></div>
         <?php if (!$products): ?>
-            <div class="panel-body"><span class="cell-sub">None yet. Add the first one below.</span></div>
+            <div class="panel-body"><span class="cell-sub">None yet. Press Add a product.</span></div>
         <?php else: ?>
             <div class="table-wrap">
                 <table class="table">
@@ -140,7 +147,7 @@ require __DIR__ . '/../includes/header.php';
                             <td class="num"><?= (int)$p['sold'] ?></td>
                             <td><?= (int)$p['is_active'] ? '<span class="pill pill-ok">On sale</span>' : '<span class="pill">Off</span>' ?></td>
                             <td class="actions">
-                                <a class="btn btn-sm" href="<?= e(url('admin/tutor_products.php?edit=' . (int)$p['id'])) ?>#product-form">Edit</a>
+                                <a class="btn btn-sm" href="<?= e(url('admin/tutor_products.php?edit=' . (int)$p['id'])) ?>">Edit</a>
                                 <?php if (!(int)$p['sold']): ?>
                                     <form method="post" action="tutor_products.php" class="inline-form" onsubmit="return confirm('Delete this product?');">
                                         <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
@@ -156,24 +163,27 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 
-    <div class="panel" id="product-form">
-        <div class="panel-head"><?= (int)$form['id'] ? 'Change ' . e((string)$form['name']) : 'Add a product' ?></div>
-        <div class="panel-body">
+    <?= pp_open('product', (int)$form['id'] ? 'Change ' . $form['name'] : 'Add a product', 'Days of the paper builder, with papers a month, questions a paper and the chapters it opens.', $formOpen, 'xwide') ?>
             <form method="post" action="tutor_products.php">
                 <?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= (int)$form['id'] ?>">
-                <div class="field-row">
-                    <div class="form-group grow-2"><label class="form-label" for="tp-name">Name</label><input type="text" id="tp-name" name="name" class="form-control" maxlength="120" required value="<?= e((string)$form['name']) ?>"></div>
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+              <div class="pp-cols"><div class="pp-col">
+                <div class="pp-grid">
+                    <div class="form-group"><label class="form-label" for="tp-name">Name</label><input type="text" id="tp-name" name="name" class="form-control" maxlength="120" required value="<?= e((string)$form['name']) ?>"></div>
                     <div class="form-group"><label class="form-label" for="tp-price">Price (₹)</label><input type="text" id="tp-price" name="price" class="form-control" inputmode="decimal" required value="<?= e((string)$form['price']) ?>"></div>
                     <div class="form-group"><label class="form-label" for="tp-days">Days</label><input type="number" id="tp-days" name="days" class="form-control" min="1" max="<?= TutorShop::MAX_DAYS ?>" required value="<?= e((string)$form['days']) ?>"></div>
                 </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group"><label class="form-label" for="tp-pm">Papers a month</label><input type="number" id="tp-pm" name="papers_month" class="form-control" min="1" max="1000" required value="<?= e((string)$form['papers_month']) ?>"></div>
                     <div class="form-group"><label class="form-label" for="tp-pq">Questions a paper</label><input type="number" id="tp-pq" name="paper_questions" class="form-control" min="1" max="<?= PrintPaper::MAX_ITEMS ?>" required value="<?= e((string)$form['paper_questions']) ?>"></div>
                     <div class="form-group"><label class="form-label" for="tp-so">Order</label><input type="number" id="tp-so" name="sort_order" class="form-control" value="<?= e((string)$form['sort_order']) ?>"></div>
                 </div>
                 <div class="form-group"><label class="form-label" for="tp-desc">A line about it (optional)</label><input type="text" id="tp-desc" name="description" class="form-control" maxlength="500" value="<?= e((string)$form['description']) ?>"></div>
-                <label class="check-inline" style="margin-bottom: var(--space-3);"><input type="checkbox" name="is_active" value="1" <?= (int)$form['is_active'] ? 'checked' : '' ?>> <span>On sale</span></label>
-                <details <?= $picked ? 'open' : '' ?> style="margin-bottom: var(--space-3);">
+                <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= (int)$form['is_active'] ? 'checked' : '' ?>> <span>On sale</span></label>
+                <p class="cell-sub" style="margin: 0;">A change reaches what teachers already bought at once (papers, questions and chapters are read from the product each day); their days stay as they were. A product someone bought cannot be deleted: take it off sale.</p>
+              </div><div class="pp-col">
+                <details <?= $picked ? 'open' : '' ?>>
                     <summary><b>Chapters</b> <span class="cell-sub"><?= $picked ? count($picked) . ' chosen' : 'none ticked: every chapter open to teachers' ?></span></summary>
                     <?php if (!$openChapters): ?>
                         <p class="cell-sub">No chapter is open to teachers yet. Tick them on <a href="<?= e(url('admin/tutors.php')) ?>#chapters">Teacher users</a>.</p>
@@ -189,7 +199,7 @@ require __DIR__ . '/../includes/header.php';
                     <?php endif; ?>
                 </details>
                 <?php if (TutorShop::notesReady()): ?>
-                    <details <?= (int)($form['notes'] ?? 0) ? 'open' : '' ?> style="margin-bottom: var(--space-3);">
+                    <details <?= (int)($form['notes'] ?? 0) ? 'open' : '' ?>>
                         <summary><b>Study notes</b> <span class="cell-sub"><?= (int)($form['notes'] ?? 0) ? ($pickedSections ? count($pickedSections) . ' class' . (count($pickedSections) === 1 ? '' : 'es') : 'every class') : 'not in this product' ?></span></summary>
                         <label class="check-inline" style="margin: 8px 0 0 16px;"><input type="checkbox" name="notes" value="1" <?= (int)($form['notes'] ?? 0) ? 'checked' : '' ?>> <span>Buyers read the study notes open to everyone, on the site with their name across each page (downloads only where a note allows)</span></label>
                         <?php if ($noteSections): ?>
@@ -203,17 +213,16 @@ require __DIR__ . '/../includes/header.php';
                         <?php if (!Notes::enabled()): ?><p class="cell-sub" style="margin: 6px 0 0 16px;">Study notes are off for the site, so this does nothing until they are on.</p><?php endif; ?>
                     </details>
                 <?php endif; ?>
-                <button type="submit" class="btn btn-primary"><?= (int)$form['id'] ? 'Save' : 'Add the product' ?></button>
-                <?php if ((int)$form['id']): ?><a class="btn" href="<?= e(url('admin/tutor_products.php')) ?>">Cancel</a><?php endif; ?>
+              </div></div>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/tutor_products.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= (int)$form['id'] ? 'Save' : 'Add the product' ?></button></div>
             </form>
-            <p class="cell-sub" style="margin-bottom: 0;">A change reaches what teachers already bought at once (papers, questions and chapters are read from the product each day); their days stay as they were. A product someone bought cannot be deleted: take it off sale.</p>
-        </div>
-    </div>
+    <?= pp_close() ?>
 
     <?php if ($codesOn): $cf = $editCode ?? ['id' => 0, 'code' => '', 'kind' => 'percent', 'value' => '', 'product_ids' => '', 'starts_at' => null, 'ends_at' => null, 'max_uses' => null, 'per_student' => 1, 'is_active' => 1, 'note' => ''];
         $cfProducts = $cf['product_ids'] ? array_map('intval', explode(',', (string)$cf['product_ids'])) : []; ?>
     <div class="panel" id="codes">
-        <div class="panel-head">Offer codes for products · <?= count($codes) ?> <span class="cell-sub">teachers type one at checkout; the admin's plan codes are separate</span></div>
+        <div class="panel-head panel-head-split"><span>Offer codes for products · <?= count($codes) ?> <span class="cell-sub">teachers type one at checkout; the admin's plan codes are separate</span></span><a class="btn btn-sm btn-primary" href="tutor_products.php?open=pcode#pp-pcode"<?= (int)$cf['id'] ? '' : ' data-pp="pp-pcode"' ?>>+ Add a code</a></div>
         <?php if (!Features::on('coupons')): ?><div class="panel-body"><span class="pill pill-warn">Offer codes are off in the Control Panel</span> <span class="hint">Codes saved here work once they are on.</span></div><?php endif; ?>
         <?php if ($codes): ?>
             <div class="table-wrap">
@@ -228,24 +237,26 @@ require __DIR__ . '/../includes/header.php';
                             <td class="cell-sub"><?= $c['starts_at'] ? e(date('j M Y', (int)strtotime((string)$c['starts_at']))) : 'now' ?> – <?= $c['ends_at'] ? e(date('j M Y', (int)strtotime((string)$c['ends_at']))) : 'no end' ?></td>
                             <td class="num"><?= (int)$c['used'] ?><?= $c['max_uses'] !== null ? ' / ' . (int)$c['max_uses'] : '' ?></td>
                             <td><?= (int)$c['is_active'] ? '<span class="pill pill-ok">On</span>' : '<span class="pill">Off</span>' ?></td>
-                            <td class="actions"><a class="btn btn-sm" href="<?= e(url('admin/tutor_products.php?code=' . (int)$c['id'])) ?>#codes">Edit</a></td>
+                            <td class="actions"><a class="btn btn-sm" href="<?= e(url('admin/tutor_products.php?code=' . (int)$c['id'])) ?>">Edit</a></td>
                         </tr>
                     <?php endforeach; ?>
                     </tbody>
                 </table>
             </div>
         <?php endif; ?>
-        <div class="panel-body">
+        <?= pp_open('pcode', (int)$cf['id'] ? 'Change ' . $cf['code'] : 'Add a code for products', 'Teachers type it at checkout. A use counts only once the payment is made.', $codeOpen, 'wide') ?>
             <form method="post" action="tutor_products.php">
                 <?= csrf_field() ?><input type="hidden" name="action" value="code"><input type="hidden" name="code_id" value="<?= (int)$cf['id'] ?>">
-                <div class="field-row">
+              <div class="pp-body">
+                <?php if ($codeOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+                <div class="pp-grid">
                     <div class="form-group"><label class="form-label" for="cd-code">Code</label><input type="text" id="cd-code" name="code" class="form-control" maxlength="30" required value="<?= e((string)$cf['code']) ?>" placeholder="TEACHER20" style="text-transform: uppercase;"></div>
                     <div class="form-group"><label class="form-label" for="cd-kind">Off</label>
                         <select id="cd-kind" name="kind" class="form-control"><option value="percent" <?= $cf['kind'] === 'percent' ? 'selected' : '' ?>>Percent</option><option value="flat" <?= $cf['kind'] === 'flat' ? 'selected' : '' ?>>Rupees</option></select></div>
                     <div class="form-group"><label class="form-label" for="cd-value">How much</label><input type="text" id="cd-value" name="value" class="form-control" inputmode="decimal" required
                         value="<?= e($cf['value'] === '' ? '' : ($cf['kind'] === 'flat' ? rtrim(rtrim(number_format((int)$cf['value'] / 100, 2, '.', ''), '0'), '.') : (string)$cf['value'])) ?>"></div>
                 </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group"><label class="form-label" for="cd-starts">From <span class="cell-sub">optional</span></label><input type="date" id="cd-starts" name="starts" class="form-control" value="<?= e($cf['starts_at'] ? substr((string)$cf['starts_at'], 0, 10) : '') ?>"></div>
                     <div class="form-group"><label class="form-label" for="cd-ends">Until <span class="cell-sub">optional</span></label><input type="date" id="cd-ends" name="ends" class="form-control" value="<?= e($cf['ends_at'] ? substr((string)$cf['ends_at'], 0, 10) : '') ?>"></div>
                     <div class="form-group"><label class="form-label" for="cd-max">Uses in all <span class="cell-sub">empty: no limit</span></label><input type="number" id="cd-max" name="max_uses" class="form-control" min="1" value="<?= e($cf['max_uses'] !== null ? (string)$cf['max_uses'] : '') ?>"></div>
@@ -253,17 +264,17 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <?php if ($products): ?>
                     <p class="cell-sub" style="margin: 0 0 4px;">For which products (none ticked: every product)</p>
-                    <div style="display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: var(--space-3);">
+                    <div style="display: flex; flex-wrap: wrap; gap: 4px 16px;">
                         <?php foreach ($products as $p): ?><label class="check-inline"><input type="checkbox" name="product_ids[]" value="<?= (int)$p['id'] ?>" <?= in_array((int)$p['id'], $cfProducts, true) ? 'checked' : '' ?>> <span><?= e((string)$p['name']) ?></span></label><?php endforeach; ?>
                     </div>
                 <?php endif; ?>
                 <div class="form-group"><label class="form-label" for="cd-note">Note <span class="cell-sub">for you only</span></label><input type="text" id="cd-note" name="note" class="form-control" maxlength="255" value="<?= e((string)$cf['note']) ?>"></div>
-                <label class="check-inline" style="margin-bottom: var(--space-3);"><input type="checkbox" name="is_active" value="1" <?= (int)$cf['is_active'] ? 'checked' : '' ?>> <span>On</span></label>
-                <button type="submit" class="btn btn-primary"><?= (int)$cf['id'] ? 'Save the code' : 'Add the code' ?></button>
-                <?php if ((int)$cf['id']): ?><a class="btn" href="<?= e(url('admin/tutor_products.php')) ?>#codes">Cancel</a><?php endif; ?>
+                <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= (int)$cf['is_active'] ? 'checked' : '' ?>> <span>On</span></label>
+                <p class="cell-sub" style="margin: 0;">A code that takes off the whole price starts the product at once, with no payment.</p>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/tutor_products.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= (int)$cf['id'] ? 'Save the code' : 'Add the code' ?></button></div>
             </form>
-            <p class="cell-sub" style="margin-bottom: 0;">A use counts only once the payment is made. A code that takes off the whole price starts the product at once, with no payment.</p>
-        </div>
+        <?= pp_close() ?>
     </div>
     <?php endif; ?>
 

@@ -7,6 +7,23 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.93.0 — 8 December 2026
+
+No migration. The admin's add and edit forms open in a window over their list
+(owner's request: every form in a popup), instead of sitting under it.
+
+- Batches, Calendar, Timetable (a weekly class), Recorded lectures, Enquiries
+  (new enquiry), Notices, Feedback surveys (new survey), Parent meetings (a
+  meeting day), Plans, Offer codes and Redeem codes, Fee structures, Income &
+  expenses (an entry), Salaries (a salary profile), Teacher products and their
+  codes, Posters, and the super admin's Branches.
+- An Add button opens the window at once; Edit opens the page with the window
+  open on that item. A refused save opens it again with the reason and what
+  was typed. Without script the window is a part of the page, as before.
+- Long forms are two columns in a wider window (`pp-xwide`, `pp-cols` in
+  `popups.css`), so each shows whole on a computer.
+- Test: `tools/test_form_windows.php`.
+
 ## 1.92.1 — 8 December 2026
 
 No migration. Users (own accounts): Edit opens the same window as on the

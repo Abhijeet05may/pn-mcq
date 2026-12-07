@@ -5,6 +5,8 @@
 .pp { width: min(620px, calc(100vw - 32px)); max-height: calc(100vh - 48px); max-height: calc(100dvh - 48px); padding: 0; border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); box-shadow: var(--shadow-md, var(--shadow-sm)); }
 .pp.pp-wide { width: min(860px, calc(100vw - 32px)); }
 .pp.pp-small { width: min(440px, calc(100vw - 32px)); }
+/* The widest window (1.93.0): a long form in two columns on a computer, so it shows whole. */
+.pp.pp-xwide { width: min(1120px, calc(100vw - 48px)); }
 .pp::backdrop { background: var(--overlay-scrim); }
 .pp:not([open]) { display: none; }
 /* Open without script: in its place on the page. */
@@ -22,6 +24,11 @@
 .pp-danger { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--state-danger-soft); color: var(--state-danger); font-size: 14px; }
 .pp-warn { padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--state-warning-soft); color: var(--state-warning); font-size: 14px; }
 .pp-sub { display: block; font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+.pp-cols, .pp-col { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+@media (min-width: 1000px) {
+    .pp-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--space-6); }
+    .pp-cols > .pp-col + .pp-col { padding-left: var(--space-6); border-left: 1px solid var(--border); }
+}
 
 /* The page: a head with actions, figures, and setting cards. */
 .ps-head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-4); }

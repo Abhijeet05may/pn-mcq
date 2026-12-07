@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_SUPER);
 
@@ -48,6 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $branches = Branch::all();
 $on = Features::on('branches');
+// The form is a window (1.93.0): open while a branch is being changed, or a save came back refused.
+$formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editId > 0 && $edit);
 
 $pageTitle = 'Branches';
 $area      = AREA_SUPER;
@@ -68,9 +71,10 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <div class="ui-card" style="margin-bottom: var(--space-5);">
     <div class="ui-card-content br-switch">
@@ -87,38 +91,37 @@ require __DIR__ . '/../includes/header.php';
     </div>
 </div>
 
-<div class="panel" id="branch-form">
-    <div class="panel-head"><?= $editId > 0 ? 'Change branch' : 'Add a branch' ?></div>
-    <div class="panel-body">
+<div class="ps-head"><span class="grow"></span><a class="btn btn-primary" href="branches.php?open=branch#pp-branch"<?= $editId > 0 ? '' : ' data-pp="pp-branch"' ?>>+ Add a branch</a></div>
+
+<?= pp_open('branch', $editId > 0 ? 'Change branch' : 'Add a branch', 'A centre of the institute: its details and, for the teachers\' punch, its location.', $formOpen, 'wide') ?>
         <form method="post" action="branches.php<?= $editId > 0 ? '?edit=' . $editId : '' ?>">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?= $editId ?>">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
             <div class="br-grid">
                 <div class="form-group"><label class="form-label" for="br-name">Name</label><input type="text" id="br-name" name="name" class="form-control" maxlength="80" required placeholder="Laxmi Nagar centre" value="<?= e((string)$form['name']) ?>"></div>
                 <div class="form-group"><label class="form-label" for="br-code">Short code <span class="cell-sub">optional</span></label><input type="text" id="br-code" name="code" class="form-control" maxlength="20" placeholder="LN" value="<?= e((string)$form['code']) ?>"></div>
                 <div class="form-group"><label class="form-label" for="br-city">City <span class="cell-sub">optional</span></label><input type="text" id="br-city" name="city" class="form-control" maxlength="80" value="<?= e((string)$form['city']) ?>"></div>
                 <div class="form-group"><label class="form-label" for="br-phone">Phone <span class="cell-sub">optional</span></label><input type="tel" id="br-phone" name="phone" class="form-control" maxlength="10" inputmode="numeric" value="<?= e((string)$form['phone']) ?>"></div>
             </div>
-            <div class="form-group" style="margin-top: var(--space-3);"><label class="form-label" for="br-address">Address <span class="cell-sub">optional</span></label><input type="text" id="br-address" name="address" class="form-control" maxlength="255" value="<?= e((string)$form['address']) ?>"></div>
-            <div class="br-grid" style="margin-top: var(--space-3);">
+            <div class="form-group"><label class="form-label" for="br-address">Address <span class="cell-sub">optional</span></label><input type="text" id="br-address" name="address" class="form-control" maxlength="255" value="<?= e((string)$form['address']) ?>"></div>
+            <div class="br-grid">
                 <div class="form-group"><label class="form-label" for="br-lat">Latitude</label><input type="text" id="br-lat" name="latitude" class="form-control" inputmode="decimal" placeholder="28.6304" value="<?= e((string)$form['latitude']) ?>"></div>
                 <div class="form-group"><label class="form-label" for="br-lng">Longitude</label><input type="text" id="br-lng" name="longitude" class="form-control" inputmode="decimal" placeholder="77.2777" value="<?= e((string)$form['longitude']) ?>"></div>
                 <div class="form-group"><label class="form-label" for="br-radius">Radius (metres)</label><input type="number" id="br-radius" name="radius_m" class="form-control" min="<?= Branch::RADIUS_MIN ?>" max="<?= Branch::RADIUS_MAX ?>" value="<?= (int)$form['radius_m'] ?>"></div>
                 <div class="form-group"><label class="form-label">&nbsp;</label><button type="button" class="btn" id="br-here">Use where I am now</button></div>
             </div>
-            <p class="hint">The location is optional. With it, a teacher's punch in and out (when attendance comes) is checked against this circle; a punch from outside is still saved, marked for the admin. Find it on any map app: press on the building, copy the two numbers.</p>
+            <p class="hint" style="margin: 0;">The location is optional. With it, a teacher's punch in and out (when attendance comes) is checked against this circle; a punch from outside is still saved, marked for the admin. Find it on any map app: press on the building, copy the two numbers.</p>
             <div class="field-row" style="align-items: center;">
                 <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= (int)$form['is_active'] === 1 ? 'checked' : '' ?>> <span>Active</span></label>
                 <div class="form-group col-auto" style="margin: 0;"><label class="form-label" for="br-order">Order</label><input type="number" id="br-order" name="sort_order" class="form-control" style="width: 90px;" value="<?= (int)$form['sort_order'] ?>"></div>
             </div>
-            <p style="margin-top: var(--space-3);">
-                <button type="submit" class="btn btn-primary"><?= $editId > 0 ? 'Save changes' : 'Add branch' ?></button>
-                <?php if ($editId > 0): ?><a class="btn" href="branches.php">Cancel</a><?php endif; ?>
-            </p>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="branches.php">Cancel</a><button type="submit" class="btn btn-primary"><?= $editId > 0 ? 'Save changes' : 'Add branch' ?></button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
     <div class="table-wrap">
@@ -126,7 +129,7 @@ require __DIR__ . '/../includes/header.php';
             <thead><tr><th>Branch</th><th>Location</th><th class="num">Batches</th><th class="num">Students</th><th class="num">Staff</th><th>Status</th><th class="actions"></th></tr></thead>
             <tbody>
             <?php if (!$branches): ?>
-                <tr><td colspan="7"><div class="empty-state"><strong>No branches yet</strong>Add the institute's centres above.</div></td></tr>
+                <tr><td colspan="7"><div class="empty-state"><strong>No branches yet</strong>Press Add a branch for each of the institute's centres.</div></td></tr>
             <?php endif; ?>
             <?php foreach ($branches as $b): ?>
                 <tr>
@@ -137,7 +140,7 @@ require __DIR__ . '/../includes/header.php';
                     <td class="num"><?= (int)$b['staff_count'] ?></td>
                     <td><span class="pill <?= $b['is_active'] ? 'pill-ok' : 'pill-warn' ?>"><?= $b['is_active'] ? 'Active' : 'Switched off' ?></span></td>
                     <td class="actions">
-                        <a class="btn btn-sm" href="branches.php?edit=<?= (int)$b['id'] ?>#branch-form">Edit</a>
+                        <a class="btn btn-sm" href="branches.php?edit=<?= (int)$b['id'] ?>">Edit</a>
                         <form method="post" action="branches.php" class="inline-form" onsubmit="return confirm('Delete this branch? Only a branch with no batches or students can be deleted.');">
                             <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$b['id'] ?>">
                             <button type="submit" class="btn btn-sm btn-danger">Delete</button>

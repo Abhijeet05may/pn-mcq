@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -60,50 +61,55 @@ $rows = Db::all(
       ORDER BY a.created_at DESC LIMIT 100'
 );
 
+// The form is a window (1.93.0), open again with what was typed when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'save';
+$typed = $formOpen ? $_POST : [];
+
 $pageTitle = 'Notices';
 $area      = AREA_ADMIN;
 $navKey    = 'announcements';
 require __DIR__ . '/../includes/header.php';
 ?>
-
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
+<div class="ps-head"><span class="grow"></span><a class="btn btn-primary" href="announcements.php?open=notice#pp-notice" data-pp="pp-notice">+ Post a notice</a></div>
 
-<div class="panel">
-    <div class="panel-head">Post a notice</div>
-    <div class="panel-body">
+<?= pp_open('notice', 'Post a notice', 'Shown on the dashboard of the students it is for, until you hide it or it runs out.', $formOpen, 'wide') ?>
         <form method="post" action="announcements.php">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="save">
-            <div class="field-row">
-                <div class="form-group grow-2">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
+                <div class="form-group">
                     <label class="form-label" for="a-title">Title</label>
                     <input type="text" id="a-title" name="title" class="form-control" maxlength="150" required
-                           placeholder="Sunday mock moved to 11:00">
+                           placeholder="Sunday mock moved to 11:00" value="<?= e((string)($typed['title'] ?? '')) ?>">
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="a-batch">Who sees it</label>
                     <select id="a-batch" name="batch_id" class="form-control">
                         <?php if (!$limited): ?><option value="">Every signed-in student</option><?php endif; ?>
                         <?php foreach ($batches as $bid => $bname): ?>
-                            <option value="<?= (int)$bid ?>"><?= e($bname) ?></option>
+                            <option value="<?= (int)$bid ?>"<?= (int)($typed['batch_id'] ?? 0) === (int)$bid ? ' selected' : '' ?>><?= e($bname) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="a-exp">Hide after (optional)</label>
-                    <input type="datetime-local" id="a-exp" name="expires_at" class="form-control">
+                    <input type="datetime-local" id="a-exp" name="expires_at" class="form-control" value="<?= e((string)($typed['expires_at'] ?? '')) ?>">
                 </div>
             </div>
             <div class="form-group">
                 <label class="form-label" for="a-body">Details (optional)</label>
-                <textarea id="a-body" name="body" class="form-control" rows="3" maxlength="4000"></textarea>
+                <textarea id="a-body" name="body" class="form-control" rows="4" maxlength="4000"><?= e((string)($typed['body'] ?? '')) ?></textarea>
             </div>
-            <button type="submit" class="btn btn-primary">Post notice</button>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="announcements.php">Cancel</a><button type="submit" class="btn btn-primary">Post notice</button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
     <div class="table-wrap">

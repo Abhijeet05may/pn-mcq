@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('ptm');
@@ -72,17 +73,31 @@ $allTeachers = $day ? Attendance::teachers() : [];
 $bookings = $day ? Ptm::bookings((int)$day['id']) : [];
 $changeable = $day && $day['status'] !== 'cancelled' && (string)$day['held_on'] >= date('Y-m-d');
 
+// The day's form is a window (1.93.0), open again when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'save';
+$ptmHere = 'ptm.php' . ($day ? '?id=' . (int)$day['id'] : '');
+
 $pageTitle = $day ? 'Meeting day: ' . $day['title'] : 'Parent meetings';
 $area      = AREA_ADMIN;
 $navKey    = 'ptm';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
+
+<?php if (Ptm::ready() && (!$day || $changeable)): ?>
+    <div class="ps-head">
+        <?php if ($day): ?><a href="<?= e(url('admin/ptm.php')) ?>">← Every meeting day</a><?php endif; ?>
+        <span class="grow"></span>
+        <a class="btn <?= $day ? '' : 'btn-primary' ?>" href="<?= e($ptmHere . ($day ? '&' : '?') . 'open=ptm') ?>#pp-ptm" data-pp="pp-ptm"><?= $day ? 'Change the day' : '+ A new meeting day' ?></a>
+    </div>
+<?php elseif ($day): ?>
+    <p><a href="<?= e(url('admin/ptm.php')) ?>">← Every meeting day</a></p>
+<?php endif; ?>
 
 <?php if ($day): ?>
-    <p><a href="<?= e(url('admin/ptm.php')) ?>">← Every meeting day</a></p>
     <div class="panel">
         <div class="panel-head"><?= e((string)$day['title']) ?> · <?= e(date('l j M Y', (int)strtotime((string)$day['held_on']))) ?>
             <span class="pill<?= $day['status'] === 'open' ? ' pill-live' : '' ?>"><?= e(Ptm::STATUS[$day['status']]) ?></span></div>
@@ -166,11 +181,12 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <?php if (Ptm::ready() && (!$day || $changeable)): ?>
-    <form method="post" action="ptm.php" class="panel">
-        <div class="panel-head"><?= $day ? 'Change the day' : 'A new meeting day' ?></div>
-        <div class="panel-body">
+    <?= pp_open('ptm', $day ? 'Change the day' : 'A new meeting day', $day ? 'The meeting length is fixed once a parent has booked.' : 'Made as a draft: add the teachers and their hours, then open it to parents.', $formOpen, 'xwide') ?>
+    <form method="post" action="ptm.php">
+        <div class="pp-body">
             <?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= $day ? (int)$day['id'] : 0 ?>">
-            <div class="field-row">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
                 <div class="form-group grow-2"><label class="form-label" for="pm-title">Name</label>
                     <input type="text" id="pm-title" name="title" class="form-control" maxlength="<?= Ptm::TITLE_MAX ?>" required value="<?= e((string)$form['title']) ?>" placeholder="Parent-teacher meeting, term 1"></div>
                 <div class="form-group"><label class="form-label" for="pm-day">Day</label>
@@ -178,8 +194,8 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group"><label class="form-label" for="pm-until">Booking closes</label>
                     <input type="datetime-local" id="pm-until" name="book_until" class="form-control" required value="<?= e((string)$form['book_until']) ?>"></div>
             </div>
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="pm-batch">For a batch</label>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="pm-batch">For a batch</label>
                     <select id="pm-batch" name="batch_id" class="form-control">
                         <option value="0">— Every batch —</option>
                         <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?>
@@ -200,17 +216,18 @@ require __DIR__ . '/../includes/header.php';
                         <?php foreach (Ptm::MODES as $k => $label): ?><option value="<?= e($k) ?>" <?= $form['mode'] === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
                     </select></div>
             </div>
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="pm-place">Place <span class="cell-sub">(at the institute)</span></label>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="pm-place">Place <span class="cell-sub">(at the institute)</span></label>
                     <input type="text" id="pm-place" name="place" class="form-control" maxlength="150" value="<?= e((string)$form['place']) ?>"></div>
-                <div class="form-group grow-2"><label class="form-label" for="pm-link">Online link <span class="cell-sub">(online)</span></label>
+                <div class="form-group"><label class="form-label" for="pm-link">Online link <span class="cell-sub">(online)</span></label>
                     <input type="url" id="pm-link" name="link" class="form-control" maxlength="500" value="<?= e((string)$form['link']) ?>" placeholder="https://"></div>
             </div>
             <div class="form-group"><label class="form-label" for="pm-ins">A word for parents <span class="cell-sub">(optional)</span></label>
                 <textarea id="pm-ins" name="instructions" class="form-control" rows="2" maxlength="2000"><?= e((string)$form['instructions']) ?></textarea></div>
-            <button type="submit" class="btn btn-primary"><?= $day ? 'Save' : 'Make the draft' ?></button>
         </div>
+        <div class="pp-foot"><a class="btn pp-close" href="<?= e($ptmHere) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $day ? 'Save' : 'Make the draft' ?></button></div>
     </form>
+    <?= pp_close() ?>
 <?php endif; ?>
 
 <?php if (!$day && $days): ?>

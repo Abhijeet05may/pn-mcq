@@ -3958,6 +3958,14 @@ Control access and the Control Panel like an item; an item whose own page is
 locked gives its place to its first open tab. A new page that belongs to an
 item becomes one of its tabs rather than a new item; pages keep their
 addresses either way. Don't put a link to a sibling tab in `$pageActions`.
+**Add and edit forms are windows** (1.93.0, owner's request; `includes/popup.php`,
+`popups.css`, `popups.js`). A list page's add/edit form sits in `pp_open()` …
+`pp_close()`: an Add button with `data-pp` opens it at once; Edit keeps its
+`?edit=` link and the page prints the window open (`$formOpen`); a refused save
+prints it open with the reason inside; without script it is a part of the page.
+A long form uses `pp-xwide` and two `pp-col`s in `pp-cols`. A new list form does
+the same (`tools/test_form_windows.php` lists the pages). Big editors, imports,
+settings pages, filters and the student side stay pages.
 **A student's account** (1.92.0) is drawn by `includes/student_account_form.php`
 (`student_account_fields()`, `student_account_window()`) in the Add / Edit window
 on `admin/students.php`, the Edit window on `admin/users.php` (1.92.1; both lists

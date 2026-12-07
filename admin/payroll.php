@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('payroll');
@@ -63,17 +64,23 @@ $run = $runId ? Payroll::run($runId) : null;
 $slips = $run ? Payroll::slips($runId) : [];
 $staff = Payroll::ready() ? Payroll::staff() : [];
 
+// The salary profile form is a window (1.93.0), open again with what was typed when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'profile';
+$typed = $formOpen ? $_POST : [];
+
 $pageTitle = $run ? 'Salaries: ' . date('F Y', (int)strtotime($run['month'] . '-01')) : 'Salaries';
 $area      = AREA_ADMIN;
 $navKey    = 'payroll';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 <div class="tabs" role="tablist" style="margin-bottom: var(--space-4); display: flex; gap: 8px;">
     <a class="btn <?= $tab === 'months' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/payroll.php')) ?>">Months</a>
     <a class="btn <?= $tab === 'profiles' ? 'btn-primary' : '' ?>" href="<?= e(url('admin/payroll.php?tab=profiles')) ?>">How each is paid</a>
+    <?php if ($tab === 'profiles' && Payroll::ready()): ?><span style="flex: 1;"></span><a class="btn btn-primary" href="<?= e(url('admin/payroll.php?tab=profiles&open=profile')) ?>#pp-profile" data-pp="pp-profile">+ A salary profile</a><?php endif; ?>
 </div>
 
 <?php if ($tab === 'months' && $run): ?>
@@ -163,25 +170,25 @@ require __DIR__ . '/../includes/header.php';
         <?php endforeach; ?>
         </tbody>
     </table></div></div>
-    <form method="post" action="payroll.php?tab=profiles" class="panel">
-        <div class="panel-head">A salary profile from a day on</div>
-        <div class="panel-body">
+    <?= pp_open('profile', 'A salary profile from a day on', 'How someone is paid from that day; a later profile replaces it, and months already worked out keep theirs.', $formOpen, 'wide') ?>
+    <form method="post" action="payroll.php?tab=profiles">
+        <div class="pp-body">
             <?= csrf_field() ?><input type="hidden" name="action" value="profile">
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="sp-s">Staff</label><select id="sp-s" name="staff_id" class="form-control"><?php foreach ($staff as $s): ?><option value="<?= (int)$s['id'] ?>"><?= e((string)$s['display_name']) ?></option><?php endforeach; ?></select></div>
-                <div class="form-group"><label class="form-label" for="sp-k">Paid</label><select id="sp-k" name="kind" class="form-control"><?php foreach (Payroll::KINDS as $k => $label): ?><option value="<?= e($k) ?>"><?= e($label) ?></option><?php endforeach; ?></select></div>
-                <div class="form-group"><label class="form-label" for="sp-r">Amount (₹ a month, an hour or a class)</label><input type="text" id="sp-r" name="rate" class="form-control" inputmode="decimal" required></div>
-                <div class="form-group"><label class="form-label" for="sp-d">From</label><input type="date" id="sp-d" name="starts_on" class="form-control" required value="<?= date('Y-m-01') ?>"></div>
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="sp-s">Staff</label><select id="sp-s" name="staff_id" class="form-control"><?php foreach ($staff as $s): ?><option value="<?= (int)$s['id'] ?>"<?= (int)($typed['staff_id'] ?? 0) === (int)$s['id'] ? ' selected' : '' ?>><?= e((string)$s['display_name']) ?></option><?php endforeach; ?></select></div>
+                <div class="form-group"><label class="form-label" for="sp-k">Paid</label><select id="sp-k" name="kind" class="form-control"><?php foreach (Payroll::KINDS as $k => $label): ?><option value="<?= e($k) ?>"<?= ($typed['kind'] ?? '') === $k ? ' selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?></select></div>
+                <div class="form-group"><label class="form-label" for="sp-r">Amount (₹ a month, an hour or a class)</label><input type="text" id="sp-r" name="rate" class="form-control" inputmode="decimal" required value="<?= e((string)($typed['rate'] ?? '')) ?>"></div>
+                <div class="form-group"><label class="form-label" for="sp-d">From</label><input type="date" id="sp-d" name="starts_on" class="form-control" required value="<?= e((string)($typed['starts_on'] ?? date('Y-m-01'))) ?>"></div>
+                <div class="form-group"><label class="form-label" for="sp-a">Allowances a month (₹)</label><input type="text" id="sp-a" name="allowances" class="form-control" inputmode="decimal" value="<?= e((string)($typed['allowances'] ?? '')) ?>"></div>
+                <div class="form-group"><label class="form-label" for="sp-x">Deductions a month (₹)</label><input type="text" id="sp-x" name="deductions" class="form-control" inputmode="decimal" value="<?= e((string)($typed['deductions'] ?? '')) ?>"></div>
             </div>
-            <div class="field-row">
-                <div class="form-group"><label class="form-label" for="sp-a">Allowances a month (₹)</label><input type="text" id="sp-a" name="allowances" class="form-control" inputmode="decimal"></div>
-                <div class="form-group"><label class="form-label" for="sp-x">Deductions a month (₹)</label><input type="text" id="sp-x" name="deductions" class="form-control" inputmode="decimal"></div>
-                <div class="form-group grow-2"><label class="form-label" for="sp-n">Note</label><input type="text" id="sp-n" name="note" class="form-control" maxlength="255"></div>
-            </div>
-            <label class="check-inline"><input type="checkbox" name="cut_unpaid_leave" value="1" checked> <span>Cut approved unpaid leave (a fixed monthly salary only: a day's pay is the month's pay over its days)</span></label>
-            <p class="cell-sub">A later profile replaces this one from its day; months already worked out keep theirs. PF, ESI, TDS and professional tax are not worked out here.</p>
-            <button type="submit" class="btn btn-primary">Save the profile</button>
+            <div class="form-group"><label class="form-label" for="sp-n">Note</label><input type="text" id="sp-n" name="note" class="form-control" maxlength="255" value="<?= e((string)($typed['note'] ?? '')) ?>"></div>
+            <label class="check-inline"><input type="checkbox" name="cut_unpaid_leave" value="1"<?= !$typed || !empty($typed['cut_unpaid_leave']) ? ' checked' : '' ?>> <span>Cut approved unpaid leave (a fixed monthly salary only: a day's pay is the month's pay over its days)</span></label>
+            <p class="cell-sub" style="margin: 0;">PF, ESI, TDS and professional tax are not worked out here.</p>
         </div>
+        <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/payroll.php?tab=profiles')) ?>">Cancel</a><button type="submit" class="btn btn-primary">Save the profile</button></div>
     </form>
+    <?= pp_close() ?>
 <?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

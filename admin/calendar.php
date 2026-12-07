@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/calendar_view.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('calendar');
@@ -57,22 +58,27 @@ $batches = Db::all('SELECT b.id, b.name FROM batches b WHERE b.is_active = 1' . 
 $branches = Branch::on() ? Branch::options() : [];
 $courses = Course::names(true);
 $limited = Branch::scope() !== null;
+// The form is a window (1.93.0): open while an entry is being changed, or a save came back refused.
+$formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editId > 0);
 
 $pageTitle = 'Calendar';
 $area      = AREA_ADMIN;
 $navKey    = 'calendar';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <?php if (Calendar::ready()): ?>
-    <form method="post" action="calendar.php?m=<?= e($month) ?>" class="panel">
-        <div class="panel-head"><?= $editId ? 'Change this entry' : 'Add to the calendar' ?></div>
-        <div class="panel-body">
+    <div class="ps-head"><span class="grow"></span><a class="btn btn-primary" href="<?= e(url('admin/calendar.php?m=' . $month . '&open=event')) ?>#pp-event"<?= $editId ? '' : ' data-pp="pp-event"' ?>>+ Add to the calendar</a></div>
+    <?= pp_open('event', $editId ? 'Change this entry' : 'Add to the calendar', 'A holiday, exam or event, for everyone, a branch, a course or one batch.', $formOpen, 'wide') ?>
+    <form method="post" action="calendar.php?m=<?= e($month) ?>">
+        <div class="pp-body">
             <?= csrf_field() ?><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?= (int)$editId ?>">
-            <div class="field-row">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
                 <div class="form-group"><label class="form-label" for="ca-kind">Kind</label>
                     <select id="ca-kind" name="kind" class="form-control">
                         <?php foreach (Calendar::KINDS as $k => $label): ?><option value="<?= e($k) ?>" <?= $form['kind'] === $k ? 'selected' : '' ?>><?= e($label) ?></option><?php endforeach; ?>
@@ -84,8 +90,8 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group"><label class="form-label" for="ca-to">Last day</label>
                     <input type="date" id="ca-to" name="ends_on" class="form-control" value="<?= e((string)$form['ends_on']) ?>"></div>
             </div>
-            <div class="field-row">
-                <div class="form-group grow-2"><label class="form-label" for="ca-batch">For a batch</label>
+            <div class="pp-grid">
+                <div class="form-group"><label class="form-label" for="ca-batch">For a batch</label>
                     <select id="ca-batch" name="batch_id" class="form-control">
                         <option value="0">— Not one batch —</option>
                         <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?>
@@ -107,11 +113,11 @@ require __DIR__ . '/../includes/header.php';
             </div>
             <div class="form-group"><label class="form-label" for="ca-details">Details <span class="cell-sub">(optional)</span></label>
                 <textarea id="ca-details" name="details" class="form-control" rows="2" maxlength="<?= Calendar::DETAILS_MAX ?>"><?= e((string)$form['details']) ?></textarea></div>
-            <p class="cell-sub">A batch chosen wins over a course and branch. On a holiday the batches it is for have no classes; a class already marked taught stays.</p>
-            <button type="submit" class="btn btn-primary"><?= $editId ? 'Save changes' : 'Add' ?></button>
-            <?php if ($editId): ?><a class="btn" href="<?= e(url('admin/calendar.php?m=' . $month)) ?>">Cancel</a><?php endif; ?>
+            <p class="cell-sub" style="margin: 0;">A batch chosen wins over a course and branch. On a holiday the batches it is for have no classes; a class already marked taught stays.</p>
         </div>
+        <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/calendar.php?m=' . $month)) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $editId ? 'Save changes' : 'Add' ?></button></div>
     </form>
+    <?= pp_close() ?>
 
     <div class="panel"><div class="panel-body">
         <?php calendar_view($events, $month, 'admin/calendar.php', static function (array $e) use ($month): string {

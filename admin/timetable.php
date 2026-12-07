@@ -14,6 +14,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('timetable');
@@ -81,14 +82,18 @@ $teachers = Db::all(
       WHERE au.role = 'teacher' AND au.is_active = 1
       GROUP BY au.id, au.display_name ORDER BY here DESC, au.display_name", [$batchId]);
 
+// The class form is a window (1.93.0): open while a class is being changed, or its save came back refused.
+$formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editId > 0);
+
 $pageTitle = 'Timetable';
 $area      = AREA_ADMIN;
 $navKey    = 'timetable';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <?php if (!$batches): ?>
     <div class="panel"><div class="panel-body"><span class="cell-sub">Make a batch first, under Batches.</span></div></div>
@@ -149,9 +154,9 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 
     <div class="panel">
-        <div class="panel-head">Weekly timetable of <?= e((string)$batch['name']) ?></div>
+        <div class="panel-head panel-head-split"><span>Weekly timetable of <?= e((string)$batch['name']) ?></span><a class="btn btn-sm btn-primary" href="<?= e(url('admin/timetable.php?batch=' . $batchId . '&open=slot')) ?>#pp-slot"<?= $editId ? '' : ' data-pp="pp-slot"' ?>>+ Add a class</a></div>
         <?php if (!$slots): ?>
-            <div class="panel-body"><span class="cell-sub">No classes yet. Add the first below.</span></div>
+            <div class="panel-body"><span class="cell-sub">No classes yet. Press Add a class.</span></div>
         <?php else: ?>
             <div class="table-wrap">
                 <table class="table">
@@ -168,7 +173,7 @@ require __DIR__ . '/../includes/header.php';
                                 ? ($s['valid_from'] ? 'From ' . date('j M Y', (int)strtotime((string)$s['valid_from'])) : '') . ($s['valid_to'] ? ' until ' . date('j M Y', (int)strtotime((string)$s['valid_to'])) : '')
                                 : 'Every week') ?></td>
                             <td class="actions">
-                                <a class="btn btn-sm" href="<?= e(url('admin/timetable.php?batch=' . $batchId . '&edit=' . (int)$s['id'])) ?>#slot">Change</a>
+                                <a class="btn btn-sm" href="<?= e(url('admin/timetable.php?batch=' . $batchId . '&edit=' . (int)$s['id'])) ?>">Change</a>
                                 <form method="post" action="timetable.php" class="inline-form" onsubmit="return confirm('Remove this class from the timetable?');">
                                     <?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="batch" value="<?= $batchId ?>"><input type="hidden" name="id" value="<?= (int)$s['id'] ?>">
                                     <button type="submit" class="btn btn-sm btn-danger">Remove</button>
@@ -182,13 +187,13 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 
-    <div class="panel" id="slot">
-        <div class="panel-head"><?= $editId ? 'Change a class' : 'Add a class to the timetable' ?></div>
-        <div class="panel-body">
+    <?= pp_open('slot', $editId ? 'Change a class' : 'Add a class to the timetable', 'A weekly class of ' . $batch['name'] . ': day, time, subject and teacher.', $formOpen, 'wide') ?>
             <form method="post" action="timetable.php">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="save"><input type="hidden" name="batch" value="<?= $batchId ?>"><input type="hidden" name="id" value="<?= $editId ?>">
-                <div class="field-row">
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="s-day">Day</label>
                         <select id="s-day" name="weekday" class="form-control">
@@ -211,7 +216,7 @@ require __DIR__ . '/../includes/header.php';
                         </select>
                     </div>
                 </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="s-teacher">Teacher</label>
                         <select id="s-teacher" name="teacher_id" class="form-control">
@@ -223,12 +228,12 @@ require __DIR__ . '/../includes/header.php';
                         <label class="form-label" for="s-room">Room <span class="cell-sub">optional</span></label>
                         <input type="text" id="s-room" name="room" class="form-control" maxlength="60" value="<?= e((string)$form['room']) ?>">
                     </div>
-                    <div class="form-group grow-2">
+                </div>
+                    <div class="form-group">
                         <label class="form-label" for="s-link">Live class link <span class="cell-sub">optional: Zoom, Meet, YouTube</span></label>
                         <input type="url" id="s-link" name="live_link" class="form-control" maxlength="500" placeholder="https://" value="<?= e((string)$form['live_link']) ?>">
                     </div>
-                </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="s-from">First day <span class="cell-sub">optional</span></label>
                         <input type="date" id="s-from" name="valid_from" class="form-control" value="<?= e((string)$form['valid_from']) ?>">
@@ -239,13 +244,10 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 </div>
                 <label class="check-inline"><input type="checkbox" name="is_active" value="1" <?= !empty($form['is_active']) ? 'checked' : '' ?>> <span>On (off: kept here, not shown to anyone)</span></label>
-                <div style="margin-top: 12px; display: flex; gap: 8px;">
-                    <button type="submit" class="btn btn-primary"><?= $editId ? 'Save changes' : 'Add class' ?></button>
-                    <?php if ($editId): ?><a class="btn" href="<?= e(url('admin/timetable.php?batch=' . $batchId)) ?>">Cancel</a><?php endif; ?>
-                </div>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('admin/timetable.php?batch=' . $batchId)) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $editId ? 'Save changes' : 'Add class' ?></button></div>
             </form>
-        </div>
-    </div>
+    <?= pp_close() ?>
 
     <div class="panel">
         <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">

@@ -12,6 +12,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -59,6 +60,8 @@ $batches = Batch::all();
 $courses = Course::all();
 $ready = Batch::ready();
 $fmtDate = static fn(?string $d): string => $d ? date('j M Y', (int)strtotime($d)) : '';
+// The form is a window (1.93.0): open while a batch is being changed, or a save came back refused.
+$formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editId > 0);
 
 $pageTitle = 'Batches';
 $area      = AREA_ADMIN;
@@ -71,24 +74,29 @@ require __DIR__ . '/../includes/header.php';
     .bt-form .form-group { min-width: 160px; }
 </style>
 
-<p><a class="btn btn-sm" href="<?= e(url('admin/students.php')) ?>">← Back to students</a></p>
+<?= pp_assets() ?>
+<div class="ps-head">
+    <a class="btn btn-sm" href="<?= e(url('admin/students.php')) ?>">← Back to students</a>
+    <span class="grow"></span>
+    <a class="btn btn-primary" href="batches.php?open=batch#pp-batch"<?= $editId > 0 ? '' : ' data-pp="pp-batch"' ?>>+ Add a batch</a>
+</div>
 
-<?php foreach ($errors as $err): ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <?php if (!$ready): ?>
     <div class="notice notice-warn">The database update for this version has not run yet (migration 042), so course, session and dates cannot be saved, and a student is in one batch only. Run pn_db_update.php.</div>
 <?php endif; ?>
 
-<div class="panel" id="batch-form">
-    <div class="panel-head"><?= $editId > 0 ? 'Change batch' : 'Add a batch' ?></div>
-    <div class="panel-body">
+<?= pp_open('batch', $editId > 0 ? 'Change batch' : 'Add a batch', 'A class students sit in: its course, session and dates.', $formOpen, 'wide') ?>
         <form method="post" action="batches.php<?= $editId > 0 ? '?edit=' . $editId : '' ?>" class="bt-form">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="save">
             <input type="hidden" name="id" value="<?= $editId ?>">
-            <div class="field-row">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
                 <div class="form-group grow-2">
                     <label class="form-label" for="b-name">Name</label>
                     <input type="text" id="b-name" name="name" class="form-control" maxlength="80" required placeholder="JEE 2027 Morning" value="<?= e((string)$form['name']) ?>">
@@ -118,7 +126,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 <?php endif; ?>
             </div>
-            <div class="field-row">
+            <div class="pp-grid">
                 <div class="form-group">
                     <label class="form-label" for="b-start">Starts</label>
                     <input type="date" id="b-start" name="starts_on" class="form-control" value="<?= e((string)$form['starts_on']) ?>">
@@ -127,27 +135,19 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="b-end">Ends</label>
                     <input type="date" id="b-end" name="ends_on" class="form-control" value="<?= e((string)$form['ends_on']) ?>">
                 </div>
-                <div class="form-group grow-2">
+            </div>
+                <div class="form-group">
                     <label class="form-label" for="b-desc">Note for staff <span class="cell-sub">optional</span></label>
                     <input type="text" id="b-desc" name="description" class="form-control" maxlength="255" placeholder="Mon, Wed, Fri · 7 to 9 am" value="<?= e((string)$form['description']) ?>">
                 </div>
-                <div class="form-group col-auto">
-                    <label class="form-label">In use</label>
-                    <label class="check-inline">
-                        <input type="checkbox" name="is_active" value="1" <?= (int)$form['is_active'] === 1 ? 'checked' : '' ?>>
-                        <span>Active</span>
-                    </label>
-                </div>
-            </div>
-            <div class="field-row">
-                <div class="form-group col-auto">
-                    <button type="submit" class="btn btn-primary"><?= $editId > 0 ? 'Save changes' : 'Add batch' ?></button>
-                    <?php if ($editId > 0): ?><a class="btn" href="batches.php">Cancel</a><?php endif; ?>
-                </div>
-            </div>
+                <label class="check-inline">
+                    <input type="checkbox" name="is_active" value="1" <?= (int)$form['is_active'] === 1 ? 'checked' : '' ?>>
+                    <span>Active: students can be put in it</span>
+                </label>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="batches.php">Cancel</a><button type="submit" class="btn btn-primary"><?= $editId > 0 ? 'Save changes' : 'Add batch' ?></button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
     <div class="table-wrap">
@@ -157,7 +157,7 @@ require __DIR__ . '/../includes/header.php';
             </thead>
             <tbody>
                 <?php if (!$batches): ?>
-                    <tr><td colspan="5"><div class="empty-state"><strong>No batches yet</strong>Add one above, or let a CSV import create them.</div></td></tr>
+                    <tr><td colspan="5"><div class="empty-state"><strong>No batches yet</strong>Press Add a batch, or let a CSV import create them.</div></td></tr>
                 <?php endif; ?>
                 <?php foreach ($batches as $b):
                     $dates = match (true) {
@@ -189,7 +189,7 @@ require __DIR__ . '/../includes/header.php';
                         <td class="actions">
                             <div class="actions-wrap">
                                 <a class="btn btn-sm" href="<?= e(url('admin/batch_students.php?id=' . (int)$b['id'])) ?>">Students</a>
-                                <a class="btn btn-sm" href="batches.php?edit=<?= (int)$b['id'] ?>#batch-form">Edit</a>
+                                <a class="btn btn-sm" href="batches.php?edit=<?= (int)$b['id'] ?>">Edit</a>
                                 <?php if (Ai::enabled()): ?>
                                     <button type="button" class="btn btn-sm js-ai-batch" data-id="<?= (int)$b['id'] ?>">AI summary</button>
                                 <?php endif; ?>
