@@ -7,6 +7,18 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.91.2 — 8 December 2026
+
+No migration.
+
+- Staff accounts: the Add / Edit account window is wide on a computer (from
+  1000px): the details three to a row on the left, role, password and status
+  on the right, so the whole form shows without scrolling. A phone keeps one
+  column.
+- Tests: the role access test sets the teacher users' free plan to none where
+  it checks that no paper is made, and opens the AI checker part with
+  `bank.mocks` for `qbank/mock_ai.php`, which needs both.
+
 ## 1.91.1 — 8 December 2026
 
 No migration. The institute teacher's question editor (`teacher/question_edit.php`)

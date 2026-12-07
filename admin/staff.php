@@ -352,6 +352,15 @@ $offered = $isSelf ? [$form['role']] : $grantable;
     .sf-pass { display: flex; gap: var(--space-2); }
     .sf-pass .form-control { flex: 1; min-width: 0; }
     .sf-limits { margin: 0; font-size: 13px; color: var(--text-muted); }
+    .sf-col { display: grid; gap: var(--space-4); align-content: start; min-width: 0; }
+    @media (min-width: 1000px) {
+        .sf-dialog { width: min(1180px, calc(100vw - 48px)); }
+        .sf-dialog-body { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--space-6); align-items: start; }
+        .sf-col + .sf-col { padding-left: var(--space-6); border-left: 1px solid var(--border); }
+        .sf-col:first-child .sf-grid2 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .sf-col + .sf-col .sf-grid2 { grid-template-columns: minmax(0, 1fr); }
+        .sf-dialog-body .hint { font-size: 12px; }
+    }
 </style>
 
 <?php foreach ($errors as $err): ?>
@@ -382,6 +391,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
             <a class="btn btn-sm sf-close" href="staff.php" aria-label="Close">Close</a>
         </div>
         <div class="sf-dialog-body">
+          <div class="sf-col">
             <div class="sf-grid2">
                 <div class="form-group" style="margin: 0;">
                     <label class="form-label" for="s-user">Username</label>
@@ -444,7 +454,9 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                     <span class="hint"><?= $myScope === null ? 'None ticked: every branch. An admin with branches ticked sees only those branches\' students and batches.' : 'Only your branches are offered.' ?></span>
                 </fieldset>
             <?php endif; ?>
+          </div>
 
+          <div class="sf-col">
             <div>
                 <span class="form-label">Role</span>
                 <div class="sf-roles" role="radiogroup" aria-label="Role">
@@ -489,6 +501,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                     <?php endif; ?>
                 </div>
             </div>
+          </div>
         </div>
         <div class="sf-dialog-foot">
             <a class="btn sf-close" href="staff.php">Cancel</a>
