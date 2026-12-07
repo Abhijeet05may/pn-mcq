@@ -11,13 +11,26 @@
  * school, admission number and date, emergency contact, photo) is its own
  * form, saved by lib/StudentRecord.php, and opening this page is logged
  * for the super admin (staff_data_views).
+ *
+ * Since 1.92.0 the account is also added and changed in a window on
+ * admin/students.php: ?part=1 gives that window's form (the fields are
+ * includes/student_account_form.php, shared with this page), and a save from
+ * it (from_list) goes back to the list, or to the window with its reasons.
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/student_account_form.php';
 
 Auth::require(AREA_ADMIN);
+
+// The list's window: where it goes back to (the list's own query, nothing else).
+$fromList = !empty($_POST['from_list']) || !empty($_GET['part']);
+$listBack = (string)($_POST['back'] ?? $_GET['back'] ?? '');
+if (!str_starts_with($listBack, '?') || preg_match('/[\r\n]/', $listBack)) {
+    $listBack = '';
+}
 
 $id      = (int)($_GET['id'] ?? $_POST['id'] ?? 0);
 $student = $id > 0 ? Student::find($id) : null;
@@ -162,23 +175,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $_SESSION['_student_pass'] = ['id' => $savedId, 'password' => $password];
         }
         flash($id > 0 ? 'Student saved.' : 'Student added.');
-        redirect('admin/student_edit.php?id=' . $savedId);
+        redirect($fromList ? 'admin/students.php' . $listBack : 'admin/student_edit.php?id=' . $savedId);
     } catch (RuntimeException $e) {
         if ($e instanceof PDOException) {
             throw $e;
         }
         $errors[] = $e->getMessage();
+        if ($fromList) {
+            $_SESSION['_student_form'] = ['id' => $id, 'errors' => $errors, 'choice' => $choice,
+                'form' => array_diff_key($form, ['password' => 1, '_csrf' => 1, 'from_list' => 1, 'back' => 1])];
+            redirect('admin/students.php' . $listBack);
+        }
     }
 }
 
 if ($student && $_SERVER['REQUEST_METHOD'] === 'GET') {
     StudentRecord::viewed(Auth::user(), $id, 'admin/student_edit.php');
 }
-$record = $student ? StudentRecord::of($id) : [];
-$batches = Student::batchOptions();
 $form['batch_ids'] ??= $student ? Batch::idsOf($id) : [];
-// Switched-off batches are offered only to a student already in one.
-$activeBatches = Batch::options(true);
+if (!empty($_GET['part']) && $_SERVER['REQUEST_METHOD'] === 'GET') {
+    student_account_window($form, $student, $id > 0 ? 'keep' : 'generate', [], $listBack);
+    exit;
+}
+$record = $student ? StudentRecord::of($id) : [];
 $history = $student ? Db::all(
     "SELECT a.id, a.mode, a.status, a.score, a.max_score, a.started_at, a.chapter_ids, p.name AS pattern_name, c.name AS chapter_name
        FROM quiz_attempts a
@@ -218,109 +237,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel">
         <div class="panel-head">Account</div>
         <div class="panel-body">
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="s-roll">Roll number</label>
-                    <input type="text" id="s-roll" name="roll_no" class="form-control" maxlength="30" required
-                           value="<?= e((string)$form['roll_no']) ?>" placeholder="JEE27-014">
-                </div>
-                <div class="form-group grow-2">
-                    <label class="form-label" for="s-name">Name</label>
-                    <input type="text" id="s-name" name="name" class="form-control" maxlength="120" required
-                           value="<?= e((string)$form['name']) ?>">
-                </div>
-            </div>
-            <div class="field-row">
-                <div class="form-group">
-                    <label class="form-label" for="s-phone">Phone</label>
-                    <input type="text" id="s-phone" name="phone" class="form-control" maxlength="30"
-                           value="<?= e((string)($form['phone'] ?? '')) ?>">
-                </div>
-                <div class="form-group grow-2">
-                    <label class="form-label" for="s-email">Email</label>
-                    <input type="email" id="s-email" name="email" class="form-control" maxlength="160"
-                           value="<?= e((string)($form['email'] ?? '')) ?>">
-                </div>
-            </div>
-            <div class="field-row">
-                <?php if (Branch::on()):
-                    $brOptions = Branch::options();
-                    $brNow = (int)($form['branch_id'] ?? 0) ?: (Branch::limited() ? (int)array_key_first($brOptions) : 0); ?>
-                    <div class="form-group">
-                        <label class="form-label" for="s-branch">Branch</label>
-                        <select id="s-branch" name="branch_id" class="form-control">
-                            <?php if (!Branch::limited()): ?><option value="">No branch</option><?php endif; ?>
-                            <?php foreach ($brOptions as $brId => $brName): ?><option value="<?= (int)$brId ?>" <?= $brNow === $brId ? 'selected' : '' ?>><?= e($brName) ?></option><?php endforeach; ?>
-                        </select>
-                    </div>
-                <?php endif; ?>
-                <fieldset class="form-group se-batches">
-                    <legend class="form-label">Batches <span class="cell-sub">tick every batch they are in</span></legend>
-                    <?php $shownBatches = array_filter($batches, static fn($bname, $bid) => isset($activeBatches[$bid]) || in_array($bid, $form['batch_ids'], true), ARRAY_FILTER_USE_BOTH); ?>
-                    <?php if (!$shownBatches): ?>
-                        <span class="cell-sub">No batches yet. <a href="<?= e(url('admin/batches.php')) ?>">Add one</a>.</span>
-                    <?php endif; ?>
-                    <div class="se-batch-list">
-                        <?php foreach ($shownBatches as $bid => $bname): ?>
-                            <label><input type="checkbox" name="batch_ids[]" value="<?= (int)$bid ?>" <?= in_array($bid, $form['batch_ids'], true) ? 'checked' : '' ?>><span><?= e($bname) ?><?= isset($activeBatches[$bid]) ? '' : ' (off)' ?><?= $student && (int)$bid === (int)($student['batch_id'] ?? 0) ? ' · main' : '' ?></span></label>
-                        <?php endforeach; ?>
-                    </div>
-                </fieldset>
-                <style>
-                    .se-batches { border: 0; padding: 0; margin: 0 0 var(--space-3); min-width: 0; }
-                    .se-batch-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-                    .se-batch-list label { margin: 0; cursor: pointer; }
-                    .se-batch-list input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-                    .se-batch-list span { display: inline-block; padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; }
-                    .se-batch-list input:checked + span { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
-                    .se-batch-list input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-                </style>
-                <div class="form-group">
-                    <?php $type = Student::type($form + ['signup_source' => $student['signup_source'] ?? 'staff']); ?>
-                    <label class="form-label" for="s-type">Type</label>
-                    <select id="s-type" name="account_type" class="form-control">
-                        <option value="student" <?= $type === Student::TYPE_STUDENT ? 'selected' : '' ?>>Institute student — no limits, no plan needed</option>
-                        <option value="user" <?= $type === Student::TYPE_USER ? 'selected' : '' ?>>User — free limits or a paid plan</option>
-                    </select>
-                    <?php if ($student && ($student['signup_source'] ?? 'staff') !== 'staff'): ?>
-                        <p class="hint">Made their own account (<?= e($student['signup_source'] === 'google' ? 'Google' : 'sign-up') ?>). Make them an institute student when they join a course; their tests and notebook stay as they are.</p>
-                    <?php endif; ?>
-                </div>
-                <div class="form-group col-auto">
-                    <label class="form-label">Sign-in</label>
-                    <label class="check-inline">
-                        <input type="checkbox" name="is_active" value="1" <?= !empty($form['is_active']) ? 'checked' : '' ?>>
-                        <span>Account active</span>
-                    </label>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="panel">
-        <div class="panel-head">Password</div>
-        <div class="panel-body">
-            <?php $choice = (string)($_POST['password_choice'] ?? ($id > 0 ? 'keep' : 'generate')); ?>
-            <?php if ($id > 0): ?>
-                <label class="check-inline" style="display: flex; margin-bottom: var(--space-2);">
-                    <input type="radio" name="password_choice" value="keep" <?= $choice === 'keep' ? 'checked' : '' ?>>
-                    <span>Keep the current password</span>
-                </label>
-            <?php endif; ?>
-            <label class="check-inline" style="display: flex; margin-bottom: var(--space-2);">
-                <input type="radio" name="password_choice" value="generate" <?= $choice === 'generate' ? 'checked' : '' ?>>
-                <span><?= $id > 0 ? 'Make a new password for me' : 'Make a password for me' ?></span>
-            </label>
-            <label class="check-inline" style="display: flex; margin-bottom: var(--space-2);">
-                <input type="radio" name="password_choice" value="type" <?= $choice === 'type' ? 'checked' : '' ?>>
-                <span>I will type one</span>
-            </label>
-            <div class="form-group" style="max-width: 320px;">
-                <label class="form-label" for="s-pass">Password (at least six characters)</label>
-                <input type="text" id="s-pass" name="password" class="form-control" autocomplete="new-password"
-                       onfocus="document.querySelector('input[name=password_choice][value=type]').checked = true;">
-            </div>
-            <p class="hint">A student who forgets their password cannot see it again here. Make a new one and give them that.</p>
+            <?php student_account_fields($form, $student, (string)($_POST['password_choice'] ?? ($id > 0 ? 'keep' : 'generate'))); ?>
         </div>
     </div>
 

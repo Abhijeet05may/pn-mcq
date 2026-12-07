@@ -518,7 +518,8 @@ final class Help
         'admin/students.php' => [
             'Student accounts, for signing in with a roll number.',
             [
-                'Add students one at a time, or a whole class from a CSV file with Import.',
+                'Add students one at a time, or a whole class from a CSV file with Import. "Add a student" and Edit open a window over the list: roll number, name, contact, type, batches and password. Saved, you come back to the list with your filters, and a new password is shown once at the top: give it to the student then.',
+                'The window holds the account only. A student\'s details (date of birth, address, photo), documents, parents, plan and feature access are on their full page: "More" in the Edit window opens it.',
                 'Search by roll number, name, phone or email, and filter by batch.',
                 'The Tests number opens that student\'s attempts.',
                 'Switch off stops an account signing in without losing anything. Delete removes the account but keeps its test results, under the name on each one.',

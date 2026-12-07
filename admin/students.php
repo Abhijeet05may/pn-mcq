@@ -6,12 +6,16 @@
  * Search, filter by batch, and the way in to adding, editing and importing.
  *
  * Admin only, like everything else that carries a phone number. The
- * password is never shown here; staff set a new one on the edit page.
+ * password is shown here once, after it was set in the Add / Edit window
+ * (1.92.0: includes/student_account_form.php; admin/student_edit.php saves it
+ * and sends the person back here).
  */
 
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
+require_once __DIR__ . '/../includes/student_account_form.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -104,12 +108,29 @@ function student_sort_link(string $col, string $label, string $current, string $
 // Where a toggle or delete returns to, so the filters survive it.
 $back = ($_SERVER['QUERY_STRING'] ?? '') !== '' ? '?' . $_SERVER['QUERY_STRING'] : '';
 
+// A window that came back (a refusal from admin/student_edit.php), and a password just set.
+$stuBack = $_SESSION['_student_form'] ?? null;
+unset($_SESSION['_student_form']);
+$stuPass = $_SESSION['_student_pass'] ?? null;
+unset($_SESSION['_student_pass']);
+$stuPassRow = $stuPass ? Student::find((int)$stuPass['id']) : null;
+$stuEdit = $stuBack && (int)$stuBack['id'] > 0 ? Student::find((int)$stuBack['id']) : null;
+
 $pageTitle = 'Students';
 $area      = AREA_ADMIN;
 $navKey    = 'students';
 require __DIR__ . '/../includes/header.php';
 ?>
 <?php require __DIR__ . '/../includes/student_view_dialog.php'; ?>
+<?= pp_assets() ?>
+
+<?php if ($stuPass && $stuPassRow): ?>
+    <div class="notice notice-info">
+        Password for <strong><?= e((string)$stuPassRow['name']) ?></strong> (<?= e((string)$stuPassRow['roll_no']) ?>):
+        <code style="font-size: 1.15em; user-select: all;"><?= e((string)$stuPass['password']) ?></code>
+        — give it to the student now. It will not be shown again.
+    </div>
+<?php endif; ?>
 
 <?php if ($loginMode === Student::LOGIN_OFF): ?>
     <div class="notice notice-warn">
@@ -125,7 +146,7 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel">
     <div class="panel-body">
         <div class="row" style="margin-bottom: var(--space-4); gap: var(--space-2); display: flex; flex-wrap: wrap;">
-            <a class="btn btn-primary" href="<?= e(url('admin/student_edit.php')) ?>">Add a student</a>
+            <a class="btn btn-primary" href="<?= e(url('admin/student_edit.php')) ?>" data-pp="pp-stu-add">Add a student</a>
             <a class="btn" href="<?= e(url('admin/student_import.php')) ?>">Import from CSV</a>
             <?php if (StaffAccess::allows('people.batches')): ?><a class="btn" href="<?= e(url('admin/batches.php')) ?>">Batches</a><?php endif; ?>
             <a class="btn" href="<?= e(url('admin/users.php')) ?>">Users with their own account</a>
@@ -223,7 +244,7 @@ require __DIR__ . '/../includes/header.php';
                             <td class="actions">
                                 <div class="actions-wrap">
                                     <?= sv_eye_button((int)$s['id'], (string)$s['name']) ?>
-                                    <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$s['id'])) ?>">Edit</a>
+                                    <a class="btn btn-sm" href="<?= e(url('admin/student_edit.php?id=' . (int)$s['id'])) ?>" data-stu-edit="<?= (int)$s['id'] ?>">Edit</a>
                                     <form method="post" action="students.php" class="inline-form">
                                         <?= csrf_field() ?>
                                         <input type="hidden" name="action" value="toggle">
@@ -265,5 +286,40 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 </div>
+
+<?php // The Add window is drawn here; the Edit window is fetched for the student pressed (admin/student_edit.php?part=1). ?>
+<dialog class="pp pp-stu" id="pp-stu-add" aria-labelledby="pp-stu-title"<?= $stuBack && (int)$stuBack['id'] === 0 ? ' open' : '' ?>>
+    <?php student_account_window($stuBack && (int)$stuBack['id'] === 0 ? $stuBack['form'] : ['roll_no' => '', 'name' => '', 'phone' => '', 'email' => '', 'batch_ids' => [], 'is_active' => 1],
+        null, $stuBack && (int)$stuBack['id'] === 0 ? (string)$stuBack['choice'] : 'generate', $stuBack && (int)$stuBack['id'] === 0 ? $stuBack['errors'] : [], $back); ?>
+</dialog>
+<dialog class="pp pp-stu" id="pp-stu-edit" aria-labelledby="pp-stu-title"<?= $stuEdit ? ' open' : '' ?>>
+    <?php if ($stuEdit) { student_account_window($stuBack['form'] + ['batch_ids' => []], $stuEdit, (string)$stuBack['choice'], $stuBack['errors'], $back); } ?>
+</dialog>
+<script>
+  // Edit opens the student's own form in the window; without script, or if it
+  // cannot be fetched, the link opens the full page as before.
+  (function () {
+    var dlg = document.getElementById('pp-stu-edit');
+    if (!dlg || typeof dlg.showModal !== 'function') return;
+    var back = <?= json_encode($back) ?>;
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest('[data-stu-edit]');
+      if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault();
+      var src = <?= json_encode(url('admin/student_edit.php')) ?> + '?part=1&id=' + encodeURIComponent(a.getAttribute('data-stu-edit')) + '&back=' + encodeURIComponent(back);
+      fetch(src, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
+        .then(function (r) { return r.ok ? r.text() : ''; })
+        .catch(function () { return ''; })
+        .then(function (html) {
+          if (html.indexOf('class="sa-form"') === -1) { location.href = a.href; return; }
+          dlg.innerHTML = html;
+          if (dlg.open) dlg.close();
+          dlg.showModal();
+          var first = dlg.querySelector('input[name=roll_no]');
+          if (first) first.focus();
+        });
+    });
+  })();
+</script>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

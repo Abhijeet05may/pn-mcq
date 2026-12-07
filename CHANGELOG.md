@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.92.0 — 8 December 2026
+
+No migration. Adding and editing a student in a window.
+
+- On the Students list, "Add a student" and Edit open a wide window instead of
+  a page: roll number, name, phone, email, branch, type and sign-in on the
+  left; batches and the password on the right. Saved, you are back on the list
+  with its filters, and a new password is shown once at the top. A refusal (a
+  roll number already used) opens the window again with what was typed and
+  the reason, never the password.
+- The Edit window links to the full page ("More") for details, documents,
+  parents, plan and feature access. The full page draws the same two-column
+  account fields (`includes/student_account_form.php`, one copy).
+- Without script both buttons open the full page as before.
+- Test: `tools/test_student_window.php`.
+
 ## 1.91.3 — 8 December 2026
 
 No migration. Study material: the Upload / Edit file window is wide on a
