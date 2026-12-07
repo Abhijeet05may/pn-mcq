@@ -347,7 +347,7 @@ final class Notices
             if (Features::visible('contact')) {
                 $safely(static function () use ($add, $since, $n): void {
                     foreach (Db::all("SELECT id, name, topic, created_at FROM contact_messages WHERE created_at >= ? ORDER BY id DESC LIMIT $n", [$since]) as $r) {
-                        $add('messages', 'New message', (string)$r['name'] . ' wrote through the Contact page.', (string)$r['created_at'], 'admin/messages.php');
+                        $add('messages', 'New message', (string)$r['name'] . (ContactMessage::isTutor((string)$r['topic']) ? ' (teacher account) asked for help.' : ' wrote through the Contact page.'), (string)$r['created_at'], 'admin/messages.php');
                     }
                 });
             }

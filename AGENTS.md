@@ -3843,6 +3843,20 @@ both the switch and the device), with the sidebar's own tokens inside
 own `--s-ink` as its text colour. Students' `--s-` values are untouched; a new
 teacher-panel colour is a token there, never a colour in `tutor.css`.
 
+**Help & support for teacher users** (1.87.0, `tutor/support.php`, owner's
+request: the teacher writes to the admin, never an editor; replies by email,
+no migration). `ContactMessage` stays the only reader and writer of
+`contact_messages`: `submitTutor()` takes the name, email and mobile from the
+account and only a topic of `ContactMessage::TUTOR_TOPICS` (the public form
+never offers one, and `submit()` refuses one), with the Contact page's checks
+and limits. A teacher's message is known by its topic (`isTutor()`,
+`topicLabel()`); their own list is `forTutor()` by email and those topics, with
+no staff note; `forgetTutor()` runs from `Tutor::deleteSelf()` and the messages
+are in `Tutor::export()`. The inbox is `admin/messages.php` (part
+`people.messages`, marked "Teacher account"). The form needs the Contact
+feature; Call, WhatsApp, Email and the address are the App details settings,
+each hidden when empty. Test: `tools/test_tutor_support.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

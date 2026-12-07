@@ -470,3 +470,50 @@
 .tb-faq summary { cursor: pointer; font-weight: 600; color: var(--s-ink); }
 .tb-faq p { margin: 6px 0 0; font-size: 14px; color: var(--s-ink-dim); }
 @media (max-width: 599px) { .tb-band { padding: 18px; } .tb-band h1 { font-size: 22px; } .tb-use { flex-basis: 100%; } }
+
+/* Help & support (1.87.0): the band with the quick ways in, the form beside the ways to reach the office, then their messages and quick answers. */
+.tsu-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.tsu-quick .s-btn { background: var(--s-card); color: var(--s-ink); border-color: transparent; }
+.tsu-quick .s-btn.tf-ghost { background: transparent; color: var(--s-aside-ink); border-color: var(--s-aside-line); }
+.tsu-quick .s-btn.tf-ghost:hover { background: var(--s-aside-chip); }
+.tsu-quick svg, .tsu-actions .s-btn svg { width: 17px; height: 17px; }
+.tsu-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start;
+    grid-template-areas: "form" "side" "mine" "faq"; }
+@media (min-width: 1000px) { .tsu-grid { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); grid-template-areas: "form side" "mine faq"; } }
+.tsu-form-card { grid-area: form; }
+.tsu-side { grid-area: side; display: grid; gap: 16px; }
+.tsu-mine { grid-area: mine; }
+.tsu-faq { grid-area: faq; }
+.tsu-topics { border: 0; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.tsu-topics legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--s-ink); }
+.tsu-topic { position: relative; cursor: pointer; }
+.tsu-topic input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.tsu-topic span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--s-line);
+    font-size: 13.5px; color: var(--s-ink-dim); background: var(--s-card); }
+.tsu-topic:hover span { border-color: var(--s-primary); color: var(--s-ink); }
+.tsu-topic input:checked + span { border-color: var(--s-primary); background: var(--s-primary-soft); color: var(--s-primary); font-weight: 600; }
+.tsu-topic input:focus-visible + span { outline: 2px solid var(--s-primary); outline-offset: 2px; }
+.tsu-form-card textarea { resize: vertical; min-height: 140px; }
+.tsu-count { display: block; margin-top: 4px; text-align: right; }
+.tsu-from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 12px; margin: 4px 0 14px; border-radius: 12px;
+    background: var(--s-sunken); font-size: 13.5px; color: var(--s-ink-dim); }
+.tsu-from span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; overflow-wrap: anywhere; }
+.tsu-from b { color: var(--s-ink); }
+.tsu-from svg { width: 15px; height: 15px; flex: none; }
+.tsu-from a { margin-left: auto; font-size: 13px; font-weight: 600; text-decoration: none; }
+.tsu-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; }
+.tsu-actions > span { flex: 1 1 240px; }
+.tsu-ways small.tsu-value { color: var(--s-ink); font-weight: 600; font-size: 13.5px; overflow-wrap: anywhere; }
+.tsu-address { white-space: pre-line; font-weight: 500 !important; }
+.tsu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tsu-list li { padding: 12px; border-radius: 12px; border: 1px solid var(--s-line-soft); }
+.tsu-list p { margin: 6px 0; font-size: 14px; color: var(--s-ink); white-space: pre-line; overflow-wrap: anywhere; }
+.tsu-list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 10px; }
+.tsu-list-head b { font-size: 14.5px; }
+.tsu-pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--s-sunken); color: var(--s-ink-dim); }
+.tsu-pill.is-new { background: var(--s-warn-soft); color: var(--s-warn); }
+.tsu-pill.is-replied { background: var(--s-ok-soft); color: var(--s-ok); }
+.tsu-faq details { border-top: 1px solid var(--s-line-soft); }
+.tsu-faq details:first-of-type { margin-top: 8px; }
+.tsu-faq summary { cursor: pointer; padding: 11px 2px; font-size: 14.5px; font-weight: 600; color: var(--s-ink); }
+.tsu-faq details p { margin: 0 0 12px; font-size: 14px; color: var(--s-ink-dim); line-height: 1.55; }

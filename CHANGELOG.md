@@ -7,6 +7,21 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.87.0 — 7 December 2026
+
+- **Help & support for teacher accounts** (`tutor/support.php`, in the
+  Account part of their menu): a form to write to the institute's office,
+  with five topics of their own (papers, plan and payment, account and
+  sign-in, something not working, something else); their name, email and
+  mobile come from the account. It lands in the admin's Messages inbox
+  marked "Teacher account" (editors never see it), with an email to the
+  office and a copy to the teacher; the reply goes by email. Beside it the
+  office's Call, WhatsApp (the teacher's name and email written in), Email
+  and Address from App details, each hidden when not set; then the messages
+  they sent with their state (sent, read, replied), and short answers to
+  common questions. The Contact page's checks and limits apply; with the
+  Contact feature off the form is gone and the numbers stay. Their messages
+  are in their data download and deleted with the account. No migration.
 ## 1.86.0 — 7 December 2026
 
 - **A teacher account's Buy access redesigned**: a band saying where they

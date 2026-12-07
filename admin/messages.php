@@ -1,7 +1,8 @@
 <?php
 
 /**
- * Messages sent from the public Contact page.
+ * Messages sent from the public Contact page, and from teacher users'
+ * Help & support page (tutor/support.php, marked "Teacher account").
  *
  * In admin/ because each message names its sender and carries their
  * email or mobile. Deleted after Privacy::CONTACT_MONTHS by Retention.
@@ -73,13 +74,13 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <?php if (!$rows): ?>
-    <div class="panel"><div class="panel-body"><div class="empty-state"><strong>No messages here</strong>Messages sent from the public Contact page appear here.</div></div></div>
+    <div class="panel"><div class="panel-body"><div class="empty-state"><strong>No messages here</strong>Messages sent from the public Contact page and from teacher accounts' Help & support page appear here.</div></div></div>
 <?php endif; ?>
 
 <?php foreach ($rows as $m): ?>
     <div class="panel" id="m<?= (int)$m['id'] ?>">
         <div class="panel-head panel-head-split">
-            <span><?= e($m['name']) ?> <span class="cell-sub"><?= e(ContactMessage::TOPICS[$m['topic']] ?? $m['topic']) ?></span></span>
+            <span><?= e($m['name']) ?> <?php if (ContactMessage::isTutor((string)$m['topic'])): ?><span class="pill">Teacher account</span> <?php endif; ?><span class="cell-sub"><?= e(ContactMessage::topicLabel((string)$m['topic'])) ?></span></span>
             <span><span class="pill<?= $m['status'] === 'replied' ? ' pill-ok' : ($m['status'] === 'new' ? ' pill-warn' : '') ?>"><?= e(ContactMessage::STATUSES[$m['status']] ?? $m['status']) ?></span>
                 <span class="cell-sub"><?= e(fmt_datetime($m['created_at'])) ?></span></span>
         </div>

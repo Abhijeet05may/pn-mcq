@@ -79,7 +79,7 @@ final class Features
         'calendar'     => ['Calendar', 'institute', 'Holidays, exams and events for everyone, a branch, a course or a batch. On a holiday the classes are off.', 'Admins, teachers, students and parents'],
         'ptm'          => ['Parent-teacher meetings', 'institute', 'Meeting days with each teacher\'s hours; parents book a time with each of their child\'s teachers, with a reminder the day before.', 'Admins, teachers and parents'],
         'bulk'         => ['Message to many', 'institute', 'Admins send one notice or email to a batch\'s students or parents, every student or parent, or enquiries.', 'Admins, students and parents'],
-        'contact'      => ['Contact page', 'public', 'The public form, and its inbox under Students, Messages.', 'Public and staff'],
+        'contact'      => ['Contact page', 'public', 'The public form, teacher accounts\' Help & support form, and their inbox under Students, Messages.', 'Public and staff'],
     ];
 
     /**

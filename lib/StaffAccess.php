@@ -93,7 +93,7 @@ final class StaffAccess
         'people.bulk'    => ['Message to many', 'people', 'Notices and emails to a batch\'s students or parents, every student or parent, or enquiries.', false],
         'people.chat'    => ['Conversations', 'people', 'Messages with students, parents and teachers; reading every conversation about a student (decision F32).', false],
         'people.ai_chats' => ['AI teacher chats', 'people', 'Reading what students asked the AI teacher on its own page, and what it answered. Kept to the admin\'s branches; each opening is noted for the super admin.', false],
-        'people.messages' => ['Contact messages', 'people', 'The inbox of the public Contact page.', false],
+        'people.messages' => ['Contact messages', 'people', 'The inbox of the public Contact page and of teacher accounts\' Help & support.', false],
         'people.notices' => ['Notices to students', 'people', 'Announcements on the student dashboard.', false],
         'tests.patterns' => ['Marking and mock papers', 'tests', 'Exam patterns, sections, marking and schedules.', false],
         'tests.attempts' => ['Attempts', 'tests', 'Every paper sat, opening and deleting one.', false],

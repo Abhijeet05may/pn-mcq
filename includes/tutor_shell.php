@@ -42,6 +42,12 @@ function tutor_icon(string $k): string
         'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
         'phone'    => '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
         'computer' => '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+        'support'  => '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.6M12 17.2v.1"/>',
+        'call'     => '<path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
+        'chat'     => '<path d="M4 20l1.4-4A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/>',
+        'mail'     => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5L12 13l8.5-6.5"/>',
+        'place'    => '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+        'send'     => '<path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/>',
     ];
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
         . ($paths[$k] ?? '') . '</svg>';
@@ -61,7 +67,9 @@ function tutor_links(array $tutor): array
     if (TutorShop::ready() && (TutorShop::products(true) || TutorShop::purchases((int)$tutor['id']))) {
         $links['products'] = ['Buy access', 'tutor/products.php', 'Account'];
     }
-    return $links + ['profile' => ['My profile', 'tutor/profile.php', 'Account'], 'settings' => ['Settings', 'tutor/settings.php', 'Account']];
+    return $links + ['profile' => ['My profile', 'tutor/profile.php', 'Account'], 'settings' => ['Settings', 'tutor/settings.php', 'Account'],
+        // Write to the institute, call or WhatsApp (1.87.0).
+        'support' => ['Help & support', 'tutor/support.php', 'Account']];
 }
 
 /** A small picture of the top of their paper: logo, the name printed, a title line. */

@@ -874,6 +874,8 @@ final class Tutor
             // Whether Google is joined, never Google's number for them.
             'google_joined' => !empty($t['google_sub']),
             'purchases' => TutorShop::ready() ? TutorShop::export($id) : [],
+            // What they wrote to the institute from Help & support (1.87.0).
+            'support_messages' => ContactMessage::forTutor((string)($t['email'] ?? ''), 500),
         ];
     }
 
@@ -887,6 +889,8 @@ final class Tutor
         self::removeFile((string)$t['logo_path']);
         Db::run("UPDATE consents SET name = NULL, email = NULL, phone = NULL, withdrawn_at = NOW() WHERE context = 'tutor' AND email = ?", [(string)$t['email']]);
         Db::run('DELETE FROM otp_codes WHERE target = ?', [(string)$t['email']]);
+        // Their Help & support messages go with them (1.87.0).
+        ContactMessage::forgetTutor((string)$t['email']);
         // Their papers go with them (migration 064); the bank's questions stay.
         if (Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'print_papers' AND COLUMN_NAME = 'owner_kind'")) {
             Db::run("DELETE FROM print_papers WHERE owner_kind = 'tutor' AND owner_id = ?", [$id]);

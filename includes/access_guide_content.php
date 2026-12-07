@@ -350,8 +350,8 @@ return [
             'en' => ['Reading what students asked the AI teacher on its page and what it answered (reading only). Kept to the admin\'s branches; each opening is noted for the super admin.', 'The AI teacher chats page is locked; students can still ask the AI.'],
         ],
         'people.messages' => [
-            'hi' => ['Public Contact page se aaye sandesh (inbox).', 'Contact messages ka inbox band.'],
-            'en' => ['The inbox of the public Contact page.', 'The Contact inbox is locked.'],
+            'hi' => ['Public Contact page aur teacher accounts ke Help & support page se aaye sandesh (inbox).', 'Contact messages ka inbox band.'],
+            'en' => ['The inbox of the public Contact page and of teacher accounts\' Help & support page.', 'The Contact inbox is locked.'],
         ],
         'people.notices' => [
             'hi' => ['Student dashboard par dikhne wale notices (announcements).', 'Notices ka page band; jo notice lage hain woh dikhte rehte hain.'],
@@ -710,8 +710,8 @@ return [
             'en' => ['Admins send one notice or email to many.', 'Message to many is gone.'],
         ],
         'contact' => [
-            'hi' => ['Public Contact form aur uska inbox.', 'Contact page aur inbox gayab.'],
-            'en' => ['The public Contact form and its inbox.', 'The Contact page and inbox are gone.'],
+            'hi' => ['Public Contact form, teacher accounts ka Help & support form, aur unka inbox.', 'Contact page, teachers ka support form aur inbox gayab; call aur WhatsApp ke number dikhte rehte hain.'],
+            'en' => ['The public Contact form, the teacher accounts\' Help & support form, and their inbox.', 'The Contact page, the teachers\' support form and the inbox are gone; the call and WhatsApp numbers still show.'],
         ],
     ],
 
