@@ -97,7 +97,7 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel-head"><?= $editing ? 'Change: ' . e((string)$editing['title']) : 'New fee for a batch' ?></div>
     <div class="panel-body">
         <?php if (!$batches): ?>
-            <span class="cell-sub">Make a batch first, under Courses &amp; batches.</span>
+            <span class="cell-sub">Make a batch first, under Classes &gt; Batches.</span>
         <?php else: ?>
             <form method="post" action="fee_structures.php<?= $editing ? '?edit=' . $editId : '' ?>">
                 <?= csrf_field() ?>

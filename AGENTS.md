@@ -3945,6 +3945,19 @@ holding the current page is always open), a line icon per item from
 `includes/nav_icons.php` (inline SVG, `currentColor`), a menu search,
 and counts of waiting work (open reports, open doubts) as badges. A new
 staff page adds its item there with a `key` that has an icon.
+**The menu is kept short** (1.90.0, owner's request): groups by job (admin:
+Question bank, Study material, Students, Communication, Classes, Tests &
+results, Money, Website, Settings; teacher: the day at the top, My students,
+Teaching, My account; super admin: Super admin, Security, AI settings,
+System), **no group over nine items** (`tools/test_staff_menu.php` fails
+otherwise). A page that belongs to another (Fee structures to Fees, Leave to
+Attendance) is a `tabs` entry of that item: out of the menu, drawn as a row of
+tabs above the page (`.page-tabs`), its item marked while it is open, its name
+found by the menu search, its count added to the item's. Each tab passes
+Control access and the Control Panel like an item; an item whose own page is
+locked gives its place to its first open tab. A new page that belongs to an
+item becomes one of its tabs rather than a new item; pages keep their
+addresses either way. Don't put a link to a sibling tab in `$pageActions`.
 The top bar shows the menu group › page above the title, a three-way
 theme switch (light, dark, as the device; `setTheme()` in
 `assets/js/theme.js`), a link to the student site, and the staff

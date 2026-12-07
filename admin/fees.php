@@ -84,7 +84,6 @@ $csvLink = url('admin/fees.php?' . http_build_query(array_merge($_GET, ['csv' =>
 
 $pageTitle = 'Fees';
 $navKey    = 'fees';
-$pageActions = '<a class="btn" href="' . e(url('admin/fee_structures.php')) . '">Fee structures</a>';
 require __DIR__ . '/../includes/header.php';
 ?>
 <div class="tabs" role="tablist" style="margin-bottom: var(--space-4); display: flex; gap: 8px;">

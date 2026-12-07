@@ -213,7 +213,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $savedId = Db::insert('admin_users', $data);
                 StaffAudit::log('staff.add', $username, ['username' => $username, 'role' => strtolower(StaffLogin::roleLabel($role))]);
-                flash($role === ROLE_TEACHER ? 'Teacher account created. Put them on their batches under Courses & batches, Batches.' : 'Account created.', 'success');
+                flash($role === ROLE_TEACHER ? 'Teacher account created. Put them on their batches under Classes > Batches.' : 'Account created.', 'success');
             }
             // Their branches: only the ones this admin may set change; the rest are kept.
             if ($branchesOn && $role !== ROLE_SUPER && $savedId !== $currentId) {

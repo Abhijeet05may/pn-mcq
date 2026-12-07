@@ -25,171 +25,226 @@ require_once __DIR__ . '/nav_icons.php';
 // The menu, in small groups. A group with no label sits at the top on its
 // own. Keys are what pages pass as $navKey; icons are by key
 // (includes/nav_icons.php).
+//
+// An item may carry 'tabs' (1.90.0): pages that belong to it. They are not
+// in the menu; they show as tabs above the page, and the item stays marked
+// while one is open. 'tab' names the item's own page in that row when the
+// item's name is wider than the page ("Admissions" > "Enquiries"). No page
+// moved: every address is as it was.
 $navGroups = [];
 if (Auth::isAdmin()) {
-  $navGroups[] = ['key' => 'top', 'label' => '', 'items' => ['dashboard' => ['Dashboard', 'admin/dashboard.php'], 'institute' => ['Institute at a glance', 'admin/institute.php']]];
+  $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
+    'dashboard' => ['Dashboard', 'admin/dashboard.php', 'tabs' => ['institute' => ['Institute at a glance', 'admin/institute.php']]],
+  ]];
 }
 // An institute teacher's own pages (migration 043); the bank groups below
 // show only the parts opened to them under Control access.
 if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
+    'teacher-classes' => ['My classes', 'teacher/classes.php'],
+    'teacher-punch'   => ['Punch in / out', 'teacher/punch.php'],
+    'teacher-calendar' => ['Calendar', 'teacher/calendar.php'],
+  ]];
+  $navGroups[] = ['key' => 'teach-students', 'label' => 'My students', 'items' => [
     'teacher-at-risk' => ['Students at risk', 'teacher/at_risk.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
     'teacher-chat'    => ['Messages', 'teacher/chat.php'],
-    'teacher-punch'   => ['Punch in / out', 'teacher/punch.php'],
-    'teacher-classes' => ['My classes', 'teacher/classes.php'],
-    'teacher-calendar' => ['Calendar', 'teacher/calendar.php'],
     'teacher-ptm'     => ['Parent meetings', 'teacher/ptm.php'],
+  ]];
+  $navGroups[] = ['key' => 'teach-work', 'label' => 'Teaching', 'items' => [
     'teacher-homework' => ['Homework', 'teacher/homework.php'],
-    'teacher-tests'   => ['Class tests', 'teacher/tests.php'],
+    'teacher-tests'   => ['Class tests', 'teacher/tests.php', 'tabs' => ['teacher-questions' => ['My questions', 'teacher/questions.php']]],
     'teacher-offline' => ['Offline tests', 'teacher/offline_tests.php'],
     'teacher-print-papers' => ['Papers to print', 'teacher/print_papers.php'],
     'teacher-report-cards' => ['Report cards', 'teacher/report_cards.php'],
-    'teacher-questions' => ['My questions', 'teacher/questions.php'],
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
+    'teacher-materials' => ['Study material', 'teacher/materials.php'],
+    'teacher-lectures' => ['Lectures', 'teacher/lectures.php'],
+    'teacher-notices' => ['Notices', 'teacher/notices.php'],
+  ]];
+  $navGroups[] = ['key' => 'teach-me', 'label' => 'My account', 'items' => [
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
     'teacher-myreport' => ['My report', 'teacher/my_report.php'],
     'teacher-feedback' => ['My feedback', 'teacher/my_feedback.php'],
     'teacher-salary' => ['My salary slips', 'teacher/my_salary.php'],
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
-    'teacher-materials' => ['Study material', 'teacher/materials.php'],
-    'teacher-lectures' => ['Lectures', 'teacher/lectures.php'],
-    'teacher-notices' => ['Notices', 'teacher/notices.php'],
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
   ]];
 }
+// The AI items leave the menu while their feature is off (Features::NAV).
 $navGroups[] = [
   'key' => 'bank', 'label' => 'Question bank',
   'items' => [
     'questions' => ['Questions',   'qbank/questions.php'],
-    'chapters'  => ['Chapters',    'qbank/chapters.php'],
-    'chapter-levels' => ['Chapter levels', 'qbank/chapter_levels.php'],
-    'topics'    => ['Topics',      'qbank/topics.php'],
-    'topic-tagging' => ['Tag topics', 'qbank/topic_tagging.php'],
+    'chapters'  => ['Chapters',    'qbank/chapters.php', 'tabs' => [
+      'chapter-levels' => ['Chapter levels', 'qbank/chapter_levels.php'],
+      'topics'    => ['Topics',      'qbank/topics.php'],
+      'topic-tagging' => ['Tag topics', 'qbank/topic_tagging.php'],
+    ]],
     'passages'  => ['Passages',    'qbank/passages.php'],
     'upload'    => ['Bulk upload', 'qbank/bulk_upload.php'],
     'mock-upload' => ['Mock tests from a file', 'qbank/mock_papers.php'],
-    'verify'    => ['Check questions', 'qbank/verify.php'],
     'print-papers' => ['Papers to print', 'qbank/print_papers.php'],
+    'verify'    => ['Check questions', 'qbank/verify.php', 'tabs' => [
+      'duplicates' => ['Duplicates',  'qbank/duplicate_question.php'],
+      'reported'  => ['Reported',    'qbank/question_reports.php'],
+      'trash'     => ['Recycle bin', 'qbank/trash.php'],
+    ]],
+    'ai-generate' => ['AI generator', 'qbank/ai_generate.php', 'tabs' => [
+      'ai-review'    => ['AI review',    'qbank/ai_review.php'],
+      'ai-questions' => ['AI questions', 'qbank/ai_questions.php'],
+    ]],
+    'ai-fix-run' => ['AI checker', 'qbank/ai_fix_run.php', 'tabs' => ['ai-fixed' => ['AI fixes', 'qbank/ai_fixed.php']]],
   ],
 ];
 // Notes are written by the same people as questions; no student data here.
 $navGroups[] = [
   'key' => 'notes', 'label' => 'Study material',
   'items' => [
-    'notes'        => ['Study material',      'qbank/notes.php'],
-    'note-folders' => ['Classes & subjects',  'qbank/note_folders.php'],
-    'notes-review' => ['Review uploads', 'qbank/notes_review.php'],
+    'notes' => ['Study material', 'qbank/notes.php', 'tabs' => [
+      'note-folders' => ['Classes & subjects', 'qbank/note_folders.php'],
+      'notes-review' => ['Review uploads', 'qbank/notes_review.php'],
+    ]],
   ],
 ];
-$navGroups[] = [
-  'key' => 'quality', 'label' => 'Quality check',
-  'items' => [
-    'duplicates'=> ['Duplicates',  'qbank/duplicate_question.php'],
-    'reported'  => ['Reported',    'qbank/question_reports.php'],
-    'trash'     => ['Recycle bin', 'qbank/trash.php'],
-  ],
-];
-// Shown only while the super admin has these switched on.
-$navAiItems = [];
-if (Features::visible('ai_generator')) {
-  $navAiItems['ai-generate']  = ['AI generator', 'qbank/ai_generate.php'];
-  $navAiItems['ai-review']    = ['AI review',    'qbank/ai_review.php'];
-  $navAiItems['ai-questions'] = ['AI questions', 'qbank/ai_questions.php'];
-}
-if (Features::visible('ai_fixer')) {
-  $navAiItems['ai-fix-run'] = ['AI checker', 'qbank/ai_fix_run.php'];
-  $navAiItems['ai-fixed'] = ['AI fixes', 'qbank/ai_fixed.php'];
-}
-if ($navAiItems) {
-  $navGroups[] = ['key' => 'ai', 'label' => 'AI', 'items' => $navAiItems];
-}
 
 // Absent, not disabled. An editor should not learn from the sidebar
 // that a results area exists at all.
 if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'people', 'label' => 'Students', 'items' => [
-    'students'  => ['Students',  'admin/students.php'],
+    'students'  => ['Students',  'admin/students.php', 'tabs' => [
+      'users'   => ['Users',     'admin/users.php'],
+      'guests'  => ['Guests',    'admin/guests.php'],
+      'parents' => ['Parents',   'admin/parents.php'],
+      'tutors'  => ['Teacher users', 'admin/tutors.php'],
+    ]],
     'at-risk'   => ['Students at risk', 'admin/at_risk.php'],
+    'enquiries' => ['Admissions', 'admin/enquiries.php', 'tab' => 'Enquiries', 'tabs' => ['admission' => ['Admission', 'admin/admission.php']]],
     'id-cards'  => ['ID cards',  'admin/id_cards.php'],
-    'users'     => ['Users',     'admin/users.php'],
-    'guests'    => ['Guests',    'admin/guests.php'],
-    'parents'   => ['Parents',   'admin/parents.php'],
-    'tutors'    => ['Teacher users', 'admin/tutors.php'],
-    'ptm'       => ['Parent meetings', 'admin/ptm.php'],
-    'enquiries' => ['Enquiries', 'admin/enquiries.php'],
-    'admission' => ['Admission', 'admin/admission.php'],
+  ]];
+  $navGroups[] = ['key' => 'talk', 'label' => 'Communication', 'items' => [
     'doubts'    => ['Doubts',    'admin/doubts.php'],
     'chat'      => ['Conversations', 'admin/chat.php'],
-    'ai-chats'  => ['AI teacher chats', 'admin/ai_chats.php'],
     'tickets'   => ['Tickets',   'admin/tickets.php'],
+    'messages'  => ['Website messages', 'admin/messages.php'],
+    'announcements' => ['Notices', 'admin/announcements.php', 'tabs' => ['bulk' => ['Message to many', 'admin/bulk.php']]],
+    'ptm'       => ['Parent meetings', 'admin/ptm.php'],
     'surveys'   => ['Feedback surveys', 'admin/surveys.php'],
-    'messages'  => ['Messages',  'admin/messages.php'],
-    'announcements' => ['Notices', 'admin/announcements.php'],
-    'bulk'      => ['Message to many', 'admin/bulk.php'],
+    'ai-chats'  => ['AI teacher chats', 'admin/ai_chats.php'],
+  ]];
+  // The academic spine (migration 042): courses, their subjects, the batches students sit in.
+  $navGroups[] = ['key' => 'academic', 'label' => 'Classes', 'items' => [
+    'courses'   => ['Courses',   'admin/courses.php', 'tabs' => ['subjects' => ['Subjects', 'admin/subjects.php']]],
+    'batches'   => ['Batches',   'admin/batches.php', 'tabs' => ['batch-promote' => ['Move students on', 'admin/batch_promote.php']]],
+    'timetable' => ['Timetable', 'admin/timetable.php', 'tabs' => ['calendar' => ['Calendar', 'admin/calendar.php']]],
+    'attendance' => ['Attendance', 'admin/attendance.php', 'tabs' => ['leave' => ['Leave', 'admin/leave.php']]],
+    'homework'  => ['Homework',  'admin/homework.php'],
+    'lectures'  => ['Recorded lectures', 'admin/lectures.php'],
+  ]];
+  $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
+    'patterns'  => ['Exam patterns', 'admin/patterns.php'],
+    'attempts'  => ['Attempts',  'admin/attempts.php', 'tabs' => ['challenges' => ['Key challenges', 'admin/challenges.php']]],
+    'class-tests' => ['Class tests', 'admin/teacher_tests.php'],
+    'group-tests' => ['Group tests', 'admin/group_tests.php'],
+    'offline-tests' => ['Offline tests', 'admin/offline_tests.php'],
+    'reports'   => ['Reports',   'admin/reports.php', 'tabs' => [
+      'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
+      'report-cards' => ['Report cards', 'admin/report_cards.php'],
+    ]],
+  ]];
+  $navGroups[] = ['key' => 'money', 'label' => 'Money', 'items' => [
+    'fees'      => ['Fees',      'admin/fees.php', 'tabs' => ['fee-structures' => ['Fee structures', 'admin/fee_structures.php']]],
+    'payments'  => ['Payments',  'admin/payments.php'],
+    'plans'     => ['Plans',     'admin/plans.php'],
+    'tutor-products' => ['Teacher products', 'admin/tutor_products.php'],
+    'ledger'    => ['Income & expenses', 'admin/ledger.php'],
+    'payroll'   => ['Salaries',  'admin/payroll.php'],
+  ]];
+  $navGroups[] = ['key' => 'web', 'label' => 'Website', 'items' => [
     'posters'   => ['Posters',   'admin/posters.php'],
     'blog'      => ['Blog',      'admin/blog.php'],
     'course-pages' => ['Course pages', 'admin/course_pages.php'],
   ]];
-  // The academic spine (migration 042): courses, their subjects, the batches students sit in.
-  $navGroups[] = ['key' => 'academic', 'label' => 'Courses & batches', 'items' => [
-    'courses'   => ['Courses',   'admin/courses.php'],
-    'subjects'  => ['Subjects',  'admin/subjects.php'],
-    'batches'   => ['Batches',   'admin/batches.php'],
-    'batch-promote' => ['Move students on', 'admin/batch_promote.php'],
-    'calendar'  => ['Calendar', 'admin/calendar.php'],
-    'timetable' => ['Timetable', 'admin/timetable.php'],
-    'attendance' => ['Attendance', 'admin/attendance.php'],
-    'leave'     => ['Leave', 'admin/leave.php'],
-    'homework'  => ['Homework',  'admin/homework.php'],
-    'lectures'  => ['Recorded lectures', 'admin/lectures.php'],
-    'report-cards' => ['Report cards', 'admin/report_cards.php'],
-  ]];
-  $navGroups[] = ['key' => 'tests', 'label' => 'Tests & results', 'items' => [
-    'patterns'  => ['Marking',   'admin/patterns.php'],
-    'attempts'  => ['Attempts',  'admin/attempts.php'],
-    'challenges' => ['Key challenges', 'admin/challenges.php'],
-    'group-tests' => ['Group tests', 'admin/group_tests.php'],
-    'class-tests' => ['Class tests', 'admin/teacher_tests.php'],
-    'offline-tests' => ['Offline tests', 'admin/offline_tests.php'],
-    'reports'   => ['Reports',   'admin/reports.php'],
-    'batch-sheet' => ['Result sheets', 'admin/batch_sheet.php'],
-  ]];
-  $navGroups[] = ['key' => 'money', 'label' => 'Plans & money', 'items' => [
-    'plans'     => ['Plans',     'admin/plans.php'],
-    'payments'  => ['Payments',  'admin/payments.php'],
-    'tutor-products' => ['Teacher products', 'admin/tutor_products.php'],
-    'fees'      => ['Fees',      'admin/fees.php'],
-    'fee-structures' => ['Fee structures', 'admin/fee_structures.php'],
-    'ledger'    => ['Income & expenses', 'admin/ledger.php'],
-    'payroll'   => ['Salaries',  'admin/payroll.php'],
+  $navGroups[] = ['key' => 'admin', 'label' => 'Settings', 'items' => [
+    'staff'     => ['Staff',     'admin/staff.php', 'tabs' => ['control-access' => ['Control access', 'admin/control_access.php']]],
     'access'    => ['Feature access', 'admin/access.php'],
-  ]];
-  $navGroups[] = ['key' => 'admin', 'label' => 'Admin', 'items' => [
-    'staff'     => ['Staff',     'admin/staff.php'],
-    'control-access' => ['Control access', 'admin/control_access.php'],
     'settings'  => ['Settings',  'admin/settings.php'],
+  ]];
+}
+
+// The same rule one level up: an admin is not shown that these exist.
+if (Auth::isSuper()) {
+  $navGroups[] = ['key' => 'super', 'label' => 'Super admin', 'items' => [
+    'super-home'   => ['Overview',    'super/index.php'],
+    'super-control' => ['Control Panel', 'super/control.php', 'tabs' => ['super-access-guide' => ['Access guide', 'super/access_guide.php']]],
+    'super-app'    => ['App details', 'super/app.php'],
+    'super-setup'  => ['Site profile', 'super/setup.php'],
+    'super-branches' => ['Branches', 'super/branches.php'],
+    'super-signin' => ['Sign-in & email', 'super/signin.php'],
+    'super-integrations' => ['Integrations', 'super/integrations.php'],
+  ]];
+  $navGroups[] = ['key' => 'super-security', 'label' => 'Security', 'items' => [
+    'super-admins' => ['Admins',      'super/admins.php'],
+    'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
+    'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
+    'super-data-views' => ['Who opened records', 'super/data_views.php'],
+  ]];
+  $navGroups[] = ['key' => 'super-ai', 'label' => 'AI settings', 'items' => [
+    'super-ai'     => ['AI helpers',  'super/ai.php'],
+    'super-ai-students' => ['AI use by student', 'super/ai_students.php'],
+    'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
+  ]];
+  $navGroups[] = ['key' => 'super-system', 'label' => 'System', 'items' => [
+    'super-revenue' => ['Revenue',    'super/revenue.php'],
+    'super-mail-log' => ['Email log', 'super/mail_log.php'],
+    'super-logs'   => ['Error log',   'super/logs.php'],
+    'super-backup' => ['Backup',      'super/backup.php'],
   ]];
 }
 
 // Features switched off in the Control Panel (lib/Features.php) leave the
 // menu for admins and staff; the super admin still sees them, marked.
-// A part locked for this account (lib/StaffAccess.php) leaves it too.
+// A part locked for this account (lib/StaffAccess.php) leaves it too, and
+// so does a tab. When an item's own page is locked, its first open tab
+// takes its place in the menu.
+$navTabsOf = [];   // a menu item's key => its tabs, the item's own page first
+$navParentOf = []; // a tab's key => the menu item it belongs to
 foreach ($navGroups as $navGi => $navG) {
+  $navGroupItems = [];
   foreach ($navG['items'] as $navK => $navItem) {
-    if (!StaffAccess::allowsPage($navItem[1])) {
-      unset($navGroups[$navGi]['items'][$navK]);
-    } elseif (Features::navHidden($navK)) {
-      unset($navGroups[$navGi]['items'][$navK]);
-    } elseif (Features::navOff($navK)) {
-      $navGroups[$navGi]['items'][$navK][0] .= ' (off)';
+    $navEntries = [$navK => [$navItem['tab'] ?? $navItem[0], $navItem[1]]] + ($navItem['tabs'] ?? []);
+    $navKeep = [];
+    foreach ($navEntries as $navEk => $navEntry) {
+      if (!StaffAccess::allowsPage($navEntry[1]) || Features::navHidden($navEk)) {
+        continue;
+      }
+      if (Features::navOff($navEk)) {
+        $navEntry[0] .= ' (off)';
+      }
+      $navKeep[$navEk] = $navEntry;
+    }
+    if (!$navKeep) {
+      continue;
+    }
+    $navFirst = (string)array_key_first($navKeep);
+    $navLabel = $navFirst === $navK ? $navItem[0] . (Features::navOff($navK) ? ' (off)' : '') : $navKeep[$navFirst][0];
+    $navGroupItems[$navFirst] = [$navLabel, $navKeep[$navFirst][1]];
+    if (count($navKeep) > 1) {
+      $navTabsOf[$navFirst] = $navKeep;
+      foreach (array_keys($navKeep) as $navEk) {
+        $navParentOf[$navEk] = $navFirst;
+      }
     }
   }
-  if (!$navGroups[$navGi]['items']) {
+  if ($navGroupItems) {
+    $navGroups[$navGi]['items'] = $navGroupItems;
+  } else {
     unset($navGroups[$navGi]);
   }
 }
+// The menu item of the page open now: its own, or the one its tab belongs to.
+$navHereKey = $navParentOf[$navKey] ?? $navKey;
 
 // Things waiting, as a count beside the menu item. Cheap counts; a
 // database that lacks a table shows none rather than failing the page.
@@ -213,35 +268,16 @@ try {
 } catch (PDOException $navErr) {
   error_log('menu counts: ' . $navErr->getMessage());
 }
-
-// The same rule one level up: an admin is not shown that these exist.
-if (Auth::isSuper()) {
-  $navGroups[] = [
-    'key' => 'super',
-    'label' => 'Super admin',
-    'items' => [
-      'super-home'   => ['Overview',    'super/index.php'],
-      'super-control' => ['Control Panel', 'super/control.php'],
-      'super-access-guide' => ['Access guide', 'super/access_guide.php'],
-      'super-revenue' => ['Revenue',    'super/revenue.php'],
-      'super-app'    => ['App details', 'super/app.php'],
-      'super-signin' => ['Sign-in & email', 'super/signin.php'],
-      'super-admins' => ['Admins',      'super/admins.php'],
-      'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
-      'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
-      'super-data-views' => ['Who opened records', 'super/data_views.php'],
-      'super-mail-log' => ['Email log', 'super/mail_log.php'],
-      'super-setup'  => ['Site profile', 'super/setup.php'],
-      'super-branches' => ['Branches', 'super/branches.php'],
-      'super-ai'     => ['AI helpers',  'super/ai.php'],
-      'super-ai-students' => ['AI use by student', 'super/ai_students.php'],
-      'super-integrations' => ['Integrations', 'super/integrations.php'],
-      'super-aibank' => ['AI bank review', 'super/ai_bank_review.php'],
-      'super-logs'   => ['Error log',   'super/logs.php'],
-      'super-backup' => ['Backup',      'super/backup.php'],
-    ],
-  ];
+// An item with tabs counts what waits on every one of them; a tab keeps its own.
+$navOwnBadges = $navBadges;
+$navTabBadges = [];
+foreach ($navTabsOf as $navK => $navTabs) {
+  $navTabBadges[$navK] = 0;
+  foreach (array_keys($navTabs) as $navEk) {
+    $navTabBadges[$navK] += $navBadges[$navEk] ?? 0;
+  }
 }
+$navBadges = $navTabBadges + $navBadges;
 
 $themeVal    = $_COOKIE[THEME_COOKIE] ?? 'system';
 $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
@@ -300,7 +336,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
 
       <nav class="sidebar-nav" aria-label="Main" id="sidebar-nav">
         <?php foreach ($navGroups as $navGroup):
-          $navHere = array_key_exists($navKey, $navGroup['items']);
+          $navHere = array_key_exists($navHereKey, $navGroup['items']);
           $navWaiting = array_sum(array_map(static fn($k) => $navBadges[$k] ?? 0, array_keys($navGroup['items']))); ?>
           <div class="nav-group<?= $navGroup['label'] === '' ? ' nav-group-top' : '' ?><?= $navHere ? ' is-here' : '' ?>" data-group="<?= e($navGroup['key']) ?>">
             <?php if ($navGroup['label'] !== ''): ?>
@@ -313,8 +349,8 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
             <ul id="nav-<?= e($navGroup['key']) ?>">
               <?php foreach ($navGroup['items'] as $navItemKey => [$navItemLabel, $navItemHref]): ?>
                 <li>
-                  <a href="<?= e(url($navItemHref)) ?>" <?= $navKey === $navItemKey ? ' aria-current="page"' : '' ?>
-                    title="<?= e($navItemLabel) ?>" data-search="<?= e(mb_strtolower($navItemLabel . ' ' . $navGroup['label'])) ?>">
+                  <a href="<?= e(url($navItemHref)) ?>" <?= $navHereKey === $navItemKey ? ' aria-current="page"' : '' ?>
+                    title="<?= e($navItemLabel) ?>" data-search="<?= e(mb_strtolower($navItemLabel . ' ' . implode(' ', array_column($navTabsOf[$navItemKey] ?? [], 0)) . ' ' . $navGroup['label'])) ?>">
                     <span class="nav-icon" aria-hidden="true"><?= nav_icon($navItemKey) ?></span>
                     <span class="nav-text"><?= e($navItemLabel) ?></span>
                     <?php if (($navBadges[$navItemKey] ?? 0) > 0): ?>
@@ -395,7 +431,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       // Where this page sits in the menu, for the line above its title.
       $navCrumb = '';
       foreach ($navGroups as $navGroup) {
-          if ($navGroup['label'] !== '' && array_key_exists($navKey, $navGroup['items'])) {
+          if ($navGroup['label'] !== '' && array_key_exists($navHereKey, $navGroup['items'])) {
               $navCrumb = $navGroup['label'];
               break;
           }
@@ -510,6 +546,14 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       <?php endif; ?>
 
       <main class="content<?= (($area ?? '') === AREA_SUPER || !empty($uiShadcn)) ? ' ui' : '' ?>">
+        <?php // The pages that belong to this menu item (1.90.0), as tabs. ?>
+        <?php if (isset($navTabsOf[$navHereKey])): ?>
+          <nav class="page-tabs" aria-label="Pages of <?= e($navTabsOf[$navHereKey][$navHereKey][0] ?? '') ?>">
+            <?php foreach ($navTabsOf[$navHereKey] as $navTabKey => [$navTabLabel, $navTabHref]): ?>
+              <a href="<?= e(url($navTabHref)) ?>"<?= $navTabKey === $navKey ? ' aria-current="page"' : '' ?>><?= e($navTabLabel) ?><?php if (($navOwnBadges[$navTabKey] ?? 0) > 0): ?><span class="nav-badge" title="<?= (int)$navOwnBadges[$navTabKey] ?> waiting"><?= (int)$navOwnBadges[$navTabKey] ?></span><?php endif; ?></a>
+            <?php endforeach; ?>
+          </nav>
+        <?php endif; ?>
         <?php if (!empty($pageActions)): ?>
           <div class="page-actions"><?= $pageActions ?></div>
         <?php endif; ?>

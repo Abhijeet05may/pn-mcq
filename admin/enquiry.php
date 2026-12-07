@@ -130,7 +130,7 @@ require __DIR__ . '/../includes/header.php';
         <div class="panel-head">Admit</div>
         <div class="panel-body">
             <?php if (!$batches): ?>
-                <span class="cell-sub">Make a batch first, under Courses &amp; batches.</span>
+                <span class="cell-sub">Make a batch first, under Classes &gt; Batches.</span>
             <?php else: ?>
                 <form method="post" action="enquiry.php?id=<?= $id ?>#admit">
                     <?= csrf_field() ?><input type="hidden" name="action" value="admit">

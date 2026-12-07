@@ -177,7 +177,7 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <?php if (!$batches): ?>
-    <div class="panel"><div class="panel-body"><span class="cell-sub">Make a batch first, under Courses &amp; batches: a student is admitted into a batch.</span></div></div>
+    <div class="panel"><div class="panel-body"><span class="cell-sub">Make a batch first, under Classes &gt; Batches: a student is admitted into a batch.</span></div></div>
 <?php else: ?>
 <form method="post" action="admission.php" enctype="multipart/form-data" class="adm-form">
     <?= csrf_field() ?>

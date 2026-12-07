@@ -57,7 +57,7 @@ if ($open > 0) {
 $rows = ContactMessage::list($filter);
 $counts = ContactMessage::counts();
 
-$pageTitle = 'Messages';
+$pageTitle = 'Website messages';
 $area      = AREA_ADMIN;
 $navKey    = 'messages';
 require __DIR__ . '/../includes/header.php';

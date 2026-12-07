@@ -7,6 +7,35 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.90.0 — 7 December 2026
+
+No migration. A shorter staff menu.
+
+- The admin's menu is in groups by job: Question bank, Study material,
+  Students, Communication, Classes, Tests & results, Money, Website and
+  Settings, none over nine items (74 items before, about 47 now).
+- Pages that belong to another are tabs above it instead of menu items:
+  Institute at a glance (Dashboard); Chapter levels, Topics, Tag topics
+  (Chapters); Duplicates, Reported, Recycle bin (Check questions); AI review,
+  AI questions (AI generator); AI fixes (AI checker); Classes & subjects,
+  Review uploads (Study material); Users, Guests, Parents, Teacher users
+  (Students); Admission (Admissions); Message to many (Notices); Subjects
+  (Courses); Move students on (Batches); Calendar (Timetable); Leave
+  (Attendance); Key challenges (Attempts); Result sheets, Report cards
+  (Reports); Fee structures (Fees); Control access (Staff); Access guide
+  (Control Panel); My questions (a teacher's Class tests).
+- The menu item stays marked on its tabs and counts what waits on them; the
+  menu search finds an item by a tab's name. A page locked for someone is not
+  a tab for them, and an item whose own page is locked gives its place to its
+  first open tab.
+- Renamed: Marking is Exam patterns, Messages (the contact form) is Website
+  messages; Feature access moved to Settings.
+- The teacher's menu is in four groups (the day at the top, My students,
+  Teaching, My account) and the super admin's in four (Super admin,
+  Security, AI settings, System).
+- Every address is as it was; no page moved.
+- Test: `tools/test_staff_menu.php`.
+
 ## 1.89.0 — 7 December 2026
 
 Migration **095** (open `pn_db_update.php` after uploading).

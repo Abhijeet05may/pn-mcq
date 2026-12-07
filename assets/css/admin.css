@@ -2621,6 +2621,35 @@ a.dash-bars-name:hover {
     font-size: 13px;
 }
 
+/* The pages of one menu item, as tabs above the page (header.php, 1.90.0). */
+.page-tabs {
+    display: flex;
+    gap: 2px;
+    margin: 0 0 var(--space-4);
+    /* The line is a shadow, so the current tab's underline sits on it without
+       spilling out and giving a narrow row its own scrollbar. */
+    box-shadow: inset 0 -1px 0 var(--border);
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+}
+.page-tabs a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-bottom: 2px solid transparent;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 550;
+    white-space: nowrap;
+    text-decoration: none;
+}
+.page-tabs a:hover { color: var(--text-primary); border-bottom-color: var(--border-strong); }
+.page-tabs a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; border-radius: var(--radius); }
+.page-tabs a[aria-current="page"] { color: var(--accent); border-bottom-color: var(--accent); }
+.page-tabs .nav-badge { margin-left: 0; }
+
 /* A page's own buttons, top right of the content (header.php $pageActions). */
 .page-actions {
     display: flex;

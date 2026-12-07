@@ -35,11 +35,11 @@ final class StaffAccess
         'ai'     => 'AI',
         'notes'  => 'Notes',
         'people' => 'Students',
-        'academic' => 'Courses & batches',
+        'academic' => 'Classes',
         'tests'  => 'Tests & results',
         'site'   => 'Public site',
-        'money'  => 'Plans & money',
-        'admin'  => 'Admin',
+        'money'  => 'Money',
+        'admin'  => 'Settings',
         'teach'  => 'Teaching',
     ];
 
