@@ -3052,6 +3052,7 @@ tr.row-muted td { color: var(--text-muted); }
 .qe-passage { flex: 1; min-width: 220px; }
 .qe-check { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-weight: 500; cursor: pointer; }
 .qe-tight { margin: 0 0 var(--space-2); }
+.qe-check-top { margin: 0 0 var(--space-3); }
 
 /* Choices as joined buttons: the type of question, the difficulty. */
 .qe-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border-strong); border-radius: var(--radius); overflow: hidden; background: var(--surface-raised); }
@@ -3086,7 +3087,7 @@ tr.row-muted td { color: var(--text-muted); }
 #options-in-figure-wrap .hint { margin: 2px 0 0 26px; }
 
 /* An option: its letter is the button that marks it right. */
-.qe-opt { gap: var(--space-3); align-items: flex-start; padding: var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); }
+.qe-opt { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-3); margin-bottom: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); }
 .qe-opt:has(.correct-tick:checked) { border-color: var(--state-success); background: var(--state-success-soft); }
 .qe-key { flex: none; cursor: pointer; padding-top: 2px; }
 .qe-key span { position: relative; display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--border-strong); background: var(--surface-page); font-weight: 700; color: var(--text-secondary); }
@@ -3105,8 +3106,8 @@ tr.row-muted td { color: var(--text-muted); }
 /* The side: Save stays in sight while the form scrolls. */
 .qe-save { position: sticky; top: calc(var(--topbar-h) + var(--space-4)); z-index: 2; display: flex; flex-direction: column; gap: var(--space-3); }
 .qe-save-btn { width: 100%; justify-content: center; padding: 11px 16px; font-size: 15px; }
-.qe-save-links { display: flex; gap: var(--space-2); }
-.qe-save-links .btn { flex: 1; justify-content: center; }
+.qe-save-links { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.qe-save-links .btn { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
 .qe-switch { display: flex; align-items: center; gap: var(--space-3); cursor: pointer; font-weight: 550; }
 .qe-switch-track { flex: none; position: relative; width: 38px; height: 22px; border-radius: var(--radius-pill); background: var(--border-strong); transition: background .15s; }
 .qe-switch-track::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--surface-raised); transition: transform .15s; }

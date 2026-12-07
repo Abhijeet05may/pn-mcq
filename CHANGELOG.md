@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.91.1 — 8 December 2026
+
+No migration. The institute teacher's question editor (`teacher/question_edit.php`)
+in the same design as the bank's: two columns, the kind of question and the
+level as buttons, the option letter marks it right, labelled previews, Save,
+Save and write another and Cancel on the right (a bar at the foot on a phone),
+Ctrl+S, and a warning on leaving with changes not saved. A written answer still
+shows only the marks it is worth.
+
 ## 1.91.0 — 8 December 2026
 
 No migration. The question editor (`qbank/question_edit.php`) redesigned.
