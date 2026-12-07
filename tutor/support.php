@@ -61,7 +61,10 @@ tutor_open('Help & support', $tutor, 'support');
     <div>
         <p class="th-hi">Help & support</p>
         <h1>How can we help?</h1>
-        <p class="tb-sub">Write to the institute's office here, or call or send a WhatsApp message. Replies to messages come to <b><?= e($email) ?></b>.</p>
+        <?php // Only the ways the institute has set are named, so the line never offers a number that is not there.
+        $named = array_values(array_filter([isset($ways['call']) ? 'call' : null, isset($ways['chat']) ? 'send a WhatsApp message' : null, isset($ways['mail']) ? 'email' : null]));
+        $also = $named ? ', or ' . (count($named) > 1 ? implode(', ', array_slice($named, 0, -1)) . ' or ' . end($named) : $named[0]) : ''; ?>
+        <p class="tb-sub">Write to the institute's office here<?= e($also) ?>. Replies to messages come to <b><?= e($email) ?></b>.</p>
     </div>
     <?php if ($ways): ?>
         <div class="tsu-quick">
@@ -72,7 +75,9 @@ tutor_open('Help & support', $tutor, 'support');
     <?php endif; ?>
 </section>
 
+<?php /* Two columns on a computer, each its own stack, so a short card never leaves a gap; one column on a phone in the order form, ways, messages, answers. */ ?>
 <div class="tsu-grid">
+<div class="tsu-main">
 <section class="s-card tsu-form-card" id="write">
     <div class="th-card-head"><div class="s-label">Write to the office</div></div>
     <?php if (!$formOn): ?>
@@ -107,24 +112,6 @@ tutor_open('Help & support', $tutor, 'support');
     <?php endif; ?>
 </section>
 
-<aside class="tsu-side" aria-label="Ways to reach the office">
-    <section class="s-card">
-        <div class="s-label">Reach us directly</div>
-        <?php if (!$ways && $address === ''): ?>
-            <p class="th-note">The institute has not added a phone number or address yet. Use the form and the office will reply by email.</p>
-        <?php else: ?>
-            <ul class="tf-links tsu-ways">
-                <?php foreach ($ways as $k => [$label, $value, $href, $hint]): ?>
-                    <li><a href="<?= e($href) ?>"<?= $k === 'chat' ? ' target="_blank" rel="noopener"' : '' ?>><span class="th-ico"><?= tutor_icon($k) ?></span><span><b><?= e($label) ?></b><small class="tsu-value"><?= e($value) ?></small><small><?= e($hint) ?></small></span></a></li>
-                <?php endforeach; ?>
-                <?php if ($address !== ''): ?>
-                    <li><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= e(rawurlencode($address)) ?>" target="_blank" rel="noopener"><span class="th-ico"><?= tutor_icon('place') ?></span><span><b>Address</b><small class="tsu-value tsu-address"><?= e($address) ?></small><small>Open in maps</small></span></a></li>
-                <?php endif; ?>
-            </ul>
-        <?php endif; ?>
-    </section>
-</aside>
-
 <section class="s-card tsu-mine" id="mine">
     <div class="th-card-head"><div class="s-label">Your messages</div><?php if ($mine): ?><span class="s-small s-muted"><?= count($mine) ?> sent</span><?php endif; ?></div>
     <?php if (!$mine): ?>
@@ -144,6 +131,24 @@ tutor_open('Help & support', $tutor, 'support');
         </ul>
     <?php endif; ?>
 </section>
+</div>
+
+<aside class="tsu-side" aria-label="Ways to reach the office, and quick answers">
+    <section class="s-card tsu-ways-card">
+        <div class="s-label">Reach us directly</div>
+        <?php if (!$ways && $address === ''): ?>
+            <p class="th-note">The institute has not added a phone number or address yet. Use the form and the office will reply by email.</p>
+        <?php else: ?>
+            <ul class="tf-links tsu-ways">
+                <?php foreach ($ways as $k => [$label, $value, $href, $hint]): ?>
+                    <li><a href="<?= e($href) ?>"<?= $k === 'chat' ? ' target="_blank" rel="noopener"' : '' ?>><span class="th-ico"><?= tutor_icon($k) ?></span><span><b><?= e($label) ?></b><small class="tsu-value"><?= e($value) ?></small><small><?= e($hint) ?></small></span></a></li>
+                <?php endforeach; ?>
+                <?php if ($address !== ''): ?>
+                    <li><a href="https://www.google.com/maps/search/?api=1&amp;query=<?= e(rawurlencode($address)) ?>" target="_blank" rel="noopener"><span class="th-ico"><?= tutor_icon('place') ?></span><span><b>Address</b><small class="tsu-value tsu-address"><?= e($address) ?></small><small>Open in maps</small></span></a></li>
+                <?php endif; ?>
+            </ul>
+        <?php endif; ?>
+    </section>
 
 <section class="s-card tsu-faq">
     <div class="s-label">Quick answers</div>
@@ -168,6 +173,7 @@ tutor_open('Help & support', $tutor, 'support');
         <p>Your email is how you sign in, so the office changes it. <?php if ($formOn): ?><a href="<?= e(url('tutor/support.php?topic=tutor_account')) ?>#write">Write to us</a> with the new address.<?php else: ?>Call or email the office with the new address.<?php endif; ?></p>
     </details>
 </section>
+</aside>
 </div>
 <script>
     (function () {

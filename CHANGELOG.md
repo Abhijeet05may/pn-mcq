@@ -7,6 +7,13 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.87.1 — 7 December 2026
+
+- **Help & support laid out in two columns** on a computer: the form with
+  your messages under it, and the ways to reach the office with the short
+  answers under them, so a short card leaves no gap. The line at the top
+  names only the ways the institute has set (no "call" without a number).
+
 ## 1.87.0 — 7 December 2026
 
 - **Help & support for teacher accounts** (`tutor/support.php`, in the

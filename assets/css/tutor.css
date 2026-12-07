@@ -477,13 +477,17 @@
 .tsu-quick .s-btn.tf-ghost { background: transparent; color: var(--s-aside-ink); border-color: var(--s-aside-line); }
 .tsu-quick .s-btn.tf-ghost:hover { background: var(--s-aside-chip); }
 .tsu-quick svg, .tsu-actions .s-btn svg { width: 17px; height: 17px; }
-.tsu-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start;
-    grid-template-areas: "form" "side" "mine" "faq"; }
-@media (min-width: 1000px) { .tsu-grid { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); grid-template-areas: "form side" "mine faq"; } }
-.tsu-form-card { grid-area: form; }
-.tsu-side { grid-area: side; display: grid; gap: 16px; }
-.tsu-mine { grid-area: mine; }
-.tsu-faq { grid-area: faq; }
+/* A phone: one column, the stacks' cards in the grid in this order. A computer: each stack is its own column, so a short card leaves no gap. */
+.tsu-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.tsu-main, .tsu-side { display: contents; }
+.tsu-form-card { order: 1; }
+.tsu-ways-card { order: 2; }
+.tsu-mine { order: 3; }
+.tsu-faq { order: 4; }
+@media (min-width: 1000px) {
+    .tsu-grid { grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); }
+    .tsu-main, .tsu-side { display: grid; gap: 16px; align-content: start; min-width: 0; }
+}
 .tsu-topics { border: 0; margin: 0 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .tsu-topics legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--s-ink); }
 .tsu-topic { position: relative; cursor: pointer; }
