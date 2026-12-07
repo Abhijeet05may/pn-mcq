@@ -3857,6 +3857,30 @@ are in `Tutor::export()`. The inbox is `admin/messages.php` (part
 feature; Call, WhatsApp, Email and the address are the App details settings,
 each hidden when empty. Test: `tools/test_tutor_support.php`.
 
+## Later additions (no migration, 1.88.0)
+
+**Teacher users build papers by level** (`lib/PrintPaper.php` stays the only
+reader and writer of `print_papers` and `print_paper_items`; owner's request).
+- **Every pick goes through `PrintPaper::pick()`**: not on the paper, the
+  questions never on the person's other papers first (`usageJoin()`, from the
+  papers they keep: a deleted paper's questions are new again), then the ones
+  used longest ago. `pickMix()` takes level targets (`levelTargets()`: one
+  level, a ready mix of `MIXES`, or 'custom' numbers) a share from each chapter
+  in turn; a mix short of a level is made up from the others. `quick()`,
+  `fromTemplate()`, `addMix()` and `next()` use it; a new picker does too.
+- `swap()` (same chapter, kind and level, or one easier or harder; never a
+  passage's question), `next()` (the same shape, never the last paper's
+  questions, a passage for a passage, the title through `nextTitle()`, made by
+  `create()` so it is one of the month's papers), `nextNumber()` for an untitled
+  DPP, `coverage()` and `usedOn()` for the Chapters page (`tutor/chapters.php`)
+  and the chips.
+- **The items' order is always the printed one**: `normalize()` keeps each
+  section's questions together (sections in the order they first appear) after
+  every insert, save and move, because `layout()` groups by section. Arranging
+  is `arrange()` (inside sections, a passage's questions kept together and in
+  order), `moveSection()`, `renameSection()`, `sectionMarks()`, `reorder()`.
+- Test: `tools/test_tutor_paper_tools.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

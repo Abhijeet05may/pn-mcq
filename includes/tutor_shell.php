@@ -42,6 +42,7 @@ function tutor_icon(string $k): string
         'settings' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
         'phone'    => '<rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2"/>',
         'computer' => '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+        'chapters' => '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
         'support'  => '<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 0 1 4.8 1c0 1.7-2.4 2.2-2.4 3.6M12 17.2v.1"/>',
         'call'     => '<path d="M5 4h3.5l1.6 4.2-2.2 1.4a11 11 0 0 0 6.5 6.5l1.4-2.2L20 15.5V19a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/>',
         'chat'     => '<path d="M4 20l1.4-4A8 8 0 1 1 8.6 19z"/><path d="M9 10.5h6M9 13.5h4"/>',
@@ -58,7 +59,9 @@ function tutor_links(array $tutor): array
 {
     $links = ['index' => ['Home', 'tutor/index.php', 'Papers'], 'papers' => ['My papers', 'tutor/papers.php', 'Papers'],
         // How their papers look: the institute, logo and layout (1.80.0), apart from My profile.
-        'design' => ['Paper design', 'tutor/design.php', 'Papers']];
+        'design' => ['Paper design', 'tutor/design.php', 'Papers'],
+        // What each chapter has and how much of it they have used (1.88.0).
+        'chapters' => ['Chapters', 'tutor/chapters.php', 'Papers']];
     // Study notes in a product they hold (migration 083).
     if (TutorShop::notesAccess((int)$tutor['id']) !== null) {
         $links['notes'] = ['Notes', 'tutor/notes.php', 'Papers'];

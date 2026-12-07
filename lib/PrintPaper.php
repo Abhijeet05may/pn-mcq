@@ -498,27 +498,12 @@ final class PrintPaper
                 $short[] = ['name' => $s['name'], 'got' => 0, 'want' => $s['count'], 'subject' => $s['subject'] ?: 'its subject', 'no_chapter' => true];
                 continue;
             }
-            // Each chapter's questions of this kind in a random order, then one from each in turn.
+            // Each chapter's questions of this kind, the ones never on their papers first (1.88.0), one from each in turn.
             $lists = [];
             foreach ($from as $ch) {
-                $lists[] = array_map('intval', array_column(Db::all(
-                    'SELECT q.id FROM questions q WHERE q.chapter_id = ? AND q.question_type = ? AND ' . self::bankSql('q')
-                    . ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)
-                       ORDER BY RAND() LIMIT ' . (int)$s['count'], [$ch, $s['type'], $id]), 'id'));
+                $lists[] = array_column(self::pick($staff, $id, (int)$ch, $s['type'], '', (int)$s['count'], true), 'id');
             }
-            $pick = [];
-            for ($round = 0; count($pick) < $s['count'] && $lists; $round++) {
-                $any = false;
-                foreach ($lists as $l) {
-                    if (isset($l[$round]) && count($pick) < $s['count']) {
-                        $pick[] = $l[$round];
-                        $any = true;
-                    }
-                }
-                if (!$any) {
-                    break;
-                }
-            }
+            $pick = self::roundRobin($lists, (int)$s['count']);
             $got = $pick ? self::insert($id, $pick, 'bank_question_id', $s['name'], self::num($s['marks'])) : 0;
             $added += $got;
             if ($got < $s['count']) {
@@ -532,14 +517,18 @@ final class PrintPaper
 
     /**
      * A whole paper from one form: a kind, chapters, how many questions and a
-     * level ('' or 'mix': any). The questions are picked first, a share from
-     * each chapter in turn, and the paper is made only when at least one was
-     * found, so a search that finds nothing never uses up one of the month's
-     * papers. Fewer found than asked: the paper has what there was.
+     * level: '' or 'mix' (any), one level, a ready mix of self::MIXES, or
+     * 'custom' with the teacher's own number of each ($own; the count is
+     * their sum). A mix that runs short at one level is made up from the
+     * others. With $fresh (1.88.0) the questions never on their papers come
+     * first. The questions are picked first, a share from each chapter in
+     * turn, and the paper is made only when at least one was found, so a
+     * search that finds nothing never uses up one of the month's papers.
+     * A DPP with no title is numbered after their last one.
      *
-     * @return array{id:int, added:int, want:int}
+     * @return array{id:int, added:int, want:int, reused:int, short:array}
      */
-    public static function quick(array $staff, string $kind, array $chapterIds, int $count, string $level, string $title = ''): array
+    public static function quick(array $staff, string $kind, array $chapterIds, int $count, string $level, string $title = '', bool $fresh = true, array $own = []): array
     {
         if (!self::isTutor($staff)) {
             throw new InvalidArgumentException('A quick paper is for teacher accounts.');
@@ -556,37 +545,23 @@ final class PrintPaper
             throw new InvalidArgumentException('Tick at least one chapter you may use.');
         }
         $max = min(self::MAX_ITEMS, Tutor::limits((int)$staff['id'])['questions']);
+        $targets = self::levelTargets($level, $count, $own);
+        $count = array_sum($targets);
         if ($count < 1 || $count > $max) {
             throw new InvalidArgumentException('Ask for 1 to ' . $max . ' questions.');
         }
         $byLevel = isset(self::LEVELS[$level]);
-        // Each chapter's questions in a random order, then one from each in turn.
-        $lists = [];
-        foreach ($chosen as $ch) {
-            $lists[] = array_map('intval', array_column(Db::all(
-                'SELECT q.id FROM questions q WHERE q.chapter_id = ? AND ' . self::bankSql('q') . ($byLevel ? ' AND q.difficulty = ?' : '')
-                . ' ORDER BY RAND() LIMIT ' . $count, $byLevel ? [$ch, $level] : [$ch]), 'id'));
-        }
-        $pick = [];
-        for ($round = 0; count($pick) < $count; $round++) {
-            $any = false;
-            foreach ($lists as $l) {
-                if (isset($l[$round]) && count($pick) < $count) {
-                    $pick[] = $l[$round];
-                    $any = true;
-                }
-            }
-            if (!$any) {
-                break;
-            }
-        }
-        if (!$pick) {
+        $got = self::pickMix($staff, 0, $chosen, '', $targets, $fresh, !$byLevel);
+        if (!$got['ids']) {
             throw new InvalidArgumentException($byLevel
                 ? 'Those chapters have no ' . strtolower(self::LEVELS[$level]) . ' questions. Try Mix, or other chapters.'
                 : 'Those chapters have no questions you can use yet. Try other chapters.');
         }
         if (trim($title) === '') {
-            $title = self::KINDS[$kind] . ' · ' . $names[$chosen[0]] . (count($chosen) > 1 ? ' + ' . (count($chosen) - 1) . ' more' : '') . ' · ' . date('j M');
+            $about = $names[$chosen[0]] . (count($chosen) > 1 ? ' + ' . (count($chosen) - 1) . ' more' : '');
+            $title = $kind === 'dpp'
+                ? 'DPP ' . self::nextNumber($staff, 'dpp') . ' · ' . $about
+                : self::KINDS[$kind] . ' · ' . $about . ' · ' . date('j M');
         }
         $t = Tutor::find((int)$staff['id']) ?? [];
         // New papers start with the instructions and marks setting of their Paper design (1.80.0).
@@ -596,9 +571,8 @@ final class PrintPaper
             'header_name' => (string)(($t['institute_name'] ?? '') ?: ($t['name'] ?? '')),
             'duration_min' => '', 'instructions' => $design['instructions'], 'show_marks' => $design['show_marks'],
         ]);
-        return ['id' => $id, 'added' => self::insert($id, $pick, 'bank_question_id', '', ''), 'want' => $count];
+        return ['id' => $id, 'added' => self::insert($id, $got['ids'], 'bank_question_id', '', ''), 'want' => $count, 'reused' => $got['reused'], 'short' => $got['short']];
     }
-
     /** Add questions from the teacher's own pool. Returns how many were added. */
     public static function addPool(array $staff, int $id, array $poolIds, string $section = '', string $marks = ''): int
     {
@@ -630,7 +604,7 @@ final class PrintPaper
         foreach ($ids as $qid) {
             Db::insert('print_paper_items', ['paper_id' => $id, 'pos' => $pos++, 'section' => $sec, 'marks' => $m, $col => $qid]);
         }
-        Db::run('UPDATE print_papers SET updated_at = NOW() WHERE id = ?', [$id]);
+        self::normalize($id);
         return count($ids);
     }
 
@@ -651,9 +625,7 @@ final class PrintPaper
             return;
         }
         [$order[$at], $order[$to]] = [$order[$to], $order[$at]];
-        foreach ($order as $i => $item) {
-            Db::run('UPDATE print_paper_items SET pos = ? WHERE id = ?', [$i + 1, $item]);
-        }
+        self::writeOrder($id, $order);
     }
 
     /** Save every question's section heading and marks at once. $rows: item id => [section, marks]. */
@@ -667,6 +639,7 @@ final class PrintPaper
         foreach ($clean as $itemId => [$sec, $m]) {
             Db::run('UPDATE print_paper_items SET section = ?, marks = ? WHERE id = ? AND paper_id = ?', [$sec, $m, $itemId, $id]);
         }
+        self::normalize($id);
     }
 
     /**
@@ -700,13 +673,20 @@ final class PrintPaper
      * ['rows' => [...], 'total' => n]. Each row says whether it is already on
      * the paper.
      */
-    public static function search(array $staff, array $p, int $chapterId, string $type, string $level, string $text, int $page = 1): array
+    public static function search(array $staff, array $p, int $chapterId, string $type, string $level, string $text, int $page = 1, bool $onlyNew = false): array
     {
         if (!self::chapterAllowed($staff, $chapterId)) {
             return ['rows' => [], 'total' => 0];
         }
         $where = 'q.chapter_id = ? AND ' . self::bankSql('q');
         $args = [$chapterId];
+        // Only the ones never on their other papers (1.88.0).
+        if ($onlyNew) {
+            $kind = self::kindReady() ? ' AND pp.owner_kind = ' . Db::pdo()->quote(self::kindOf($staff)) : '';
+            $where .= ' AND NOT EXISTS (SELECT 1 FROM print_paper_items ui JOIN print_papers pp ON pp.id = ui.paper_id WHERE ui.bank_question_id = q.id AND pp.owner_id = ?' . $kind . ' AND pp.id <> ?)';
+            $args[] = (int)$staff['id'];
+            $args[] = (int)$p['id'];
+        }
         if (in_array($type, ['single', 'multiple', 'numerical'], true)) {
             $where .= ' AND q.question_type = ?';
             $args[] = $type;
@@ -736,6 +716,614 @@ final class PrintPaper
         return Db::all('SELECT q.id, q.question, q.question_type, q.difficulty, q.marks, c.name AS chapter_name
                           FROM teacher_questions q LEFT JOIN chapters c ON c.id = q.chapter_id
                          WHERE q.owner_id = ? ORDER BY q.id DESC LIMIT 300', [$tid]);
+    }
+
+    // ---- picking: new questions first, level mixes (1.88.0) -----------------------------------
+
+    /** Ready level mixes: shares of easy, medium and hard in a hundred. */
+    public const MIXES = [
+        'balanced' => ['Balanced', ['easy' => 40, 'medium' => 40, 'hard' => 20]],
+        'easier'   => ['More easy', ['easy' => 60, 'medium' => 30, 'hard' => 10]],
+        'harder'   => ['More hard', ['easy' => 20, 'medium' => 40, 'hard' => 40]],
+    ];
+
+    /**
+     * Their own earlier use of each question: a LEFT JOIN giving u.last_at (the
+     * newest paper of theirs that has it, other than $exceptPaper), so picks can
+     * take the questions they have never used first. Read from the papers they
+     * keep: a deleted paper's questions count as new again.
+     *
+     * @return array{0:string,1:array}
+     */
+    private static function usageJoin(array $who, int $exceptPaper): array
+    {
+        $kind = self::kindReady() ? ' AND pp.owner_kind = ?' : '';
+        $args = [(int)$who['id']];
+        if ($kind !== '') {
+            $args[] = self::kindOf($who);
+        }
+        $args[] = $exceptPaper;
+        return [' LEFT JOIN (SELECT i.bank_question_id AS qid, MAX(pp.created_at) AS last_at FROM print_paper_items i JOIN print_papers pp ON pp.id = i.paper_id
+                              WHERE pp.owner_id = ?' . $kind . ' AND pp.id <> ? AND i.bank_question_id IS NOT NULL GROUP BY i.bank_question_id) u ON u.qid = q.id', $args];
+    }
+
+    /**
+     * Up to $limit bank questions of one chapter for a paper: not on it, not in
+     * $exclude, of a kind and level ('' any). With $fresh, the ones never on
+     * their papers come first (at random), then the ones used longest ago.
+     *
+     * @return list<array{id:int,used:bool}>
+     */
+    private static function pick(array $who, int $paperId, int $chapterId, string $type, string $level, int $limit, bool $fresh, array $exclude = []): array
+    {
+        if ($limit < 1) {
+            return [];
+        }
+        [$join, $args] = self::usageJoin($who, $paperId);
+        $where = 'q.chapter_id = ? AND ' . self::bankSql('q');
+        $args[] = $chapterId;
+        if (in_array($type, ['single', 'multiple', 'numerical'], true)) {
+            $where .= ' AND q.question_type = ?';
+            $args[] = $type;
+        }
+        if (isset(self::LEVELS[$level])) {
+            $where .= ' AND q.difficulty = ?';
+            $args[] = $level;
+        }
+        if ($paperId > 0) {
+            $where .= ' AND q.id NOT IN (SELECT bank_question_id FROM print_paper_items WHERE paper_id = ? AND bank_question_id IS NOT NULL)';
+            $args[] = $paperId;
+        }
+        $exclude = array_values(array_filter(array_map('intval', $exclude)));
+        if ($exclude) {
+            $where .= ' AND q.id NOT IN (' . implode(',', $exclude) . ')';
+        }
+        $rows = Db::all('SELECT q.id, u.last_at FROM questions q' . $join . ' WHERE ' . $where
+            . ' ORDER BY ' . ($fresh ? '(u.last_at IS NOT NULL), u.last_at, ' : '') . 'RAND() LIMIT ' . (int)$limit, $args);
+        return array_map(static fn($r) => ['id' => (int)$r['id'], 'used' => $r['last_at'] !== null], $rows);
+    }
+
+    /** One from each list in turn until $count are taken. */
+    private static function roundRobin(array $lists, int $count): array
+    {
+        $out = [];
+        for ($round = 0; count($out) < $count; $round++) {
+            $any = false;
+            foreach ($lists as $l) {
+                if (isset($l[$round]) && count($out) < $count) {
+                    $out[] = $l[$round];
+                    $any = true;
+                }
+            }
+            if (!$any) {
+                break;
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * How many of each level a paper of $count asks for: one level, a ready
+     * mix (largest remainders, so they add up), or the teacher's own numbers.
+     * 'any' is no level.
+     *
+     * @return array<string,int>
+     */
+    public static function levelTargets(string $level, int $count, array $own = []): array
+    {
+        if (isset(self::LEVELS[$level])) {
+            return [$level => $count];
+        }
+        if ($level === 'custom') {
+            $out = [];
+            foreach (array_keys(self::LEVELS) as $l) {
+                $n = (int)($own[$l] ?? 0);
+                if ($n < 0 || $n > self::MAX_ITEMS) {
+                    throw new InvalidArgumentException('Give each level a number from 0 to ' . self::MAX_ITEMS . '.');
+                }
+                if ($n > 0) {
+                    $out[$l] = $n;
+                }
+            }
+            if (!$out) {
+                throw new InvalidArgumentException('Give at least one level a number.');
+            }
+            return $out;
+        }
+        if (!isset(self::MIXES[$level])) {
+            return ['any' => $count];
+        }
+        $shares = self::MIXES[$level][1];
+        $out = [];
+        $rest = [];
+        foreach ($shares as $l => $s) {
+            $exact = $count * $s / 100;
+            $out[$l] = (int)floor($exact);
+            $rest[$l] = $exact - $out[$l];
+        }
+        arsort($rest);
+        foreach (array_keys($rest) as $l) {
+            if (array_sum($out) >= $count) {
+                break;
+            }
+            $out[$l]++;
+        }
+        return array_filter($out);
+    }
+
+    /**
+     * Pick a level mix from chapters, a share from each chapter in turn for
+     * each level. With $topUp, a level that runs short is made up from any
+     * level so the paper still has $count.
+     *
+     * @return array{ids:list<int>,reused:int,short:array<string,array{0:int,1:int}>}
+     */
+    private static function pickMix(array $who, int $paperId, array $chapterIds, string $type, array $targets, bool $fresh, bool $topUp): array
+    {
+        $chosen = [];
+        $reused = 0;
+        $short = [];
+        foreach ($targets as $l => $n) {
+            $lists = [];
+            foreach ($chapterIds as $ch) {
+                $lists[] = self::pick($who, $paperId, (int)$ch, $type, $l === 'any' ? '' : $l, $n, $fresh, array_column($chosen, 'id'));
+            }
+            $got = self::roundRobin($lists, $n);
+            $chosen = array_merge($chosen, $got);
+            if (count($got) < $n) {
+                $short[$l] = [count($got), $n];
+            }
+        }
+        $want = array_sum($targets);
+        if ($topUp && count($chosen) < $want) {
+            $lists = [];
+            foreach ($chapterIds as $ch) {
+                $lists[] = self::pick($who, $paperId, (int)$ch, $type, '', $want - count($chosen), $fresh, array_column($chosen, 'id'));
+            }
+            $chosen = array_merge($chosen, self::roundRobin($lists, $want - count($chosen)));
+        }
+        foreach ($chosen as $c) {
+            $reused += $c['used'] ? 1 : 0;
+        }
+        return ['ids' => array_column($chosen, 'id'), 'reused' => $reused, 'short' => $short];
+    }
+
+    /**
+     * Add questions of one chapter by level: $counts is level => how many
+     * ('any' for no level), easy ones first. New ones first with $fresh.
+     *
+     * @return array{added:int,reused:int,short:array<string,array{0:int,1:int}>}
+     */
+    public static function addMix(array $who, int $id, int $chapterId, string $type, array $counts, string $section = '', string $marks = '', bool $fresh = true): array
+    {
+        self::own($who, $id);
+        if (!self::chapterAllowed($who, $chapterId)) {
+            throw new InvalidArgumentException('Choose a chapter you may use.');
+        }
+        $targets = [];
+        foreach (array_merge(array_keys(self::LEVELS), ['any']) as $l) {
+            $n = (int)($counts[$l] ?? 0);
+            if ($n < 0) {
+                throw new InvalidArgumentException('Numbers cannot be below 0.');
+            }
+            if ($n > 0) {
+                $targets[$l] = $n;
+            }
+        }
+        $total = array_sum($targets);
+        if ($total < 1 || $total > self::MAX_PICK) {
+            throw new InvalidArgumentException('Add 1 to ' . self::MAX_PICK . ' questions at a time.');
+        }
+        self::room($id, $total);
+        $got = self::pickMix($who, $id, [$chapterId], $type, $targets, $fresh, false);
+        $added = self::insert($id, $got['ids'], 'bank_question_id', $section, $marks);
+        return ['added' => $added, 'reused' => $got['reused'], 'short' => $got['short']];
+    }
+
+    /**
+     * Their earlier papers that had these questions: question id => the newest
+     * such paper's title. $exceptPaper is left out.
+     *
+     * @return array<int,string>
+     */
+    public static function usedOn(array $who, array $questionIds, int $exceptPaper = 0): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $questionIds)));
+        if (!$ids) {
+            return [];
+        }
+        $kind = self::kindReady() ? ' AND p.owner_kind = ' . Db::pdo()->quote(self::kindOf($who)) : '';
+        $out = [];
+        foreach (Db::all('SELECT i.bank_question_id AS qid, p.title FROM print_paper_items i JOIN print_papers p ON p.id = i.paper_id
+                           WHERE p.owner_id = ?' . $kind . ' AND p.id <> ? AND i.bank_question_id IN (' . implode(',', $ids) . ')
+                           ORDER BY p.created_at, p.id', [(int)$who['id'], $exceptPaper]) as $r) {
+            $out[(int)$r['qid']] = (string)$r['title'];
+        }
+        return $out;
+    }
+
+    /**
+     * Their chapters with what is in the bank and what they have used:
+     * chapter id => [level => [all, used]], 'all', 'used', 'passages'.
+     *
+     * @return array<int,array>
+     */
+    public static function coverage(array $who): array
+    {
+        $ids = array_map(static fn($c) => (int)$c['id'], self::chapters($who));
+        if (!$ids) {
+            return [];
+        }
+        $in = implode(',', $ids);
+        [$join, $args] = self::usageJoin($who, 0);
+        $out = [];
+        foreach ($ids as $id) {
+            $out[$id] = ['easy' => [0, 0], 'medium' => [0, 0], 'hard' => [0, 0], 'all' => 0, 'used' => 0, 'passages' => 0];
+        }
+        foreach (Db::all('SELECT q.chapter_id, q.difficulty, COUNT(*) AS n, SUM(u.qid IS NOT NULL) AS used FROM questions q' . $join
+                         . ' WHERE q.chapter_id IN (' . $in . ') AND ' . self::bankSql('q') . ' GROUP BY q.chapter_id, q.difficulty', $args) as $r) {
+            $c = (int)$r['chapter_id'];
+            $l = isset(self::LEVELS[$r['difficulty']]) ? (string)$r['difficulty'] : 'medium';
+            $out[$c][$l][0] += (int)$r['n'];
+            $out[$c][$l][1] += (int)$r['used'];
+            $out[$c]['all'] += (int)$r['n'];
+            $out[$c]['used'] += (int)$r['used'];
+        }
+        foreach (Db::all('SELECT q.chapter_id, COUNT(DISTINCT q.passage_id) AS n FROM questions q WHERE q.chapter_id IN (' . $in . ') AND ' . self::passageSql('q')
+                         . ' GROUP BY q.chapter_id') as $r) {
+            $out[(int)$r['chapter_id']]['passages'] = (int)$r['n'];
+        }
+        return $out;
+    }
+
+    // ---- changing one question, and series (1.88.0) ------------------------------------------
+
+    /**
+     * Put another question in one question's place: the same chapter and kind,
+     * at the same level, or one easier or harder ($to 'easier' / 'harder'),
+     * never on the paper, new ones first. Section, marks and place stay. A
+     * passage's question is never swapped alone.
+     */
+    public static function swap(array $who, int $id, int $itemId, string $to = ''): int
+    {
+        self::own($who, $id);
+        $it = Db::one('SELECT i.id, i.bank_question_id, q.chapter_id, q.question_type, q.difficulty, q.passage_id
+                         FROM print_paper_items i JOIN questions q ON q.id = i.bank_question_id WHERE i.id = ? AND i.paper_id = ?', [$itemId, $id]);
+        if (!$it) {
+            throw new InvalidArgumentException('That question is not on the paper, or is not from the bank.');
+        }
+        if (!empty($it['passage_id'])) {
+            throw new InvalidArgumentException('A passage\'s questions go together: remove the passage and add another.');
+        }
+        if (!self::chapterAllowed($who, (int)$it['chapter_id'])) {
+            throw new InvalidArgumentException('That chapter is no longer open to you.');
+        }
+        $order = array_keys(self::LEVELS);
+        $at = array_search((string)$it['difficulty'], $order, true);
+        $at = $at === false ? 1 : $at;
+        $want = $to === 'easier' ? $at - 1 : ($to === 'harder' ? $at + 1 : $at);
+        if ($want < 0 || $want >= count($order)) {
+            throw new InvalidArgumentException($to === 'easier' ? 'This one is already easy.' : 'This one is already hard.');
+        }
+        $level = $order[$want];
+        $got = self::pick($who, $id, (int)$it['chapter_id'], (string)$it['question_type'], $level, 1, true);
+        if (!$got) {
+            throw new InvalidArgumentException('No other ' . strtolower(self::LEVELS[$level]) . ' ' . strtolower(self::TYPES[$it['question_type']] ?? 'question') . ' question in this chapter.');
+        }
+        Db::update('print_paper_items', ['bank_question_id' => $got[0]['id']], 'id = ? AND paper_id = ?', [$itemId, $id]);
+        Db::run('UPDATE print_papers SET updated_at = NOW() WHERE id = ?', [$id]);
+        return $got[0]['id'];
+    }
+
+    /** A paper number moved on by one, keeping its zeros: 07 → 08. */
+    private static function bump(string $n): string
+    {
+        return str_pad((string)((int)$n + 1), strlen($n), '0', STR_PAD_LEFT);
+    }
+
+    /** The number written after DPP, Test, Sheet… in a title, or null. */
+    private static function titleNumber(string $title): ?array
+    {
+        return preg_match('/^(.*?\b(?:DPP|Test|Paper|Practice|Sheet|Worksheet|Assignment)\s*(?:No\.?\s*)?[-#:.]?\s*)(\d{1,4})(.*)$/iu', $title, $m) ? $m : null;
+    }
+
+    /**
+     * The title of the next paper of a series: the number after DPP, Test,
+     * Sheet… moved on by one ("DPP 07: Motion" → "DPP 08: Motion"); else the
+     * last number in it; else " 2" added. A date this app wrote at the end is
+     * made today's.
+     */
+    public static function nextTitle(string $title): string
+    {
+        if ($m = self::titleNumber($title)) {
+            return mb_substr($m[1] . self::bump($m[2]) . $m[3], 0, 160);
+        }
+        $base = (string)preg_replace('/ · \d{1,2} [A-Z][a-z]{2}$/u', '', $title);
+        $date = $base !== $title ? ' · ' . date('j M') : '';
+        if (preg_match('/^(.*?)(\d{1,4})(\D*)$/u', $base, $m)) {
+            return mb_substr($m[1] . self::bump($m[2]) . $m[3] . $date, 0, 160);
+        }
+        return mb_substr($base . ' 2' . $date, 0, 160);
+    }
+
+    /** The next number for their papers of a kind: one more than the highest written after DPP, Test… ("01" for the first). */
+    public static function nextNumber(array $who, string $kind): string
+    {
+        $kindSql = self::kindReady() ? ' AND owner_kind = ' . Db::pdo()->quote(self::kindOf($who)) : '';
+        $max = 0;
+        $width = 2;
+        foreach (Db::all('SELECT title FROM print_papers WHERE owner_id = ? AND kind = ?' . $kindSql, [(int)$who['id'], $kind]) as $r) {
+            if (($m = self::titleNumber((string)$r['title'])) && (int)$m[2] >= $max) {
+                $max = (int)$m[2];
+                $width = max(2, strlen($m[2]));
+            }
+        }
+        return str_pad((string)($max + 1), $width, '0', STR_PAD_LEFT);
+    }
+
+    /**
+     * The next paper of a series: the same kind, top line, time, instructions,
+     * marks setting, sections and marks, and for each question one of the same
+     * chapter, kind and level, new ones first and never one of the paper it
+     * follows (a passage: another passage of its chapter). The title's number moves on. Made only when something was
+     * found, and it is one of the month's papers like any other.
+     *
+     * @return array{id:int,added:int,want:int,reused:int}
+     */
+    public static function next(array $who, int $id): array
+    {
+        $p = self::own($who, $id);
+        $plan = [];
+        $want = [];
+        $seenPassage = [];
+        $wantTotal = 0;
+        foreach (self::items($p) as $it) {
+            $q = $it['q'];
+            if ($q === null || $it['from'] !== 'bank') {
+                continue;
+            }
+            $wantTotal++;
+            $marks = $it['marks'] !== null ? self::num((float)$it['marks']) : '';
+            if (!empty($q['passage_id'])) {
+                $pid = (int)$q['passage_id'];
+                if (!isset($seenPassage[$pid])) {
+                    $seenPassage[$pid] = true;
+                    $plan[] = ['passage', (int)$q['chapter_id'], $pid, (string)$it['section'], $marks];
+                }
+                continue;
+            }
+            $key = (int)$q['chapter_id'] . '|' . $q['question_type'] . '|' . $q['difficulty'];
+            $want[$key] = ($want[$key] ?? 0) + 1;
+            $plan[] = ['q', $key, (string)$it['section'], $marks];
+        }
+        if (!$plan) {
+            throw new InvalidArgumentException('This paper has no bank questions to follow.');
+        }
+        $lists = [];
+        $chosen = [];
+        $reused = 0;
+        // Never a question of the paper it follows: fewer, and said so, rather than the same again.
+        $exclude = array_values(array_filter(array_map(static fn($it) => (int)$it['bank_question_id'], self::items($p))));
+        foreach ($want as $key => $n) {
+            [$ch, $type, $level] = explode('|', $key);
+            $lists[$key] = [];
+            if (self::chapterAllowed($who, (int)$ch)) {
+                foreach (self::pick($who, 0, (int)$ch, $type, $level, $n, true, array_merge($exclude, $chosen)) as $r) {
+                    $lists[$key][] = $r['id'];
+                    $chosen[] = $r['id'];
+                    $reused += $r['used'] ? 1 : 0;
+                }
+            }
+        }
+        // Another passage of the chapter: one never on their papers first, never the same one.
+        $usedPassages = [];
+        if ($seenPassage) {
+            $kind = self::kindReady() ? ' AND p.owner_kind = ' . Db::pdo()->quote(self::kindOf($who)) : '';
+            $usedPassages = array_map('intval', array_column(Db::all('SELECT DISTINCT q.passage_id FROM print_paper_items i JOIN print_papers p ON p.id = i.paper_id
+                JOIN questions q ON q.id = i.bank_question_id WHERE p.owner_id = ?' . $kind . ' AND q.passage_id IS NOT NULL', [(int)$who['id']]), 'passage_id'));
+        }
+        $passageFor = [];
+        foreach ($plan as $i => $step) {
+            if ($step[0] !== 'passage') {
+                continue;
+            }
+            $best = null;
+            foreach (self::passages($who, $step[1]) as $ps) {
+                $pid = (int)$ps['id'];
+                if ($pid === $step[2] || in_array($pid, $passageFor, true)) {
+                    continue;
+                }
+                if (!in_array($pid, $usedPassages, true)) {
+                    $best = $pid;
+                    break;
+                }
+                $best ??= $pid;
+            }
+            if ($best !== null) {
+                $passageFor[$i] = $best;
+            }
+        }
+        if (!$chosen && !$passageFor) {
+            throw new InvalidArgumentException('The chapters of this paper have no other questions of those kinds and levels.');
+        }
+        $new = self::create($who, [
+            'kind' => $p['kind'], 'title' => self::nextTitle((string)$p['title']), 'header_name' => (string)$p['header_name'],
+            'duration_min' => $p['duration_min'] !== null ? (string)$p['duration_min'] : '', 'instructions' => (string)$p['instructions'], 'show_marks' => (int)$p['show_marks'],
+        ]);
+        $added = 0;
+        foreach ($plan as $i => $step) {
+            if ($step[0] === 'q') {
+                $qid = array_shift($lists[$step[1]]);
+                if ($qid !== null) {
+                    $added += self::insert($new, [$qid], 'bank_question_id', $step[2], $step[3]);
+                }
+                continue;
+            }
+            if (isset($passageFor[$i])) {
+                try {
+                    $added += self::addPassage($who, $new, $passageFor[$i], $step[3], $step[4]);
+                } catch (InvalidArgumentException $e) {
+                    // No room or nothing left: the paper keeps what it has.
+                }
+            }
+        }
+        return ['id' => $new, 'added' => $added, 'want' => $wantTotal, 'reused' => $reused];
+    }
+
+    // ---- arranging the paper (1.88.0) --------------------------------------------------------
+
+    /** The section headings in the order they print (first use). */
+    public static function sectionNames(int $id): array
+    {
+        $out = [];
+        foreach (Db::all('SELECT section FROM print_paper_items WHERE paper_id = ? ORDER BY pos, id', [$id]) as $r) {
+            $out[(string)$r['section']] = true;
+        }
+        return array_map('strval', array_keys($out));
+    }
+
+    /** Write the items' places in this order (item ids). */
+    private static function writeOrder(int $id, array $itemIds): void
+    {
+        foreach (array_values($itemIds) as $i => $item) {
+            Db::run('UPDATE print_paper_items SET pos = ? WHERE id = ? AND paper_id = ?', [$i + 1, (int)$item, $id]);
+        }
+        self::normalize($id);
+    }
+
+    /**
+     * Keep each section's questions together, sections in the order they
+     * first appear, so the list's numbers are the printed ones (the print
+     * groups by section).
+     */
+    private static function normalize(int $id): void
+    {
+        $rows = Db::all('SELECT id, section, pos FROM print_paper_items WHERE paper_id = ? ORDER BY pos, id', [$id]);
+        $groups = [];
+        foreach ($rows as $r) {
+            $groups[(string)$r['section']][] = $r;
+        }
+        $i = 0;
+        foreach ($groups as $list) {
+            foreach ($list as $r) {
+                if ((int)$r['pos'] !== ++$i) {
+                    Db::run('UPDATE print_paper_items SET pos = ? WHERE id = ?', [$i, (int)$r['id']]);
+                }
+            }
+        }
+        Db::run('UPDATE print_papers SET updated_at = NOW() WHERE id = ?', [$id]);
+    }
+
+    /** Put the questions in this order: every question of the paper, each once (item ids). */
+    public static function reorder(array $who, int $id, array $itemIds): void
+    {
+        self::own($who, $id);
+        $have = array_map('intval', array_column(Db::all('SELECT id FROM print_paper_items WHERE paper_id = ?', [$id]), 'id'));
+        $ids = array_values(array_unique(array_map('intval', $itemIds)));
+        sort($have);
+        $check = $ids;
+        sort($check);
+        if ($check !== $have) {
+            throw new InvalidArgumentException('The paper changed meanwhile. Open it again.');
+        }
+        self::writeOrder($id, $ids);
+    }
+
+    /** Give every question of one section a new heading ('' for none). */
+    public static function renameSection(array $who, int $id, string $from, string $to): void
+    {
+        self::own($who, $id);
+        Db::run('UPDATE print_paper_items SET section = ? WHERE paper_id = ? AND section = ?', [self::cleanSection($to), $id, $from]);
+        self::onRename($id, $from, self::cleanSection($to));
+    }
+
+    /** The same marks for every question of one section ('' clears them). */
+    public static function sectionMarks(array $who, int $id, string $section, string $marks): int
+    {
+        self::own($who, $id);
+        return Db::run('UPDATE print_paper_items SET marks = ? WHERE paper_id = ? AND section = ?', [self::cleanMarks($marks), $id, $section])->rowCount();
+    }
+
+    /** Move a whole section before the one above it (-1) or after the one below (+1). */
+    public static function moveSection(array $who, int $id, string $section, int $dir): void
+    {
+        self::own($who, $id);
+        $names = self::sectionNames($id);
+        $at = array_search($section, $names, true);
+        $to = $at === false ? false : $at + ($dir < 0 ? -1 : 1);
+        if ($at === false || $to < 0 || $to >= count($names)) {
+            return;
+        }
+        [$names[$at], $names[$to]] = [$names[$to], $names[$at]];
+        $rows = Db::all('SELECT id, section FROM print_paper_items WHERE paper_id = ? ORDER BY pos, id', [$id]);
+        $order = [];
+        foreach ($names as $n) {
+            foreach ($rows as $r) {
+                if ((string)$r['section'] === $n) {
+                    $order[] = (int)$r['id'];
+                }
+            }
+        }
+        self::writeOrder($id, $order);
+    }
+
+    /** Put one question at a place (1 = first), the others closing up around it. */
+    public static function moveTo(array $who, int $id, int $itemId, int $place): void
+    {
+        self::own($who, $id);
+        $order = array_map('intval', array_column(Db::all('SELECT id FROM print_paper_items WHERE paper_id = ? ORDER BY pos, id', [$id]), 'id'));
+        $at = array_search($itemId, $order, true);
+        if ($at === false) {
+            return;
+        }
+        array_splice($order, $at, 1);
+        array_splice($order, max(0, min(count($order), $place - 1)), 0, [$itemId]);
+        self::writeOrder($id, $order);
+    }
+
+    public const ARRANGE = ['level' => 'Easy first', 'chapter' => 'By chapter', 'shuffle' => 'Shuffle'];
+
+    /**
+     * Arrange the questions inside each section: easy first, by chapter, or
+     * shuffled. Sections keep their order and a passage's questions stay
+     * together in their own order.
+     */
+    public static function arrange(array $who, int $id, string $how): void
+    {
+        $p = self::own($who, $id);
+        if (!isset(self::ARRANGE[$how])) {
+            throw new InvalidArgumentException('Choose how to arrange the questions.');
+        }
+        $rank = array_flip(array_keys(self::LEVELS));
+        $units = [];
+        foreach (self::items($p) as $it) {
+            $sec = (string)$it['section'];
+            $pid = $it['q'] !== null ? (int)($it['q']['passage_id'] ?? 0) : 0;
+            $last = isset($units[$sec]) ? array_key_last($units[$sec]) : null;
+            if ($pid && $last !== null && $units[$sec][$last]['pid'] === $pid) {
+                $units[$sec][$last]['ids'][] = (int)$it['id'];
+                continue;
+            }
+            $units[$sec][] = ['pid' => $pid, 'ids' => [(int)$it['id']], 'n' => count($units[$sec] ?? []),
+                'level' => $rank[(string)($it['q']['difficulty'] ?? 'medium')] ?? 1, 'chapter' => (string)($it['q']['chapter_name'] ?? '')];
+        }
+        $order = [];
+        foreach ($units as $list) {
+            if ($how === 'shuffle') {
+                shuffle($list);
+            } else {
+                usort($list, static fn($a, $b) => ($how === 'level' ? $a['level'] <=> $b['level'] : strcasecmp($a['chapter'], $b['chapter'])) ?: $a['n'] <=> $b['n']);
+            }
+            foreach ($list as $u) {
+                array_push($order, ...$u['ids']);
+            }
+        }
+        self::writeOrder($id, $order);
+    }
+
+    /** A section renamed: what is kept per section follows it (migration 095). */
+    private static function onRename(int $id, string $from, string $to): void
+    {
     }
 
     // ---- printing -----------------------------------------------------------------------------

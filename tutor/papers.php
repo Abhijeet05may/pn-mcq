@@ -3,6 +3,11 @@
  * A teacher user's papers (lib/PrintPaper.php for the paper, lib/Tutor.php
  * for who may: migration 064). Their own papers, and starting one while their
  * access is open and they have papers left this month.
+ *
+ * 1.88.0: the quick paper takes a level mix (ready ones, or the teacher's own
+ * number of each level) and the questions new to them first; a DPP with no
+ * title is numbered after their last; every card can make the next paper of
+ * its series; ?chapter= ticks a chapter (from the Chapters page).
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/tutor_shell.php';
@@ -18,7 +23,8 @@ $error = null;
 $errorFor = '';
 $tplPick = ['pattern' => 0, 'chapters' => [], 'title' => ''];
 $maxQ = min(PrintPaper::MAX_ITEMS, (int)$access['max_questions']);
-$quick = ['kind' => 'dpp', 'chapters' => [], 'count' => (string)min(15, $maxQ), 'level' => 'mix', 'title' => ''];
+$quick = ['kind' => 'dpp', 'chapters' => array_filter([(int)($_GET['chapter'] ?? 0)]), 'count' => (string)min(15, $maxQ), 'level' => 'balanced', 'title' => '',
+    'fresh' => 1, 'own' => ['easy' => 6, 'medium' => 6, 'hard' => 3]];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -28,11 +34,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'quick') {
             // A whole paper from one form (1.78.0), then straight to it with Download PDF.
             $quick = ['kind' => (string)($_POST['q_kind'] ?? 'dpp'), 'chapters' => array_map('intval', (array)($_POST['chapter_ids'] ?? [])),
-                'count' => (string)($_POST['q_count'] ?? ''), 'level' => (string)($_POST['q_level'] ?? 'mix'), 'title' => (string)($_POST['q_title'] ?? '')];
-            $made = PrintPaper::quick($who, $quick['kind'], $quick['chapters'], (int)$quick['count'], $quick['level'], $quick['title']);
-            flash($made['added'] < $made['want']
+                'count' => (string)($_POST['q_count'] ?? ''), 'level' => (string)($_POST['q_level'] ?? 'mix'), 'title' => (string)($_POST['q_title'] ?? ''),
+                'fresh' => empty($_POST['q_fresh']) ? 0 : 1, 'own' => ['easy' => (int)($_POST['q_easy'] ?? 0), 'medium' => (int)($_POST['q_medium'] ?? 0), 'hard' => (int)($_POST['q_hard'] ?? 0)]];
+            $made = PrintPaper::quick($who, $quick['kind'], $quick['chapters'], (int)$quick['count'], $quick['level'], $quick['title'], (bool)$quick['fresh'], $quick['own']);
+            $msg = $made['added'] < $made['want']
                 ? 'Paper ready with ' . $made['added'] . ' of ' . $made['want'] . ' questions: the chapters chosen have no more of that level. Add more below, or download it as it is.'
-                : 'Paper ready: ' . $made['added'] . ' questions. Download it as a PDF, or change it below.', $made['added'] < $made['want'] ? 'error' : 'success');
+                : 'Paper ready: ' . $made['added'] . ' questions. Download it as a PDF, or change it below.';
+            foreach ($made['short'] as $l => [$got, $want]) {
+                if (isset(PrintPaper::LEVELS[$l]) && $made['added'] >= $made['want']) {
+                    $msg .= ' ' . PrintPaper::LEVELS[$l] . ' had only ' . $got . ' of ' . $want . '; the rest are of other levels.';
+                }
+            }
+            if ($made['reused'] > 0) {
+                $msg .= ' ' . $made['reused'] . ' had been on your earlier papers: there were not enough new ones.';
+            }
+            flash($msg, $made['added'] < $made['want'] ? 'error' : 'success');
+            redirect('tutor/paper.php?id=' . $made['id']);
+        }
+        if ($action === 'next') {
+            // The next paper of a card's series (1.88.0).
+            $made = PrintPaper::next($who, (int)($_POST['paper_id'] ?? 0));
+            flash('Next paper made: ' . $made['added'] . ' of ' . $made['want'] . ' questions' . ($made['reused'] > 0 ? '; ' . $made['reused'] . ' had been on your earlier papers' : '') . '.', $made['added'] < $made['want'] ? 'error' : 'success');
             redirect('tutor/paper.php?id=' . $made['id']);
         }
         if ($action === 'template') {
@@ -52,7 +74,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('tutor/paper.php?id=' . $id);
     } catch (RuntimeException | InvalidArgumentException $e) {
         $error = error_text($e);
-        $errorFor = in_array($action, ['quick', 'template'], true) ? $action : 'start';
+        $errorFor = in_array($action, ['quick', 'template', 'next'], true) ? $action : 'start';
     }
 }
 $templates = $access['can_start'] ? PrintPaper::templates() : [];
@@ -115,11 +137,45 @@ tutor_open('My papers', $tutor, 'papers');
             <div class="t-grid2">
                 <div class="t-field"><label for="tq-n">Questions <span class="s-small s-muted">up to <?= $maxQ ?></span></label><input type="number" id="tq-n" name="q_count" class="s-input" min="1" max="<?= $maxQ ?>" required value="<?= e($quick['count']) ?>"></div>
                 <div class="t-field"><label for="tq-l">Level</label>
-                    <select id="tq-l" name="q_level" class="s-select"><option value="mix">Mix</option><?php foreach (PrintPaper::LEVELS as $k => $l): ?><option value="<?= e($k) ?>" <?= $quick['level'] === $k ? 'selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select></div>
+                    <select id="tq-l" name="q_level" class="s-select">
+                        <optgroup label="A mix">
+                            <?php foreach (PrintPaper::MIXES as $k => [$l, $sh]): ?><option value="<?= e($k) ?>" <?= $quick['level'] === $k ? 'selected' : '' ?>><?= e($l) ?> (<?= (int)$sh['easy'] ?>/<?= (int)$sh['medium'] ?>/<?= (int)$sh['hard'] ?>)</option><?php endforeach; ?>
+                            <option value="mix" <?= $quick['level'] === 'mix' ? 'selected' : '' ?>>Any level</option>
+                            <option value="custom" <?= $quick['level'] === 'custom' ? 'selected' : '' ?>>My own numbers</option>
+                        </optgroup>
+                        <optgroup label="One level">
+                            <?php foreach (PrintPaper::LEVELS as $k => $l): ?><option value="<?= e($k) ?>" <?= $quick['level'] === $k ? 'selected' : '' ?>>Only <?= e(strtolower($l)) ?></option><?php endforeach; ?>
+                        </optgroup>
+                    </select></div>
             </div>
-            <div class="t-field"><label for="tq-t">Title <span class="s-small s-muted">optional, made for you if empty</span></label><input type="text" id="tq-t" name="q_title" class="s-input" maxlength="160" placeholder="DPP · Friction · <?= e(date('j M')) ?>" value="<?= e($quick['title']) ?>"></div>
+            <fieldset class="t-field tp-mix" id="tq-own" <?= $quick['level'] === 'custom' ? '' : 'data-hide' ?>>
+                <legend>My own numbers <span class="s-small s-muted">the paper has their total</span></legend>
+                <?php foreach (PrintPaper::LEVELS as $k => $l): ?>
+                    <label class="lv-<?= e($k) ?>"><span><?= e($l) ?></span><input type="number" name="q_<?= e($k) ?>" class="s-input" min="0" max="<?= $maxQ ?>" value="<?= (int)$quick['own'][$k] ?>"></label>
+                <?php endforeach; ?>
+            </fieldset>
+            <label class="tp-check"><input type="checkbox" name="q_fresh" value="1" <?= $quick['fresh'] ? 'checked' : '' ?>> <span>Questions not on my earlier papers first</span></label>
+            <div class="t-field"><label for="tq-t">Title <span class="s-small s-muted">optional, made for you if empty</span></label><input type="text" id="tq-t" name="q_title" class="s-input" maxlength="160" placeholder="<?= e($myChapters ? 'DPP ' . PrintPaper::nextNumber($who, 'dpp') . ' · ' . $myChapters[0]['name'] : 'DPP 01') ?>" value="<?= e($quick['title']) ?>"></div>
             <button type="submit" class="s-btn tq-go"><?= tutor_icon('bolt') ?> Make the paper</button>
         </form>
+        <script>
+            (function () {
+                // "My own numbers" shows its three boxes; the count box then follows their total.
+                var sel = document.getElementById('tq-l'), own = document.getElementById('tq-own'), n = document.getElementById('tq-n');
+                if (!sel || !own || !n) { return; }
+                var boxes = own.querySelectorAll('input');
+                var sync = function () {
+                    var custom = sel.value === 'custom';
+                    own.hidden = !custom;
+                    n.readOnly = custom;
+                    if (custom) { var t = 0; boxes.forEach(function (b) { t += Math.max(0, parseInt(b.value, 10) || 0); }); n.value = t; }
+                };
+                own.removeAttribute('data-hide');
+                sel.addEventListener('change', sync);
+                boxes.forEach(function (b) { b.addEventListener('input', sync); });
+                sync();
+            })();
+        </script>
     </section>
 <?php endif; ?>
 <?php if ($access['can_start']): ?>
@@ -167,6 +223,7 @@ tutor_open('My papers', $tutor, 'papers');
 <div class="s-split-main">
 <section class="s-card">
     <div class="th-card-head"><div class="s-label">Your papers<?= $list ? ' · ' . count($list) : '' ?></div><?php if ($access['can_start']): ?><a class="tp-new" href="<?= $myChapters ? '#quick' : '#start' ?>">+ New paper</a><?php endif; ?></div>
+    <?php if ($error && $errorFor === 'next'): ?><div class="notice notice-error" role="alert"><?= e($error) ?></div><?php endif; ?>
     <?php if ($list && $printWhy !== null): ?>
         <div class="tp-renew" role="note">
             <p><?= e($viewOnly ? 'Free plan: open a paper to see it here. Downloading and printing come with a plan.' : $printWhy) ?></p>
@@ -225,6 +282,7 @@ tutor_open('My papers', $tutor, 'papers');
                                 <a class="s-btn sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&download=1')) ?>" target="_blank" rel="noopener"><?= tutor_icon('download') ?> Download PDF</a>
                                 <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_out.php?id=' . $pid . '&key=1&download=1')) ?>" target="_blank" rel="noopener">Answer key</a>
                                 <a class="s-btn quiet sm" href="<?= e($open) ?>">Open</a>
+                                <?php if ($access['can_start']): ?><form method="post" action="<?= e(url('tutor/papers.php')) ?>" class="tp-card-next"><?= csrf_field() ?><input type="hidden" name="action" value="next"><input type="hidden" name="paper_id" value="<?= $pid ?>"><button type="submit" class="s-btn quiet sm" title="<?= e(PrintPaper::nextTitle((string)$p['title'])) ?>: new questions of the same kinds">Next →</button></form><?php endif; ?>
                             <?php elseif ($n > 0 && $viewOnly): ?>
                                 <a class="s-btn sm" href="<?= e(url('tutor/paper_view.php?id=' . $pid)) ?>">View</a>
                                 <a class="s-btn quiet sm" href="<?= e(url('tutor/paper_view.php?id=' . $pid . '&key=1')) ?>">Answer key</a>

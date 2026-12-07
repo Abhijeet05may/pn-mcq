@@ -521,3 +521,57 @@
 .tsu-faq details:first-of-type { margin-top: 8px; }
 .tsu-faq summary { cursor: pointer; padding: 11px 2px; font-size: 14.5px; font-weight: 600; color: var(--s-ink); }
 .tsu-faq details p { margin: 0 0 12px; font-size: 14px; color: var(--s-ink-dim); line-height: 1.55; }
+
+/* Building a paper (1.88.0): levels, swapping, the next paper, sections, passages. */
+.tp-levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+.tp-lv { display: inline-flex; align-items: center; gap: 4px; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--s-sunken); color: var(--s-ink-dim); white-space: nowrap; }
+.tp-lv::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.tp-lv.lv-easy { background: var(--s-ok-soft); color: var(--s-ok); }
+.tp-lv.lv-medium { background: var(--s-primary-soft); color: var(--s-primary); }
+.tp-lv.lv-hard { background: var(--s-warn-soft); color: var(--s-warn); }
+.tp-next { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 14px; padding: 12px;
+    border: 1px dashed var(--s-line); border-radius: 12px; }
+.tp-next > div { flex: 1 1 260px; display: grid; gap: 2px; min-width: 0; }
+.tp-next b { font-size: 14px; }
+.tp-next svg, .tp-sec svg { width: 15px; height: 15px; }
+.tp-arrange { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tp-tools .tp-at { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--s-ink-dim); }
+.tp-tools .tp-at .s-input { width: 64px; }
+.tp-swap { display: inline-flex; gap: 4px; padding-left: 6px; border-left: 1px solid var(--s-line-soft); }
+@media (max-width: 599px) { .tp-tools .tp-at .s-input { flex: 0 0 60px; width: 60px; } .tp-swap { border-left: 0; padding-left: 0; } }
+.tp-check { display: flex; gap: 8px; align-items: center; margin: 0 0 12px; font-size: 14px; }
+.tp-found-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
+.tp-used { font-size: 11.5px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--s-line); color: var(--s-ink-dim); }
+.tp-mix { border: 0; padding: 0; margin: 0 0 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tp-mix legend { padding: 0; margin-bottom: 6px; font-size: 14px; font-weight: 600; color: var(--s-ink); }
+.tp-mix label { display: grid; gap: 4px; padding: 8px; border-radius: 10px; background: var(--s-sunken); font-size: 13px; font-weight: 600; }
+.tp-mix label.lv-easy span { color: var(--s-ok); }
+.tp-mix label.lv-medium span { color: var(--s-primary); }
+.tp-mix label.lv-hard span { color: var(--s-warn); }
+.tp-mix .s-input { width: 100%; }
+.tp-passages { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; }
+.tp-passages li { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; padding: 10px; border: 1px solid var(--s-line-soft); border-radius: 10px; font-size: 13.5px; }
+.tp-passages li > div { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.tp-sec { padding: 10px 0; border-top: 1px solid var(--s-line-soft); }
+.tp-sec-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 6px; }
+.tp-sec-move { margin-left: auto; display: inline-flex; gap: 4px; }
+.tp-card-next { display: inline-flex; margin: 0; }
+
+/* Chapters (1.88.0): what each chapter has and how much is used. */
+.tc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 6px; }
+.tc-tools .s-input { flex: 1 1 220px; max-width: 360px; }
+.tc-legend { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.tc-group { margin: 18px 0 6px; font-size: 13px; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase; color: var(--s-ink-dim); }
+.tc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tc-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px; border: 1px solid var(--s-line-soft); border-radius: 12px; }
+.tc-main { flex: 1 1 240px; display: grid; gap: 6px; min-width: 0; }
+.tc-main > b { font-size: 15px; overflow-wrap: anywhere; }
+.tc-bar { height: 6px; border-radius: 999px; background: var(--s-sunken); overflow: hidden; }
+.tc-bar i { display: block; height: 100%; border-radius: 999px; background: var(--s-primary); }
+.tc-left { color: var(--s-ok); }
+.tc-left.none { color: var(--s-warn); }
+.tc-levels { display: flex; flex-wrap: wrap; gap: 4px; }
+.tp-tools .s-input { min-height: 36px; height: 36px; padding-top: 0; padding-bottom: 0; }
+.tp-tools .s-btn.sm { min-height: 36px; }
+@media (min-width: 600px) { .tp-tools input[name^="sec"] { width: 130px; } .tp-tools .tp-mk { width: 76px; } }

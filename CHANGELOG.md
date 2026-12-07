@@ -7,6 +7,34 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.88.0 — 7 December 2026
+
+- **Teacher accounts build papers by level.** The quick paper takes a mix
+  (Balanced 40/40/20, More easy, More hard, any level, one level, or their own
+  number of easy, medium and hard), and a mix short of a level is made up from
+  the others. On a paper, "Add questions by level" adds easy, medium and hard
+  at once; "Choose questions yourself" filters by kind and level, says how many
+  of each level the chapter has and how many are new, and marks a question used
+  on another paper.
+- **Questions not repeated**: every pick takes the questions never on their
+  papers first, then the ones used longest ago, and says how many had been used
+  (a switch on each form). Read from the papers they keep.
+- **Swap, Easier, Harder** beside each question: another of its chapter and
+  kind, at its level or one easier or harder, in the same place with the same
+  section and marks. A passage's questions are not swapped alone.
+- **Passages**: "Add a passage" puts a passage and all its questions on the
+  paper.
+- **The next paper of a series**: "Make the next one" on a paper and "Next"
+  on each card make a paper with the same chapters, kinds, levels, sections,
+  marks and details, new questions (never the last paper's) and the title's
+  number moved on (DPP 07 → DPP 08). A DPP with no title is numbered after
+  their last. It is one of the month's papers.
+- **Chapters**: a page with each chapter's questions by level, how many they
+  have used and how many are new, and "Make a paper" from it.
+- **Arranging**: sections renamed, given one mark for all their questions and
+  moved up or down as a whole; questions arranged easy first, by chapter or
+  shuffled inside each section (a passage stays together), or put at a number.
+  The list's numbers are now always the printed ones. No migration.
 ## 1.87.1 — 7 December 2026
 
 - **Help & support laid out in two columns** on a computer: the form with
