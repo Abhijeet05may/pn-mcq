@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/chapter_options.php';
 require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
@@ -266,7 +267,7 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="p-ch">Chapter</label>
                     <select id="p-ch" name="pchapter" class="form-control" onchange="this.form.submit()">
                         <option value="0">Every chapter</option>
-                        <?php foreach ($chapters as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $poolChapter === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?> — <?= e((string)$c['category']) ?></option><?php endforeach; ?>
+                        <?= chapter_options($chapters, $poolChapter) ?>
                     </select>
                 </div>
                 <noscript><div class="form-group"><button type="submit" class="btn">Show</button></div></noscript>
@@ -300,7 +301,7 @@ require __DIR__ . '/../includes/header.php';
                     <label class="form-label" for="b-ch">Chapter</label>
                     <select id="b-ch" name="chapter_id" class="form-control" required>
                         <option value="">Choose</option>
-                        <?php foreach ($chapters as $c): ?><option value="<?= (int)$c['id'] ?>"><?= e((string)$c['name']) ?> — <?= e((string)$c['category']) ?></option><?php endforeach; ?>
+                        <?= chapter_options($chapters) ?>
                     </select>
                 </div>
                 <div class="form-group">

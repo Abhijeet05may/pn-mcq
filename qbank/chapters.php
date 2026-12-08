@@ -38,7 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     // Back to the tab the chapter belongs to, which is not
     // necessarily the tab it was added from.
-    redirect('qbank/chapters.php?category=' . urlencode($category));
+    $back = (int)($_POST['subject_id'] ?? 0);
+    redirect('qbank/chapters.php?category=' . urlencode($category) . ($back > 0 && Subject::many() ? '&subject=' . $back : ''));
   }
 
   if ($action === 'delete') {
@@ -66,12 +67,40 @@ $chapters = Chapter::all($activeCategory);
 $subjects     = Subject::all();
 $showSubjects = count($subjects) > 1;
 
+// A tab per subject (1.97.0): the course's chapters of one subject, or all.
+// ?subject= also picks the subject a new chapter starts with (the Subjects page's "Add a chapter").
+$subjectCounts = [];
+foreach ($chapters as $ch) {
+  $subjectCounts[(int)$ch['subject_id']] = ($subjectCounts[(int)$ch['subject_id']] ?? 0) + 1;
+}
+$subjectTabs = array_values(array_filter($subjects, static fn($sb) => (int)$sb['is_active'] === 1 || isset($subjectCounts[(int)$sb['id']])));
+$activeSubject = $showSubjects ? (int)($_GET['subject'] ?? 0) : 0;
+if ($activeSubject > 0 && !in_array($activeSubject, array_map(static fn($sb) => (int)$sb['id'], $subjectTabs), true)) {
+  $activeSubject = 0;
+}
+$activeSubjectName = '';
+foreach ($subjects as $sb) {
+  if ((int)$sb['id'] === $activeSubject) {
+    $activeSubjectName = (string)$sb['name'];
+  }
+}
+$shownChapters = $activeSubject > 0 ? array_values(array_filter($chapters, static fn($ch) => (int)$ch['subject_id'] === $activeSubject)) : $chapters;
+$newSubject = $activeSubject > 0 ? $activeSubject : Subject::DEFAULT_ID;
+$keep = $activeSubject > 0 ? '&amp;subject=' . $activeSubject : '';
+
 $pageTitle = 'Chapters';
 $area      = AREA_QBANK;
 $navKey    = 'chapters';
 require __DIR__ . '/../includes/header.php';
 ?>
 <?= pp_assets() ?>
+<style>
+  .ch-subjects { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-3) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+  .ch-subjects a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font-size: 14px; text-decoration: none; }
+  .ch-subjects a:hover { border-color: var(--accent); color: var(--accent); }
+  .ch-subjects a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+  .ch-subjects span { font-size: 12px; color: var(--text-muted); }
+</style>
 
 <div class="panel">
   <div class="panel-body">
@@ -79,11 +108,21 @@ require __DIR__ . '/../includes/header.php';
     <div class="tab-row">
       <?php foreach (Course::names() as $cat): ?>
         <a class="btn <?= $cat === $activeCategory ? 'btn-primary' : '' ?>"
-          href="?category=<?= urlencode($cat) ?>"><?= e($cat) ?></a>
+          href="?category=<?= urlencode($cat) ?><?= $keep ?>"><?= e($cat) ?></a>
       <?php endforeach; ?>
       <span style="flex: 1;"></span>
-      <a class="btn btn-primary" href="?category=<?= urlencode($activeCategory) ?>&amp;open=chapter#pp-chapter" data-pp="pp-chapter" id="btn-add">+ Add a chapter</a>
+      <?php if (StaffAccess::allowsPage('admin/subjects.php')): ?><a class="btn" href="<?= e(url('admin/subjects.php')) ?>">Subjects</a><?php endif; ?>
+      <a class="btn btn-primary" href="?category=<?= urlencode($activeCategory) ?><?= $keep ?>&amp;open=chapter#pp-chapter" data-pp="pp-chapter" id="btn-add">+ Add a chapter</a>
     </div>
+
+    <?php if ($showSubjects): ?>
+      <nav class="ch-subjects" aria-label="Subject">
+        <a href="?category=<?= urlencode($activeCategory) ?>"<?= $activeSubject === 0 ? ' aria-current="page"' : '' ?>>All subjects <span><?= count($chapters) ?></span></a>
+        <?php foreach ($subjectTabs as $sb): ?>
+          <a href="?category=<?= urlencode($activeCategory) ?>&amp;subject=<?= (int)$sb['id'] ?>"<?= $activeSubject === (int)$sb['id'] ? ' aria-current="page"' : '' ?>><?= e($sb['name']) ?> <span><?= (int)($subjectCounts[(int)$sb['id']] ?? 0) ?></span></a>
+        <?php endforeach; ?>
+      </nav>
+    <?php endif; ?>
 
     <p class="hint" style="margin-bottom: 0;">
       Turning off <em>Visible</em> keeps a chapter and its questions but takes
@@ -120,7 +159,7 @@ require __DIR__ . '/../includes/header.php';
           <label class="form-label" for="edit-subject">Subject</label>
           <select id="edit-subject" name="subject_id" class="form-control" required>
             <?php foreach ($subjects as $sub): ?>
-              <option value="<?= (int)$sub['id'] ?>">
+              <option value="<?= (int)$sub['id'] ?>"<?= (int)$sub['id'] === $newSubject ? ' selected' : '' ?>>
                 <?= e($sub['name']) ?><?= $sub['is_active'] ? '' : ' (switched off)' ?>
               </option>
             <?php endforeach; ?>
@@ -139,7 +178,7 @@ require __DIR__ . '/../includes/header.php';
         <span>Visible to students</span>
       </label>
      </div>
-     <div class="pp-foot"><a class="btn pp-close" href="?category=<?= urlencode($activeCategory) ?>">Cancel</a><button type="submit" class="btn btn-primary" id="btn-save">Add chapter</button></div>
+     <div class="pp-foot"><a class="btn pp-close" href="?category=<?= urlencode($activeCategory) ?><?= $keep ?>">Cancel</a><button type="submit" class="btn btn-primary" id="btn-save">Add chapter</button></div>
     </form>
 <?= pp_close() ?>
 
@@ -159,17 +198,17 @@ require __DIR__ . '/../includes/header.php';
         </tr>
       </thead>
       <tbody>
-        <?php if ($chapters === []): ?>
+        <?php if ($shownChapters === []): ?>
           <tr>
             <td colspan="8">
               <div class="empty-state">
-                <strong>No chapters in <?= e($activeCategory) ?></strong>
-                Press Add a chapter.
+                <strong>No <?= e($activeSubjectName !== '' ? $activeSubjectName . ' ' : '') ?>chapters in <?= e($activeCategory) ?> yet</strong>
+                Press Add a chapter to add the first one, then add its questions.
               </div>
             </td>
           </tr>
         <?php else: ?>
-          <?php foreach ($chapters as $ch):
+          <?php foreach ($shownChapters as $ch):
             $counts = [
               (int)($ch['count_single']    ?? 0),
               (int)($ch['count_multiple']  ?? 0),
@@ -182,7 +221,7 @@ require __DIR__ . '/../includes/header.php';
               <td class="num"><?= (int)$ch['sort_order'] ?></td>
               <td class="cell-main">
                 <?= e($ch['name']) ?>
-                <?php if ($showSubjects): ?>
+                <?php if ($showSubjects && $activeSubject === 0): ?>
                   <span class="pill"><?= e($ch['subject_name'] ?? '—') ?></span>
                 <?php endif; ?>
               </td>

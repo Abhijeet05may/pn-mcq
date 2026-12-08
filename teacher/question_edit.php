@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/chapter_options.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('class_tests');
@@ -198,7 +199,7 @@ $cancelHref = url('teacher/questions.php');
           <label for="f-chap" class="qe-label">Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>
             <option value="">Choose a chapter</option>
-            <?php foreach ($chapters as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)$q['chapter_id'] === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?> — <?= e((string)$c['category']) ?></option><?php endforeach; ?>
+            <?= chapter_options($chapters, (int)$q['chapter_id']) ?>
           </select>
         </div>
         <div>

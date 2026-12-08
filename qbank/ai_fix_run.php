@@ -106,7 +106,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$chapterList = Db::all('SELECT id, name, category FROM chapters ORDER BY category, sort_order, name');
+$chapterList = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 $chapterNames = array_column($chapterList, 'name', 'id');
 // Checked means checked as the question now stands, the same test a run uses.
 $byChapter = Db::all(
@@ -287,9 +289,7 @@ $limit = AiFixer::dailyLimit();
             <div class="form-group">
                 <label class="form-label" for="fx-ch">Chapters</label>
                 <select id="fx-ch" name="chapters[]" class="form-control" multiple size="10">
-                    <?php foreach ($chapterList as $c): ?>
-                        <option value="<?= (int)$c['id'] ?>"><?= e($c['name']) ?> — <?= e($c['category']) ?></option>
-                    <?php endforeach; ?>
+                    <?= chapter_options($chapterList) ?>
                 </select>
                 <span class="pp-sub">None chosen means every chapter. Ctrl-click to choose several.</span>
             </div>

@@ -105,7 +105,9 @@ if ($id && $_SERVER['REQUEST_METHOD'] !== 'POST' && !empty($q['chapter_id'])) {
 // Chapters are unique by (name, category), so two can share a name.
 // Without the category beside it the list shows the same word twice
 // and there is no way to tell which one is which.
-$chapters = Db::all("SELECT id, name, category FROM chapters ORDER BY category, sort_order, name");
+$chapters = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 $passages = Db::all("SELECT id, title FROM passages ORDER BY created_at DESC");
 
 $pageTitle = $id ? 'Edit Question' : 'New Question';
@@ -347,9 +349,7 @@ $cancelHref = $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] 
           <label for="f-chap" class="qe-label">Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>
             <option value="">Choose a chapter</option>
-            <?php foreach ($chapters as $ch): ?>
-              <option value="<?= $ch['id'] ?>" data-category="<?= e($ch['category']) ?>" <?= $q['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
-            <?php endforeach; ?>
+            <?= chapter_options($chapters, (int)($q['chapter_id'] ?? 0)) ?>
           </select>
         </div>
 

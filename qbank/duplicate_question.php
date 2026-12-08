@@ -79,7 +79,9 @@ $totalPages = max(1, (int)ceil($totalGroups / $perPage));
 $page = min($page, $totalPages);
 $shown = array_slice($groups, ($page - 1) * $perPage, $perPage);
 
-$allChapters = Db::all("SELECT id, name, category FROM chapters ORDER BY name ASC");
+$allChapters = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 $query = array_filter(['view' => $view === 'near' ? 'near' : null, 'search' => $search, 'chapter' => $chapterFilter ?: null,
     'sort' => $sort !== 'chapter_asc' ? $sort : null, 'page' => $page > 1 ? $page : null]);
@@ -126,11 +128,7 @@ $snippet = static function (string $text, int $len): string {
                 <label for="f-chapter" class="form-label">Chapter</label>
                 <select name="chapter" id="f-chapter" class="form-control">
                     <option value="0">Any Chapter</option>
-                    <?php foreach ($allChapters as $ch): ?>
-                        <option value="<?= (int)$ch['id'] ?>" <?= $chapterFilter === (int)$ch['id'] ? 'selected' : '' ?>>
-                            <?= e($ch['name']) ?> (<?= e($ch['category']) ?>)
-                        </option>
-                    <?php endforeach; ?>
+                    <?= chapter_options($allChapters, $chapterFilter) ?>
                 </select>
             </div>
 

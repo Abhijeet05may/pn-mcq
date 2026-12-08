@@ -20,6 +20,9 @@ $q_source   = $listSource ?? (isset($sources[$_GET['source'] ?? '']) ? (string)$
 
 $q_search   = trim($_GET['q'] ?? '');
 $q_chapter  = (int)($_GET['chapter_id'] ?? 0);
+// A subject (1.97.0), offered only once there is more than one.
+$manySubjects = Subject::many();
+$q_subject  = $manySubjects ? (int)($_GET['subject_id'] ?? 0) : 0;
 $q_category = trim($_GET['category'] ?? '');
 $q_type     = trim($_GET['type'] ?? '');
 $q_diff     = trim($_GET['difficulty'] ?? '');
@@ -50,7 +53,7 @@ $offset = ($page - 1) * $limit;
 // Shared with the demo test, so "Try a demo test" draws from exactly the
 // questions this list shows.
 [$whereClause, $params] = Question::listWhere([
-    'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
+    'q' => $q_search, 'chapter_id' => $q_chapter, 'subject_id' => $q_subject, 'category' => $q_category, 'type' => $q_type,
     'difficulty' => $q_diff, 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
     'import' => $q_import, 'results' => $q_results,
 ]);
@@ -70,7 +73,7 @@ $totalPages = max(1, (int)ceil($total / $limit));
 $levelCounts = null;
 if ($q_chapter > 0 || $q_category !== '') {
     [$lw, $lp] = Question::listWhere([
-        'q' => $q_search, 'chapter_id' => $q_chapter, 'category' => $q_category, 'type' => $q_type,
+        'q' => $q_search, 'chapter_id' => $q_chapter, 'subject_id' => $q_subject, 'category' => $q_category, 'type' => $q_type,
         'difficulty' => '', 'visible' => $q_visible, 'problem' => $q_problem, 'source' => $q_source, 'topic' => $q_topic, 'verified' => $q_verified,
         'import' => $q_import, 'results' => $q_results,
     ]);
@@ -98,9 +101,10 @@ $qParams[] = $limit;
 $qParams[] = $offset;
 
 $sql = "
-    SELECT q.*, c.name AS chapter_name, p.content AS passage_content" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
+    SELECT q.*, c.name AS chapter_name, sj.name AS subject_name, p.content AS passage_content" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
       FROM questions q
       LEFT JOIN chapters c ON q.chapter_id = c.id
+      LEFT JOIN subjects sj ON sj.id = c.subject_id
       LEFT JOIN passages p ON p.id = q.passage_id
       " . (Question::topicReady() ? 'LEFT JOIN topics tp ON tp.id = q.topic_id' : '') . "
      WHERE $whereClause
@@ -126,7 +130,8 @@ if ($questions) {
 $itemStats = $questions ? ItemStats::of(array_column($questions, 'id')) : [];
 require_once __DIR__ . '/../includes/item_stats_view.php';
 
-$chaptersList = Db::all("SELECT id, name, category FROM chapters ORDER BY sort_order, name");
+$chaptersList = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
 
 $importsWaiting = StaffAccess::allows('bank.edit') ? ImportBatch::waiting($q_chapter, $q_import) : [];
 
@@ -214,7 +219,7 @@ foreach ($importsWaiting as $w): ?>
 <?php
 // The filters on a phone fold away behind one button (assets/css/admin.css,
 // "Questions list on a phone"); it says how many are set.
-$activeFilters = count(array_filter([$q_search, $q_category, $q_chapter ?: '', $q_topic, $q_type, $q_diff, $q_visible, $q_verified, $q_problem, $q_results,
+$activeFilters = count(array_filter([$q_search, $q_subject ?: '', $q_category, $q_chapter ?: '', $q_topic, $q_type, $q_diff, $q_visible, $q_verified, $q_problem, $q_results,
     $listSource === null ? $q_source : ''], static fn($v): bool => (string)$v !== ''));
 $newHref = $listSource === 'ai' ? 'ai_studio.php' : (StaffAccess::allows('bank.edit') ? 'question_edit.php' : '');
 $newLabel = $listSource === 'ai' ? '+ Write more with AI' : '+ New Question';
@@ -233,6 +238,18 @@ $newLabel = $listSource === 'ai' ? '+ Write more with AI' : '+ New Question';
         <input type="text" name="q" id="f-q" value="<?= e($q_search) ?>" class="form-control" placeholder="Keywords...">
       </div>
       
+      <?php if ($manySubjects): ?>
+      <div class="form-group" style="margin-bottom: 0;">
+        <label for="f-subject" class="form-label">Subject</label>
+        <select name="subject_id" id="f-subject" class="form-control">
+          <option value="">Any subject</option>
+          <?php foreach (Subject::options() as $sid => $sname): ?>
+            <option value="<?= (int)$sid ?>" <?= $q_subject === (int)$sid ? 'selected' : '' ?>><?= e($sname) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php endif; ?>
+
       <div class="form-group" style="margin-bottom: 0;">
         <label for="f-cat" class="form-label">Category</label>
         <select name="category" id="f-cat" class="form-control">
@@ -247,9 +264,7 @@ $newLabel = $listSource === 'ai' ? '+ Write more with AI' : '+ New Question';
         <label for="f-chapter" class="form-label">Chapter</label>
         <select name="chapter_id" id="f-chapter" class="form-control">
           <option value="">Any Chapter</option>
-          <?php foreach ($chaptersList as $ch): ?>
-            <option value="<?= e((string)$ch['id']) ?>" data-category="<?= e($ch['category']) ?>" <?= $q_chapter === (int)$ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
-          <?php endforeach; ?>
+          <?= chapter_options($chaptersList, $q_chapter, 'name') ?>
         </select>
       </div>
 
@@ -417,9 +432,7 @@ $newLabel = $listSource === 'ai' ? '+ Write more with AI' : '+ New Question';
     </select>
     <select name="chapter_id" id="bulk-chapter" class="form-control" style="display: none;">
       <option value="">Choose the chapter…</option>
-      <?php foreach ($chaptersList as $ch): ?>
-        <option value="<?= (int)$ch['id'] ?>"><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
-      <?php endforeach; ?>
+      <?= chapter_options($chaptersList) ?>
     </select>
     <?php if ($chapterTopics): ?>
       <select name="topic_id" id="bulk-topic" class="form-control" style="display: none;">
@@ -525,7 +538,7 @@ $newLabel = $listSource === 'ai' ? '+ Write more with AI' : '+ New Question';
                   </div>
                 </template>
               </td>
-              <td class="ql-ch"><?= e($q['chapter_name'] ?: '—') ?><?php if (!empty($q['topic_name'])): ?><span class="cell-sub" style="display: block;"><?= e((string)$q['topic_name']) ?></span><?php endif; ?></td>
+              <td class="ql-ch"><?php if ($manySubjects && !empty($q['subject_name'])): ?><span class="pill ql-subject"><?= e((string)$q['subject_name']) ?></span> <?php endif; ?><?= e($q['chapter_name'] ?: '—') ?><?php if (!empty($q['topic_name'])): ?><span class="cell-sub" style="display: block;"><?= e((string)$q['topic_name']) ?></span><?php endif; ?></td>
               <td class="ql-lv">
                 <span style="font-size: 13px; text-transform: capitalize; color: var(--text-secondary);"><?= e($q['difficulty']) ?></span>
                 <?php if (!$q['is_active']): ?>
@@ -815,39 +828,29 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 document.addEventListener('DOMContentLoaded', function() {
+    // The chapter list narrows to the course and subject chosen, keeping its subject headings (1.97.0).
     const catSelect = document.getElementById('f-cat');
+    const subSelect = document.getElementById('f-subject');
     const chSelect = document.getElementById('f-chapter');
-    if (!catSelect || !chSelect) return;
-    
-    const chOptions = Array.from(chSelect.options);
-    
+    if (!chSelect || (!catSelect && !subSelect)) return;
+
     function filterChapters() {
-        const selectedCat = catSelect.value;
-        const currentSelectedCh = chSelect.value;
-        
-        // Remove all options except the first "Any Chapter"
-        while (chSelect.options.length > 1) {
-            chSelect.remove(1);
-        }
-        
-        let stillHasCurrent = false;
-        
-        for (let i = 1; i < chOptions.length; i++) {
-            const opt = chOptions[i];
-            const optCat = opt.getAttribute('data-category');
-            
-            if (!selectedCat || optCat === selectedCat) {
-                chSelect.add(opt.cloneNode(true));
-                if (opt.value === currentSelectedCh) {
-                    stillHasCurrent = true;
-                }
-            }
-        }
-        
-        chSelect.value = stillHasCurrent ? currentSelectedCh : '';
+        const cat = catSelect ? catSelect.value : '';
+        const sub = subSelect ? subSelect.value : '';
+        let keep = false;
+        chSelect.querySelectorAll('option').forEach(function (opt) {
+            if (!opt.value) return;
+            const show = (!cat || opt.dataset.category === cat) && (!sub || opt.dataset.subject === sub);
+            opt.hidden = !show;
+            opt.disabled = !show;
+            if (show && opt.selected) keep = true;
+        });
+        chSelect.querySelectorAll('optgroup').forEach(function (g) { g.hidden = !g.querySelector('option:not([hidden])'); });
+        if (!keep) chSelect.value = '';
     }
-    
-    catSelect.addEventListener('change', filterChapters);
+
+    if (catSelect) catSelect.addEventListener('change', filterChapters);
+    if (subSelect) subSelect.addEventListener('change', filterChapters);
     filterChapters();
 });
 </script>

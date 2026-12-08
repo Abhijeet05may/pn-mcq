@@ -78,9 +78,7 @@ final class TeacherTest
     public static function chapters(int $tid): array
     {
         $subjects = Teacher::subjects($tid);
-        return Db::all('SELECT c.id, c.name, c.category, c.subject_id FROM chapters c'
-            . ($subjects !== null ? ' WHERE c.subject_id IN (' . implode(',', array_map('intval', $subjects)) . ')' : '')
-            . ' ORDER BY c.category, c.sort_order, c.name');
+        return Subject::chapters($subjects !== null ? 'c.subject_id IN (' . implode(',', array_map('intval', $subjects ?: [0])) . ')' : '1=1');
     }
 
     private static function chapterAllowed(int $tid, int $chapterId): ?array

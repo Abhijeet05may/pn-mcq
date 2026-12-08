@@ -1110,6 +1110,11 @@ final class Question
             $where[] = 'q.chapter_id = ?';
             $params[] = (int)$f['chapter_id'];
         }
+        // A subject (1.97.0): a question's subject is its chapter's.
+        if ((int)($f['subject_id'] ?? 0) > 0) {
+            $where[] = 'c.subject_id = ?';
+            $params[] = (int)$f['subject_id'];
+        }
         if (($f['category'] ?? '') !== '') {
             $where[] = 'c.category = ?';
             $params[] = $f['category'];

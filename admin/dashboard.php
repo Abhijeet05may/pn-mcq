@@ -152,6 +152,8 @@ $bank = Db::one(
        FROM questions WHERE " . Question::bankSql()
 ) ?? [];
 $bankTotal    = (int)($bank['total'] ?? 0);
+// By subject, once there is more than one (1.97.0).
+$bySubject = $seeBank && Subject::many() ? array_values(array_filter(Subject::all(), static fn($sb) => (int)$sb['is_active'] === 1)) : [];
 $chapterCount = (int)Db::value('SELECT COUNT(*) FROM chapters');
 
 $recentImports = !$seeImports ? [] : Db::all(
@@ -810,6 +812,15 @@ $nowHm = date('H:i');
             <li><span class="dash-key dash-seq-<?= (int)$step ?>" aria-hidden="true"></span><span><?= e($label) ?></span><strong><?= round($n / $bankTotal * 100) ?>%</strong><span class="cell-sub"><?= number_format($n) ?></span></li>
           <?php endforeach; ?>
         </ul>
+        <?php if ($bySubject): ?>
+          <h3 class="ad-sub">By subject</h3>
+          <div class="dash-types">
+            <?php foreach ($bySubject as $sb): ?>
+              <a href="<?= e(url('qbank/questions.php?subject_id=' . (int)$sb['id'])) ?>"><strong><?= number_format((int)$sb['question_count']) ?></strong><span><?= e($sb['name']) ?></span></a>
+            <?php endforeach; ?>
+          </div>
+          <h3 class="ad-sub">By kind</h3>
+        <?php endif; ?>
         <div class="dash-types">
           <?php foreach (QUESTION_TYPES as $key => $label): ?>
             <a href="<?= e(url('qbank/questions.php?type=' . $key)) ?>"><strong><?= number_format((int)($bank['t_' . $key] ?? 0)) ?></strong><span><?= e($label) ?></span></a>

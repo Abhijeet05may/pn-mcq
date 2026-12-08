@@ -59,7 +59,9 @@ if ($ready) {
     $counts = Question::verifyCounts($chapterId);
     $mine = (int)Db::value("SELECT COUNT(*) FROM questions q WHERE $where AND q.edited_by = ?", [(int)$me['id']]);
 }
-$chapters = Db::all('SELECT id, name, category FROM chapters ORDER BY category, sort_order, name');
+$chapters = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 $pageTitle = 'Check questions';
 $area      = AREA_QBANK;
@@ -80,7 +82,7 @@ require __DIR__ . '/../includes/header.php';
                 <select id="v-ch" name="chapter_id" class="form-control" onchange="this.form.submit()">
                     <option value="0">Every chapter</option>
                     <?php $cat = null; foreach ($chapters as $c):
-                        if ($c['category'] !== $cat): ?><?= $cat !== null ? '</optgroup>' : '' ?><optgroup label="<?= e((string)($c['category'] ?: 'Other')) ?>"><?php $cat = $c['category']; endif; ?>
+                        if (chapter_group($c) !== $cat): ?><?= $cat !== null ? '</optgroup>' : '' ?><optgroup label="<?= e(chapter_group($c)) ?>"><?php $cat = chapter_group($c); endif; ?>
                         <option value="<?= (int)$c['id'] ?>" <?= $chapterId === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?></option>
                     <?php endforeach; ?><?= $cat !== null ? '</optgroup>' : '' ?>
                 </select>

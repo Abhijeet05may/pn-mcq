@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/chapter_options.php';
 require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_QBANK);
@@ -54,10 +55,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $chapters = Db::all(
-    'SELECT c.id, c.name, c.category, COUNT(t.id) AS topic_count
-       FROM chapters c LEFT JOIN topics t ON t.chapter_id = c.id
-      GROUP BY c.id, c.name, c.category, c.sort_order
-      ORDER BY c.category, c.sort_order, c.name'
+    'SELECT c.id, c.name, c.category, c.subject_id, s.name AS subject_name, COUNT(t.id) AS topic_count
+       FROM chapters c LEFT JOIN topics t ON t.chapter_id = c.id LEFT JOIN subjects s ON s.id = c.subject_id
+      GROUP BY c.id, c.name, c.category, c.sort_order, c.subject_id, s.name, s.sort_order
+      ORDER BY COALESCE(s.sort_order, 9999), s.name, c.category, c.sort_order, c.name'
 );
 $chapter = $chapterId ? Chapter::find($chapterId) : null;
 $topics = $chapter ? Topic::forChapter($chapterId) : [];
@@ -77,8 +78,8 @@ require __DIR__ . '/../includes/header.php';
             <select id="t-ch" name="chapter" class="form-control" onchange="this.form.submit()">
                 <option value="">Choose a chapter…</option>
                 <?php $cat = null; foreach ($chapters as $c): ?>
-                    <?php if ($c['category'] !== $cat): ?>
-                        <?php if ($cat !== null): ?></optgroup><?php endif; $cat = $c['category']; ?>
+                    <?php if (chapter_group($c) !== $cat): ?>
+                        <?php if ($cat !== null): ?></optgroup><?php endif; $cat = chapter_group($c); ?>
                         <optgroup label="<?= e($cat) ?>">
                     <?php endif; ?>
                     <option value="<?= (int)$c['id'] ?>" <?= $chapterId === (int)$c['id'] ? 'selected' : '' ?>>

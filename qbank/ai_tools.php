@@ -67,8 +67,9 @@ try {
 
         case 'tags':
             $chapters = [];
-            foreach (Db::all('SELECT id, name, category FROM chapters ORDER BY category, sort_order, name') as $c) {
-                $chapters[(int)$c['id']] = $c['name'] . ' (' . $c['category'] . ')';
+            // The subject first once there is more than one, so a Chemistry question is never filed under Physics.
+            foreach (Subject::chapters() as $c) {
+                $chapters[(int)$c['id']] = (Subject::many() && $c['subject_name'] ? $c['subject_name'] . ': ' : '') . $c['name'] . ' (' . $c['category'] . ')';
             }
             $t = Ai::suggestTags($staffId, form_question(), $chapters);
             qai_reply(['ok' => true] + $t + ['chapter_name' => $t['chapter_id'] ? $chapters[$t['chapter_id']] : null]);

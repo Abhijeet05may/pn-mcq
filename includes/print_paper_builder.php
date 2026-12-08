@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/popup.php';
+require_once __DIR__ . '/chapter_options.php';
 /**
  * Building one paper to print (lib/PrintPaper.php, migration 059), shared
  * by qbank/print_paper.php and teacher/print_paper.php. The page has
@@ -94,7 +95,7 @@ $chapterSelect = static function (string $name, int $chosen, string $idAttr) use
     <select id="<?= e($idAttr) ?>" name="<?= e($name) ?>" class="form-control" required>
         <option value="">Choose a chapter</option>
         <?php $cat = null; foreach ($chapters as $c):
-            if ($c['category'] !== $cat): ?><?= $cat !== null ? '</optgroup>' : '' ?><optgroup label="<?= e((string)($c['category'] ?: 'Other')) ?>"><?php $cat = $c['category']; endif; ?>
+            if (chapter_group($c) !== $cat): ?><?= $cat !== null ? '</optgroup>' : '' ?><optgroup label="<?= e(chapter_group($c)) ?>"><?php $cat = chapter_group($c); endif; ?>
             <option value="<?= (int)$c['id'] ?>" <?= $chosen === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?></option>
         <?php endforeach; ?><?= $cat !== null ? '</optgroup>' : '' ?>
     </select>

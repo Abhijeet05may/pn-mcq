@@ -26,6 +26,7 @@ final class Help
         'qbank/questions.php' => [
             'Every question in the bank. Find, check, change or remove questions from here.',
             [
+                'Once there is more than one subject, Subject narrows the list to one (Physics, Chemistry…), the chapter list keeps only that subject\'s chapters, and each question shows its subject beside its chapter.',
                 'Use the filters to narrow the list by chapter, type, level, status or where a question came from (typed in, file import, AI), then press Filter. Clear puts everything back. With a chapter chosen, Topic narrows it to one of its topics, or to the questions with no topic yet.',
                 'With a chapter or category chosen, the cards above the filters count its Easy, Medium and Hard questions and the total, with the other filters applied. Click a card to list only that level; Total shows every level again.',
                 'Preview, under each question, opens the whole question in a window: passage, figures, options with the key marked (or the numerical answer) and the solution with its figures. Previous and Next (or the arrow keys) move through the list; Esc closes it.',
@@ -116,7 +117,7 @@ final class Help
                 'Order decides where the chapter appears in lists. Smaller numbers come first.',
                 'A chapter can only be deleted when it holds no questions. Move or delete its questions first.',
                 'Publish sends a chapter\'s questions to the live website. It appears once the chapter has questions.',
-                'When more than one subject exists, each chapter is filed under one. Subjects are added by the super admin.',
+                'When more than one subject exists, each chapter is filed under one, and the row of subjects under the tabs shows one subject\'s chapters (with how many). Add a chapter from a subject\'s row and that subject is already chosen. The Subjects button opens the list of subjects, where an admin adds Chemistry, Biology or any other.',
                 'Topics opens the list of topics inside a chapter, which the AI question generator writes about.',
             ],
         ],
@@ -1645,9 +1646,12 @@ final class Help
         ],
 
         'admin/subjects.php' => [
-            'The subjects the institute teaches.',
+            'The subjects the institute teaches: Physics, Chemistry, Biology or any other.',
             [
-                'Add a subject here, tick it under each course that teaches it on Courses, then file chapters under it from Question bank, Chapters.',
+                'To teach a new subject: add it here (a common one with one press, or + Add a subject and type its name), then press + Add a chapter on its card, then add questions to those chapters as usual.',
+                'In the Add or Edit window, tick the courses that teach the subject. A course\'s page and plans list its subjects.',
+                '"Set up subjects for your courses" appears when a course usually teaches subjects it does not have here (JEE: Physics, Chemistry, Mathematics; NEET: Physics, Chemistry, Biology). One press adds them; nothing is removed.',
+                'Each card shows the subject\'s chapters and questions. Questions opens the question list for that subject only.',
                 'A section of a mock paper can be tied to a subject from Marking, so each section draws from the right chapters.',
                 'Students are asked to choose a subject only when more than one has chapters they can see.',
                 'Switching a subject off hides it from the lists without touching its chapters. A subject holding chapters cannot be deleted.',

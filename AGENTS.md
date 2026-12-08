@@ -3620,6 +3620,35 @@ writer, now also of `note_class_batches`; owner's request of 6 Dec 2026).
 - Tests: `tools/test_notes.php`, `test_materials.php`,
   `test_content_reach_http.php`, `test_tutor_extras.php`.
 
+## Later additions (no migration, 1.97.0)
+
+**Every subject in the bank** (owner's request of 8 Dec 2026: Chemistry,
+Biology and any subject the admin adds, beside Physics). Subjects existed
+(migration 005, the admin's since 1.13.0); this makes them visible and easy.
+- **`lib/Subject.php` is the only writer of `subjects`** (`save()`, `delete()`,
+  `idForName()`); `admin/subjects.php` no longer writes the table itself.
+  Which courses teach a subject is `Course`'s: `Course::setSubjectCourses()`
+  (adds and removes only that subject's links, each course keeping its order)
+  and `linkSubject()`.
+- `Subject::SUGGESTED` are the one-press names on the Subjects page.
+  `Subject::setupPlan()` (changes nothing) and `applySetup()` (adds missing
+  subjects and links, never removes; a subject the admin switched off is left
+  alone) join each active course named in `SiteProfile::COURSES` to its usual
+  subjects, so a live copy is updated by one press, not a migration.
+- **A chapter picker is `Subject::chapters($where)` drawn by
+  `chapter_options()`** (`includes/chapter_options.php`): with more than one
+  subject among the rows the chapters sit under their subject's name; with
+  one, the list looks as before. A list grouped by course uses
+  `chapter_group()` ("Physics · NEET" once there are subjects). A new chapter
+  picker uses them. The AI generator kept its own subject filter.
+- `Subject::many()` (more than one subject in use) decides whether a page
+  shows subjects at all. `Question::listWhere()` takes `subject_id`
+  (`c.subject_id`, the chapter's), so the Questions list and the demo test
+  filter by it.
+- Chapters page `?subject=` shows one subject's chapters and starts a new
+  chapter in it; the Subjects page links there with `&open=chapter`.
+- Test: `tools/test_subjects.php`.
+
 ## Later additions (no migration, 1.74.0)
 
 **The student's Results page** (`student/results.php`, owner's request of

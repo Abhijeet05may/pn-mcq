@@ -95,7 +95,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-$chapters = Db::all("SELECT id, name FROM chapters ORDER BY sort_order, name");
+$chapters = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 // Attached questions
 $questions = [];
@@ -136,9 +138,7 @@ require __DIR__ . '/../includes/header.php';
           <label for="f-chap" class="form-label">Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control">
             <option value="">-- Optional --</option>
-            <?php foreach ($chapters as $ch): ?>
-              <option value="<?= $ch['id'] ?>" <?= $p['chapter_id'] == $ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
-            <?php endforeach; ?>
+            <?= chapter_options($chapters, (int)($p['chapter_id'] ?? 0)) ?>
           </select>
         </div>
 

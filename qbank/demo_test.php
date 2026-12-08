@@ -90,6 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     [$where, $params] = Question::listWhere([
         'q'          => trim((string)($g['q'] ?? '')),
         'chapter_id' => (int)($g['chapter_id'] ?? 0),
+        'subject_id' => (int)($g['subject_id'] ?? 0),
         'category'   => trim((string)($g['category'] ?? '')),
         'type'       => trim((string)($g['type'] ?? '')),
         'difficulty' => trim((string)($g['difficulty'] ?? '')),

@@ -118,7 +118,7 @@ final class PrintPaper
                               FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id WHERE c.tutor_open = 1 AND c.is_visible = 1'
                 . ($only !== null ? ' AND c.id IN (' . implode(',', array_map('intval', $only)) . ')' : '') . ' ORDER BY ' . Tutor::CHAPTER_ORDER);
         }
-        return Db::all('SELECT id, name, category, subject_id FROM chapters ORDER BY category, sort_order, name');
+        return Subject::chapters();
     }
 
     private static function chapterAllowed(array $staff, int $chapterId): bool

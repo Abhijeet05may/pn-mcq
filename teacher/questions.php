@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/chapter_options.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('class_tests');
@@ -48,7 +49,7 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" for="f-ch">Chapter</label>
                 <select id="f-ch" name="chapter" class="form-control">
                     <option value="0">Every chapter</option>
-                    <?php foreach ($chapters as $c): ?><option value="<?= (int)$c['id'] ?>" <?= $chapter === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?> — <?= e((string)$c['category']) ?></option><?php endforeach; ?>
+                    <?= chapter_options($chapters, $chapter) ?>
                 </select>
             </div>
             <div class="form-group">

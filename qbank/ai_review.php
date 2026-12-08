@@ -88,7 +88,9 @@ if ($tab === 'runs') {
     $runsPager = $runsData + ['status' => $runsStatus, 'counts' => AiGenerator::runCounts(), 'link' => static fn(int $p, string $st): string =>
         'ai_review.php?' . http_build_query(array_filter(['tab' => 'runs', 'rs' => $st ?: null, 'p' => $p > 1 ? $p : null]))];
 }
-$chapters = Db::all('SELECT DISTINCT c.id, c.name, c.category FROM chapters c JOIN ai_gen_questions g ON g.chapter_id = c.id ORDER BY c.category, c.name');
+$chapters = Subject::chapters('c.id IN (SELECT g.chapter_id FROM ai_gen_questions g)');
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 $return = http_build_query(array_filter(['tab' => $tab] + $f + ['page' => $page > 1 ? $page : null]));
 $letters = static fn(?string $csv): string => implode(', ', array_map('option_letter', parse_options((string)$csv))) ?: '—';
@@ -140,9 +142,7 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" for="f-ch">Chapter</label>
                 <select id="f-ch" name="chapter_id" class="form-control">
                     <option value="">Any</option>
-                    <?php foreach ($chapters as $c): ?>
-                        <option value="<?= (int)$c['id'] ?>" <?= $f['chapter_id'] === (int)$c['id'] ? 'selected' : '' ?>><?= e($c['name']) ?> — <?= e($c['category']) ?></option>
-                    <?php endforeach; ?>
+                    <?= chapter_options($chapters, (int)$f['chapter_id']) ?>
                 </select>
             </div>
             <div class="form-group">

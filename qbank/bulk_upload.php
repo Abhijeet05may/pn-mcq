@@ -14,7 +14,9 @@ Auth::require(AREA_QBANK);
 // both, or a PDF read page by page by the AI (lib/PdfImport.php).
 $mode = in_array($_REQUEST['mode'] ?? '', ['excel', 'pdf'], true) ? (string)$_REQUEST['mode'] : 'word';
 
-$chapters = Db::all("SELECT id, name, category FROM chapters ORDER BY category, sort_order, name");
+$chapters = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 $picked = (int)($_GET['chapter_id'] ?? 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -183,9 +185,7 @@ $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mod
           <label for="f-chap" class="form-label">Target Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>
             <option value="">-- Select --</option>
-            <?php foreach ($chapters as $ch): ?>
-              <option value="<?= $ch['id'] ?>"<?= $picked === (int)$ch['id'] ? ' selected' : '' ?>><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
-            <?php endforeach; ?>
+            <?= chapter_options($chapters, $picked) ?>
           </select>
         </div>
 

@@ -7,6 +7,34 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.97.0 — 8 December 2026
+
+No migration. Questions of every subject, not only Physics, made plain to
+find and use (owner's request). Subjects existed since 1.13.0 but sat in a
+tab under Courses, and the bank's pages never showed them.
+
+- Subjects page: add a common subject (Chemistry, Biology, Mathematics,
+  English…) with one press, or type any name; tick the courses that teach it;
+  each subject is a card with its chapters and questions and buttons to add a
+  chapter and see its questions. "Set up subjects for your courses" joins
+  each known course to its usual subjects (JEE: Physics, Chemistry,
+  Mathematics; NEET: Physics, Chemistry, Biology) with one press and removes
+  nothing. Also reached from Question bank → Chapters (a tab and a button).
+- Chapters: a row of subjects with counts; Add a chapter from a subject starts
+  with that subject chosen.
+- Questions list: a Subject filter (the chapter list narrows to it), each
+  question's subject beside its chapter.
+- Every chapter picker of the bank and the teacher panel (editor, uploads from
+  Word, Excel and PDF, Check questions, Topics, Tag topics, the passage
+  editor, the AI checker and its fixes, AI review, Duplicates, papers to
+  print, the teacher's questions and class tests) puts chapters under their
+  subject. With one subject every page looks as before.
+- The dashboard's question bank card counts questions by subject.
+- On this site the four courses now name Chemistry, and Biology (NEET) or
+  Mathematics (JEE, BITSAT): on a live copy press "Set these up" on the
+  Subjects page once.
+- Test: `tools/test_subjects.php`.
+
 ## 1.96.1 — 8 December 2026
 
 No migration. A fix.

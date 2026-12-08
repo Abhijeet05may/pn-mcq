@@ -30,9 +30,8 @@ $pdfReady = PdfImport::available() && is_file(APP_ROOT . '/assets/vendor/pdfjs/p
         <label for="pdf-chap" class="form-label">Target Chapter</label>
         <select id="pdf-chap" class="form-control" required>
           <option value="">-- Select --</option>
-          <?php foreach ($chapters as $ch): ?>
-            <option value="<?= (int)$ch['id'] ?>"<?= $picked === (int)$ch['id'] ? ' selected' : '' ?>><?= e($ch['name']) ?> — <?= e($ch['category']) ?></option>
-          <?php endforeach; ?>
+          <?php require_once __DIR__ . '/chapter_options.php'; ?>
+          <?= chapter_options($chapters, $picked) ?>
         </select>
       </div>
       <div class="form-group col-auto">

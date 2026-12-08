@@ -140,6 +140,48 @@ final class Course
         }
     }
 
+    /** @return list<int> the courses that teach a subject (1.97.0, the Subjects page) */
+    public static function ofSubject(int $subjectId): array
+    {
+        try {
+            return array_map('intval', array_column(Db::all('SELECT course_id FROM course_subjects WHERE subject_id = ?', [$subjectId]), 'course_id'));
+        } catch (PDOException $e) {
+            return [];
+        }
+    }
+
+    /**
+     * Which courses teach a subject: adds and removes only this subject's
+     * links, so each course keeps its other subjects in their order. A new
+     * link goes last in its course.
+     */
+    public static function setSubjectCourses(int $subjectId, array $courseIds): void
+    {
+        $want = array_values(array_intersect(
+            array_unique(array_filter(array_map('intval', $courseIds))),
+            array_map(static fn(array $c): int => (int)$c['id'], self::all())
+        ));
+        $have = self::ofSubject($subjectId);
+        foreach (array_diff($have, $want) as $cid) {
+            Db::run('DELETE FROM course_subjects WHERE course_id = ? AND subject_id = ?', [$cid, $subjectId]);
+        }
+        foreach (array_diff($want, $have) as $cid) {
+            self::linkSubject($cid, $subjectId);
+        }
+    }
+
+    /** Joins a subject to a course, last in its order; false when it already was. */
+    public static function linkSubject(int $courseId, int $subjectId): bool
+    {
+        if ($courseId <= 0 || $subjectId <= 0
+            || Db::value('SELECT 1 FROM course_subjects WHERE course_id = ? AND subject_id = ?', [$courseId, $subjectId])) {
+            return false;
+        }
+        Db::insert('course_subjects', ['course_id' => $courseId, 'subject_id' => $subjectId,
+            'sort_order' => (int)Db::value('SELECT COALESCE(MAX(sort_order), 0) + 1 FROM course_subjects WHERE course_id = ?', [$courseId])]);
+        return true;
+    }
+
     /** @return array<string,int> where a course's name is in use, by table */
     public static function usage(string $name): array
     {
