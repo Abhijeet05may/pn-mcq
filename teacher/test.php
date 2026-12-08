@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('class_tests');
@@ -103,14 +104,18 @@ if ($test['status'] === 'sent') {
 $pageTitle = (string)$test['title'];
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-tests';
+// The details form is a window (1.94.0), open again with the reason when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'details';
+$formErrors = $formOpen ? $errors : [];
 require __DIR__ . '/../includes/header.php';
 ?>
+<?= pp_assets() ?>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
 <script defer src="<?= e(url('assets/vendor/katex/contrib/auto-render.min.js')) ?>" onload="document.querySelectorAll('.tt-math').forEach(function (el) { renderMathInElement(el, { delimiters: [{left: '$$', right: '$$', display: true}, {left: '$', right: '$', display: false}, {left: '\\(', right: '\\)', display: false}], throwOnError: false }); });"></script>
-<?php foreach ($errors as $err): ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <div class="panel">
     <div class="panel-body">
@@ -124,6 +129,7 @@ require __DIR__ . '/../includes/header.php';
                 </p>
             </div>
             <div class="tt-top-actions">
+                <?php if ($isDraft || $state === 'upcoming'): ?><a class="btn" href="test.php?id=<?= $id ?>&amp;open=details#pp-details" data-pp="pp-details">Change details</a><?php endif; ?>
                 <?php if ($isDraft): ?>
                     <form method="post" action="test.php?id=<?= $id ?>" class="inline-form" onsubmit="return confirm('Send this test to <?= e(TeacherTest::batchNames($id)) ?>? Its questions cannot be changed after this.');">
                         <?= csrf_field() ?><input type="hidden" name="action" value="send">
@@ -145,12 +151,9 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <?php if ($isDraft || $state === 'upcoming'): ?>
-    <details class="panel" <?= $errors && ($_POST['action'] ?? '') === 'details' ? 'open' : '' ?>>
-        <summary class="panel-head" style="cursor: pointer;">Details<?= $isDraft ? '' : ': title, instructions and times may change until it opens' ?></summary>
-        <div class="panel-body">
-            <?php $editing = $test; require __DIR__ . '/../includes/teacher_test_form.php'; ?>
-        </div>
-    </details>
+    <?= pp_open('details', 'Change details', $isDraft ? 'Title, times, batches and marking, until it is sent.' : 'Title, instructions and times may change until it opens.', $formOpen, $isDraft ? 'xwide' : 'wide') ?>
+    <?php $editing = $test; require __DIR__ . '/../includes/teacher_test_form.php'; ?>
+    <?= pp_close() ?>
 <?php endif; ?>
 
 <?php if ($test['status'] === 'sent'): ?>

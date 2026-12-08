@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_QBANK);
 
@@ -70,6 +71,7 @@ $area      = AREA_QBANK;
 $navKey    = 'chapters';
 require __DIR__ . '/../includes/header.php';
 ?>
+<?= pp_assets() ?>
 
 <div class="panel">
   <div class="panel-body">
@@ -79,14 +81,25 @@ require __DIR__ . '/../includes/header.php';
         <a class="btn <?= $cat === $activeCategory ? 'btn-primary' : '' ?>"
           href="?category=<?= urlencode($cat) ?>"><?= e($cat) ?></a>
       <?php endforeach; ?>
+      <span style="flex: 1;"></span>
+      <a class="btn btn-primary" href="?category=<?= urlencode($activeCategory) ?>&amp;open=chapter#pp-chapter" data-pp="pp-chapter" id="btn-add">+ Add a chapter</a>
     </div>
 
-    <form method="post" action="" class="field-row" id="chapter-form">
+    <p class="hint" style="margin-bottom: 0;">
+      Turning off <em>Visible</em> keeps a chapter and its questions but takes
+      it out of the student's list.
+    </p>
+  </div>
+</div>
+
+<?= pp_open('chapter', 'Add a chapter', 'A chapter of a course; its questions, topics and notes hang on it.', false, 'wide') ?>
+    <form method="post" action="" id="chapter-form">
       <?= csrf_field() ?>
       <input type="hidden" name="action" value="save">
       <input type="hidden" name="id" id="edit-id" value="">
-
-      <div class="form-group grow-2">
+     <div class="pp-body">
+      <div class="pp-grid">
+      <div class="form-group">
         <label class="form-label" for="edit-name">Chapter name</label>
         <input type="text" id="edit-name" name="name" class="form-control" required>
       </div>
@@ -115,31 +128,20 @@ require __DIR__ . '/../includes/header.php';
         </div>
       <?php endif; ?>
 
-      <div class="form-group col-narrow">
+      <div class="form-group">
         <label class="form-label" for="edit-sort">Order</label>
         <input type="number" id="edit-sort" name="sort_order" class="form-control" value="0">
       </div>
-
-      <div class="form-group col-auto">
-        <label class="form-label">Students</label>
-        <label class="check-inline">
-          <input type="checkbox" id="edit-visible" name="is_visible" value="1" checked>
-          <span>Visible</span>
-        </label>
       </div>
 
-      <div class="form-group col-auto">
-        <button type="submit" class="btn btn-primary" id="btn-save">Add chapter</button>
-        <button type="button" class="btn is-hidden" id="btn-cancel">Cancel</button>
-      </div>
+      <label class="check-inline">
+        <input type="checkbox" id="edit-visible" name="is_visible" value="1" checked>
+        <span>Visible to students</span>
+      </label>
+     </div>
+     <div class="pp-foot"><a class="btn pp-close" href="?category=<?= urlencode($activeCategory) ?>">Cancel</a><button type="submit" class="btn btn-primary" id="btn-save">Add chapter</button></div>
     </form>
-
-    <p class="hint">
-      Turning off <em>Visible</em> keeps a chapter and its questions but takes
-      it out of the student's list.
-    </p>
-  </div>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
   <div class="table-wrap">
@@ -162,7 +164,7 @@ require __DIR__ . '/../includes/header.php';
             <td colspan="8">
               <div class="empty-state">
                 <strong>No chapters in <?= e($activeCategory) ?></strong>
-                Add one with the form above.
+                Press Add a chapter.
               </div>
             </td>
           </tr>
@@ -233,9 +235,21 @@ require __DIR__ . '/../includes/header.php';
 </div>
 
 <script>
+  // One window for adding and changing (1.94.0): Edit fills it from the row's
+  // data and opens it; Add empties it first.
   (function() {
+    var dlg = document.getElementById('pp-chapter');
+    var form = document.getElementById('chapter-form');
     var save = document.getElementById('btn-save');
-    var cancel = document.getElementById('btn-cancel');
+    var title = document.getElementById('pp-chapter-title');
+
+    document.getElementById('btn-add').addEventListener('click', function() {
+      form.reset();
+      document.getElementById('edit-id').value = '';
+      document.getElementById('edit-category').value = <?= json_encode($activeCategory) ?>;
+      save.textContent = 'Add chapter';
+      title.textContent = 'Add a chapter';
+    });
 
     document.querySelectorAll('.js-edit').forEach(function(btn) {
       btn.addEventListener('click', function() {
@@ -249,16 +263,13 @@ require __DIR__ . '/../includes/header.php';
         document.getElementById('edit-visible').checked = d.visible === '1';
 
         save.textContent = 'Save changes';
-        cancel.classList.remove('is-hidden');
+        title.textContent = 'Change "' + d.name + '"';
+        if (typeof dlg.showModal === 'function') {
+          if (dlg.open) dlg.close();
+          dlg.showModal();
+        }
         document.getElementById('edit-name').focus();
       });
-    });
-
-    cancel.addEventListener('click', function() {
-      document.getElementById('chapter-form').reset();
-      document.getElementById('edit-id').value = '';
-      save.textContent = 'Add chapter';
-      cancel.classList.add('is-hidden');
     });
   })();
 </script>

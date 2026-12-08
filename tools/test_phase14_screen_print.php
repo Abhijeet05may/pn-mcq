@@ -164,7 +164,7 @@ try {
     $pe = http($aj, "admin/pattern_edit.php?id=$patternId")['body'];
     check('the pattern has the switch, on', preg_match('/name="strict_mode" value="1"\s+checked/', $pe) === 1);
     $rc = http($aj, 'admin/report_cards.php')['body'];
-    check('report cards: the grades form, the scale named', clean($rc) && str_contains($rc, 'Grades on the cards: A+ 95%+') && str_contains($rc, 'name="grades_custom"'));
+    check('report cards: the grades form, the scale named', clean($rc) && str_contains($rc, 'Grades: A+ 95%+') && str_contains($rc, 'Grades on the cards') && str_contains($rc, 'name="grades_custom"'));
     $bad = http($aj, 'admin/report_cards.php', ['_csrf' => csrf($rc), 'action' => 'grades', 'grades' => 'custom', 'grades_custom' => 'A 50, B 90, C 0']);
     check('a wrong scale is refused on the page', str_contains($bad['body'], 'highest first') && ReportCard::grade(96.0) === 'A+');
     http($aj, 'admin/report_cards.php', ['_csrf' => csrf($rc), 'action' => 'grades', 'grades' => '']);

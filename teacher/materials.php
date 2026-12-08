@@ -13,6 +13,7 @@ require_once __DIR__ . '/../config/config.php';
 Auth::require(AREA_TEACHER);
 Features::guard('notes');
 require_once __DIR__ . '/../includes/note_place.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 $me = Auth::user();
 $tid = (int)$me['id'];
@@ -68,27 +69,36 @@ $statusPill = static fn(string $s): string => match ($s) {
     default     => '<span class="pill">Sent back</span>',
 };
 
+// The upload form is a window (1.94.0), open again when it came back refused
+// (a file too large for the server arrives with no action at all).
+$formOpen = $errors && ($_POST['action'] ?? 'upload') === 'upload';
+$canUpload = $batches && $tree;
+
 $pageTitle = 'Study material';
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-materials';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
-<div class="panel">
-    <div class="panel-head">Upload for one of your batches <span class="cell-sub"><?= $direct ? 'you publish without review' : 'an admin or editor approves it first' ?></span></div>
-    <div class="panel-body">
-        <?php if (!$batches): ?>
-            <span class="cell-sub">You have no batch yet.</span>
-        <?php elseif (!$tree): ?>
-            <span class="cell-sub">There are no classes and subjects yet. Ask the admin or an editor to make them (Study material, Classes &amp; subjects).</span>
-        <?php else: ?>
+<?php if (!$batches): ?>
+    <div class="notice">You have no batch yet, so there is nothing to upload for.</div>
+<?php elseif (!$tree): ?>
+    <div class="notice">There are no classes and subjects yet. Ask the admin or an editor to make them (Study material, Classes &amp; subjects).</div>
+<?php endif; ?>
+
+<?php if ($canUpload): ?>
+<?= pp_open('material', 'Upload for one of your batches', $direct ? 'You publish without review.' : 'An admin or editor approves it before students see it.', $formOpen, 'xwide') ?>
             <form method="post" action="materials.php" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="upload">
-                <div class="field-row">
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+              <div class="pp-cols"><div class="pp-col">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="m-kind">Kind</label>
                         <?= note_kind_select('m-kind', (string)$form['kind']) ?>
@@ -99,13 +109,13 @@ require __DIR__ . '/../includes/header.php';
                             <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="form-group grow-2">
+                </div>
+                    <div class="form-group">
                         <label class="form-label" for="m-place">Where (class › subject › chapter)</label>
                         <?= note_place_select($tree, 'm-place', (string)$form['place']) ?>
                     </div>
-                </div>
-                <div class="field-row">
-                    <div class="form-group grow-2">
+                <div class="pp-grid">
+                    <div class="form-group">
                         <label class="form-label" for="m-title">Title</label>
                         <input type="text" id="m-title" name="title" class="form-control" maxlength="160" required placeholder="DPP 4: Vectors" value="<?= e((string)$form['title']) ?>">
                     </div>
@@ -116,8 +126,9 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="m-desc">About it <span class="cell-sub">optional</span></label>
-                    <textarea id="m-desc" name="description" class="form-control" rows="2" maxlength="500"><?= e((string)$form['description']) ?></textarea>
+                    <textarea id="m-desc" name="description" class="form-control" rows="3" maxlength="500"><?= e((string)$form['description']) ?></textarea>
                 </div>
+              </div><div class="pp-col">
                 <div class="form-group">
                     <label class="form-label" for="m-file">File <span class="cell-sub">PDF, Word, PowerPoint, Excel or a picture, up to <?= e(Notes::size(Notes::maxBytes())) ?></span></label>
                     <input type="file" id="m-file" name="file" class="form-control" required accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp">
@@ -127,14 +138,15 @@ require __DIR__ . '/../includes/header.php';
                     <input type="file" id="m-key" name="key_file" class="form-control" accept=".pdf,.docx,.pptx,.xlsx,.jpg,.jpeg,.png,.webp">
                 </div>
                 <label class="check-inline"><input type="checkbox" name="allow_download" value="1" <?= !empty($form['allow_download']) ? 'checked' : '' ?>> <span>Students may download a PDF or picture (off: read on the site only)</span></label>
-                <p style="margin: var(--space-3) 0 0;"><button type="submit" class="btn btn-primary">Upload</button></p>
+              </div></div>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('teacher/materials.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary">Upload</button></div>
             </form>
-        <?php endif; ?>
-    </div>
-</div>
+<?= pp_close() ?>
+<?php endif; ?>
 
 <div class="panel">
-    <div class="panel-head">Your uploads</div>
+    <div class="panel-head panel-head-split"><span>Your uploads</span><?php if ($canUpload): ?><a class="btn btn-sm btn-primary" href="materials.php?open=material#pp-material" data-pp="pp-material">+ Upload</a><?php endif; ?></div>
     <?php if (!$mine): ?>
         <div class="panel-body"><span class="cell-sub">None yet.</span></div>
     <?php else: ?>

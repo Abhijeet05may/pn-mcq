@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_QBANK);
 
@@ -67,6 +68,7 @@ $area      = AREA_QBANK;
 $navKey    = 'topics';
 require __DIR__ . '/../includes/header.php';
 ?>
+<?= pp_assets() ?>
 
 <form method="get" class="panel">
     <div class="panel-body field-row" style="margin-bottom: 0; align-items: flex-end;">
@@ -94,14 +96,14 @@ require __DIR__ . '/../includes/header.php';
     <div class="panel">
         <div class="panel-head panel-head-split">
             <span><?= e($chapter['name']) ?> · <?= e($chapter['category']) ?></span>
-            <span class="pill"><?= count($topics) ?> topic<?= count($topics) === 1 ? '' : 's' ?></span>
+            <span style="display: flex; gap: var(--space-2); align-items: center;"><span class="pill"><?= count($topics) ?> topic<?= count($topics) === 1 ? '' : 's' ?></span><a class="btn btn-sm btn-primary" href="topics.php?chapter=<?= $chapterId ?>&amp;open=topics#pp-topics" data-pp="pp-topics">+ Add topics</a></span>
         </div>
         <div class="table-wrap">
             <table class="table">
                 <thead><tr><th class="col-narrow">Order</th><th>Topic</th><th class="actions"></th></tr></thead>
                 <tbody>
                 <?php if (!$topics): ?>
-                    <tr><td colspan="3"><div class="empty-state"><strong>No topics yet</strong>Add them below, one per line<?= $canSuggest ? ', or let the AI suggest a list' : '' ?>.</div></td></tr>
+                    <tr><td colspan="3"><div class="empty-state"><strong>No topics yet</strong>Press Add topics and write them one per line<?= $canSuggest ? ', or let the AI suggest a list' : '' ?>.</div></td></tr>
                 <?php endif; ?>
                 <?php foreach ($topics as $t): ?>
                     <tr>
@@ -141,26 +143,26 @@ require __DIR__ . '/../includes/header.php';
         </div>
     </div>
 
-    <form method="post" class="panel" id="add-form">
-        <div class="panel-head">Add topics</div>
-        <div class="panel-body">
+    <?= pp_open('topics', 'Add topics', 'To ' . $chapter['name'] . '. Topics already in the list are skipped.', false, 'wide') ?>
+    <form method="post" id="add-form">
+        <div class="pp-body">
             <?= csrf_field() ?>
             <input type="hidden" name="action" value="add">
             <input type="hidden" name="chapter" value="<?= $chapterId ?>">
             <div class="form-group">
                 <label class="form-label" for="t-names">One topic per line</label>
-                <textarea id="t-names" name="names" class="form-control" rows="8" placeholder="Projectile motion&#10;Relative velocity&#10;Uniform circular motion"></textarea>
-                <p class="hint">Topics already in the list are skipped.</p>
+                <textarea id="t-names" name="names" class="form-control" rows="10" placeholder="Projectile motion&#10;Relative velocity&#10;Uniform circular motion"></textarea>
             </div>
             <div style="display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center;">
-                <button type="submit" class="btn btn-primary">Save topics</button>
                 <?php if ($canSuggest): ?>
                     <button type="button" class="btn" id="t-suggest">Suggest with AI</button>
                 <?php endif; ?>
                 <span class="hint" id="t-msg" aria-live="polite"></span>
             </div>
         </div>
+        <div class="pp-foot"><a class="btn pp-close" href="topics.php?chapter=<?= $chapterId ?>">Cancel</a><button type="submit" class="btn btn-primary">Save topics</button></div>
     </form>
+    <?= pp_close() ?>
 <?php endif; ?>
 
 <?php if ($chapter && $canSuggest): ?>

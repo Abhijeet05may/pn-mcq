@@ -6,7 +6,11 @@
  *   $listPage   its own path ('teacher/offline_tests.php')
  *   $sheetPage  where one test's marks are typed ('teacher/offline_test.php')
  *   $area, $navKey for the header.
+ *
+ * The add form is a window (1.94.0, includes/popup.php), open again with what
+ * was typed when its save came back refused.
  */
+require_once __DIR__ . '/popup.php';
 $me = Auth::user();
 $isTeacher = Auth::role() === ROLE_TEACHER;
 $errors = [];
@@ -38,22 +42,19 @@ if ($mySubjects !== null) {
 $filter = $isTeacher ? 0 : (int)($_GET['batch'] ?? 0);
 $list = $isTeacher ? OfflineTest::listForTeacher((int)$me['id']) : OfflineTest::listForAdmin($filter);
 
+$formOpen = (bool)$errors;
 $pageTitle = 'Offline tests';
 require __DIR__ . '/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
-    <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?= pp_assets() ?>
 
-<div class="panel" id="add">
-    <div class="panel-head">Add a test sat on paper</div>
-    <div class="panel-body">
-        <?php if (!$batches): ?>
-            <span class="cell-sub"><?= $isTeacher ? 'You have no batch yet.' : 'There is no active batch yet.' ?></span>
-        <?php else: ?>
+<?php if ($batches): ?>
+<?= pp_open('offline', 'Add a test sat on paper', 'Its marks are typed next; students see nothing until you publish.', $formOpen, 'wide') ?>
             <form method="post" action="<?= e(basename($listPage)) ?>">
                 <?= csrf_field() ?>
-                <div class="field-row">
+              <div class="pp-body">
+                <?php foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; ?>
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="o-batch">Batch</label>
                         <select id="o-batch" name="batch_id" class="form-control" required>
@@ -71,12 +72,12 @@ require __DIR__ . '/header.php';
                     <?php elseif ($subjects): ?>
                         <input type="hidden" name="subject_id" value="<?= (int)$subjects[0]['id'] ?>">
                     <?php endif; ?>
-                    <div class="form-group grow-2">
+                </div>
+                    <div class="form-group">
                         <label class="form-label" for="o-title">Title</label>
                         <input type="text" id="o-title" name="title" class="form-control" maxlength="160" required placeholder="Unit test 3: Laws of motion" value="<?= e((string)$form['title']) ?>">
                     </div>
-                </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="o-day">Held on</label>
                         <input type="date" id="o-day" name="held_on" class="form-control" required max="<?= e(date('Y-m-d')) ?>" value="<?= e((string)$form['held_on']) ?>">
@@ -85,20 +86,22 @@ require __DIR__ . '/header.php';
                         <label class="form-label" for="o-max">Out of</label>
                         <input type="number" id="o-max" name="max_marks" class="form-control" min="1" max="10000" step="0.5" required value="<?= e((string)$form['max_marks']) ?>">
                     </div>
-                    <div class="form-group grow-2">
+                </div>
+                    <div class="form-group">
                         <label class="form-label" for="o-note">Syllabus or a note <span class="cell-sub">optional, students see it</span></label>
                         <input type="text" id="o-note" name="note" class="form-control" maxlength="2000" placeholder="Chapters 4 and 5" value="<?= e((string)$form['note']) ?>">
                     </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Add and type marks</button>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(basename($listPage)) ?>">Cancel</a><button type="submit" class="btn btn-primary">Add and type marks</button></div>
             </form>
-        <?php endif; ?>
-    </div>
-</div>
+<?= pp_close() ?>
+<?php endif; ?>
 
 <div class="panel">
     <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;">
         <span><?= $isTeacher ? 'Tests of your batches' : 'Every batch\'s tests' ?></span>
+        <span style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <?php if ($batches): ?><a class="btn btn-sm btn-primary" href="<?= e(basename($listPage)) ?>?open=offline#pp-offline" data-pp="pp-offline">+ Add a test sat on paper</a><?php else: ?><span class="cell-sub"><?= $isTeacher ? 'You have no batch yet.' : 'There is no active batch yet.' ?></span><?php endif; ?>
         <?php if (!$isTeacher && $batches): ?>
             <form method="get" action="<?= e(basename($listPage)) ?>" class="inline-form">
                 <select name="batch" class="form-control" onchange="this.form.submit()" aria-label="Batch">
@@ -108,6 +111,7 @@ require __DIR__ . '/header.php';
                 <noscript><button type="submit" class="btn btn-sm">Show</button></noscript>
             </form>
         <?php endif; ?>
+        </span>
     </div>
     <?php if (!$list): ?>
         <div class="panel-body"><span class="cell-sub">None yet.</span></div>

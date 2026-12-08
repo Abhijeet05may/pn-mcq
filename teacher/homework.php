@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('homework');
@@ -85,26 +86,30 @@ foreach ($batches as $b) {
     }
 }
 
+// The form is a window (1.94.0): open while homework is being changed, or a save came back refused
+// (a sheet too large for the server arrives with no action at all).
+$formOpen = ($errors && ($_POST['action'] ?? 'save') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editing !== null);
+
 $pageTitle = 'Homework';
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-homework';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
-<div class="panel" id="set">
-    <div class="panel-head"><?= $editing ? 'Change homework' : 'Set homework for one of your batches' ?></div>
-    <div class="panel-body">
-        <?php if (!$batches): ?>
-            <span class="cell-sub">You have no batch yet.</span>
-        <?php else: ?>
+<?php if ($batches): ?>
+<?= pp_open('homework', $editing ? 'Change homework' : 'Set homework for one of your batches', 'Students hand in photos or a PDF, or write the answer, until the due time.', $formOpen, 'xwide') ?>
             <form method="post" action="homework.php" enctype="multipart/form-data">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="save">
                 <input type="hidden" name="id" value="<?= $editing ? (int)$editing['id'] : 0 ?>">
-                <div class="field-row">
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+              <div class="pp-cols"><div class="pp-col">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="h-batch">Batch</label>
                         <select id="h-batch" name="batch_id" class="form-control" required <?= $editing ? 'disabled' : '' ?>>
@@ -123,16 +128,16 @@ require __DIR__ . '/../includes/header.php';
                     <?php elseif ($subjects): ?>
                         <input type="hidden" name="subject_id" value="<?= (int)$subjects[0]['id'] ?>">
                     <?php endif; ?>
-                    <div class="form-group grow-2">
+                </div>
+                    <div class="form-group">
                         <label class="form-label" for="h-title">Title</label>
                         <input type="text" id="h-title" name="title" class="form-control" maxlength="160" required placeholder="NCERT exercise 3.1, questions 1 to 10" value="<?= e((string)$form['title']) ?>">
                     </div>
-                </div>
                 <div class="form-group">
                     <label class="form-label" for="h-ins">What to do <span class="cell-sub">optional</span></label>
                     <textarea id="h-ins" name="instructions" class="form-control" rows="3" maxlength="5000" placeholder="Solve in your notebook and hand in a clear photo of each page."><?= e((string)$form['instructions']) ?></textarea>
                 </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="h-due">Due</label>
                         <input type="datetime-local" id="h-due" name="due" class="form-control" required value="<?= e((string)$form['due']) ?>">
@@ -142,28 +147,27 @@ require __DIR__ . '/../includes/header.php';
                         <input type="number" id="h-marks" name="max_marks" class="form-control" min="1" max="1000" step="0.5" value="<?= e((string)$form['max_marks']) ?>">
                     </div>
                     <?php if (!$editing): ?>
-                        <div class="form-group grow-2">
+                        <div class="form-group">
                             <label class="form-label" for="h-sheet">Sheet <span class="cell-sub">optional: PDF, Word or a picture, up to <?= e(Notes::size(Homework::maxBytes())) ?></span></label>
                             <input type="file" id="h-sheet" name="sheet" class="form-control" accept=".pdf,.docx,.jpg,.jpeg,.png,.webp">
                         </div>
                     <?php endif; ?>
                 </div>
                 <label class="check-inline"><input type="checkbox" name="allow_late" value="1" <?= !empty($form['allow_late']) ? 'checked' : '' ?>> <span>Take it after the due time, marked late (off: handing in stops then)</span></label>
+              </div><div class="pp-col">
                 <?php if (Homework::assignReady() && $rosters):
                     require_once __DIR__ . '/../includes/pick_students.php';
                     pick_students($rosters, (array)$form['student_ids'], 'Leave all unticked for everyone in the batch. Ticked students must be in the batch chosen above.');
                 endif; ?>
-                <div style="margin-top: 12px; display: flex; gap: 8px;">
-                    <button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Set homework' ?></button>
-                    <?php if ($editing): ?><a class="btn" href="<?= e(url('teacher/homework.php')) ?>">Cancel</a><?php endif; ?>
-                </div>
+              </div></div>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('teacher/homework.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Set homework' ?></button></div>
             </form>
-        <?php endif; ?>
-    </div>
-</div>
+<?= pp_close() ?>
+<?php endif; ?>
 
 <div class="panel">
-    <div class="panel-head">Homework in your batches</div>
+    <div class="panel-head panel-head-split"><span>Homework in your batches</span><?php if ($batches): ?><a class="btn btn-sm btn-primary" href="homework.php?open=homework#pp-homework"<?= $editing ? '' : ' data-pp="pp-homework"' ?>>+ Set homework</a><?php else: ?><span class="cell-sub">You have no batch yet.</span><?php endif; ?></div>
     <?php if (!$list): ?>
         <div class="panel-body"><span class="cell-sub">None yet.</span></div>
     <?php else: ?>
@@ -188,7 +192,7 @@ require __DIR__ . '/../includes/header.php';
                         <td class="actions">
                             <a class="btn btn-sm btn-primary" href="<?= e(url('teacher/homework_view.php?id=' . (int)$h['id'])) ?>">Check</a>
                             <?php if ($mine): ?>
-                                <a class="btn btn-sm" href="<?= e(url('teacher/homework.php?edit=' . (int)$h['id'])) ?>#set">Change</a>
+                                <a class="btn btn-sm" href="<?= e(url('teacher/homework.php?edit=' . (int)$h['id'])) ?>">Change</a>
                                 <form method="post" action="homework.php" class="inline-form">
                                     <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$h['id'] ?>">
                                     <input type="hidden" name="action" value="<?= (int)$h['is_active'] === 1 ? 'close' : 'open' ?>">

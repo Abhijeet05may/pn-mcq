@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_QBANK);
 
@@ -25,8 +26,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $ready) {
         $_SESSION['mock_import'] = ['import' => $import, 'details' => $details, 'marks' => $marks, 'mock_id' => 0];
         redirect('qbank/mock_preview.php');
     } catch (InvalidArgumentException | RuntimeException $e) {
-        flash(error_text($e), 'error');
-        $_SESSION['mock_form'] = array_intersect_key($_POST, array_flip(['course', 'name', 'subject_id', 'duration_min', 'opens_at', 'closes_at', 'max_attempts', 'description', 'marks']));
+        // The reason goes back into the window with what was typed (1.94.0).
+        $_SESSION['mock_form'] = array_intersect_key($_POST, array_flip(['course', 'name', 'subject_id', 'duration_min', 'opens_at', 'closes_at', 'max_attempts', 'description', 'marks']))
+            + ['_error' => error_text($e)];
         redirect('qbank/mock_papers.php');
     }
 }
@@ -44,6 +46,8 @@ $marks0 = $marksBy[$course0] ?? MockPaper::DEFAULT_MARKS;
 $papers = MockPaper::all();
 $waiting = !empty($_SESSION['mock_import']['import']);
 $num = static fn(float $v): string => rtrim(rtrim(number_format($v, 2, '.', ''), '0'), '.');
+// The new paper's form is a window (1.94.0), open again with what was typed when the file could not be read.
+$formOpen = $form !== [];
 
 $pageTitle = 'Mock tests from a file';
 $area      = AREA_QBANK;
@@ -51,6 +55,7 @@ $navKey    = 'mock-upload';
 require __DIR__ . '/../includes/header.php';
 ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/mock-papers.css')) ?>">
+<?= pp_assets() ?>
 
 <?php if (!$ready): ?>
     <div class="panel"><div class="panel-body"><div class="empty-state"><strong>Database update needed</strong>Run migration 089 to upload mock tests.</div></div></div>
@@ -63,11 +68,13 @@ require __DIR__ . '/../includes/header.php';
     </div></div>
 <?php endif; ?>
 
-<div class="panel">
-    <div class="panel-head">New mock test</div>
-    <form method="post" action="mock_papers.php" enctype="multipart/form-data" class="panel-body" id="mp-new">
+<?= pp_open('mock', 'New mock test', 'One file of one subject to start with; more subjects are added as more files on the paper\'s page.', $formOpen, 'xwide') ?>
+    <form method="post" action="mock_papers.php" enctype="multipart/form-data" id="mp-new">
+      <div class="pp-body">
         <?= csrf_field() ?>
-        <div class="mp-grid">
+        <?php if (!empty($form['_error'])): ?><div class="notice notice-error" style="margin: 0;"><?= e((string)$form['_error']) ?></div><?php endif; ?>
+      <div class="pp-cols"><div class="pp-col">
+        <div class="pp-grid">
             <div class="form-group">
                 <label class="form-label" for="mp-course">Course</label>
                 <select id="mp-course" name="course" class="form-control" required>
@@ -108,6 +115,7 @@ require __DIR__ . '/../includes/header.php';
                 <span class="hint">0 means no limit.</span>
             </div>
         </div>
+      </div><div class="pp-col">
 
         <div class="form-group">
             <label class="form-label">Marking</label>
@@ -140,14 +148,16 @@ require __DIR__ . '/../includes/header.php';
                 <p>Questions keep the file's order. They belong to this paper only: they never join the question bank, practice or another paper.</p>
             </details>
         </div>
-        <button type="submit" class="btn btn-primary">Read the file</button>
+      </div></div>
+      </div>
+      <div class="pp-foot"><a class="btn pp-close" href="mock_papers.php">Cancel</a><button type="submit" class="btn btn-primary">Read the file</button></div>
     </form>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
-    <div class="panel-head">Uploaded mock tests</div>
+    <div class="panel-head panel-head-split"><span>Uploaded mock tests</span><a class="btn btn-sm btn-primary" href="mock_papers.php?open=mock#pp-mock" data-pp="pp-mock">+ New mock test</a></div>
     <?php if (!$papers): ?>
-        <div class="panel-body"><div class="empty-state"><strong>No mock tests yet</strong>A paper you upload appears here as a draft until you publish it.</div></div>
+        <div class="panel-body"><div class="empty-state"><strong>No mock tests yet</strong>Press New mock test. A paper you upload appears here as a draft until you publish it.</div></div>
     <?php else: ?>
         <div class="table-wrap"><table class="table">
             <thead><tr><th>Paper</th><th>Course</th><th>Subjects</th><th class="num">Questions</th><th class="num">Time</th><th>State</th><th class="num">Sat</th><th></th></tr></thead>

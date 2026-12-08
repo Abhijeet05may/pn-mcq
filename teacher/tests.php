@@ -6,6 +6,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('class_tests');
@@ -40,19 +41,21 @@ foreach ($batches as $b) {
 }
 $stateLabel = ['draft' => 'Draft', 'cancelled' => 'Cancelled', 'upcoming' => 'Opens later', 'open' => 'Open now', 'closed' => 'Closed'];
 
+// The new test form is a window (1.94.0), open again with what was typed when its save came back refused.
+$formOpen = (bool)$errors;
+$formErrors = $errors;
+
 $pageTitle = 'Class tests';
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-tests';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
-    <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?= pp_assets() ?>
 
 <div class="panel">
-    <div class="panel-head">Your class tests</div>
+    <div class="panel-head panel-head-split"><span>Your class tests</span><?php if ($batches): ?><a class="btn btn-sm btn-primary" href="tests.php?open=test#pp-test" data-pp="pp-test">+ New class test</a><?php else: ?><span class="cell-sub">You have no batch yet.</span><?php endif; ?></div>
     <?php if (!$list): ?>
-        <div class="panel-body"><span class="cell-sub">None yet. Make one below.</span></div>
+        <div class="panel-body"><span class="cell-sub">None yet. Press New class test.</span></div>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
@@ -76,15 +79,10 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
-<div class="panel" id="new">
-    <div class="panel-head">New class test</div>
-    <div class="panel-body">
-        <?php if (!$batches): ?>
-            <span class="cell-sub">You have no batch yet.</span>
-        <?php else: ?>
-            <?php require __DIR__ . '/../includes/teacher_test_form.php'; ?>
-        <?php endif; ?>
-    </div>
-</div>
+<?php if ($batches): ?>
+    <?= pp_open('test', 'New class test', 'Made as a draft: add its questions, then send it to the batches.', $formOpen, 'xwide') ?>
+    <?php require __DIR__ . '/../includes/teacher_test_form.php'; ?>
+    <?= pp_close() ?>
+<?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

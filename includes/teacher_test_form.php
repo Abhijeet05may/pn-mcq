@@ -1,20 +1,28 @@
 <?php
 /**
  * The class test's details form (lib/TeacherTest.php), shared by
- * teacher/tests.php (a new test) and teacher/test.php (changing one).
+ * teacher/tests.php (a new test) and teacher/test.php (changing one). Since
+ * 1.94.0 it is drawn inside a window (includes/popup.php): the caller prints
+ * pp_open() around it; this draws the form, its two columns and its foot.
  *
  * Expects $form (TeacherTest::blank() keys), $batches (the teacher's) and
- * optionally $editing (the test). A sent test shows only what may still
- * change: title, instructions and times.
+ * optionally $editing (the test), $rosters (for "Only some students") and
+ * $formErrors (the reasons a save came back, shown inside the window). A sent
+ * test shows only what may still change: title, instructions and times.
  */
 $editing = $editing ?? null;
 $detailsOnly = $editing && $editing['status'] !== 'draft';
+$formErrors = $formErrors ?? [];
+$formBack = $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php';
 ?>
-<form method="post" action="<?= $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php' ?>">
+<form method="post" action="<?= e($formBack) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="action" value="details">
-    <div class="field-row">
-        <div class="form-group grow-2">
+  <div class="pp-body">
+    <?php foreach ($formErrors as $formErr): ?><div class="notice notice-error" style="margin: 0;"><?= e($formErr) ?></div><?php endforeach; ?>
+  <div class="<?= $detailsOnly ? 'pp-col' : 'pp-cols' ?>"><div class="pp-col">
+    <div class="pp-grid">
+        <div class="form-group">
             <label class="form-label" for="t-title">Title</label>
             <input type="text" id="t-title" name="title" class="form-control" maxlength="160" required placeholder="Unit test: Laws of motion" value="<?= e((string)$form['title']) ?>">
         </div>
@@ -22,8 +30,6 @@ $detailsOnly = $editing && $editing['status'] !== 'draft';
             <label class="form-label" for="t-min">Minutes for the paper</label>
             <input type="number" id="t-min" name="duration_min" class="form-control" min="5" max="600" required value="<?= (int)$form['duration_min'] ?>">
         </div>
-    </div>
-    <div class="field-row">
         <div class="form-group">
             <label class="form-label" for="t-opens">Opens</label>
             <input type="datetime-local" id="t-opens" name="opens" class="form-control" required value="<?= e((string)$form['opens']) ?>">
@@ -33,8 +39,14 @@ $detailsOnly = $editing && $editing['status'] !== 'draft';
             <input type="datetime-local" id="t-closes" name="closes" class="form-control" required value="<?= e((string)$form['closes']) ?>">
         </div>
     </div>
-    <p class="cell-sub" style="margin-top: 0;">For a sitting at one time, make the window as long as the paper. A student who starts late gets the paper's time or until the close, whichever is less.</p>
+    <p class="cell-sub" style="margin: 0;">For a sitting at one time, make the window as long as the paper. A student who starts late gets the paper's time or until the close, whichever is less.</p>
+    <div class="form-group">
+        <label class="form-label" for="t-ins">Instructions <span class="cell-sub">optional, shown before the test starts</span></label>
+        <textarea id="t-ins" name="instructions" class="form-control" rows="4" maxlength="5000"><?= e((string)$form['instructions']) ?></textarea>
+    </div>
+  </div>
     <?php if (!$detailsOnly): ?>
+      <div class="pp-col">
         <div class="form-group">
             <span class="form-label">Batches</span>
             <div style="display: flex; gap: 14px; flex-wrap: wrap;">
@@ -68,17 +80,14 @@ $detailsOnly = $editing && $editing['status'] !== 'draft';
             </div>
             <?php endif; ?>
         </div>
+      </div>
     <?php endif; ?>
-    <div class="form-group">
-        <label class="form-label" for="t-ins">Instructions <span class="cell-sub">optional, shown before the test starts</span></label>
-        <textarea id="t-ins" name="instructions" class="form-control" rows="3" maxlength="5000"><?= e((string)$form['instructions']) ?></textarea>
-    </div>
-    <div style="display: flex; gap: 8px;">
-        <button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Make the test' ?></button>
-    </div>
+  </div>
+  </div>
+  <div class="pp-foot"><a class="btn pp-close" href="<?= e($formBack) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Make the test' ?></button></div>
 </form>
 <style>
-    .tt-marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .tt-marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .tt-mark { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; padding: 10px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius); }
     .tt-mark b { grid-column: 1 / -1; font-weight: 600; }
     .tt-mark label { display: grid; gap: 2px; }

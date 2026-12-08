@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('timetable');
@@ -117,11 +118,14 @@ $pill =static fn(string $s): string => match ($s) {
 $pageTitle = 'My classes';
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-classes';
+// The extra class form is a window (1.94.0), open again with what was typed when it came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'extra';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
 <div class="panel">
     <div class="panel-head" style="display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
@@ -130,10 +134,11 @@ require __DIR__ . '/../includes/header.php';
             <a class="btn btn-sm" href="<?= e(url('teacher/classes.php?week=' . date('Y-m-d', strtotime($monday . ' -7 days')))) ?>">← Earlier</a>
             <a class="btn btn-sm" href="<?= e(url('teacher/classes.php')) ?>">This week</a>
             <a class="btn btn-sm" href="<?= e(url('teacher/classes.php?week=' . date('Y-m-d', strtotime($monday . ' +7 days')))) ?>">Later →</a>
+            <?php if ($batches): ?><a class="btn btn-sm btn-primary" href="classes.php?open=extra#pp-extra" data-pp="pp-extra">+ Add an extra class</a><?php endif; ?>
         </span>
     </div>
     <?php if (!$classes): ?>
-        <div class="panel-body"><span class="cell-sub">No classes this week. The admin sets each batch's timetable; you can add an extra class below.</span></div>
+        <div class="panel-body"><span class="cell-sub">No classes this week. The admin sets each batch's timetable; you can add an extra class with the button above.</span></div>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">
@@ -267,16 +272,14 @@ require __DIR__ . '/../includes/header.php';
 </div>
 <?php endif; ?>
 
-<div class="panel">
-    <div class="panel-head">Add an extra class</div>
-    <div class="panel-body">
-        <?php if (!$batches): ?>
-            <span class="cell-sub">You have no batch yet.</span>
-        <?php else: ?>
+<?php if ($batches): ?>
+<?= pp_open('extra', 'Add an extra class', 'A class outside the timetable: a doubt class, a revision class. Never on a holiday or over another class.', $formOpen, 'wide') ?>
             <form method="post" action="classes.php">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="extra">
-                <div class="field-row">
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="x-batch">Batch</label>
                         <select id="x-batch" name="batch_id" class="form-control" required>
@@ -305,25 +308,25 @@ require __DIR__ . '/../includes/header.php';
                         <input type="time" id="x-end" name="ends_at" class="form-control" required value="<?= e((string)$extra['ends_at']) ?>">
                     </div>
                 </div>
-                <div class="field-row">
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="x-room">Room <span class="cell-sub">optional</span></label>
                         <input type="text" id="x-room" name="room" class="form-control" maxlength="60" value="<?= e((string)$extra['room']) ?>">
                     </div>
-                    <div class="form-group grow-2">
+                    <div class="form-group">
                         <label class="form-label" for="x-link">Live class link <span class="cell-sub">optional</span></label>
                         <input type="url" id="x-link" name="live_link" class="form-control" maxlength="500" placeholder="https://" value="<?= e((string)$extra['live_link']) ?>">
                     </div>
-                    <div class="form-group grow-2">
+                </div>
+                    <div class="form-group">
                         <label class="form-label" for="x-note">Word for the students <span class="cell-sub">optional</span></label>
                         <input type="text" id="x-note" name="note" class="form-control" maxlength="500" placeholder="Doubt class before the test" value="<?= e((string)$extra['note']) ?>">
                     </div>
-                </div>
-                <button type="submit" class="btn btn-primary">Add class</button>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('teacher/classes.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary">Add class</button></div>
             </form>
-        <?php endif; ?>
-    </div>
-</div>
+<?= pp_close() ?>
+<?php endif; ?>
 
 <style>
     .tt-mark { display: inline-block; text-align: left; }

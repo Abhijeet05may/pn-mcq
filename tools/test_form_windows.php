@@ -1,6 +1,7 @@
 <?php
-// The add and edit forms of the admin's list pages as windows (1.93.0), over
-// HTTP as the super admin (who opens every page): each page draws its window
+// The add and edit forms of the list pages as windows (1.93.0 admin, 1.94.0
+// question bank and teacher panel), over HTTP as the super admin (who opens
+// every staff page) and as a teacher on a batch: each page draws its window
 // (dialog.pp) and a button that opens it, keeps it closed on a plain visit,
 // prints it open when asked for (?open=, the way in without script), and a
 // refused save opens it again with the reason inside. Removes its rows.
@@ -38,6 +39,19 @@ function csrf(string $h): string
     preg_match('/name="_csrf" value="([^"]+)"/', $h, $m);
     return $m[1] ?? '';
 }
+/** One page's window: drawn closed, a button opens it, its form inside, printed open when asked for. */
+function fw_window(string $jar, string $p, string $id): void
+{
+    $plain = http($jar, $p);
+    $w = win($plain['body'], $id);
+    $ready = $plain['code'] === 200 && $w !== null;
+    check("$p: the window is drawn, closed", $ready && !$w['open'], (string)$plain['code']);
+    check("$p: a button opens it", preg_match('#data-pp="pp-' . preg_quote($id, '#') . '"#', $plain['body']) === 1);
+    check("$p: its form is inside, with Cancel and a submit", $ready && str_contains($w['body'], '<form method="post"') && str_contains($w['body'], 'pp-close') && str_contains($w['body'], 'type="submit"'));
+    $asked = win(http($jar, $p . (str_contains($p, '?') ? '&' : '?') . 'open=' . $id)['body'], $id);
+    check("$p: asked for, it is printed open (the way in without script)", $asked !== null && $asked['open']);
+}
+
 /** The window's own markup: its dialog tag (open or not) and what is inside it. */
 function win(string $h, string $id): ?array
 {
@@ -56,7 +70,9 @@ foreach (['staff_2step', 'staff_alert_email'] as $k) {
 set_setting('staff_2step', '0');
 set_setting('staff_alert_email', '');
 $su = 0;
+$teacher = 0;
 $batch = 0;
+$chapter = 0;
 
 try {
     $su = Db::insert('admin_users', ['username' => "zz_fw_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ fw', 'role' => ROLE_SUPER]);
@@ -83,17 +99,45 @@ try {
         'admin/tutor_products.php' => ['product', 'open=product'],
         'admin/posters.php' => ['poster', 'open=poster'],
         'super/branches.php' => ['branch', 'open=branch'],
+        // 1.94.0
+        'qbank/chapters.php' => ['chapter', 'open=chapter'],
+        'qbank/mock_papers.php' => ['mock', 'open=mock'],
+        'admin/offline_tests.php' => ['offline', 'open=offline'],
+        'admin/report_cards.php' => ['term', 'open=term'],
     ];
-    foreach ($pages as $p => [$id, $q]) {
-        $plain = http($jar, $p);
-        $w = win($plain['body'], $id);
-        $ready = $plain['code'] === 200 && $w !== null;
-        check("$p: the window is drawn, closed", $ready && !$w['open'], (string)$plain['code']);
-        check("$p: a button opens it", preg_match('#data-pp="pp-' . preg_quote($id, '#') . '"#', $plain['body']) === 1);
-        check("$p: its form is inside, with Cancel and a submit", $ready && str_contains($w['body'], '<form method="post"') && str_contains($w['body'], 'pp-close') && str_contains($w['body'], 'type="submit"'));
-        $asked = win(http($jar, $p . (str_contains($p, '?') ? '&' : '?') . $q)['body'], $id);
-        check("$p: asked for, it is printed open (the way in without script)", $asked !== null && $asked['open']);
+    $chapter = (int)Db::value('SELECT id FROM chapters ORDER BY id LIMIT 1');
+    if ($chapter) {
+        $pages['qbank/topics.php?chapter=' . $chapter] = ['topics', 'open=topics'];
     }
+    foreach ($pages as $p => [$id]) {
+        fw_window($jar, $p, $id);
+    }
+    $rc = http($jar, 'admin/report_cards.php')['body'];
+    check('report cards: the grades window and its button', win($rc, 'grades') !== null && str_contains($rc, 'data-pp="pp-grades"'));
+
+    // The teacher's pages, as a teacher on the batch.
+    $teacher = Db::insert('admin_users', ['username' => "zz_fwt_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ fwt', 'role' => ROLE_TEACHER]);
+    Batch::addTeacher($batch, $teacher, 0);
+    $suRow = Db::one('SELECT * FROM admin_users WHERE id = ?', [$su]);
+    StaffAccess::savePerson($teacher, ['teach.materials' => 1], null, $suRow);
+    $tj = (string)tempnam(sys_get_temp_dir(), 'fwt');
+    $h = http($tj, 'login.php')['body'];
+    http($tj, 'login.php', ['_csrf' => csrf($h), 'username' => "zz_fwt_$tag", 'password' => $pw]);
+    $teacherPages = ['teacher/homework.php' => 'homework', 'teacher/notices.php' => 'notice', 'teacher/tests.php' => 'test',
+        'teacher/offline_tests.php' => 'offline', 'teacher/leave.php' => 'leave', 'teacher/classes.php' => 'extra'];
+    if (Features::on('videos')) {
+        $teacherPages['teacher/lectures.php'] = 'lecture';
+    }
+    if (Notes::tree(true)) {
+        $teacherPages['teacher/materials.php'] = 'material';
+    }
+    foreach ($teacherPages as $p => $id) {
+        fw_window($tj, $p, $id);
+    }
+    $page = http($tj, 'teacher/leave.php')['body'];
+    $r = http($tj, 'teacher/leave.php', ['_csrf' => csrf($page), 'kind' => 'casual', 'starts_on' => '', 'ends_on' => '', 'reason' => "ZZ leave $tag"]);
+    $back = win($r['body'], 'leave');
+    check('teacher: a refused leave request comes back open with the reason and the words typed', $back !== null && $back['open'] && str_contains($back['body'], 'notice-error') && str_contains($back['body'], "ZZ leave $tag"));
     // The extra windows on two pages.
     $cp = http($jar, 'admin/coupons.php')['body'];
     check('codes: the redeem window and its button', win($cp, 'redeem') !== null && str_contains($cp, 'data-pp="pp-redeem"'));
@@ -118,6 +162,15 @@ try {
         Batch::delete($batch);
     }
     Db::run('DELETE FROM announcements WHERE body = ?', ["ZZ body $tag"]);
+    if ($teacher) {
+        Db::run('DELETE FROM staff_permissions WHERE audience = ?', ['person:' . $teacher]);
+        Db::run("DELETE FROM staff_audit WHERE action = 'access.person' AND target LIKE ?", ['ZZ fwt%']);
+        Db::run('DELETE FROM staff_leaves WHERE staff_id = ?', [$teacher]);
+        Db::run('DELETE FROM staff_logins WHERE admin_user_id = ? OR username_tried = ?', [$teacher, "zz_fwt_$tag"]);
+        Db::run('DELETE FROM login_attempts WHERE username = ?', ["zz_fwt_$tag"]);
+        Db::run('DELETE FROM batch_teachers WHERE admin_user_id = ?', [$teacher]);
+        Db::run('DELETE FROM admin_users WHERE id = ?', [$teacher]);
+    }
     if ($su) {
         Db::run('DELETE FROM staff_audit WHERE staff_id = ?', [$su]);
         Db::run('DELETE FROM staff_logins WHERE admin_user_id = ? OR username_tried = ?', [$su, "zz_fw_$tag"]);

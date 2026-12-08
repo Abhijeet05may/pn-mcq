@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 
@@ -39,32 +40,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $batches = array_filter(Batch::ofTeacher($tid), static fn($b) => (int)$b['is_active'] === 1);
 $notices = Teacher::notices($tid);
 
+// The form is a window (1.94.0), open again with what was typed when its save came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'add';
+
 $pageTitle = 'Notices';
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-notices';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
-<div class="panel">
-    <div class="panel-head">A notice to one of your batches</div>
-    <div class="panel-body">
-        <?php if (!$batches): ?>
-            <span class="cell-sub">You have no batch yet.</span>
-        <?php else: ?>
+<?php if ($batches): ?>
+<?= pp_open('notice', 'A notice to one of your batches', 'Shown on the dashboard of the batch\'s students until its last day.', $formOpen, 'wide') ?>
             <form method="post" action="notices.php">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="add">
-                <div class="field-row">
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+                <div class="pp-grid">
                     <div class="form-group">
                         <label class="form-label" for="n-batch">Batch</label>
                         <select id="n-batch" name="batch_id" class="form-control" required>
                             <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= $form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?>
                         </select>
                     </div>
-                    <div class="form-group grow-2">
+                    <div class="form-group">
                         <label class="form-label" for="n-title">Title</label>
                         <input type="text" id="n-title" name="title" class="form-control" maxlength="150" required placeholder="Test on Friday: Units and Dimensions" value="<?= e($form['title']) ?>">
                     </div>
@@ -75,16 +78,16 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="n-body">Message <span class="cell-sub">optional</span></label>
-                    <textarea id="n-body" name="body" class="form-control" rows="3" maxlength="4000"><?= e($form['body']) ?></textarea>
+                    <textarea id="n-body" name="body" class="form-control" rows="4" maxlength="4000"><?= e($form['body']) ?></textarea>
                 </div>
-                <button type="submit" class="btn btn-primary">Post notice</button>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('teacher/notices.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary">Post notice</button></div>
             </form>
-        <?php endif; ?>
-    </div>
-</div>
+<?= pp_close() ?>
+<?php endif; ?>
 
 <div class="panel">
-    <div class="panel-head">Your notices</div>
+    <div class="panel-head panel-head-split"><span>Your notices</span><?php if ($batches): ?><a class="btn btn-sm btn-primary" href="notices.php?open=notice#pp-notice" data-pp="pp-notice">+ Post a notice</a><?php else: ?><span class="cell-sub">You have no batch yet.</span><?php endif; ?></div>
     <?php if (!$notices): ?>
         <div class="panel-body"><span class="cell-sub">None yet.</span></div>
     <?php else: ?>

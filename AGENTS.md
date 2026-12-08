@@ -3965,7 +3965,11 @@ addresses either way. Don't put a link to a sibling tab in `$pageActions`.
 prints it open with the reason inside; without script it is a part of the page.
 A long form uses `pp-xwide` and two `pp-col`s in `pp-cols`. A new list form does
 the same (`tools/test_form_windows.php` lists the pages). Big editors, imports,
-settings pages, filters and the student side stay pages.
+settings pages, filters and the student side stay pages. 1.94.0 did the question
+bank (Chapters, Topics, New mock test) and the teacher panel; the class test
+form (`includes/teacher_test_form.php`) draws its own window body and foot, and
+the shared tests-on-paper and report-cards pages carry their windows for the
+admin and the teacher alike.
 **A student's account** (1.92.0) is drawn by `includes/student_account_form.php`
 (`student_account_fields()`, `student_account_window()`) in the Add / Edit window
 on `admin/students.php`, the Edit window on `admin/users.php` (1.92.1; both lists

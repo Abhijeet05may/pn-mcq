@@ -7,6 +7,22 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.94.0 — 8 December 2026
+
+No migration. The question bank's and the teacher panel's add forms open in a
+window too (the second part of 1.93.0).
+
+- Question bank: Chapters (Add, and Edit fills the same window), Topics (add
+  topics, with Suggest with AI inside), New mock test (a file it cannot read
+  brings the window back with the reason and what was typed).
+- Teacher panel: Homework (set and change), Notices, Lectures, Class tests (a
+  new test, and Change details on the test's page), Tests on paper, Leave, an
+  extra class on My classes, and Study material uploads.
+- Shared with the admin: Tests on paper (add) and Report cards (a term, and the
+  grades scale, now a window opened from its button above the terms).
+- Test: `tools/test_form_windows.php` covers these pages, as the super admin and
+  as a teacher on a batch.
+
 ## 1.93.0 — 8 December 2026
 
 No migration. The admin's add and edit forms open in a window over their list

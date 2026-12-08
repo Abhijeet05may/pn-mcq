@@ -7,6 +7,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 Features::guard('leave');
@@ -36,21 +37,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $mine = Leave::of($tid);
 $today = date('Y-m-d');
 
+// The request form is a window (1.94.0), open again with what was typed when it came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') !== 'withdraw';
+
 $pageTitle = 'Leave';
 $area      = AREA_TEACHER;
 $navKey    = 'teacher-leave';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 
-<div class="panel">
-    <div class="panel-head">Ask for leave</div>
-    <div class="panel-body">
+<?= pp_open('leave', 'Ask for leave', 'The admin decides. You can withdraw a request still waiting, or a leave not yet begun.', $formOpen, 'wide') ?>
         <form method="post" action="leave.php">
             <?= csrf_field() ?>
-            <div class="field-row">
+          <div class="pp-body">
+            <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+            <div class="pp-grid">
                 <div class="form-group">
                     <label class="form-label" for="l-kind">Kind</label>
                     <select id="l-kind" name="kind" class="form-control">
@@ -71,13 +76,13 @@ require __DIR__ . '/../includes/header.php';
                 <input type="text" id="l-reason" name="reason" class="form-control" maxlength="500" required value="<?= e((string)$form['reason']) ?>" placeholder="Family wedding in Jaipur">
             </div>
             <label class="check-inline"><input type="checkbox" name="half_day" value="1" <?= !empty($form['half_day']) ? 'checked' : '' ?>> <span>Half a day (one day only)</span></label>
-            <div style="margin-top: 12px;"><button type="submit" class="btn btn-primary">Ask for leave</button></div>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="<?= e(url('teacher/leave.php')) ?>">Cancel</a><button type="submit" class="btn btn-primary">Ask for leave</button></div>
         </form>
-    </div>
-</div>
+<?= pp_close() ?>
 
 <div class="panel">
-    <div class="panel-head">My leave</div>
+    <div class="panel-head panel-head-split"><span>My leave</span><a class="btn btn-sm btn-primary" href="leave.php?open=leave#pp-leave" data-pp="pp-leave">+ Ask for leave</a></div>
     <?php if (!$mine): ?>
         <div class="panel-body"><span class="cell-sub">None yet.</span></div>
     <?php else: ?>
