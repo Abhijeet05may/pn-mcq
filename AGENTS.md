@@ -4080,6 +4080,23 @@ scripts on `.bp-fig`. A maths box's id holds `f-` and its preview's id the same
 with `preview-` (`qbank.js` finds a preview that way; an id without `f-` names
 the box itself and the preview stays empty). The Save buttons sit outside the
 form with `form="bulk-form"`. Test: `tools/test_bulk_preview_page.php`.
+**The AI generator and AI review** (`qbank/ai_generate.php`, `qbank/ai_review.php`,
+1.102.0; `.ag-`, `.gen-`, `.runs-` and `.ar-` styles in `admin.css`): the
+generator is a band (today against the daily limit, waiting, runs not
+finished), the run in hand as a card (the form then folds behind "Start
+another run") and the form, `includes/ai_gen_form.php`, which AI Studio shares:
+three steps (chapters with the bank's count per level, topics once a chapter is
+ticked; level buttons, type cards, count; "More choices" folded) beside one
+sentence and Generate. A page that already shows today's count and the models
+sets `$gfInPage` before the include. **The field names, `#gen-form`,
+`#gen-submit` and its submit event (`ai-studio.js`) and the token inside
+`#gen-form` (the run script) are what other scripts lean on.** The runs list is
+`includes/ai_runs_table.php`, on both pages. A review card starts with the
+verdict (`is-ok`, `is-bad`, `is-warn`, `is-wait`), marks the key and the
+reviewer's other pick on the options and lists "Look at"; Approve, Edit, Check
+again and Reject keep their forms. The HTTP tests refuse the word "phone" on
+the review page (their check for student data), so no class or comment there
+may use it. Test: `tools/test_ai_pages.php`.
 The top bar shows the menu group › page above the title, a three-way
 theme switch (light, dark, as the device; `setTheme()` in
 `assets/js/theme.js`), a link to the student site, and the staff

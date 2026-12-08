@@ -6,26 +6,31 @@
  *   ['page' => int, 'pages' => int, 'total' => int, 'status' => string,
  *    'counts' => [status => n], 'link' => fn(int $page, string $status): string]
  * which adds the status tabs and the pager.
+ *
+ * A run left "running" is only moving while a page steps it, so the list
+ * calls it "Not finished" and offers Resume. On a phone each row is a card.
  */
 $rtPager = $runsPager ?? null;
 $rtLevel = static fn(string $d): string => $d === 'mix' ? 'Mixed levels' : ucfirst($d);
 $rtType = static fn(string $t): string => $t === 'mix' ? 'Mix of types' : (AiGenerator::RUN_TYPES[$t] ?? $t);
 $rtShort = static fn(int $n): string => $n >= 1000000 ? round($n / 1000000, 1) . 'M' : ($n >= 1000 ? round($n / 1000) . 'k' : (string)$n);
+$rtWords = ['running' => 'Not finished', 'done' => 'Done', 'failed' => 'Stopped: a problem', 'cancelled' => 'Stopped'];
+$rtTabWords = ['running' => 'Not finished'] + AiGenerator::RUN_STATUSES;
 ?>
 <?php if ($rtPager): ?>
     <div class="runs-tabs" role="tablist" aria-label="Runs by status">
         <a class="runs-tab<?= $rtPager['status'] === '' ? ' is-on' : '' ?>" href="<?= e(($rtPager['link'])(1, '')) ?>" <?= $rtPager['status'] === '' ? 'aria-current="page"' : '' ?>>All <b><?= array_sum($rtPager['counts']) ?></b></a>
-        <?php foreach (AiGenerator::RUN_STATUSES as $rtK => $rtL): if (($rtPager['counts'][$rtK] ?? 0) === 0 && $rtPager['status'] !== $rtK) continue; ?>
+        <?php foreach ($rtTabWords as $rtK => $rtL): if (($rtPager['counts'][$rtK] ?? 0) === 0 && $rtPager['status'] !== $rtK) continue; ?>
             <a class="runs-tab<?= $rtPager['status'] === $rtK ? ' is-on' : '' ?>" href="<?= e(($rtPager['link'])(1, $rtK)) ?>" <?= $rtPager['status'] === $rtK ? 'aria-current="page"' : '' ?>><?= e($rtL) ?> <b><?= (int)($rtPager['counts'][$rtK] ?? 0) ?></b></a>
         <?php endforeach; ?>
     </div>
 <?php endif; ?>
 <div class="table-wrap">
     <table class="table runs-table">
-        <thead><tr><th>Run</th><th>Chapters and topics</th><th>Level and type</th><th>Progress</th><th class="num">Cost (approx.)</th><th>Status</th><th class="actions"></th></tr></thead>
+        <thead><tr><th>Run</th><th>Chapters and questions</th><th>Progress</th><th>Status</th><th class="num">Cost</th><th class="actions"><span class="visually-hidden">Open</span></th></tr></thead>
         <tbody>
         <?php if (!$runs): ?>
-            <tr><td colspan="7"><div class="empty-state"><strong>No runs here yet</strong>Runs appear here once questions have been generated.</div></td></tr>
+            <tr class="runs-empty"><td colspan="6"><div class="empty-state"><strong>No runs here yet</strong>Runs appear here once questions have been generated.</div></td></tr>
         <?php endif; ?>
         <?php foreach ($runs as $r):
             $rtCost = AiGenerator::cost((string)$r['gen_provider'], (int)$r['input_tokens'], (int)$r['output_tokens'])
@@ -35,29 +40,39 @@ $rtShort = static fn(int $n): string => $n >= 1000000 ? round($n / 1000000, 1) .
             $rtPct = $rtAsked > 0 ? min(100, (int)round(100 * $rtSaved / $rtAsked)) : 0;
             $rtIn = (int)$r['input_tokens'] + (int)$r['review_input_tokens'];
             $rtOut = (int)$r['output_tokens'] + (int)$r['review_output_tokens'];
-            $rtStatus = (string)$r['status']; ?>
+            $rtStatus = (string)$r['status'];
+            $rtDup = (int)$r['duplicate_count'];
+            $rtFail = (int)$r['failed_count']; ?>
             <tr>
-                <td>
+                <td class="runs-id">
                     <span class="cell-main">#<?= (int)$r['id'] ?></span>
                     <span class="cell-sub"><?= e(fmt_datetime($r['created_at'])) ?></span>
                 </td>
-                <td class="runs-what"><?= e(AiGenerator::runLabel($r)) ?></td>
-                <td>
-                    <span class="runs-chip"><?= e($rtLevel((string)$r['difficulty'])) ?></span>
-                    <span class="runs-chip"><?= e($rtType((string)$r['question_type'])) ?></span>
+                <td class="runs-what">
+                    <span class="runs-name"><?= e(AiGenerator::runLabel($r)) ?></span>
+                    <span class="runs-chips">
+                        <span class="runs-chip"><?= e($rtLevel((string)$r['difficulty'])) ?></span>
+                        <span class="runs-chip"><?= e($rtType((string)$r['question_type'])) ?></span>
+                    </span>
                 </td>
                 <td class="runs-progress">
+                    <span class="runs-saved"><b><?= $rtSaved ?></b> of <?= $rtAsked ?> saved</span>
                     <div class="ai-progress ai-progress-sm" aria-hidden="true"><div class="ai-progress-bar<?= $rtStatus === 'done' ? ' is-done' : '' ?>" style="width: <?= $rtPct ?>%"></div></div>
-                    <span class="cell-sub"><b><?= $rtSaved ?></b> of <?= $rtAsked ?> saved<?= (int)$r['duplicate_count'] ? ' · ' . (int)$r['duplicate_count'] . ' duplicate' . ((int)$r['duplicate_count'] === 1 ? '' : 's') : '' ?><?= (int)$r['failed_count'] ? ' · ' . (int)$r['failed_count'] . ' failed' : '' ?></span>
+                    <?php if ($rtDup || $rtFail): ?>
+                        <span class="runs-chips">
+                            <?php if ($rtDup): ?><span class="runs-chip"><?= $rtDup ?> duplicate<?= $rtDup === 1 ? '' : 's' ?> skipped</span><?php endif; ?>
+                            <?php if ($rtFail): ?><span class="runs-chip is-warn"><?= $rtFail ?> failed</span><?php endif; ?>
+                        </span>
+                    <?php endif; ?>
                 </td>
-                <td class="num">
+                <td class="runs-status"><span class="pill <?= $rtStatus === 'done' ? 'pill-ok' : 'pill-warn' ?>"><?= e($rtWords[$rtStatus] ?? $rtStatus) ?></span></td>
+                <td class="num runs-cost">
                     <span class="cell-main"><?= e(AiGenerator::inr($rtCost)) ?></span>
                     <span class="cell-sub" title="Tokens in / out, writer and reviewer"><?= e($rtShort($rtIn)) ?> in · <?= e($rtShort($rtOut)) ?> out</span>
                 </td>
-                <td><span class="pill <?= $rtStatus === 'done' ? 'pill-ok' : ($rtStatus === 'running' ? 'pill-live' : 'pill-warn') ?>"><?= e(AiGenerator::RUN_STATUSES[$rtStatus] ?? $rtStatus) ?></span></td>
                 <td class="actions">
                     <div class="actions-wrap">
-                        <a class="btn btn-sm" href="<?= e(url('qbank/ai_review.php?tab=drafts&run=' . (int)$r['id'])) ?>">Review</a>
+                        <a class="btn btn-sm" href="<?= e(url('qbank/ai_review.php?run=' . (int)$r['id'])) ?>">Review</a>
                         <?php if ($rtStatus === 'running'): ?>
                             <a class="btn btn-sm btn-primary" href="<?= e(url('qbank/ai_generate.php?run=' . (int)$r['id'])) ?>">Resume</a>
                         <?php elseif ($rtStatus !== 'done'): ?>

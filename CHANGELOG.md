@@ -7,6 +7,40 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.102.0 — 8 December 2026
+
+No migration. The AI generator and AI review, redesigned.
+
+- AI generator: a band at the top with today's questions against the daily
+  limit, how many wait for review and how many runs are not finished (press
+  either to go there), and who writes and who checks.
+- The run in hand is a card: its status in words (Writing, Done, Stopped), a
+  large "7 of 10 saved", chips for duplicates skipped and questions failed, and
+  "Review this run's questions", which becomes the main button when the run is
+  done. While a run is open the form folds behind "Start another run".
+- The form is in three steps. Beside each chapter, the questions the bank
+  already has at each level ("12 easy · 3 medium · 0 hard", a level with none
+  in amber) or "Nothing in the bank yet". Topics appear once a chapter is
+  ticked. Level is four buttons, the type six cards, the count has quick
+  buttons, and "More choices" (the extra instruction and the figures, as
+  cards) is folded. One sentence beside the form says what will be written,
+  with Generate under it; on a phone they sit at the foot of the screen.
+  AI Studio uses the same form.
+- The runs list: "N of M saved" with a bar and chips, "Not finished" for a run
+  that stopped part way, with Resume, and the last 30 days' cost above it. On a
+  phone each run is a card.
+- AI review: tabs with their counts, "Write more with AI", and the page opens
+  on the first tab with something in it. Filters fold away on a phone; the
+  "Approve ticked" bar stays on screen.
+- Each card starts with the verdict in a coloured line: "Both AIs got the same
+  answer" (green), "The two AIs disagree" with both answers (red), a problem
+  raised or no answer from the reviewer (amber), not checked yet (grey). The
+  options are lettered, the key green and an option only the reviewer picked
+  red. "Look at" lists the problems, a level the reviewer thinks is wrong and a
+  question that looks like one in the bank. The solution and the formatting
+  fixes are folded; Approve, Edit, Check again and Reject are at the foot.
+- What is saved, the field names and Resume are unchanged.
+
 ## 1.101.0 — 8 December 2026
 
 No migration. The import preview (after Bulk upload), redesigned.
@@ -28,6 +62,8 @@ No migration. The import preview (after Bulk upload), redesigned.
   folded when it is empty.
 - "Commit to Database" is now "Save N questions" and "Parsed" is "Read from the
   file". What is saved, and how, is unchanged.
+
+## 1.100.0 — 8 December 2026
 
 No migration. The bulk upload page, redesigned, with drag and drop.
 

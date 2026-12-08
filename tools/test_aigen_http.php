@@ -108,11 +108,11 @@ try {
     check('step refuses a wrong CSRF token', ($bad['ok'] ?? true) === false);
 
     $html = $ed->get('qbank/ai_review.php?tab=attention');
-    check('review: disagreements under Needs attention', str_contains($html, 'Models disagree') && clean($html));
+    check('review: disagreements under Needs attention', str_contains($html, 'The two AIs disagree') && clean($html));
     check('review: a card that cannot be ticked says why, and the bar counts', str_contains($html, 'cannot be ticked: the reviewer got a different answer')
         && preg_match('/\d+ of \d+ on this page can be ticked/', $html) === 1);
     $html = $ed->get('qbank/ai_review.php?tab=drafts&run=' . $runId);
-    check('review: drafts agree', substr_count($html, 'Both models agree') >= 3 && clean($html));
+    check('review: drafts agree', substr_count($html, 'Both AIs got the same answer') >= 3 && clean($html));
     check('review: no student data on the page', !preg_match('/phone|roll_no|student_name/i', $html));
     preg_match_all('/name="ids\[\]" value="(\d+)"/', $html, $m);
     $ids = $m[1];

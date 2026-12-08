@@ -282,12 +282,14 @@ final class Help
         'qbank/ai_generate.php' => [
             'Ask the AI to write new questions, with options and solutions. They wait on the AI review page until a teacher approves them.',
             [
-                'Pick the exam (and subject, when there are several), then tick one or more chapters. Tick topics to keep to them; leave every topic unticked for a mix of all the chosen chapters\' topics. Topics are kept under Question bank → Topics.',
-                'Level and type may each be one choice or Mix, which takes turns through all of them. Types: one correct option, more than one correct, numerical, passage (a passage with three questions on it), and a question with a table.',
-                'Under each chapter the counts show how many questions the bank already has at each level, so the gaps show first.',
-                'An extra instruction narrows it down, for example "JEE Main style" or "take g = 9.8".',
-                'Figures: "Only when a question needs one", "Every question has a figure" (a question whose figure does not come out usable is dropped and counted as failed), or "No figures". A wrong figure can be drawn again from the review card.',
-                'Questions are written one at a time and each is saved as soon as it arrives, so a model hitting its limit loses nothing. A passage is written with its three questions in one go. You can close the page: open the run from the list at the bottom and press Resume to carry on.',
+                'The band at the top shows today\'s count against the daily limit, how many questions wait for review and how many runs are not finished. Press either of the last two to go there.',
+                'Pick the exam (and subject, when there are several), then tick one or more chapters. Beside each chapter, the questions the bank already has at each level; a level with none is in amber, so the gaps show first.',
+                'Topics appear once a chapter is ticked. Tick some to keep to them; leave every topic unticked for a mix of all the chosen chapters\' topics. Topics are kept under Question bank → Topics.',
+                'Level is one of four buttons, Mix taking turns through easy, medium and hard. The type is one of six cards: one correct option, more than one correct, numerical, passage (a passage with three questions on it), a question with a table, or Mix.',
+                'The sentence beside the form says what will be written. On a phone it sits at the foot of the screen with the Generate button.',
+                '"More choices" is folded: an extra instruction (for example "JEE Main style" or "take g = 9.8") and figures: "Only when a question needs one", "Every question has a figure" (a question whose figure does not come out usable is dropped and counted as failed), or "No figures". A wrong figure can be drawn again from the review card.',
+                'Questions are written one at a time and each is saved as soon as it arrives, so a model hitting its limit loses nothing. A passage is written with its three questions in one go. The card shows how many are saved; when the run is done, its "Review" button opens those questions.',
+                'While a run is open the form is folded behind "Start another run". You can close the page: open the run from the list at the bottom and press Resume to carry on.',
                 'A second AI call, the reviewer, solves each question without being told the answer and checks it, including that it is on the topic asked for. Its verdict shows on the review page.',
                 'Questions that repeat one already in the chapter, or only change its numbers, are skipped and counted as duplicates. A question that breaks a rule (not four options, a key that does not fit, no table when a table was asked for, broken LaTeX) is dropped and counted as failed.',
                 'There is a daily limit on generated questions for the whole institute. The cost of each run is shown in the list, roughly, in rupees (at the dollar rate set on AI helpers).',
@@ -297,7 +299,7 @@ final class Help
         'qbank/ai_studio.php' => [
             'Write questions with the AI and finish them on this one page: each appears below as it is written, ready to correct and add to the bank.',
             [
-                'Fill the form as on the AI generator page (chapters, topics, level, type, number) and press Generate. Each question, with its options and solution, appears below the moment it is written, newest first.',
+                'Fill the form as on the AI generator page (chapters, topics, the level buttons, a type card, how many; the extra instruction and figures are under "More choices") and press Generate. Each question, with its options and solution, appears below the moment it is written, newest first.',
                 'Every box can be changed: the passage, the question, the options and which are correct (or the numerical answer), the solution, the level. The preview under each box shows it as students will see it.',
                 '"Add to bank" stores the card as it stands and puts it in the bank. If you changed it, the reviewer is not asked again, since you have just read it; the card says so.',
                 '"Save and check again" stores your changes and has the reviewer solve it again; its verdict replaces the old one.',
@@ -311,8 +313,11 @@ final class Help
         'qbank/ai_review.php' => [
             'Every question the AI wrote, waiting for a decision.',
             [
+                'The tabs carry their counts. The page opens on "Needs attention", or on the first tab with something in it. "Write more with AI" goes to the generator.',
                 '"Needs attention" holds the ones to look at first: the two AIs disagree on the answer, the reviewer found a problem, the question looks like one already in the bank, or a figure was removed.',
                 '"Drafts" are the ones both AIs agree on. Read them anyway: two models can be wrong together.',
+                'The coloured line at the top of each card is the verdict: green when both AIs got the same answer, red when they disagree, amber when the reviewer raised a problem or did not answer. In the options the key is green; an option only the reviewer picked is red.',
+                '"Look at" lists what to check before approving: the reviewer\'s problems, a level it thinks is wrong, a question that looks like one in the bank or another draft, and notes such as a figure taken out. The solution and the formatting fixes are folded under the question.',
                 'Approve copies the question into the bank. Whether it is shown to students straight away is a setting of the super admin; otherwise it arrives hidden and is shown from the Questions page.',
                 'Edit lets you correct the text, options, answer or figure; saving sends it to the reviewer again. Reject keeps it on record so the AI does not write it again.',
                 'Tick several questions and press "Approve ticked" to approve them together. A question can be ticked when the reviewer passed it and it has no similarity warning; any other card says why it cannot. A question with a figure can be ticked too (the reviewer checked its labels against the question), but look at the figure first. Auto-approve never takes one.',
