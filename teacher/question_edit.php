@@ -195,6 +195,7 @@ $cancelHref = url('teacher/questions.php');
 
       <section class="panel qe-card">
         <div class="qe-card-head"><h2>Where it goes</h2></div>
+        <?= subject_field($chapters, (int)$q['chapter_id'], 'f-chap', false) ?>
         <div class="qe-field">
           <label for="f-chap" class="qe-label">Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>

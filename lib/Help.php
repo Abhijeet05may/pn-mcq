@@ -62,6 +62,7 @@ final class Help
                 'Pick the type first, with the buttons at the top. Single correct allows one right option, one or more correct allows several, numerical asks for a number, and passage attaches the question to a passage.',
                 'Press the letter of each right option: it turns green. For a numerical question, give the answer and how far off a student may be and still be marked right.',
                 'An option can be a picture instead of text: open "Add a picture" under it and choose the file.',
+                'Where it goes: once there is more than one subject, choose the Subject first (Physics, Chemistry…) and the Chapter list shows only its chapters. A subject with no chapters yet says so, with a link to add its first chapter. A question\'s subject is its chapter\'s; the Course fills itself from the chapter when it is still empty.',
                 'If all the choices are drawn inside one figure, tick "choices are inside the figure" and upload that figure. Students then pick (a) to (d).',
                 'If the same question already exists in the chapter you are warned before saving, and can still choose to save it. One only alike (the same words with other numbers, a different sign or decimal, or most of the words reworded) is saved with a note naming it. An opened question lists what in its chapter repeats it or is like it.',
                 'Topic is one of the chapter\'s topics (Topics); the list follows the chapter chosen. Results and reports then say which topic is weak. Many questions at once: Tag topics.',

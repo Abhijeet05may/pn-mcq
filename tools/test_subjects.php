@@ -166,6 +166,21 @@ try {
         $r = http($jar, $page);
         check("$what puts chapters under their subject", $r['code'] === 200 && clean($r['body']) && (str_contains($r['body'], '<optgroup label="ZZ Subj ' . $tag . '">') || str_contains($r['body'], '<optgroup label="ZZ Subj ' . $tag . ' · ')), (string)$r['code']);
     }
+    // The editor's Subject box: it narrows the chapters, names a subject with none yet, and a link may start on one.
+    $subjects[] = $emptySid = Subject::save(['name' => "ZZ Empty $tag", 'is_active' => 1]);
+    $r = http($jar, 'qbank/question_edit.php');
+    check('the editor has a Subject box above the chapter', preg_match('#id="f-subject"[^>]*data-for="f-chap"#', $r['body']) === 1
+        && strpos($r['body'], 'id="f-subject"') < strpos($r['body'], 'id="f-chap"'));
+    check('it counts each subject\'s chapters and names one with none', str_contains($r['body'], 'value="' . $sid . '" data-name="ZZ Subj ' . $tag . '" data-count="1"')
+        && str_contains($r['body'], 'ZZ Empty ' . $tag . ' (no chapters yet)'));
+    check('the box sends nothing: a question\'s subject is its chapter\'s', preg_match('#<select id="f-subject"[^>]*name=#', $r['body']) === 0);
+    $r = http($jar, 'qbank/question_edit.php?subject=' . $sid);
+    check('a new question may start on a subject', preg_match('#value="' . $sid . '" data-name="[^"]*" data-count="1" selected#', $r['body']) === 1);
+    $r = http($jar, 'qbank/question_edit.php?id=' . $qid);
+    check('editing a question shows its chapter\'s subject', preg_match('#value="' . $sid . '" data-name="[^"]*" data-count="1" selected#', $r['body']) === 1);
+    $r = http($jar, 'admin/subjects.php');
+    check('a subject card with chapters offers to add a question', str_contains($r['body'], 'question_edit.php?subject=' . $sid . '"'));
+
     $r = http($jar, 'admin/dashboard.php');
     check('the dashboard counts questions by subject', clean($r['body']) && str_contains($r['body'], '>By subject<') && str_contains($r['body'], 'questions.php?subject_id=' . $sid));
 } finally {

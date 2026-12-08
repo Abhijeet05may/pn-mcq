@@ -3647,6 +3647,10 @@ Biology and any subject the admin adds, beside Physics). Subjects existed
   filter by it.
 - Chapters page `?subject=` shows one subject's chapters and starts a new
   chapter in it; the Subjects page links there with `&open=chapter`.
+- The question editors draw `subject_field()` (same file) above the chapter
+  (1.97.1): it narrows the chapter list in the browser and has no name, so it
+  saves nothing; `?subject=` starts a new question on one. The teacher's
+  editor passes ` = false` (their own subjects only).
 - Test: `tools/test_subjects.php`.
 
 ## Later additions (no migration, 1.74.0)

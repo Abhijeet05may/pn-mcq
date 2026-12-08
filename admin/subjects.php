@@ -74,6 +74,7 @@ $have = array_map(static fn($sb) => mb_strtolower((string)$sb['name']), $subject
 $quick = array_values(array_filter(Subject::SUGGESTED, static fn($n) => !in_array(mb_strtolower($n), $have, true)));
 $canChapters = StaffAccess::allowsPage('qbank/chapters.php');
 $canQuestions = StaffAccess::allowsPage('qbank/questions.php');
+$canWrite = StaffAccess::allowsPage('qbank/question_edit.php');
 
 // The form: a subject to edit (?edit=), what a refused save sent, or a new one.
 $editId = (int)($_GET['edit'] ?? 0);
@@ -216,6 +217,9 @@ require_once __DIR__ . '/../includes/popup.php';
                 <?php endif; ?>
                 <?php if ($canQuestions && $nCh > 0): ?>
                     <a class="btn btn-sm" href="<?= e(url('qbank/questions.php?subject_id=' . $sid)) ?>">Questions</a>
+                <?php endif; ?>
+                <?php if ($canWrite && $nCh > 0 && $sub['is_active']): ?>
+                    <a class="btn btn-sm" href="<?= e(url('qbank/question_edit.php?subject=' . $sid)) ?>">+ Add a question</a>
                 <?php endif; ?>
                 <span class="grow"></span>
                 <a class="btn btn-sm js-sub-edit" href="subjects.php?edit=<?= $sid ?>"

@@ -3048,6 +3048,9 @@ tr.row-muted td { color: var(--text-muted); }
 .qe-card-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .qe-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .qe-field { margin-bottom: var(--space-4); }
+/* A subject with no chapters yet, under the editor's Subject box (1.97.0). */
+.qe-sub-empty { margin: 6px 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--state-warning-soft); color: var(--state-warning); font-size: 13px; }
+.qe-sub-empty a { color: inherit; font-weight: 600; }
 .qe-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: flex-end; margin-bottom: var(--space-4); }
 .qe-passage { flex: 1; min-width: 220px; }
 .qe-check { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-weight: 500; cursor: pointer; }

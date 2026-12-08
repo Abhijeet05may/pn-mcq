@@ -7,6 +7,19 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.97.1 — 8 December 2026
+
+No migration. Adding and changing a question with subjects.
+
+- The question editor (and the teacher's) has a Subject box above the
+  chapter: choose Chemistry and the chapter list shows only Chemistry's
+  chapters; a subject with no chapters yet says so, with a link to add its
+  first chapter. Choosing a chapter sets the subject. The box saves nothing:
+  a question's subject is its chapter's.
+- A new question may start on a subject (`question_edit.php?subject=`); each
+  subject card on the Subjects page has "+ Add a question".
+- The Course fills itself from the chosen chapter while it is still empty.
+
 ## 1.97.0 — 8 December 2026
 
 No migration. Questions of every subject, not only Physics, made plain to

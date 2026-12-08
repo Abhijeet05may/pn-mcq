@@ -35,6 +35,91 @@ function chapter_options(array $rows, int|array $selected = 0, string $label = '
     return $out . ($open !== null ? '</optgroup>' : '');
 }
 
+/**
+ * A Subject box above a chapter picker (the question editors, 1.97.0). It only
+ * narrows the chapter list and sends nothing: a question's subject is its
+ * chapter's. A subject with no chapters yet says so, with the way to add one.
+ * Drawn only while there is more than one subject to choose: every active
+ * subject ($all, the bank's editor) or those among the rows (a teacher's own).
+ * A new question may start on a subject with ?subject=.
+ */
+function subject_field(array $rows, int $chapterId, string $chapSelectId = 'f-chap', bool $all = true): string
+{
+    $counts = [];
+    $now = 0;
+    $own = [];
+    foreach ($rows as $r) {
+        $sid = (int)($r['subject_id'] ?? 0);
+        $counts[$sid] = ($counts[$sid] ?? 0) + 1;
+        $own[$sid] = (string)($r['subject_name'] ?? '');
+        if ((int)$r['id'] === $chapterId) {
+            $now = $sid;
+        }
+    }
+    $opts = $all ? Subject::options() : array_filter($own, static fn($n) => $n !== '');
+    if (count($opts) < 2) {
+        return '';
+    }
+    if ($now === 0 && isset($opts[(int)($_GET['subject'] ?? 0)])) {
+        $now = (int)$_GET['subject'];
+    }
+    $add = StaffAccess::allowsPage('qbank/chapters.php') ? url('qbank/chapters.php') : '';
+    $out = '<div class="qe-field"><label for="f-subject" class="qe-label">Subject</label>'
+        . '<select id="f-subject" class="form-control" data-for="' . e($chapSelectId) . '" data-add="' . e($add) . '">'
+        . '<option value="">Every subject</option>';
+    foreach ($opts as $sid => $name) {
+        $n = $counts[(int)$sid] ?? 0;
+        $out .= '<option value="' . (int)$sid . '" data-name="' . e($name) . '" data-count="' . $n . '"' . ((int)$sid === $now ? ' selected' : '') . '>'
+            . e($name) . ($n === 0 ? ' (no chapters yet)' : '') . '</option>';
+    }
+    $out .= '</select><p class="qe-sub-empty" id="f-subject-empty" hidden>No chapters in <b></b> yet. '
+        . ($add !== '' ? '<a href="' . e($add) . '">Add its first chapter</a>, then come back here.' : 'Ask an admin to add one first.') . '</p></div>';
+    return $out . <<<'JS'
+<script>
+(function () {
+  // The chapter list follows the subject; choosing a chapter (or the AI's suggestion) sets the subject back.
+  // The box is drawn above the chapter list, so this waits for the page.
+  function init() {
+  var sub = document.getElementById('f-subject');
+  if (!sub) return;
+  var chap = document.getElementById(sub.dataset.for);
+  var empty = document.getElementById('f-subject-empty');
+  if (!chap) return;
+  function narrow() {
+    var s = sub.value, keep = false;
+    chap.querySelectorAll('option').forEach(function (o) {
+      if (!o.value) return;
+      var show = !s || o.dataset.subject === s;
+      o.hidden = !show;
+      o.disabled = !show;
+      if (show && o.selected) keep = true;
+    });
+    chap.querySelectorAll('optgroup').forEach(function (g) { g.hidden = !g.querySelector('option:not([hidden])'); });
+    if (!keep && chap.value) { chap.value = ''; chap.dispatchEvent(new Event('change')); }
+    var opt = sub.options[sub.selectedIndex];
+    var none = !!s && !!opt && opt.dataset.count === '0';
+    if (empty) {
+      empty.hidden = !none;
+      if (none) {
+        empty.querySelector('b').textContent = opt.dataset.name;
+        var a = empty.querySelector('a');
+        if (a && sub.dataset.add) a.href = sub.dataset.add + (sub.dataset.add.indexOf('?') < 0 ? '?' : '&') + 'subject=' + s + '&open=chapter';
+      }
+    }
+  }
+  sub.addEventListener('change', narrow);
+  chap.addEventListener('change', function () {
+    var o = chap.options[chap.selectedIndex];
+    if (o && o.value && o.dataset.subject && sub.value !== o.dataset.subject) { sub.value = o.dataset.subject; narrow(); }
+  });
+  narrow();
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+</script>
+JS;
+}
+
 /** The heading a chapter sits under in a list grouped by course: its course, with its subject in front once there is more than one subject. */
 function chapter_group(array $r): string
 {

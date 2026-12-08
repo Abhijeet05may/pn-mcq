@@ -345,6 +345,7 @@ $cancelHref = $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] 
 
       <section class="panel qe-card">
         <div class="qe-card-head"><h2>Where it goes</h2></div>
+        <?= subject_field($chapters, (int)($q['chapter_id'] ?? 0)) ?>
         <div class="qe-field">
           <label for="f-chap" class="qe-label">Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>
@@ -513,6 +514,19 @@ $cancelHref = $listPage . ($q['chapter_id'] ? '?chapter_id=' . $q['chapter_id'] 
   })();
 </script>
 <?php endif; ?>
+
+<script>
+  // A course still empty takes the chosen chapter's (1.97.0); one already chosen is never changed.
+  (function () {
+    var chap = document.getElementById('f-chap');
+    var course = document.getElementById('f-cat-field');
+    if (!chap || !course) return;
+    chap.addEventListener('change', function () {
+      var o = chap.options[chap.selectedIndex];
+      if (course.value === '' && o && o.dataset.category) course.value = o.dataset.category;
+    });
+  })();
+</script>
 
 <script>
   // A topic belongs to one chapter: the list follows the chapter chosen.
