@@ -404,6 +404,17 @@ final class Attendance
         return Db::all("SELECT au.id, au.display_name FROM admin_users au WHERE au.role = 'teacher' AND au.is_active = 1" . self::staffScope('au') . ' ORDER BY au.display_name');
     }
 
+    /** How many of these staff have punched in for the day today (the admin's dashboard). */
+    public static function inToday(array $staffIds): int
+    {
+        $ids = array_values(array_filter(array_map('intval', $staffIds)));
+        if (!$ids) {
+            return 0;
+        }
+        return (int)Db::value("SELECT COUNT(DISTINCT staff_id) FROM staff_punches WHERE kind = 'in' AND punched_at >= CURDATE()"
+            . self::dayOnly() . ' AND staff_id IN (' . implode(',', $ids) . ')');
+    }
+
     // ---- students' attendance --------------------------------------------------------------------
 
     /** Why this teacher cannot mark this class's attendance now, or null when they may. */

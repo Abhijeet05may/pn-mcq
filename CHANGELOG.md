@@ -7,6 +7,34 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.96.0 — 8 December 2026
+
+No migration. The admin's dashboard is redesigned for the teacher who runs
+the institute: fewer, clearer parts, plain words, and every part a way to the
+page that deals with it.
+
+- A greeting with what is happening now (students taking a test), and buttons
+  for the commonest jobs: New question, Upload questions, New mock paper, Add
+  a student, Send a message, Reports.
+- A red box for what cannot wait (the default admin password, maintenance
+  mode, an old backup).
+- Figures: tests this week (against last week, in words), average score,
+  active students, enrolled students, fees received this month, questions.
+- Today: today's classes (taught, on now, not marked yet, later), teachers
+  punched in and on leave, tests opening or closing this week.
+- Waiting for you: a chip with a count for each kind of waiting work (doubts,
+  tickets, messages, enquiry call-backs, admission forms, leave and class
+  change requests, attendance corrections, challenged keys, reported
+  questions, study files and lectures to approve). Question bank fixes below,
+  small things folded away.
+- How students scored (four bands), their answers, the week's top students,
+  chapters students find hard, recent activity (tests, new students, fees,
+  doubts), the question bank and the latest uploads. A long upload file name
+  no longer runs out of its card.
+- Every part follows Control access and the Control Panel; an admin kept to
+  branches now sees only their branches' students' papers in every figure.
+- Test: `tools/test_dashboard.php`.
+
 ## 1.95.0 — 8 December 2026
 
 No migration. The last forms that sat on their pages open in a window (the

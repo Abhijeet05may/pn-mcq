@@ -3983,6 +3983,13 @@ else nothing): saved, back to that list, the password shown there once from
 `$_SESSION['_student_pass']`; refused, back to the window from
 `$_SESSION['_student_form']` (never the password). Edit fetches
 `student_edit.php?part=1`, which runs the page's own checks first.
+**The admin's dashboard** (`admin/dashboard.php`, 1.96.0, styles in
+`assets/css/admin-dashboard.css`) is written for a teacher, not a developer
+(owner's request): a few clear figures and plain words. Each part asks
+`Features::on()` and `StaffAccess::allowsPage()` of the page it links to, and
+every figure about students adds `Branch::andStudentIn()`. Waiting work is one
+`$chip()` per kind (feature, page, count from the owning lib); a new kind of
+waiting work is one more line there. Test: `tools/test_dashboard.php`.
 **The question editor** (`qbank/question_edit.php`, 1.91.0; the teacher's
 `teacher/question_edit.php` wears it too since 1.91.1) is two columns
 (`.qe-` styles in `admin.css`): the question, options and solution, and a side

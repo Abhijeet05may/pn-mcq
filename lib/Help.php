@@ -349,13 +349,15 @@ final class Help
         // ---- results ------------------------------------------------
 
         'admin/dashboard.php' => [
-            'A summary of what is happening: who is taking tests, how they are doing, and what needs your attention.',
+            'Your day at a glance: today\'s classes, what is waiting for you, and how the students are doing.',
             [
-                'The four numbers at the top open the page behind them when clicked.',
-                'Point at a bar or a coloured segment to see the exact figure. The chart can also be shown as a table.',
-                '"Needs attention" is sorted with the most serious first. Each line is a link to where it can be dealt with.',
-                'The count of questions with a problem is worked out every few minutes, so it can be a little behind a change just made; its link opens the list as it is now.',
-                '"Weakest chapters" counts only questions students chose to answer, over the last 30 days.',
+                'The buttons under the greeting are the commonest jobs. Each figure below them opens the page behind it.',
+                'A red box at the top is something to deal with straight away, such as the admin account still having its first password.',
+                '"Waiting for you" shows each kind of waiting work with its count: doubts, tickets, leave requests and so on. Press one to open it. When nothing waits it says so.',
+                '"Today" lists today\'s classes (taught, on now, not marked yet, or later), how many teachers have punched in, and tests that open or close this week.',
+                'Point at a bar to see its exact number. The tests chart can also be shown as a table.',
+                '"Chapters students find hard" counts only questions students chose to answer, over the last 30 days.',
+                'Only what you may open is shown: a part locked for you under Control access, or switched off in the Control Panel, is left out. An admin kept to some branches sees only those branches\' students.',
                 'Opening this page also closes any test whose time ran out while the student was away.',
             ],
         ],
