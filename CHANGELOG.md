@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.95.0 — 8 December 2026
+
+No migration. The last forms that sat on their pages open in a window (the
+third part of 1.93.0).
+
+- A batch's page: Add students (find and tick on the left, roll numbers on the
+  right; a search comes back with the window open) and Add a teacher. The
+  teacher's batch page: Add students by roll number.
+- A student's fees: Add a fee by hand (title and total beside the instalments;
+  a refusal brings the window back with the reason and what was typed).
+- Group tests: Make a group test.
+- Papers to print (editors, admins and teachers): Questions on the paper has a
+  button for each way to add (at random, from the bank, a passage, from your
+  own questions) and Paper details, each a window. The bank's and the
+  passage's searches come back with their window open; a refused form opens
+  its own window with the reason. Delete the paper is in the details window.
+- Test: `tools/test_form_windows.php` covers these pages (150 checks).
+
 ## 1.94.0 — 8 December 2026
 
 No migration. The question bank's and the teacher panel's add forms open in a

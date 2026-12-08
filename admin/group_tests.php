@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('group_tests');
@@ -92,6 +93,8 @@ $chip = static function (string $exam): string {
 $pageTitle = 'Group tests';
 $area      = AREA_ADMIN;
 $navKey    = 'group-tests';
+// The new test's form is a window (1.95.0), open again with what was typed when it came back refused.
+$formOpen = (bool)$errors;
 require __DIR__ . '/../includes/header.php';
 ?>
 <style>
@@ -167,6 +170,8 @@ require __DIR__ . '/../includes/header.php';
     .gt-chlist label:hover { border-color: var(--border-strong); }
     .gt-chlist label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
     .gt-chlist label[hidden] { display: none; }
+    /* Shorter in the window, so the whole form shows on a computer screen (1.95.0). */
+    dialog.pp .gt-chlist { max-height: 170px; }
     .gn-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .gn-seg label { margin: 0; cursor: pointer; }
     .gn-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -184,7 +189,7 @@ require __DIR__ . '/../includes/header.php';
     .gn-steps li.is-now::before { background: var(--accent); color: var(--text-on-accent); }
 </style>
 
-<?php foreach ($errors as $err): ?><div class="notice notice-error"><?= e($err) ?></div><?php endforeach; ?>
+<?= pp_assets() ?>
 
 <div class="gl-top">
     <div class="stat-grid">
@@ -195,7 +200,7 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
         <div class="stat-card"><div class="stat-val"><?= $counts['over'] ?></div><div class="stat-label">Over</div></div>
     </div>
-    <?php if ($exams): ?><a class="btn btn-primary" href="#new">Make a group test</a><?php endif; ?>
+    <?php if ($exams): ?><a class="btn btn-primary" href="group_tests.php?open=new#pp-new" data-pp="pp-new">+ Make a group test</a><?php endif; ?>
 </div>
 
 <div class="panel">
@@ -221,8 +226,8 @@ require __DIR__ . '/../includes/header.php';
         <div class="gl-empty">
             <?php if ($who === 'staff'): ?>
                 <h3>No group tests yet</h3>
-                <p>A group test is one paper sat by your students together at a set time, with the standings after. Make one with the form below.</p>
-                <?php if ($exams): ?><a class="btn btn-primary" href="#new">Make a group test</a><?php endif; ?>
+                <p>A group test is one paper sat by your students together at a set time, with the standings after. Press Make a group test.</p>
+                <?php if ($exams): ?><a class="btn btn-primary" href="group_tests.php?open=new#pp-new" data-pp="pp-new">+ Make a group test</a><?php endif; ?>
             <?php else: ?>
                 <h3>None made by students yet</h3>
                 <p>Students with an account can make a test for their friends and share its link. Those tests appear here; staff can see them but not change them.</p>
@@ -274,14 +279,13 @@ require __DIR__ . '/../includes/header.php';
     <?php endif; ?>
 </div>
 
-<div class="panel" id="new">
-    <div class="panel-head">Make a group test for your students</div>
-    <div class="panel-body">
-        <?php if (!$exams): ?>
-            <p class="hint">No exam has chapters yet.</p>
-        <?php else: ?>
-        <div class="gn-layout">
-        <form method="post" action="group_tests.php" id="gn-form" style="display: grid; gap: var(--space-4);">
+<?php if ($exams): ?>
+<?= pp_open('new', 'Make a group test for your students', 'One paper sat together at a set time, with the standings after.', $formOpen, 'xwide') ?>
+        <form method="post" action="group_tests.php" id="gn-form">
+          <div class="pp-body">
+            <?php foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; ?>
+          <div class="gn-layout">
+          <div style="display: grid; gap: var(--space-4); min-width: 0;">
             <?= csrf_field() ?>
             <div class="gn-grid" style="grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr);">
                 <div class="form-group" style="margin: 0;">
@@ -346,11 +350,7 @@ require __DIR__ . '/../includes/header.php';
                 </div>
             </div>
 
-            <div>
-                <button type="submit" class="btn btn-primary">Make the draft and pick its questions</button>
-                <p class="hint" style="margin-bottom: 0;">Nothing is sent yet. On the next page you check the questions, invite students and send it.</p>
-            </div>
-        </form>
+          </div>
         <aside>
             <ol class="gn-steps">
                 <li class="is-now"><span><b>Make the draft</b>The questions are picked now, the same paper for everyone.</span></li>
@@ -358,11 +358,16 @@ require __DIR__ . '/../includes/header.php';
                 <li><span><b>Invite students</b>Institute students only, by batch or by name.</span></li>
                 <li><span><b>Send it</b>Each student is emailed the link, with reminders about 30 and 15 minutes before. Nobody sees a question before the start.</span></li>
             </ol>
+            <p class="hint" style="margin: var(--space-4) 0 0;">Nothing is sent yet. On the next page you check the questions, invite students and send it.</p>
         </aside>
-        </div>
-        <?php endif; ?>
-    </div>
-</div>
+          </div>
+          </div>
+          <div class="pp-foot"><a class="btn pp-close" href="group_tests.php">Cancel</a><button type="submit" class="btn btn-primary">Make the draft and pick its questions</button></div>
+        </form>
+<?= pp_close() ?>
+<?php else: ?>
+    <p class="hint">No exam has chapters yet, so a group test cannot be made.</p>
+<?php endif; ?>
 <script>
     (function () {
         // The list: filter by state and words, in place.

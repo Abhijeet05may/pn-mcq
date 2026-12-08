@@ -8,6 +8,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 Features::guard('fees');
@@ -73,21 +74,24 @@ $justPaid = (int)($_GET['receipt'] ?? 0);
 $stateLabel = ['paid' => ['ok', 'Paid'], 'part' => ['warn', 'Part paid'], 'due' => ['', 'Due'], 'overdue' => ['danger', 'Overdue']];
 $feeRows = [];
 
+// Adding a fee by hand is a window (1.95.0), open again with the reason when it came back refused.
+$formOpen = $errors && ($_POST['action'] ?? '') === 'add';
 $pageTitle = 'Fees: ' . $student['name'];
 $navKey    = 'fees';
 require __DIR__ . '/../includes/header.php';
 ?>
-<?php foreach ($errors as $err): ?>
+<?= pp_assets() ?>
+<?php if (!$formOpen): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 <?php if ($justPaid): ?>
     <div class="notice notice-success">Receipt ready: <a href="<?= e(url('admin/fee_receipt.php?id=' . $justPaid)) ?>" target="_blank" rel="noopener">open and print it</a>.</div>
 <?php endif; ?>
 
-<p style="margin-top: 0;"><a href="<?= e(url('admin/fees.php')) ?>">&lsaquo; All fees</a> · <a href="<?= e(url('admin/student_edit.php?id=' . $sid)) ?>">Student's page</a><?= $student['roll_no'] ? ' · Roll ' . e((string)$student['roll_no']) : '' ?></p>
+<p style="margin-top: 0;"><a href="<?= e(url('admin/fees.php')) ?>">&lsaquo; All fees</a> · <a href="<?= e(url('admin/student_edit.php?id=' . $sid)) ?>">Student's page</a><?= $student['roll_no'] ? ' · Roll ' . e((string)$student['roll_no']) : '' ?><?php if ($student['deleted_at'] === null): ?> · <a class="btn btn-sm btn-primary" href="fee_student.php?id=<?= $sid ?>&amp;open=add#pp-add" data-pp="pp-add">+ Add a fee by hand</a><?php endif; ?></p>
 
 <?php if (!$accounts): ?>
-    <div class="panel"><div class="panel-body"><span class="cell-sub">No fee for this student yet. Apply a batch's fee structure, or add a fee below.</span></div></div>
+    <div class="panel"><div class="panel-body"><span class="cell-sub">No fee for this student yet. Apply a batch's fee structure, or press Add a fee by hand.</span></div></div>
 <?php endif; ?>
 
 <?php foreach ($accounts as $a): $fid = (int)$a['id']; ?>
@@ -231,20 +235,21 @@ require __DIR__ . '/../includes/header.php';
 <?php endforeach; ?>
 
 <?php if ($student['deleted_at'] === null): ?>
-    <details class="panel" id="add" <?= $errors && ($_POST['action'] ?? '') === 'add' ? 'open' : '' ?>>
-        <summary class="panel-head" style="cursor: pointer;">Add a fee by hand</summary>
-        <div class="panel-body">
-            <form method="post" action="fee_student.php?id=<?= $sid ?>#add">
+    <?= pp_open('add', 'Add a fee by hand', 'A fee of this student only: books, a test series, anything outside the batch\'s fee.', $formOpen, 'xwide') ?>
+            <form method="post" action="fee_student.php?id=<?= $sid ?>">
                 <?= csrf_field() ?><input type="hidden" name="action" value="add">
-                <div class="field-row">
-                    <div class="form-group grow-2"><label class="form-label" for="a-title">Title</label><input type="text" id="a-title" name="title" class="form-control" maxlength="120" required placeholder="Test series fee, books"></div>
-                    <div class="form-group"><label class="form-label" for="a-total">Total (₹)</label><input type="text" id="a-total" name="total" class="form-control" inputmode="decimal" required></div>
-                </div>
+              <div class="pp-body">
+                <?php if ($formOpen): foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach; endif; ?>
+              <div class="pp-cols"><div class="pp-col">
+                    <div class="form-group"><label class="form-label" for="a-title">Title</label><input type="text" id="a-title" name="title" class="form-control" maxlength="120" required placeholder="Test series fee, books" value="<?= e($formOpen ? (string)($_POST['title'] ?? '') : '') ?>"></div>
+                    <div class="form-group"><label class="form-label" for="a-total">Total (₹)</label><input type="text" id="a-total" name="total" class="form-control" inputmode="decimal" required value="<?= e($formOpen ? (string)($_POST['total'] ?? '') : '') ?>"></div>
+              </div><div class="pp-col">
                 <?php require __DIR__ . '/../includes/fee_installments_field.php'; ?>
-                <button type="submit" class="btn btn-primary" style="margin-top: 12px;">Add the fee</button>
+              </div></div>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="fee_student.php?id=<?= $sid ?>">Cancel</a><button type="submit" class="btn btn-primary">Add the fee</button></div>
             </form>
-        </div>
-    </details>
+    <?= pp_close() ?>
 <?php endif; ?>
 
 <style>

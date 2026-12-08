@@ -9,6 +9,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_TEACHER);
 
@@ -55,18 +56,20 @@ require __DIR__ . '/../includes/header.php';
 <style>
     .tb-top { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--space-3); }
     .tb-sub { display: block; font-size: 12px; color: var(--text-muted); }
-    .tb-rolls textarea { width: 100%; min-height: 80px; font-family: var(--font-mono); font-size: 13px; }
+    .tb-rolls textarea { width: 100%; min-height: 160px; font-family: var(--font-mono); font-size: 13px; }
 </style>
+<?= pp_assets() ?>
 
 <div class="tb-top">
     <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a>
     <?php if ($canReport): ?><a class="btn btn-sm" href="<?= e(url('teacher/report.php?id=' . $id)) ?>">Batch report</a><?php endif; ?>
     <span class="cell-sub"><?= e($subjects) ?><?= !empty($batch['session_label']) ? ' · ' . e((string)$batch['session_label']) : '' ?> · <?= count($students) ?> <?= count($students) === 1 ? 'student' : 'students' ?></span>
+    <?php if ($canAssign): ?><span style="flex: 1;"></span><a class="btn btn-sm btn-primary" href="batch.php?id=<?= $id ?>&amp;open=rolls#pp-rolls" data-pp="pp-rolls">+ Add students</a><?php endif; ?>
 </div>
 
 <div class="panel">
     <?php if (!$students): ?>
-        <div class="panel-body"><div class="empty-state"><strong>No students yet</strong><?= $canAssign ? 'Add them by roll number below.' : 'The admin puts students in this batch.' ?></div></div>
+        <div class="panel-body"><div class="empty-state"><strong>No students yet</strong><?= $canAssign ? 'Press Add students and give their roll numbers.' : 'The admin puts students in this batch.' ?></div></div>
     <?php else: ?>
         <form method="post" action="batch.php" id="tb-remove" onsubmit="return confirm('Take the ticked students out of this batch? Their accounts and results are kept.');">
             <?= csrf_field() ?>
@@ -105,19 +108,20 @@ require __DIR__ . '/../includes/header.php';
 <p class="hint">Tests and averages count finished papers of the last <?= Teacher::DAYS ?> days.</p>
 
 <?php if ($canAssign): ?>
-    <div class="panel tb-rolls">
-        <div class="panel-head">Add institute students by roll number</div>
-        <div class="panel-body">
-            <form method="post" action="batch.php">
+    <?= pp_open('rolls', 'Add institute students by roll number', 'Only institute students; an account a person made themselves is the admin\'s to file.', false, 'wide') ?>
+            <form method="post" action="batch.php" class="tb-rolls">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="add_rolls">
                 <input type="hidden" name="id" value="<?= $id ?>">
+              <div class="pp-body">
+                <div class="form-group">
                 <label class="form-label" for="tb-rolls">One per line, or separated by commas</label>
                 <textarea id="tb-rolls" name="rolls" class="form-control" placeholder="PN2027001&#10;PN2027002"></textarea>
-                <p style="margin: var(--space-2) 0 0;"><button type="submit" class="btn">Add these</button></p>
+                </div>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="batch.php?id=<?= $id ?>">Cancel</a><button type="submit" class="btn btn-primary">Add these</button></div>
             </form>
-        </div>
-    </div>
+    <?= pp_close() ?>
 <?php endif; ?>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -3969,7 +3969,10 @@ settings pages, filters and the student side stay pages. 1.94.0 did the question
 bank (Chapters, Topics, New mock test) and the teacher panel; the class test
 form (`includes/teacher_test_form.php`) draws its own window body and foot, and
 the shared tests-on-paper and report-cards pages carry their windows for the
-admin and the teacher alike.
+admin and the teacher alike. 1.95.0 did a batch's students and teachers, a fee
+by hand, group tests and the paper builder (`includes/print_paper_builder.php`:
+a window per way to add, `$errWin` naming the window a refused form reopens; a
+search inside a window carries `open=<id>` so its results come back in it).
 **A student's account** (1.92.0) is drawn by `includes/student_account_form.php`
 (`student_account_fields()`, `student_account_window()`) in the Add / Edit window
 on `admin/students.php`, the Edit window on `admin/users.php` (1.92.1; both lists

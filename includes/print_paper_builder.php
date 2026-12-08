@@ -1,4 +1,5 @@
 <?php
+require_once __DIR__ . '/popup.php';
 /**
  * Building one paper to print (lib/PrintPaper.php, migration 059), shared
  * by qbank/print_paper.php and teacher/print_paper.php. The page has
@@ -52,7 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $mine) {
         if ($action === 'bank') {
             $n = PrintPaper::addBank($me, $id, (array)($_POST['q'] ?? []), $section, $marks);
             flash($n . ' question' . ($n === 1 ? '' : 's') . ' added.');
-            redirect($self . '&' . http_build_query(array_filter($pick)) . '#pick');
+            redirect($self . '&' . http_build_query(array_filter($pick)) . '&open=pick');
         }
         if ($action === 'passage') {
             $n = PrintPaper::addPassage($me, $id, (int)($_POST['passage_id'] ?? 0), $section, $marks);
@@ -99,24 +100,39 @@ $chapterSelect = static function (string $name, int $chosen, string $idAttr) use
     </select>
 <?php };
 /** Section and marks boxes for an "add" form. */
-$addTail = static function (string $prefix) use ($sections): void { ?>
+$addTail = static function (string $prefix, string $form = '') use ($sections): void {
+    $joined = $form !== '' ? ' form="' . e($form) . '"' : ''; ?>
     <div class="form-group">
         <label class="form-label" for="<?= e($prefix) ?>-sec">Section <span class="cell-sub">optional</span></label>
-        <input type="text" id="<?= e($prefix) ?>-sec" name="section" class="form-control" maxlength="80" list="pp-sections" placeholder="Section A">
+        <input type="text" id="<?= e($prefix) ?>-sec" name="section" class="form-control" maxlength="80" list="pp-sections" placeholder="Section A"<?= $joined ?>>
     </div>
     <div class="form-group">
         <label class="form-label" for="<?= e($prefix) ?>-mk">Marks each <span class="cell-sub">optional</span></label>
-        <input type="number" id="<?= e($prefix) ?>-mk" name="marks" class="form-control" min="0" max="1000" step="0.5">
+        <input type="number" id="<?= e($prefix) ?>-mk" name="marks" class="form-control" min="0" max="1000" step="0.5"<?= $joined ?>>
     </div>
 <?php };
+
+// Each way to add, and the paper's details, is a window (1.95.0). A refused form opens its own window
+// again with the reason; a refusal of anything else is shown above the paper.
+$errWin = $errors ? ([
+    'random' => 'random', 'bank' => 'pick', 'passage' => 'passages', 'pool' => 'pool', 'details' => 'details',
+][(string)($_POST['action'] ?? '')] ?? '') : '';
+/** The refusal, inside window $win when it is the one that came back. */
+$winErrors = static function (string $win) use ($errors, $errWin): void {
+    if ($errWin !== $win) {
+        return;
+    }
+    foreach ($errors as $err): ?><div class="notice notice-error" style="margin: 0;"><?= e($err) ?></div><?php endforeach;
+};
 
 $pageTitle = (string)$paper['title'];
 require __DIR__ . '/header.php';
 ?>
+<?= pp_assets() ?>
 <p><a href="<?= e(url($listPage)) ?>">← Papers to print</a></p>
-<?php foreach ($errors as $err): ?>
+<?php if ($errWin === ''): foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>
-<?php endforeach; ?>
+<?php endforeach; endif; ?>
 <datalist id="pp-sections"><?php foreach ($sections as $s): ?><option value="<?= e($s) ?>"><?php endforeach; ?></datalist>
 
 <div class="panel">
@@ -132,15 +148,27 @@ require __DIR__ . '/header.php';
             <a class="btn" href="<?= e(url($printPage . '?id=' . $id . '&key=1&set=B')) ?>" target="_blank" rel="noopener">Set B key</a>
             <span class="cell-sub" style="align-self: center;">Opens a page to print or save as PDF.</span>
         <?php else: ?>
-            <span class="cell-sub">Add questions below, then print.</span>
+            <span class="cell-sub"><?= $mine ? 'Add questions with the buttons under Questions on the paper, then print.' : 'No questions on it yet.' ?></span>
         <?php endif; ?>
     </div>
 </div>
 
 <div class="panel" id="paper">
-    <div class="panel-head">Questions on the paper</div>
+    <div class="panel-head panel-head-split"><span>Questions on the paper</span>
+        <?php if ($mine): ?>
+            <span class="pp-adds">
+                <?php if ($chapters): ?>
+                    <?= pp_button('random', '+ At random', 'btn btn-sm btn-primary') ?>
+                    <?= pp_button('pick', '+ From the bank', 'btn btn-sm') ?>
+                    <?= pp_button('passages', '+ A passage', 'btn btn-sm') ?>
+                <?php endif; ?>
+                <?php if ($isTeacher): ?><?= pp_button('pool', '+ From your questions', 'btn btn-sm') ?><?php endif; ?>
+                <?= pp_button('details', 'Paper details', 'btn btn-sm') ?>
+            </span>
+        <?php endif; ?>
+    </div>
     <?php if (!$items): ?>
-        <div class="panel-body"><span class="cell-sub">None yet.</span></div>
+        <div class="panel-body"><span class="cell-sub"><?= $mine ? ($chapters || $isTeacher ? 'None yet. Press a button above to add questions.' : 'None yet. There is no chapter to take questions from' . ($isTeacher ? ' in the subjects you teach' : '') . '.') : 'None yet.' ?></span></div>
     <?php else: ?>
         <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>">
             <?= csrf_field() ?><input type="hidden" name="action" value="items">
@@ -201,15 +229,13 @@ require __DIR__ . '/header.php';
 </div>
 
 <?php if ($mine): ?>
-    <div class="panel" id="add">
-        <div class="panel-head">Add questions at random from a chapter</div>
-        <div class="panel-body">
-            <?php if (!$chapters): ?>
-                <span class="cell-sub">No chapter to take questions from<?= $isTeacher ? ' in the subjects you teach' : '' ?>.</span>
-            <?php else: ?>
+    <?php if ($chapters): ?>
+        <?= pp_open('random', 'Add questions at random from a chapter', 'Only questions not on the paper yet; a passage\'s questions are never taken one by one.', $errWin === 'random', 'wide') ?>
                 <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>">
                     <?= csrf_field() ?><input type="hidden" name="action" value="random">
-                    <div class="field-row">
+                  <div class="pp-body">
+                    <?php $winErrors('random'); ?>
+                    <div class="pp-grid">
                         <div class="form-group grow-2"><label class="form-label" for="r-ch">Chapter</label><?php $chapterSelect('chapter_id', $pick['chapter'], 'r-ch'); ?></div>
                         <div class="form-group">
                             <label class="form-label" for="r-type">Kind</label>
@@ -224,20 +250,21 @@ require __DIR__ . '/header.php';
                             <input type="number" id="r-count" name="count" class="form-control" min="1" max="<?= PrintPaper::MAX_PICK ?>" value="10" required>
                         </div>
                     </div>
-                    <div class="field-row"><?php $addTail('r'); ?></div>
-                    <button type="submit" class="btn btn-primary">Add at random</button>
+                    <div class="pp-grid"><?php $addTail('r'); ?></div>
+                  </div>
+                  <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Add at random</button></div>
                 </form>
-            <?php endif; ?>
-        </div>
-    </div>
+        <?= pp_close() ?>
+    <?php endif; ?>
 
     <?php if ($chapters): ?>
-        <div class="panel" id="pick">
-            <div class="panel-head">Choose questions from the bank</div>
-            <div class="panel-body">
-                <form method="get" action="<?= e(basename($builderPage)) ?>">
+        <?= pp_open('pick', 'Choose questions from the bank', 'Find a chapter\'s questions, tick those you want and add them.', $errWin === 'pick', 'xwide') ?>
+            <div class="pp-body">
+                <?php $winErrors('pick'); ?>
+                <form method="get" action="<?= e(basename($builderPage)) ?>" class="pp-search">
                     <input type="hidden" name="id" value="<?= $id ?>">
-                    <div class="field-row">
+                    <input type="hidden" name="open" value="pick">
+                    <div class="field-row pp-search-bank">
                         <div class="form-group grow-2"><label class="form-label" for="p-ch">Chapter</label><?php $chapterSelect('chapter', $pick['chapter'], 'p-ch'); ?></div>
                         <div class="form-group">
                             <label class="form-label" for="p-type">Kind</label>
@@ -251,14 +278,16 @@ require __DIR__ . '/header.php';
                             <label class="form-label" for="p-text">Words in the question <span class="cell-sub">optional</span></label>
                             <input type="search" id="p-text" name="text" class="form-control" maxlength="100" value="<?= e($pick['text']) ?>">
                         </div>
+                        <div class="form-group col-auto"><button type="submit" class="btn">Show questions</button></div>
                     </div>
-                    <button type="submit" class="btn">Show questions</button>
                 </form>
-                <?php if ($found !== null): ?>
+                <?php if ($found === null): ?>
+                    <p class="cell-sub" style="margin: 0;">Choose a chapter and press Show questions.</p>
+                <?php else: ?>
                     <?php if (!$found['rows']): ?>
                         <p class="cell-sub">No questions match.</p>
                     <?php else: ?>
-                        <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>&amp;<?= e(http_build_query(array_filter($pick))) ?>" style="margin-top: 14px;">
+                        <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>&amp;<?= e(http_build_query(array_filter($pick))) ?>" id="pk-form">
                             <?= csrf_field() ?><input type="hidden" name="action" value="bank">
                             <p class="cell-sub"><?= (int)$found['total'] ?> question<?= (int)$found['total'] === 1 ? '' : 's' ?>. Tick those to add.</p>
                             <ul class="pp-found pp-math">
@@ -274,32 +303,48 @@ require __DIR__ . '/header.php';
                                     </li>
                                 <?php endforeach; ?>
                             </ul>
-                            <div class="field-row"><?php $addTail('b'); ?></div>
-                            <button type="submit" class="btn btn-primary">Add the ticked questions</button>
                             <?php $pages = (int)ceil($found['total'] / PrintPaper::PAGE);
                             if ($pages > 1): ?>
-                                <span class="cell-sub" style="margin-left: 12px;">Page <?= $pick['page'] ?> of <?= $pages ?>
-                                    <?php if ($pick['page'] > 1): ?> · <a href="<?= e(url($builderPage . '?' . http_build_query(['id' => $id] + array_filter(['page' => $pick['page'] - 1] + $pick)))) ?>#pick">Earlier</a><?php endif; ?>
-                                    <?php if ($pick['page'] < $pages): ?> · <a href="<?= e(url($builderPage . '?' . http_build_query(['id' => $id] + array_filter(['page' => $pick['page'] + 1] + $pick)))) ?>#pick">More</a><?php endif; ?>
+                                <span class="cell-sub">Page <?= $pick['page'] ?> of <?= $pages ?>
+                                    <?php if ($pick['page'] > 1): ?> · <a href="<?= e(url($builderPage . '?' . http_build_query(['id' => $id] + array_filter(['page' => $pick['page'] - 1] + $pick) + ['open' => 'pick']))) ?>#pp-pick">Earlier</a><?php endif; ?>
+                                    <?php if ($pick['page'] < $pages): ?> · <a href="<?= e(url($builderPage . '?' . http_build_query(['id' => $id] + array_filter(['page' => $pick['page'] + 1] + $pick) + ['open' => 'pick']))) ?>#pp-pick">More</a><?php endif; ?>
                                 </span>
                             <?php endif; ?>
                         </form>
                     <?php endif; ?>
                 <?php endif; ?>
             </div>
-        </div>
+            <div class="pp-foot pp-foot-add">
+                <?php if ($found && $found['rows']): ?>
+                    <?php $addTail('b', 'pk-form'); ?>
+                    <button type="submit" form="pk-form" class="btn btn-primary">Add the ticked questions</button>
+                    <span class="grow"></span>
+                <?php endif; ?>
+                <?= pp_cancel('Done') ?>
+            </div>
+        <?= pp_close() ?>
     <?php endif; ?>
 
     <?php // A passage goes on whole, printed once above its questions (1.55.0).
-    if ($chapters && $pick['chapter'] > 0):
-        $passageList = PrintPaper::passages($me, $pick['chapter']); ?>
-        <div class="panel" id="passages">
-            <div class="panel-head">Add a passage with its questions</div>
-            <div class="panel-body">
-                <?php if (!$passageList): ?>
-                    <span class="cell-sub">The chapter chosen above has no passage whose questions may go on a paper.</span>
+    if ($chapters):
+        $passageList = $pick['chapter'] > 0 ? PrintPaper::passages($me, $pick['chapter']) : []; ?>
+        <?= pp_open('passages', 'Add a passage with its questions', 'The passage prints once, above all its questions.', $errWin === 'passages', 'wide') ?>
+            <div class="pp-body">
+                <?php $winErrors('passages'); ?>
+                <form method="get" action="<?= e(basename($builderPage)) ?>" class="pp-search">
+                    <input type="hidden" name="id" value="<?= $id ?>">
+                    <input type="hidden" name="open" value="passages">
+                    <div class="field-row">
+                        <div class="form-group grow-2"><label class="form-label" for="ps-ch">Chapter</label><?php $chapterSelect('chapter', $pick['chapter'], 'ps-ch'); ?></div>
+                        <div class="form-group col-auto" style="align-self: end;"><button type="submit" class="btn">Show passages</button></div>
+                    </div>
+                </form>
+                <?php if ($pick['chapter'] <= 0): ?>
+                    <p class="cell-sub" style="margin: 0;">Choose a chapter and press Show passages.</p>
+                <?php elseif (!$passageList): ?>
+                    <p class="cell-sub" style="margin: 0;">This chapter has no passage whose questions may go on a paper.</p>
                 <?php else: ?>
-                    <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>">
+                    <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>" id="ps-form">
                         <?= csrf_field() ?><input type="hidden" name="action" value="passage">
                         <?php foreach ($passageList as $i => $ps): ?>
                             <label class="check-inline" style="display: flex; gap: 8px; align-items: flex-start; margin-bottom: 8px;">
@@ -308,22 +353,24 @@ require __DIR__ . '/header.php';
                                     <span class="cell-sub">(<?= (int)$ps['n'] ?> question<?= (int)$ps['n'] === 1 ? '' : 's' ?>)</span></span>
                             </label>
                         <?php endforeach; ?>
-                        <div class="field-row"><?php $addTail('ps'); ?></div>
-                        <button type="submit" class="btn btn-primary">Add the passage</button>
                     </form>
                 <?php endif; ?>
             </div>
-        </div>
+            <div class="pp-foot pp-foot-add">
+                <?php if ($passageList): ?><?php $addTail('ps', 'ps-form'); ?><span class="grow"></span><?php endif; ?>
+                <?= pp_cancel() ?><?php if ($passageList): ?><button type="submit" form="ps-form" class="btn btn-primary">Add the passage</button><?php endif; ?>
+            </div>
+        <?= pp_close() ?>
     <?php endif; ?>
 
     <?php if ($isTeacher): ?>
-        <div class="panel" id="pool">
-            <div class="panel-head">Add from your own questions</div>
-            <div class="panel-body">
+        <?= pp_open('pool', 'Add from your own questions', 'Questions you wrote under My questions. Tick those to add.', $errWin === 'pool', 'xwide') ?>
+            <div class="pp-body">
+                <?php $winErrors('pool'); ?>
                 <?php if (!$pool): ?>
-                    <span class="cell-sub">Your pool is empty. Write questions under My questions.</span>
+                    <p class="cell-sub" style="margin: 0;">Your pool is empty. Write questions under My questions.</p>
                 <?php else: ?>
-                    <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>">
+                    <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>" id="pq-form">
                         <?= csrf_field() ?><input type="hidden" name="action" value="pool">
                         <ul class="pp-found pp-math">
                             <?php foreach ($pool as $r): ?>
@@ -332,19 +379,21 @@ require __DIR__ . '/header.php';
                                         <span class="pp-found-text"><?= rich(mb_strimwidth(RichText::plain((string)$r['question']), 0, 400, '…'), true) ?></span></span></label></li>
                             <?php endforeach; ?>
                         </ul>
-                        <div class="field-row"><?php $addTail('p'); ?></div>
-                        <button type="submit" class="btn btn-primary">Add the ticked questions</button>
                     </form>
                 <?php endif; ?>
             </div>
-        </div>
+            <div class="pp-foot pp-foot-add">
+                <?php if ($pool): ?><?php $addTail('p', 'pq-form'); ?><span class="grow"></span><?php endif; ?>
+                <?= pp_cancel() ?><?php if ($pool): ?><button type="submit" form="pq-form" class="btn btn-primary">Add the ticked questions</button><?php endif; ?>
+            </div>
+        <?= pp_close() ?>
     <?php endif; ?>
 
-    <div class="panel">
-        <div class="panel-head">The paper's details</div>
-        <div class="panel-body">
-            <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>">
+    <?= pp_open('details', 'The paper\'s details', 'Its kind, title, time, the name at the top and the instructions.', $errWin === 'details', 'wide') ?>
+            <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>" id="d-form">
                 <?= csrf_field() ?><input type="hidden" name="action" value="details">
+              <div class="pp-body">
+                <?php $winErrors('details'); ?>
                 <div class="field-row">
                     <div class="form-group">
                         <label class="form-label" for="d-kind">Kind</label>
@@ -370,16 +419,19 @@ require __DIR__ . '/header.php';
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="d-ins">Instructions</label>
-                    <textarea id="d-ins" name="instructions" class="form-control" rows="3" maxlength="4000"><?= e((string)$paper['instructions']) ?></textarea>
+                    <textarea id="d-ins" name="instructions" class="form-control" rows="4" maxlength="4000"><?= e((string)$paper['instructions']) ?></textarea>
                 </div>
-                <button type="submit" class="btn">Save changes</button>
+              </div>
             </form>
-            <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>" style="margin-top: 12px;" onsubmit="return confirm('Delete this paper? The questions stay in the bank.');">
-                <?= csrf_field() ?><input type="hidden" name="action" value="delete">
-                <button type="submit" class="btn btn-danger">Delete the paper</button>
-            </form>
-        </div>
-    </div>
+            <div class="pp-foot">
+                <form method="post" action="<?= e(basename($builderPage)) ?>?id=<?= $id ?>" data-confirm="Delete this paper? The questions stay in the bank.">
+                    <?= csrf_field() ?><input type="hidden" name="action" value="delete">
+                    <button type="submit" class="btn btn-danger">Delete the paper</button>
+                </form>
+                <span class="grow"></span>
+                <?= pp_cancel() ?><button type="submit" form="d-form" class="btn btn-primary">Save changes</button>
+            </div>
+    <?= pp_close() ?>
 <?php endif; ?>
 
 <style>
@@ -399,6 +451,18 @@ require __DIR__ . '/header.php';
     .pp-found-row { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer; }
     .pp-found-row input { margin-top: 4px; }
     .pp-found-text { display: block; }
+    .pp-adds { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+    .pp-search .field-row { margin: 0; }
+    .pp-found { margin: 0; }
+    /* position: KaTeX keeps a hidden copy of each formula placed absolutely, which would make the window scroll. */
+    dialog.pp .pp-found { position: relative; max-height: 46vh; overflow: auto; }
+    @media (min-width: 900px) {
+        .pp-search-bank { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) auto; align-items: end; }
+    }
+    /* Section and marks beside the add button, in the foot, so they stay in view below a long list. */
+    .pp-foot-add { align-items: flex-end; }
+    .pp-foot-add .form-group { margin: 0; width: 170px; }
+    .pp-foot-add .form-label { font-size: 12px; margin-bottom: 4px; }
 </style>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>

@@ -10,6 +10,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -53,7 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage(), 'error');
     }
-    redirect($self . (isset($_POST['q']) && $_POST['q'] !== '' ? '&q=' . rawurlencode((string)$_POST['q']) : ''));
+    redirect($self . (isset($_POST['q']) && $_POST['q'] !== '' ? '&q=' . rawurlencode((string)$_POST['q']) . '&open=add' : ''));
 }
 
 $members = Batch::members($id);
@@ -63,18 +64,19 @@ $subjectOptions = Subject::options();
 $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
 $candidates = Batch::candidates($id, $q, 100);
 
+// Adding students and teachers are windows (1.95.0); a search in the window comes back with it open (?open=add).
 $pageTitle = $batch['name'];
 $area      = AREA_ADMIN;
 $navKey    = 'batches';
 require __DIR__ . '/../includes/header.php';
 ?>
 <style>
-    .bs-grid { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--space-4); align-items: start; }
-    @media (max-width: 1000px) { .bs-grid { grid-template-columns: 1fr; } }
     .bs-sub { display: block; font-size: 12px; color: var(--text-muted); }
     .bs-bar { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
     .bs-list { max-height: 420px; overflow: auto; }
-    .bs-find { display: flex; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border); }
+    .bs-find { display: flex; gap: var(--space-2); }
+    .bs-pick { border: 1px solid var(--border); border-radius: var(--radius); }
+    .bs-pick .bs-list { max-height: 340px; }
     .bs-find input { flex: 1; min-width: 0; }
     .bs-rolls textarea { width: 100%; min-height: 90px; font-family: var(--font-mono); font-size: 13px; }
     .bs-teachers { list-style: none; margin: 0; padding: 0; }
@@ -82,9 +84,10 @@ require __DIR__ . '/../includes/header.php';
     .bs-teachers li:first-child { border-top: 0; }
 </style>
 
+<?= pp_assets() ?>
 <p>
     <a class="btn btn-sm" href="<?= e(url('admin/batches.php')) ?>">← All batches</a>
-    <a class="btn btn-sm" href="<?= e(url('admin/batches.php?edit=' . $id)) ?>#batch-form">Edit batch</a>
+    <a class="btn btn-sm" href="<?= e(url('admin/batches.php?edit=' . $id)) ?>">Edit batch</a>
 </p>
 <p class="cell-sub" style="margin-top: 0;">
     <?= !empty($batch['category']) ? e((string)$batch['category']) . ' · ' : '' ?><?= !empty($batch['session_label']) ? e((string)$batch['session_label']) . ' · ' : '' ?><?= count($members) ?> <?= count($members) === 1 ? 'student' : 'students' ?><?= $batch['is_active'] ? '' : ' · switched off' ?>
@@ -92,7 +95,7 @@ require __DIR__ . '/../includes/header.php';
 
 <?php if (Batch::teachersReady()): ?>
 <div class="panel" id="teachers">
-    <div class="panel-head">Teachers <span class="cell-sub">they see this batch's students: name, roll number and marks, never a mobile or an email</span></div>
+    <div class="panel-head panel-head-split"><span>Teachers <span class="cell-sub">they see this batch's students: name, roll number and marks, never a mobile or an email</span></span><?php if ($teacherOptions): ?><a class="btn btn-sm btn-primary" href="<?= e(url($self . '&open=teacher')) ?>#pp-teacher" data-pp="pp-teacher">+ Add a teacher</a><?php endif; ?></div>
     <div class="panel-body">
         <?php if ($teachers): ?>
             <ul class="bs-teachers">
@@ -114,10 +117,12 @@ require __DIR__ . '/../includes/header.php';
             <p class="cell-sub" style="margin-top: 0;">No teacher yet.</p>
         <?php endif; ?>
         <?php if ($teacherOptions): ?>
-            <form method="post" action="batch_students.php" class="field-row" style="margin-top: var(--space-3);">
+          <?= pp_open('teacher', 'Add a teacher to ' . $batch['name'], 'For one subject or every subject; a substitute for some days only.', false, 'wide') ?>
+            <form method="post" action="batch_students.php">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="teacher_add">
                 <input type="hidden" name="id" value="<?= $id ?>">
+              <div class="pp-body"><div class="pp-grid">
                 <div class="form-group">
                     <label class="form-label" for="bt-teacher">Teacher</label>
                     <select id="bt-teacher" name="teacher_id" class="form-control" required>
@@ -136,8 +141,10 @@ require __DIR__ . '/../includes/header.php';
                     <div class="form-group"><label class="form-label" for="bt-from">From <span class="cell-sub">substitute only</span></label><input type="date" id="bt-from" name="starts_on" class="form-control"></div>
                     <div class="form-group"><label class="form-label" for="bt-to">Until</label><input type="date" id="bt-to" name="ends_on" class="form-control"></div>
                 <?php endif; ?>
-                <div class="form-group col-auto"><button type="submit" class="btn btn-primary">Add teacher</button></div>
+              </div></div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url($self)) ?>">Cancel</a><button type="submit" class="btn btn-primary">Add teacher</button></div>
             </form>
+          <?= pp_close() ?>
         <?php else: ?>
             <p class="cell-sub">No teacher accounts yet. Add one under <a href="<?= e(url('admin/staff.php')) ?>">Staff</a> with the role Teacher.</p>
         <?php endif; ?>
@@ -145,11 +152,10 @@ require __DIR__ . '/../includes/header.php';
 </div>
 <?php endif; ?>
 
-<div class="bs-grid">
     <div class="panel">
-        <div class="panel-head">In this batch</div>
+        <div class="panel-head panel-head-split"><span>In this batch</span><a class="btn btn-sm btn-primary" href="<?= e(url($self . '&open=add')) ?>#pp-add" data-pp="pp-add">+ Add students</a></div>
         <?php if (!$members): ?>
-            <div class="panel-body"><div class="empty-state"><strong>Nobody yet</strong>Add students on the right.</div></div>
+            <div class="panel-body"><div class="empty-state"><strong>Nobody yet</strong>Press Add students.</div></div>
         <?php else: ?>
             <form method="post" action="batch_students.php" id="bs-remove" onsubmit="return confirm('Take the ticked students out of this batch? Their accounts and results are kept.');">
                 <?= csrf_field() ?>
@@ -180,19 +186,21 @@ require __DIR__ . '/../includes/header.php';
         <?php endif; ?>
     </div>
 
-    <div>
-        <div class="panel">
-            <div class="panel-head">Add institute students</div>
+    <?= pp_open('add', 'Add students to ' . $batch['name'], 'Institute students only. A student may be in several batches.', false, 'xwide') ?>
+      <div class="pp-body">
+      <div class="pp-cols"><div class="pp-col">
+            <span class="form-label" style="margin: 0;">Find and tick</span>
             <form method="get" action="batch_students.php" class="bs-find">
                 <input type="hidden" name="id" value="<?= $id ?>">
+                <input type="hidden" name="open" value="add">
                 <label class="visually-hidden" for="bs-q">Name or roll number</label>
                 <input type="search" id="bs-q" name="q" class="form-control" value="<?= e($q) ?>" placeholder="Name or roll number">
                 <button type="submit" class="btn">Find</button>
             </form>
             <?php if (!$candidates): ?>
-                <div class="panel-body"><span class="cell-sub"><?= $q !== '' ? 'Nobody matches, or they are in this batch already.' : 'Every institute student is in this batch already.' ?></span></div>
+                <span class="cell-sub"><?= $q !== '' ? 'Nobody matches, or they are in this batch already.' : 'Every institute student is in this batch already.' ?></span>
             <?php else: ?>
-                <form method="post" action="batch_students.php">
+                <form method="post" action="batch_students.php" class="bs-pick">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="add">
                     <input type="hidden" name="id" value="<?= $id ?>">
@@ -214,25 +222,22 @@ require __DIR__ . '/../includes/header.php';
                         </table>
                     </div>
                 </form>
-                <?php if (count($candidates) >= 100): ?><div class="panel-body"><span class="cell-sub">The first 100 are shown. Search to narrow the list.</span></div><?php endif; ?>
+                <?php if (count($candidates) >= 100): ?><span class="cell-sub">The first 100 are shown. Search to narrow the list.</span><?php endif; ?>
             <?php endif; ?>
-        </div>
-
-        <div class="panel bs-rolls">
-            <div class="panel-head">Add by roll number</div>
-            <div class="panel-body">
+      </div><div class="pp-col bs-rolls">
+            <span class="form-label" style="margin: 0;">Or by roll number</span>
                 <form method="post" action="batch_students.php">
                     <?= csrf_field() ?>
                     <input type="hidden" name="action" value="add_rolls">
                     <input type="hidden" name="id" value="<?= $id ?>">
                     <label class="form-label" for="bs-rolls">One per line, or separated by commas</label>
-                    <textarea id="bs-rolls" name="rolls" class="form-control" placeholder="PN2027001&#10;PN2027002"></textarea>
-                    <p style="margin: var(--space-2) 0 0;"><button type="submit" class="btn">Add these</button></p>
+                    <textarea id="bs-rolls" name="rolls" class="form-control" rows="8" placeholder="PN2027001&#10;PN2027002"></textarea>
+                    <p style="margin: var(--space-2) 0 0;"><button type="submit" class="btn btn-primary">Add these</button></p>
                 </form>
-            </div>
-        </div>
-    </div>
-</div>
+      </div></div>
+      </div>
+      <div class="pp-foot"><a class="btn pp-close" href="<?= e(url($self)) ?>">Done</a></div>
+    <?= pp_close() ?>
 
 <script>
 (function () {

@@ -73,6 +73,7 @@ $su = 0;
 $teacher = 0;
 $batch = 0;
 $chapter = 0;
+$paperId = 0;
 
 try {
     $su = Db::insert('admin_users', ['username' => "zz_fw_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ fw', 'role' => ROLE_SUPER]);
@@ -119,7 +120,7 @@ try {
     $teacher = Db::insert('admin_users', ['username' => "zz_fwt_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ fwt', 'role' => ROLE_TEACHER]);
     Batch::addTeacher($batch, $teacher, 0);
     $suRow = Db::one('SELECT * FROM admin_users WHERE id = ?', [$su]);
-    StaffAccess::savePerson($teacher, ['teach.materials' => 1], null, $suRow);
+    StaffAccess::savePerson($teacher, ['teach.materials' => 1, 'teach.assign' => 1], null, $suRow);
     $tj = (string)tempnam(sys_get_temp_dir(), 'fwt');
     $h = http($tj, 'login.php')['body'];
     http($tj, 'login.php', ['_csrf' => csrf($h), 'username' => "zz_fwt_$tag", 'password' => $pw]);
@@ -144,6 +145,45 @@ try {
     $tp = http($jar, 'admin/tutor_products.php')['body'];
     check('teacher products: the code window and its button', win($tp, 'pcode') !== null && str_contains($tp, 'data-pp="pp-pcode"'));
 
+    // 1.95.0: adding students and teachers to a batch, a fee by hand, a group test, the paper builder.
+    fw_window($jar, 'admin/batch_students.php?id=' . $batch, 'add');
+    $bs = http($jar, 'admin/batch_students.php?id=' . $batch)['body'];
+    check('batch: the teacher window and its button', win($bs, 'teacher') !== null && str_contains($bs, 'data-pp="pp-teacher"'));
+    $found = win(http($jar, 'admin/batch_students.php?id=' . $batch . '&q=zz-nobody-' . $tag . '&open=add')['body'], 'add');
+    check('batch: a search from the window comes back with it open', $found !== null && $found['open'] && str_contains($found['body'], 'Nobody matches'));
+    fw_window($tj, 'teacher/batch.php?id=' . $batch, 'rolls');
+    if (Features::on('fees') && ($sid = (int)Db::value('SELECT id FROM students WHERE deleted_at IS NULL ORDER BY id LIMIT 1'))) {
+        fw_window($jar, 'admin/fee_student.php?id=' . $sid, 'add');
+        $page = http($jar, 'admin/fee_student.php?id=' . $sid)['body'];
+        $r = http($jar, 'admin/fee_student.php?id=' . $sid, ['_csrf' => csrf($page), 'action' => 'add', 'title' => "ZZ fee $tag", 'total' => 'abc']);
+        $back = win($r['body'], 'add');
+        check('fee by hand: a refusal comes back open with the reason and the title typed', $back !== null && $back['open'] && str_contains($back['body'], 'notice-error') && str_contains($back['body'], "ZZ fee $tag"));
+    }
+    if (Features::on('group_tests') && Exams::offered()) {
+        fw_window($jar, 'admin/group_tests.php', 'new');
+    }
+    if (Features::on('paper_builder') && PrintPaper::chapters($suRow)) {
+        $paperId = PrintPaper::create($suRow, ['kind' => 'dpp', 'title' => "ZZ FW paper $tag"]);
+        $pp = 'qbank/print_paper.php?id=' . $paperId;
+        fw_window($jar, $pp, 'random');
+        fw_window($jar, $pp, 'details');
+        $b = http($jar, $pp)['body'];
+        check('paper builder: bank and passage windows with their buttons', win($b, 'pick') !== null && win($b, 'passages') !== null
+            && str_contains($b, 'data-pp="pp-pick"') && str_contains($b, 'data-pp="pp-passages"') && win($b, 'pool') === null);
+        $pk = win(http($jar, $pp . '&chapter=' . $chapter . '&open=pick')['body'], 'pick');
+        check('paper builder: a bank search comes back with its window open', $pk !== null && $pk['open'] && str_contains($pk['body'], 'name="open" value="pick"'));
+        $r = http($jar, $pp, ['_csrf' => csrf($b), 'action' => 'details', 'kind' => 'dpp', 'title' => '']);
+        $back = win($r['body'], 'details');
+        check('paper builder: refused details come back in their window', $back !== null && $back['open'] && str_contains($back['body'], 'notice-error'));
+        $tb = http($tj, 'teacher/print_papers.php')['body'];
+        if (str_contains($tb, 'name="title"')) {
+            $tpid = PrintPaper::create(Db::one('SELECT * FROM admin_users WHERE id = ?', [$teacher]), ['kind' => 'dpp', 'title' => "ZZ FW tpaper $tag"]);
+            $tpage = http($tj, 'teacher/print_paper.php?id=' . $tpid)['body'];
+            check('teacher builder: the window of their own questions', win($tpage, 'pool') !== null && str_contains($tpage, 'data-pp="pp-pool"'));
+            Db::run('DELETE FROM print_papers WHERE id = ?', [$tpid]);
+        }
+    }
+
     // Edit opens the window with the batch in it.
     $ed = win(http($jar, 'admin/batches.php?edit=' . $batch)['body'], 'batch');
     check('Edit: the window is printed open with the batch', $ed !== null && $ed['open'] && str_contains($ed['body'], "ZZ FW $tag") && str_contains($ed['body'], 'Change batch'));
@@ -158,6 +198,9 @@ try {
     $back = win($r['body'], 'batch');
     check('a refusal of a batch: the window comes back open', $back !== null && $back['open'] && str_contains($back['body'], 'notice-error'));
 } finally {
+    if ($paperId) {
+        Db::run('DELETE FROM print_papers WHERE id = ?', [$paperId]);
+    }
     if ($batch) {
         Batch::delete($batch);
     }

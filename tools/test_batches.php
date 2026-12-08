@@ -177,7 +177,7 @@ try {
     check('a wrong date is said on the page', $r['code'] === 200 && str_contains($r['body'], 'cannot end before'));
 
     $r = http($jar, 'admin/batch_students.php?id=' . $web);
-    check('the batch\'s Students page opens', $r['code'] === 200 && str_contains($r['body'], 'Add institute students'));
+    check('the batch\'s Students page opens', $r['code'] === 200 && str_contains($r['body'], 'Add students to '));
     $t = csrf($r['body']);
     http($jar, 'admin/batch_students.php', ['_csrf' => $t, 'action' => 'add', 'id' => $web, 'ids' => [$s]]);
     check('students are added by ticking', in_array($web, Batch::idsOf($s), true));
