@@ -3246,3 +3246,105 @@ tr.row-muted td { color: var(--text-muted); }
     .sa-col + .sa-col { padding-left: var(--space-6); border-left: 1px solid var(--border); }
     .pp.pp-stu { width: min(1080px, calc(100vw - 48px)); }
 }
+/* -- bulk upload: the kind of file, numbered steps, tips beside them
+   (qbank/bulk_upload.php, includes/pdf_import_form.php, 1.100.0) --------- */
+.bu { max-width: 1240px; display: grid; gap: var(--space-5); }
+.bu-kinds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.bu-kind { display: flex; gap: var(--space-3); align-items: flex-start; padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--text-primary); text-decoration: none; box-shadow: var(--shadow-sm); transition: border-color .15s, background-color .15s; }
+.bu-kind:hover { border-color: var(--accent); text-decoration: none; color: var(--text-primary); }
+.bu-kind:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.bu-kind.is-on { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.bu-kind-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius); background: var(--surface-sunken); color: var(--text-secondary); }
+.bu-kind.is-on .bu-kind-icon { background: var(--accent); color: var(--text-on-accent); }
+.bu-kind-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bu-kind-text { display: grid; gap: 2px; min-width: 0; }
+.bu-kind-text strong { font-size: 14.5px; font-weight: 650; }
+.bu-kind-text span { font-size: 13px; line-height: 1.4; color: var(--text-secondary); }
+.bu-grid { display: grid; gap: var(--space-5); align-items: start; }
+.bu-main, .bu-form { display: grid; gap: var(--space-4); min-width: 0; }
+.bu-card { margin: 0; padding: var(--space-5); }
+.bu-card-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--space-2) var(--space-3); margin-bottom: var(--space-4); }
+.bu-card-head h2 { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: 15px; font-weight: 650; }
+.bu-card-head .hint { margin: 0; }
+.bu-step { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700; }
+/* Subject and chapter on one line, level and tolerance under them; with one
+   subject there is no Subject box and the chapter takes the line. */
+.bu-where { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.bu-where > .form-group { grid-column: span 3; margin: 0; }
+.bu-where > .form-group:first-child:not(.grow-2) { grid-column: span 2; }
+.bu-where > .grow-2 { grid-column: span 4; }
+.bu-where > .grow-2:first-child { grid-column: 1 / -1; }
+.bu-where .hint { margin: 4px 0 0; }
+.bu-files { display: grid; gap: var(--space-4); }
+.bu-files-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin-top: var(--space-3); }
+.bu-files-foot .hint { margin: 0; }
+.bu-options { display: grid; gap: 2px; }
+.bu-options .check-inline { padding: 6px 0; }
+.bu-options .hint { margin: 0 0 0 26px; }
+.bu-go { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-4); padding: var(--space-4) var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+.bu-go .btn-primary { min-height: 44px; padding-left: var(--space-5); padding-right: var(--space-5); font-size: 15px; }
+.bu-go .hint { margin: 0; flex: 1 1 240px; }
+.bu-tips { margin: 0; padding: var(--space-5); }
+.bu-tips h2 { margin: 0 0 var(--space-3); font-size: 14px; font-weight: 650; }
+.bu-tips ul { margin: 0; padding-left: 18px; display: grid; gap: var(--space-2); font-size: 13.5px; line-height: 1.5; color: var(--text-secondary); }
+.bu-tips li::marker { color: var(--text-faint); }
+.bu-tips p { margin: var(--space-3) 0 0; font-size: 13px; color: var(--text-muted); }
+.bu-format { margin: 0; }
+.bu .pdf-pages { margin: var(--space-4) 0 0; }
+.bu .pdf-progress { margin: 0; }
+@media (min-width: 760px) {
+    .bu-files.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1100px) {
+    .bu-grid { grid-template-columns: minmax(0, 1fr) 300px; }
+    .bu-side { position: sticky; top: calc(var(--topbar-h) + var(--space-4)); }
+}
+@media (max-width: 759px) {
+    .bu-kinds { grid-template-columns: minmax(0, 1fr); gap: var(--space-2); }
+    .bu-kind { padding: var(--space-3); align-items: center; }
+    .bu-kind-icon { width: 36px; height: 36px; }
+    .bu-card, .bu-tips { padding: var(--space-4); }
+    .bu-where { grid-template-columns: minmax(0, 1fr); }
+    .bu-where > .form-group,
+    .bu-where > .form-group:first-child:not(.grow-2),
+    .bu-where > .grow-2 { grid-column: 1 / -1; }
+    .bu-go { padding: var(--space-4); }
+    .bu-go .btn-primary { width: 100%; }
+}
+
+/* -- a file box that takes a dropped file (includes/drop_field.php,
+   assets/js/dropzone.js). Without script it is the plain file input. ---- */
+.drop { display: grid; gap: var(--space-2); min-width: 0; }
+.drop-label { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.drop-zone { position: relative; }
+.drop:not(.is-ready) .drop-empty, .drop:not(.is-ready) .drop-chosen { display: none; }
+.drop:not(.is-ready) .drop-input { display: block; width: 100%; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-raised); color: var(--text-primary); }
+.drop.is-ready .drop-zone { display: grid; place-items: center; min-height: 132px; padding: var(--space-5) var(--space-4); border: 2px dashed var(--text-faint); border-radius: var(--radius-lg); background: var(--surface-sunken); text-align: center; transition: border-color .15s, background-color .15s, box-shadow .15s; }
+.drop.is-ready .drop-input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.drop.is-ready:not(.has-file) .drop-zone:hover,
+body.drop-dragging .drop.is-ready .drop-zone { border-color: var(--accent); background: var(--accent-soft); }
+.drop.is-ready .drop-zone:focus-within { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.drop.is-over .drop-zone { border-style: solid; border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 4px var(--accent-soft); }
+.drop.has-file .drop-zone { place-items: stretch; min-height: 0; padding: var(--space-4); border-style: solid; border-color: var(--state-success); background: var(--state-success-soft); text-align: left; }
+.drop.has-file .drop-input { pointer-events: none; }
+.drop-empty { display: grid; justify-items: center; gap: 6px; pointer-events: none; }
+.drop-empty[hidden], .drop-chosen[hidden], .drop-note[hidden] { display: none; }
+.drop-icon { width: 30px; height: 30px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; color: var(--text-muted); }
+.drop-say { margin: 0; font-size: 14px; color: var(--text-secondary); }
+.drop-say strong { font-weight: 600; color: var(--text-primary); }
+.drop-pick { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+.drop-kinds { margin: 0; font-size: 12.5px; color: var(--text-muted); }
+.drop-chosen { position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.drop-chosen .drop-icon { flex: none; color: var(--state-success); }
+.drop-file { display: grid; gap: 2px; min-width: 0; flex: 1 1 160px; }
+.drop-name { font-size: 14px; color: var(--text-primary); overflow-wrap: anywhere; }
+.drop-meta { font-size: 12.5px; color: var(--text-muted); }
+.drop-actions { display: flex; gap: var(--space-2); }
+.drop-note { margin: 0; padding: 6px 10px; border-radius: var(--radius); background: var(--state-info-soft); color: var(--state-info); font-size: 13px; }
+.drop-note.is-bad { background: var(--state-danger-soft); color: var(--state-danger); }
+.drop-hint { margin: 0; }
+@media (hover: none) and (pointer: coarse) {
+    .drop-drag { display: none; }
+    .drop-pick { display: inline-block; padding: 6px 16px; border: 1px solid var(--accent); border-radius: var(--radius-pill); text-decoration: none; font-weight: 600; }
+    .drop-pick::first-letter { text-transform: uppercase; }
+}

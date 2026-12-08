@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.100.0 — 8 December 2026
+
+No migration. The bulk upload page, redesigned, with drag and drop.
+
+- The kind of file is three cards at the top (Word: paper and key; Single file,
+  Excel or CSV; PDF read by AI), each with a line saying what it takes.
+- The form is in numbered steps: where the questions go (Subject, Chapter,
+  Level, and Tolerance, "only for numerical answers"), the files, and for
+  Excel and PDF the two ticks. One big button reads the files; nothing is saved
+  until the preview. Beside the form, "What the files need" for that kind.
+- Drag a file onto its box, or press the box to choose one. A chosen file shows
+  its name and size, with Change and Remove. A file of the wrong kind, or larger
+  than the server takes, is named before anything is sent.
+- Word: drop both files at once on either box; the one whose name says key,
+  answer or solution goes to Answer key. "Swap the two files" switches them.
+- A file let go anywhere else on the page no longer opens in the browser and
+  loses the form. On a phone the box says "Choose a file".
+- What is posted and how it is read are unchanged.
+
 ## 1.99.0 — 8 December 2026
 
 No migration. The question editor, redesigned, with a live preview.

@@ -152,142 +152,209 @@ $pageTitle = 'Bulk Import';
 $area = AREA_QBANK;
 $navKey = 'upload';
 require __DIR__ . '/../includes/header.php';
+require_once __DIR__ . '/../includes/drop_field.php';
 $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mode=' . $m . ($picked > 0 ? '&chapter_id=' . $picked : '');
+$limits = upload_limits();
+
+// The three ways in, as cards. The titles are the ones the help box names.
+$kinds = [
+    'word' => ['Word: paper and key', 'Two .docx files: the questions, and the answer key',
+        '<path d="M9 3h7l4 4v10a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M16 3v4h4M4 8v11a2 2 0 0 0 2 2h9M10 11h6M10 15h4"/>'],
+    'excel' => ['Single file (Excel or CSV)', 'One .xlsx or .csv file, a question on each row',
+        '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/>'],
+    'pdf' => ['PDF (read by AI)', 'The AI copies the questions from the pages you tick',
+        '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4"/><path d="M14 3v5h5v3"/><path d="m17 13 1.2 2.8L21 17l-2.8 1.2L17 21l-1.2-2.8L13 17l2.8-1.2z"/>'],
+];
+
+// What each kind of file needs, beside the form. The full list is the help box.
+$tips = [
+    'word' => [
+        'Two Word files (.docx): the questions in one, the answer key in the other.',
+        'Number the questions with Word\'s own numbering button, not numbers typed by hand. Options are (a) to (d); a fifth and sixth are picked up.',
+        'The key gives the answers in the paper\'s order, one a line: (c), (a, c) or a number.',
+        'Equations from Word\'s equation tool and pictures come across. Shapes drawn in Word do not: save them as pictures first.',
+        'A DPP laid out as one big table is read too.',
+    ],
+    'excel' => [
+        'One .xlsx file, or a CSV saved as "CSV UTF-8". Up to ' . SheetImport::MAX_ROWS . ' questions.',
+        'Row 1 names the columns: Question, Option (a) to Option (d), Correct Option and Solution; Type, Difficulty, Topic and figures if you like.',
+        'A figure is SVG code in its own column. A picture pasted on the sheet cannot be read.',
+        'Asking an AI to write the file? Copy "The format for the AI" under the form.',
+    ],
+    'pdf' => [
+        'The PDF opens here, in your browser. Only the pages you tick are sent, one at a time, as pictures to the AI.',
+        'Mark a page that holds the answer key as "Answer key".',
+        'The AI only copies: a question with no printed answer is flagged for you, never given a key.',
+        'Each page is one AI call, at most ' . PdfImport::dailyPages() . ' pages a day.',
+        'Use only papers the institute may use.',
+    ],
+];
 ?>
-<div class="panel">
-  <div class="panel-head">Upload Documents</div>
-  <div class="panel-body">
-    <nav class="tab-row" aria-label="Kind of file">
-      <a class="btn<?= $mode === 'word' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('word')) ?>"<?= $mode === 'word' ? ' aria-current="page"' : '' ?>>Word: paper and key</a>
-      <a class="btn<?= $mode === 'excel' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('excel')) ?>"<?= $mode === 'excel' ? ' aria-current="page"' : '' ?>>Single file (Excel or CSV)</a>
-      <a class="btn<?= $mode === 'pdf' ? ' btn-primary' : '' ?>" href="<?= e($modeLink('pdf')) ?>"<?= $mode === 'pdf' ? ' aria-current="page"' : '' ?>>PDF (read by AI)</a>
-    </nav>
+<div class="bu">
+  <nav class="bu-kinds" aria-label="Kind of file">
+    <?php foreach ($kinds as $k => [$kTitle, $kLine, $kIcon]): ?>
+      <a class="bu-kind<?= $mode === $k ? ' is-on' : '' ?>" href="<?= e($modeLink($k)) ?>"<?= $mode === $k ? ' aria-current="page"' : '' ?>>
+        <span class="bu-kind-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><?= $kIcon ?></svg></span>
+        <span class="bu-kind-text"><strong><?= e($kTitle) ?></strong><span><?= e($kLine) ?></span></span>
+      </a>
+    <?php endforeach; ?>
+  </nav>
 
-    <?php if ($mode === 'pdf'): require __DIR__ . '/../includes/pdf_import_form.php'; ?>
-  </div>
-</div>
-<?php require __DIR__ . '/../includes/footer.php'; return; endif; ?>
-
-    <p class="hint" style="margin-bottom: var(--space-6);">
-      <?php if ($mode === 'excel'): ?>
-        Upload one Excel file (.xlsx), or a CSV saved as "CSV UTF-8", with the question, options, answer and solution on one row. Figures are SVG code in their own columns. Up to <?= SheetImport::MAX_ROWS ?> questions.
+  <div class="bu-grid">
+    <div class="bu-main">
+      <?php if ($mode === 'pdf'): ?>
+        <?php require __DIR__ . '/../includes/pdf_import_form.php'; ?>
       <?php else: ?>
-        Upload a Word document (.docx) containing the questions, and a second document containing the answer key.
-      <?php endif; ?>
-    </p>
+        <form method="post" action="" enctype="multipart/form-data" class="bu-form" id="bu-form" data-post-max="<?= (int)$limits['post'] ?>">
+          <?= csrf_field() ?>
+          <input type="hidden" name="mode" value="<?= e($mode) ?>">
 
-    <form method="post" action="" enctype="multipart/form-data">
-      <?= csrf_field() ?>
-      <input type="hidden" name="mode" value="<?= e($mode) ?>">
+          <section class="panel bu-card">
+            <div class="bu-card-head"><h2><span class="bu-step">1</span> Where they go</h2></div>
+            <div class="bu-where">
+              <?= subject_field($chapters, (int)$picked, 'f-chap', true, 'form-group', 'form-label') ?>
+              <div class="form-group grow-2">
+                <label for="f-chap" class="form-label">Chapter</label>
+                <select name="chapter_id" id="f-chap" class="form-control" required>
+                  <option value="">Choose a chapter</option>
+                  <?= chapter_options($chapters, $picked) ?>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="f-diff" class="form-label">Level</label>
+                <select name="difficulty" id="f-diff" class="form-control" aria-describedby="f-diff-hint">
+                  <option value="easy">Easy</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="hard">Hard</option>
+                </select>
+                <p class="hint" id="f-diff-hint">For every question; change any in the preview.</p>
+              </div>
+              <div class="form-group">
+                <label for="f-tol" class="form-label">Tolerance (±)</label>
+                <input type="number" step="0.01" min="0" name="numerical_tolerance" id="f-tol" value="0.01" class="form-control" aria-describedby="f-tol-hint">
+                <p class="hint" id="f-tol-hint">Only for numerical answers.</p>
+              </div>
+            </div>
+          </section>
 
-      <div class="field-row">
-        <?= subject_field($chapters, (int)$picked, 'f-chap', true, 'form-group', 'form-label') ?>
-        <div class="form-group grow-2">
-          <label for="f-chap" class="form-label">Target Chapter</label>
-          <select name="chapter_id" id="f-chap" class="form-control" required>
-            <option value="">-- Select --</option>
-            <?= chapter_options($chapters, $picked) ?>
-          </select>
-        </div>
+          <section class="panel bu-card">
+            <?php if ($mode === 'excel'): ?>
+              <div class="bu-card-head"><h2><span class="bu-step">2</span> The file</h2></div>
+              <?= drop_field(['id' => 'f-sheet', 'name' => 'sheet', 'required' => true, 'label' => 'Questions, answers and solutions',
+                  'accept' => '.xlsx,.csv', 'kinds' => 'Excel (.xlsx) or CSV (.csv)', 'max' => $limits['file']]) ?>
+            <?php else: ?>
+              <div class="bu-card-head"><h2><span class="bu-step">2</span> The two files</h2></div>
+              <div class="bu-files is-two">
+                <?= drop_field(['id' => 'f-paper', 'name' => 'paper', 'required' => true, 'label' => 'Question paper',
+                    'accept' => '.docx', 'kinds' => 'Word (.docx)', 'max' => $limits['file'], 'group' => 'word']) ?>
+                <?= drop_field(['id' => 'f-key', 'name' => 'key', 'required' => true, 'label' => 'Answer key',
+                    'accept' => '.docx', 'kinds' => 'Word (.docx)', 'max' => $limits['file'], 'group' => 'word',
+                    // A file whose name says it is the key goes here when both are dropped at once.
+                    'match' => 'key|answer|solution|soln|(^|[^a-z])ans([^a-z]|$)']) ?>
+              </div>
+              <div class="bu-files-foot">
+                <p class="hint">Drop both files at once on either box: the one named key, answer or solution goes to Answer key.</p>
+                <button type="button" class="btn btn-sm" data-drop-swap="word" hidden>Swap the two files</button>
+              </div>
+            <?php endif; ?>
+          </section>
 
-        <div class="form-group col-auto">
-          <label for="f-diff" class="form-label">Default Difficulty</label>
-          <select name="difficulty" id="f-diff" class="form-control">
-            <option value="easy">Easy</option>
-            <option value="medium" selected>Medium</option>
-            <option value="hard">Hard</option>
-          </select>
-        </div>
+          <?php if ($mode === 'excel'): ?>
+            <section class="panel bu-card">
+              <div class="bu-card-head"><h2><span class="bu-step">3</span> Before saving</h2></div>
+              <div class="bu-options">
+                <label class="check-inline"><input type="checkbox" name="from_ai" value="1" checked> An AI wrote these questions (they get the AI label)</label>
+                <label class="check-inline"><input type="checkbox" name="hidden" value="1" checked> Keep them hidden from students until checked</label>
+                <p class="hint">After checking, show them all with one button on the Questions list.</p>
+              </div>
+            </section>
+          <?php endif; ?>
 
-        <div class="form-group col-narrow">
-          <label for="f-tol" class="form-label">Tolerance (±)</label>
-          <input type="number" step="0.01" min="0" name="numerical_tolerance" id="f-tol" value="0.01" class="form-control">
-        </div>
-      </div>
-
-      <?php if ($mode === 'excel'): ?>
-        <div class="form-group">
-          <label for="f-sheet" class="form-label">Questions, answers and solutions (.xlsx or .csv)</label>
-          <input type="file" name="sheet" id="f-sheet" accept=".xlsx,.csv" class="form-control" required>
-        </div>
-        <div class="form-group">
-          <label class="check-inline"><input type="checkbox" name="from_ai" value="1" checked> An AI wrote these questions (they get the AI label)</label>
-        </div>
-        <div class="form-group">
-          <label class="check-inline"><input type="checkbox" name="hidden" value="1" checked> Keep them hidden from students until checked</label>
-          <p class="hint">After checking, show them all with one button on the Questions list.</p>
-        </div>
-      <?php else: ?>
-        <div class="field-row">
-          <div class="form-group grow-2">
-            <label for="f-paper" class="form-label">Question Paper (.docx)</label>
-            <input type="file" name="paper" id="f-paper" accept=".docx" class="form-control" required>
+          <div class="bu-go">
+            <button type="submit" class="btn btn-primary" id="bu-read"><?= $mode === 'excel' ? 'Read the file' : 'Read the files' ?></button>
+            <p class="hint">Nothing is saved yet: the next screen shows every question for you to check.</p>
           </div>
+        </form>
 
-          <div class="form-group grow-2">
-            <label for="f-key" class="form-label">Answer Key (.docx)</label>
-            <input type="file" name="key" id="f-key" accept=".docx" class="form-control" required>
-          </div>
-        </div>
+        <?php if ($mode === 'excel'):
+          // The chosen chapter's topics go into the copied text, so the AI names only those.
+          $topicNames = [];
+          foreach (Topic::byChapter() as $cid => $list) {
+              $topicNames[$cid] = implode('; ', array_column($list, 'name'));
+          } ?>
+          <details class="panel bu-format">
+            <summary class="panel-head" style="cursor: pointer;">The format for the AI</summary>
+            <div class="panel-body">
+              <p class="hint" style="margin-bottom: var(--space-3);">Copy this and give it to the AI, with the parts in [ ] filled in. A chapter chosen above fills its own name, exam and topics.</p>
+              <label class="form-label" for="ai-format">Text to copy</label>
+              <textarea id="ai-format" class="form-control" rows="16" readonly style="font-family: monospace; font-size: 13px;"><?= e($aiFormat) ?></textarea>
+              <div style="margin-top: var(--space-3);">
+                <button type="button" class="btn" id="ai-format-copy">Copy</button>
+                <span class="hint" id="ai-format-done" role="status"></span>
+              </div>
+            </div>
+          </details>
+          <script>
+          (function () {
+              const box = document.getElementById('ai-format');
+              const chap = document.getElementById('f-chap');
+              const done = document.getElementById('ai-format-done');
+              const template = box.value;
+              const info = <?= json_encode(array_reduce($chapters, static function (array $o, array $c) use ($topicNames): array {
+                  $o['c' . $c['id']] = [$c['name'], $c['category'], $topicNames[(int)$c['id']] ?? '', (string)($c['subject_name'] ?? '')];
+                  return $o;
+              }, []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
+
+              function fill() {
+                  const c = info['c' + chap.value];
+                  box.value = !c ? template : template
+                      .replace('[SUBJECT] ', () => c[3] ? c[3] + ' ' : '')
+                      .replace('[CHAPTER]', () => c[0])
+                      .replace('[EXAM]', () => c[1])
+                      .replace('[TOPICS]', () => c[2] || '(none are set for this chapter, so leave it empty)');
+                  done.textContent = '';
+              }
+              chap.addEventListener('change', fill);
+              fill();
+
+              document.getElementById('ai-format-copy').addEventListener('click', async () => {
+                  box.select();
+                  let ok = false;
+                  try { await navigator.clipboard.writeText(box.value); ok = true; }
+                  catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
+                  done.textContent = ok ? 'Copied.' : 'Select the text and copy it.';
+              });
+          })();
+          </script>
+        <?php endif; ?>
+        <script>
+        // Reading a file takes a few seconds: say so, and stop a second press.
+        (function () {
+            const form = document.getElementById('bu-form');
+            const btn = document.getElementById('bu-read');
+            const label = btn.textContent;
+            form.addEventListener('submit', (ev) => {
+                if (ev.defaultPrevented) return;
+                btn.disabled = true;
+                btn.textContent = 'Reading…';
+            });
+            window.addEventListener('pageshow', () => { btn.disabled = false; btn.textContent = label; });
+        })();
+        </script>
       <?php endif; ?>
-
-      <div style="margin-top: var(--space-6);">
-        <button type="submit" class="btn btn-primary"><?= $mode === 'excel' ? 'Read the file' : 'Parse Documents' ?></button>
-        <span class="hint" style="margin-left: var(--space-4);">You can review all questions and change difficulties before saving.</span>
-      </div>
-    </form>
-  </div>
-</div>
-
-<?php if ($mode === 'excel'): ?>
-  <?php // The chosen chapter's topics go into the copied text, so the AI names only those.
-    $topicNames = [];
-    foreach (Topic::byChapter() as $cid => $list) {
-        $topicNames[$cid] = implode('; ', array_column($list, 'name'));
-    } ?>
-  <details class="panel" style="margin-top: var(--space-5);">
-    <summary class="panel-head" style="cursor: pointer;">The format for the AI</summary>
-    <div class="panel-body">
-      <p class="hint" style="margin-bottom: var(--space-3);">Copy this and give it to the AI, with the parts in [ ] filled in. A chapter chosen above fills its own name, exam and topics.</p>
-      <label class="form-label" for="ai-format">Text to copy</label>
-      <textarea id="ai-format" class="form-control" rows="16" readonly style="font-family: monospace; font-size: 13px;"><?= e($aiFormat) ?></textarea>
-      <div style="margin-top: var(--space-3);">
-        <button type="button" class="btn" id="ai-format-copy">Copy</button>
-        <span class="hint" id="ai-format-done" role="status"></span>
-      </div>
     </div>
-  </details>
-  <script>
-  (function () {
-      const box = document.getElementById('ai-format');
-      const chap = document.getElementById('f-chap');
-      const done = document.getElementById('ai-format-done');
-      const template = box.value;
-      const info = <?= json_encode(array_reduce($chapters, static function (array $o, array $c) use ($topicNames): array {
-          $o['c' . $c['id']] = [$c['name'], $c['category'], $topicNames[(int)$c['id']] ?? '', (string)($c['subject_name'] ?? '')];
-          return $o;
-      }, []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 
-      function fill() {
-          const c = info['c' + chap.value];
-          box.value = !c ? template : template
-              .replace('[SUBJECT] ', () => c[3] ? c[3] + ' ' : '')
-              .replace('[CHAPTER]', () => c[0])
-              .replace('[EXAM]', () => c[1])
-              .replace('[TOPICS]', () => c[2] || '(none are set for this chapter, so leave it empty)');
-          done.textContent = '';
-      }
-      chap.addEventListener('change', fill);
-      fill();
-
-      document.getElementById('ai-format-copy').addEventListener('click', async () => {
-          box.select();
-          let ok = false;
-          try { await navigator.clipboard.writeText(box.value); ok = true; }
-          catch (e) { try { ok = document.execCommand('copy'); } catch (e2) { ok = false; } }
-          done.textContent = ok ? 'Copied.' : 'Select the text and copy it.';
-      });
-  })();
-  </script>
-<?php endif; ?>
+    <aside class="bu-side">
+      <section class="panel bu-tips">
+        <h2>What the <?= $mode === 'word' ? 'files need' : ($mode === 'pdf' ? 'PDF needs' : 'file needs') ?></h2>
+        <ul>
+          <?php foreach ($tips[$mode] as $tip): ?>
+            <li><?= e($tip) ?></li>
+          <?php endforeach; ?>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</div>
+<script src="<?= e(asset_url('assets/js/dropzone.js')) ?>"></script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

@@ -4052,6 +4052,21 @@ passage, import preview, AI fix and teacher editors: keep the ids, field names,
 the `option-row` / `correct-tick` classes and the inline `display` of
 `#options-area`, `#numerical-area`, `#passage-select-wrap` and the option rows,
 which that script switches. Test: `tools/test_question_editor.php`.
+**Bulk upload** (`qbank/bulk_upload.php` with `includes/pdf_import_form.php`,
+1.100.0, `.bu-` styles in `admin.css`): the kind of file as three cards, the
+form in numbered steps, "What the files need" beside it. **A file box is
+`drop_field()`** (`includes/drop_field.php`, `assets/js/dropzone.js`, `.drop-`
+styles): the box is the page's own `<input type="file">`, laid over the box, so
+a dropped file is put into it (a `DataTransfer`, then a `change` event, which
+the PDF script listens to) and the form posts and the server checks exactly as
+before; never send the file another way. It checks the kind (the extensions in
+its `accept`) and the size (`upload_limits()`, from PHP's own limits) first,
+only as a courtesy. Boxes of one `group` share a drop of several files, the box
+with `match` taking the file its name matches (Word's key); `data-drop-swap`
+swaps a group of two. A file let go outside a box is ignored. Without script it
+is the plain file input. Only bulk upload uses it so far; another file input
+can take it when its page is redesigned.
+Test: `tools/test_bulk_upload_page.php`.
 The top bar shows the menu group › page above the title, a three-way
 theme switch (light, dark, as the device; `setTheme()` in
 `assets/js/theme.js`), a link to the student site, and the staff
