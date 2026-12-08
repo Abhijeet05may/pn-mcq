@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.0.1 — 9 December 2026
+
+No migration.
+
+- A teacher's menu: My account (hours, report, feedback, salary slips, leave,
+  profile) now comes last, after the Question bank and Study material opened
+  to them, so the groups of daily work come first.
+
 ## 2.0.0 — 9 December 2026
 
 No migration, and nothing works differently from 1.103.1. The version moves

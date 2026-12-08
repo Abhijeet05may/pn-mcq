@@ -4025,7 +4025,8 @@ staff page adds its item there with a `key` that has an icon.
 **The menu is kept short** (1.90.0, owner's request): groups by job (admin:
 Question bank, Study material, Students, Communication, Classes, Tests &
 results, Money, Website, Settings; teacher: the day at the top, My students,
-Teaching, My account; super admin: Super admin, Security, AI settings,
+Teaching, then the bank and study material opened to them, and My account
+last; super admin: Super admin, Security, AI settings,
 System), **no group over nine items** (`tools/test_staff_menu.php` fails
 otherwise). A page that belongs to another (Fee structures to Fees, Leave to
 Attendance) is a `tabs` entry of that item: out of the menu, drawn as a row of

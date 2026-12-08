@@ -189,6 +189,15 @@ try {
     $m = menu($h);
     check('teacher: groups', isset($m['(top)']['My batches']) && isset($m['My students']) && isset($m['Teaching']) && isset($m['My account']), implode(', ', array_keys($m)));
     check('teacher: the start of the day at the top', array_keys($m['(top)'] ?? []) === array_values(array_filter(['My batches', 'My classes', 'Punch in / out', 'Calendar'], static fn($l) => isset($m['(top)'][$l]))));
+    $order = array_values(array_filter(['(top)', 'My students', 'Teaching', 'Question bank', 'Study material', 'My account'], static fn($g) => isset($m[$g])));
+    check('teacher: groups in order, their own account last', array_keys($m) === $order, implode(', ', array_keys($m)));
+    // With the bank opened to them, it comes before their account, not after.
+    StaffAccess::savePerson($staff['te'], ['bank.view' => 1], null, $su);
+    $mb = menu(http($te, 'teacher/index.php')['body']);
+    $keys = array_keys($mb);
+    check('teacher: the question bank opened to them sits above My account', in_array('Question bank', $keys, true) && end($keys) === 'My account'
+        && array_search('Question bank', $keys, true) > array_search('Teaching', $keys, true), implode(', ', $keys));
+    StaffAccess::savePerson($staff['te'], ['bank.view' => null], null, $su);
     $big = array_filter($m, static fn($items) => count($items) > 9);
     check('teacher: no group over nine items', !$big, implode(', ', array_keys($big)));
     check('teacher: no admin page', !array_filter(hrefs($m), static fn($u) => str_contains($u, '/admin/')));

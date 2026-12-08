@@ -38,7 +38,9 @@ if (Auth::isAdmin()) {
   ]];
 }
 // An institute teacher's own pages (migration 043); the bank groups below
-// show only the parts opened to them under Control access.
+// show only the parts opened to them under Control access. Their own
+// account comes last, after the bank and study material: work first.
+$navTeacherMe = null;
 if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
     'teacher-home'    => ['My batches', 'teacher/index.php'],
@@ -63,7 +65,7 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-lectures' => ['Lectures', 'teacher/lectures.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
   ]];
-  $navGroups[] = ['key' => 'teach-me', 'label' => 'My account', 'items' => [
+  $navTeacherMe = ['key' => 'teach-me', 'label' => 'My account', 'items' => [
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
     'teacher-myreport' => ['My report', 'teacher/my_report.php'],
     'teacher-feedback' => ['My feedback', 'teacher/my_feedback.php'],
@@ -111,6 +113,9 @@ $navGroups[] = [
     ]],
   ],
 ];
+if ($navTeacherMe) {
+  $navGroups[] = $navTeacherMe;
+}
 
 // Absent, not disabled. An editor should not learn from the sidebar
 // that a results area exists at all.
