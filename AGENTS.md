@@ -4067,6 +4067,19 @@ swaps a group of two. A file let go outside a box is ignored. Without script it
 is the plain file input. Only bulk upload uses it so far; another file input
 can take it when its page is redesigned.
 Test: `tools/test_bulk_upload_page.php`.
+**The import preview** (`qbank/bulk_preview.php`, 1.101.0, `.bp-` styles in
+`admin.css`): a band (where the questions go, the files, ready and needs a
+look, the figures), one sticky bar (the tabs, Next to check, More, "Save N
+questions") and a card per question (a status chip, a Skip switch, the letters
+that mark the answer, a figure box under the question and the solution).
+**Every field name, the edits JSON, `form_complete` last and the figure
+endpoints are unchanged**; the page only draws. Its scripts lean on the
+markup: the tab script on `.js-preview-tab` / `.js-preview-q` and their `data-`
+flags, the AI batch on a card's `data-title` and `.bp-alerts`, the figure
+scripts on `.bp-fig`. A maths box's id holds `f-` and its preview's id the same
+with `preview-` (`qbank.js` finds a preview that way; an id without `f-` names
+the box itself and the preview stays empty). The Save buttons sit outside the
+form with `form="bulk-form"`. Test: `tools/test_bulk_preview_page.php`.
 The top bar shows the menu group › page above the title, a three-way
 theme switch (light, dark, as the device; `setTheme()` in
 `assets/js/theme.js`), a link to the student site, and the staff

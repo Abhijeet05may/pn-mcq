@@ -7,7 +7,27 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
-## 1.100.0 — 8 December 2026
+## 1.101.0 — 8 December 2026
+
+No migration. The import preview (after Bulk upload), redesigned.
+
+- One band at the top: where the questions are going, the file names, and in
+  large figures how many are ready to save and how many need a look, with a
+  green and red bar. Small figures beside it (with figures, choices in figure,
+  duplicates, options unreadable, answer key problems) turn red or amber only
+  when they are not zero. "Cancel import" is at its top right and asks first.
+- One bar that stays on screen: the tabs (an empty one is greyed), "Next to
+  check" to jump to the next question that needs a look, More (Skip all shown,
+  Un-skip all shown, AI check this batch) and "Save N questions", which counts
+  only what will be saved. On a phone the tabs scroll sideways and Save sits at
+  the foot of the screen.
+- Each card says Ready, Needs a look or Skipped, and has a Skip switch. Its
+  problems are red lines at the top. Press the letter of an option to mark the
+  right answer, as in the question editor. A figure shows small with Add,
+  Replace and Remove beside it; each option has "Add picture". The solution is
+  folded when it is empty.
+- "Commit to Database" is now "Save N questions" and "Parsed" is "Read from the
+  file". What is saved, and how, is unchanged.
 
 No migration. The bulk upload page, redesigned, with drag and drop.
 

@@ -243,108 +243,124 @@ $pageTitle = 'Preview Import';
 $area = AREA_QBANK;
 // Where these questions go, so a file meant for Chemistry is not saved into Physics (1.98.0).
 $into = Subject::chapters('c.id = ?', [(int)$chapterId])[0] ?? null;
+$batchRow = Db::one('SELECT filename, answer_file FROM import_batches WHERE id = ?', [(int)($import['batchId'] ?? 0)]);
+$kindName = $isPdf ? 'PDF read by the AI' : ($isSheet ? 'Excel or CSV' : 'Word');
+$readyShare = $stats['parsed'] > 0 ? round($stats['ready'] * 100 / $stats['parsed'], 1) : 0;
+$imageAccept = implode(',', array_map(static fn($x) => '.' . $x, ALLOWED_IMAGE_EXT));
+$saveLabel = static fn(int $n): string => 'Save ' . $n . ' question' . ($n === 1 ? '' : 's');
+// The tabs: every question stays in the page, a tab only shows or hides it.
+$tabs = [
+    'all' => ['All', $stats['parsed']],
+    'needs_look' => ['Needs a look', $stats['needs_look']],
+    'figures' => ['With figures', $stats['with_figure']],
+    'tables' => ['With tables', $stats['with_table']],
+    'no_options' => ['Options unreadable', $stats['no_options']],
+    'key_problem' => ['Answer key problems', $stats['key_problem']],
+    'duplicates' => ['Duplicates', $stats['duplicates']],
+];
 require __DIR__ . '/../includes/header.php';
 ?>
 
-<?php if ($into): ?>
-  <div class="notice notice-info">Going into <strong><?= e((Subject::many() && $into['subject_name'] ? $into['subject_name'] . ' › ' : '') . $into['name']) ?></strong><?= $into['category'] ? ' · ' . e((string)$into['category']) : '' ?>.</div>
-<?php endif; ?>
+<section class="panel bp-head">
+  <div class="bp-head-top">
+    <div class="bp-into">
+      <?php if ($into): ?>
+        <span class="bp-into-label">Going into</span>
+        <div><strong><?= e((Subject::many() && $into['subject_name'] ? $into['subject_name'] . ' › ' : '') . $into['name']) ?></strong><?= $into['category'] ? '<span class="bp-into-course"> · ' . e((string)$into['category']) . '</span>' : '' ?></div>
+      <?php endif; ?>
+      <div class="bp-files">
+        <span class="bp-chip is-kind"><?= e($kindName) ?></span>
+        <?php if (!empty($batchRow['filename'])): ?><span class="bp-file"><?= e((string)$batchRow['filename']) ?></span><?php endif; ?>
+        <?php if (!empty($batchRow['answer_file'])): ?><span class="bp-file">+ <?= e((string)$batchRow['answer_file']) ?></span><?php endif; ?>
+      </div>
+    </div>
+    <form action="bulk_upload_cancel.php" method="post" class="bp-cancel" onsubmit="return confirm('Throw away every question read from this file, and its pictures?');">
+      <?= csrf_field() ?>
+      <button type="submit" class="btn btn-sm bp-cancel-btn">Cancel import</button>
+    </form>
+  </div>
+
+  <div class="bp-ready">
+    <p class="bp-ready-line">
+      <strong class="bp-ok"><?= $stats['ready'] ?></strong> ready to save
+      <span class="bp-dot" aria-hidden="true">·</span>
+      <strong class="<?= $stats['needs_look'] > 0 ? 'bp-bad' : '' ?>"><?= $stats['needs_look'] ?></strong> need<?= $stats['needs_look'] === 1 ? 's' : '' ?> a look
+      <span class="bp-ready-of">of <?= $stats['parsed'] ?> read from the file</span>
+    </p>
+    <div class="bp-meter" role="img" aria-label="<?= $stats['ready'] ?> of <?= $stats['parsed'] ?> ready to save">
+      <span class="bp-meter-ok" style="width: <?= $readyShare ?>%"></span><span class="bp-meter-bad" style="width: <?= 100 - $readyShare ?>%"></span>
+    </div>
+  </div>
+
+  <dl class="bp-tiles">
+    <?php foreach ([
+        ['Read from the file', $stats['parsed'], ''],
+        ['With figures', $stats['with_figure'], ''],
+        ['Choices in figure', $stats['in_figure'], ''],
+        ['Duplicates', $stats['duplicates'], $stats['duplicates'] > 0 ? 'is-warn' : ''],
+        ['Options unreadable', $stats['no_options'], $stats['no_options'] > 0 ? 'is-bad' : ''],
+        ['Answer key problems', $stats['key_problem'], $stats['key_problem'] > 0 ? 'is-bad' : ''],
+    ] as [$tLabel, $tCount, $tClass]): ?>
+      <div class="bp-tile <?= $tClass ?>"><dt><?= e($tLabel) ?></dt><dd><?= (int)$tCount ?></dd></div>
+    <?php endforeach; ?>
+  </dl>
+
+  <div class="bp-head-foot">
+    <div class="bp-types" aria-label="Kinds of question">
+      <?php foreach (['single' => 'Single', 'multiple' => 'Multiple', 'numerical' => 'Numerical', 'passage' => 'Passage'] as $tKey => $tName): ?>
+        <span class="bp-type<?= $stats['types'][$tKey] === 0 ? ' is-zero' : '' ?>"><?= $tName ?> <b><?= $stats['types'][$tKey] ?></b></span>
+      <?php endforeach; ?>
+    </div>
+    <?php if ($isSheet || $isPdf): ?>
+      <p class="bp-head-note">
+        <?= !empty($import['hidden']) ? 'Once saved, these questions stay hidden from students until you show them from the Questions list.' : 'Once saved, these questions are shown to students at once.' ?>
+        <?= !empty($import['from_ai']) ? 'They get the AI label.' : '' ?>
+      </p>
+    <?php endif; ?>
+    <p class="bp-head-note"><?= e($figureHint) ?></p>
+  </div>
+</section>
 
 <?php if (!empty($import['file_notes'])): ?>
-  <div class="notice notice-warn">
-    <ul style="margin: 0; padding-left: var(--space-4);">
+  <div class="notice notice-warn bp-notice">
+    <ul>
       <?php foreach ($import['file_notes'] as $fileNote): ?><li><?= e($fileNote) ?></li><?php endforeach; ?>
     </ul>
   </div>
 <?php endif; ?>
 <?php if ($alikeSummary !== ''): ?>
-  <div class="notice notice-info"><?= e($alikeSummary) ?></div>
-<?php endif; ?>
-<?php if ($isSheet || $isPdf): ?>
-  <div class="notice notice-info">
-    <?= !empty($import['hidden']) ? 'On commit these questions stay hidden from students until you show them from the Questions list.' : 'On commit these questions are shown to students at once.' ?>
-    <?= !empty($import['from_ai']) ? 'They get the AI label.' : '' ?>
-  </div>
+  <div class="notice notice-info bp-notice"><?= e($alikeSummary) ?></div>
 <?php endif; ?>
 
-<div class="panel" style="margin-bottom: var(--space-5);">
-  <div class="panel-body">
-    <div style="display: flex; gap: var(--space-6); flex-wrap: wrap;">
-      <div>
-        <div style="font-size: 24px; font-weight: 600;"><?= $stats['parsed'] ?></div>
-        <div class="hint">Parsed</div>
+<div class="bp-sticky" id="bp-sticky">
+  <nav class="bp-tabs" aria-label="Show">
+    <?php foreach ($tabs as $tKey => [$tName, $tCount]): ?>
+      <a href="?filter=<?= $tKey ?>" data-filter="<?= $tKey ?>" class="bp-tab js-preview-tab<?= $filter === $tKey ? ' is-on' : '' ?><?= $tKey !== 'all' && $tCount === 0 ? ' is-zero' : '' ?>"<?= $filter === $tKey ? ' aria-current="true"' : '' ?>><?= e($tName) ?> (<?= (int)$tCount ?>)</a>
+    <?php endforeach; ?>
+  </nav>
+  <div class="bp-actions">
+    <button type="button" class="btn btn-sm bp-next" id="bp-next"<?= $stats['needs_look'] > 0 ? '' : ' hidden' ?> title="Go to the next question that needs a look">Next to check ↓</button>
+    <details class="bp-more">
+      <summary class="btn btn-sm">More</summary>
+      <div class="bp-menu">
+        <button type="button" id="skip-shown" title="Ticks Skip on every question in the tab you are looking at">Skip all shown</button>
+        <button type="button" id="unskip-shown" title="Takes the tick off again for every question in this tab">Un-skip all shown</button>
+        <?php if (AiFixer::enabled()): ?>
+          <button type="button" id="aifix-batch" title="Suggestions are shown on each card; nothing changes until you press Use these fixes">AI check this batch</button>
+        <?php endif; ?>
       </div>
-      <div>
-        <div style="font-size: 24px; font-weight: 600; color: var(--state-success);"><?= $stats['ready'] ?></div>
-        <div class="hint">Ready to save</div>
-      </div>
-      <div>
-        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['needs_look'] > 0 ? 'var(--state-danger)' : 'inherit' ?>;"><?= $stats['needs_look'] ?></div>
-        <div class="hint">Needs a look</div>
-      </div>
-      <div>
-        <div style="font-size: 24px; font-weight: 600;"><?= $stats['in_figure'] ?></div>
-        <div class="hint">Choices in figure</div>
-      </div>
-      <div title="A picture on the question, on its solution, or as one of its options">
-        <div style="font-size: 24px; font-weight: 600;"><?= $stats['with_figure'] ?></div>
-        <div class="hint">With figures</div>
-      </div>
-      <div>
-        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['duplicates'] > 0 ? 'var(--state-warning)' : 'inherit' ?>;"><?= $stats['duplicates'] ?></div>
-        <div class="hint">Duplicates</div>
-      </div>
-      <div>
-        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['no_options'] > 0 ? 'var(--state-danger)' : 'inherit' ?>;"><?= $stats['no_options'] ?></div>
-        <div class="hint">Options unreadable</div>
-      </div>
-      <div title="No answer in the key for this question, or the key's answer does not fit it">
-        <div style="font-size: 24px; font-weight: 600; color: <?= $stats['key_problem'] > 0 ? 'var(--state-danger)' : 'inherit' ?>;"><?= $stats['key_problem'] ?></div>
-        <div class="hint">Answer key problems</div>
-      </div>
-    </div>
-    
-    <div style="margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1px solid var(--border);">
-      <strong style="margin-right: var(--space-3);">Detected type mix:</strong>
-      Single: <?= $stats['types']['single'] ?> | Multiple: <?= $stats['types']['multiple'] ?> | Numerical: <?= $stats['types']['numerical'] ?> | Passage: <?= $stats['types']['passage'] ?>
-    </div>
+    </details>
+    <button type="submit" form="bulk-form" class="btn btn-primary bp-save js-save"><?= e($saveLabel($stats['parsed'])) ?></button>
   </div>
+  <p class="bp-skip-line" id="skip-count" role="status"></p>
 </div>
 
-<div style="margin-bottom: var(--space-4); display: flex; flex-wrap: wrap; gap: var(--space-3); justify-content: space-between; align-items: center;">
-  <div style="flex: 1 1 320px; min-width: 0;">
-    <a href="?filter=all" data-filter="all" class="btn js-preview-tab <?= $filter === 'all' ? 'btn-primary' : '' ?>">All (<?= $stats['parsed'] ?>)</a>
-    <a href="?filter=needs_look" data-filter="needs_look" class="btn js-preview-tab <?= $filter === 'needs_look' ? 'btn-primary' : '' ?>">Needs a look (<?= $stats['needs_look'] ?>)</a>
-    <a href="?filter=figures" data-filter="figures" class="btn js-preview-tab <?= $filter === 'figures' ? 'btn-primary' : '' ?>">With figures (<?= $stats['with_figure'] ?>)</a>
-    <a href="?filter=tables" data-filter="tables" class="btn js-preview-tab <?= $filter === 'tables' ? 'btn-primary' : '' ?>">With tables (<?= $stats['with_table'] ?>)</a>
-    <a href="?filter=no_options" data-filter="no_options" class="btn js-preview-tab <?= $filter === 'no_options' ? 'btn-primary' : '' ?>">Options unreadable (<?= $stats['no_options'] ?>)</a>
-    <a href="?filter=key_problem" data-filter="key_problem" class="btn js-preview-tab <?= $filter === 'key_problem' ? 'btn-primary' : '' ?>">Answer key problems (<?= $stats['key_problem'] ?>)</a>
-    <a href="?filter=duplicates" data-filter="duplicates" class="btn js-preview-tab <?= $filter === 'duplicates' ? 'btn-primary' : '' ?>">Duplicates (<?= $stats['duplicates'] ?>)</a>
-    <span style="margin-left: var(--space-3);">
-      <button type="button" class="btn btn-warning" id="skip-shown" title="Ticks Skip this question on every question in the tab you are looking at">Skip all shown</button>
-      <button type="button" class="btn btn-success" id="unskip-shown" title="Takes the tick off again for every question in this tab">Un-skip all shown</button>
-    </span>
-  </div>
-  <?php if (AiFixer::enabled()): ?>
-    <button type="button" class="btn btn-accent" id="aifix-batch" style="white-space: nowrap;" title="Suggestions are shown on each card; nothing changes until you press Use these fixes">AI check this batch</button>
-  <?php endif; ?>
-  <form action="bulk_upload_cancel.php" method="post" onsubmit="return confirm('Discard all parsed questions and staged images?');">
-    <?= csrf_field() ?>
-    <button type="submit" class="btn btn-danger" style="white-space: nowrap;">Cancel Import</button>
-  </form>
-</div>
-
-<form action="bulk_commit.php" method="post" id="bulk-form" enctype="multipart/form-data">
+<form action="bulk_commit.php" method="post" id="bulk-form" class="bp-form" enctype="multipart/form-data">
   <?= csrf_field() ?>
   <input type="hidden" name="edits" id="edits-json" value="">
   <input type="hidden" name="file_count" id="file-count" value="" data-max="<?= (int)ini_get('max_file_uploads') ?>">
 
-  <div style="background: var(--surface-page); padding: var(--space-4); border: 1px solid var(--border-strong); border-radius: var(--radius); margin-bottom: var(--space-5); position: sticky; top: var(--topbar-h); z-index: 25; box-shadow: 0 4px 6px var(--shadow-sm); display: flex; justify-content: space-between; align-items: center;">
-    <div><strong>Ready to commit?</strong> Review the questions below. <strong id="skip-count" style="color: var(--state-danger);"></strong></div>
-    <button type="submit" class="btn btn-primary" style="font-size: 16px; padding: 10px 24px;">Commit to Database</button>
-  </div>
-
-  <?php foreach ($questions as $i => $q): 
+  <?php foreach ($questions as $i => $q):
       // Never skipped, only hidden. A question left out of the page
       // loses whatever was typed into it the moment the tab changes,
       // and its edits never reach the commit.
@@ -357,181 +373,154 @@ require __DIR__ . '/../includes/header.php';
           || ($filter === 'duplicates' && $q['is_duplicate']);
       $idx = $i; // 0-indexed form fields
       $pos = $q['position']; // 1-indexed display
+      $optsType = $q['question_type'] ?? 'single';
+      $correct = parse_options($q['correct_options'] ?? '');
+      $diff = $q['difficulty'] ?? $import['difficulty'];
+      $status = $q['has_problem'] ? 'Needs a look' : 'Ready';
   ?>
-    <div class="panel js-preview-q" data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>" data-table="<?= $q['has_table'] ? '1' : '0' ?>" data-no-options="<?= $q['no_options'] ? '1' : '0' ?>" data-key-problem="<?= $q['key_problem'] ? '1' : '0' ?>" data-duplicate="<?= $q['is_duplicate'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>
-         style="margin-bottom: var(--space-5); border: 1px solid <?= $q['has_problem'] ? 'var(--state-danger)' : 'var(--border)' ?>;">
-      <div class="panel-body">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: var(--space-4);">
-          <h3 style="margin: 0;">Question #<?= $pos ?>
-            <?php if ($q['is_mixed']): ?><span class="pill" style="margin-left: var(--space-2); vertical-align: middle;">Mixed text + images</span><?php endif; ?>
-            <?php if ($q['has_table']): ?><span class="pill" style="margin-left: var(--space-2); vertical-align: middle;">Table</span><?php endif; ?>
-            <?php if (!empty($q['sheet_ref'])): ?><span class="hint" style="margin-left: var(--space-2); font-weight: 400;"><?= e($q['sheet_ref']) ?></span><?php endif; ?>
-          </h3>
-          <label style="display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--state-danger);">
-            <input type="checkbox" name="questions[<?= $idx ?>][skip]" value="1">
-            Skip this question
-          </label>
+    <article class="panel bp-card js-preview-q<?= $q['has_problem'] ? ' is-problem' : '' ?>" id="bp-q-<?= $idx ?>" data-title="Question #<?= $pos ?>"
+             data-problem="<?= $q['has_problem'] ? '1' : '0' ?>" data-figure="<?= $q['has_figure'] ? '1' : '0' ?>" data-table="<?= $q['has_table'] ? '1' : '0' ?>" data-no-options="<?= $q['no_options'] ? '1' : '0' ?>" data-key-problem="<?= $q['key_problem'] ? '1' : '0' ?>" data-duplicate="<?= $q['is_duplicate'] ? '1' : '0' ?>"<?= $shown ? '' : ' hidden' ?>>
+      <header class="bp-card-head">
+        <div class="bp-card-id">
+          <h3 class="bp-card-name">Question <?= $pos ?></h3>
+          <?php if (!empty($q['sheet_ref'])): ?><span class="bp-ref"><?= e($q['sheet_ref']) ?></span><?php endif; ?>
+        </div>
+        <div class="bp-chips">
+          <span class="bp-status <?= $q['has_problem'] ? 'is-bad' : 'is-ok' ?>" data-text="<?= e($status) ?>"><?= e($status) ?></span>
+          <?php if ($q['has_figure']): ?><span class="bp-chip">Figure</span><?php endif; ?>
+          <?php if ($q['is_mixed']): ?><span class="bp-chip">Mixed text + images</span><?php endif; ?>
+          <?php if ($q['has_table']): ?><span class="bp-chip">Table</span><?php endif; ?>
+          <?php if ($q['is_duplicate']): ?><span class="bp-chip is-warn">Duplicate</span><?php endif; ?>
+        </div>
+        <label class="bp-skip" title="Leave this question out of the import">
+          <input type="checkbox" name="questions[<?= $idx ?>][skip]" value="1">
+          <span class="bp-skip-track" aria-hidden="true"></span>
+          <span>Skip</span>
+        </label>
+      </header>
+
+      <div class="bp-card-body">
+        <div class="bp-alerts">
+          <?php if (!empty($q['issues'])): ?>
+            <ul class="bp-issues">
+              <?php foreach ($q['issues'] as $issue): ?><li><?= e($issue) ?></li><?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+
+          <?php if ($q['no_options'] && AiFixer::enabled()): ?>
+            <?php /* The options are still inside the question text. The AI
+                     only divides that text; nothing is written until the
+                     split is accepted below (qbank/ai_split_preview.php). */ ?>
+            <div class="aisplit" data-idx="<?= $idx ?>">
+              <button type="button" class="btn btn-sm btn-accent aisplit-go" title="The AI moves the options out of the question text. Nothing changes until you press Use this split.">Split options with AI</button>
+              <div class="aisplit-out" hidden></div>
+            </div>
+          <?php endif; ?>
+
+          <?php if (!empty($q['notes'])): ?>
+            <ul class="bp-notes">
+              <?php foreach ($q['notes'] as $note): ?><li><?= e($note) ?></li><?php endforeach; ?>
+            </ul>
+          <?php endif; ?>
+
+          <?php if ($isPdf && !empty($q['page_image']) && str_starts_with((string)$q['page_image'], 'uploads/temp/') && is_file(APP_ROOT . '/' . $q['page_image'])): ?>
+            <details class="pdf-page-view">
+              <summary>Page <?= (int)($q['pdf_page'] ?? 0) ?> of the PDF, to compare</summary>
+              <img src="<?= e(image_url((string)$q['page_image'])) ?>" alt="Page <?= (int)($q['pdf_page'] ?? 0) ?> of the PDF" loading="lazy" class="bp-page-img">
+            </details>
+          <?php endif; ?>
         </div>
 
-        <?php if (!empty($q['issues'])): ?>
-          <div class="notice notice-error" style="margin-bottom: var(--space-4);">
-            <ul style="margin: 0; padding-left: var(--space-4);">
-              <?php foreach ($q['issues'] as $issue): ?>
-                <li><?= e($issue) ?></li>
-              <?php endforeach; ?>
-            </ul>
-          </div>
-        <?php endif; ?>
-
-        <?php if ($q['no_options'] && AiFixer::enabled()): ?>
-          <?php /* The options are still inside the question text. The AI
-                   only divides that text; nothing is written until the
-                   split is accepted below (qbank/ai_split_preview.php). */ ?>
-          <div class="aisplit" data-idx="<?= $idx ?>" style="margin-bottom: var(--space-4);">
-            <button type="button" class="btn btn-sm btn-accent aisplit-go" title="The AI moves the options out of the question text. Nothing changes until you press Use this split.">Split options with AI</button>
-            <div class="aisplit-out" hidden></div>
-          </div>
-        <?php endif; ?>
-
-        <?php if (!empty($q['notes'])): ?>
-          <div class="notice notice-info" style="margin-bottom: var(--space-4);">
-            <ul style="margin: 0; padding-left: var(--space-4);">
-              <?php foreach ($q['notes'] as $note): ?>
-                <li><?= e($note) ?></li>
-              <?php endforeach; ?>
-            </ul>
-          </div>
-        <?php endif; ?>
-        <?php if ($isPdf && !empty($q['page_image']) && str_starts_with((string)$q['page_image'], 'uploads/temp/') && is_file(APP_ROOT . '/' . $q['page_image'])): ?>
-          <details class="pdf-page-view" style="margin-bottom: var(--space-4);">
-            <summary>Page <?= (int)($q['pdf_page'] ?? 0) ?> of the PDF, to compare</summary>
-            <img src="<?= e(image_url((string)$q['page_image'])) ?>" alt="Page <?= (int)($q['pdf_page'] ?? 0) ?> of the PDF" loading="lazy" style="display: block; width: 100%; max-width: 560px; height: auto; margin-top: var(--space-2); border: 1px solid var(--border); background: var(--surface-page);">
-          </details>
-        <?php endif; ?>
-
-        <div style="display: flex; gap: var(--space-4); flex-wrap: wrap; margin-bottom: var(--space-4);">
-          <div class="form-group" style="flex: 1; min-width: 150px;">
-            <label class="form-label">Type</label>
-            <select name="questions[<?= $idx ?>][question_type]" class="form-control type-selector" data-idx="<?= $idx ?>">
-              <option value="single" <?= ($q['question_type'] ?? '') === 'single' ? 'selected' : '' ?>>Single Correct</option>
-              <option value="multiple" <?= ($q['question_type'] ?? '') === 'multiple' ? 'selected' : '' ?>>Multiple Correct</option>
-              <option value="numerical" <?= ($q['question_type'] ?? '') === 'numerical' ? 'selected' : '' ?>>Numerical</option>
+        <div class="bp-meta">
+          <div class="bp-meta-field">
+            <label class="bp-label" for="bp-type-<?= $idx ?>">Type</label>
+            <select name="questions[<?= $idx ?>][question_type]" id="bp-type-<?= $idx ?>" class="form-control type-selector" data-idx="<?= $idx ?>">
+              <option value="single" <?= $optsType === 'single' ? 'selected' : '' ?>>Single correct</option>
+              <option value="multiple" <?= $optsType === 'multiple' ? 'selected' : '' ?>>Multiple correct</option>
+              <option value="numerical" <?= $optsType === 'numerical' ? 'selected' : '' ?>>Numerical</option>
             </select>
           </div>
-          <div class="form-group" style="flex: 1; min-width: 150px;">
-            <label class="form-label">Difficulty</label>
-            <select name="questions[<?= $idx ?>][difficulty]" class="form-control">
-              <?php $diff = $q['difficulty'] ?? $import['difficulty']; ?>
+          <div class="bp-meta-field">
+            <label class="bp-label" for="bp-diff-<?= $idx ?>">Level</label>
+            <select name="questions[<?= $idx ?>][difficulty]" id="bp-diff-<?= $idx ?>" class="form-control">
               <option value="easy" <?= $diff === 'easy' ? 'selected' : '' ?>>Easy</option>
               <option value="medium" <?= $diff === 'medium' ? 'selected' : '' ?>>Medium</option>
               <option value="hard" <?= $diff === 'hard' ? 'selected' : '' ?>>Hard</option>
             </select>
           </div>
-          <div class="form-group" style="display: flex; align-items: flex-end; padding-bottom: 8px;">
-            <label style="display: flex; align-items: center; gap: 8px; font-weight: 500;">
-              <?php /* An unticked box sends nothing, and "nothing" reads
-                       as "unchanged" on commit — so the tick could never
-                       be taken off. This sends the 0; a ticked box below
-                       it overrides with 1. */ ?>
-              <input type="hidden" name="questions[<?= $idx ?>][options_in_figure]" value="0">
-              <input type="checkbox" name="questions[<?= $idx ?>][options_in_figure]" value="1" <?= !empty($q['options_in_figure']) ? 'checked' : '' ?> class="fig-opts-check" data-idx="<?= $idx ?>">
-              Choices inside figure
-            </label>
-          </div>
+          <label class="check-inline bp-infig">
+            <?php /* An unticked box sends nothing, and "nothing" reads
+                     as "unchanged" on commit, so the tick could never
+                     be taken off. This sends the 0; a ticked box below
+                     it overrides with 1. */ ?>
+            <input type="hidden" name="questions[<?= $idx ?>][options_in_figure]" value="0">
+            <input type="checkbox" name="questions[<?= $idx ?>][options_in_figure]" value="1" <?= !empty($q['options_in_figure']) ? 'checked' : '' ?> class="fig-opts-check" data-idx="<?= $idx ?>">
+            Choices inside the figure
+          </label>
         </div>
 
-        <div style="display: flex; gap: var(--space-4);">
-          <!-- Left side: Question & Solution -->
-          <div style="flex: 1; min-width: 0;">
-            <div class="form-group">
-              <label class="form-label">Question Text</label>
-              <textarea name="questions[<?= $idx ?>][question]" class="form-control katex-editor rich-editor" rows="3"
+        <div class="bp-cols">
+          <div class="bp-col">
+            <div class="bp-field">
+              <label class="bp-label" for="bp-f-q-<?= $idx ?>">Question</label>
+              <textarea name="questions[<?= $idx ?>][question]" id="bp-f-q-<?= $idx ?>" class="form-control katex-editor rich-editor" rows="3"
                         data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="question" data-target="import"><?= e($q['question']) ?></textarea>
-              <div class="katex-preview"></div>
+              <div class="katex-preview" id="bp-preview-q-<?= $idx ?>"></div>
             </div>
+            <?= bp_figure_box($idx, 'image', 'question', (string)($q['image'] ?? ''), $imageAccept, $figureHint) ?>
 
-            <!-- Inline figure replacement / addition -->
-            <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
-              <?php if (!empty($q['image'])): ?>
-                <div class="hint figure-caption" style="margin-bottom: 8px;">Question Figure:</div>
-                <img src="<?= e(url($q['image'])) ?>" alt="Question Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
-                <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
-              <?php else: ?>
-                <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a question figure (PNG/JPG)</label>
-                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;"><?= e($figureHint) ?></div>
-              <?php endif; ?>
-              <?php /* Always in the page, hidden while there is nothing
-                       to remove, so a figure added a moment ago can be
-                       taken off again without a reload. */ ?>
-              <button type="button" class="btn btn-sm btn-danger figure-remover" data-idx="<?= $idx ?>" data-type="image" data-what="question"
-                style="margin-bottom: 12px;<?= empty($q['image']) ? ' display: none;' : '' ?>">Remove this figure</button>
-              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="image" data-what="question" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
-            </div>
-
-            <div class="form-group" style="margin-top: var(--space-4);">
-              <label class="form-label">Solution (Optional)</label>
-              <textarea name="questions[<?= $idx ?>][solution]" class="form-control katex-editor rich-editor" rows="2"
-                        data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="solution" data-target="import"><?= e($q['solution'] ?? '') ?></textarea>
-              <div class="katex-preview"></div>
-            </div>
-
-            <div style="margin-bottom: var(--space-4); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
-              <?php if (!empty($q['solution_image'])): ?>
-                <div class="hint figure-caption" style="margin-bottom: 8px;">Solution Figure:</div>
-                <img src="<?= e(url($q['solution_image'])) ?>" alt="Solution Image" style="max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
-                <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
-              <?php else: ?>
-                <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add a solution figure (PNG/JPG)</label>
-                <div class="hint" style="margin-bottom: 12px; font-size: 12px; line-height: 1.4;"><?= e($figureHint) ?></div>
-              <?php endif; ?>
-              <button type="button" class="btn btn-sm btn-danger figure-remover" data-idx="<?= $idx ?>" data-type="solution_image" data-what="solution"
-                style="margin-bottom: 12px;<?= empty($q['solution_image']) ? ' display: none;' : '' ?>">Remove this figure</button>
-              <input type="file" class="form-control file-replacer" data-idx="<?= $idx ?>" data-type="solution_image" data-what="solution" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
-            </div>
+            <details class="bp-sol"<?= trim((string)($q['solution'] ?? '')) !== '' || !empty($q['solution_image']) ? ' open' : '' ?>>
+              <summary>Solution<?= trim((string)($q['solution'] ?? '')) === '' && empty($q['solution_image']) ? ' <span class="bp-sum-note">none yet</span>' : '' ?></summary>
+              <div class="bp-field">
+                <label class="bp-label visually-hidden" for="bp-f-s-<?= $idx ?>">Solution</label>
+                <textarea name="questions[<?= $idx ?>][solution]" id="bp-f-s-<?= $idx ?>" class="form-control katex-editor rich-editor" rows="2"
+                          data-upload="<?= e(url('qbank/rich_image.php')) ?>" data-kind="solution" data-target="import"><?= e($q['solution'] ?? '') ?></textarea>
+                <div class="katex-preview" id="bp-preview-s-<?= $idx ?>"></div>
+              </div>
+              <?= bp_figure_box($idx, 'solution_image', 'solution', (string)($q['solution_image'] ?? ''), $imageAccept, $figureHint) ?>
+            </details>
           </div>
 
-          <!-- Right side: Options -->
-          <div style="flex: 1; min-width: 0;">
-            <?php 
-            $optsType = $q['question_type'] ?? 'single';
-            $correct = parse_options($q['correct_options'] ?? '');
-            ?>
-            <div class="numerical-section" style="display: <?= $optsType === 'numerical' ? 'block' : 'none' ?>;" id="num-sec-<?= $idx ?>">
-              <div class="form-group">
-                <label class="form-label">Numerical Answer</label>
-                <input type="text" name="questions[<?= $idx ?>][numerical_answer]" class="form-control" value="<?= e((string)($q['numerical_answer'] ?? '')) ?>">
+          <div class="bp-col">
+            <div class="numerical-section bp-num" style="display: <?= $optsType === 'numerical' ? 'grid' : 'none' ?>;" id="num-sec-<?= $idx ?>">
+              <div class="bp-field">
+                <label class="bp-label" for="bp-num-<?= $idx ?>">Numerical answer</label>
+                <input type="text" name="questions[<?= $idx ?>][numerical_answer]" id="bp-num-<?= $idx ?>" class="form-control" value="<?= e((string)($q['numerical_answer'] ?? '')) ?>">
               </div>
-              <div class="form-group">
-                <label class="form-label">Tolerance</label>
-                <input type="number" step="any" name="questions[<?= $idx ?>][numerical_tolerance]" class="form-control" value="<?= e((string)($q['numerical_tolerance'] ?? $import['difficulty'])) ?>">
+              <div class="bp-field">
+                <label class="bp-label" for="bp-tol-<?= $idx ?>">Tolerance (±)</label>
+                <input type="number" step="any" name="questions[<?= $idx ?>][numerical_tolerance]" id="bp-tol-<?= $idx ?>" class="form-control" value="<?= e((string)($q['numerical_tolerance'] ?? $import['difficulty'])) ?>">
               </div>
             </div>
 
             <div class="options-section" style="display: <?= $optsType !== 'numerical' ? 'block' : 'none' ?>;" id="opt-sec-<?= $idx ?>">
-              <label class="form-label">Options & Correct Answer</label>
-              <?php for ($o = 1; $o <= 6; $o++): 
-                  $optText = $q["option$o"] ?? '';
-                  // Show 4 minimum, plus any extra filled ones
-                  if ($o > 4 && trim($optText) === '' && empty($q["option{$o}_image"])) {
+              <p class="bp-label">Options <span class="bp-label-note">press the letter of the right answer</span></p>
+              <?php for ($o = 1; $o <= MAX_OPTIONS; $o++):
+                  $optText = (string)($q["option$o"] ?? '');
+                  $optImage = (string)($q["option{$o}_image"] ?? '');
+                  // Four always, then any extra one that holds something.
+                  if ($o > 4 && trim($optText) === '' && $optImage === '') {
                       continue;
                   }
+                  $letter = option_letter($o);
               ?>
-                <div style="display: flex; gap: var(--space-3); margin-bottom: var(--space-3); align-items: flex-start;">
-                  <div style="padding-top: 8px;">
-                    <input type="checkbox" name="questions[<?= $idx ?>][correct_options][]" value="<?= $o ?>" <?= in_array($o, $correct) ? 'checked' : '' ?> class="correct-tick" data-idx="<?= $idx ?>" style="transform: scale(1.2);">
-                  </div>
-                  <div style="flex: 1;">
-                    <textarea name="questions[<?= $idx ?>][option<?= $o ?>]" class="form-control katex-editor opt-text" rows="1"><?= e($optText) ?></textarea>
-                    <div class="katex-preview" style="min-height: 28px;"></div>
-                    <div style="margin-top: var(--space-2); background: var(--surface-sunken); padding: var(--space-3); border-radius: var(--radius); border: 1px solid var(--border);">
-                      <?php if (!empty($q["option{$o}_image"])): ?>
-                        <div class="hint" style="margin-bottom: 8px;">Option Figure:</div>
-                        <img src="<?= e(url($q["option{$o}_image"])) ?>" alt="Option <?= $o ?> Image" style="max-width: 100%; max-height: 100px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;">
-                        <label class="form-label" style="font-size: 13px;">Replace this figure (PNG/JPG)</label>
-                      <?php else: ?>
-                        <label class="form-label" style="font-size: 13px; margin-bottom: 4px;">Add an option figure (PNG/JPG)</label>
+                <div class="bp-opt">
+                  <label class="bp-key" title="Mark (<?= $letter ?>) as a right answer">
+                    <input type="checkbox" name="questions[<?= $idx ?>][correct_options][]" value="<?= $o ?>" <?= in_array($o, $correct) ? 'checked' : '' ?> class="correct-tick visually-hidden" data-idx="<?= $idx ?>">
+                    <span><?= $letter ?></span>
+                  </label>
+                  <div class="bp-opt-body">
+                    <label class="visually-hidden" for="bp-f-o-<?= $idx ?>-<?= $o ?>">Option (<?= $letter ?>)</label>
+                    <textarea name="questions[<?= $idx ?>][option<?= $o ?>]" id="bp-f-o-<?= $idx ?>-<?= $o ?>" class="form-control katex-editor opt-text" rows="1"><?= e($optText) ?></textarea>
+                    <div class="katex-preview bp-opt-preview" id="bp-preview-o-<?= $idx ?>-<?= $o ?>"></div>
+                    <div class="bp-opt-fig">
+                      <?php if ($optImage !== ''): ?>
+                        <img src="<?= e(url($optImage)) ?>" alt="Picture for option (<?= $letter ?>)" class="bp-opt-img">
                       <?php endif; ?>
-                      <input type="file" name="questions[<?= $idx ?>][option<?= $o ?>_image]" class="form-control opt-file" data-idx="<?= $idx ?>" data-type="option<?= $o ?>_image" accept="<?= implode(',', array_map(fn($e) => '.'.$e, ALLOWED_IMAGE_EXT)) ?>">
+                      <label class="bp-opt-pick">
+                        <input type="file" name="questions[<?= $idx ?>][option<?= $o ?>_image]" class="opt-file visually-hidden" data-idx="<?= $idx ?>" data-type="option<?= $o ?>_image" accept="<?= e($imageAccept) ?>">
+                        <span class="bp-opt-pick-text"><?= $optImage !== '' ? 'Replace picture' : 'Add picture' ?></span>
+                      </label>
                     </div>
                   </div>
                 </div>
@@ -539,9 +528,8 @@ require __DIR__ . '/../includes/header.php';
             </div>
           </div>
         </div>
-
       </div>
-    </div>
+    </article>
   <?php endforeach; ?>
 
   <?php /*
@@ -552,6 +540,12 @@ require __DIR__ . '/../includes/header.php';
   */ ?>
   <input type="hidden" name="form_complete" value="1">
 </form>
+
+<?php // On a phone the save button sits at the foot of the screen. ?>
+<div class="bp-foot">
+  <span class="bp-foot-skip" id="bp-foot-skip"></span>
+  <button type="submit" form="bulk-form" class="btn btn-primary js-save"><?= e($saveLabel($stats['parsed'])) ?></button>
+</div>
 
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">
 <script defer src="<?= e(url('assets/vendor/katex/katex.min.js')) ?>"></script>
@@ -568,19 +562,25 @@ require __DIR__ . '/../includes/header.php';
 // Without JavaScript the links still work as ordinary links.
 document.addEventListener('DOMContentLoaded', () => {
     const tabs = document.querySelectorAll('.js-preview-tab');
-    const cards = document.querySelectorAll('.js-preview-q');
+    const cards = Array.from(document.querySelectorAll('.js-preview-q'));
+    const more = document.querySelector('.bp-more');
 
+    function matches(card, filter) {
+        return filter === 'all'
+            || (filter === 'needs_look' && card.dataset.problem === '1')
+            || (filter === 'figures' && card.dataset.figure === '1')
+            || (filter === 'tables' && card.dataset.table === '1')
+            || (filter === 'no_options' && card.dataset.noOptions === '1')
+            || (filter === 'key_problem' && card.dataset.keyProblem === '1')
+            || (filter === 'duplicates' && card.dataset.duplicate === '1');
+    }
     function showTab(filter) {
-        cards.forEach(card => {
-            card.hidden = !(filter === 'all'
-                || (filter === 'needs_look' && card.dataset.problem === '1')
-                || (filter === 'figures' && card.dataset.figure === '1')
-                || (filter === 'tables' && card.dataset.table === '1')
-                || (filter === 'no_options' && card.dataset.noOptions === '1')
-                || (filter === 'key_problem' && card.dataset.keyProblem === '1')
-                || (filter === 'duplicates' && card.dataset.duplicate === '1'));
+        cards.forEach(card => { card.hidden = !matches(card, filter); });
+        tabs.forEach(t => {
+            const on = t.dataset.filter === filter;
+            t.classList.toggle('is-on', on);
+            if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
         });
-        tabs.forEach(t => t.classList.toggle('btn-primary', t.dataset.filter === filter));
         try {
             const url = new URL(window.location.href);
             if (filter === 'all') url.searchParams.delete('filter'); else url.searchParams.set('filter', filter);
@@ -594,19 +594,47 @@ document.addEventListener('DOMContentLoaded', () => {
         window.scrollTo({ top: 0 });
     }));
 
+    // The next card that needs a look, below the one at the top of the
+    // screen; round to the first again at the end. A tab hiding them all
+    // gives way to "Needs a look".
+    const next = document.getElementById('bp-next');
+    window.bpNextRefresh = () => { next.hidden = !cards.some(c => c.dataset.problem === '1'); };
+    next.addEventListener('click', () => {
+        let list = cards.filter(c => c.dataset.problem === '1' && !c.hidden);
+        if (!list.length) {
+            showTab('needs_look');
+            list = cards.filter(c => c.dataset.problem === '1');
+        }
+        if (!list.length) return;
+        const line = document.getElementById('bp-sticky').getBoundingClientRect().bottom + 8;
+        const target = list.find(c => c.getBoundingClientRect().top > line + 4) || list[0];
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        target.classList.remove('is-flash');
+        void target.offsetWidth;
+        target.classList.add('is-flash');
+    });
+
     // Skip or un-skip every question the open tab shows, in one go. Only
     // the ticks change; a skipped card stays in the page, dimmed, and its
     // tick can still be taken off by hand.
     const skipCount = document.getElementById('skip-count');
+    const footSkip = document.getElementById('bp-foot-skip');
+    const saves = document.querySelectorAll('.js-save');
     const skipBox = card => card.querySelector('input[name$="[skip]"]');
     function refreshSkips() {
         let n = 0;
         cards.forEach(card => {
             const on = !!(skipBox(card) && skipBox(card).checked);
             if (on) n++;
-            card.style.opacity = on ? '0.55' : '';
+            card.classList.toggle('is-skipped', on);
+            const chip = card.querySelector('.bp-status');
+            chip.textContent = on ? 'Skipped' : chip.dataset.text;
+            chip.classList.toggle('is-skip', on);
         });
-        skipCount.textContent = n ? n + ' question(s) will be skipped.' : '';
+        const left = cards.length - n;
+        saves.forEach(b => { b.textContent = 'Save ' + left + ' question' + (left === 1 ? '' : 's'); });
+        skipCount.textContent = n ? n + ' question' + (n === 1 ? '' : 's') + ' will be skipped.' : '';
+        footSkip.textContent = n ? n + ' skipped' : '';
     }
     function setShown(on) {
         cards.forEach(card => {
@@ -615,21 +643,26 @@ document.addEventListener('DOMContentLoaded', () => {
         refreshSkips();
     }
     document.getElementById('skip-shown').addEventListener('click', () => {
-        const shown = Array.from(cards).filter(card => !card.hidden && skipBox(card)).length;
-        if (shown && confirm('Tick "Skip this question" on the ' + shown + ' question(s) shown in this tab? They will be left out of the import.')) {
+        more.open = false;
+        const shown = cards.filter(card => !card.hidden && skipBox(card)).length;
+        if (shown && confirm('Skip the ' + shown + ' question(s) shown in this tab? They will be left out of the import.')) {
             setShown(true);
         }
     });
-    document.getElementById('unskip-shown').addEventListener('click', () => setShown(false));
+    document.getElementById('unskip-shown').addEventListener('click', () => { more.open = false; setShown(false); });
     document.addEventListener('change', ev => {
         if (ev.target.matches && ev.target.matches('input[name$="[skip]"]')) refreshSkips();
     });
+    // The menu closes when a click lands anywhere else.
+    document.addEventListener('click', ev => { if (more.open && !more.contains(ev.target)) more.open = false; });
+    window.bpRefreshSkips = refreshSkips;
+    refreshSkips();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
     // A batch of a few hundred questions is several thousand form
-    // fields, and PHP reads only the first thousand or so. The rest —
-    // "skip this question" ticks included — were dropped without a
+    // fields, and PHP reads only the first thousand or so. The rest,
+    // "skip this question" ticks included, were dropped without a
     // word and those questions were imported as parsed. So the edits
     // travel as one JSON field, and only file inputs that actually hold
     // a file are sent, since an empty one still counts against the limit.
@@ -647,9 +680,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (maxFiles > 0 && attached > maxFiles) {
             ev.preventDefault();
-            alert('You have attached ' + attached + ' option figures, and the server '
-                + 'accepts ' + maxFiles + ' in one commit. Remove '
-                + (attached - maxFiles) + ' of them, commit, then add those from '
+            alert('You have attached ' + attached + ' option pictures, and the server '
+                + 'accepts ' + maxFiles + ' in one save. Remove '
+                + (attached - maxFiles) + ' of them, save, then add those from '
                 + 'the question editor.');
             return;
         }
@@ -672,6 +705,16 @@ document.addEventListener('DOMContentLoaded', () => {
         bulkForm.querySelectorAll('[name^="questions["]').forEach(el => {
             if (el.type !== 'file' || !el.files.length) el.disabled = true;
         });
+        document.querySelectorAll('.js-save').forEach(b => { b.disabled = true; b.textContent = 'Saving…'; });
+    });
+    // Back from the next page: the boxes are live again.
+    window.addEventListener('pageshow', ev => {
+        if (!ev.persisted) return;
+        bulkForm.querySelectorAll('[name^="questions["]').forEach(el => { el.disabled = false; });
+        document.querySelectorAll('.js-save').forEach(b => { b.disabled = false; });
+        // Options of a question whose choices are in its figure stay shut.
+        document.querySelectorAll('.fig-opts-check').forEach(cb => cb.dispatchEvent(new Event('change')));
+        if (window.bpRefreshSkips) window.bpRefreshSkips();
     });
 
     // Type switching
@@ -680,8 +723,8 @@ document.addEventListener('DOMContentLoaded', () => {
             const idx = e.target.dataset.idx;
             const isNum = e.target.value === 'numerical';
             const isSingle = e.target.value === 'single';
-            
-            document.getElementById('num-sec-' + idx).style.display = isNum ? 'block' : 'none';
+
+            document.getElementById('num-sec-' + idx).style.display = isNum ? 'grid' : 'none';
             document.getElementById('opt-sec-' + idx).style.display = isNum ? 'none' : 'block';
 
             // Clean up ticks if single
@@ -713,93 +756,94 @@ document.addEventListener('DOMContentLoaded', () => {
             const idx = cb.dataset.idx;
             document.querySelectorAll(`#opt-sec-${idx} .opt-text`).forEach(t => {
                 t.disabled = cb.checked;
-                t.style.opacity = cb.checked ? '0.5' : '1';
             });
         };
         cb.addEventListener('change', toggle);
         toggle(); // initial run
     });
 
+    // An option of plain words reads the same in its box: its preview is
+    // shown only when the text holds maths, a picture or markup.
+    const plain = v => !/[$\\<]|\[\[/.test(v);
+    document.querySelectorAll('.opt-text').forEach(t => {
+        const p = t.nextElementSibling;
+        if (!p || !p.classList.contains('katex-preview')) return;
+        const set = () => p.classList.toggle('is-plain', plain(t.value));
+        set();
+        t.addEventListener('input', set);
+    });
+
+    const what = fig => fig.dataset.what === 'solution' ? 'solution' : 'question';
+    const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    // One line of feedback under a figure box, reused rather than stacked.
+    function figureNote(fig, text) {
+        const note = fig.querySelector('.replace-note');
+        note.textContent = text;
+        note.hidden = !text;
+    }
+    function drawFigure(fig, url) {
+        let img = fig.querySelector('.bp-fig-img');
+        if (url) {
+            if (!img) {
+                img = document.createElement('img');
+                img.className = 'bp-fig-img';
+                img.alt = cap(what(fig)) + ' figure';
+                fig.querySelector('.bp-fig-row').insertBefore(img, fig.querySelector('.bp-fig-side'));
+            }
+            img.src = url;
+        } else if (img) {
+            img.remove();
+        }
+        fig.classList.toggle('has-figure', !!url);
+        fig.querySelector('.bp-fig-label').textContent = url ? cap(what(fig)) + ' figure' : 'No ' + what(fig) + ' figure';
+        fig.querySelector('.bp-fig-pick-text').textContent = url ? 'Replace' : 'Add a figure';
+        fig.querySelector('.figure-remover').hidden = !url;
+    }
+
     // Inline image replacement via AJAX
     document.querySelectorAll('.file-replacer').forEach(input => {
         input.addEventListener('change', e => {
             if (!e.target.files[0]) return;
-            const idx = e.target.dataset.idx;
-            const type = e.target.dataset.type;
-            
+            const fig = input.closest('.bp-fig');
             const fd = new FormData();
             fd.append('file', e.target.files[0]);
-            fd.append('index', idx);
-            fd.append('type', type);
+            fd.append('index', e.target.dataset.idx);
+            fd.append('type', e.target.dataset.type);
             // csrf_field() names its input "_csrf"; the endpoint reads
             // the value back as "csrf_token".
             fd.append('csrf_token', bulkForm.querySelector('input[name="_csrf"]').value);
 
             e.target.disabled = true;
-            const originalVal = e.target.value;
-            
             fetch('bulk_replace_image.php', { method: 'POST', body: fd })
                 .then(r => r.json())
                 .then(res => {
+                    e.target.disabled = false;
+                    e.target.value = '';
                     if (res.error) {
                         alert(res.error);
-                        e.target.disabled = false;
-                        e.target.value = '';
-                    } else {
-                        // Shown in place. Reloading here threw away every
-                        // edit and skip tick made on the page so far —
-                        // on a four-hundred-question batch, an afternoon.
-                        const box = e.target.parentElement;
-                        let img = box.querySelector('img');
-                        if (!img) {
-                            img = document.createElement('img');
-                            img.alt = type === 'solution_image' ? 'Solution figure' : 'Question figure';
-                            img.style.cssText = 'max-width: 100%; max-height: 200px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;';
-                            box.insertBefore(img, box.firstChild);
-                        }
-                        img.src = res.url;
-
-                        // The box now holds a figure, whatever it held
-                        // before: offer to replace it or take it off.
-                        const label = box.querySelector('label.form-label');
-                        if (label) label.textContent = 'Replace this figure (PNG/JPG)';
-                        const remover = box.querySelector('.figure-remover');
-                        if (remover) remover.style.display = '';
-
-                        figureNote(box, 'Figure saved. It replaces any earlier one for this '
-                            + e.target.dataset.what + '.');
-
-                        e.target.disabled = false;
-                        e.target.value = '';
+                        return;
                     }
+                    // Shown in place. Reloading here threw away every
+                    // edit and skip tick made on the page so far:
+                    // on a four-hundred-question batch, an afternoon.
+                    drawFigure(fig, res.url);
+                    figureNote(fig, 'Figure saved. It replaces any earlier one for this ' + what(fig) + '.');
                 })
-                .catch(err => {
-                    alert("Network error.");
+                .catch(() => {
+                    alert('Network error.');
                     e.target.disabled = false;
                     e.target.value = '';
                 });
         });
     });
 
-    // One line of feedback under a figure box, reused rather than stacked.
-    function figureNote(box, text) {
-        let note = box.querySelector('.replace-note');
-        if (!note) {
-            note = document.createElement('div');
-            note.className = 'hint replace-note';
-            note.style.marginTop = '8px';
-            box.appendChild(note);
-        }
-        note.textContent = text;
-    }
-
     // Take an attached figure off. Word papers carry small pictures that
-    // are not figures at all — a stray symbol saved as an image — and
+    // are not figures at all (a stray symbol saved as an image), and
     // the importer attaches whatever it finds.
     document.querySelectorAll('.figure-remover').forEach(btn => {
         btn.addEventListener('click', () => {
-            const what = btn.dataset.what;
-            if (!confirm('Remove this figure? The ' + what + ' will be imported without it.')) return;
+            const fig = btn.closest('.bp-fig');
+            if (!confirm('Remove this figure? The ' + what(fig) + ' will be imported without it.')) return;
 
             const fd = new FormData();
             fd.append('action', 'remove');
@@ -816,21 +860,13 @@ document.addEventListener('DOMContentLoaded', () => {
                         alert(res.error);
                         return;
                     }
-                    const box = btn.parentElement;
-                    const img = box.querySelector('img');
-                    if (img) img.remove();
-                    const caption = box.querySelector('.figure-caption');
-                    if (caption) caption.remove();
-                    const label = box.querySelector('label.form-label');
-                    if (label) label.textContent = 'Add a ' + what + ' figure (PNG/JPG)';
-                    btn.style.display = 'none';
-
+                    drawFigure(fig, '');
                     // A question whose choices were read off the figure
                     // has nothing to choose from once the figure is gone.
                     const inFigure = document.querySelector('.fig-opts-check[data-idx="' + btn.dataset.idx + '"]');
-                    figureNote(box, btn.dataset.type === 'image' && inFigure && inFigure.checked
+                    figureNote(fig, btn.dataset.type === 'image' && inFigure && inFigure.checked
                         ? 'Figure removed. This question takes its choices from the figure, so '
-                            + 'add a figure, or untick "Choices inside figure" and type the options.'
+                            + 'add a figure, or untick "Choices inside the figure" and type the options.'
                         : 'Figure removed.');
                 })
                 .catch(() => {
@@ -840,24 +876,20 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Inline image preview for plain file inputs (options)
+    // An option's picture is sent with the save; until then it shows here.
     document.querySelectorAll('.opt-file').forEach(input => {
         input.addEventListener('change', e => {
             if (!e.target.files.length) return;
-            const file = e.target.files[0];
-            const url = URL.createObjectURL(file);
-            let img = e.target.parentElement.querySelector('img');
+            const box = input.closest('.bp-opt-fig');
+            let img = box.querySelector('.bp-opt-img');
             if (!img) {
                 img = document.createElement('img');
-                img.style.cssText = 'max-width: 100%; max-height: 100px; border: 1px solid var(--border); border-radius: var(--radius); display: block; margin-bottom: 12px;';
-                e.target.parentElement.insertBefore(img, e.target);
+                img.className = 'bp-opt-img';
+                img.alt = 'Picture chosen for this option';
+                box.insertBefore(img, box.firstChild);
             }
-            img.src = url;
-            
-            const hint = e.target.parentElement.querySelector('.form-label');
-            if (hint) {
-                hint.textContent = 'Replace this figure (PNG/JPG)';
-            }
+            img.src = URL.createObjectURL(e.target.files[0]);
+            box.querySelector('.bp-opt-pick-text').textContent = 'Replace picture';
         });
     });
 });
@@ -868,7 +900,7 @@ document.addEventListener('DOMContentLoaded', () => {
 <script>
 // AI check this batch: one question at a time, from the boxes as they
 // stand. A card with suggestions gets a box listing them and a button
-// that writes the fixes into its boxes; the commit saves them like any
+// that writes the fixes into its boxes; the save keeps them like any
 // other edit.
 document.addEventListener('DOMContentLoaded', () => {
     const btn = document.getElementById('aifix-batch');
@@ -876,6 +908,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('bulk-form');
     const fields = ['question', 'option1', 'option2', 'option3', 'option4', 'option5', 'option6', 'solution', 'question_type'];
     btn.addEventListener('click', async () => {
+        const more = btn.closest('details');
+        if (more) more.open = false;
         const cards = Array.from(document.querySelectorAll('.js-preview-q'));
         if (!confirm('Send ' + cards.length + ' questions to the AI for checking? Each counts against today\'s limit.')) return;
         btn.disabled = true;
@@ -891,7 +925,7 @@ document.addEventListener('DOMContentLoaded', () => {
         for (const card of cards) {
             const idx = card.querySelector('.type-selector').dataset.idx;
             const qText = (card.querySelector(`[name="questions[${idx}][question]"]`) || {}).value || '';
-            const item = { title: card.querySelector('h3').firstChild.textContent.trim(), text: qText.replace(/\[\[[^\]]*\]\]|<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 110) };
+            const item = { title: card.dataset.title, text: qText.replace(/\[\[[^\]]*\]\]|<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 110) };
             act.now(item, 'Checking ' + (n + 1) + ' of ' + cards.length + ':');
             const fd = new FormData();
             fd.append('_csrf', form.querySelector('input[name="_csrf"]').value);
@@ -920,7 +954,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!box) {
                 box = document.createElement('div');
                 box.className = 'notice notice-warn aifix-box';
-                card.querySelector('.panel-body').insertBefore(box, card.querySelector('.panel-body').children[1]);
+                card.querySelector('.bp-alerts').appendChild(box);
             }
             box.innerHTML = '<strong>AI suggestions</strong><ul></ul>';
             res.issues.forEach(t => { const li = document.createElement('li'); li.textContent = t; box.querySelector('ul').appendChild(li); });
@@ -936,7 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (el) { el.value = fixes[f]; el.dispatchEvent(new Event('input')); }
                     });
                     use.disabled = true;
-                    use.textContent = 'Fixes written into the boxes; they are saved when you commit.';
+                    use.textContent = 'Fixes written into the boxes; they are kept when you save.';
                 });
                 box.appendChild(use);
             }
@@ -947,7 +981,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 box.appendChild(p);
             }
             card.dataset.problem = '1';
+            card.classList.add('is-problem');
+            const chip = card.querySelector('.bp-status');
+            chip.dataset.text = 'Needs a look';
+            chip.classList.replace('is-ok', 'is-bad');
+            if (!card.classList.contains('is-skipped')) chip.textContent = 'Needs a look';
         }
+        if (window.bpNextRefresh) window.bpNextRefresh();
         btn.disabled = false;
         btn.textContent = 'AI check this batch (' + found + ' with suggestions)';
         act.idle('Finished: ' + n + ' checked, ' + found + ' with suggestions.');
@@ -957,7 +997,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // Split options with AI: for a card whose options are still inside the
 // question text. The server holds the AI to the same text, labels aside;
 // the split is shown here and written into the boxes only on "Use this
-// split", and saved with the commit like any other edit.
+// split", and saved with the rest like any other edit.
 document.addEventListener('DOMContentLoaded', () => {
     const form = document.getElementById('bulk-form');
     document.querySelectorAll('.aisplit-go').forEach(go => {
@@ -988,7 +1028,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const boxes = res.options.map((_, i) => card.querySelector(`[name="questions[${idx}][option${i + 1}]"]`));
             out.className = 'aisplit-out notice notice-info';
             const h = document.createElement('strong');
-            h.textContent = 'Proposed split — check it, then use it or discard it';
+            h.textContent = 'Proposed split: check it, then use it or discard it';
             out.appendChild(h);
             const stem = document.createElement('p');
             stem.style.whiteSpace = 'pre-wrap';
@@ -1022,7 +1062,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 qBox.dispatchEvent(new Event('input'));
                 res.options.forEach((o, i) => { boxes[i].value = o; boxes[i].dispatchEvent(new Event('input')); });
                 out.className = 'aisplit-out notice notice-success';
-                out.textContent = 'Split written into the boxes. Tick the correct answer if it is not ticked; it is saved when you commit.';
+                out.textContent = 'Split written into the boxes. Press the letter of the right answer if it is not marked; it is kept when you save.';
                 card.dataset.noOptions = '0';
                 go.hidden = true;
             });
@@ -1035,16 +1075,31 @@ document.addEventListener('DOMContentLoaded', () => {
 </script>
 <?php endif; ?>
 
-<style>
-.katex-preview {
-    margin-top: 4px;
-    padding: 4px;
-    background: var(--surface-page);
-    border: 1px solid var(--border-strong);
-    border-radius: var(--radius);
-    min-height: 28px;
-    font-size: 14px;
-}
-</style>
-
 <?php require __DIR__ . '/../includes/footer.php'; ?>
+<?php
+/**
+ * The figure box under the question or the solution: the picture, or a line
+ * saying there is none, and Add / Replace / Remove. The file goes to
+ * bulk_replace_image.php the moment it is chosen (the script above), never
+ * with the save.
+ */
+function bp_figure_box(int $idx, string $type, string $what, string $path, string $accept, string $hint): string
+{
+    $has = $path !== '';
+    $name = ucfirst($what) . ' figure';
+    return '<div class="bp-fig' . ($has ? ' has-figure' : '') . '" data-what="' . e($what) . '">'
+        . '<div class="bp-fig-row">'
+        . ($has ? '<img src="' . e(url($path)) . '" alt="' . e($name) . '" class="bp-fig-img">' : '')
+        . '<div class="bp-fig-side">'
+        . '<p class="bp-fig-label">' . e($has ? $name : 'No ' . $what . ' figure') . '</p>'
+        . '<div class="bp-fig-btns">'
+        . '<label class="btn btn-sm bp-fig-pick" title="' . e('A PNG or JPG. ' . $hint) . '">'
+        . '<input type="file" class="file-replacer visually-hidden" data-idx="' . $idx . '" data-type="' . e($type) . '" data-what="' . e($what) . '" accept="' . e($accept) . '">'
+        . '<span class="bp-fig-pick-text">' . ($has ? 'Replace' : 'Add a figure') . '</span></label>'
+        // Always in the page, hidden while there is nothing to remove, so a
+        // figure added a moment ago can be taken off again without a reload.
+        . '<button type="button" class="btn btn-sm bp-fig-remove figure-remover" data-idx="' . $idx . '" data-type="' . e($type) . '" data-what="' . e($what) . '"' . ($has ? '' : ' hidden') . '>Remove</button>'
+        . '</div>'
+        . '<p class="hint replace-note" role="status" hidden></p>'
+        . '</div></div></div>';
+}

@@ -156,7 +156,7 @@ try {
         && str_contains($shortHtml, 'Answer key problems (2)') && substr_count($shortHtml, 'data-key-problem="1"') === 2
         && substr_count($shortHtml, 'No answer found at this position in the key.') === 2,
         preg_match('/Answer key problems \(\d+\)/', $shortHtml, $mm) ? $mm[0] : substr(strip_tags($shortHtml), 0, 300));
-    check('short key: the tab opens on its own from the address', str_contains(http($jar, 'qbank/bulk_preview.php?filter=key_problem')['body'], 'data-filter="key_problem" class="btn js-preview-tab btn-primary"'));
+    check('short key: the tab opens on its own from the address', str_contains(http($jar, 'qbank/bulk_preview.php?filter=key_problem')['body'], 'data-filter="key_problem" class="bp-tab js-preview-tab is-on'));
     http($jar, 'qbank/bulk_upload_cancel.php', ['_csrf' => csrf($shortHtml)]);
     check('short key: cancelled, nothing imported', (int)Db::value('SELECT COUNT(*) FROM questions WHERE chapter_id = ?', [$dppChapterId]) === 5);
 } catch (Throwable $e) {
