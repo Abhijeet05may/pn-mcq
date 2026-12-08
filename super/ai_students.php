@@ -31,6 +31,8 @@ foreach ($rows as $r) {
     $sum['tout'] += $r['tout'];
 }
 $chats = AiTutor::ready() && Features::visible('ai_ask');
+// Saved explanations given again (1.103.0): no call, so not in the rows above.
+$saved = Ai::cacheReady() ? Ai::savedUse($days) : null;
 
 $pageTitle = 'AI use by student';
 $area      = AREA_SUPER;
@@ -46,6 +48,10 @@ require __DIR__ . '/../includes/header.php';
     <div class="stat-card"><div class="stat-val"><?= number_format($sum['answers']) ?></div><div class="stat-label">AI answers</div></div>
     <div class="stat-card"><div class="stat-val"><?= number_format($sum['tin'] + $sum['tout']) ?></div><div class="stat-label">Tokens (in + out)</div></div>
     <div class="stat-card"><div class="stat-val"><?= $priced ? e(AiGenerator::inr(AiGenerator::cost($provider, $sum['tin'], $sum['tout']))) : '—' ?></div><div class="stat-label">Estimated cost</div></div>
+    <?php if ($saved): ?>
+        <div class="stat-card"><div class="stat-val"><?= number_format($saved['answers']) ?></div><div class="stat-label">Saved answers given again</div></div>
+        <div class="stat-card"><div class="stat-val"><?= $priced ? e(AiGenerator::inr(AiGenerator::cost($provider, $saved['tin'], $saved['tout']))) : '—' ?></div><div class="stat-label">Saved by giving them again</div></div>
+    <?php endif; ?>
 </div>
 
 <div class="panel">

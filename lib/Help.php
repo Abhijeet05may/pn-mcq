@@ -279,6 +279,16 @@ final class Help
             ],
         ],
 
+        'qbank/ai_explanations.php' => [
+            'The answers "Why? Explain with AI" has written for students, saved so the next student with the same answer reads them without a new AI call.',
+            [
+                'One explanation is kept for each question, answer and language. A student who gave answer (b) and one who gave (c) read different explanations.',
+                'A student who thinks an explanation is wrong presses "This explanation looks wrong" on their result. When two students say so, it is deleted by itself and the next student who asks gets a new one.',
+                'Reported ones are listed first. Read it, then press "It is fine, keep it" or "Delete it". Who asked or reported is not shown here, on purpose.',
+                'Changing a question (its text, options, answer or solution) or its passage deletes its saved explanations, so nobody reads one written for the old version.',
+            ],
+        ],
+
         'qbank/ai_generate.php' => [
             'Ask the AI to write new questions, with options and solutions. They wait on the AI review page until a teacher approves them.',
             [

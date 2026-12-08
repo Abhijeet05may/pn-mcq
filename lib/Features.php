@@ -127,7 +127,7 @@ final class Features
         'fees' => 'fees', 'fee-structures' => 'fees', 'ledger' => 'ledger', 'payroll' => 'payroll', 'teacher-salary' => 'payroll', 'my-salary' => 'payroll',
         'ai-generate' => 'ai_generator', 'ai-review' => 'ai_generator', 'ai-questions' => 'ai_generator',
         'ai-fixed' => 'ai_fixer', 'ai-fix-run' => 'ai_fixer',
-        'ai-chats' => 'ai_ask',
+        'ai-chats' => 'ai_ask', 'ai-explanations' => 'ai_teacher',
     ];
 
     /** Feature access values (lib/Access.php) that read as none while their feature is off. */

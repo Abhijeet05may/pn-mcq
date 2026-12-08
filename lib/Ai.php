@@ -27,6 +27,17 @@ final class Ai
     /** The provider's reply to the last failed send(), for AiClient::restFor(). */
     private static string $lastErrorBody = '';
 
+    /** Tokens and model of the last call() that answered, for cached(). */
+    private static ?array $lastCall = null;
+
+    /**
+     * Students who say a saved explanation looks wrong: at this many it is
+     * deleted and the next student who asks gets a new one. A student may
+     * say so FLAGS_PER_DAY times a day, once per saved explanation.
+     */
+    public const FLAG_DROP = 2;
+    public const FLAGS_PER_DAY = 10;
+
     /**
      * The providers the helpers can talk to, with suggested models.
      * Model names change often; any name can be typed in super/ai.php,
@@ -224,12 +235,17 @@ final class Ai
      */
     private static function language(?int $studentId = null): string
     {
-        $lang = ($studentId !== null ? self::studentLanguage($studentId) : null) ?? self::siteLanguage();
-        return match ($lang) {
+        return match (self::languageCode($studentId)) {
             'english' => 'Reply in simple English.',
             'hindi'   => 'Reply in simple Hindi written in Devanagari, keeping technical terms and symbols in English.',
             default   => 'Reply in simple Hinglish (Hindi in Roman script mixed with English), the way a friendly Indian teacher talks to a student. Keep technical terms in English.',
         };
+    }
+
+    /** The language a reply is written in, as a key of LANGUAGE_NAMES. */
+    private static function languageCode(?int $studentId = null): string
+    {
+        return ($studentId !== null ? self::studentLanguage($studentId) : null) ?? self::siteLanguage();
     }
 
     private static function system(string $role, ?int $studentId = null): string
@@ -343,6 +359,8 @@ final class Ai
         foreach ($chain as $i => $m) {
             try {
                 $r = self::send($provider, (string)self::apiKey($provider), $m, $system, $prompt, $maxTokens);
+                // Kept for cached(): what the saved answer cost, so each reuse can say what it saved.
+                self::$lastCall = ['in' => (int)$r['in'], 'out' => (int)$r['out'], 'model' => mb_substr((string)$m, 0, 60)];
                 break;
             } catch (RuntimeException $e) {
                 if (!in_array($e->getCode(), [404, 429, 503, 529], true)) {
@@ -549,27 +567,118 @@ final class Ai
         return ['text' => $text, 'in' => $in, 'out' => $out];
     }
 
-    /** Return the cached answer, or make it with $make and keep it. */
-    private static function cached(string $kind, string $key, ?int $questionId, callable $make): string
+    /**
+     * Return the cached answer, or make it with $make and keep it. A cached
+     * answer given again is counted (hits, and a "saved:<kind>" line of
+     * ai_usage with the tokens it would have cost), never against the
+     * student's daily limit. $meta: 'given' and 'lang' of an explanation,
+     * for the staff list.
+     *
+     * @param array{given?:string,lang?:string} $meta
+     */
+    private static function cached(string $kind, string $key, ?int $questionId, callable $make, array $meta = []): string
     {
         $hash = hash('sha256', $key);
-        $hit = Db::value('SELECT content FROM ai_cache WHERE kind = ? AND cache_key = ?', [$kind, $hash]);
-        if ($hit !== null && $hit !== false) {
-            return (string)$hit;
+        $ready = self::cacheReady();
+        if ($ready) {
+            $hit = Db::one('SELECT id, content, tokens_in, tokens_out FROM ai_cache WHERE kind = ? AND cache_key = ?', [$kind, $hash]);
+            if ($hit) {
+                self::noteReuse($kind, $hit);
+                return (string)$hit['content'];
+            }
+        } else {
+            $hit = Db::value('SELECT content FROM ai_cache WHERE kind = ? AND cache_key = ?', [$kind, $hash]);
+            if ($hit !== null && $hit !== false) {
+                return (string)$hit;
+            }
         }
+        self::$lastCall = null;
         $text = $make();
+        $row = ['kind' => $kind, 'cache_key' => $hash, 'question_id' => $questionId, 'content' => $text, 'model' => self::$lastCall['model'] ?? null];
+        if ($ready) {
+            $row += ['tokens_in' => self::$lastCall['in'] ?? 0, 'tokens_out' => self::$lastCall['out'] ?? 0,
+                'given' => isset($meta['given']) ? mb_substr($meta['given'], 0, 255) : null, 'lang' => $meta['lang'] ?? null];
+        }
         Db::run(
-            'INSERT INTO ai_cache (kind, cache_key, question_id, content, model) VALUES (?,?,?,?,?)
+            'INSERT INTO ai_cache (' . implode(', ', array_keys($row)) . ') VALUES (' . implode(',', array_fill(0, count($row), '?')) . ')
              ON DUPLICATE KEY UPDATE content = VALUES(content)',
-            [$kind, $hash, $questionId, $text, null]
+            array_values($row)
         );
         return $text;
     }
 
-    /** Drop cached answers for a question that staff have just edited. */
+    /** A saved answer given again: counted, and what it saved, never stopping the answer. */
+    private static function noteReuse(string $kind, array $hit): void
+    {
+        try {
+            Db::run('UPDATE ai_cache SET hits = hits + 1, last_used_at = NOW() WHERE id = ?', [(int)$hit['id']]);
+            Db::run(
+                'INSERT INTO ai_usage (who, day, calls, input_tokens, output_tokens) VALUES (?, CURDATE(), 1, ?, ?)
+                 ON DUPLICATE KEY UPDATE calls = calls + 1,
+                     input_tokens = input_tokens + VALUES(input_tokens),
+                     output_tokens = output_tokens + VALUES(output_tokens)',
+                [mb_substr('saved:' . $kind, 0, 40), (int)$hit['tokens_in'], (int)$hit['tokens_out']]
+            );
+        } catch (PDOException $e) {
+            error_log('AI cache count: ' . $e->getMessage());
+        }
+    }
+
+    private static ?bool $cacheReady = null;
+
+    /** Whether ai_cache has the columns of migration 096; before it, answers are kept as they always were. */
+    public static function cacheReady(): bool
+    {
+        if (self::$cacheReady === null) {
+            try {
+                self::$cacheReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ai_cache' AND COLUMN_NAME = 'given'");
+            } catch (PDOException $e) {
+                self::$cacheReady = false;
+            }
+        }
+        return self::$cacheReady;
+    }
+
+    /**
+     * Drop cached answers for a question whose content changed. Called by
+     * Question::save() and every other writer of what a student sees, so a
+     * published update, a key put right or an AI fix never leaves an
+     * explanation written for the old version.
+     */
     public static function forgetQuestion(int $questionId): void
     {
         Db::run('DELETE FROM ai_cache WHERE question_id = ?', [$questionId]);
+    }
+
+    /** A passage edited: its questions' cached answers were written for the old text. */
+    public static function forgetPassage(int $passageId): void
+    {
+        Db::run('DELETE c FROM ai_cache c JOIN questions q ON q.id = c.question_id WHERE q.passage_id = ?', [$passageId]);
+    }
+
+    /**
+     * A student's answer as the cache knows it, so the same answer typed
+     * another way finds the same explanation: blank is '', options are
+     * their numbers in order ("1,3"), a number is written one way ("4",
+     * not "4.0" or "04"). Anything else is kept as typed.
+     */
+    public static function answerKey(array $q, ?string $given): string
+    {
+        $g = trim((string)$given);
+        if ($g === '') {
+            return '';
+        }
+        if (($q['question_type'] ?? '') === 'numerical') {
+            if (!is_numeric($g)) {
+                return mb_substr($g, 0, 60);
+            }
+            // PHP writes a float with 14 significant digits: 4.0 is "4", 6.6e-34 stays "6.6E-34".
+            $s = (string)(float)$g;
+            return $s === '-0' ? '0' : $s;
+        }
+        $opts = parse_options($g);
+        sort($opts);
+        return $opts ? implode(',', array_unique($opts)) : mb_substr($g, 0, 60);
     }
 
     // ---- describing a question ---------------------------------------
@@ -630,29 +739,169 @@ final class Ai
 
     // ---- student helpers ------------------------------------------------
 
-    /** Why the student's answer was wrong and how to reach the right one. */
+    /**
+     * Why the student's answer was wrong and how to reach the right one.
+     * Kept by question, answer (answerKey()) and language: every student who
+     * gave the same answer in the same language reads the same explanation,
+     * and only the first one's call is counted.
+     */
     public static function explain(int $studentId, int $questionId, ?string $given): string
     {
         $q = self::question($questionId);
-        $given = trim((string)$given);
-        return self::cached('explain', $questionId . '|' . $given . '|' . self::language($studentId), $questionId, function () use ($studentId, $q, $given) {
+        $given = self::answerKey($q, $given);
+        return self::cached('explain', self::explainKey($studentId, $questionId, $given), $questionId, function () use ($studentId, $q, $given) {
             return self::call('student:' . $studentId, self::system(
                 self::fill('You are a patient {subject} tutor for students preparing for {exam}.', ...self::context($q)) . ' Explain why the student\'s answer is wrong (or why a blank cost them), the idea they missed, and the steps to the correct answer. Trust the given correct answer and the teacher\'s solution.',
                 $studentId
             ), self::describe($q) . self::given($q, $given), true);
-        });
+        }, ['given' => $given, 'lang' => self::languageCode($studentId)]);
+    }
+
+    private static function explainKey(int $studentId, int $questionId, string $given): string
+    {
+        return $questionId . '|' . $given . '|' . self::language($studentId);
     }
 
     /**
      * The explanation explain() already gave for this answer, from the cache,
      * without asking the model again; null when there is none. For "Ask a
-     * teacher" after the AI, so the teacher sees what the student read.
+     * teacher" after the AI, so the teacher sees what the student read. An
+     * explanation kept before answers were written one way (1.103.0) is
+     * found by the answer as typed.
      */
     public static function explainCached(int $studentId, int $questionId, ?string $given): ?string
     {
-        $key = $questionId . '|' . trim((string)$given) . '|' . self::language($studentId);
-        $hit = Db::value('SELECT content FROM ai_cache WHERE kind = ? AND cache_key = ?', ['explain', hash('sha256', $key)]);
-        return $hit === null || $hit === false ? null : (string)$hit;
+        try {
+            $q = self::question($questionId);
+        } catch (RuntimeException) {
+            return null;
+        }
+        foreach (array_unique([self::answerKey($q, $given), trim((string)$given)]) as $g) {
+            $hit = Db::value('SELECT content FROM ai_cache WHERE kind = ? AND cache_key = ?', ['explain', hash('sha256', self::explainKey($studentId, $questionId, $g))]);
+            if ($hit !== null && $hit !== false) {
+                return (string)$hit;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A student says the explanation they were given looks wrong. Found from
+     * their own answer (the caller reads it from their closed paper), never
+     * from an id the browser sends. Once per student and explanation, at
+     * most FLAGS_PER_DAY a day, kept in ai_usage beside their calls; at
+     * FLAG_DROP students the explanation is deleted, so the next student
+     * who asks gets a new one. Staff see the count in the question bank.
+     *
+     * @return string what to tell the student
+     * @throws RuntimeException with a message safe to show
+     */
+    public static function flagExplain(int $studentId, int $questionId, ?string $given): string
+    {
+        if (!self::cacheReady()) {
+            throw new RuntimeException('This cannot be reported yet. Ask a teacher instead.');
+        }
+        $q = self::question($questionId);
+        $row = Db::one('SELECT id FROM ai_cache WHERE kind = ? AND cache_key = ?',
+            ['explain', hash('sha256', self::explainKey($studentId, $questionId, self::answerKey($q, $given)))]);
+        if (!$row) {
+            throw new RuntimeException('There is no explanation to report. Press "Why? Explain with AI" first.');
+        }
+        $id = (int)$row['id'];
+        $mine = 'aiflag:' . $studentId . ':' . $id;
+        if (Db::value('SELECT 1 FROM ai_usage WHERE who = ? LIMIT 1', [$mine])) {
+            return 'You have already told us. A teacher will look at it.';
+        }
+        $today = (int)Db::value('SELECT COUNT(*) FROM ai_usage WHERE who LIKE ? AND day = CURDATE()', ['aiflag:' . $studentId . ':%']);
+        if ($today >= self::FLAGS_PER_DAY) {
+            throw new RuntimeException('You have reported enough explanations for today. Ask a teacher instead.');
+        }
+        Db::run('INSERT IGNORE INTO ai_usage (who, day, calls) VALUES (?, CURDATE(), 1)', [$mine]);
+        Db::run('UPDATE ai_cache SET flags = LEAST(flags + 1, 255), flagged_at = NOW() WHERE id = ?', [$id]);
+        $gone = Db::run('DELETE FROM ai_cache WHERE id = ? AND flags >= ?', [$id, self::FLAG_DROP])->rowCount() > 0;
+        return $gone
+            ? 'Thank you. Another student said the same, so this explanation has been removed. The next student who asks gets a new one.'
+            : 'Thank you. A teacher will look at it. If one more student says the same, a new explanation is written.';
+    }
+
+    // ---- saved explanations, for staff (qbank/ai_explanations.php) -------------
+
+    /**
+     * Saved "Explain with AI" answers of bank questions, newest or most
+     * reused first. Nothing here names a student: an explanation is kept by
+     * question, answer and language only.
+     *
+     * @param array{show?:string,q?:int,sort?:string} $f show: 'flagged' or ''
+     * @return array{rows:list<array>,total:int}
+     */
+    public static function savedExplanations(array $f, int $page = 1, int $per = 30): array
+    {
+        $where = ["c.kind = 'explain'"];
+        $args = [];
+        if (($f['show'] ?? '') === 'flagged') {
+            $where[] = 'c.flags > 0';
+        }
+        if (!empty($f['q'])) {
+            $where[] = 'c.question_id = ?';
+            $args[] = (int)$f['q'];
+        }
+        $sql = 'FROM ai_cache c JOIN questions q ON q.id = c.question_id JOIN chapters ch ON ch.id = q.chapter_id WHERE ' . implode(' AND ', $where);
+        $total = (int)Db::value("SELECT COUNT(*) $sql", $args);
+        $order = match ($f['sort'] ?? '') {
+            'used'  => 'c.hits DESC, c.id DESC',
+            default => (($f['show'] ?? '') === 'flagged' ? 'c.flagged_at DESC, ' : '') . 'c.id DESC',
+        };
+        $rows = Db::all("SELECT c.id, c.question_id, c.content, c.given, c.lang, c.hits, c.last_used_at, c.flags, c.flagged_at, c.created_at,
+                                q.question_type, q.question, q.correct_options, q.numerical_answer, q.numerical_tolerance, ch.name AS chapter_name
+                           $sql ORDER BY $order LIMIT " . max(1, $per) . ' OFFSET ' . (max(1, $page) - 1) * max(1, $per), $args);
+        return ['rows' => $rows, 'total' => $total];
+    }
+
+    /** @return array{all:int,flagged:int} of one question, or of all with 0 */
+    public static function savedCounts(int $questionId = 0): array
+    {
+        $r = Db::one("SELECT COUNT(*) AS n, COALESCE(SUM(c.flags > 0), 0) AS f FROM ai_cache c JOIN questions q ON q.id = c.question_id
+                       WHERE c.kind = 'explain'" . ($questionId > 0 ? ' AND c.question_id = ?' : ''), $questionId > 0 ? [$questionId] : []);
+        return ['all' => (int)($r['n'] ?? 0), 'flagged' => (int)($r['f'] ?? 0)];
+    }
+
+    /** "Left blank", "(b)", "(a), (c)" or "4.5": the answer an explanation was written for. */
+    public static function givenWords(array $q, ?string $given): string
+    {
+        $g = (string)$given;
+        if ($g === '') {
+            return 'Left blank';
+        }
+        if (($q['question_type'] ?? '') === 'numerical') {
+            return $g;
+        }
+        $opts = parse_options($g);
+        return $opts ? implode(', ', array_map(static fn(int $n): string => '(' . option_letter($n) . ')', $opts)) : $g;
+    }
+
+    /** Staff: delete one saved explanation; the next student who asks gets a new one. */
+    public static function dropSaved(int $id): bool
+    {
+        return Db::run("DELETE FROM ai_cache WHERE id = ? AND kind = 'explain'", [$id])->rowCount() > 0;
+    }
+
+    /** Staff: a reported explanation read and found fine; its reports are cleared. */
+    public static function clearFlags(int $id): bool
+    {
+        return Db::run("UPDATE ai_cache SET flags = 0, flagged_at = NULL WHERE id = ? AND kind = 'explain'", [$id])->rowCount() > 0;
+    }
+
+    /**
+     * Saved answers given again in the last $days days (0: today), with the
+     * tokens they would have cost: what reusing them saved.
+     *
+     * @return array{answers:int,tin:int,tout:int}
+     */
+    public static function savedUse(int $days): array
+    {
+        $r = Db::one("SELECT COALESCE(SUM(calls), 0) AS n, COALESCE(SUM(input_tokens), 0) AS tin, COALESCE(SUM(output_tokens), 0) AS tout
+                        FROM ai_usage WHERE who LIKE 'saved:%' AND day >= CURDATE() - INTERVAL " . max(0, min($days, 400)) . ' DAY');
+        return ['answers' => (int)($r['n'] ?? 0), 'tin' => (int)($r['tin'] ?? 0), 'tout' => (int)($r['tout'] ?? 0)];
     }
 
     /** A first answer to a doubt, before the teacher gets to it. */

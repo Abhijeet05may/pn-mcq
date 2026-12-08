@@ -84,6 +84,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (empty($errors)) {
             if ($id) {
                 Db::update('passages', $row, 'id = ?', [$id]);
+                // Saved AI explanations of its questions were written for the old passage.
+                Ai::forgetPassage($id);
                 flash('Passage updated.', 'success');
                 redirect('qbank/passage_edit.php?id=' . $id);
             } else {

@@ -18,6 +18,7 @@ function nav_icon(string $key): string
         'upload'         => '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 20h16"/>',
         'duplicates'     => '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>',
         'reported'       => '<path d="M5 21V4h12l-2 4 2 4H5"/>',
+        'ai-explanations' => '<path d="M4 5h16v11H9l-5 4z"/><path d="M9 10h6"/>',
         'trash'          => '<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>',
         'ai-generate'    => '<path d="M11 3l1.8 4.7L17.5 9.5l-4.7 1.8L11 16l-1.8-4.7L4.5 9.5l4.7-1.8z"/><path d="M19 14l.8 2.2L22 17l-2.2.8L19 20l-.8-2.2L16 17l2.2-.8z"/>',
         'ai-review'      => '<circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/>',

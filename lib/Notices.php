@@ -66,6 +66,15 @@ final class Notices
                     (string)$r['created_at'], 'qbank/question_reports.php');
             }
         });
+        // Saved AI explanations students said look wrong (1.103.0); no student is named.
+        if (Features::visible('ai_teacher') && Ai::cacheReady()) {
+            $safely(static function () use ($add): void {
+                $r = Db::one("SELECT COUNT(*) AS n, MAX(flagged_at) AS at FROM ai_cache WHERE kind = 'explain' AND flags > 0");
+                if ((int)($r['n'] ?? 0) > 0) {
+                    $add('ai-explanations', 'AI explanations reported', (int)$r['n'] . ' saved ' . ((int)$r['n'] === 1 ? 'explanation was' : 'explanations were') . ' reported by students as wrong.', (string)$r['at'], 'qbank/ai_explanations.php?show=flagged');
+                }
+            });
+        }
         // Teachers' uploads waiting for review (decision F26): reviewers only, by the page filter below.
         if (Features::visible('notes')) {
             $safely(static function () use ($add): void {

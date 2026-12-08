@@ -597,6 +597,8 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
 .ai-opt.is-correct { border-color: var(--s-ok); background: var(--s-ok-soft); }
 .ai-opt.is-wrong { border-color: var(--s-danger); background: var(--s-danger-soft); }
 .ai-check { font-size: 14px; }
+.ai-after { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 10px; }
+.ai-flag-note { color: var(--s-ink-dim); font-size: 14px; }
 
 /* ---- posters carousel (includes/poster_carousel.php) ------------------ */
 .pc { position: relative; min-width: 0; }

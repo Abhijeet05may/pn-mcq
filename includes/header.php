@@ -91,6 +91,7 @@ $navGroups[] = [
     'verify'    => ['Check questions', 'qbank/verify.php', 'tabs' => [
       'duplicates' => ['Duplicates',  'qbank/duplicate_question.php'],
       'reported'  => ['Reported',    'qbank/question_reports.php'],
+      'ai-explanations' => ['AI explanations', 'qbank/ai_explanations.php'],
       'trash'     => ['Recycle bin', 'qbank/trash.php'],
     ]],
     'ai-generate' => ['AI generator', 'qbank/ai_generate.php', 'tabs' => [
@@ -253,6 +254,9 @@ $navHereKey = $navParentOf[$navKey] ?? $navKey;
 $navBadges = [];
 try {
   $navBadges['reported'] = (int)Db::value("SELECT COUNT(*) FROM question_reports WHERE status = 'open'");
+  if (Ai::cacheReady() && Features::visible('ai_teacher')) {
+    $navBadges['ai-explanations'] = Ai::savedCounts()['flagged'];
+  }
   $navBadges['notes-review'] = Notes::pendingCount();
   if (Auth::role() === ROLE_TEACHER) {
     // Only their own students' doubts (lib/Teacher.php).

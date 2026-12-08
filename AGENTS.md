@@ -3937,6 +3937,39 @@ to the instructions); marking a paper never reads them, a printed paper only.
 without the date. Before 095 has run (`optionsReady()`) the boxes are not
 shown and the print reads the defaults. Test: `tools/test_print_options.php`.
 
+## Later additions (migration 096)
+
+**Saved AI explanations, given again, checked and reported** (1.103.0, owner's
+request: one student's "Explain with AI" serves the next with the same answer).
+`lib/Ai.php` stays the only reader and writer of `ai_cache`.
+- An explanation is kept by question, **`Ai::answerKey()`** and language
+  (`explainKey()`): blank is '', options their numbers in order ("1,3"), a
+  number one way ("4", not "4.0"). Never key a saved answer by the answer as
+  typed. `explainCached()` also tries the typed answer, for rows kept before.
+- `ai_cache` has `hits`, `last_used_at`, `tokens_in`, `tokens_out` (what the
+  first call cost), `given`, `lang`, `flags`, `flagged_at`. A hit
+  (`noteReuse()`) adds to `hits` and to `ai_usage` as `saved:<kind>` with the
+  tokens it would have cost; it is never a student's call, so no daily limit.
+  **A reader of `ai_usage` that sums tokens or calls leaves out `saved:%` and
+  `aiflag:%`** (super/ai.php does); `Ai::savedUse()` reads the saving.
+- **`Question::save()` forgets a question's saved answers when
+  `contentChanged()`** (editor, import, publishing), as `setKey()`,
+  `restoreRevision()` and the AI fixer already did; `Ai::forgetPassage()` when
+  a passage is edited. A new writer of what a student reads forgets too.
+- A student reports one (`Ai::flagExplain()`, `student/ai.php` action
+  `explain_flag`): found from their own answer on their own closed, shown
+  paper, never from an id the browser sends; once per student and explanation
+  and `FLAGS_PER_DAY` a day, counted in `ai_usage` as
+  `aiflag:<student>:<cache id>` (not `login_attempts`, which the staff sign-in
+  throttle counts by IP); at `FLAG_DROP` (2) it is deleted.
+- `qbank/ai_explanations.php` (part `bank.reports`, a tab of Check questions,
+  Control Panel `ai_teacher`): reported first, then all, by question; delete
+  or clear reports. **No student is named** (the rows have none). The bell and
+  the tab count reported ones.
+- Before 096 has run (`Ai::cacheReady()`) answers are kept as before and the
+  page says to run the update. Test: `tools/test_ai_cache_reuse.php`, through
+  `tools/scratch/run_with_mock.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

@@ -7,6 +7,33 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.103.0 — 9 December 2026
+
+Migration **096** (open `pn_db_update.php` after uploading). Saved AI
+explanations: given again, checked and reported.
+
+- "Why? Explain with AI" was already saved by question, answer and language,
+  so a second student with the same answer read the first one's explanation
+  with no new call. Now the same answer written another way finds it too: a
+  number is written one way ("4", "4.0" and "04" are one answer), and options
+  in any order are one answer ("3,1" is "1,3").
+- Each time a saved explanation is given again it is counted, with the tokens
+  it would have cost. Super admin → AI helpers has a "Saved, given again"
+  column (and no longer adds those to the tokens used); AI use by student shows
+  how many were given again and what that saved in rupees.
+- Changing a question in any way a student reads (text, options, answer,
+  solution, pictures) deletes its saved explanations, wherever the change is
+  made: the editor, an import, publishing, the AI fixer, a restore. Editing a
+  passage deletes those of its questions. A change of level, chapter or
+  visibility keeps them.
+- Under an explanation a student can press "This explanation looks wrong".
+  Once per student; at most ten a day. When two students say so it is deleted,
+  and the next student who asks gets a new one.
+- Question bank → Check questions → **AI explanations**: what students
+  reported first (with a count beside the tab and in the bell), then every
+  saved explanation, by question number, newest or most shown. Read it, then
+  "It is fine, keep it" or "Delete it". Nobody who asked or reported is shown.
+
 ## 1.102.0 — 8 December 2026
 
 No migration. The AI generator and AI review, redesigned.

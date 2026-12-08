@@ -579,13 +579,20 @@ final class Question
 
         // Who changed what a student sees, and a verification that no longer
         // holds for the new content (migration 062).
-        if (self::verifyReady() && (!$existing || self::contentChanged($existing, $row))) {
+        $changed = !$existing || self::contentChanged($existing, $row);
+        if (self::verifyReady() && $changed) {
             $row += self::changedBy();
         }
         if ($id) {
             // The question as it was, so this edit can be undone.
             self::snapshot($id, 'edited');
             Db::update('questions', $row, 'id = ?', [$id]);
+            // Saved AI explanations were written for the old wording or key:
+            // the next student who asks gets a fresh one. Here, so the editor,
+            // publishing to live and every other writer all do it.
+            if ($changed) {
+                Ai::forgetQuestion($id);
+            }
             return $id;
         }
         return Db::insert('questions', $row);

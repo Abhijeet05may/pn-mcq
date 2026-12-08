@@ -222,7 +222,7 @@ final class StaffAccess
         'qbank/bulk_upload.php' => 'bank.import', 'qbank/bulk_pdf.php' => 'bank.import', 'qbank/bulk_preview.php' => 'bank.import', 'qbank/bulk_commit.php' => 'bank.import',
         'qbank/bulk_replace_image.php' => 'bank.import', 'qbank/bulk_upload_cancel.php' => 'bank.import',
         'qbank/chapters.php' => 'bank.chapters', 'qbank/chapter_levels.php' => 'bank.chapters', 'qbank/topics.php' => 'bank.chapters',
-        'qbank/question_reports.php' => 'bank.reports',
+        'qbank/question_reports.php' => 'bank.reports', 'qbank/ai_explanations.php' => 'bank.reports',
         'qbank/question_history.php' => 'bank.history',
         'qbank/publish.php' => 'bank.publish', 'qbank/publish_api.php' => 'bank.publish',
         'qbank/demo_test.php' => 'bank.demo',

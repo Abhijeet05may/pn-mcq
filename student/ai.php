@@ -58,6 +58,17 @@ try {
             $given = Db::value('SELECT answer_value FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [(int)$a['id'], $qid]);
             ai_reply(['ok' => true, 'text' => Ai::explain($studentId, $qid, $given === false ? null : $given)]);
 
+        case 'explain_flag':
+            // The explanation is found from the student's own answer on their
+            // own paper, never from an id the browser sends.
+            $a   = own_closed_attempt($studentId, (int)($_POST['attempt_id'] ?? 0));
+            $qid = (int)($_POST['question_id'] ?? 0);
+            if (!Attempt::resultShown($a) || !Db::value('SELECT 1 FROM attempt_questions WHERE attempt_id = ? AND question_id = ?', [(int)$a['id'], $qid])) {
+                ai_reply(['ok' => false, 'error' => 'That question is not in this test.']);
+            }
+            $given = Db::value('SELECT answer_value FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [(int)$a['id'], $qid]);
+            ai_reply(['ok' => true, 'text' => Ai::flagExplain($studentId, $qid, $given === false ? null : $given)]);
+
         case 'summary':
             $a = own_closed_attempt($studentId, (int)($_POST['attempt_id'] ?? 0));
             $qs = Attempt::questions((int)$a['id'], true);

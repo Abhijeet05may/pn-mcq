@@ -188,7 +188,9 @@ $usage = Db::all(
     "SELECT day,
             SUM(CASE WHEN who LIKE 'student:%' THEN calls ELSE 0 END) AS student_calls,
             SUM(CASE WHEN who LIKE 'staff:%' THEN calls ELSE 0 END)   AS staff_calls,
-            SUM(input_tokens) AS tin, SUM(output_tokens) AS tout,
+            SUM(CASE WHEN who LIKE 'saved:%' THEN calls ELSE 0 END)   AS saved_calls,
+            SUM(CASE WHEN who LIKE 'saved:%' OR who LIKE 'aiflag:%' THEN 0 ELSE input_tokens END) AS tin,
+            SUM(CASE WHEN who LIKE 'saved:%' OR who LIKE 'aiflag:%' THEN 0 ELSE output_tokens END) AS tout,
             COUNT(DISTINCT CASE WHEN who LIKE 'student:%' THEN who END) AS students
        FROM ai_usage WHERE day >= CURDATE() - INTERVAL 30 DAY
       GROUP BY day ORDER BY day DESC"
@@ -393,10 +395,10 @@ $spend = static function (array $providers): string {
         </div>
         <div class="table-wrap">
             <table class="table">
-                <thead><tr><th>Day</th><th class="num">Student answers</th><th class="num">Students</th><th class="num">Staff answers</th><th class="num">Tokens in / out</th></tr></thead>
+                <thead><tr><th>Day</th><th class="num">Student answers</th><th class="num">Students</th><th class="num">Staff answers</th><th class="num" title="Answers given from what was saved, with no new call">Saved, given again</th><th class="num">Tokens in / out</th></tr></thead>
                 <tbody>
                 <?php if (!$usage): ?>
-                    <tr><td colspan="5"><div class="empty-state"><strong>Nothing yet</strong>Use appears here once the helpers are on.</div></td></tr>
+                    <tr><td colspan="6"><div class="empty-state"><strong>Nothing yet</strong>Use appears here once the helpers are on.</div></td></tr>
                 <?php endif; ?>
                 <?php foreach ($usage as $u): ?>
                     <tr>
@@ -404,6 +406,7 @@ $spend = static function (array $providers): string {
                         <td class="num"><?= (int)$u['student_calls'] ?></td>
                         <td class="num"><?= (int)$u['students'] ?></td>
                         <td class="num"><?= (int)$u['staff_calls'] ?></td>
+                        <td class="num"><?= (int)$u['saved_calls'] ?></td>
                         <td class="num"><?= number_format((int)$u['tin']) ?> / <?= number_format((int)$u['tout']) ?></td>
                     </tr>
                 <?php endforeach; ?>

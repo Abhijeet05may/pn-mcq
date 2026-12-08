@@ -92,12 +92,35 @@
                 + esc(res.text).replace(/\n/g, '<br>') + '</div>';
             // Still stuck: the same question goes to a teacher, with what the AI said.
             if (kind === 'explain' && btn.getAttribute('data-question')) {
+                var after = document.createElement('div');
+                after.className = 'ai-after';
                 var ask = document.createElement('a');
                 ask.className = 's-btn quiet sm ai-ask';
                 ask.href = 'doubts.php?from=ai&question_id=' + encodeURIComponent(btn.getAttribute('data-question'))
                     + '&attempt_id=' + encodeURIComponent(btn.getAttribute('data-attempt') || '');
                 ask.textContent = 'Still not clear? Ask a teacher';
-                target.appendChild(ask);
+                after.appendChild(ask);
+                // The same explanation is shown to every student with this answer,
+                // so a wrong one is reported; two reports and it is written again.
+                var flag = document.createElement('button');
+                flag.type = 'button';
+                flag.className = 's-btn quiet sm ai-flag';
+                flag.textContent = 'This explanation looks wrong';
+                flag.addEventListener('click', function () {
+                    flag.disabled = true;
+                    post({
+                        action: 'explain_flag',
+                        question_id: btn.getAttribute('data-question'),
+                        attempt_id: btn.getAttribute('data-attempt') || ''
+                    }).then(function (r) {
+                        var note = document.createElement('span');
+                        note.className = r.ok ? 'ai-flag-note' : 'ai-error';
+                        note.textContent = r.ok ? r.text : r.error;
+                        flag.replaceWith(note);
+                    });
+                });
+                after.appendChild(flag);
+                target.appendChild(after);
             }
             math(target);
         });

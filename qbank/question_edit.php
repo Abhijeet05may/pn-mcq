@@ -61,10 +61,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // arrives as a checkbox array and is flattened into $q
         // above. Validating one copy and saving the other is
         // how an empty answer key gets past a passing form.
+        // Question::save() also drops saved AI explanations when the content changed.
         $savedId = Question::save($q, $_FILES, $id ?: null);
-        // Explanations written for the old wording or answer key would
-        // now be wrong; the next student to ask gets a fresh one.
-        Ai::forgetQuestion((int)$savedId);
         flash('Question saved successfully.', 'success');
         if ($near) {
           $parts = [];
