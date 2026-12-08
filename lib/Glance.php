@@ -137,7 +137,7 @@ final class Glance
             $c = ['all' => 0, 'taught' => 0, 'cancelled' => 0];
             foreach (Timetable::classes($batchIds, $today, $today) as $cl) {
                 $c['all']++;
-                $c['taught'] += $cl['status'] === 'taught' ? 1 : 0;
+                $c['taught'] += $cl['status'] === 'done' ? 1 : 0;
                 $c['cancelled'] += $cl['status'] === 'cancelled' ? 1 : 0;
             }
             $out['classes'] = $c;

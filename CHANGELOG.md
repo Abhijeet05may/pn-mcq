@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.96.1 — 8 December 2026
+
+No migration. A fix.
+
+- Institute at a glance: "Classes today" said 0 marked taught however many
+  classes were taught. It looked for a status the timetable never stores
+  (`taught`; a taught class is `done`). `tools/test_glance.php` now checks the
+  count.
+
 ## 1.96.0 — 8 December 2026
 
 No migration. The admin's dashboard is redesigned for the teacher who runs

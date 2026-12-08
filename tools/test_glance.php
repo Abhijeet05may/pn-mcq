@@ -92,7 +92,7 @@ try {
             'started_at' => date('Y-m-d H:i:s'), 'submitted_at' => date('Y-m-d H:i:s'), 'score' => $score, 'max_score' => 40, 'total_questions' => 10]);
     }
     foreach ([[$b1, ['A' => 'present', 'B' => 'absent']], [$b2, ['C' => 'present']]] as [$b, $marks]) {
-        $sessions[] = $sess = Db::insert('class_sessions', ['batch_id' => $b, 'class_date' => date('Y-m-d'), 'starts_at' => '07:00:00', 'ends_at' => '08:00:00', 'status' => 'taught']);
+        $sessions[] = $sess = Db::insert('class_sessions', ['batch_id' => $b, 'class_date' => date('Y-m-d'), 'starts_at' => '07:00:00', 'ends_at' => '08:00:00', 'status' => 'done']);
         foreach ($marks as $x => $st) {
             Db::insert('student_attendance', ['session_id' => $sess, 'student_id' => $students[$x], 'status' => $st, 'marked_at' => date('Y-m-d H:i:s')]);
         }
@@ -107,6 +107,11 @@ try {
     check('admissions: three more institute students, made this month', $d('admission', 'students') === 3 && $d('admission', 'new_students') === 3, json_encode($after['admission']));
     check('an enquiry made this month counts', ($after['admission']['enquiries']['made'] ?? 0) - ($before['admission']['enquiries']['made'] ?? 0) === 1);
     check('results: three more papers', $d('results', 'tests') === 3);
+    if (($after['attendance']['classes'] ?? null) !== null) {
+        check('classes today: the two marked taught are counted as taught',
+            ($after['attendance']['classes']['taught'] - ($before['attendance']['classes']['taught'] ?? 0)) === 2
+            && ($after['attendance']['classes']['all'] - ($before['attendance']['classes']['all'] ?? 0)) === 2, json_encode($after['attendance']['classes']));
+    }
     check('fees: received and still to pay move with the account', ($after['money']['fees']['received'] - $before['money']['fees']['received']) === 40000
         && ($after['money']['fees']['owed'] - $before['money']['fees']['owed']) === 60000 && ($after['money']['fees']['overdue'] - $before['money']['fees']['overdue']) === 60000);
     check('the results trend has six months, this one last', count($after['results']['trend']) === Glance::TREND_MONTHS && end($after['results']['trend'])['month'] === $month);
