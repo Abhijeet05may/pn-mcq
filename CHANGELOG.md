@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.99.0 — 8 December 2026
+
+No migration. The question editor, redesigned, with a live preview.
+
+- Live preview beside the form: the question as a student sees it on the test
+  screen, changing as you type: maths, pictures, tables, the figure, the
+  options (circles for one answer, squares for several) or the answer box, and
+  the passage above a passage question. A picture just chosen shows at once;
+  maths that cannot be drawn shows in red. "Show the answer and solution"
+  marks the right options in green and adds the solution. On a phone, Preview
+  in the bar at the foot opens it full screen.
+- Options: (a) to (d) are always there and must be filled; saving with one
+  empty points to it. "+ Add option" adds (e) and (f), and the last extra one
+  has a Remove button.
+- Layout: Save, Cancel, History and "Visible to students" in a bar at the top
+  that stays in sight; the form in four numbered steps (Where it goes,
+  Question, Options & answer, Solution); the small previews under each option
+  are gone (the live preview shows them).
+- The teacher's question editor has the same design and live preview.
+
 ## 1.98.0 — 8 December 2026
 
 No migration. The subject everywhere a chapter is chosen or shown (the list

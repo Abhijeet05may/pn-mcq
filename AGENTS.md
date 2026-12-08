@@ -4033,14 +4033,25 @@ every figure about students adds `Branch::andStudentIn()`. Waiting work is one
 `$chip()` per kind (feature, page, count from the owning lib); a new kind of
 waiting work is one more line there. Test: `tools/test_dashboard.php`.
 **The question editor** (`qbank/question_edit.php`, 1.91.0; the teacher's
-`teacher/question_edit.php` wears it too since 1.91.1) is two columns
-(`.qe-` styles in `admin.css`): the question, options and solution, and a side
-with Save (sticky), where it goes, AI and results; one column below 1100px with
-a Save bar. It still runs on `assets/js/qbank.js`, shared with the passage,
-import preview, AI fix and teacher editors: keep the ids, field names, the
-`option-row` / `correct-tick` classes and the inline `display` of
+`teacher/question_edit.php` wears it too since 1.91.1; redesigned in 1.99.0,
+`.qe-` styles in `admin.css`): a bar at the top with Save, Cancel, History and
+"Visible" (sticky); the form in four numbered steps (where it goes, question,
+options and answer, solution); beside it, sticky, the **live preview**
+(`assets/js/question-preview.js`, `#qe-live`), then AI and results. One column
+below 1100px, with Save and Preview (a full screen) in a bar at the foot. The
+preview draws the question as the test screen does, from the form as typed
+(`RichText.html()` and KaTeX), with the passage, the figure and pictures just
+picked; "Show the answer and solution" adds the key. It reads the form and never
+writes to it. Options (a) to (d) are always shown and must be filled (the
+browser stops a save with one empty; `Question::validate()` still decides);
+only the last extra option, (e) or (f), has Remove (`data-remove-option`),
+which empties its text, ticks off its key and its stored picture. Under a text
+field the old preview shows only while the text holds a picture, for the
+picture's buttons. It still runs on `assets/js/qbank.js`, shared with the
+passage, import preview, AI fix and teacher editors: keep the ids, field names,
+the `option-row` / `correct-tick` classes and the inline `display` of
 `#options-area`, `#numerical-area`, `#passage-select-wrap` and the option rows,
-which that script switches.
+which that script switches. Test: `tools/test_question_editor.php`.
 The top bar shows the menu group › page above the title, a three-way
 theme switch (light, dark, as the device; `setTheme()` in
 `assets/js/theme.js`), a link to the student site, and the staff
