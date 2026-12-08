@@ -43,7 +43,7 @@ function chapter_options(array $rows, int|array $selected = 0, string $label = '
  * subject ($all, the bank's editor) or those among the rows (a teacher's own).
  * A new question may start on a subject with ?subject=.
  */
-function subject_field(array $rows, int $chapterId, string $chapSelectId = 'f-chap', bool $all = true): string
+function subject_field(array $rows, int $chapterId, string $chapSelectId = 'f-chap', bool $all = true, string $wrap = 'qe-field', string $labelClass = 'qe-label'): string
 {
     $counts = [];
     $now = 0;
@@ -64,7 +64,7 @@ function subject_field(array $rows, int $chapterId, string $chapSelectId = 'f-ch
         $now = (int)$_GET['subject'];
     }
     $add = StaffAccess::allowsPage('qbank/chapters.php') ? url('qbank/chapters.php') : '';
-    $out = '<div class="qe-field"><label for="f-subject" class="qe-label">Subject</label>'
+    $out = '<div class="' . e($wrap) . '"><label for="f-subject" class="' . e($labelClass) . '">Subject</label>'
         . '<select id="f-subject" class="form-control" data-for="' . e($chapSelectId) . '" data-add="' . e($add) . '">'
         . '<option value="">Every subject</option>';
     foreach ($opts as $sid => $name) {

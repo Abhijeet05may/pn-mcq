@@ -34,6 +34,8 @@ if ($from > $to) {
 
 $mode      = in_array($_GET['mode'] ?? '', ['practice', 'mock'], true) ? $_GET['mode'] : '';
 $chapterId = (int)($_GET['chapter_id'] ?? 0);
+// Papers with questions of one subject (1.98.0); its chapters and hardest questions follow.
+$subjectId = Subject::many() ? (int)($_GET['subject_id'] ?? 0) : 0;
 // The course a paper was sat for (quiz_attempts.category), a known name only.
 $course    = Course::exists((string)($_GET['course'] ?? '')) ? (string)$_GET['course'] : '';
 $uiMode    = in_array($_GET['ui'] ?? '', ExamUi::MODES, true) ? $_GET['ui'] : '';
@@ -54,6 +56,10 @@ if ($course !== '') {
     $where[]  = 'a.category = ?';
     $params[] = $course;
 }
+if ($subjectId > 0) {
+    $where[]  = 'EXISTS (SELECT 1 FROM attempt_questions sq JOIN questions sqq ON sqq.id = sq.question_id JOIN chapters sqc ON sqc.id = sqq.chapter_id WHERE sq.attempt_id = a.id AND sqc.subject_id = ?)';
+    $params[] = $subjectId;
+}
 if ($chapterId > 0) {
     // A paper from several chapters counts under each of them.
     $where[]  = '(a.chapter_id = ? OR FIND_IN_SET(?, a.chapter_ids))';
@@ -65,6 +71,9 @@ if ($uiMode !== '') {
     $params[] = $uiMode;
 }
 $whereSql = implode(' AND ', $where);
+// With a subject chosen, the chapter and question tables keep to its chapters.
+$chSql = $subjectId > 0 ? ' AND c.subject_id = ?' : '';
+$chParams = $subjectId > 0 ? array_merge($params, [$subjectId]) : $params;
 
 // ---- download --------------------------------------------------------
 
@@ -122,7 +131,7 @@ $summary = Db::one(
 ) ?? [];
 
 $byChapter = Db::all(
-    "SELECT c.id, c.name,
+    "SELECT c.id, c.name, MAX(sj.name) AS subject_name,
             COUNT(*) AS served,
             SUM(aa.result <> 'unattempted') AS answered,
             SUM(aa.result = 'correct')      AS correct,
@@ -132,11 +141,30 @@ $byChapter = Db::all(
        JOIN attempt_answers aa ON aa.attempt_id = a.id
        JOIN questions q        ON q.id = aa.question_id
        JOIN chapters c         ON c.id = q.chapter_id
-      WHERE $whereSql
+       LEFT JOIN subjects sj   ON sj.id = c.subject_id
+      WHERE $whereSql$chSql
       GROUP BY c.id, c.name
       ORDER BY (SUM(aa.result = 'correct') / NULLIF(SUM(aa.result <> 'unattempted'), 0)) ASC, c.name",
-    $params
+    $chParams
 );
+
+// By subject, when the papers hold more than one (1.98.0).
+$bySubject = Subject::many() && $subjectId === 0 ? Db::all(
+    "SELECT sj.id, sj.name,
+            COUNT(*) AS served,
+            SUM(aa.result <> 'unattempted') AS answered,
+            SUM(aa.result = 'correct')      AS correct,
+            SUM(aa.result = 'wrong')        AS wrong
+       FROM quiz_attempts a
+       JOIN attempt_answers aa ON aa.attempt_id = a.id
+       JOIN questions q        ON q.id = aa.question_id
+       JOIN chapters c         ON c.id = q.chapter_id
+       JOIN subjects sj        ON sj.id = c.subject_id
+      WHERE $whereSql
+      GROUP BY sj.id, sj.name
+      ORDER BY (SUM(aa.result = 'correct') / NULLIF(SUM(aa.result <> 'unattempted'), 0)) ASC, sj.name",
+    $params
+) : [];
 
 $hardest = Db::all(
     "SELECT q.id, q.question, q.question_type, q.correct_options, c.name AS chapter_name,
@@ -148,12 +176,12 @@ $hardest = Db::all(
        JOIN attempt_answers aa ON aa.attempt_id = a.id
        JOIN questions q        ON q.id = aa.question_id
        LEFT JOIN chapters c    ON c.id = q.chapter_id
-      WHERE $whereSql
+      WHERE $whereSql$chSql
       GROUP BY q.id
      HAVING seen >= " . REPORT_MIN_SEEN . "
       ORDER BY (SUM(aa.result = 'correct') / COUNT(*)) ASC, seen DESC
       LIMIT 20",
-    $params
+    $chParams
 );
 
 // Which options were chosen: for the hardest questions, and across every
@@ -208,7 +236,9 @@ if (count(Course::all()) > 1) {
     }
 }
 
-$chaptersList = Db::all('SELECT id, name FROM chapters ORDER BY sort_order, name');
+$chaptersList = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 // ---- over time and spread, for the charts --------------------------------
 // Days for a month or two, weeks for up to a year, months beyond: never
@@ -288,8 +318,8 @@ $niceMax = static function (float $v): float {
 // Counts: no half-way tick that is not a whole number.
 $ticks = static fn(float $max): array => fmod($max, 2) == 0 ? [0, $max / 2, $max] : [0, $max];
 
-$qs = array_filter(['from' => $from, 'to' => $to, 'mode' => $mode, 'course' => $course, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
-$filters = array_filter(['mode' => $mode, 'course' => $course, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
+$qs = array_filter(['from' => $from, 'to' => $to, 'mode' => $mode, 'course' => $course, 'subject_id' => $subjectId ?: null, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
+$filters = array_filter(['mode' => $mode, 'course' => $course, 'subject_id' => $subjectId ?: null, 'chapter_id' => $chapterId ?: null, 'ui' => $uiMode]);
 $today = date('Y-m-d');
 $presets = [
     'Last 7 days'  => date('Y-m-d', strtotime('-6 days')),
@@ -347,13 +377,22 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
                 </select>
             </div>
             <?php endif; ?>
+            <?php if (Subject::many()): ?>
+            <div class="form-group">
+                <label class="form-label" for="r-subject">Subject</label>
+                <select id="r-subject" name="subject_id" class="form-control">
+                    <option value="0">All</option>
+                    <?php foreach (Subject::options() as $sbId => $sbName): ?>
+                        <option value="<?= (int)$sbId ?>" <?= $subjectId === (int)$sbId ? 'selected' : '' ?>><?= e($sbName) ?></option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <?php endif; ?>
             <div class="form-group">
                 <label class="form-label" for="r-ch">Practice chapter</label>
                 <select id="r-ch" name="chapter_id" class="form-control">
                     <option value="0">Any</option>
-                    <?php foreach ($chaptersList as $ch): ?>
-                        <option value="<?= (int)$ch['id'] ?>" <?= $chapterId === (int)$ch['id'] ? 'selected' : '' ?>><?= e($ch['name']) ?></option>
-                    <?php endforeach; ?>
+                    <?= chapter_options($chaptersList, $chapterId, 'name') ?>
                 </select>
             </div>
             <div class="form-group">
@@ -513,6 +552,30 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
     </div>
     <?php endif; ?>
 
+    <?php if (count($bySubject) > 1): ?>
+    <div class="panel rp-card rc-anim">
+        <div class="rp-chart-head">
+            <div><h3>Subjects, weakest first</h3><p>Of the questions students chose to answer in each subject, how many they got right. Pick one under Subject to see its chapters.</p></div>
+        </div>
+        <div class="rp-chart-body">
+            <div class="rb-list">
+                <?php foreach ($bySubject as $i => $row):
+                    $ans = (int)$row['answered'];
+                    $right = $ans > 0 ? (int)$row['correct'] / $ans * 100 : 0;
+                ?>
+                    <div class="rb-row" tabindex="0" style="--i: <?= $i ?>;"
+                         data-v="<?= e($ans > 0 ? number_format($right, 0) . '% right' : 'None answered') ?>"
+                         data-l="<?= e($row['name'] . ' · ' . number_format($ans) . ' answered · ' . $pct($row['wrong'], $ans) . ' wrong') ?>">
+                        <span class="rb-name"><a href="?<?= e(http_build_query(['subject_id' => (int)$row['id']] + $qs)) ?>"><?= e($row['name']) ?></a><small><?= number_format($ans) ?> answered of <?= number_format((int)$row['served']) ?></small></span>
+                        <span class="rb-track"><?php if ($ans > 0): ?><i style="width: <?= max(0.5, $right) ?>%;"></i><?php endif; ?></span>
+                        <span class="rb-val"><?= e($pct($row['correct'], $ans)) ?></span>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+    </div>
+    <?php endif; ?>
+
     <?php if ($byChapter): ?>
     <div class="panel rp-card rc-anim">
         <div class="rp-chart-head">
@@ -527,7 +590,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
                     <div class="rb-row" tabindex="0" style="--i: <?= $i ?>;"
                          data-v="<?= e($ans > 0 ? number_format($right, 0) . '% right' : 'None answered') ?>"
                          data-l="<?= e($row['name'] . ' · ' . number_format($ans) . ' answered · ' . $pct($row['wrong'], $ans) . ' wrong · ' . $pct((int)$row['served'] - $ans, $row['served']) . ' left blank') ?>">
-                        <span class="rb-name"><?= e($row['name']) ?><small><?= number_format($ans) ?> answered of <?= number_format((int)$row['served']) ?></small></span>
+                        <span class="rb-name"><?= e($row['name']) ?><small><?= Subject::many() && !empty($row['subject_name']) ? e((string)$row['subject_name']) . ' · ' : '' ?><?= number_format($ans) ?> answered of <?= number_format((int)$row['served']) ?></small></span>
                         <span class="rb-track"><?php if ($ans > 0): ?><i style="width: <?= max(0.5, $right) ?>%;"></i><?php endif; ?></span>
                         <span class="rb-val"><?= e($pct($row['correct'], $ans)) ?></span>
                     </div>

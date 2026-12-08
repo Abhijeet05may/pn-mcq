@@ -65,7 +65,7 @@ final class StudentStats
     public static function chapterMap(int $studentId): array
     {
         return Db::all(
-            "SELECT c.id, c.name, c.category,
+            "SELECT c.id, c.name, c.category, c.subject_id, s.name AS subject_name,
                     COALESCE(st.attempted, 0) AS attempted,
                     COALESCE(st.correct, 0)   AS correct,
                     st.avg_sec,
@@ -85,7 +85,7 @@ final class StudentStats
                      GROUP BY q.chapter_id
                ) st ON st.chapter_id = c.id
               WHERE c.is_visible = 1
-              ORDER BY c.category, c.sort_order, c.name",
+              ORDER BY c.category, s.sort_order, s.name, c.sort_order, c.name",
             [$studentId]
         );
     }

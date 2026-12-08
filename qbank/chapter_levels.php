@@ -23,7 +23,7 @@ if (!Course::exists($activeCategory)) {
 $levels = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'];
 
 $rows = Db::all(
-  "SELECT c.id, c.name, c.is_visible, s.name AS subject_name,
+  "SELECT c.id, c.name, c.is_visible, c.subject_id, s.name AS subject_name,
           SUM(q.is_active = 1 AND q.difficulty = 'easy')   AS easy,
           SUM(q.is_active = 1 AND q.difficulty = 'medium') AS medium,
           SUM(q.is_active = 1 AND q.difficulty = 'hard')   AS hard,
@@ -38,6 +38,19 @@ $rows = Db::all(
 );
 
 $showSubjects = count(Subject::all()) > 1;
+// One subject's chapters, or all (1.98.0); the totals follow what is shown.
+$subjectCounts = [];
+foreach ($rows as $r) {
+  $subjectCounts[(int)$r['subject_id']] = ($subjectCounts[(int)$r['subject_id']] ?? 0) + 1;
+}
+$activeSubject = $showSubjects ? (int)($_GET['subject'] ?? 0) : 0;
+if ($activeSubject > 0 && !isset($subjectCounts[$activeSubject]) && !isset(Subject::options()[$activeSubject])) {
+  $activeSubject = 0;
+}
+$allRows = $rows;
+if ($activeSubject > 0) {
+  $rows = array_values(array_filter($rows, static fn($r) => (int)$r['subject_id'] === $activeSubject));
+}
 
 $totals = ['easy' => 0, 'medium' => 0, 'hard' => 0, 'off' => 0];
 foreach ($rows as $r) {
@@ -63,9 +76,17 @@ require __DIR__ . '/../includes/header.php';
     <div class="tab-row">
       <?php foreach (Course::names() as $cat): ?>
         <a class="btn <?= $cat === $activeCategory ? 'btn-primary' : '' ?>"
-          href="?category=<?= urlencode($cat) ?>"><?= e($cat) ?></a>
+          href="?category=<?= urlencode($cat) ?><?= $activeSubject > 0 ? '&amp;subject=' . $activeSubject : '' ?>"><?= e($cat) ?></a>
       <?php endforeach; ?>
     </div>
+    <?php if ($showSubjects): ?>
+      <nav class="ch-subjects" aria-label="Subject">
+        <a href="?category=<?= urlencode($activeCategory) ?>"<?= $activeSubject === 0 ? ' aria-current="page"' : '' ?>>All subjects <span><?= count($allRows) ?></span></a>
+        <?php foreach (Subject::options() as $sbId => $sbName): ?>
+          <a href="?category=<?= urlencode($activeCategory) ?>&amp;subject=<?= (int)$sbId ?>"<?= $activeSubject === (int)$sbId ? ' aria-current="page"' : '' ?>><?= e($sbName) ?> <span><?= (int)($subjectCounts[(int)$sbId] ?? 0) ?></span></a>
+        <?php endforeach; ?>
+      </nav>
+    <?php endif; ?>
     <p class="hint">
       Questions that can go into a paper, by level. Click a number to list
       those questions. Switched-off questions are not counted; where a
@@ -105,7 +126,7 @@ require __DIR__ . '/../includes/header.php';
             <tr>
               <td class="cell-main">
                 <?= e($r['name']) ?>
-                <?php if ($showSubjects): ?>
+                <?php if ($showSubjects && $activeSubject === 0): ?>
                   <span class="pill"><?= e($r['subject_name'] ?? '—') ?></span>
                 <?php endif; ?>
                 <?php if (!$r['is_visible']): ?>

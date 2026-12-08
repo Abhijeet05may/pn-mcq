@@ -241,8 +241,14 @@ $filter = in_array($_GET['filter'] ?? '', ['needs_look', 'figures', 'tables', 'n
 
 $pageTitle = 'Preview Import';
 $area = AREA_QBANK;
+// Where these questions go, so a file meant for Chemistry is not saved into Physics (1.98.0).
+$into = Subject::chapters('c.id = ?', [(int)$chapterId])[0] ?? null;
 require __DIR__ . '/../includes/header.php';
 ?>
+
+<?php if ($into): ?>
+  <div class="notice notice-info">Going into <strong><?= e((Subject::many() && $into['subject_name'] ? $into['subject_name'] . ' › ' : '') . $into['name']) ?></strong><?= $into['category'] ? ' · ' . e((string)$into['category']) : '' ?>.</div>
+<?php endif; ?>
 
 <?php if (!empty($import['file_notes'])): ?>
   <div class="notice notice-warn">

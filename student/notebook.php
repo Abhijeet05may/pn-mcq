@@ -123,9 +123,9 @@ student_shell_start('Notebook', 'notebook', ['head' => ob_get_clean()]);
             <label for="nb-ch" class="s-small">Chapter</label>
             <select id="nb-ch" name="chapter" class="s-select" onchange="this.form.submit()">
                 <option value="">All chapters</option>
-                <?php foreach ($chapters as $cid => $cname): ?>
-                    <option value="<?= (int)$cid ?>" <?= $chapterId === $cid ? 'selected' : '' ?>><?= e($cname) ?></option>
-                <?php endforeach; ?>
+                <?php // Under their subject once the notebook holds more than one (1.98.0).
+                require_once __DIR__ . '/../includes/chapter_options.php';
+                echo chapter_options(Subject::chapters('c.id IN (' . implode(',', array_map('intval', array_keys($chapters))) . ')'), (int)$chapterId, 'name'); ?>
             </select>
         </form>
     <?php endif; ?>

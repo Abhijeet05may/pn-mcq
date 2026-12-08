@@ -3651,6 +3651,15 @@ Biology and any subject the admin adds, beside Physics). Subjects existed
   (1.97.1): it narrows the chapter list in the browser and has no name, so it
   saves nothing; `?subject=` starts a new question on one. The teacher's
   editor passes `$all = false` (their own subjects only).
+- 1.98.0 carried it to every other page that chooses or shows a chapter:
+  bulk upload (with `subject_field()` in the page's own classes and
+  `[SUBJECT]` in the AI's brief), the import preview, Chapter levels,
+  Passages, Reported questions, Attempts and Reports (a `subject_id` filter:
+  papers with a question of that subject, through `attempt_questions`),
+  lectures, group tests (`GroupTest::chapterRows()`), the dashboard, and the
+  student's notebook, progress map (`StudentStats::chapterMap()` carries
+  `subject_name`) and result (`Attempt::report()['subjects']`; a paper's
+  questions carry `subject_name`). The `.ch-subjects` row is in `admin.css`.
 - Test: `tools/test_subjects.php`.
 
 ## Later additions (no migration, 1.74.0)

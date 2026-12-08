@@ -22,6 +22,8 @@ $qSearch    = trim($_GET['q'] ?? '');
 $qStatus    = trim($_GET['status'] ?? '');
 $qMode      = trim($_GET['mode'] ?? '');
 $qChapter   = (int)($_GET['chapter_id'] ?? 0);
+// Papers with questions of one subject (1.98.0), offered once there is more than one.
+$qSubject   = Subject::many() ? (int)($_GET['subject_id'] ?? 0) : 0;
 // The course a paper was sat for (quiz_attempts.category), a known name only.
 $qCourse    = Course::exists((string)($_GET['course'] ?? '')) ? (string)$_GET['course'] : '';
 $qDateStart = trim($_GET['date_start'] ?? '');
@@ -77,6 +79,10 @@ if ($qCourse !== '') {
   $where[]  = 'a.category = ?';
   $params[] = $qCourse;
 }
+if ($qSubject > 0) {
+  $where[]  = 'EXISTS (SELECT 1 FROM attempt_questions sq JOIN questions sqq ON sqq.id = sq.question_id JOIN chapters sqc ON sqc.id = sqq.chapter_id WHERE sq.attempt_id = a.id AND sqc.subject_id = ?)';
+  $params[] = $qSubject;
+}
 if ($qChapter > 0) {
   // A paper from several chapters counts under each of them.
   $where[]  = '(a.chapter_id = ? OR FIND_IN_SET(?, a.chapter_ids))';
@@ -123,9 +129,9 @@ $attempts = Db::all(
   $rowParams
 );
 
-$chaptersList = Db::all(
-  'SELECT id, name, category FROM chapters ORDER BY category, sort_order, name'
-);
+$chaptersList = Subject::chapters();
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 /** A link that changes the sort without losing the filters. */
 function sort_link(string $col, string $label, string $current, string $dir): string
@@ -190,15 +196,23 @@ require __DIR__ . '/../includes/header.php';
       </div>
       <?php endif; ?>
 
+      <?php if (Subject::many()): ?>
+      <div class="form-group">
+        <label class="form-label" for="f-subject-filter">Subject</label>
+        <select name="subject_id" id="f-subject-filter" class="form-control">
+          <option value="">Any</option>
+          <?php foreach (Subject::options() as $sbId => $sbName): ?>
+            <option value="<?= (int)$sbId ?>" <?= $qSubject === (int)$sbId ? 'selected' : '' ?>><?= e($sbName) ?></option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <?php endif; ?>
+
       <div class="form-group">
         <label class="form-label" for="f-chapter">Chapter</label>
         <select name="chapter_id" id="f-chapter" class="form-control">
           <option value="">Any</option>
-          <?php foreach ($chaptersList as $ch): ?>
-            <option value="<?= (int)$ch['id'] ?>" <?= $qChapter === (int)$ch['id'] ? 'selected' : '' ?>>
-              <?= e($ch['name']) ?> — <?= e($ch['category']) ?>
-            </option>
-          <?php endforeach; ?>
+          <?= chapter_options($chaptersList, $qChapter) ?>
         </select>
       </div>
 

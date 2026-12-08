@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.98.0 — 8 December 2026
+
+No migration. The subject everywhere a chapter is chosen or shown (the list
+of 16 places found after 1.97.1).
+
+- Bulk upload (Word, Excel/CSV, PDF): a Subject box beside Target Chapter, as
+  in the editor; the text "The format for the AI" names the subject ("Write
+  20 Chemistry questions on …"); the preview says "Going into Chemistry ›
+  chapter · course".
+- Question bank: Chapter levels has the row of subjects; Passages and
+  Reported questions name each one's subject.
+- Attempts and Reports: a Subject filter (papers that had questions of that
+  subject; on Reports its chapters and hardest questions follow), chapters
+  under their subject in the Chapter list; Reports adds "Subjects, weakest
+  first" and names each chapter's subject.
+- Lectures (admin and teacher), staff group tests and the student's own group
+  tests: chapters under their subject. The dashboard's hard chapters name
+  their subject.
+- Students: the notebook's chapter list, the progress map (course · subject)
+  and the result's new "By subject" for a paper of more than one subject.
+- With one subject every page looks as before.
+- Test: `tools/test_subjects.php` (53 checks).
+
 ## 1.97.1 — 8 December 2026
 
 No migration. Adding and changing a question with subjects.

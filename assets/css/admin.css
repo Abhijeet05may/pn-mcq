@@ -3048,6 +3048,12 @@ tr.row-muted td { color: var(--text-muted); }
 .qe-card-head h2 { margin: 0; font-size: 15px; font-weight: 650; }
 .qe-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: var(--text-secondary); }
 .qe-field { margin-bottom: var(--space-4); }
+/* A row of subjects above a chapter list: Chapters, Chapter levels (1.97.0). */
+.ch-subjects { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-3) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.ch-subjects a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font-size: 14px; text-decoration: none; }
+.ch-subjects a:hover { border-color: var(--accent); color: var(--accent); }
+.ch-subjects a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+.ch-subjects span { font-size: 12px; color: var(--text-muted); }
 /* A subject with no chapters yet, under the editor's Subject box (1.97.0). */
 .qe-sub-empty { margin: 6px 0 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--state-warning-soft); color: var(--state-warning); font-size: 13px; }
 .qe-sub-empty a { color: inherit; font-weight: 600; }

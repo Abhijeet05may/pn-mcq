@@ -94,13 +94,6 @@ $navKey    = 'chapters';
 require __DIR__ . '/../includes/header.php';
 ?>
 <?= pp_assets() ?>
-<style>
-  .ch-subjects { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-3) 0 var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--border); }
-  .ch-subjects a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--text-secondary); font-size: 14px; text-decoration: none; }
-  .ch-subjects a:hover { border-color: var(--accent); color: var(--accent); }
-  .ch-subjects a[aria-current="page"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
-  .ch-subjects span { font-size: 12px; color: var(--text-muted); }
-</style>
 
 <div class="panel">
   <div class="panel-body">

@@ -44,7 +44,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $list = Lectures::forTeacher($tid);
-$chapters = Db::all('SELECT id, name, category FROM chapters WHERE is_visible = 1 ORDER BY category, sort_order, name');
+$chapters = Subject::chapters('c.is_visible = 1');
+require_once __DIR__ . '/../includes/chapter_options.php';
+
 
 // The add form is a window (1.94.0), open again when its save came back refused.
 $formOpen = $errors && ($_POST['action'] ?? '') === 'add';
@@ -77,7 +79,7 @@ require __DIR__ . '/../includes/header.php';
                             <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?></select></div>
                     <div class="form-group"><label class="form-label" for="l-ch">Chapter <span class="cell-sub">optional</span></label>
                         <select id="l-ch" name="chapter_id" class="form-control"><option value="0">—</option>
-                            <?php foreach ($chapters as $c): ?><option value="<?= (int)$c['id'] ?>" <?= (int)$form['chapter_id'] === (int)$c['id'] ? 'selected' : '' ?>><?= e((string)$c['name']) ?> — <?= e((string)$c['category']) ?></option><?php endforeach; ?></select></div>
+                            <?= chapter_options($chapters, (int)$form['chapter_id']) ?></select></div>
                 </div>
                 <p class="cell-sub" style="margin: 0;">YouTube: upload the video as <b>Unlisted</b>, then paste its link. Anyone with the link can watch it there<?= count(Lectures::providers()) > 1 ? ', so use the institute\'s video host for videos that must stay with your students' : '' ?>.</p>
               </div>

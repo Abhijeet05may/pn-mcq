@@ -172,6 +172,7 @@ require __DIR__ . '/../includes/header.php';
     .gt-chlist label[hidden] { display: none; }
     /* Shorter in the window, so the whole form shows on a computer screen (1.95.0). */
     dialog.pp .gt-chlist { max-height: 170px; }
+    .gt-chlist .gt-subj { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-muted); }
     .gn-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
     .gn-seg label { margin: 0; cursor: pointer; }
     .gn-seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -312,7 +313,9 @@ require __DIR__ . '/../includes/header.php';
                 </div>
                 <?php foreach ($exams as $x): ?>
                     <div class="gt-chlist" data-exam="<?= e($x) ?>" <?= $x === $examPick ? '' : 'hidden' ?>>
-                        <?php foreach (GroupTest::chapters($x) as $cid => $cname): ?>
+                        <?php $gtSub = null; $gtRows = GroupTest::chapterRows($x); $gtMany = count(array_unique(array_column($gtRows, 'subject_id'))) > 1;
+                        foreach ($gtRows as $gtRow): $cid = (int)$gtRow['id']; $cname = (string)$gtRow['name'];
+                            if ($gtMany && $gtRow['subject_name'] !== $gtSub): $gtSub = $gtRow['subject_name']; ?><p class="gt-subj"><?= e((string)$gtSub) ?></p><?php endif; ?>
                             <label><input type="checkbox" name="chapters[]" value="<?= (int)$cid ?>" <?= in_array((int)$cid, $picked, true) && $x === $examPick ? 'checked' : '' ?> <?= $x === $examPick ? '' : 'disabled' ?>> <span><?= e($cname) ?></span></label>
                         <?php endforeach; ?>
                     </div>

@@ -113,11 +113,12 @@ $mix = Db::one(
 $mixTotal = array_sum(array_map('intval', $mix));
 
 $weakChapters = Db::all(
-    "SELECT c.name, SUM(aa.result <> 'unattempted') AS answered, SUM(aa.result = 'correct') AS correct
+    "SELECT c.name, MAX(sj.name) AS subject_name, SUM(aa.result <> 'unattempted') AS answered, SUM(aa.result = 'correct') AS correct
        FROM quiz_attempts a
        JOIN attempt_answers aa ON aa.attempt_id = a.id
        JOIN questions q        ON q.id = aa.question_id
        JOIN chapters c         ON c.id = q.chapter_id
+       LEFT JOIN subjects sj   ON sj.id = c.subject_id
       WHERE $closed30
       GROUP BY c.id, c.name
      HAVING answered >= 5
@@ -755,7 +756,7 @@ $nowHm = date('H:i');
           <?php foreach ($weakChapters as $row):
               $right = (int)round((int)$row['correct'] / max(1, (int)$row['answered']) * 100); ?>
             <li data-tip="<?= e($row['name'] . ': ' . (int)$row['correct'] . ' right of ' . (int)$row['answered'] . ' answered') ?>">
-              <span class="dash-bars-name"><?= e($row['name']) ?></span>
+              <span class="dash-bars-name"><?= e((Subject::many() && !empty($row['subject_name']) ? $row['subject_name'] . ': ' : '') . $row['name']) ?></span>
               <span class="dash-bars-track"><span class="dash-bars-fill" style="width: <?= $right ?>%;"></span></span>
               <strong class="dash-bars-num"><?= $right ?>%</strong>
             </li>

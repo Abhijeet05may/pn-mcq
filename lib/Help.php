@@ -127,6 +127,7 @@ final class Help
             'How many Easy, Medium and Hard questions each chapter holds, one exam type at a time.',
             [
                 'Use the tabs to switch between exam types. Every chapter is listed, the empty ones too, in the same order as on Chapters.',
+                'Once there is more than one subject, the row of subjects under the tabs shows one subject\'s chapters, with how many; the totals follow what is shown.',
                 'Click a number to open the Questions list showing just those questions.',
                 'Only questions that can go into a paper are counted. Switched-off questions are shown as "+n off" beside the total; click it to list them.',
                 'The last row adds up the whole exam type.',
@@ -197,6 +198,7 @@ final class Help
             'Bring in a whole chapter from two Word files (the paper and its key), from one Excel or CSV file that holds both, or from a PDF read by the AI.',
             [
                 '"PDF (read by AI)": choose the PDF and tick its pages; mark a page that holds the answer key as "Answer key". The PDF opens in your browser; each ticked page goes as a picture to the AI, one call a page, which copies out the questions, the options, any printed answer or solution, and where each figure is (the figure is then cut from the page). It never works out a key: a question with no printed answer is flagged. The preview shows each card beside its page. At most ' . PdfImport::DAILY_DEFAULT . ' pages a day; it needs the AI checker switched on.',
+                'Once there is more than one subject, choose the Subject first and the Target Chapter list shows only its chapters; a subject with no chapters yet says so, with a link to add one. The preview says which subject and chapter the questions are going into. The text under "The format for the AI" names the chapter\'s subject, so the AI writes questions of the right one.',
                 '"Single file (Excel or CSV)" takes an .xlsx, or a CSV saved as "CSV UTF-8", with one question on a row: Question, Option (a) to Option (d), Correct Option and Solution, with Type, Difficulty, Topic and image columns if you like. The columns are found by their names, in any order. An image cell holds SVG code; a picture pasted on the sheet cannot be read and is flagged.',
                 'A CSV has the same columns. Excel\'s plain "CSV" is refused, because it writes √ and ° in an old code that garbles them; comma, semicolon and tab between cells all read. A value Excel already turned into a date (1/2, 1-2) or a short number (1.02E+15) is flagged.',
                 '"The format for the AI", under the Excel form, is text to copy for the AI that writes the file, so it reads here without hand work.',
@@ -367,7 +369,7 @@ final class Help
         'admin/attempts.php' => [
             'Every test a student has taken or is taking.',
             [
-                'Search by name, phone number or email, or filter by status, kind of test, course, chapter, test screen and dates. Course is the course the paper was sat for.',
+                'Search by name, phone number or email, or filter by status, kind of test, course, subject, chapter, test screen and dates. Course is the course the paper was sat for; Subject keeps the papers that had questions of that subject.',
                 'Click a column heading to sort by it. Click again to reverse the order.',
                 'View opens the paper question by question, with what the student chose and the marks for each.',
                 '"Expired" means the time ran out before the student pressed Submit. The answers saved up to then are still marked, including any the phone sent in the 30 seconds after the deadline.',
@@ -392,7 +394,7 @@ final class Help
             [
                 'Pick a period (Last 7, 30 or 90 days, This year) or set the dates and filters and press Show. Every figure, chart and table below then describes the same papers.',
                 'The charts: tests finished each day (each week or month over a longer period), how the scores spread in tenths of the full marks, and the average score over time, with gaps where nothing was sat. Point at a bar or the line, or move to it with Tab, for its numbers; "Show as a table" lists them all.',
-                'Chapters are drawn weakest first, by the share of answered questions that were right (the 12 weakest; the table under it has every chapter).',
+                'Chapters are drawn weakest first, by the share of answered questions that were right (the 12 weakest; the table under it has every chapter). With more than one subject, a card above it does the same by subject; press a subject, or choose it under Subject, to see only its papers, chapters and questions.',
                 'A question most students get wrong is either hard or has the wrong answer on record. Open it to check which. "Answers chosen" shows which options they picked; the key is ticked.',
                 '"Answer key worth checking" lists questions where more students chose one other option than chose the key. That is the usual sign of a wrong key, so check these first.',
                 'Students are grouped by the name and phone number on their papers. A name spelled two ways appears twice. "Find a student" filters the table.',

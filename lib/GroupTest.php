@@ -232,6 +232,16 @@ final class GroupTest
     }
 
     /** The chapters an exam offers for a group test: [id => name]. */
+    /** The same chapters with their subject, in subject order, for the lists that put them under it (1.98.0). */
+    public static function chapterRows(string $exam): array
+    {
+        $params = [];
+        return Db::all('SELECT c.id, c.name, c.subject_id, s.name AS subject_name FROM chapters c LEFT JOIN subjects s ON s.id = c.subject_id
+                         WHERE c.is_visible = 1 AND ' . ExamBank::sqlIn($exam, 'c.category', $params)
+            . ' AND EXISTS (SELECT 1 FROM questions q WHERE q.chapter_id = c.id AND q.is_active = 1)
+                ORDER BY COALESCE(s.sort_order, 9999), s.name, c.sort_order, c.name', $params);
+    }
+
     public static function chapters(string $exam): array
     {
         $params = [];

@@ -26,6 +26,8 @@ $pdfReady = PdfImport::available() && is_file(APP_ROOT . '/assets/vendor/pdfjs/p
        data-lib="<?= e(url('assets/vendor/pdfjs/pdf.min.js')) ?>" data-worker="<?= e(url('assets/vendor/pdfjs/pdf.worker.min.js')) ?>"
        data-left="<?= PdfImport::pagesLeft() ?>" data-daily="<?= PdfImport::dailyPages() ?>" data-max="<?= PdfImport::MAX_PAGES ?>">
     <div class="field-row">
+      <?php require_once __DIR__ . '/chapter_options.php'; ?>
+      <?= subject_field($chapters, (int)$picked, 'pdf-chap', true, 'form-group', 'form-label') ?>
       <div class="form-group grow-2">
         <label for="pdf-chap" class="form-label">Target Chapter</label>
         <select id="pdf-chap" class="form-control" required>

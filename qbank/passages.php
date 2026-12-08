@@ -25,10 +25,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $passages = Db::all("
-    SELECT p.*, c.name AS chapter_name, 
+    SELECT p.*, c.name AS chapter_name, sj.name AS subject_name,
            (SELECT COUNT(*) FROM questions WHERE passage_id = p.id) AS q_count 
       FROM passages p
       LEFT JOIN chapters c ON p.chapter_id = c.id
+      LEFT JOIN subjects sj ON sj.id = c.subject_id
      ORDER BY p.updated_at DESC
 ");
 
@@ -66,7 +67,7 @@ require __DIR__ . '/../includes/header.php';
                   <?= e(RichText::plain($p['content'])) ?>
                 </div>
               </td>
-              <td><?= e($p['chapter_name'] ?: '—') ?></td>
+              <td><?php if (Subject::many() && !empty($p['subject_name'])): ?><span class="pill"><?= e((string)$p['subject_name']) ?></span> <?php endif; ?><?= e($p['chapter_name'] ?: '—') ?></td>
               <td class="num" style="text-align: center;"><?= $p['q_count'] ?></td>
               <td class="actions">
                 <a href="passage_edit.php?id=<?= $p['id'] ?>" class="btn">Edit</a>

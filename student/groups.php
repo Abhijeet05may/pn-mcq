@@ -154,7 +154,9 @@ student_shell_start('Group tests', 'groups', ['head' => ob_get_clean()]);
                             <legend class="s-field-label">Chapters <span class="s-small">(none ticked: every chapter)</span></legend>
                             <?php foreach ($exams as $x): ?>
                                 <div class="gt-chlist" data-exam="<?= e($x) ?>" <?= $x === $examPick ? '' : 'hidden' ?>>
-                                    <?php foreach (GroupTest::chapters($x) as $cid => $cname): ?>
+                                    <?php $gtSub = null; $gtRows = GroupTest::chapterRows($x); $gtMany = count(array_unique(array_column($gtRows, 'subject_id'))) > 1;
+                                    foreach ($gtRows as $gtRow): $cid = (int)$gtRow['id']; $cname = (string)$gtRow['name'];
+                                        if ($gtMany && $gtRow['subject_name'] !== $gtSub): $gtSub = $gtRow['subject_name']; ?><p class="gt-subj"><?= e((string)$gtSub) ?></p><?php endif; ?>
                                         <label class="s-check"><input type="checkbox" name="chapters[]" value="<?= (int)$cid ?>" <?= in_array((int)$cid, $picked, true) && $x === $examPick ? 'checked' : '' ?> <?= $x === $examPick ? '' : 'disabled' ?>><span><?= e($cname) ?></span></label>
                                     <?php endforeach; ?>
                                 </div>

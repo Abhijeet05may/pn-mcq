@@ -51,11 +51,12 @@ $statusSql = $show === 'open' ? "r.status = 'open'" : "r.status <> 'open'";
 
 $groups = Db::all(
     "SELECT q.id, q.question, q.question_type, q.correct_options, q.numerical_answer,
-            q.numerical_tolerance, q.is_active, c.name AS chapter_name,
+            q.numerical_tolerance, q.is_active, c.name AS chapter_name, MAX(sj.name) AS subject_name,
             COUNT(*) AS reports, MAX(r.created_at) AS last_report
        FROM question_reports r
        JOIN questions q ON q.id = r.question_id
        LEFT JOIN chapters c ON c.id = q.chapter_id
+       LEFT JOIN subjects sj ON sj.id = c.subject_id
       WHERE $statusSql
       GROUP BY q.id
       ORDER BY reports DESC, last_report DESC
@@ -123,7 +124,7 @@ require __DIR__ . '/../includes/header.php';
                 <span class="pill pill-warn">Hidden</span>
             <?php endif; ?>
             <span class="hint" style="font-weight: normal;">
-                <?= e($g['chapter_name'] ?: 'No chapter') ?> ·
+                <?= e((Subject::many() && !empty($g['subject_name']) ? $g['subject_name'] . ' › ' : '') . ($g['chapter_name'] ?: 'No chapter')) ?> ·
                 <?= (int)$g['reports'] ?> report<?= (int)$g['reports'] === 1 ? '' : 's' ?> ·
                 latest <?= e(fmt_datetime($g['last_report'])) ?>
             </span>

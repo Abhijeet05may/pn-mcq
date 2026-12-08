@@ -824,7 +824,7 @@ final class Attempt
                     q.option4_image, q.option5_image, q.option6_image,
                     q.options_in_figure,
                     q.image, q.passage_id, q.source,
-                    c.name AS chapter_name" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
+                    c.name AS chapter_name, sj.name AS subject_name" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
                     $answerCols,
                     s.section_no, s.name AS section_name,
                     s.marks_correct, s.marks_wrong, s.marks_unattempted,
@@ -832,6 +832,7 @@ final class Attempt
                FROM attempt_questions aq
                JOIN questions q      ON q.id = aq.question_id
                LEFT JOIN chapters c  ON c.id = q.chapter_id
+               LEFT JOIN subjects sj ON sj.id = c.subject_id
                " . (Question::topicReady() ? 'LEFT JOIN topics tp ON tp.id = q.topic_id' : '') . "
                LEFT JOIN exam_sections s ON s.id = aq.section_id
               WHERE aq.attempt_id = ?
@@ -1218,6 +1219,8 @@ final class Attempt
         $chapters = [];
         // By topic too, for the questions that have one (migration 061).
         $topics   = [];
+        // And by subject (1.98.0), shown when a paper has more than one.
+        $subjects = [];
         $spent    = 0;
 
         foreach ($questions as $q) {
@@ -1236,7 +1239,16 @@ final class Attempt
                 $topics[$tk] ??= ['name' => $tk, 'chapter' => $ck] + $blank;
             }
 
-            foreach ($tk !== '' ? [&$sections[$sk], &$chapters[$ck], &$topics[$tk]] : [&$sections[$sk], &$chapters[$ck]] as &$row) {
+            $jk = (string)($q['subject_name'] ?? '');
+            $rows = [&$sections[$sk], &$chapters[$ck]];
+            if ($tk !== '') {
+                $rows[] = &$topics[$tk];
+            }
+            if ($jk !== '') {
+                $subjects[$jk] ??= ['name' => $jk] + $blank;
+                $rows[] = &$subjects[$jk];
+            }
+            foreach ($rows as &$row) {
                 $row['total']++;
                 $row['marks'] += $marks;
                 $row['max']   += (float)($q['marks_correct'] ?? 0);
@@ -1250,7 +1262,7 @@ final class Attempt
                     }
                 }
             }
-            unset($row);
+            unset($row, $rows);
         }
 
         // Where the marks went. Each wrong or part-right answer is put in
@@ -1300,6 +1312,8 @@ final class Attempt
         usort($chapters, $weakest);
         $topics = array_values($topics);
         usort($topics, $weakest);
+        $subjects = array_values($subjects);
+        usort($subjects, $weakest);
 
         $start = strtotime((string)$attempt['started_at']);
         $end   = strtotime((string)($attempt['submitted_at'] ?? '')) ?: time();
@@ -1334,6 +1348,7 @@ final class Attempt
             'sections' => array_values($sections),
             'chapters' => $chapters,
             'topics'   => $topics,
+            'subjects' => $subjects,
             'taken'    => max(0, $end - $start),
             'spent'    => $spent,
             'rank'     => $rank,

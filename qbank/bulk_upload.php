@@ -116,7 +116,7 @@ ImageExtractor::sweepOld();
 // What to hand an AI so that its file reads here without hand work. The
 // column names are the ones SheetImport::role() knows.
 $aiFormat = <<<'TXT'
-Write [NUMBER] questions on [CHAPTER] for [EXAM], level [easy / medium / hard], and give them to me as one Excel .xlsx file.
+Write [NUMBER] [SUBJECT] questions on [CHAPTER] for [EXAM], level [easy / medium / hard], and give them to me as one Excel .xlsx file.
 
 FILE
 - One sheet. Row 1 holds exactly these column names, then one question per row:
@@ -181,6 +181,7 @@ $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mod
       <input type="hidden" name="mode" value="<?= e($mode) ?>">
 
       <div class="field-row">
+        <?= subject_field($chapters, (int)$picked, 'f-chap', true, 'form-group', 'form-label') ?>
         <div class="form-group grow-2">
           <label for="f-chap" class="form-label">Target Chapter</label>
           <select name="chapter_id" id="f-chap" class="form-control" required>
@@ -263,13 +264,14 @@ $modeLink = static fn(string $m): string => url('qbank/bulk_upload.php') . '?mod
       const done = document.getElementById('ai-format-done');
       const template = box.value;
       const info = <?= json_encode(array_reduce($chapters, static function (array $o, array $c) use ($topicNames): array {
-          $o['c' . $c['id']] = [$c['name'], $c['category'], $topicNames[(int)$c['id']] ?? ''];
+          $o['c' . $c['id']] = [$c['name'], $c['category'], $topicNames[(int)$c['id']] ?? '', (string)($c['subject_name'] ?? '')];
           return $o;
       }, []), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?>;
 
       function fill() {
           const c = info['c' + chap.value];
           box.value = !c ? template : template
+              .replace('[SUBJECT] ', () => c[3] ? c[3] + ' ' : '')
               .replace('[CHAPTER]', () => c[0])
               .replace('[EXAM]', () => c[1])
               .replace('[TOPICS]', () => c[2] || '(none are set for this chapter, so leave it empty)');

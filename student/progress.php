@@ -41,8 +41,10 @@ function pace_label(array $c, float $avgSec): array
 }
 
 $categories = [];
+// Under course and subject once the map holds more than one subject (1.98.0).
+$mapSubjects = count(array_unique(array_column($map, 'subject_id'))) > 1;
 foreach ($map as $c) {
-    $categories[$c['category']][] = $c;
+    $categories[$mapSubjects ? $c['category'] . ' · ' . $c['subject_name'] : $c['category']][] = $c;
 }
 
 ob_start(); ?>

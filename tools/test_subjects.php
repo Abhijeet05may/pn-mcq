@@ -60,6 +60,7 @@ $subjects = [];
 $courses = [];
 $chapters = [];
 $questions = [];
+$attempts = [];
 $saved = [];
 foreach (['staff_2step', 'staff_alert_email', 'exam_banks'] as $k) {
     $saved[$k] = get_setting($k);
@@ -74,6 +75,8 @@ try {
     check('the same name twice is refused, whatever its case', $threw(fn() => Subject::save(['name' => mb_strtoupper((string)Subject::find(Subject::DEFAULT_ID)['name']), 'is_active' => 1]), 'already'));
     check('the first subject cannot be switched off', $threw(fn() => Subject::save(['name' => (string)Subject::find(Subject::DEFAULT_ID)['name'], 'is_active' => 0], Subject::DEFAULT_ID), 'cannot be switched off'));
 
+    // A real course, taken before the test adds its own (which would sort first).
+    $course = Course::first();
     $courses[] = $cid = Course::save(['name' => "ZZ Course $tag", 'is_active' => 1, 'subject_ids' => [Subject::DEFAULT_ID]]);
     $subjects[] = $sid = Subject::save(['name' => "ZZ Subj $tag", 'is_active' => 1, 'course_ids' => [$cid]]);
     check('a subject is added with the courses that teach it', Course::ofSubject($sid) === [$cid]);
@@ -83,7 +86,6 @@ try {
     check('unticking a course takes only that subject off it', Course::ofSubject($sid) === [] && count(Course::subjects($cid)) === 1);
     check('more than one subject in use: pages show subjects', Subject::many());
 
-    $course = Course::first();
     $chapters[] = $chId = Chapter::save(['name' => "ZZ Chem chapter $tag", 'category' => $course, 'is_visible' => 1, 'sort_order' => 0, 'subject_id' => $sid]);
     check('a subject with a chapter cannot be deleted', $threw(fn() => Subject::delete($sid), 'still holds'));
     $questions[] = $qid = Question::save(['question_type' => 'single', 'question' => "ZZ subject question $tag", 'category' => $course, 'chapter_id' => $chId,
@@ -181,9 +183,57 @@ try {
     $r = http($jar, 'admin/subjects.php');
     check('a subject card with chapters offers to add a question', str_contains($r['body'], 'question_edit.php?subject=' . $sid . '"'));
 
+    // ---- 1.98.0: the other pages that choose or show a chapter --------------------------------------
+    $r = http($jar, 'qbank/bulk_upload.php?mode=excel');
+    check('bulk upload: a Subject box beside the chapter', $r['code'] === 200 && clean($r['body']) && preg_match('#class="form-group"><label for="f-subject" class="form-label">Subject#', $r['body']) === 1);
+    check('bulk upload: the brief for the AI names the subject', str_contains($r['body'], 'Write [NUMBER] [SUBJECT] questions on [CHAPTER]') && str_contains($r['body'], '"ZZ Subj ' . $tag . '"]'));
+    $r = http($jar, 'qbank/chapter_levels.php?category=' . urlencode($course) . '&subject=' . $sid);
+    check('chapter levels: a row of subjects, one subject\'s chapters', $r['code'] === 200 && clean($r['body']) && str_contains($r['body'], 'class="ch-subjects"')
+        && str_contains($r['body'], "ZZ Chem chapter $tag") && preg_match('#subject=' . $sid . '"[^>]*aria-current="page"#', $r['body']) === 1);
+    $r = http($jar, 'qbank/chapters.php?category=' . urlencode($course));
+    check('the subject row keeps its look from admin.css', str_contains($r['body'], 'class="ch-subjects"') && !str_contains($r['body'], '.ch-subjects {'));
+
+    $attOther = Db::insert('quiz_attempts', ['student_name' => "ZZ other $tag", 'mode' => 'practice', 'pattern_id' => 1, 'status' => 'submitted',
+        'started_at' => date('Y-m-d H:i:s'), 'submitted_at' => date('Y-m-d H:i:s'), 'score' => 1, 'max_score' => 4]);
+    $attMine = Db::insert('quiz_attempts', ['student_name' => "ZZ chem paper $tag", 'mode' => 'practice', 'pattern_id' => 1, 'chapter_id' => $chId, 'status' => 'submitted',
+        'started_at' => date('Y-m-d H:i:s'), 'submitted_at' => date('Y-m-d H:i:s'), 'score' => 4, 'max_score' => 4]);
+    $attempts = [$attOther, $attMine];
+    Db::insert('attempt_questions', ['attempt_id' => $attMine, 'question_id' => $qid, 'q_order' => 1]);
+    Db::insert('attempt_answers', ['attempt_id' => $attMine, 'question_id' => $qid, 'answer_value' => '1', 'result' => 'correct', 'marks_awarded' => 4]);
+    $r = http($jar, 'admin/attempts.php?subject_id=' . $sid);
+    check('Attempts: a Subject filter keeps the papers with its questions', $r['code'] === 200 && clean($r['body'])
+        && str_contains($r['body'], "ZZ chem paper $tag") && !str_contains($r['body'], "ZZ other $tag") && str_contains($r['body'], 'name="subject_id"'));
+    $r = http($jar, 'admin/reports_overview.php?subject_id=' . $sid);
+    check('Reports: a Subject filter, the page still whole', $r['code'] === 200 && clean($r['body']) && preg_match('#<option value="' . $sid . '" selected>ZZ Subj#', $r['body']) === 1);
+    $r = http($jar, 'admin/reports_overview.php');
+    check('Reports: chapters named with their subject', clean($r['body']) && str_contains($r['body'], "ZZ Subj $tag · "));
+
+    // The result's breakdown and the progress map carry the subject.
+    $rep = Attempt::report(['mode' => 'practice', 'started_at' => date('Y-m-d H:i:s'), 'submitted_at' => date('Y-m-d H:i:s'), 'score' => 0, 'pattern_id' => 0],
+        [['id' => 1, 'section_id' => 1, 'section_name' => 'A', 'chapter_name' => 'C1', 'subject_name' => 'Physics', 'marks_correct' => 4],
+         ['id' => 2, 'section_id' => 1, 'section_name' => 'A', 'chapter_name' => 'C2', 'subject_name' => 'Chemistry', 'marks_correct' => 4]],
+        [1 => ['result' => 'correct', 'marks_awarded' => 4], 2 => ['result' => 'wrong', 'marks_awarded' => -1]]);
+    check('a paper\'s report is broken down by subject, weakest first', count($rep['subjects'] ?? []) === 2 && $rep['subjects'][0]['name'] === 'Chemistry' && (int)$rep['subjects'][1]['correct'] === 1);
+    $mapRow = array_values(array_filter(StudentStats::chapterMap(0), static fn($c) => (int)$c['id'] === $chId))[0] ?? null;
+    check('the progress map knows each chapter\'s subject', $mapRow !== null && $mapRow['subject_name'] === "ZZ Subj $tag");
+    Db::run('UPDATE questions SET is_active = 1 WHERE id = ?', [$qid]);
+    $rows = GroupTest::chapterRows($course);
+    check('group tests list chapters with their subject', (bool)array_filter($rows, static fn($c) => (int)$c['id'] === $chId && $c['subject_name'] === "ZZ Subj $tag"));
+    if (Features::on('group_tests')) {
+        $r = http($jar, 'admin/group_tests.php');
+        check('the staff group test form puts chapters under their subject', clean($r['body']) && str_contains($r['body'], '<p class="gt-subj">ZZ Subj ' . $tag . '</p>'),
+            'headings: ' . substr_count($r['body'], 'class="gt-subj"'));
+    }
+    Db::run('UPDATE questions SET is_active = 0 WHERE id = ?', [$qid]);
+
     $r = http($jar, 'admin/dashboard.php');
     check('the dashboard counts questions by subject', clean($r['body']) && str_contains($r['body'], '>By subject<') && str_contains($r['body'], 'questions.php?subject_id=' . $sid));
 } finally {
+    foreach ($attempts as $id) {
+        Db::run('DELETE FROM attempt_answers WHERE attempt_id = ?', [$id]);
+        Db::run('DELETE FROM attempt_questions WHERE attempt_id = ?', [$id]);
+        Db::run('DELETE FROM quiz_attempts WHERE id = ?', [$id]);
+    }
     foreach ($questions as $id) {
         Db::run('DELETE FROM question_revisions WHERE question_id = ?', [$id]);
         Db::run('DELETE FROM questions WHERE id = ?', [$id]);

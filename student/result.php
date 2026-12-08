@@ -384,6 +384,25 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
         </div>
     <?php endif; ?>
 
+    <?php // By subject (1.98.0): a paper of more than one subject.
+    if (count($report['subjects'] ?? []) > 1): ?>
+        <section class="s-card">
+            <h2>By subject</h2>
+            <p class="s-small" style="margin: -4px 0 6px;">Weakest first: fully correct out of attempted.</p>
+            <?php foreach ($report['subjects'] as $sj):
+                $acc = $sj['attempted'] ? (int)round(100 * $sj['correct'] / $sj['attempted']) : null; ?>
+                <div class="bd-row">
+                    <div>
+                        <div><?= e($sj['name']) ?></div>
+                        <div class="s-small"><?= (int)$sj['correct'] ?> right · <?= (int)$sj['wrong'] ?> wrong · <?= (int)$sj['skipped'] ?> skipped<?= $sj['max'] > 0 ? ' · ' . e(rtrim(rtrim(number_format((float)$sj['marks'], 2, '.', ''), '0'), '.')) . ' of ' . e(rtrim(rtrim(number_format((float)$sj['max'], 2, '.', ''), '0'), '.')) . ' marks' : '' ?></div>
+                    </div>
+                    <span class="s-bar<?= $acc !== null && $acc < 50 ? ' low' : '' ?>" aria-hidden="true"><span style="width: <?= (int)$acc ?>%"></span></span>
+                    <span class="bd-pct"><?= $acc === null ? '—' : $acc . '%' ?></span>
+                </div>
+            <?php endforeach; ?>
+        </section>
+    <?php endif; ?>
+
     <?php // By topic, for the questions that have one (migration 061); two or more say something.
     if (count($report['topics'] ?? []) > 1): ?>
         <section class="s-card">
