@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 1.103.1 — 9 December 2026
+
+No migration. A fix.
+
+- The student's AI helpers ("Explain with AI", the test review) no longer
+  answer about a paper whose result is not out yet. A class test's result
+  waits for its teacher to publish it; until then a student who handed in
+  early could get the right answers from the AI, by a request made by hand,
+  and pass them to those still sitting the test.
+
 ## 1.103.0 — 9 December 2026
 
 Migration **096** (open `pn_db_update.php` after uploading). Saved AI

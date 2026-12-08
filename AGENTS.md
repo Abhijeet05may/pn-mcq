@@ -320,7 +320,9 @@ log. A key in the credentials file (`'ai' => ['provider' => ...,
 'api_key' => ...]`) still wins and cannot be changed from the page.
 Rules:
 - Never during a test. Student helpers need a finished paper the
-  question was in; `quiz.php` must never load `student-ai.js`.
+  question was in, whose result is shown (`Attempt::resultShown()`, in
+  `own_closed_attempt()` of `student/ai.php`: a class test waits for its
+  teacher); `quiz.php` must never load `student-ai.js`.
 - Only question text and numbers are sent — no names, phones, emails.
 - Answers worth keeping go through the cache (`ai_cache`); editing a
   question clears its cached answers (`Ai::forgetQuestion()`).

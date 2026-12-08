@@ -162,7 +162,15 @@ try {
     check('reporting twice counts once', str_contains((string)($j['text'] ?? ''), 'already told us') && (int)($row($qMcq, '1')['flags'] ?? 0) === 1, json_encode($j));
     $j = $ai($jar, ['action' => 'explain_flag', 'question_id' => $qMcq, 'attempt_id' => $pb]);
     check('another student\'s paper is refused', ($j['ok'] ?? true) === false && (int)($row($qMcq, '1')['flags'] ?? 0) === 1, json_encode($j));
-    check('the script offers the report button', str_contains((string)file_get_contents(APP_ROOT . '/assets/js/student-ai.js'), "'explain_flag'"));
+    // A class test's result waits for its teacher: no helper talks about its answers.
+    $ph = $paper($a, '1');
+    Db::update('quiz_attempts', ['result_hidden' => 1], 'id = ?', [$ph]);
+    $usedA = $used($a);
+    $j = $ai($jar, ['action' => 'explain', 'question_id' => $qMcq, 'attempt_id' => $ph]);
+    $js = $ai($jar, ['action' => 'summary', 'attempt_id' => $ph]);
+    check('a paper whose result is not out yet is not explained or summed up', ($j['ok'] ?? true) === false && ($js['ok'] ?? true) === false && $used($a) === $usedA,
+        json_encode([$j, $js]));
+    check('the script offers the report button',str_contains((string)file_get_contents(APP_ROOT . '/assets/js/student-ai.js'), "'explain_flag'"));
 
     // ---- staff read it, with no student named -------------------------------
     $staffId = Db::insert('admin_users', ['username' => "zz_aic_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ', 'role' => 'editor']);

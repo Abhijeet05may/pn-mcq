@@ -37,11 +37,16 @@ if (get_setting('show_result_to_student') !== '1') {
 $studentId = Student::id();
 $action    = (string)($_POST['action'] ?? '');
 
-/** The attempt, if it is this student's and finished. */
+/**
+ * The attempt, if it is this student's, finished, and its result shown. A
+ * class test's result waits for its teacher (Attempt::resultShown()); until
+ * then no helper may talk about its answers, or a student who handed in
+ * early could pass them to those still sitting it.
+ */
 function own_closed_attempt(int $studentId, int $attemptId): array
 {
     $a = Attempt::find($attemptId);
-    if (!$a || (int)$a['student_id'] !== $studentId || $a['status'] === 'in_progress') {
+    if (!$a || (int)$a['student_id'] !== $studentId || $a['status'] === 'in_progress' || !Attempt::resultShown($a)) {
         ai_reply(['ok' => false, 'error' => 'That test is not available.']);
     }
     return $a;
@@ -63,7 +68,7 @@ try {
             // own paper, never from an id the browser sends.
             $a   = own_closed_attempt($studentId, (int)($_POST['attempt_id'] ?? 0));
             $qid = (int)($_POST['question_id'] ?? 0);
-            if (!Attempt::resultShown($a) || !Db::value('SELECT 1 FROM attempt_questions WHERE attempt_id = ? AND question_id = ?', [(int)$a['id'], $qid])) {
+            if (!Db::value('SELECT 1 FROM attempt_questions WHERE attempt_id = ? AND question_id = ?', [(int)$a['id'], $qid])) {
                 ai_reply(['ok' => false, 'error' => 'That question is not in this test.']);
             }
             $given = Db::value('SELECT answer_value FROM attempt_answers WHERE attempt_id = ? AND question_id = ?', [(int)$a['id'], $qid]);
