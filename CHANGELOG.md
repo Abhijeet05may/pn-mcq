@@ -7,6 +7,18 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.0.0 — 9 December 2026
+
+No migration, and nothing works differently from 1.103.1. The version moves
+to 2.0 at the owner's request: the app began as a test portal and is now the
+whole institute in one copy (question bank and tests, study material and
+lectures, classes, attendance and homework, fees and accounts, admissions and
+enquiries, teachers, parents and students).
+
+- A copy on 1.103.1: upload `config/version.php`.
+- A copy on an older version: upload the app as for any update, then open
+  `pn_db_update.php` for the migrations up to 096, as before.
+
 ## 1.103.1 — 9 December 2026
 
 No migration. A fix.
