@@ -118,7 +118,7 @@ try {
     $top = card($h, 'Top students this week');
     check('the week\'s best lists both', str_contains($top, "ZZ North Kid $tag") && str_contains($top, "ZZ South Kid $tag"));
     if (Features::on('doubts')) {
-        check('an open doubt is a chip that opens Doubts', preg_match('#<a class="ad-chip" href="[^"]*doubts\.php">.*?to answer#s', $h) === 1);
+        check('an open doubt is a chip that opens Doubts', preg_match('#<a class="ad-chip[^"]*" href="[^"]*doubts\.php">.*?to answer#s', $h) === 1);
     }
     if (Features::on('fees') && Fees::ready()) {
         check('the fees tile shows for someone who may open Fees', str_contains($h, 'Fees received'));

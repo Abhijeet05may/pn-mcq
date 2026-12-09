@@ -224,6 +224,8 @@ $waiting = [
 $staff = Db::all("SELECT display_name, username, role, last_login_at FROM admin_users WHERE is_active = 1
                    ORDER BY FIELD(role, 'superadmin', 'admin', 'editor'), last_login_at IS NULL, last_login_at DESC LIMIT 12");
 $roleLabel = ['superadmin' => 'Super admin', 'admin' => 'Admin', 'editor' => 'Editor'];
+// The colour of each role's initial in the staff list.
+$roleKind = ['superadmin' => 'indigo', 'admin' => 'blue', 'editor' => 'orange', 'teacher' => 'teal'];
 $failed = Db::all(
     'SELECT username, ip_address, COUNT(*) AS tries, MAX(attempted_at) AS last_try
        FROM login_attempts
@@ -255,17 +257,26 @@ $navKey    = 'super-home';
 require __DIR__ . '/../includes/header.php';
 ?>
 <link rel="stylesheet" href="<?= e(asset_url('assets/css/charts.css')) ?>">
+<?php // For the kind colours (the k- classes) the three staff dashboards share. ?>
+<link rel="stylesheet" href="<?= e(asset_url('assets/css/admin-dashboard.css')) ?>">
 <script>
 document.documentElement.classList.add('rc-js');
 setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function (c) { c.classList.add('is-in'); }); }, 4000);
 </script>
 <style>
-    .sa-hero { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-5); margin-bottom: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+    .sa-hero { display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap; padding: var(--space-5); margin-bottom: var(--space-4); border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(115deg, var(--kind-indigo-soft) 0%, var(--kind-violet-soft) 50%, var(--kind-pink-soft) 100%); box-shadow: var(--shadow-sm); }
     .sa-hero h2 { margin: 0; font-size: 22px; }
     .sa-hero p { margin: 4px 0 0; color: var(--text-secondary); font-size: 14px; }
     .sa-hero .grow { flex: 1; min-width: 240px; }
     .sa-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
-    .sa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-sunken); font-size: 12px; color: var(--text-secondary); }
+    .sa-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface-raised); font-size: 12px; color: var(--text-secondary); }
+
+    /* The four figures: a pale ground and an icon in the tile's kind colour (k- class). */
+    .sa-tile { background-image: linear-gradient(160deg, var(--k-soft) 10%, var(--surface-raised) 90%); }
+    .sa-tile .sub { color: var(--text-secondary); }
+    .sa-tile .lbl { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-weight: 500; }
+    .sa-tile-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--k); color: var(--surface-raised); }
+    .sa-tile .val { margin-top: 8px; }
     .sa-chip i { width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint); }
     .sa-chip.is-ok i { background: var(--state-success); }
     .sa-chip.is-warn i { background: var(--state-warning); }
@@ -300,7 +311,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
 
     .sa-staff { list-style: none; margin: 0; padding: 0 var(--space-4) var(--space-4); display: grid; gap: 4px; }
     .sa-staff li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: var(--space-3); align-items: center; padding: 6px 4px; }
-    .sa-av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 13px; }
+    .sa-av { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--k-soft, var(--accent-soft)); color: var(--k, var(--accent)); font-weight: 700; font-size: 13px; }
     .sa-staff b { display: block; font-size: 14px; color: var(--text-primary); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .sa-staff small { font-size: 12px; color: var(--text-muted); }
     .sa-staff .when { font-size: 12px; color: var(--text-muted); text-align: right; white-space: nowrap; }
@@ -312,8 +323,8 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
 
     .sa-links { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--space-2); padding: 0 var(--space-4) var(--space-4); }
     .sa-links a { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); color: var(--text-secondary); text-decoration: none; font-size: 14px; background: var(--surface-raised); }
-    .sa-links a:hover { border-color: var(--accent); color: var(--accent); }
-    .sa-links svg { flex: 0 0 auto; color: var(--accent); }
+    .sa-links a:hover { border-color: var(--k, var(--accent)); color: var(--text-primary); }
+    .sa-links-ico { flex: 0 0 auto; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--k-soft, var(--accent-soft)); color: var(--k, var(--accent)); }
 
     .sa-sys { margin: 0 var(--space-4) var(--space-4); }
 
@@ -344,10 +355,10 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
 </div>
 
 <div class="rp-tiles">
-    <div class="rp-tile"><div class="lbl">Tests finished today</div><div class="val" data-count="<?= $testsToday ?>"><?= number_format($testsToday) ?></div><div class="sub"><?= number_format($active7) ?> students active this week</div></div>
-    <div class="rp-tile"><div class="lbl">New users today</div><div class="val" data-count="<?= $newUsersToday ?>"><?= number_format($newUsersToday) ?></div><div class="sub">By sign-up or Google</div></div>
-    <div class="rp-tile"><div class="lbl">Income this month</div><div class="val" data-count="<?= number_format($month['income'] / 100, 2, '.', '') ?>" data-dec="<?= $month['income'] % 100 === 0 ? 0 : 2 ?>" data-prefix="₹"><?= e(Plans::money((int)$month['income'])) ?></div><div class="sub"><?= number_format((int)$month['payers']) ?> paying <?= (int)$month['payers'] === 1 ? 'user' : 'users' ?></div></div>
-    <div class="rp-tile"><div class="lbl">Database</div><div class="val"><?= e(human_bytes($dbBytes)) ?></div><div class="sub"><?= number_format($uploadFiles) ?> pictures, <?= e(human_bytes($uploadBytes)) ?></div></div>
+    <div class="rp-tile sa-tile k-violet"><div class="lbl"><span class="sa-tile-ico"><?= nav_icon('attempts') ?></span>Tests finished today</div><div class="val" data-count="<?= $testsToday ?>"><?= number_format($testsToday) ?></div><div class="sub"><?= number_format($active7) ?> students active this week</div></div>
+    <div class="rp-tile sa-tile k-blue"><div class="lbl"><span class="sa-tile-ico"><?= nav_icon('users') ?></span>New users today</div><div class="val" data-count="<?= $newUsersToday ?>"><?= number_format($newUsersToday) ?></div><div class="sub">By sign-up or Google</div></div>
+    <div class="rp-tile sa-tile k-indigo"><div class="lbl"><span class="sa-tile-ico"><?= nav_icon('super-revenue') ?></span>Income this month</div><div class="val" data-count="<?= number_format($month['income'] / 100, 2, '.', '') ?>" data-dec="<?= $month['income'] % 100 === 0 ? 0 : 2 ?>" data-prefix="₹"><?= e(Plans::money((int)$month['income'])) ?></div><div class="sub"><?= number_format((int)$month['payers']) ?> paying <?= (int)$month['payers'] === 1 ? 'user' : 'users' ?></div></div>
+    <div class="rp-tile sa-tile k-teal"><div class="lbl"><span class="sa-tile-ico"><?= nav_icon('super-backup') ?></span>Database</div><div class="val"><?= e(human_bytes($dbBytes)) ?></div><div class="sub"><?= number_format($uploadFiles) ?> pictures, <?= e(human_bytes($uploadBytes)) ?></div></div>
 </div>
 
 <div class="sa-grid">
@@ -399,7 +410,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
         <ul class="sa-staff">
             <?php foreach ($staff as $s): $name = (string)($s['display_name'] ?: $s['username']); ?>
                 <li>
-                    <span class="sa-av" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
+                    <span class="sa-av k-<?= e($roleKind[$s['role']] ?? 'indigo') ?>" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
                     <span><b><?= e($name) ?></b><small><?= e($roleLabel[$s['role']] ?? (string)$s['role']) ?> · <?= e((string)$s['username']) ?></small></span>
                     <span class="when"><?= $s['last_login_at'] ? 'Signed in ' . e(ago((int)strtotime((string)$s['last_login_at']))) : 'Never signed in' ?></span>
                 </li>
@@ -486,15 +497,15 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
     <div class="sa-head"><h3>Super admin tools</h3></div>
     <div class="sa-links">
         <?php foreach ([
-            'super-app' => ['App details and logo', 'super/app.php'], 'super-signin' => ['Sign-in and email', 'super/signin.php'],
-            'super-admins' => ['Admins', 'super/admins.php'], 'super-staff-logins' => ['Staff security', 'super/staff_logins.php'],
-            'super-mail-log' => ['Email log', 'super/mail_log.php'],
-            'super-setup' => ['Site profile', 'super/setup.php'],
-            'super-courses' => ['Courses', 'admin/courses.php'], 'super-subjects' => ['Subjects', 'admin/subjects.php'], 'super-staff-activity' => ['Staff activity', 'super/staff_activity.php'],
-            'super-ai' => ['AI helpers', 'super/ai.php'], 'super-revenue' => ['Revenue', 'super/revenue.php'],
-            'super-logs' => ['Error log', 'super/logs.php'], 'super-backup' => ['Backup', 'super/backup.php'],
-        ] as $key => [$label, $path]): ?>
-            <a href="<?= e(url($path)) ?>"><?= nav_icon($key) ?><?= e($label) ?></a>
+            'super-app' => ['App details and logo', 'super/app.php', 'indigo'], 'super-signin' => ['Sign-in and email', 'super/signin.php', 'pink'],
+            'super-admins' => ['Admins', 'super/admins.php', 'blue'], 'super-staff-logins' => ['Staff security', 'super/staff_logins.php', 'violet'],
+            'super-mail-log' => ['Email log', 'super/mail_log.php', 'pink'],
+            'super-setup' => ['Site profile', 'super/setup.php', 'indigo'],
+            'super-courses' => ['Courses', 'admin/courses.php', 'teal'], 'super-subjects' => ['Subjects', 'admin/subjects.php', 'teal'], 'super-staff-activity' => ['Staff activity', 'super/staff_activity.php', 'blue'],
+            'super-ai' => ['AI helpers', 'super/ai.php', 'violet'], 'super-revenue' => ['Revenue', 'super/revenue.php', 'indigo'],
+            'super-logs' => ['Error log', 'super/logs.php', 'orange'], 'super-backup' => ['Backup', 'super/backup.php', 'orange'],
+        ] as $key => [$label, $path, $kind]): ?>
+            <a class="k-<?= e($kind) ?>" href="<?= e(url($path)) ?>"><span class="sa-links-ico"><?= nav_icon($key) ?></span><?= e($label) ?></a>
         <?php endforeach; ?>
     </div>
 </div>

@@ -4169,7 +4169,19 @@ member's menu, where Sign out asks first in the panel's own dialog (the
 form still posts to `logout.php` without script). The footer gives the
 name, links, contact and a Local copy / Live site chip from `APP_ENV`.
 Neutral base, one accent colour, and colour used only to carry meaning
-— green correct, red wrong, amber warning. Nothing else is coloured.
+— green correct, red wrong, amber warning. Nothing else is coloured,
+with one exception (2.2.0, owner's request): the three staff dashboards
+(admin, teacher, super admin) give each kind of thing its own colour, the
+`--kind-` tokens in `tokens.css` (students blue, tests violet, classes
+teal, messages pink, money indigo, questions orange), each with a pale
+`-soft` ground. A `k-<kind>` class (`admin-dashboard.css`, which all three
+load) sets `--k` and `--k-soft` on a tile, chip, quick action or card, and
+the piece reads them; without one it looks as before. Text keeps the text
+tokens: the colour is on the icon and the ground, never on a figure. A
+teacher's batch keeps one colour (`$batchKind`, by its id) on its card and
+on its classes' rows. Green, red and amber still mean only right, wrong
+and a warning (a class's stage, the urgent band); a kind colour never
+stands for them. A new tile or waiting-work chip names its kind.
 
 Both sides share `assets/css/tokens.css`. Never hard-code a colour in a
 page or a component; add a token.

@@ -1,14 +1,27 @@
 /*
  * The admin's dashboard (admin/dashboard.php, 1.96.0). Staff tokens only, so
  * light and dark follow the theme switch. The charts keep the dash- styles
- * in admin.css; everything here is the page's own layout.
+ * in admin.css; everything here is the page's own layout. The teacher's and
+ * the super admin's dashboards load it too.
  */
 
+/* ---- a colour per kind of thing (2.2.0, owner's request) ----
+   A k- class on a tile, chip, quick action or card sets --k (the ink) and
+   --k-soft (its pale ground); the pieces below read them, and look as they
+   did before without one. Text keeps the text tokens: the colour is on the
+   icon and the ground, never on a number. */
+.k-blue   { --k: var(--kind-blue);   --k-soft: var(--kind-blue-soft); }
+.k-violet { --k: var(--kind-violet); --k-soft: var(--kind-violet-soft); }
+.k-teal   { --k: var(--kind-teal);   --k-soft: var(--kind-teal-soft); }
+.k-pink   { --k: var(--kind-pink);   --k-soft: var(--kind-pink-soft); }
+.k-indigo { --k: var(--kind-indigo); --k-soft: var(--kind-indigo-soft); }
+.k-orange { --k: var(--kind-orange); --k-soft: var(--kind-orange-soft); }
+
 /* ---- the band at the top: greeting, what is happening now, quick actions ---- */
-.ad-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 20px; }
+.ad-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px 24px; flex-wrap: wrap; margin-bottom: 20px; padding: 22px 24px; border: 1px solid var(--border); border-radius: 16px; background: linear-gradient(115deg, var(--kind-violet-soft) 0%, var(--kind-blue-soft) 50%, var(--kind-teal-soft) 100%); }
 .ad-hero h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
-.ad-hero p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 0 0; font-size: 15px; color: var(--text-muted); }
-.ad-live { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-secondary); font-size: 14px; }
+.ad-hero p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 6px 0 0; font-size: 15px; color: var(--text-secondary); }
+.ad-live { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px; border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-secondary); font-size: 14px; }
 .ad-live.is-on { background: var(--state-success-soft); color: var(--state-success); font-weight: 600; }
 .ad-live i { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: ad-pulse 1.6s ease-in-out infinite; }
 @keyframes ad-pulse { 50% { opacity: .35; } }
@@ -16,8 +29,8 @@
 
 .ad-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .ad-action { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 14px 0 6px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--text-primary); font-size: 14px; font-weight: 500; text-decoration: none; box-shadow: var(--shadow-sm); transition: border-color .15s, box-shadow .15s; }
-.ad-action:hover, .ad-action:focus-visible { border-color: var(--accent); box-shadow: var(--shadow-md); color: var(--text-primary); text-decoration: none; }
-.ad-action-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.ad-action:hover, .ad-action:focus-visible { border-color: var(--k, var(--accent)); box-shadow: var(--shadow-md); color: var(--text-primary); text-decoration: none; }
+.ad-action-ico { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--k-soft, var(--accent-soft)); color: var(--k, var(--accent)); }
 
 /* ---- what cannot wait ---- */
 .ad-urgent { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; padding: 14px 18px; border: 1px solid var(--state-danger); border-radius: var(--radius-lg); background: var(--state-danger-soft); color: var(--state-danger); }
@@ -29,10 +42,13 @@
 .ad-tiles { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
 @media (max-width: 1500px) { .ad-tiles.is-many { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 900px) { .ad-tiles, .ad-tiles.is-many { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.ad-tile { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); box-shadow: var(--shadow-sm); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
-a.ad-tile:hover, a.ad-tile:focus-visible { border-color: var(--accent); box-shadow: var(--shadow-md); transform: translateY(-1px); color: inherit; text-decoration: none; }
+/* The pale ground fades towards the foot; on it the small line takes the darker grey, which reads on both. */
+.ad-tile { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 18px 20px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); background-image: linear-gradient(160deg, var(--k-soft, var(--surface-raised)) 10%, var(--surface-raised) 90%); box-shadow: var(--shadow-sm); color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.ad-tile:hover, a.ad-tile:focus-visible { border-color: var(--k, var(--accent)); box-shadow: var(--shadow-md); transform: translateY(-1px); color: inherit; text-decoration: none; }
 .ad-tile-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
-.ad-tile-ico { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px; background: var(--accent-soft); color: var(--accent); }
+.ad-tile-ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.ad-tile[class*=" k-"] .ad-tile-ico { background: var(--k); color: var(--surface-raised); }
+.ad-tile[class*=" k-"] .ad-tile-sub { color: var(--text-secondary); }
 .ad-tile-label { font-size: 14px; font-weight: 500; color: var(--text-secondary); line-height: 1.25; }
 .ad-tile-value { font-size: 28px; font-weight: 700; letter-spacing: -.03em; line-height: 1.2; color: var(--text-primary); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .ad-tile-sub { font-size: 13px; color: var(--text-muted); }
@@ -78,9 +94,10 @@ a.ad-tile:hover, a.ad-tile:focus-visible { border-color: var(--accent); box-shad
 
 /* Waiting for you: one big chip per kind of work. */
 .ad-work { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
-.ad-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-sunken); color: var(--text-primary); text-decoration: none; transition: border-color .15s, background .15s; }
-.ad-chip:hover, .ad-chip:focus-visible { border-color: var(--accent); background: var(--surface-raised); color: var(--text-primary); text-decoration: none; }
+.ad-chip { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 10px; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--k-soft, var(--surface-sunken)); color: var(--text-primary); text-decoration: none; transition: border-color .15s, background .15s; }
+.ad-chip:hover, .ad-chip:focus-visible { border-color: var(--k, var(--accent)); background: var(--surface-raised); color: var(--text-primary); text-decoration: none; }
 .ad-chip-ico { grid-row: span 2; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--state-warning-soft); color: var(--state-warning); }
+.ad-chip[class*=" k-"] .ad-chip-ico { background: var(--k); color: var(--surface-raised); }
 .ad-chip strong { font-size: 20px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .ad-chip span:last-child { font-size: 13px; color: var(--text-secondary); line-height: 1.3; }
 .ad-clear { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--text-secondary); }
@@ -127,6 +144,7 @@ a.ad-tile:hover, a.ad-tile:focus-visible { border-color: var(--accent); box-shad
 .ad-imports .ui-badge { flex: none; }
 
 @media (max-width: 560px) {
+    .ad-hero { padding: 16px; }
     .ad-hero h1 { font-size: 24px; }
     .ad-tiles { gap: 12px; }
     .ad-tile { padding: 14px; }

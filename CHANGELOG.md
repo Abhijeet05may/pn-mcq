@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.2.0 — 9 December 2026
+
+No migration.
+
+- **Colour on the dashboards.** The admin's, the teacher's and the super
+  admin's dashboards are brighter, at the owner's request: the greeting is
+  on a soft band of colour, and each kind of thing has a colour of its own,
+  the same on every dashboard: students blue, tests violet, classes teal,
+  messages and doubts pink, money indigo, questions orange. Each figure tile
+  has a pale ground and its icon in that colour; each "Waiting for you" chip
+  (all amber before) and each quick action takes the colour of its kind.
+- On the teacher's dashboard each batch keeps one colour, shown down the
+  edge of its classes in Today's classes and on its card under My batches,
+  so a class is matched to its batch at a glance. The "On now / Next class"
+  line is on a teal band.
+- On the super admin's dashboard the four figures have icons, the tools
+  below them coloured icons, and each person in the staff list an initial in
+  their role's colour.
+- Green, red and amber still mean only right, wrong and a warning (a class
+  not marked, the default password band); the new colours never stand for
+  them. Every colour was checked in light and dark: icons and text keep at
+  least 4.5:1 against their ground.
+- Files: `assets/css/tokens.css`, `assets/css/admin-dashboard.css`,
+  `assets/css/teacher-dashboard.css`, `admin/dashboard.php`,
+  `teacher/index.php`, `super/index.php`, `lib/Help.php`.
+
 ## 2.1.0 — 9 December 2026
 
 No migration.

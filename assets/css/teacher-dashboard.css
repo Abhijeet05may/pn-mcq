@@ -1,7 +1,8 @@
 /*
  * The teacher's dashboard (teacher/index.php, 2.1.0). Builds on the admin
  * dashboard's ad- pieces (admin-dashboard.css); staff tokens only, so light
- * and dark follow the theme switch.
+ * and dark follow the theme switch. Since 2.2.0 each batch keeps one kind
+ * colour (a k- class), on its card and on its classes' rows.
  */
 
 /* ---- the punch beside the greeting ---- */
@@ -16,11 +17,11 @@
 
 /* ---- the class on now, or next ---- */
 .td-next[hidden] { display: none; }
-.td-next { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; background: var(--accent-soft); color: var(--text-primary); }
-.td-next-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-raised); color: var(--accent); }
-.td-next strong { display: block; font-size: 15px; color: var(--accent); }
+.td-next { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border: 1px solid var(--border); border-radius: 10px; background: linear-gradient(115deg, var(--kind-teal-soft), var(--kind-blue-soft)); color: var(--text-primary); }
+.td-next-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--kind-teal); color: var(--surface-raised); }
+.td-next strong { display: block; font-size: 15px; color: var(--kind-teal); }
 .td-next.is-now strong { color: var(--state-success); }
-.td-next.is-now .td-next-ico { color: var(--state-success); }
+.td-next.is-now .td-next-ico { background: var(--state-success); color: var(--surface-raised); }
 .td-next-what { display: block; font-size: 14px; color: var(--text-secondary); overflow-wrap: anywhere; }
 .td-done-line { margin-bottom: 12px; }
 
@@ -30,6 +31,8 @@
 .td-class:first-child { border-top: 0; }
 .td-class.is-next { border-radius: 10px; background: var(--surface-sunken); border-top-color: transparent; }
 .td-class.is-next + .td-class { border-top-color: transparent; }
+/* The batch's colour down the left edge of the row. */
+.td-class[class*=" k-"] { box-shadow: inset 3px 0 0 var(--k); }
 .td-time { grid-area: time; align-self: start; display: grid; font-size: 15px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .td-time small { font-size: 12px; font-weight: 400; color: var(--text-muted); }
 .td-what { grid-area: what; display: grid; gap: 1px; min-width: 0; font-size: 14px; }
@@ -72,8 +75,10 @@
 
 /* ---- batches ---- */
 .td-batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-.td-batch { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-sunken); color: var(--text-primary); text-decoration: none; transition: border-color .15s, background .15s; }
-a.td-batch:hover, a.td-batch:focus-visible { border-color: var(--accent); background: var(--surface-raised); color: var(--text-primary); text-decoration: none; }
+.td-batch { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--border); border-left: 4px solid var(--k, var(--border)); border-radius: 10px; background: var(--k-soft, var(--surface-sunken)); color: var(--text-primary); text-decoration: none; transition: border-color .15s, background .15s; }
+a.td-batch:hover, a.td-batch:focus-visible { border-color: var(--k, var(--accent)); background: var(--surface-raised); color: var(--text-primary); text-decoration: none; }
+.td-batch[class*=" k-"] .td-batch-sub { color: var(--text-secondary); }
+.td-batch .td-tag { background: var(--surface-raised); }
 .td-batch-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .td-batch-sub { font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
 .td-batch-count { margin-top: 6px; font-size: 13px; color: var(--text-secondary); }

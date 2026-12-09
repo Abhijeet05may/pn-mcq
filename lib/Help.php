@@ -755,7 +755,7 @@ final class Help
                 'Start class and End class punch the class from here, the same as on Punch in / out; the button shows from half an hour before the class. Mark taught opens the class on My classes, and saving brings you back here.',
                 'The top bar of every page shows your class on now, or your next one today. Press it to come back to this list.',
                 'Waiting for you counts what needs you: doubts, homework and written answers to check, results to publish, unread messages, classes not marked and more. Press one to open it.',
-                'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students.',
+                'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students. Each batch has its own colour, on its card and down the edge of its classes, so you can tell at a glance which batch a class is.',
                 'You see each student\'s name, roll number and marks. Never a mobile number or an email.',
                 'Latest papers lists your students\' five newest finished tests; See all lists every one. Open a paper to go through it question by question.',
                 'Needs a look lists the first of your students at risk: attendance low, marks low or falling, no test lately, or homework not handed in, by the limits the admin sets. See all opens the whole list.',

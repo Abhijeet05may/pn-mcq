@@ -207,35 +207,36 @@ $scheduled = !$seePatterns ? [] : Db::all(
 // ---- what is waiting for somebody -------------------------------------------------------------------
 //
 // Work: one chip per kind of waiting work, each to the page that clears it, only while the
-// feature is on, the person may open that page, and something waits. Urgent: things that can
-// lock people out or lose data, shown in red above everything.
+// feature is on, the person may open that page, and something waits; its colour is its kind's
+// (the k- classes in admin-dashboard.css). Urgent: things that can lock people out or lose data,
+// shown in red above everything.
 
 $work = [];
-$chip = static function (bool $on, string $page, callable $count, string $one, string $many, string $icon) use (&$work, $may, $safely): void {
+$chip = static function (bool $on, string $page, callable $count, string $one, string $many, string $icon, string $kind) use (&$work, $may, $safely): void {
     if (!$on || !$may($page)) {
         return;
     }
     $n = (int)$safely($count, 0);
     if ($n > 0) {
-        $work[] = ['n' => $n, 'label' => $n === 1 ? $one : $many, 'link' => url($page), 'icon' => $icon];
+        $work[] = ['n' => $n, 'label' => $n === 1 ? $one : $many, 'link' => url($page), 'icon' => $icon, 'kind' => $kind];
     }
 };
 $viewer = static fn(): array => Chat::staffViewer(Auth::user());
 $chip(Features::on('doubts'), 'admin/doubts.php', static fn() => Db::value("SELECT COUNT(*) FROM doubts WHERE status = 'open'" . Branch::andStudentIn('student_id')),
-    'doubt to answer', 'doubts to answer', 'help');
-$chip(Features::on('tickets') && Ticket::ready(), 'admin/tickets.php', static fn() => Ticket::waitingCount(), 'ticket waiting', 'tickets waiting', 'ticket');
-$chip(Features::on('chat'), 'admin/chat.php', static fn() => Chat::unreadCount($viewer()) + count(Chat::officeWaiting($viewer())), 'message to read', 'messages to read', 'chat');
-$chip(Features::on('contact'), 'admin/messages.php', static fn() => ContactMessage::waiting(), 'website message', 'website messages', 'mail');
-$chip(Features::on('crm') && Enquiry::ready(), 'admin/enquiries.php', static fn() => Enquiry::dueCount(), 'enquiry to call back', 'enquiries to call back', 'phone');
-$chip(Features::on('admission') && Admission::ready(), 'admin/admission.php', static fn() => Admission::waitingCount(), 'admission form', 'admission forms', 'form');
-$chip(Features::on('leave') && Leave::ready(), 'admin/leave.php', static fn() => Leave::pendingCount(), 'leave request', 'leave requests', 'leave');
-$chip(Features::on('timetable') && ClassChange::ready(), 'admin/timetable.php', static fn() => ClassChange::pendingCount(), 'class change asked for', 'class changes asked for', 'clock');
-$chip(Features::on('attendance') && Attendance::ready(), 'admin/attendance.php', static fn() => Attendance::pendingCount(), 'attendance correction', 'attendance corrections', 'check');
-$chip(KeyChallenge::ready(), 'admin/challenges.php', static fn() => KeyChallenge::waitingCount(), 'answer key challenged', 'answer keys challenged', 'flag');
+    'doubt to answer', 'doubts to answer', 'help', 'pink');
+$chip(Features::on('tickets') && Ticket::ready(), 'admin/tickets.php', static fn() => Ticket::waitingCount(), 'ticket waiting', 'tickets waiting', 'ticket', 'pink');
+$chip(Features::on('chat'), 'admin/chat.php', static fn() => Chat::unreadCount($viewer()) + count(Chat::officeWaiting($viewer())), 'message to read', 'messages to read', 'chat', 'pink');
+$chip(Features::on('contact'), 'admin/messages.php', static fn() => ContactMessage::waiting(), 'website message', 'website messages', 'mail', 'pink');
+$chip(Features::on('crm') && Enquiry::ready(), 'admin/enquiries.php', static fn() => Enquiry::dueCount(), 'enquiry to call back', 'enquiries to call back', 'phone', 'blue');
+$chip(Features::on('admission') && Admission::ready(), 'admin/admission.php', static fn() => Admission::waitingCount(), 'admission form', 'admission forms', 'form', 'blue');
+$chip(Features::on('leave') && Leave::ready(), 'admin/leave.php', static fn() => Leave::pendingCount(), 'leave request', 'leave requests', 'leave', 'teal');
+$chip(Features::on('timetable') && ClassChange::ready(), 'admin/timetable.php', static fn() => ClassChange::pendingCount(), 'class change asked for', 'class changes asked for', 'clock', 'teal');
+$chip(Features::on('attendance') && Attendance::ready(), 'admin/attendance.php', static fn() => Attendance::pendingCount(), 'attendance correction', 'attendance corrections', 'check', 'teal');
+$chip(KeyChallenge::ready(), 'admin/challenges.php', static fn() => KeyChallenge::waitingCount(), 'answer key challenged', 'answer keys challenged', 'flag', 'violet');
 $chip(true, 'qbank/question_reports.php', static fn() => Db::value("SELECT COUNT(DISTINCT question_id) FROM question_reports WHERE status = 'open'"),
-    'question reported by students', 'questions reported by students', 'flag');
-$chip(Features::on('notes'), 'qbank/notes_review.php', static fn() => Notes::pendingCount(), 'study file to approve', 'study files to approve', 'file');
-$chip(Features::on('videos') && Lectures::ready(), 'admin/lectures.php', static fn() => (int)(Lectures::pendingCount()['n'] ?? 0), 'lecture to approve', 'lectures to approve', 'play');
+    'question reported by students', 'questions reported by students', 'flag', 'orange');
+$chip(Features::on('notes'), 'qbank/notes_review.php', static fn() => Notes::pendingCount(), 'study file to approve', 'study files to approve', 'file', 'indigo');
+$chip(Features::on('videos') && Lectures::ready(), 'admin/lectures.php', static fn() => (int)(Lectures::pendingCount()['n'] ?? 0), 'lecture to approve', 'lectures to approve', 'play', 'violet');
 
 $urgent = [];
 // The schema file ships a password, and that file is in the repository, so the password is public knowledge.
@@ -367,45 +368,46 @@ $trend = match (true) {
     default => $plural(-$diff, 'fewer', 'fewer') . ' than last week',
 };
 $tiles = [];
-$tiles[] = ['Tests this week', number_format($week), $trend, $seeAttempts ? url('admin/attempts.php') : null, 'check'];
+// Each tile: label, figure, small line, link, icon, kind (its colour).
+$tiles[] = ['Tests this week', number_format($week), $trend, $seeAttempts ? url('admin/attempts.php') : null, 'check', 'violet'];
 if ($seeReports) {
     $tiles[] = ['Average score', ($month['avg_pct'] ?? null) !== null ? round((float)$month['avg_pct']) . '%' : '—',
-        'in ' . $plural((int)($month['finished'] ?? 0), 'test') . ', last 30 days', url('admin/reports.php'), 'target'];
-    $tiles[] = ['Active students', number_format((int)($month['students'] ?? 0)), 'took a test in 30 days', url('admin/reports.php'), 'users'];
+        'in ' . $plural((int)($month['finished'] ?? 0), 'test') . ', last 30 days', url('admin/reports.php'), 'target', 'pink'];
+    $tiles[] = ['Active students', number_format((int)($month['students'] ?? 0)), 'took a test in 30 days', url('admin/reports.php'), 'users', 'blue'];
 }
 if ($seeStudents) {
     $type = Student::typeSql(Student::TYPE_STUDENT, 's');
     $active = (int)Db::value("SELECT COUNT(*) FROM students s WHERE s.deleted_at IS NULL AND s.is_active = 1 AND $type" . Branch::andIn('s'));
     $joined = (int)Db::value("SELECT COUNT(*) FROM students s WHERE s.deleted_at IS NULL AND $type AND s.created_at >= ?" . Branch::andIn('s'), [date('Y-m-01') . ' 00:00:00']);
-    $tiles[] = ['Enrolled students', number_format($active), $joined > 0 ? $plural($joined, 'new', 'new') . ' this month' : 'no one new this month', url('admin/students.php'), 'school'];
+    $tiles[] = ['Enrolled students', number_format($active), $joined > 0 ? $plural($joined, 'new', 'new') . ' this month' : 'no one new this month', url('admin/students.php'), 'school', 'teal'];
 }
 if ($seeFees) {
-    $tiles[] = ['Fees received', Fees::money(Fees::receivedTotals(date('Y-m-01'), $todayDate)), 'this month', url('admin/fees.php'), 'rupee'];
+    $tiles[] = ['Fees received', Fees::money(Fees::receivedTotals(date('Y-m-01'), $todayDate)), 'this month', url('admin/fees.php'), 'rupee', 'indigo'];
 }
 if ($seeBank) {
-    $tiles[] = ['Questions', number_format((int)($bank['live'] ?? 0)), 'in ' . $plural($chapterCount, 'chapter'), url('qbank/questions.php'), 'book'];
+    $tiles[] = ['Questions', number_format((int)($bank['live'] ?? 0)), 'in ' . $plural($chapterCount, 'chapter'), url('qbank/questions.php'), 'book', 'orange'];
 }
 
 // ---- quick actions: the commonest jobs, only those this person may do ----------------------------------
 
 $actions = [];
 if ($may('qbank/question_edit.php')) {
-    $actions[] = ['New question', url('qbank/question_edit.php'), 'plus'];
+    $actions[] = ['New question', url('qbank/question_edit.php'), 'plus', 'orange'];
 }
 if ($seeImports) {
-    $actions[] = ['Upload questions', url('qbank/bulk_upload.php'), 'upload'];
+    $actions[] = ['Upload questions', url('qbank/bulk_upload.php'), 'upload', 'pink'];
 }
 if ($seePatterns) {
-    $actions[] = ['New mock paper', url('admin/pattern_edit.php?mode=mock'), 'paper'];
+    $actions[] = ['New mock paper', url('admin/pattern_edit.php?mode=mock'), 'paper', 'violet'];
 }
 if ($seeStudents) {
-    $actions[] = ['Add a student', url('admin/student_edit.php'), 'user'];
+    $actions[] = ['Add a student', url('admin/student_edit.php'), 'user', 'blue'];
 }
 if (Features::on('bulk') && $may('admin/bulk.php')) {
-    $actions[] = ['Send a message', url('admin/bulk.php'), 'mail'];
+    $actions[] = ['Send a message', url('admin/bulk.php'), 'mail', 'teal'];
 }
 if ($seeReports) {
-    $actions[] = ['Reports', url('admin/reports.php'), 'chart'];
+    $actions[] = ['Reports', url('admin/reports.php'), 'chart', 'indigo'];
 }
 
 $hour  = (int)date('G');
@@ -480,8 +482,8 @@ $nowHm = date('H:i');
   </div>
   <?php if ($actions): ?>
     <nav class="ad-actions" aria-label="Quick actions">
-      <?php foreach ($actions as [$label, $href, $ic]): ?>
-        <a class="ad-action" href="<?= e($href) ?>"><span class="ad-action-ico"><?= $icon($ic, 18) ?></span><?= e($label) ?></a>
+      <?php foreach ($actions as [$label, $href, $ic, $kind]): ?>
+        <a class="ad-action k-<?= e($kind) ?>" href="<?= e($href) ?>"><span class="ad-action-ico"><?= $icon($ic, 18) ?></span><?= e($label) ?></a>
       <?php endforeach; ?>
     </nav>
   <?php endif; ?>
@@ -500,8 +502,8 @@ $nowHm = date('H:i');
 
 <?php // One row of tiles on a computer whatever their number: three a row when there are more than four and less room. ?>
 <div class="ad-tiles<?= count($tiles) > 4 ? ' is-many' : '' ?>" style="--n: <?= count($tiles) ?>;">
-  <?php foreach ($tiles as [$label, $value, $sub, $link, $ic]): ?>
-    <?= $link ? '<a class="ad-tile" href="' . e($link) . '">' : '<div class="ad-tile">' ?>
+  <?php foreach ($tiles as [$label, $value, $sub, $link, $ic, $kind]): ?>
+    <?= $link ? '<a class="ad-tile k-' . e($kind) . '" href="' . e($link) . '">' : '<div class="ad-tile k-' . e($kind) . '">' ?>
       <span class="ad-tile-head"><span class="ad-tile-ico"><?= $icon($ic, 16) ?></span><span class="ad-tile-label"><?= e($label) ?></span></span>
       <span class="ad-tile-value"><?= e($value) ?></span>
       <span class="ad-tile-sub"><?= e($sub) ?></span>
@@ -586,7 +588,7 @@ $nowHm = date('H:i');
       <?php if ($work): ?>
         <div class="ad-work">
           <?php foreach ($work as $w): ?>
-            <a class="ad-chip" href="<?= e($w['link']) ?>">
+            <a class="ad-chip k-<?= e($w['kind']) ?>" href="<?= e($w['link']) ?>">
               <span class="ad-chip-ico"><?= $icon($w['icon'], 16) ?></span>
               <strong><?= number_format($w['n']) ?></strong>
               <span><?= e($w['label']) ?></span>

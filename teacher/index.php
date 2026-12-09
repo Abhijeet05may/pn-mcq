@@ -78,59 +78,65 @@ $hours = $punchOn ? $safely(static fn() => Attendance::hours($tid, date('Y-m', $
 // ---- waiting for you: one chip per kind of work, each to the page that clears it ---------------------
 
 $work = [];
-$chip = static function (string $feature, string $page, callable $count, string $one, string $many, string $icon, ?callable $link = null) use (&$work, $may, $safely): void {
+// $kind is the chip's colour (the k- classes in admin-dashboard.css): tests violet, classes teal,
+// messages pink, parents blue, homework orange.
+$chip = static function (string $feature, string $page, callable $count, string $one, string $many, string $icon, string $kind, ?callable $link = null) use (&$work, $may, $safely): void {
     if (!$may($feature, $page)) {
         return;
     }
     $n = (int)$safely($count, 0);
     if ($n > 0) {
-        $work[] = ['n' => $n, 'label' => $n === 1 ? $one : $many, 'link' => url($link ? $link() : $page), 'icon' => $icon];
+        $work[] = ['n' => $n, 'label' => $n === 1 ? $one : $many, 'link' => url($link ? $link() : $page), 'icon' => $icon, 'kind' => $kind];
     }
 };
 // The one row's own page when there is just one, else the list.
 $oneOr = static fn(array $rows, string $one, string $list): string => count($rows) === 1 ? $one . (int)$rows[0]['id'] : $list;
 
-$chip('doubts', 'teacher/doubts.php', static fn() => Teacher::doubtCounts($tid)['open'], 'doubt to answer', 'doubts to answer', 'help');
-$chip('homework', 'teacher/homework.php', static fn() => Homework::waitingCount($tid), 'homework to check', 'homework to check', 'file');
+$chip('doubts', 'teacher/doubts.php', static fn() => Teacher::doubtCounts($tid)['open'], 'doubt to answer', 'doubts to answer', 'help', 'pink');
+$chip('homework', 'teacher/homework.php', static fn() => Homework::waitingCount($tid), 'homework to check', 'homework to check', 'file', 'orange');
 $toCheck = $may('class_tests', 'teacher/tests.php') ? $safely(static fn() => TeacherTest::toCheck($tid), []) : [];
 $chip('class_tests', 'teacher/tests.php', static fn() => array_sum(array_map(static fn($t) => (int)$t['n'], $toCheck)),
-    'written answer to check', 'written answers to check', 'pen', static fn() => $oneOr($toCheck, 'teacher/test_check.php?id=', 'teacher/tests.php'));
+    'written answer to check', 'written answers to check', 'pen', 'violet', static fn() => $oneOr($toCheck, 'teacher/test_check.php?id=', 'teacher/tests.php'));
 $toPublish = $may('class_tests', 'teacher/tests.php') ? $safely(static fn() => TeacherTest::waitingToPublish($tid), []) : [];
-$chip('class_tests', 'teacher/tests.php', static fn() => count($toPublish), 'class test result to publish', 'class test results to publish', 'flag',
+$chip('class_tests', 'teacher/tests.php', static fn() => count($toPublish), 'class test result to publish', 'class test results to publish', 'flag', 'violet',
     static fn() => $oneOr($toPublish, 'teacher/test.php?id=', 'teacher/tests.php'));
-$chip('class_tests', 'teacher/tests.php', static fn() => KeyChallenge::waitingCount($tid), 'answer key challenged', 'answer keys challenged', 'alert');
+$chip('class_tests', 'teacher/tests.php', static fn() => KeyChallenge::waitingCount($tid), 'answer key challenged', 'answer keys challenged', 'alert', 'violet');
 $offline = $may('offline_tests', 'teacher/offline_tests.php') ? $safely(static fn() => OfflineTest::waitingToPublish($tid), []) : [];
-$chip('offline_tests', 'teacher/offline_tests.php', static fn() => count($offline), 'offline test to publish', 'offline tests to publish', 'flag',
+$chip('offline_tests', 'teacher/offline_tests.php', static fn() => count($offline), 'offline test to publish', 'offline tests to publish', 'flag', 'violet',
     static fn() => $oneOr($offline, 'teacher/offline_test.php?id=', 'teacher/offline_tests.php'));
 if ($ttOn) {
-    $chip('timetable', 'teacher/classes.php', static fn() => count($unmarked), 'class not marked', 'classes not marked', 'cal',
+    $chip('timetable', 'teacher/classes.php', static fn() => count($unmarked), 'class not marked', 'classes not marked', 'cal', 'teal',
         static fn() => 'teacher/classes.php?week=' . Timetable::monday((string)($unmarked[0]['date'] ?? $today)));
 }
-$chip('chat', 'teacher/chat.php', static fn() => Chat::unreadCount(Chat::staffViewer($me)), 'unread message', 'unread messages', 'chat');
+$chip('chat', 'teacher/chat.php', static fn() => Chat::unreadCount(Chat::staffViewer($me)), 'unread message', 'unread messages', 'chat', 'pink');
 $chip('ptm', 'teacher/ptm.php', static function () use ($tid, $today): int {
     $n = 0;
     foreach (Ptm::forTeacher($tid) as $d) {
         $n += $d['held_on'] === $today ? count($d['bookings']) : 0;
     }
     return $n;
-}, 'parent to meet today', 'parents to meet today', 'user');
+}, 'parent to meet today', 'parents to meet today', 'user', 'blue');
 // The admin's answers of the last three days to their leave and class requests.
 $since = date('Y-m-d H:i:s', strtotime('-3 days', $now));
 $answered = static fn(array $rows): int => count(array_filter($rows, static fn($r) => in_array($r['status'], ['approved', 'rejected'], true) && (string)($r['decided_at'] ?? '') >= $since));
-$chip('leave', 'teacher/leave.php', static fn() => $answered(Leave::of($tid, 10)), 'leave request answered', 'leave requests answered', 'leave');
-$chip('timetable', 'teacher/classes.php', static fn() => $answered(ClassChange::of($tid, 10)), 'class request answered', 'class requests answered', 'cal',
+$chip('leave', 'teacher/leave.php', static fn() => $answered(Leave::of($tid, 10)), 'leave request answered', 'leave requests answered', 'leave', 'teal');
+$chip('timetable', 'teacher/classes.php', static fn() => $answered(ClassChange::of($tid, 10)), 'class request answered', 'class requests answered', 'cal', 'teal',
     static fn() => 'teacher/classes.php#requests');
 
 // ---- figures ------------------------------------------------------------------------------------------
 
 $tiles = [];
-$tiles[] = ['My students', number_format($students), 'in ' . $plural(count($batches), 'batch', 'batches'), null, 'users'];
+// Each tile: label, figure, small line, link, icon, kind (its colour).
+$tiles[] = ['My students', number_format($students), 'in ' . $plural(count($batches), 'batch', 'batches'), null, 'users', 'blue'];
 if ($ttOn) {
-    $tiles[] = ['Classes this week', $weekTaught . ' of ' . $weekPlanned, 'taught so far', url('teacher/classes.php'), 'cal'];
+    $tiles[] = ['Classes this week', $weekTaught . ' of ' . $weekPlanned, 'taught so far', url('teacher/classes.php'), 'cal', 'teal'];
 }
 if ($hours) {
-    $tiles[] = ['Teaching this month', Attendance::duration((int)$hours['class_minutes']), $plural((int)$hours['classes'], 'class', 'classes') . ' taught in ' . date('F', $now), url('teacher/hours.php'), 'clock'];
+    $tiles[] = ['Teaching this month', Attendance::duration((int)$hours['class_minutes']), $plural((int)$hours['classes'], 'class', 'classes') . ' taught in ' . date('F', $now), url('teacher/hours.php'), 'clock', 'indigo'];
 }
+
+// Each batch keeps one colour, on its card and on its classes, so a class is matched to its batch at a glance.
+$batchKind = static fn(int $id): string => ['blue', 'violet', 'teal', 'pink', 'indigo', 'orange'][$id % 6];
 
 // ---- how a class reads -------------------------------------------------------------------------------
 
@@ -248,7 +254,7 @@ require __DIR__ . '/../includes/header.php';
               $st = $c['session_id'] ? ($punches[(int)$c['session_id']] ?? []) : [];
               $covering = ($c['cover_id'] ?? null) !== null && (int)$c['cover_id'] === $tid;
               $isNext = $next && $next['key'] === $c['key']; ?>
-            <li class="td-class is-<?= e($stage) ?><?= $isNext ? ' is-next' : '' ?>" id="c-<?= e($c['key']) ?>">
+            <li class="td-class is-<?= e($stage) ?><?= $isNext ? ' is-next' : '' ?> k-<?= e($batchKind((int)$c['batch_id'])) ?>" id="c-<?= e($c['key']) ?>">
               <span class="td-time"><?= e(Timetable::time($c['starts_at'])) ?><small><?= e(Timetable::time($c['ends_at'])) ?></small></span>
               <span class="td-what">
                 <strong><?= e(implode(' · ', array_filter([(string)($c['subject_name'] ?? ''), (string)$c['batch_name']]))) ?><?php if ($covering): ?> <span class="td-tag">Substitute</span><?php endif; ?><?php if ($c['extra']): ?> <span class="td-tag">Extra class</span><?php endif; ?></strong>
@@ -297,8 +303,8 @@ require __DIR__ . '/../includes/header.php';
 <?php endif; ?>
 
 <div class="ad-tiles td-tiles" style="--n: <?= count($tiles) ?>;">
-  <?php foreach ($tiles as [$label, $value, $sub, $link, $ic]): ?>
-    <?= $link ? '<a class="ad-tile" href="' . e($link) . '">' : '<div class="ad-tile">' ?>
+  <?php foreach ($tiles as [$label, $value, $sub, $link, $ic, $kind]): ?>
+    <?= $link ? '<a class="ad-tile k-' . e($kind) . '" href="' . e($link) . '">' : '<div class="ad-tile k-' . e($kind) . '">' ?>
       <span class="ad-tile-head"><span class="ad-tile-ico"><?= $icon($ic, 16) ?></span><span class="ad-tile-label"><?= e($label) ?></span></span>
       <span class="ad-tile-value"><?= e($value) ?></span>
       <span class="ad-tile-sub"><?= e($sub) ?></span>
@@ -316,7 +322,7 @@ require __DIR__ . '/../includes/header.php';
     <?php else: ?>
       <div class="ad-work">
         <?php foreach ($work as $w): ?>
-          <a class="ad-chip" href="<?= e($w['link']) ?>">
+          <a class="ad-chip k-<?= e($w['kind']) ?>" href="<?= e($w['link']) ?>">
             <span class="ad-chip-ico"><?= $icon($w['icon'], 16) ?></span>
             <strong><?= number_format($w['n']) ?></strong>
             <span><?= e($w['label']) ?></span>
@@ -358,7 +364,7 @@ require __DIR__ . '/../includes/header.php';
         <?php foreach ($batches as $b):
             $tag = $canStudents ? 'a' : 'div';
             $dates = implode(' – ', array_filter([$fmtDate($b['starts_on'] ?? null), $fmtDate($b['ends_on'] ?? null)])); ?>
-          <<?= $tag ?> class="td-batch"<?= $canStudents ? ' href="' . e(url('teacher/batch.php?id=' . (int)$b['id'])) . '"' : '' ?>>
+          <<?= $tag ?> class="td-batch k-<?= e($batchKind((int)$b['id'])) ?>"<?= $canStudents ? ' href="' . e(url('teacher/batch.php?id=' . (int)$b['id'])) . '"' : '' ?>>
             <span class="td-batch-name"><?= e((string)$b['name']) ?><?php if (!empty($b['category'])): ?><span class="td-tag"><?= e(Course::label((string)$b['category'])) ?></span><?php endif; ?></span>
             <span class="td-batch-sub"><?= e(implode(' · ', array_filter([(string)$b['subjects'], (string)($b['session_label'] ?? ''), $b['is_active'] ? '' : 'switched off']))) ?></span>
             <?php if ($dates !== ''): ?><span class="td-batch-sub"><?= e($dates) ?></span><?php endif; ?>

@@ -17,6 +17,11 @@
    Colour carries meaning and nothing else. Green is correct, red is
    wrong, amber is a warning, purple is marked-for-review. Nothing is
    coloured for decoration.
+
+   One exception, at the owner's request (2.2.0): the staff dashboards
+   give each kind of thing its own colour (the --kind- tokens), so a
+   tile, a chip or a quick action can be told apart at a glance. Those
+   colours never stand for right, wrong or a warning.
 ------------------------------------------------------------------ */
 
 /* Every page loads this file: iOS Safari would otherwise enlarge the
@@ -82,6 +87,24 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     --type-numerical-border: #b9d9c4;
     --type-passage-text: #9a5f0b;
     --type-passage-border: #e8d3ae;
+
+    /* -- kinds (dashboards only) -------------------------------------
+     A colour per kind of thing on the staff dashboards: students blue,
+     tests violet, classes teal, messages pink, money indigo, questions
+     orange. The ink is 4.5:1 or more on its soft colour and on the
+     raised surface, in both themes. */
+    --kind-blue: #1d5fbf;
+    --kind-blue-soft: #e7effb;
+    --kind-violet: #6d3fc4;
+    --kind-violet-soft: #f0eafb;
+    --kind-teal: #0e7468;
+    --kind-teal-soft: #e1f3f0;
+    --kind-pink: #b8306f;
+    --kind-pink-soft: #fbe8f0;
+    --kind-indigo: #4338ca;
+    --kind-indigo-soft: #eceefd;
+    --kind-orange: #b8480c;
+    --kind-orange-soft: #fcecdf;
 
     /* -- shape ------------------------------------------------------ */
     --radius: 6px;
@@ -168,6 +191,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
     --type-passage-text: #d9a441;
     --type-passage-border: #453720;
 
+    --kind-blue: #7fb0f5;
+    --kind-blue-soft: #18263a;
+    --kind-violet: #b99cf3;
+    --kind-violet-soft: #251e3a;
+    --kind-teal: #5ec9bb;
+    --kind-teal-soft: #132b2a;
+    --kind-pink: #f08dbd;
+    --kind-pink-soft: #311b28;
+    --kind-indigo: #a5acf9;
+    --kind-indigo-soft: #22243f;
+    --kind-orange: #f2a06a;
+    --kind-orange-soft: #322318;
+
     --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
 
@@ -216,6 +252,19 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
         --type-numerical-border: #26402f;
         --type-passage-text: #d9a441;
         --type-passage-border: #453720;
+
+        --kind-blue: #7fb0f5;
+        --kind-blue-soft: #18263a;
+        --kind-violet: #b99cf3;
+        --kind-violet-soft: #251e3a;
+        --kind-teal: #5ec9bb;
+        --kind-teal-soft: #132b2a;
+        --kind-pink: #f08dbd;
+        --kind-pink-soft: #311b28;
+        --kind-indigo: #a5acf9;
+        --kind-indigo-soft: #22243f;
+        --kind-orange: #f2a06a;
+        --kind-orange-soft: #322318;
 
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
         --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.5);
