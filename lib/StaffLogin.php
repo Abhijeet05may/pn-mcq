@@ -484,7 +484,7 @@ final class StaffLogin
                            COUNT(*) AS total
                       FROM staff_logins WHERE admin_user_id IS NOT NULL GROUP BY admin_user_id
                ) s ON s.admin_user_id = u.id
-              ORDER BY FIELD(u.role, 'superadmin', 'admin', 'editor'), u.is_active DESC, u.username"
+              ORDER BY FIELD(u.role, 'editor', 'teacher', 'admin', 'superadmin') DESC, u.is_active DESC, u.username"
         );
         foreach ($rows as &$r) {
             $r['last_ip'] = $r['last_ok'] ? (string)Db::value(

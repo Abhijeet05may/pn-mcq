@@ -7,6 +7,17 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.2.1 — 9 December 2026
+
+No migration.
+
+- **Staff list in order.** On the super admin's dashboard the Staff list put
+  teachers above the super admin and showed their role as "teacher". It now
+  goes super admins, admins, teachers, editors, with "Teacher" written
+  properly. The Staff security page listed teachers first the same way and
+  is fixed too. A role the list does not name now goes last, never first.
+- Files: `super/index.php`, `lib/StaffLogin.php`.
+
 ## 2.2.0 — 9 December 2026
 
 No migration.

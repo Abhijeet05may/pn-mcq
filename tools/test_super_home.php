@@ -45,6 +45,20 @@ $tag = bin2hex(random_bytes(3));
 $pw = 'Sh#' . $tag . 'x1';
 $su = Db::insert('admin_users', ['username' => 'zz_sh_su_' . $tag, 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ Super', 'role' => 'superadmin']);
 $ad = Db::insert('admin_users', ['username' => 'zz_sh_ad_' . $tag, 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ Admin', 'role' => 'admin']);
+// A teacher who signed in just now: the staff list once put teachers above the super admin, as "teacher".
+$te = Db::insert('admin_users', ['username' => 'zz_sh_te_' . $tag, 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ Teacher', 'role' => 'teacher',
+    'last_login_at' => date('Y-m-d H:i:s')]);
+$rank = ['Super admin' => 0, 'Admin' => 1, 'Teacher' => 2, 'Editor' => 3];
+$inOrder = static function (array $labels) use ($rank): bool {
+    $last = -1;
+    foreach ($labels as $l) {
+        if (!isset($rank[$l]) || $rank[$l] < $last) {
+            return false;
+        }
+        $last = $rank[$l];
+    }
+    return $labels !== [];
+};
 try {
     $j = (string)tempnam(sys_get_temp_dir(), 'c');
     $h = http($j, 'super/login.php')['body'];
@@ -55,6 +69,12 @@ try {
     check('it greets by name and has its parts', str_contains($h, 'ZZ Super') && str_contains($h, 'Health check') && str_contains($h, 'Waiting for someone')
         && str_contains($h, 'Tests finished, last 14 days') && str_contains($h, 'Super admin tools'));
     check('it lists the staff', str_contains($h, 'ZZ Admin'));
+    $list = preg_match('#<h3>Staff</h3>.*?</ul>#s', $h, $m) ? $m[0] : '';
+    preg_match_all('#<small>([^<]+?) · #', $list, $lm);
+    check('the staff list goes super admins, admins, teachers, editors', $inOrder($lm[1]), implode(', ', $lm[1]));
+    check('a teacher is listed as "Teacher"', str_contains($list, 'Teacher · zz_sh_te_' . $tag) && !str_contains($list, 'teacher · '));
+    check('Staff security lists accounts in the same order',
+        $inOrder(array_map(static fn($a) => StaffLogin::roleLabel((string)$a['role']), array_filter(StaffLogin::accounts(), static fn($a) => (int)$a['is_active'] === 1))));
     check('every health line carries a state', preg_match_all('/class="sa-check is-(ok|warn|bad)"/', $h) >= 3);
 
     Db::insert('login_attempts', ['username' => 'zz_sh_locked_' . $tag, 'ip_address' => '203.0.113.9', 'attempted_at' => date('Y-m-d H:i:s')]);
@@ -71,7 +91,8 @@ try {
 } catch (Throwable $e) {
     check('no exception', false, get_class($e) . ': ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
 } finally {
-    Db::run('DELETE FROM admin_users WHERE id IN (?, ?)', [$su, $ad]);
+    Db::run('DELETE FROM staff_logins WHERE admin_user_id IN (?, ?, ?)', [$su, $ad, $te]);
+    Db::run('DELETE FROM admin_users WHERE id IN (?, ?, ?)', [$su, $ad, $te]);
     Db::run('DELETE FROM login_attempts WHERE username LIKE ?', ['zz_sh_%']);
 }
 

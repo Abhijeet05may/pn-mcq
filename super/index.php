@@ -222,8 +222,9 @@ $waiting = [
 
 // ---- people --------------------------------------------------------------------------
 $staff = Db::all("SELECT display_name, username, role, last_login_at FROM admin_users WHERE is_active = 1
-                   ORDER BY FIELD(role, 'superadmin', 'admin', 'editor'), last_login_at IS NULL, last_login_at DESC LIMIT 12");
-$roleLabel = ['superadmin' => 'Super admin', 'admin' => 'Admin', 'editor' => 'Editor'];
+                   ORDER BY FIELD(role, 'editor', 'teacher', 'admin', 'superadmin') DESC, last_login_at IS NULL, last_login_at DESC LIMIT 12");
+// Super admins first, then admins, teachers and editors. Listed backwards with DESC, so a role
+// not named here (FIELD gives 0) goes last instead of first.
 // The colour of each role's initial in the staff list.
 $roleKind = ['superadmin' => 'indigo', 'admin' => 'blue', 'editor' => 'orange', 'teacher' => 'teal'];
 $failed = Db::all(
@@ -411,7 +412,7 @@ setTimeout(function () { document.querySelectorAll('.rc-anim').forEach(function 
             <?php foreach ($staff as $s): $name = (string)($s['display_name'] ?: $s['username']); ?>
                 <li>
                     <span class="sa-av k-<?= e($roleKind[$s['role']] ?? 'indigo') ?>" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
-                    <span><b><?= e($name) ?></b><small><?= e($roleLabel[$s['role']] ?? (string)$s['role']) ?> · <?= e((string)$s['username']) ?></small></span>
+                    <span><b><?= e($name) ?></b><small><?= e(StaffLogin::roleLabel((string)$s['role'])) ?> · <?= e((string)$s['username']) ?></small></span>
                     <span class="when"><?= $s['last_login_at'] ? 'Signed in ' . e(ago((int)strtotime((string)$s['last_login_at']))) : 'Never signed in' ?></span>
                 </li>
             <?php endforeach; ?>
