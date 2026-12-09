@@ -755,6 +755,45 @@ final class Timetable
 
     // ---- helpers ----------------------------------------------------------------------------------
 
+    /** Minutes before its start that a class reads "starting soon" (the teacher's dashboard). */
+    public const SOON_MIN = 15;
+
+    /**
+     * Where a class stands at $now, for the teacher's dashboard and top bar:
+     * holiday, cancelled, done (marked taught), now, soon, later, or over
+     * (its time has passed and nobody marked it). Worked out, never stored.
+     */
+    public static function stage(array $c, ?int $now = null): string
+    {
+        if ($c['status'] === 'cancelled') {
+            return !empty($c['holiday']) ? 'holiday' : 'cancelled';
+        }
+        if ($c['status'] === 'done') {
+            return 'done';
+        }
+        $now ??= time();
+        $start = strtotime($c['date'] . ' ' . $c['starts_at']);
+        $end = strtotime($c['date'] . ' ' . $c['ends_at']);
+        return match (true) {
+            $now >= $end => 'over',
+            $now >= $start => 'now',
+            $now >= $start - self::SOON_MIN * 60 => 'soon',
+            default => 'later',
+        };
+    }
+
+    /** Of one day's classes, the one on now, else the next still to start; null when none is left. */
+    public static function nowOrNext(array $classes, ?int $now = null): ?array
+    {
+        $now ??= time();
+        foreach ($classes as $c) {
+            if (in_array(self::stage($c, $now), ['now', 'soon', 'later'], true)) {
+                return $c;
+            }
+        }
+        return null;
+    }
+
     /** The Monday of the week holding $date (Y-m-d), or of this week. */
     public static function monday(?string $date = null): string
     {

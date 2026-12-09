@@ -3972,6 +3972,35 @@ request: one student's "Explain with AI" serves the next with the same answer).
   page says to run the update. Test: `tools/test_ai_cache_reuse.php`, through
   `tools/scratch/run_with_mock.php`.
 
+## Later additions (no migration, 2.1.0)
+
+**The teacher's dashboard** (`teacher/index.php`, `assets/css/teacher-dashboard.css`,
+`assets/js/teacher-today.js`; owner's request: a teacher's own dashboard with
+today's classes always in front of them). Reads only and keeps nothing.
+- Today's classes come from `Timetable::forTeacher()` (one read from a week
+  back to a week on, for today's list, the week's figure, classes not marked
+  and the next class on a later day). **Where a class stands is
+  `Timetable::stage()`** (holiday, cancelled, done, now, soon, later, over;
+  `SOON_MIN` 15) and the class on now or next is `Timetable::nowOrNext()`;
+  the script redraws the same stages each half minute from the server's
+  times (the device clock's gap taken out). A new place that says where a
+  class stands uses them.
+- Start class / End class post to `teacher/punch.php` with `back=home` and
+  are drawn only when `Attendance::whyNotClassPunch()` allows; the punch page
+  sends them, and a refusal as a flash, back to the dashboard. "Mark taught"
+  opens `teacher/classes.php?mark=<key>` with that class's form open and
+  `back=home`, so Save comes back. Neither page changed what it accepts.
+- Every part asks `Features::on()` and `StaffAccess::allowsPage()` of the page
+  it links to (the list needs My classes, the punch Punch in / out), like the
+  admin's dashboard. Waiting work is one `$chip()` per kind, counted by the
+  owning lib (`Homework::waitingCount()` is new); a new kind of a teacher's
+  waiting work is one more line there.
+- **The top bar of every teacher page** shows the class on now or next today
+  (`$navNextClass` in `includes/header.php`, drawn twice: `.tt-in-bar` in the
+  bar on a computer, `.tt-strip` under it on a phone). The dashboard passes
+  the classes it read as `$navTeacherToday`, so they are read once.
+- Test: `tools/test_teacher_dashboard.php` (uses the clock: 05:00 to 20:00).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

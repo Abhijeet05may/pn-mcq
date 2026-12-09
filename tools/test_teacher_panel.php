@@ -142,7 +142,7 @@ try {
 
     $r = http($t1, 'teacher/index.php', null, PAGE);
     check('the start page links the batch and the latest paper', $r['code'] === 200 && str_contains($r['body'], 'teacher/batch.php?id=' . $b1) && str_contains($r['body'], 'teacher/attempt.php?id=' . $a1));
-    check('and shows the doubt waiting', preg_match('#<div class="stat-val">1</div><div class="stat-label">Doubts waiting#', $r['body']) === 1);
+    check('and shows the doubt waiting', preg_match('#<strong>1</strong>\s*<span>doubt to answer</span>#', $r['body']) === 1);
     $r = http($t1, 'teacher/batch.php?id=' . $b1, null, PAGE);
     check('the batch lists its students', $r['code'] === 200 && str_contains($r['body'], 'ZZ Tp A'));
     check('without a phone or an email', !str_contains($r['body'], '@example.com') && !preg_match('/\b98\d{8}\b/', $r['body']));

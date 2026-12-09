@@ -24,7 +24,7 @@ $area      = AREA_TEACHER;
 $navKey    = 'teacher-home';
 require __DIR__ . '/../includes/header.php';
 ?>
-<p><a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a> <span class="cell-sub"><?= number_format($total) ?> <?= $total === 1 ? 'paper' : 'papers' ?></span></p>
+<p><a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← Dashboard</a> <span class="cell-sub"><?= number_format($total) ?> <?= $total === 1 ? 'paper' : 'papers' ?></span></p>
 
 <div class="panel">
     <?php if (!$rows): ?>

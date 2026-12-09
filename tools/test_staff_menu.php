@@ -187,8 +187,8 @@ try {
     $te = $sign('te');
     $h = http($te, 'teacher/index.php')['body'];
     $m = menu($h);
-    check('teacher: groups', isset($m['(top)']['My batches']) && isset($m['My students']) && isset($m['Teaching']) && isset($m['My account']), implode(', ', array_keys($m)));
-    check('teacher: the start of the day at the top', array_keys($m['(top)'] ?? []) === array_values(array_filter(['My batches', 'My classes', 'Punch in / out', 'Calendar'], static fn($l) => isset($m['(top)'][$l]))));
+    check('teacher: groups', isset($m['(top)']['Dashboard']) && isset($m['My students']) && isset($m['Teaching']) && isset($m['My account']), implode(', ', array_keys($m)));
+    check('teacher: the start of the day at the top', array_keys($m['(top)'] ?? []) === array_values(array_filter(['Dashboard', 'My classes', 'Punch in / out', 'Calendar'], static fn($l) => isset($m['(top)'][$l]))));
     $order = array_values(array_filter(['(top)', 'My students', 'Teaching', 'Question bank', 'Study material', 'My account'], static fn($g) => isset($m[$g])));
     check('teacher: groups in order, their own account last', array_keys($m) === $order, implode(', ', array_keys($m)));
     // With the bank opened to them, it comes before their account, not after.

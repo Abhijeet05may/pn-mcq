@@ -24,6 +24,8 @@ $errors = [];
 $monday = Timetable::monday((string)($_GET['week'] ?? $_POST['week'] ?? ''));
 $sunday = date('Y-m-d', strtotime($monday . ' +6 days'));
 $batches = array_filter(Batch::ofTeacher($tid), static fn($b) => (int)$b['is_active'] === 1);
+// The dashboard's "Mark" opens that class's form (?mark=<key>) and saving goes back there.
+$markKey = (string)($_GET['mark'] ?? '');
 $extra = ['batch_id' => 0, 'date' => date('Y-m-d'), 'starts_at' => '', 'ends_at' => '', 'subject_id' => 0, 'room' => '', 'live_link' => '', 'note' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -36,7 +38,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'note' => (string)($_POST['note'] ?? ''), 'live_link' => (string)($_POST['live_link'] ?? ''),
             ]);
             flash('Saved.');
-            redirect('teacher/classes.php?week=' . $monday);
+            // "Mark" on the dashboard's list of today's classes comes back there.
+            redirect(($_POST['back'] ?? '') === 'home' ? 'teacher/index.php#today' : 'teacher/classes.php?week=' . $monday);
         }
         if ($action === 'extra') {
             $extra = array_merge($extra, array_intersect_key($_POST, $extra));
@@ -145,7 +148,7 @@ require __DIR__ . '/../includes/header.php';
                 <thead><tr><th>Day</th><th>Time</th><th>Class</th><th>What happened</th><th class="actions"></th></tr></thead>
                 <tbody>
                 <?php foreach ($byDay as $date => $list): foreach ($list as $i => $c): ?>
-                    <tr<?= $date === $today ? ' style="background: var(--accent-soft);"' : '' ?>>
+                    <tr id="c-<?= e($c['key']) ?>"<?= $date === $today ? ' style="background: var(--accent-soft);"' : '' ?>>
                         <td><?php if ($i === 0): ?><b><?= e(date('D j M', (int)strtotime($date))) ?></b><?= $date === $today ? ' <span class="pill pill-live">today</span>' : '' ?><?php endif; ?></td>
                         <td><?= e(Timetable::time($c['starts_at']) . ' – ' . Timetable::time($c['ends_at'])) ?></td>
                         <td class="cell-main"><?= e((string)$c['batch_name']) ?>
@@ -169,11 +172,13 @@ require __DIR__ . '/../includes/header.php';
                                 <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
                             <?php endif; ?>
                             <?php if (empty($c['holiday'])): ?>
-                            <details class="tt-mark">
+                            <?php $markHere = $markKey === $c['key']; ?>
+                            <details class="tt-mark"<?= $markHere ? ' open' : '' ?>>
                                 <summary class="btn btn-sm">Mark</summary>
                                 <form method="post" action="classes.php" class="tt-form">
                                     <?= csrf_field() ?>
                                     <input type="hidden" name="action" value="mark"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+                                    <?php if ($markHere): ?><input type="hidden" name="back" value="home"><?php endif; ?>
                                     <?php if ($chapters[$c['batch_id']]): ?>
                                         <label class="cell-sub">Chapter taught
                                             <select name="chapter_id" class="form-control">

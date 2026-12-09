@@ -76,7 +76,7 @@ require __DIR__ . '/../includes/header.php';
 
 <p>
     <?php if (StudentRecord::hasPhoto($sid)): ?><img src="<?= e(url('teacher/student_photo.php?id=' . $sid)) ?>" alt="Photo of <?= e((string)$student['name']) ?>" style="width: 56px; height: 70px; object-fit: cover; border-radius: var(--radius); vertical-align: middle; margin-right: var(--space-2); border: 1px solid var(--border);"><?php endif; ?>
-    <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a>
+    <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← Dashboard</a>
     <span class="cell-sub" style="margin-left: var(--space-2);">Roll <?= e((string)$student['roll_no']) ?> · <?= e(implode(', ', $student['batches'])) ?><?= $student['is_active'] ? '' : ' · account switched off' ?></span>
 </p>
 <?php $badgeTitles = Badges::titles($sid); if ($badgeTitles): ?>

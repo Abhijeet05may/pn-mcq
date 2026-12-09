@@ -489,6 +489,33 @@ a:hover {
 .header-link:hover { background: var(--surface-sunken); color: var(--text-primary); }
 .header-link svg { width: 16px; height: 16px; }
 
+/* A teacher's class on now or next today (includes/header.php, assets/js/teacher-today.js). */
+.tt-chip {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 340px;
+    height: 34px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px;
+    background: var(--surface-raised); color: var(--text-secondary); font-size: 13px; text-decoration: none; white-space: nowrap;
+}
+.tt-chip:hover, .tt-chip:focus-visible { border-color: var(--accent); color: var(--text-primary); text-decoration: none; }
+.tt-chip[hidden] { display: none; }
+.tt-chip-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.tt-chip-lead { color: var(--text-muted); }
+.tt-chip-time { font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.tt-chip-batch { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tt-chip.is-now { border-color: var(--state-success); background: var(--state-success-soft); }
+.tt-chip.is-now .tt-chip-dot { background: var(--state-success); animation: tt-pulse 1.6s ease-in-out infinite; }
+.tt-chip.is-now .tt-chip-lead { color: var(--state-success); font-weight: 600; }
+@keyframes tt-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .tt-chip.is-now .tt-chip-dot { animation: none; } }
+.tt-strip { display: none; }
+@media (max-width: 1100px) { .tt-in-bar .tt-chip-lead { display: none; } }
+/* A phone has no room beside the title: the chip becomes a strip under the top bar. */
+@media (max-width: 767px) {
+    .tt-in-bar { display: none; }
+    .tt-strip { display: flex; max-width: none; height: 38px; padding: 0 var(--space-3); border-width: 0 0 1px; border-radius: 0; }
+    .tt-strip.is-now { border-color: var(--border); }
+    .tt-strip[hidden] { display: none; }
+}
+
 /* The bell (assets/js/notices.js): a count, and a small list in place. */
 .nt-menu { position: relative; }
 .nt-btn {

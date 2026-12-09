@@ -422,6 +422,18 @@ final class Homework
               ORDER BY x.submitted_at DESC LIMIT " . max(1, $limit));
     }
 
+    /** How many hand-ins wait to be checked in the teacher's batches: for their dashboard. */
+    public static function waitingCount(int $tid): int
+    {
+        $ids = Teacher::batchIds($tid);
+        if (!$ids || !self::ready()) {
+            return 0;
+        }
+        return (int)Db::value(
+            "SELECT COUNT(*) FROM homework_submissions x JOIN homework h ON h.id = x.homework_id
+              WHERE h.batch_id IN (" . implode(',', $ids) . ") AND x.status = 'submitted'");
+    }
+
     // ---- the student's side ---------------------------------------------------------------
 
     /** The work of the student's batches, each with their own submission; open work first. */

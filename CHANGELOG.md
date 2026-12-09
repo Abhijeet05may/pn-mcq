@@ -7,6 +7,43 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.1.0 — 9 December 2026
+
+No migration.
+
+- **The teacher's dashboard.** A teacher's start page (`teacher/index.php`,
+  "Dashboard" in their menu, was "My batches") opens on today's classes, in
+  time order, each saying where it stands: Later, In 10 min, On now, Taught,
+  Not marked, Cancelled or Holiday. The class on now, or the next one, is
+  above the list ("Next class in 25 min"), and the list changes by itself as
+  the minutes pass. Each class has Start class / End class (the same punch
+  as on Punch in / out, location asked at the press), its live class link
+  while it is open, Attendance, and Mark taught, which opens that class's
+  form on My classes and comes back to the dashboard on Save. With no class
+  today it names the next one.
+- Beside the greeting: whether they have punched in today, with the Punch in
+  or Punch out button. A punch or a refusal pressed here comes back here.
+- **Waiting for you**: doubts, homework and written answers to check, class
+  test and offline test results to publish, keys challenged, classes not
+  marked in the last week, unread messages, parents to meet today, and the
+  admin's answers to leave and class requests of the last three days; each
+  opens the page that clears it. A few figures: students, classes this week
+  (taught of planned) and teaching this month. Below, as before: students who
+  need a look, their batches and their students' latest papers.
+- **Every teacher page's top bar** shows their class on now ("On now till
+  11:00 am, Batch A") or their next one today; on a phone it is a strip under
+  the top bar. It leads back to the dashboard's list.
+- Each part shows only while its feature is on and its page is open to the
+  teacher under Control access; a student's mobile number or email is never
+  shown.
+
+Files: `teacher/index.php`, `teacher/punch.php`, `teacher/classes.php`,
+`teacher/batch.php`, `teacher/papers.php`, `teacher/student.php`,
+`includes/header.php`, `includes/nav_icons.php`, `lib/Timetable.php`,
+`lib/Homework.php`, `lib/Help.php`, `assets/css/admin.css`,
+`assets/css/teacher-dashboard.css` (new), `assets/js/teacher-today.js` (new),
+`config/version.php`.
+
 ## 2.0.1 — 9 December 2026
 
 No migration.

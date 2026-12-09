@@ -43,7 +43,7 @@ if (Auth::isAdmin()) {
 $navTeacherMe = null;
 if (Auth::role() === ROLE_TEACHER) {
   $navGroups[] = ['key' => 'top', 'label' => '', 'items' => [
-    'teacher-home'    => ['My batches', 'teacher/index.php'],
+    'teacher-home'    => ['Dashboard', 'teacher/index.php'],
     'teacher-classes' => ['My classes', 'teacher/classes.php'],
     'teacher-punch'   => ['Punch in / out', 'teacher/punch.php'],
     'teacher-calendar' => ['Calendar', 'teacher/calendar.php'],
@@ -290,6 +290,27 @@ foreach ($navTabsOf as $navK => $navTabs) {
 }
 $navBadges = $navTabBadges + $navBadges;
 
+// A teacher's class on now, or next today, in the top bar of every page
+// (lib/Timetable.php; assets/js/teacher-today.js keeps it current). A page
+// that has read today's classes already passes them as $navTeacherToday.
+$navNextClass = [];
+if (Auth::role() === ROLE_TEACHER && Features::on('timetable') && StaffAccess::allowsPage('teacher/classes.php')) {
+  try {
+    if (Timetable::ready()) {
+      $navTeacherToday ??= Timetable::forTeacher((int)(Auth::user()['id'] ?? 0), date('Y-m-d'), date('Y-m-d'));
+      foreach ($navTeacherToday as $navC) {
+        $navEnd = (int)strtotime($navC['date'] . ' ' . $navC['ends_at']);
+        if ($navC['status'] === 'scheduled' && $navEnd > time()) {
+          $navNextClass[] = ['s' => (int)strtotime($navC['date'] . ' ' . $navC['starts_at']), 'e' => $navEnd,
+            't' => Timetable::time($navC['starts_at']), 'u' => Timetable::time($navC['ends_at']), 'b' => (string)$navC['batch_name']];
+        }
+      }
+    }
+  } catch (PDOException $navErr) {
+    error_log('top bar class: ' . $navErr->getMessage());
+  }
+}
+
 $themeVal    = $_COOKIE[THEME_COOKIE] ?? 'system';
 $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
 ?>
@@ -312,6 +333,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
   </script>
   <script src="<?= e(asset_url('assets/js/theme.js')) ?>"></script>
   <script src="<?= e(asset_url('assets/js/notices.js')) ?>" defer></script>
+  <?php if (Auth::role() === ROLE_TEACHER): ?><script src="<?= e(asset_url('assets/js/teacher-today.js')) ?>" defer></script><?php endif; ?>
 </head>
 
 <body class="<?= $isCollapsed ? 'sidebar-collapsed' : '' ?>">
@@ -473,6 +495,23 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
         </div>
 
         <div class="header-right">
+          <?php
+          // The class chip: in the top bar on a computer, as a strip under it on a phone (no room beside the title).
+          $navChip = static function (string $navWhere) use ($navNextClass): string {
+              if (!$navNextClass) {
+                  return '';
+              }
+              $navFirst = $navNextClass[0];
+              $navOn = $navFirst['s'] <= time();
+              return '<a class="tt-chip ' . $navWhere . ($navOn ? ' is-now' : '') . '" href="' . e(url('teacher/index.php')) . '#today" data-tt-chip data-tt-now="' . time() . '"'
+                  . ' data-tt-list="' . e((string)json_encode($navNextClass)) . '" title="Today\'s classes">'
+                  . '<span class="tt-chip-dot" aria-hidden="true"></span>'
+                  . '<span class="tt-chip-lead">' . ($navOn ? 'On now' : 'Next class') . '</span>'
+                  . '<span class="tt-chip-time">' . e($navOn ? 'till ' . $navFirst['u'] : $navFirst['t']) . '</span>'
+                  . '<span class="tt-chip-batch">' . e($navFirst['b']) . '</span></a>';
+          };
+          echo $navChip('tt-in-bar');
+          ?>
           <div class="theme-switch" role="group" aria-label="Theme">
             <?php foreach ([
                 'light'  => ['Light', '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],
@@ -543,6 +582,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
           <?php endif; ?>
         </div>
       </header>
+      <?= $navChip('tt-strip') ?>
 
       <?php if ($headerUser): ?>
         <dialog class="confirm-dialog" id="signout-dialog" aria-labelledby="signout-title" aria-describedby="signout-text">

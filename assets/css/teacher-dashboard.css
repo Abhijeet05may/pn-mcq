@@ -1,0 +1,88 @@
+/*
+ * The teacher's dashboard (teacher/index.php, 2.1.0). Builds on the admin
+ * dashboard's ad- pieces (admin-dashboard.css); staff tokens only, so light
+ * and dark follow the theme switch.
+ */
+
+/* ---- the punch beside the greeting ---- */
+.td-punch { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-raised); box-shadow: var(--shadow-sm); }
+.td-punch-state { font-size: 14px; color: var(--text-secondary); }
+.td-punch-state::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--text-muted); vertical-align: 1px; }
+.td-punch-state.is-in::before { background: var(--state-success); }
+.td-punch-note { flex-basis: 100%; font-size: 12px; color: var(--text-muted); }
+.td-punch-note a { color: var(--text-secondary); }
+
+.td-today, .td-block { margin-bottom: 20px; }
+
+/* ---- the class on now, or next ---- */
+.td-next[hidden] { display: none; }
+.td-next { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; padding: 12px 16px; border-radius: 10px; background: var(--accent-soft); color: var(--text-primary); }
+.td-next-ico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--surface-raised); color: var(--accent); }
+.td-next strong { display: block; font-size: 15px; color: var(--accent); }
+.td-next.is-now strong { color: var(--state-success); }
+.td-next.is-now .td-next-ico { color: var(--state-success); }
+.td-next-what { display: block; font-size: 14px; color: var(--text-secondary); overflow-wrap: anywhere; }
+.td-done-line { margin-bottom: 12px; }
+
+/* ---- today's classes ---- */
+.td-classes { list-style: none; margin: 0; padding: 0; }
+.td-class { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-areas: "time what state" "time acts acts"; gap: 6px 14px; align-items: center; padding: 12px 10px; border-top: 1px solid var(--border); }
+.td-class:first-child { border-top: 0; }
+.td-class.is-next { border-radius: 10px; background: var(--surface-sunken); border-top-color: transparent; }
+.td-class.is-next + .td-class { border-top-color: transparent; }
+.td-time { grid-area: time; align-self: start; display: grid; font-size: 15px; font-weight: 600; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.td-time small { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+.td-what { grid-area: what; display: grid; gap: 1px; min-width: 0; font-size: 14px; }
+.td-what strong { font-weight: 600; overflow-wrap: anywhere; }
+.td-what > span { font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.td-what > span:empty { display: none; }
+.td-state { grid-area: state; justify-self: end; }
+.td-actions { grid-area: acts; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.td-actions:empty { display: none; }
+.td-actions .inline-form { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0; }
+.td-actions .btn svg { vertical-align: -2px; }
+.td-hint { font-size: 12px; color: var(--text-muted); }
+.td-tag { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: var(--radius-pill); background: var(--surface-sunken); color: var(--text-secondary); font-size: 11px; font-weight: 600; vertical-align: 1px; }
+.td-class.is-next .td-tag { background: var(--surface-raised); }
+.td-class.is-cancelled .td-time, .td-class.is-holiday .td-time,
+.td-class.is-cancelled .td-what strong, .td-class.is-holiday .td-what strong { color: var(--text-muted); font-weight: 500; }
+
+/* The stage chip: ad-state gives the shape; these give the colour that carries meaning. */
+.ad-state.is-soon { background: var(--accent-soft); color: var(--accent); }
+.ad-state.is-over { background: var(--state-warning-soft); color: var(--state-warning); }
+.ad-state.is-done { background: var(--state-success-soft); color: var(--state-success); }
+.ad-state.is-now { background: var(--state-success-soft); color: var(--state-success); }
+.ad-state.is-cancelled, .ad-state.is-holiday { color: var(--text-muted); }
+
+.td-tiles { margin-bottom: 20px; }
+
+/* ---- lists below: students who need a look, papers ---- */
+.td-list { list-style: none; margin: 0; padding: 0; }
+.td-list li { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 2fr) auto; gap: 4px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--border); font-size: 14px; }
+.td-list li:first-child { border-top: 0; padding-top: 0; }
+.td-who { display: grid; min-width: 0; }
+.td-who a { color: var(--text-primary); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.td-who a:hover { text-decoration: underline; }
+.td-who span, .td-why span { font-size: 12px; color: var(--text-muted); }
+.td-why { display: grid; min-width: 0; color: var(--text-secondary); overflow-wrap: anywhere; }
+.td-why a { color: var(--text-primary); text-decoration: none; }
+.td-why a:hover { text-decoration: underline; }
+.td-score { display: grid; justify-items: end; font-weight: 600; font-variant-numeric: tabular-nums; }
+.td-score small { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+
+/* ---- batches ---- */
+.td-batches { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+.td-batch { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-sunken); color: var(--text-primary); text-decoration: none; transition: border-color .15s, background .15s; }
+a.td-batch:hover, a.td-batch:focus-visible { border-color: var(--accent); background: var(--surface-raised); color: var(--text-primary); text-decoration: none; }
+.td-batch-name { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.td-batch-sub { font-size: 13px; color: var(--text-muted); overflow-wrap: anywhere; }
+.td-batch-count { margin-top: 6px; font-size: 13px; color: var(--text-secondary); }
+.td-batch-count b { font-size: 20px; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 700px) {
+    .td-class { grid-template-columns: 64px minmax(0, 1fr); grid-template-areas: "time what" "time state" "acts acts"; padding: 12px 6px; }
+    .td-state { justify-self: start; }
+    .td-list li { grid-template-columns: minmax(0, 1fr) auto; }
+    .td-list .td-why { grid-column: 1 / -1; grid-row: 2; }
+    .td-punch { width: 100%; }
+}

@@ -749,8 +749,12 @@ final class Help
         ],
 
         'teacher/index.php' => [
-            'Your batches, your students\' latest papers, and doubts waiting.',
+            'Your day at a glance: today\'s classes, what waits for you, your batches and your students\' latest papers.',
             [
+                'Today\'s classes are at the top, in time order, with where each one stands: Later, In 10 min, On now, Taught, Not marked, Cancelled or Holiday. They change by themselves as the minutes pass.',
+                'Start class and End class punch the class from here, the same as on Punch in / out; the button shows from half an hour before the class. Mark taught opens the class on My classes, and saving brings you back here.',
+                'The top bar of every page shows your class on now, or your next one today. Press it to come back to this list.',
+                'Waiting for you counts what needs you: doubts, homework and written answers to check, results to publish, unread messages, classes not marked and more. Press one to open it.',
                 'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students.',
                 'You see each student\'s name, roll number and marks. Never a mobile number or an email.',
                 'Latest papers lists your students\' five newest finished tests; See all lists every one. Open a paper to go through it question by question.',

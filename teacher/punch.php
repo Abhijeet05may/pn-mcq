@@ -24,6 +24,9 @@ $errors = [];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $action = (string)($_POST['action'] ?? '');
+    // A punch pressed on the dashboard goes back there, a refusal with it.
+    $home = ($_POST['back'] ?? '') === 'home' && in_array($action, ['punch', 'class'], true);
+    $back = $home ? 'teacher/index.php' : 'teacher/punch.php';
     try {
         if ($action === 'punch') {
             $lat = is_numeric($_POST['lat'] ?? null) ? (float)$_POST['lat'] : null;
@@ -43,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'no_location' => ', without a location. The admin will see that.',
                 default => '.',
             });
-            redirect('teacher/punch.php');
+            redirect($back);
         }
         if ($action === 'class') {
             $lat = is_numeric($_POST['lat'] ?? null) ? (float)$_POST['lat'] : null;
@@ -61,7 +64,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'no_location' => ' Without a location: the admin will see that.',
                     default => '',
                 });
-            redirect('teacher/punch.php');
+            redirect($back . ($home ? '#today' : ''));
         }
         if ($action === 'ask_class') {
             Attendance::askClassPunch($me, (string)($_POST['key'] ?? ''), (string)($_POST['punch_kind'] ?? ''), (string)($_POST['punch_time'] ?? ''), (string)($_POST['reason'] ?? ''));
@@ -74,6 +77,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('teacher/punch.php');
         }
     } catch (InvalidArgumentException $e) {
+        if ($home) {
+            flash($e->getMessage(), 'error');
+            redirect($back);
+        }
         $errors[] = $e->getMessage();
     }
 }

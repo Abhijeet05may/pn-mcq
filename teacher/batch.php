@@ -61,7 +61,7 @@ require __DIR__ . '/../includes/header.php';
 <?= pp_assets() ?>
 
 <div class="tb-top">
-    <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← My batches</a>
+    <a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">← Dashboard</a>
     <?php if ($canReport): ?><a class="btn btn-sm" href="<?= e(url('teacher/report.php?id=' . $id)) ?>">Batch report</a><?php endif; ?>
     <span class="cell-sub"><?= e($subjects) ?><?= !empty($batch['session_label']) ? ' · ' . e((string)$batch['session_label']) : '' ?> · <?= count($students) ?> <?= count($students) === 1 ? 'student' : 'students' ?></span>
     <?php if ($canAssign): ?><span style="flex: 1;"></span><a class="btn btn-sm btn-primary" href="batch.php?id=<?= $id ?>&amp;open=rolls#pp-rolls" data-pp="pp-rolls">+ Add students</a><?php endif; ?>
