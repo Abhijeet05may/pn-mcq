@@ -641,6 +641,10 @@ return [
             'hi' => ['Niyam se milne wale badge: pehla test, lagataar din, full marks, pehla rank, lectures dekhe.', 'Badges gayab; jo mile the woh rehte hain.'],
             'en' => ['Badges earned by rule: first test, days in a row, full marks, first place, lectures watched.', 'Badges are gone; those earned are kept.'],
         ],
+        'result_stats' => [
+            'hi' => ['Result me har question par uska level, aur jitne students ne diya unme se kitne % ne attempt kiya aur kitne % ne sahi kiya. Sirf ginti, naam kabhi nahi.', 'Result par level aur doosron ke percentages gayab.'],
+            'en' => ['On a result, each question\'s level and, of the students who sat it, the share who attempted it and who got it right. Counts only, never a name.', 'Levels and other students\' shares are gone from results.'],
+        ],
         'leaderboard' => [
             'hi' => ['Result par rank aur percentile, mock leaderboard, group standings.', 'Rank aur leaderboard gayab.'],
             'en' => ['Rank and percentile on results, the mock leaderboard and group standings.', 'Ranks and leaderboards are gone.'],

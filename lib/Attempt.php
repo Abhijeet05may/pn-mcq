@@ -823,7 +823,7 @@ final class Attempt
                     q.option1_image, q.option2_image, q.option3_image,
                     q.option4_image, q.option5_image, q.option6_image,
                     q.options_in_figure,
-                    q.image, q.passage_id, q.source,
+                    q.image, q.passage_id, q.source, q.difficulty,
                     c.name AS chapter_name, sj.name AS subject_name" . (Question::topicReady() ? ', tp.name AS topic_name' : '') . "
                     $answerCols,
                     s.section_no, s.name AS section_name,

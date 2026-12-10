@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.3.0 — 11 December 2026
+
+No migration.
+
+- **How others did, on every result.** Each question of a student's result now
+  shows its level (Easy, Medium or Hard, as set in the bank, drawn with one,
+  two or three bars) and, of the students who sat it, the share who attempted
+  it and the share who got it right, for example "Of 120 who sat this test:
+  62% attempted, 41% got it right". A mock paper, group test or class test is
+  compared with its own papers (each account's first paper only); a question
+  too few of them sat, and every practice paper, takes the bank's nightly
+  figures. Nothing shows until at least 10 students have sat a question in
+  that test, or 20 in the bank. When the results say a question is harder or
+  easier than its level, the line says "Students found it hard".
+- **Two notes for the student.** "Only 18% got this right. You did." on a
+  question few got right, and "Most students got this right" on one they
+  missed. A new filter, "Easy ones missed", lists the wrong or part-right
+  answers to questions that are easy or that most students got: the careless
+  ones to look at first.
+- Counts only, never a name, and nothing while results are hidden. Switched
+  off in the Control Panel as "How others did, on results" (on until
+  switched off).
+- Files: `student/result.php`, `lib/ItemStats.php`, `lib/Attempt.php`,
+  `lib/Features.php`, `includes/access_guide_content.php`.
+
 ## 2.2.1 — 9 December 2026
 
 No migration.

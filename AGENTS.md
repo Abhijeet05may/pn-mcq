@@ -4001,6 +4001,27 @@ today's classes always in front of them). Reads only and keeps nothing.
   the classes it read as `$navTeacherToday`, so they are read once.
 - Test: `tools/test_teacher_dashboard.php` (uses the clock: 05:00 to 20:00).
 
+## Later additions (no migration, 2.3.0)
+
+**How others did, on a student's result** (`ItemStats::forResult()`,
+`student/result.php`; owner's request of 11 Dec 2026). Each question shows its
+level (`questions.difficulty`, now in `Attempt::questions()`; told by bars and
+a word, never by a colour) and, of the students who sat it, the share who
+attempted it and who got it right.
+- **Where the figures come from is `forResult()` and nowhere else:** a mock
+  paper, group test or class test from its own closed papers (an account's
+  first paper only, a guest's each), counted in SQL for the paper's questions
+  only; a question fewer than `MIN_TEST_SITTERS` (10) sat there, and every
+  other paper, from the bank's `question_stats` from `MIN_SITTERS` (20). A
+  level the results suggest (`hint`) only from `MIN_SITTERS`. Written answers
+  have no share.
+- "Only N% got this right. You did." at or below `TOUGH_AT`; a wrong or part
+  right answer is an easy one missed at or above `MOST_AT`, or with no
+  figures when the question is Easy; the filter "Easy ones missed" lists them.
+- Counts only, never a name; only while the result is shown. Control Panel
+  feature `result_stats` (on until switched off). Marking never reads it.
+- Test: `tools/test_result_stats.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

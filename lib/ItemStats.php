@@ -26,6 +26,14 @@ final class ItemStats
 {
     /** Fewer sitters than this, and no doubt or level is offered (F55). */
     public const MIN_SITTERS = 20;
+    /** Fewer sitters of one test than this, and a student's result takes the bank's figures instead. */
+    public const MIN_TEST_SITTERS = 10;
+    /** A question's level as students read it. */
+    public const LEVELS = ['easy' => 'Easy', 'medium' => 'Medium', 'hard' => 'Hard'];
+    /** On a result: right at or below this share is "a tough one" for a student who got it; */
+    public const TOUGH_AT = 25;
+    /** ... and a miss at or above this share is one most students got ("Easy ones missed"). */
+    public const MOST_AT = 60;
     /** The strongest and the weakest groups, by the share of their paper's marks. */
     public const GROUP_SHARE = 0.27;
     /** Of the strongest group, at least this many answered before a doubt is raised. */
@@ -163,6 +171,87 @@ final class ItemStats
             }
         }
         return $out;
+    }
+
+    /**
+     * What a student's result says about each question of their paper
+     * (release 2.3.0): of the students who sat it, the share who attempted it
+     * and who got it right.
+     *
+     * A mock paper, a group test or a class test is compared with its own
+     * papers (one per account, its first; a guest's each), so everyone met
+     * the same paper the same way; a question too few of them sat, and every
+     * other paper, takes the bank's nightly figures. Below MIN_TEST_SITTERS
+     * of a test, or MIN_SITTERS of the bank, a question is left out. A level
+     * the results suggest only from MIN_SITTERS. Counts only, never a name.
+     *
+     * @param array $attempt the paper (mode, pattern_id, group_test_id, teacher_test_id)
+     * @param int[] $questionIds its questions that are marked by the key (not written answers)
+     * @return array<int,array{sitters:int,attempted:int,right:int,partly:int,from:string,hint:?string}>
+     */
+    public static function forResult(array $attempt, array $questionIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $questionIds))));
+        if (!$ids) {
+            return [];
+        }
+        $out = [];
+        $scope = match ((string)($attempt['mode'] ?? '')) {
+            'mock'    => ['a.pattern_id', (int)($attempt['pattern_id'] ?? 0)],
+            'group'   => ['a.group_test_id', (int)($attempt['group_test_id'] ?? 0)],
+            'teacher' => ['a.teacher_test_id', (int)($attempt['teacher_test_id'] ?? 0)],
+            default   => null,
+        };
+        if ($scope !== null && $scope[1] > 0) {
+            [$col, $val] = $scope;
+            $first = str_replace('a.', 'f.', $col);
+            $in = implode(',', array_fill(0, count($ids), '?'));
+            $rows = Db::all(
+                "SELECT aa.question_id, COUNT(*) AS sitters,
+                        SUM(COALESCE(aa.answer_value, '') <> '') AS answered,
+                        SUM(aa.result = 'correct') AS correct, SUM(aa.result = 'partial') AS partial
+                   FROM quiz_attempts a
+                   JOIN attempt_answers aa ON aa.attempt_id = a.id
+                  WHERE $col = ? AND a.mode = ? AND a.status <> 'in_progress'
+                    AND aa.question_id IN ($in)
+                    AND (a.student_id IS NULL
+                         OR a.id = (SELECT MIN(f.id) FROM quiz_attempts f
+                                     WHERE f.student_id = a.student_id AND $first = $col AND f.status <> 'in_progress'))
+                  GROUP BY aa.question_id",
+                array_merge([$val, (string)$attempt['mode']], $ids)
+            );
+            foreach ($rows as $r) {
+                if ((int)$r['sitters'] >= self::MIN_TEST_SITTERS) {
+                    $out[(int)$r['question_id']] = self::shares($r, 'test', null);
+                }
+            }
+        }
+        $rest = array_values(array_diff($ids, array_keys($out)));
+        foreach (self::of($rest) as $qid => $s) {
+            if ((int)$s['sitters'] >= self::MIN_SITTERS) {
+                $out[$qid] = self::shares($s, 'bank', $s['level_hint'] ?? null);
+            }
+        }
+        return $out;
+    }
+
+    /** Whole percentages of the sitters, and the level the results suggest. */
+    private static function shares(array $r, string $from, ?string $hint): array
+    {
+        $n = max(1, (int)$r['sitters']);
+        $pct = static fn($v): int => (int)round(100 * (int)$v / $n);
+        if ($from === 'test') {
+            $hint = null;
+            if ((int)$r['sitters'] >= self::MIN_SITTERS) {
+                $share = ((int)$r['correct'] + 0.5 * (int)$r['partial']) / $n;
+                $hint = $share >= self::EASY_AT ? 'easy' : ($share <= self::HARD_AT ? 'hard' : 'medium');
+            }
+        }
+        return [
+            'sitters' => (int)$r['sitters'], 'attempted' => $pct($r['answered']),
+            'right' => $pct($r['correct']), 'partly' => $pct($r['partial']),
+            'from' => $from, 'hint' => in_array($hint, ['easy', 'medium', 'hard'], true) ? $hint : null,
+        ];
     }
 
     /**

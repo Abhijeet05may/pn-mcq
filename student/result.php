@@ -64,6 +64,20 @@ foreach (Db::all('SELECT question_id FROM question_reports WHERE attempt_id = ?'
 }
 
 $aiOn = $showResult && Ai::forStudent(Student::id());
+// Each question's level, and how the other students who sat it did (2.3.0).
+// Written answers are checked by a person, so they have no share to show.
+$statsOn = $showResult && Features::on('result_stats');
+$qStats = $statsOn
+    ? ItemStats::forResult($attempt, array_column(array_filter($questions, static fn(array $q): bool => $q['question_type'] !== 'subjective'), 'id'))
+    : [];
+/** A wrong or part-right answer to a question most students got: worth a look first. */
+$easyMiss = static function (array $q, string $result) use ($qStats): bool {
+    if (!in_array($result, ['wrong', 'partial'], true)) {
+        return false;
+    }
+    $st = $qStats[(int)$q['id']] ?? null;
+    return $st !== null ? $st['right'] >= ItemStats::MOST_AT : ($q['difficulty'] ?? '') === 'easy';
+};
 // A class test's written answers: the photos and the teacher's marks and word (migration 053).
 $answerFiles = $showResult && $attempt['mode'] === 'teacher' ? TeacherTest::files($attemptId) : [];
 $answerChecks = $showResult && $attempt['mode'] === 'teacher' ? TeacherTest::checks($attemptId) : [];
@@ -154,6 +168,24 @@ ob_start(); ?>
     .bd-row .s-bar { width: 100%; }
     .bd-row .s-bar.low > span { background: var(--s-warn); }
     .bd-pct { text-align: right; font-weight: 600; }
+    /* A question's level and how the others did (2.3.0). The level is told by
+       its bars and its word, never by a colour: green, red and amber mean an answer here. */
+    .q-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 8px; }
+    .lvl { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: 999px;
+           border: 1px solid var(--s-line); background: var(--s-card); color: var(--s-ink); font-size: 12px; font-weight: 600; }
+    .lvl-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 11px; }
+    .lvl-bars i { width: 3px; border-radius: 1px; background: var(--s-line); }
+    .lvl-bars i:nth-child(1) { height: 5px; }
+    .lvl-bars i:nth-child(2) { height: 8px; }
+    .lvl-bars i:nth-child(3) { height: 11px; }
+    .lvl-easy .lvl-bars i:nth-child(1),
+    .lvl-medium .lvl-bars i:nth-child(-n+2),
+    .lvl-hard .lvl-bars i { background: var(--s-primary); }
+    .q-share { font-size: 13px; color: var(--s-ink-dim); }
+    .q-share b { color: var(--s-ink); font-variant-numeric: tabular-nums; }
+    .q-chip { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .q-chip.is-tough { background: var(--s-primary-soft); color: var(--s-primary); }
+    .q-chip.is-easy { background: var(--s-warn-soft); color: var(--s-ink); }
     @media print {
         .report, .filter, .q-card[hidden] { display: none !important; }
         .q-card { break-inside: avoid; }
@@ -445,17 +477,27 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
 
     <?php
     $byResult =['wrong' => 0, 'partial' => 0, 'unattempted' => 0, 'correct' => 0];
+    $easyMissed = 0;
+    $withoutShare = 0;
     foreach ($questions as $q) {
         $r = $answers[(int)$q['id']]['result'] ?? 'unattempted';
         if (isset($byResult[$r])) $byResult[$r]++;
+        $easyMissed += $statsOn && $easyMiss($q, $r) ? 1 : 0;
+        $withoutShare += $q['question_type'] !== 'subjective' && !isset($qStats[(int)$q['id']]) ? 1 : 0;
     }
     ?>
     <div class="s-head" style="margin-top: 8px;">
         <h1 style="font-size: 20px;">Review answers</h1>
         <p>Your answer, the correct one and the marks for each question. If a question or its answer looks wrong, report it and a teacher will check.</p>
+        <?php if ($statsOn): ?>
+            <p class="s-small">Each question shows its level and how the other students who sat it did.<?php if ($withoutShare): ?> The shares show once enough students have sat a question.<?php endif; ?></p>
+        <?php endif; ?>
     </div>
     <div class="filter no-print" role="group" aria-label="Show questions">
         <button type="button" class="is-active" data-filter="all">All <?= count($questions) ?></button>
+        <?php if ($easyMissed): ?>
+            <button type="button" data-filter="easy" title="Wrong or part right, though the question is easy or most students got it">Easy ones missed <?= $easyMissed ?></button>
+        <?php endif; ?>
         <button type="button" data-filter="wrong">Wrong <?= $byResult['wrong'] ?></button>
         <?php if ($byResult['partial']): ?>
             <button type="button" data-filter="partial">Partly right <?= $byResult['partial'] ?></button>
@@ -471,8 +513,10 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
         $given  = $ans ? $ans['answer_value'] : '';
         $chosen = parse_options((string)$given);
         $right  = parse_options((string)($q['correct_options'] ?? ''));
+        $st     = $qStats[(int)$q['id']] ?? null;
+        $level  = (string)($q['difficulty'] ?? '');
     ?>
-        <article class="s-card q-card" id="q-<?= (int)$q['id'] ?>" data-result="<?= e($result) ?>">
+        <article class="s-card q-card" id="q-<?= (int)$q['id'] ?>" data-result="<?= e($result) ?>"<?= $statsOn && $easyMiss($q, $result) ? ' data-easy="1"' : '' ?>>
             <div class="q-top">
                 <div>
                     <div class="s-row-title">Question <?= $idx + 1 ?></div>
@@ -480,6 +524,22 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                         <?= e($q['section_name'] ?? 'Section') ?> · <?= e($q['question_type'] === 'subjective' ? 'Written answer' : (QUESTION_TYPES[$q['question_type']] ?? $q['question_type'])) ?>
                         <?php if (!empty($ans['time_spent_sec'])): ?> · <?= e(fmt_duration((int)$ans['time_spent_sec'])) ?><?php endif; ?>
                     </div>
+                    <?php if ($statsOn && isset(ItemStats::LEVELS[$level])): ?>
+                        <div class="q-meta">
+                            <span class="lvl lvl-<?= e($level) ?>"><span class="lvl-bars" aria-hidden="true"><i></i><i></i><i></i></span><?= e(ItemStats::LEVELS[$level]) ?></span>
+                            <?php if ($st): ?>
+                                <span class="q-share">Of <?= $st['sitters'] ?> <?= $st['from'] === 'test' ? 'who sat this test' : 'students who met it' ?>: <b><?= $st['attempted'] ?>%</b> attempted, <b><?= $st['right'] ?>%</b> got it right<?php if ($st['partly'] > 0): ?>, <?= $st['partly'] ?>% partly<?php endif; ?></span>
+                                <?php if ($st['hint'] !== null && $st['hint'] !== $level): ?>
+                                    <span class="q-share">Students found it <?= e(strtolower(ItemStats::LEVELS[$st['hint']])) ?></span>
+                                <?php endif; ?>
+                            <?php endif; ?>
+                            <?php if ($st && $result === 'correct' && $st['right'] <= ItemStats::TOUGH_AT): ?>
+                                <span class="q-chip is-tough">Only <?= $st['right'] ?>% got this right. You did.</span>
+                            <?php elseif ($easyMiss($q, $result)): ?>
+                                <span class="q-chip is-easy"><?= $st ? 'Most students got this right' : 'An easy one' ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endif; ?>
                 </div>
                 <span class="s-pill <?= $resultPill[$result] ?? '' ?>"><?= e($resultLabel[$result] ?? ucfirst($result)) ?> · <?= $marks > 0 ? '+' : '' ?><?= e((string)$marks) ?></span>
             </div>
@@ -676,7 +736,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
             bar.querySelectorAll('button').forEach(function (x) { x.classList.toggle('is-active', x === b); });
             var shown = 0;
             document.querySelectorAll('.q-card').forEach(function (q) {
-                var on = f === 'all' || q.getAttribute('data-result') === f;
+                var on = f === 'all' || (f === 'easy' ? q.getAttribute('data-easy') === '1' : q.getAttribute('data-result') === f);
                 q.hidden = !on;
                 if (on) shown++;
             });
