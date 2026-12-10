@@ -4,10 +4,12 @@
  * admin/teacher_test.php). Never included on a student page.
  *
  * Expects $paperItems (TeacherTest::items()) and $paperRemove: the test id
- * when its teacher may still take questions out (a draft), else null.
+ * when its teacher may still take questions out (a draft), else null; and
+ * $paperAction, the page a Remove posts to (a DPP's is dpp_paper.php).
  * The page loads KaTeX and draws every .tt-math element.
  */
 $paperRemove = $paperRemove ?? null;
+$paperAction = $paperAction ?? ('test.php?id=' . (int)$paperRemove);
 ?>
 <ol class="tt-paper tt-math">
     <?php foreach ($paperItems as $n => $it):
@@ -21,7 +23,7 @@ $paperRemove = $paperRemove ?? null;
                     <span class="pill <?= $it['from'] === 'pool' ? 'pill-type' : '' ?>"><?= $it['from'] === 'pool' ? 'Teacher\'s' : 'Bank' ?></span>
                     <span class="cell-sub"><?= e((string)($q['chapter_name'] ?? '')) ?> · <?= e(TeacherTest::LEVELS[$q['difficulty']] ?? '') ?></span>
                     <?php if ($paperRemove): ?>
-                        <form method="post" action="test.php?id=<?= (int)$paperRemove ?>" class="inline-form" style="margin-left: auto;">
+                        <form method="post" action="<?= e($paperAction) ?>" class="inline-form" style="margin-left: auto;">
                             <?= csrf_field() ?><input type="hidden" name="action" value="remove"><input type="hidden" name="item" value="<?= (int)$it['id'] ?>">
                             <button type="submit" class="btn btn-sm">Remove</button>
                         </form>

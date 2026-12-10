@@ -21,7 +21,8 @@ if ($studentId === null) {
 $showResult = get_setting('show_result_to_student') === '1';
 
 const RESULTS_PER_PAGE = 30;
-$kinds = ['practice' => 'Practice', 'mock' => 'Mock tests', 'teacher' => 'Class tests', 'group' => 'Group tests', 'daily' => 'Daily revision'];
+// A DPP a teacher set (migration 097) is a teacher's paper too, so it sits under the same tab.
+$kinds = ['practice' => 'Practice', 'mock' => 'Mock tests', 'teacher' => Features::on('dpp') ? 'Class tests & DPPs' : 'Class tests', 'group' => 'Group tests', 'daily' => 'Daily revision'];
 $base = "FROM quiz_attempts a
           LEFT JOIN exam_patterns p ON p.id = a.pattern_id
           LEFT JOIN chapters c ON c.id = a.chapter_id

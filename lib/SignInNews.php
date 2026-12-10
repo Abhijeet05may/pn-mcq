@@ -28,7 +28,7 @@ final class SignInNews
     public const MAX = 5;
 
     /** A student's or parent's news that matters most goes first, in this order; the rest newest first. */
-    private const FIRST = ['fees', 'timetable', 'attendance', 'homework', 'class-tests', 'results', 'report-cards',
+    private const FIRST = ['fees', 'timetable', 'attendance', 'homework', 'dpp', 'class-tests', 'results', 'report-cards',
         'offline-marks', 'ptm', 'doubts', 'tickets', 'messages', 'surveys'];
 
     private const KINDS = ['student', 'parent', 'staff'];

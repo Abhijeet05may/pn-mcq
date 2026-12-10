@@ -497,6 +497,10 @@ return [
             'hi' => ['Apna question pool (bank nahi), apne batch ke class tests, result publish.', 'Teacher class test nahi bana sakta.'],
             'en' => ['Their own question pool (never the bank), tests for their batches, publishing results.', 'The teacher makes no class tests.'],
         ],
+        'teach.dpp' => [
+            'hi' => ['Apne batch ke liye DPP: apne sawaal aur bank se, ya AI se jo padhaya uske notes se likhwa kar (doosra AI har sawaal check karta hai); print bhi.', 'Teacher DPP nahi bana sakta.'],
+            'en' => ['DPPs for their batches from their own questions and the bank, or written by the AI from what they taught (a second AI checks each question); printable too.', 'The teacher makes no DPPs.'],
+        ],
         'teach.cards' => [
             'hi' => ['Apne batch ke report cards dekhna aur remark likhna.', 'Teacher report card par remark nahi likhta.'],
             'en' => ['Their batches\' report cards, and writing the remark.', 'The teacher writes no remark.'],
@@ -577,6 +581,10 @@ return [
             'hi' => ['Teacher apne sawaal rakhte hain, batch ke liye test banate hain, result publish karte hain.', 'Class tests teachers, students aur admins sabke liye gayab.'],
             'en' => ['Teachers keep their own questions, build tests for their batches and publish results.', 'Class tests are gone for teachers, students and admins.'],
         ],
+        'dpp' => [
+            'hi' => ['Teacher batch ke liye DPP dete hain (khud ya AI se likhwa kar); student online karte hain, timer optional, result turant; print bhi. Report card me nahi.', 'DPP teachers aur students dono ke liye gayab; DPP ki files (study material) waise hi rehti hain.'],
+            'en' => ['Teachers set DPPs for their batches (their own or written by the AI); students do them online, a timer optional, the result at once; printable. Never on a report card.', 'DPPs are gone for teachers and students; DPP files in the study material stay.'],
+        ],
         'report_cards' => [
             'hi' => ['Batch ke term ka report card: tests, haazri, homework se; teacher ka remark; print.', 'Report cards gayab.'],
             'en' => ['A batch term\'s report card from tests, attendance and homework, with a teacher\'s remark, printed.', 'Report cards are gone.'],
@@ -643,7 +651,7 @@ return [
         ],
         'signin_news' => [
             'hi' => ['Login karte hi ek window jisme pichhli baar dekhne ke baad ki nayi khabar: student/parent ka inbox, staff ki bell. Har login par ek baar, sirf jab kuch naya ho. Test ke beech kabhi nahi.', 'Login par window nahi aati; inbox aur bell waise hi.'],
-            'en' => ['A window at sign-in with what came since the person last looked: a student\x27s or parent\x27s inbox, a staff member\x27s bell. Once per sign-in, only when there is news. Never during a test.', 'No window at sign-in; the inbox and the bell are as before.'],
+            'en' => ['A window at sign-in with what came since the person last looked: a student\'s or parent\'s inbox, a staff member\'s bell. Once per sign-in, only when there is news. Never during a test.', 'No window at sign-in; the inbox and the bell are as before.'],
         ],
         'result_stats' => [
             'hi' => ['Result me har question par uska level, aur jitne students ne diya unme se kitne % ne attempt kiya aur kitne % ne sahi kiya. Sirf ginti, naam kabhi nahi.', 'Result par level aur doosron ke percentages gayab.'],

@@ -498,9 +498,17 @@
         refresh: refresh,
         readAnswer: readAnswer,
         tick: (text, secs, info) => {
-            document.getElementById('timer-display').textContent = text;
             const label = document.getElementById('timer-label');
-            if (label) label.textContent = info && info.section ? 'Section Time Left' : 'Time Left';
+            // A DPP with no time limit shows when it must be handed in; a clock only in its last hour.
+            if (QUIZ_DATA.untimed && secs > 3600) {
+                document.getElementById('timer-display').textContent = QUIZ_DATA.dueText;
+                document.getElementById('timer-display').classList.add('is-due');
+                if (label) label.textContent = 'Hand in by';
+                return;
+            }
+            document.getElementById('timer-display').textContent = text;
+            document.getElementById('timer-display').classList.remove('is-due');
+            if (label) label.textContent = QUIZ_DATA.untimed ? 'Closes in' : (info && info.section ? 'Section Time Left' : 'Time Left');
         },
         sectionChanged: (from, to) => {
             showOverlay('Section over', from + ' is over. ' + to + ' has started.');

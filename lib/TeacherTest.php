@@ -30,6 +30,15 @@
  * test's teacher or an admin gives marks and a word (check(), answer_checks),
  * and results cannot be published while any wait. Also the only reader and
  * writer of answer_files and answer_checks.
+ *
+ * A DPP (migration 097, teacher_tests.kind 'dpp') is the same paper for
+ * practice: its result shows the moment it is handed in (results_at is set
+ * when it is sent), it may have no clock (duration_min 0, the paper runs
+ * until it closes), it holds no written answer, sits on the Modern screen,
+ * has no window to challenge a key and is never on a report card. Its pages
+ * are teacher/dpp.php and teacher/dpp_paper.php, the student's student/dpp.php;
+ * its Control Panel feature is 'dpp'. Ask kindOf(), feature(), listPage() and
+ * untimed(); a query over class tests alone adds kindSql('t', 'test').
  */
 
 declare(strict_types=1);
@@ -54,8 +63,74 @@ final class TeacherTest
     public const MAX_DAYS = 31;
     /** Tests a student's list goes back. */
     public const LIST_DAYS = 90;
+    /**
+     * What a teacher's paper is (migration 097): a class test, or a DPP to
+     * practise from. A DPP may have no clock (duration_min 0: the student
+     * works until it closes), shows its result the moment it is handed in,
+     * holds no written answers and is never on a report card.
+     */
+    public const KINDS = ['test' => 'Class test', 'dpp' => 'DPP'];
 
     private static ?bool $ready = null;
+    private static ?bool $kindReady = null;
+
+    /** Is teacher_tests.kind there (migration 097)? */
+    public static function kindReady(): bool
+    {
+        if (self::$kindReady === null) {
+            try {
+                self::$kindReady = (bool)Db::value("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'teacher_tests' AND COLUMN_NAME = 'kind'");
+            } catch (PDOException $e) {
+                self::$kindReady = false;
+            }
+        }
+        return self::$kindReady;
+    }
+
+    /** SQL true for the papers of one kind (alias $t). Before 097 every paper is a class test. */
+    public static function kindSql(string $t, string $kind): string
+    {
+        $t = preg_replace('/[^a-z0-9_]/i', '', $t);
+        if (!self::kindReady()) {
+            return $kind === 'dpp' ? '1=0' : '1=1';
+        }
+        return $t . ".kind = '" . ($kind === 'dpp' ? 'dpp' : 'test') . "'";
+    }
+
+    public static function kindOf(array $t): string
+    {
+        return ($t['kind'] ?? 'test') === 'dpp' ? 'dpp' : 'test';
+    }
+
+    /** "Class test" or "DPP". */
+    public static function label(array $t): string
+    {
+        return self::KINDS[self::kindOf($t)];
+    }
+
+    /** The Control Panel feature a paper of this kind needs. */
+    public static function feature(array $t): string
+    {
+        return self::kindOf($t) === 'dpp' ? 'dpp' : 'class_tests';
+    }
+
+    /** The student's list a paper of this kind is on. */
+    public static function listPage(array $t): string
+    {
+        return self::kindOf($t) === 'dpp' ? 'student/dpp.php' : 'student/tests.php';
+    }
+
+    /** The teacher's page of one paper. */
+    public static function teacherPage(array $t): string
+    {
+        return (self::kindOf($t) === 'dpp' ? 'teacher/dpp_paper.php' : 'teacher/test.php') . '?id=' . (int)$t['id'];
+    }
+
+    /** A DPP with no clock: the student works on it until it closes. */
+    public static function untimed(array $t): bool
+    {
+        return self::kindOf($t) === 'dpp' && (int)$t['duration_min'] === 0;
+    }
 
     public static function ready(): bool
     {
@@ -220,6 +295,19 @@ final class TeacherTest
         return Db::insert('teacher_questions', $row + ['owner_id' => $tid]);
     }
 
+    /**
+     * A question the AI wrote and the teacher kept (lib/Dpp.php): into the
+     * teacher's own pool like any of theirs, marked source 'ai', never the bank.
+     */
+    public static function poolFromAi(int $tid, array $in): int
+    {
+        $id = self::poolSave($tid, $in);
+        if (self::kindReady()) {
+            Db::run("UPDATE teacher_questions SET source = 'ai' WHERE id = ? AND owner_id = ?", [$id, $tid]);
+        }
+        return $id;
+    }
+
     /** A picture from the form: a new upload, the old one kept, or none. */
     private static function picture(?array $file, string $subdir, ?string $current, bool $remove): ?string
     {
@@ -273,14 +361,19 @@ final class TeacherTest
 
     // ---- building a test (teacher) ---------------------------------------------------
 
-    public static function blank(): array
+    public static function blank(string $kind = 'test'): array
     {
         $day = date('Y-m-d', strtotime('+1 day'));
-        return [
-            'title' => '', 'instructions' => '', 'opens' => $day . 'T10:00', 'closes' => $day . 'T22:00', 'duration_min' => 60,
+        $b = [
+            'kind' => 'test', 'title' => '', 'instructions' => '', 'opens' => $day . 'T10:00', 'closes' => $day . 'T22:00', 'duration_min' => 60,
             'marks_single_c' => 4, 'marks_single_w' => -1, 'marks_multi_c' => 4, 'marks_multi_w' => -2, 'multi_partial' => 1,
             'marks_num_c' => 4, 'marks_num_w' => 0, 'shuffle' => 1, 'batch_ids' => [], 'student_ids' => [], 'challenge_hours' => 0,
         ];
+        if ($kind === 'dpp') {
+            // Open from now, due in two days, no clock.
+            $b = ['kind' => 'dpp', 'opens' => date('Y-m-d\TH:i'), 'closes' => date('Y-m-d', strtotime('+2 days')) . 'T22:00', 'duration_min' => 0] + $b;
+        }
+        return $b;
     }
 
     /** A saved test as the form shows it. */
@@ -307,12 +400,18 @@ final class TeacherTest
     public static function save(int $tid, array $in, ?int $id = null): int
     {
         $t = $id ? self::own($tid, $id) : null;
+        // The kind is fixed when the paper is made.
+        $kind = $t ? self::kindOf($t) : (($in['kind'] ?? 'test') === 'dpp' ? 'dpp' : 'test');
+        $word = $kind === 'dpp' ? 'DPP' : 'test';
+        if ($kind === 'dpp' && !self::kindReady()) {
+            throw new InvalidArgumentException('DPPs need the database update (migration 097).');
+        }
         if ($t && $t['status'] !== 'draft' && !($t['status'] === 'sent' && strtotime((string)$t['opens_at']) > time())) {
-            throw new InvalidArgumentException('A test that has opened can no longer be changed.');
+            throw new InvalidArgumentException('A ' . $word . ' that has opened can no longer be changed.');
         }
         $title = trim((string)preg_replace('/\s+/u', ' ', (string)($in['title'] ?? '')));
         if ($title === '' || mb_strlen($title) > 160) {
-            throw new InvalidArgumentException('Give the test a title of up to 160 characters.');
+            throw new InvalidArgumentException('Give the ' . $word . ' a title of up to 160 characters.');
         }
         $opens = DateTime::createFromFormat('Y-m-d\TH:i', (string)($in['opens'] ?? ''));
         $closes = DateTime::createFromFormat('Y-m-d\TH:i', (string)($in['closes'] ?? ''));
@@ -320,17 +419,18 @@ final class TeacherTest
             throw new InvalidArgumentException('Choose when the test opens and when it closes.');
         }
         if ($closes <= $opens) {
-            throw new InvalidArgumentException('The test must close after it opens.');
+            throw new InvalidArgumentException('The ' . $word . ' must close after it opens.');
         }
         if ($closes->getTimestamp() <= time()) {
             throw new InvalidArgumentException('The closing time has already passed.');
         }
         if ($closes->getTimestamp() - $opens->getTimestamp() > self::MAX_DAYS * 86400) {
-            throw new InvalidArgumentException('A test may stay open for at most ' . self::MAX_DAYS . ' days.');
+            throw new InvalidArgumentException('A ' . $word . ' may stay open for at most ' . self::MAX_DAYS . ' days.');
         }
         $minutes = (int)($in['duration_min'] ?? 0);
-        if ($minutes < 5 || $minutes > 600) {
-            throw new InvalidArgumentException('Time for the paper: 5 to 600 minutes.');
+        // A DPP may have no clock (0): the student works until it closes.
+        if (!($kind === 'dpp' && $minutes === 0) && ($minutes < 5 || $minutes > 600)) {
+            throw new InvalidArgumentException($kind === 'dpp' ? 'Time for the DPP: 0 for no time limit, or 5 to 600 minutes.' : 'Time for the paper: 5 to 600 minutes.');
         }
         $row = [
             'title' => $title,
@@ -340,8 +440,9 @@ final class TeacherTest
             'duration_min' => $minutes,
         ];
         // Hours after publishing in which students may challenge a key (migration 079).
+        // A DPP's result shows at once, so it has no window to challenge.
         if (KeyChallenge::ready()) {
-            $row['challenge_hours'] = min(KeyChallenge::MAX_HOURS, max(0, (int)($in['challenge_hours'] ?? 0)));
+            $row['challenge_hours'] = $kind === 'dpp' ? 0 : min(KeyChallenge::MAX_HOURS, max(0, (int)($in['challenge_hours'] ?? 0)));
         }
         if (!$t || $t['status'] === 'draft') {
             foreach (['marks_single_c', 'marks_multi_c', 'marks_num_c'] as $k) {
@@ -391,11 +492,11 @@ final class TeacherTest
             if ($t) {
                 Db::update('teacher_tests', $row, 'id = ?', [$id]);
                 if ($t['status'] === 'sent' && $t['pattern_id']) {
-                    Db::update('exam_patterns', ['name' => mb_substr('Class test: ' . $title, 0, 120), 'instructions' => $row['instructions'],
+                    Db::update('exam_patterns', ['name' => mb_substr(self::KINDS[$kind] . ': ' . $title, 0, 120), 'instructions' => $row['instructions'],
                         'opens_at' => $row['opens_at'], 'closes_at' => $row['closes_at'], 'duration_min' => $minutes], 'id = ?', [(int)$t['pattern_id']]);
                 }
             } else {
-                $id = Db::insert('teacher_tests', $row + ['teacher_id' => $tid, 'status' => 'draft']);
+                $id = Db::insert('teacher_tests', $row + ['teacher_id' => $tid, 'status' => 'draft'] + (self::kindReady() ? ['kind' => $kind] : []));
             }
             if (isset($batchIds)) {
                 Db::run('DELETE FROM teacher_test_batches WHERE test_id = ?', [$id]);
@@ -495,12 +596,15 @@ final class TeacherTest
     public static function queueDueReminders(?int $now = null): int
     {
         $now ??= time();
-        if (!self::ready() || !Features::on('class_tests')) {
+        if (!self::ready()) {
             return 0;
         }
         $n = 0;
         foreach (Db::all("SELECT * FROM teacher_tests WHERE status = 'sent' AND opens_at <= ? AND closes_at > ? AND closes_at <= ?",
                      [date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now), date('Y-m-d H:i:s', $now + 86400)]) as $t) {
+            if (!Features::on(self::feature($t))) {
+                continue;
+            }
             $sat = array_flip(array_map('intval', array_column(Db::all('SELECT student_id FROM quiz_attempts WHERE teacher_test_id = ? AND student_id IS NOT NULL', [(int)$t['id']]), 'student_id')));
             $left = array_values(array_filter(self::recipients($t), static fn($r) => !isset($sat[(int)$r['id']])));
             $n += Notify::classTestDue($t, $left);
@@ -520,10 +624,10 @@ final class TeacherTest
           FROM teacher_tests t
           LEFT JOIN admin_users au ON au.id = t.teacher_id";
 
-    /** The teacher's tests, newest first. */
-    public static function forTeacher(int $tid): array
+    /** The teacher's papers of one kind, newest first. */
+    public static function forTeacher(int $tid, string $kind = 'test'): array
     {
-        return Db::all(self::LIST_SQL . ' WHERE t.teacher_id = ? ORDER BY t.opens_at DESC, t.id DESC LIMIT 300', [$tid]);
+        return Db::all(self::LIST_SQL . ' WHERE t.teacher_id = ? AND ' . self::kindSql('t', $kind) . ' ORDER BY t.opens_at DESC, t.id DESC LIMIT 300', [$tid]);
     }
 
     /** Every teacher's tests, for the admin, kept to their branches. */
@@ -649,11 +753,14 @@ final class TeacherTest
     /** Add questions from the teacher's own pool; returns how many were new. */
     public static function addPool(int $tid, int $id, array $poolIds): int
     {
-        self::draft($tid, $id);
+        $t = self::draft($tid, $id);
         $added = 0;
         $pos = self::nextPos($id);
         foreach (array_unique(array_map('intval', $poolIds)) as $qid) {
-            if (!self::poolOne($tid, $qid) || Db::value('SELECT 1 FROM teacher_test_items WHERE test_id = ? AND pool_question_id = ?', [$id, $qid])) {
+            $q = self::poolOne($tid, $qid);
+            // A DPP is marked the moment it is handed in, so it holds no written answer.
+            if (!$q || (self::kindOf($t) === 'dpp' && $q['question_type'] === 'subjective')
+                || Db::value('SELECT 1 FROM teacher_test_items WHERE test_id = ? AND pool_question_id = ?', [$id, $qid])) {
                 continue;
             }
             self::room($id, 1);
@@ -739,6 +846,7 @@ final class TeacherTest
     public static function send(int $tid, int $id): void
     {
         $t = self::draft($tid, $id);
+        $dpp = self::kindOf($t) === 'dpp';
         $items = self::items($id);
         if (!$items) {
             throw new InvalidArgumentException('Add at least one question before sending.');
@@ -762,6 +870,9 @@ final class TeacherTest
             if ($i['from'] === 'bank' && (int)$i['q']['is_active'] !== 1) {
                 throw new InvalidArgumentException('A bank question in this paper has been hidden from the bank. Remove it and send again.');
             }
+            if ($dpp && $i['q']['question_type'] === 'subjective') {
+                throw new InvalidArgumentException('A DPP is marked the moment it is handed in, so it cannot hold a written answer. Remove it and send again.');
+            }
         }
 
         // The course: the batches' one course, else the first question's.
@@ -772,7 +883,7 @@ final class TeacherTest
         Db::begin();
         try {
             $patternId = Db::insert('exam_patterns', [
-                'name' => mb_substr('Class test: ' . $t['title'], 0, 120),
+                'name' => mb_substr(self::label($t) . ': ' . $t['title'], 0, 120),
                 'code' => 'teacher_test_' . $id,
                 'mode' => 'teacher',
                 'category' => $category !== '' ? $category : null,
@@ -782,8 +893,9 @@ final class TeacherTest
                 'opens_at' => $t['opens_at'],
                 'closes_at' => $t['closes_at'],
                 'max_attempts' => 1,
-                // A written answer is typed and photographed on the Modern screen only.
-                'ui_allowed' => isset($counts['subjective']) ? 'modern' : 'both',
+                // A written answer is typed and photographed on the Modern screen
+                // only; a DPP is practice, often with no clock, so Modern too.
+                'ui_allowed' => isset($counts['subjective']) || $dpp ? 'modern' : 'both',
                 'ui_default' => 'modern',
             ]);
             $marks = [
@@ -828,7 +940,9 @@ final class TeacherTest
                 $section = $type === 'subjective' ? $writtenOf[self::num((float)$i['q']['marks'])] : $sectionOf[$type];
                 Db::update('teacher_test_items', ['question_id' => $qid, 'section_id' => $section], 'id = ?', [(int)$i['id']]);
             }
-            Db::update('teacher_tests', ['status' => 'sent', 'pattern_id' => $patternId, 'sent_at' => date('Y-m-d H:i:s')], 'id = ?', [$id]);
+            // A DPP's results are out from the start: each paper shows its marks when handed in.
+            Db::update('teacher_tests', ['status' => 'sent', 'pattern_id' => $patternId, 'sent_at' => date('Y-m-d H:i:s')]
+                + ($dpp ? ['results_at' => date('Y-m-d H:i:s'), 'results_by' => $tid] : []), 'id = ?', [$id]);
             Db::commit();
         } catch (Throwable $e) {
             Db::rollback();
@@ -838,7 +952,7 @@ final class TeacherTest
         try {
             $t = self::find($id);
             if ($t) {
-                StaffAudit::log('tests.send', (string)$t['title'] . ' (' . self::batchNames($id) . ')', ['opens' => $t['opens_at'], 'closes' => $t['closes_at']]);
+                StaffAudit::log('tests.send', ($dpp ? 'DPP: ' : '') . (string)$t['title'] . ' (' . self::batchNames($id) . ')', ['opens' => $t['opens_at'], 'closes' => $t['closes_at']]);
                 Notify::classTestNew($t, self::recipients($t));
             }
         } catch (Throwable $e) {
@@ -902,22 +1016,23 @@ final class TeacherTest
         return Db::one('SELECT * FROM quiz_attempts WHERE teacher_test_id = ? AND student_id = ? ORDER BY id DESC LIMIT 1', [$testId, $sid]);
     }
 
-    /** The tests of the student's batches, open and coming first, with their paper. */
-    public static function forStudent(int $sid): array
+    /** The papers of one kind of the student's batches, open and coming first, with their paper. */
+    public static function forStudent(int $sid, string $kind = 'test'): array
     {
         $batches = Batch::idsOf($sid);
-        if (!$batches || !self::ready()) {
+        if (!$batches || !self::ready() || ($kind === 'dpp' && !self::kindReady())) {
             return [];
         }
         $in = implode(',', array_map('intval', $batches));
         $rows = Db::all("SELECT t.id, t.title, t.instructions, t.opens_at, t.closes_at, t.duration_min, t.status, t.results_at,
+                                " . (self::kindReady() ? 't.kind' : "'test' AS kind") . ",
                                 au.display_name AS teacher_name,
                                 (SELECT COUNT(*) FROM teacher_test_items i WHERE i.test_id = t.id) AS items,
                                 a.id AS attempt_id, a.status AS attempt_status, a.score, a.max_score, a.result_hidden, a.deadline_at
                            FROM teacher_tests t
                            LEFT JOIN admin_users au ON au.id = t.teacher_id
                            LEFT JOIN quiz_attempts a ON a.id = (SELECT MAX(x.id) FROM quiz_attempts x WHERE x.teacher_test_id = t.id AND x.student_id = ?)
-                          WHERE t.status = 'sent'
+                          WHERE t.status = 'sent' AND " . self::kindSql('t', $kind) . "
                             AND (a.id IS NOT NULL OR (EXISTS (SELECT 1 FROM teacher_test_batches tb WHERE tb.test_id = t.id AND tb.batch_id IN ($in))
                                                       AND " . self::assignedSql('t', '?') . "))
                             AND t.closes_at >= NOW() - INTERVAL " . self::LIST_DAYS . ' DAY
@@ -925,11 +1040,11 @@ final class TeacherTest
         return $rows;
     }
 
-    /** Open tests of the student's batches they have not started, for the menu. */
-    public static function openCount(int $sid): int
+    /** Open papers of one kind of the student's batches they have not started, for the menu. */
+    public static function openCount(int $sid, string $kind = 'test'): int
     {
         $n = 0;
-        foreach (self::forStudent($sid) as $t) {
+        foreach (self::forStudent($sid, $kind) as $t) {
             if ($t['attempt_id'] === null && self::state($t) === 'open') {
                 $n++;
             }
@@ -940,24 +1055,25 @@ final class TeacherTest
     /** Why this student may not start this test now, or null. */
     public static function startBlock(array $t, ?int $sid): ?string
     {
+        $word = self::kindOf($t) === 'dpp' ? 'DPP' : 'test';
         if ($sid === null) {
-            return 'Class tests are for the signed-in students of the batch.';
+            return self::kindOf($t) === 'dpp' ? 'DPPs are for the signed-in students of the batch.' : 'Class tests are for the signed-in students of the batch.';
         }
         if ($t['status'] !== 'sent') {
-            return 'This test is not open.';
+            return 'This ' . $word . ' is not open.';
         }
         if (!self::forBatchOf($t, $sid)) {
-            return 'This test is for another batch.';
+            return 'This ' . $word . ' is for another batch.';
         }
         if (self::attemptOf((int)$t['id'], $sid)) {
-            return 'You have already sat this test.';
+            return 'You have already sat this ' . $word . '.';
         }
         $state = self::state($t);
         if ($state === 'upcoming') {
-            return 'This test opens on ' . fmt_datetime((string)$t['opens_at']) . '.';
+            return 'This ' . $word . ' opens on ' . fmt_datetime((string)$t['opens_at']) . '.';
         }
         if ($state === 'closed') {
-            return 'This test closed on ' . fmt_datetime((string)$t['closes_at']) . '.';
+            return 'This ' . $word . ' closed on ' . fmt_datetime((string)$t['closes_at']) . '.';
         }
         return null;
     }
@@ -976,7 +1092,8 @@ final class TeacherTest
     public static function minutesNow(array $t): int
     {
         $left = (int)ceil((strtotime((string)$t['closes_at']) - time()) / 60);
-        return max(1, min((int)$t['duration_min'], $left));
+        // A DPP with no clock runs until it closes.
+        return self::untimed($t) ? max(1, $left) : max(1, min((int)$t['duration_min'], $left));
     }
 
     /** Start the student's paper. */

@@ -184,7 +184,10 @@ final class Attempt
      */
     public static function startTeacher(array $student, array $test, array $pattern, array $picked, array $chapterIds, string $category, ?string $ui = null): int
     {
-        return self::create($student, 'teacher', $pattern, $chapterIds, $category, null, $picked, (int)$test['duration_min'], $ui, null,
+        // A DPP with no clock (TeacherTest::untimed()) runs until it closes.
+        $untimed = TeacherTest::untimed($test);
+        return self::create($student, 'teacher', $pattern, $chapterIds, $category, null, $picked, (int)$test['duration_min'], $ui,
+            $untimed ? (int)strtotime((string)$test['closes_at']) : null,
             ['teacher_test_id' => (int)$test['id'], 'result_hidden' => empty($test['results_at']) ? 1 : 0]);
     }
 

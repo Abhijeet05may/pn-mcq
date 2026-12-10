@@ -53,9 +53,11 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
     'teacher-chat'    => ['Messages', 'teacher/chat.php'],
     'teacher-ptm'     => ['Parent meetings', 'teacher/ptm.php'],
+    'teacher-notices' => ['Notices', 'teacher/notices.php'],
   ]];
   $navGroups[] = ['key' => 'teach-work', 'label' => 'Teaching', 'items' => [
     'teacher-homework' => ['Homework', 'teacher/homework.php'],
+    'teacher-dpp'     => ['DPP', 'teacher/dpp.php'],
     'teacher-tests'   => ['Class tests', 'teacher/tests.php', 'tabs' => ['teacher-questions' => ['My questions', 'teacher/questions.php']]],
     'teacher-offline' => ['Offline tests', 'teacher/offline_tests.php'],
     'teacher-print-papers' => ['Papers to print', 'teacher/print_papers.php'],
@@ -63,7 +65,6 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-syllabus' => ['Syllabus progress', 'teacher/syllabus.php'],
     'teacher-materials' => ['Study material', 'teacher/materials.php'],
     'teacher-lectures' => ['Lectures', 'teacher/lectures.php'],
-    'teacher-notices' => ['Notices', 'teacher/notices.php'],
   ]];
   $navTeacherMe = ['key' => 'teach-me', 'label' => 'My account', 'items' => [
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],

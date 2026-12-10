@@ -19,6 +19,7 @@ $form = TeacherTest::blank();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     $form = array_merge($form, array_intersect_key($_POST, $form), [
+        'kind' => 'test',
         'multi_partial' => empty($_POST['multi_partial']) ? 0 : 1,
         'shuffle' => empty($_POST['shuffle']) ? 0 : 1,
         'batch_ids' => array_map('intval', (array)($_POST['batch_ids'] ?? [])),

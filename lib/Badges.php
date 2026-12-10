@@ -158,7 +158,8 @@ final class Badges
     {
         $kinds = [
             'mock'    => ['pattern_id', 'exam_patterns t ON t.id = a.pattern_id', 't.closes_at IS NOT NULL AND t.closes_at < NOW()'],
-            'teacher' => ['teacher_test_id', 'teacher_tests t ON t.id = a.teacher_test_id', 't.results_at IS NOT NULL AND t.results_at <= NOW()'],
+            // A class test, not a DPP: a DPP is practice, its results out from the start.
+            'teacher' => ['teacher_test_id', 'teacher_tests t ON t.id = a.teacher_test_id', 't.results_at IS NOT NULL AND t.results_at <= NOW() AND ' . TeacherTest::kindSql('t', 'test')],
             'group'   => ['group_test_id', 'group_tests t ON t.id = a.group_test_id', 't.ends_at < NOW() - INTERVAL ' . (int)Attempt::GRACE_SECONDS . ' SECOND'],
         ];
         foreach ($kinds as $mode => [$col, $join, $closed]) {
@@ -290,7 +291,7 @@ final class Badges
         };
         $ask("SELECT DISTINCT student_id FROM quiz_attempts WHERE student_id IS NOT NULL AND status <> 'in_progress' AND submitted_at >= ?");
         $ask("SELECT DISTINCT a.student_id FROM quiz_attempts a JOIN exam_patterns t ON t.id = a.pattern_id WHERE a.student_id IS NOT NULL AND a.mode = 'mock' AND t.closes_at >= ? AND t.closes_at < NOW()");
-        $ask("SELECT DISTINCT a.student_id FROM quiz_attempts a JOIN teacher_tests t ON t.id = a.teacher_test_id WHERE a.student_id IS NOT NULL AND t.results_at >= ?");
+        $ask("SELECT DISTINCT a.student_id FROM quiz_attempts a JOIN teacher_tests t ON t.id = a.teacher_test_id WHERE a.student_id IS NOT NULL AND t.results_at >= ? AND " . TeacherTest::kindSql('t', 'test'));
         $ask("SELECT DISTINCT a.student_id FROM quiz_attempts a JOIN group_tests t ON t.id = a.group_test_id WHERE a.student_id IS NOT NULL AND t.ends_at >= ? AND t.ends_at < NOW()");
         $n = 0;
         foreach (array_slice(array_keys($ids), 0, 5000) as $sid) {

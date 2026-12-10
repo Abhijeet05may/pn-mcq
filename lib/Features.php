@@ -46,6 +46,7 @@ final class Features
         'tutors'       => ['Teacher users', 'money', 'Teachers outside the institute sign up with an email code to buy the paper builder and content. They never see students. Off until switched on.', 'Outside teachers and the super admin'],
         'parents'      => ['Parent accounts', 'institute', 'Parents and guardians sign in with an email code and follow their child: attendance, homework, results, teachers\' notes. Absent alerts by email.', 'Parents and admins'],
         'class_tests'  => ['Class tests', 'institute', 'Teachers keep their own questions, build tests for their batches and publish the results.', 'Teachers, students and admins'],
+        'dpp'          => ['DPP from teachers', 'institute', 'A teacher sets a DPP (daily practice problems) for their batches, from their own questions and the bank, or written by the AI from what they taught or pictures of their notes, each question checked by a second AI. Students do it online with or without a time limit and see the result at once; it prints too. Never on a report card.', 'Teachers and students'],
         'report_cards' => ['Report cards', 'institute', 'A term of a batch: each student\'s card from published tests, attendance and homework, a teacher\'s remark, published to students and parents and printed.', 'Admins, teachers, students and parents'],
         'offline_tests' => ['Offline tests', 'institute', 'Marks of tests sat on paper, typed in or taken from a list by teachers and admins; students and parents see them once published.', 'Teachers, admins, students and parents'],
         'attendance'   => ['Attendance', 'institute', 'Teachers punch in and out with their phone\'s location, take students\' attendance in each class and see their teaching hours.', 'Students, teachers and admins'],
@@ -62,7 +63,7 @@ final class Features
         'doubts'       => ['Doubts', 'students', 'Students ask a teacher about a question; staff answer under Students, Doubts.', 'Students and staff'],
         'chat'         => ['Messages', 'institute', 'Conversations inside the app: teachers with their students and those students\' parents, students and parents with their teachers and the office. No mobile number or email is shown; the office can read them.', 'Students, parents, teachers and admins'],
         'badges'       => ['Badges', 'students', 'Badges students earn by rule: their first test, days in a row, questions answered, full marks, first in a test, lectures watched. Nothing to buy or win; marking never reads them.', 'Students, their teachers and parents'],
-        'signin_news'  => ['What is new, at sign-in', 'institute', 'A window after signing in with what came since the person last looked: a student\x27s or parent\x27s inbox, a staff member\x27s bell. Once per sign-in, only when there is news; "Got it" marks it seen, "Later" keeps it for the next sign-in. Never during a test.', 'Students, parents, teachers and staff'],
+        'signin_news'  => ['What is new, at sign-in', 'institute', 'A window after signing in with what came since the person last looked: a student\'s or parent\'s inbox, a staff member\'s bell. Once per sign-in, only when there is news; "Got it" marks it seen, "Later" keeps it for the next sign-in. Never during a test.', 'Students, parents, teachers and staff'],
         'result_stats' => ['How others did, on results', 'students', 'Under each question of a result: its level, and of the students who sat it the share who attempted it and who got it right (that test\'s own papers, else the whole bank\'s). Counts only, never a name; shown only with enough students.', 'Students'],
         'leaderboard'  => ['Rank and leaderboard', 'students', 'Rank and percentile on results, the mock paper leaderboard and group standings.', 'Students'],
         'exam_center'  => ['Exam Center screen', 'students', 'The computer-based exam\'s own test screen. Off: every paper uses the Modern screen.', 'Students'],
@@ -102,7 +103,7 @@ final class Features
         'school'   => ['School', 'Classes, attendance, homework, report cards, fees and parents, with practice. No ranks, group tests, exam centre screen or plans for sale.',
             ['group_tests', 'leaderboard', 'exam_center', 'plans', 'coupons', 'pricing']],
         'govt'     => ['Government exam test series', 'Online practice and mock papers, ranks, notes and plans for sale. No batches\' classes, attendance, homework, fees or parents.',
-            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'admission', 'parents', 'class_tests', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'homework', 'chat', 'calendar', 'ptm', 'bulk', 'at_risk', 'surveys']],
+            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'admission', 'parents', 'class_tests', 'dpp', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'homework', 'chat', 'calendar', 'ptm', 'bulk', 'at_risk', 'surveys']],
     ];
 
     /** The preset that fits the Site profile's kind of institute, or null. */
@@ -118,7 +119,7 @@ final class Features
         'timetable' => 'timetable', 'teacher-classes' => 'timetable', 'teacher-syllabus' => 'timetable',
         'attendance' => 'attendance', 'teacher-punch' => 'attendance', 'teacher-hours' => 'attendance',
         'leave' => 'leave', 'teacher-leave' => 'leave',
-        'class-tests' => 'class_tests', 'teacher-tests' => 'class_tests', 'teacher-questions' => 'class_tests',
+        'class-tests' => 'class_tests', 'teacher-tests' => 'class_tests', 'teacher-questions' => 'class_tests', 'teacher-dpp' => 'dpp',
         'offline-tests' => 'offline_tests', 'teacher-offline' => 'offline_tests',
         'print-papers' => 'paper_builder', 'teacher-print-papers' => 'paper_builder',
         'report-cards' => 'report_cards', 'teacher-report-cards' => 'report_cards',

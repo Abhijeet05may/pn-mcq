@@ -4,7 +4,8 @@
  * staff demo test (qbank/demo_test.php). Expects:
  *   $sections       from QuizScreen::sections() — no answers in it
  *   $quizData       attemptId, secondsLeft, tabSwitches, answers, and
- *                   demo => true for the staff demo
+ *                   demo => true for the staff demo; untimed and dueText
+ *                   for a paper with no clock (a DPP), shown as "Hand in by"
  *   $candidateName  shown in the candidate panel
  *   $submitAction   where the hand-in form posts
  *   $screenTitle    optional, 'Quiz' by default
@@ -48,8 +49,8 @@ $demoNotice = $demoNotice ?? null;
                 <button type="button" data-size="1" aria-label="Larger text">A+</button>
             </div>
             <div class="time-left">
-                <span id="timer-label">Time Left</span>
-                <span id="timer-display" class="timer-digits">--:--:--</span>
+                <span id="timer-label"><?= !empty($quizData['untimed']) ? 'Hand in by' : 'Time Left' ?></span>
+                <span id="timer-display" class="timer-digits<?= !empty($quizData['untimed']) ? ' is-due' : '' ?>"><?= !empty($quizData['untimed']) ? e((string)$quizData['dueText']) : '--:--:--' ?></span>
             </div>
         </div>
 
@@ -187,6 +188,8 @@ $demoNotice = $demoNotice ?? null;
             sections: <?= json_encode($sections, JSON_HEX_TAG | JSON_HEX_AMP) ?>,
             answers: <?= json_encode($quizData['answers'], JSON_HEX_TAG | JSON_HEX_AMP) ?>,
             timing: <?= json_encode($quizData['timing'] ?? null) ?>,
+            untimed: <?= !empty($quizData['untimed']) ? 'true' : 'false' ?>,
+            dueText: <?= json_encode((string)($quizData['dueText'] ?? ''), JSON_HEX_TAG | JSON_HEX_AMP) ?>,
             csrfToken: <?= json_encode(csrf_token()) ?>,
             uploadUrl: <?= json_encode(url('')) ?>
         };

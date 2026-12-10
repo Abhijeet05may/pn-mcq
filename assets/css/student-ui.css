@@ -191,6 +191,13 @@ html.s-drawer-open, html.s-drawer-open body { overflow: hidden; }
                  background: none; color: var(--s-ink-dim); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
 .s-tabs button[aria-selected="true"] { background: var(--s-card); color: var(--s-ink); box-shadow: var(--s-shadow-sm); }
 .s-tabs .s-xb { width: 26px; height: 20px; font-size: 9.5px; }
+/* The same tabs as links, for tabs that are pages (student/dpp.php). */
+.s-tabs a { flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 9px; min-height: 38px;
+            color: var(--s-ink-dim); font-size: 14px; font-weight: 600; text-decoration: none; }
+.s-tabs a:hover { color: var(--s-ink); }
+.s-tabs a[aria-current="page"] { background: var(--s-card); color: var(--s-ink); box-shadow: var(--s-shadow-sm); }
+.s-tabs .s-tab-n { min-width: 22px; padding: 1px 7px; border-radius: 999px; font-size: 12px; text-align: center;
+                   background: var(--s-primary-soft); color: var(--s-primary); }
 .s-prbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .s-prbar .s-input { flex: 1; min-width: 180px; max-width: 320px; }
 .s-chgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }

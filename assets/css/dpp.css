@@ -1,0 +1,55 @@
+/* A teacher's DPPs (teacher/dpp.php, teacher/dpp_draft.php). Staff tokens only. */
+
+.dpp-lead { margin: 0 0 var(--space-4); color: var(--text-secondary); max-width: 70ch; }
+.dpp-form { display: grid; gap: var(--space-4); }
+.dpp-step { display: grid; grid-template-columns: 32px 1fr; gap: var(--space-3); align-items: start; }
+.dpp-num {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--accent-soft); color: var(--accent); font-weight: 600;
+}
+.dpp-step-body { min-width: 0; }
+.dpp-checks { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin: var(--space-1) 0 var(--space-2); }
+.dpp-files-note { margin: var(--space-1) 0 0; }
+.dpp-files-note.is-bad { color: var(--state-danger); }
+.dpp-go { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; padding-left: 44px; }
+
+/* The draft */
+.dpp-meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); color: var(--text-secondary); margin: 0 0 var(--space-3); }
+.dpp-progress { display: grid; gap: var(--space-2); }
+.dpp-progress-text { display: flex; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.dpp-progress .notice { margin: 0; }
+.dpp-sum { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
+
+.dpp-items { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.dpp-item {
+    border: 1px solid var(--border); border-radius: var(--radius-lg);
+    background: var(--surface-raised); padding: var(--space-4);
+}
+.dpp-item.is-check { border-color: var(--state-warning); }
+.dpp-item-head { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
+.dpp-item-no { font-weight: 600; margin-right: var(--space-1); }
+.dpp-review { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius); background: var(--state-warning-soft); }
+.dpp-review.is-error { background: var(--surface-sunken); }
+.dpp-item-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); align-items: center; }
+.dpp-edit { margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border); }
+.dpp-edit summary { cursor: pointer; }
+.dpp-edit-opts { display: grid; gap: var(--space-2); }
+.dpp-edit-opt { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2); align-items: center; }
+
+.dpp-item .tt-q-text { margin-bottom: var(--space-2); }
+.dpp-item .tt-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.dpp-item .tt-opts li { display: flex; gap: 6px; align-items: baseline; flex-wrap: wrap; padding: 4px 8px; border-radius: var(--radius); }
+.dpp-item .tt-opts li.is-right { background: var(--state-success-soft); }
+.dpp-item .tt-ans { margin: 4px 0; }
+.dpp-item .tt-sol summary { cursor: pointer; color: var(--text-muted); margin-top: var(--space-2); }
+
+.dpp-make { display: grid; gap: var(--space-3); }
+.dpp-make-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: end; }
+.dpp-make-row .form-group { flex: 1 1 320px; margin: 0; }
+
+@media (max-width: 600px) {
+    .dpp-step { grid-template-columns: 1fr; }
+    .dpp-num { display: none; }
+    .dpp-go { padding-left: 0; }
+}

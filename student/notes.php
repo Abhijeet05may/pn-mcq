@@ -31,7 +31,9 @@ if ((Notes::pageCounts()[$pageKey] ?? 0) === 0) {
 $can = Notes::canRead();
 $me = $_SESSION['student'] ?? [];
 $library = Notes::library($pageKey);
-$self = static fn(string $query = ''): string => Notes::pageUrl($pageKey, $query);
+// On student/dpp.php's Files tab every link keeps the tab.
+$tabQuery = !empty($dppTabs) ? 'tab=files' : '';
+$self = static fn(string $query = ''): string => Notes::pageUrl($pageKey, trim($tabQuery . '&' . $query, '&'));
 
 $q = trim((string)($_GET['q'] ?? ''));
 $chapterId = (int)($_GET['chapter'] ?? 0);
@@ -104,6 +106,7 @@ ob_start(); ?>
 student_shell_start($pageName, $pageKey, ['head' => ob_get_clean()]);
 ?>
 <main class="s-main">
+<?= !empty($dppTabs) ? $dppTabs : '' /* student/dpp.php: the teacher's DPPs beside the files (migration 097) */ ?>
     <div class="s-head-row">
         <div class="s-head">
             <h1><?= $chapter ? e($chapter['name']) : e($pageName) ?></h1>

@@ -9,11 +9,14 @@
  * optionally $editing (the test), $rosters (for "Only some students") and
  * $formErrors (the reasons a save came back, shown inside the window). A sent
  * test shows only what may still change: title, instructions and times.
+ * A DPP ($form['kind'] 'dpp', teacher/dpp.php and teacher/dpp_paper.php)
+ * may have no time limit (0 minutes) and has no window to challenge a key.
  */
 $editing = $editing ?? null;
 $detailsOnly = $editing && $editing['status'] !== 'draft';
 $formErrors = $formErrors ?? [];
-$formBack = $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php';
+$formDpp = ($editing ? TeacherTest::kindOf($editing) : (string)($form['kind'] ?? 'test')) === 'dpp';
+$formBack = $editing ? ($formDpp ? 'dpp_paper.php' : 'test.php') . '?id=' . (int)$editing['id'] : ($formDpp ? 'dpp.php' : 'tests.php');
 ?>
 <form method="post" action="<?= e($formBack) ?>">
     <?= csrf_field() ?>
@@ -24,11 +27,11 @@ $formBack = $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php';
     <div class="pp-grid">
         <div class="form-group">
             <label class="form-label" for="t-title">Title</label>
-            <input type="text" id="t-title" name="title" class="form-control" maxlength="160" required placeholder="Unit test: Laws of motion" value="<?= e((string)$form['title']) ?>">
+            <input type="text" id="t-title" name="title" class="form-control" maxlength="160" required placeholder="<?= $formDpp ? 'DPP 4: Friction' : 'Unit test: Laws of motion' ?>" value="<?= e((string)$form['title']) ?>">
         </div>
         <div class="form-group">
-            <label class="form-label" for="t-min">Minutes for the paper</label>
-            <input type="number" id="t-min" name="duration_min" class="form-control" min="5" max="600" required value="<?= (int)$form['duration_min'] ?>">
+            <label class="form-label" for="t-min"><?= $formDpp ? 'Minutes <span class="cell-sub">0 = no time limit</span>' : 'Minutes for the paper' ?></label>
+            <input type="number" id="t-min" name="duration_min" class="form-control" min="<?= $formDpp ? 0 : 5 ?>" max="600" required value="<?= (int)$form['duration_min'] ?>">
         </div>
         <div class="form-group">
             <label class="form-label" for="t-opens">Opens</label>
@@ -39,7 +42,7 @@ $formBack = $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php';
             <input type="datetime-local" id="t-closes" name="closes" class="form-control" required value="<?= e((string)$form['closes']) ?>">
         </div>
     </div>
-    <p class="cell-sub" style="margin: 0;">For a sitting at one time, make the window as long as the paper. A student who starts late gets the paper's time or until the close, whichever is less.</p>
+    <p class="cell-sub" style="margin: 0;"><?= $formDpp ? 'Students do it once between these times. With no time limit they may take until it closes; each sees the result when they hand it in.' : 'For a sitting at one time, make the window as long as the paper. A student who starts late gets the paper\'s time or until the close, whichever is less.' ?></p>
     <div class="form-group">
         <label class="form-label" for="t-ins">Instructions <span class="cell-sub">optional, shown before the test starts</span></label>
         <textarea id="t-ins" name="instructions" class="form-control" rows="4" maxlength="5000"><?= e((string)$form['instructions']) ?></textarea>
@@ -72,7 +75,7 @@ $formBack = $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php';
             </div>
             <label class="check-inline" style="margin-top: 8px;"><input type="checkbox" name="multi_partial" value="1" <?= !empty($form['multi_partial']) ? 'checked' : '' ?>> <span>One or more correct: part marks (3, 2 or 1) when some right options and no wrong one are picked</span></label>
             <label class="check-inline"><input type="checkbox" name="shuffle" value="1" <?= !empty($form['shuffle']) ? 'checked' : '' ?>> <span>Each student gets the questions of each kind in their own order</span></label>
-            <?php if (KeyChallenge::ready()): ?>
+            <?php if (KeyChallenge::ready() && !$formDpp): ?>
             <div class="form-group" style="margin-top: var(--space-3); max-width: 320px;">
                 <label class="form-label" for="t-chal">Keys open to challenge (hours after you publish)</label>
                 <input type="number" id="t-chal" name="challenge_hours" class="form-control" min="0" max="<?= KeyChallenge::MAX_HOURS ?>" value="<?= (int)($form['challenge_hours'] ?? 0) ?>">
@@ -84,7 +87,7 @@ $formBack = $editing ? 'test.php?id=' . (int)$editing['id'] : 'tests.php';
     <?php endif; ?>
   </div>
   </div>
-  <div class="pp-foot"><a class="btn pp-close" href="<?= e($formBack) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : 'Make the test' ?></button></div>
+  <div class="pp-foot"><a class="btn pp-close" href="<?= e($formBack) ?>">Cancel</a><button type="submit" class="btn btn-primary"><?= $editing ? 'Save changes' : ($formDpp ? 'Make the DPP' : 'Make the test') ?></button></div>
 </form>
 <style>
     .tt-marks { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }

@@ -1114,12 +1114,13 @@ TXT;
     }
 
     /**
-     * Ask the reviewer about one question and judge its answer.
+     * Ask the reviewer about one question and judge its answer. Also used
+     * by the teacher's AI DPP (lib/Dpp.php), which keeps only the verdict.
      *
      * @return array{status:string,answer:?string,agrees:?bool,issues:array,fixes:array,difficulty:?string,in:int,out:int,model:string}
      *   fixes are [field => [before, after]] that passed the guard
      */
-    private static function judge(array $q, ?string $chapterName, ?string $passage, ?string $svg, string $who, ?string $topic = null): array
+    public static function judge(array $q, ?string $chapterName, ?string $passage, ?string $svg, string $who, ?string $topic = null): array
     {
         [$rp, $rm] = self::reviewerModel();
         [$prompt, $images] = self::reviewPrompt($q, $chapterName, $passage, $svg, $topic);

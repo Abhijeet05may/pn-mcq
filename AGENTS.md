@@ -4048,6 +4048,62 @@ feature `signin_news` (on until switched off).
   and shows no window; it never stops the page.
 - Test: `tools/test_signin_news.php`.
 
+## Later additions (migration 097, 2.5.0)
+
+**DPPs from teachers, and the AI that writes them** (owner's request of 11 Dec
+2026). Control Panel feature `dpp` (on until switched off); the teacher's part
+`teach.dpp`.
+- **A DPP is a class test of another kind:** `teacher_tests.kind` 'dpp'
+  (`TeacherTest::KINDS`), so `lib/TeacherTest.php` stays the only writer and
+  everything a class test has (pool and bank questions, batches or chosen
+  students, sending, the frozen copies, the test screen, Scorer, the result)
+  works unchanged. What differs is asked of `TeacherTest`, never worked out in
+  a page: `kindOf()`, `label()`, `feature()`, `listPage()`, `teacherPage()`,
+  `untimed()`. **Every read of class tests adds `TeacherTest::kindSql('t',
+  'test')`** (the lists, `forStudent()` / `openCount()` take a kind, report
+  cards, badges); a new one does too. Before 097 has run (`kindReady()`)
+  there are no DPPs and every test is a class test.
+- A DPP has `duration_min` 0 for no time limit (`untimed()`): the paper's
+  deadline is the DPP's close (`Attempt::startTeacher()` passes `closes_at`),
+  the test screen shows "Hand in by" (`QUIZ_DATA.untimed`, a clock only in
+  the last hour), and the engine hands it in at the close as at any deadline.
+  It is Modern only, takes no written answers and no challenges
+  (`challenge_hours` 0), and `send()` sets `results_at`, so the result shows
+  at once and nothing waits to be published.
+- Pages: `teacher/dpp.php` (the list, the AI form, "Make one yourself"),
+  `teacher/dpp_paper.php` (the builder: `includes/teacher_test_page.php`,
+  shared with `teacher/test.php`, which sends a DPP to its own page),
+  `teacher/dpp_print.php` (A4, `?key=1` answers and solutions, its teacher
+  only), the student's `student/dpp.php` (tabs From your teacher and Files;
+  the Files tab is `student/notes.php` with `$dppTabs`, its links keeping
+  `tab=files`). The student menu's DPP sits under Learn while the feature is
+  on and the student is in a batch, and then leaves Study material.
+- **`lib/Dpp.php` is the only reader and writer of `dpp_drafts` and
+  `dpp_draft_items`.** A draft is stepped by the browser
+  (`teacher/dpp_step.php`, one model call per request, `GET_LOCK` per draft):
+  `read` (the pictures of the notes to text, then the pictures deleted),
+  `write` (at most `PER_CALL` questions a call, in the kinds and levels of
+  `slots()`, through `AiGenerator::validateItem()` with no figures, repeats
+  dropped by fingerprint), `review` (`AiGenerator::judge()` without the key:
+  agree, or `check` with the reviewer's answer and words). Questions count
+  against `PER_DAY` a teacher (`ai_usage` `dpp:<id>`).
+- **Pictures of notes** are checked by their content and kept by our names in
+  `uploads/temp/dpp-<teacher>-<hex>/` (`ImageExtractor::stageBytes()`, rule 8)
+  only until read; the browser turns a PDF into JPEG pages with PDF.js first
+  (`assets/js/dpp-notes.js`, `isEvalSupported: false`). The read text has its
+  `[[`/`]]` broken up, like the PDF importer's.
+- **Nothing the AI wrote reaches the bank or a student unread:** the teacher
+  edits (`editItem()`), swaps (`replaceItem()`, one call, checked again) or
+  takes out questions, then `confirm()` claims the draft once, makes the DPP
+  as a draft (`TeacherTest::save()`) and puts each question in the teacher's
+  pool through `TeacherTest::poolFromAi()` (`teacher_questions.source`
+  'ai'). A draft not made into a DPP, and a used one, are deleted after
+  `KEEP_DAYS` by `cron/backup.php` (`purgeOld()`).
+- Students make their own DPPs in 2.6.0 (migration 098), not yet.
+- Tests: `tools/test_dpp_teacher.php` (through
+  `tools/scratch/run_with_mock.php`; the mock answers "You read a teacher's
+  class notes" and "You write a DPP").
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

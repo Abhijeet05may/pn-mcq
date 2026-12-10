@@ -44,8 +44,8 @@ final class Notify
         // Homework and class tests (lib/Homework.php, lib/TeacherTest.php, Phase 10.2).
         'homework_new'   => ['label' => 'Homework is set for me', 'optional' => true, 'student' => true],
         'homework_due'   => ['label' => 'Homework I have not handed in is due within a day', 'optional' => true, 'student' => true],
-        'class_test_new' => ['label' => 'A class test is set for me', 'optional' => true, 'student' => true],
-        'class_test_due' => ['label' => 'A class test I have not sat closes within a day', 'optional' => true, 'student' => true],
+        'class_test_new' => ['label' => 'A class test or DPP is set for me', 'optional' => true, 'student' => true],
+        'class_test_due' => ['label' => 'A class test or DPP I have not done closes within a day', 'optional' => true, 'student' => true],
         // Conversations (lib/Chat.php, migration 071): at most one an hour per conversation.
         'ptm'            => ['label' => 'Parent-teacher meetings: a new one to book, a reminder the day before, and one called off', 'optional' => true, 'student' => false],
         'bulk'           => ['label' => 'Messages from the institute to many students or parents', 'optional' => true, 'student' => true],
@@ -560,35 +560,39 @@ final class Notify
         return $n;
     }
 
-    /** A class test sent, to each student it is for. */
+    /** A class test or DPP sent, to each student it is for. */
     public static function classTestNew(array $t, array $to): int
     {
-        if (!Features::on('class_tests')) {
+        if (!Features::on(TeacherTest::feature($t))) {
             return 0;
         }
+        $dpp = TeacherTest::kindOf($t) === 'dpp';
+        // "DPP: Friction" is not sent as "DPP: DPP: Friction".
+        $subject = stripos((string)$t['title'], TeacherTest::label($t)) === 0 ? (string)$t['title'] : TeacherTest::label($t) . ': ' . $t['title'];
         $n = 0;
         foreach ($to as $st) {
-            if (self::queue((string)$st['email'], 'class_test_new', 'Class test: ' . $t['title'], [
+            if (self::queue((string)$st['email'], 'class_test_new', $subject, [
                 'Hello ' . $st['name'] . ',',
-                'Your teacher has set a class test: ' . $t['title'] . '.',
+                $dpp ? 'Your teacher has set a DPP to practise: ' . $t['title'] . '.' : 'Your teacher has set a class test: ' . $t['title'] . '.',
                 'It opens on ' . date('l j M, g:i a', (int)strtotime((string)$t['opens_at'])) . ' and closes on ' . date('l j M, g:i a', (int)strtotime((string)$t['closes_at']))
-                    . '. You get ' . (int)$t['duration_min'] . ' minutes once you start.',
-            ], self::canLink() ? ['See my class tests', self::siteUrl('student/tests.php')] : null, 'ctest:new:' . (int)$t['id'])) {
+                    . (TeacherTest::untimed($t) ? '. There is no time limit: hand it in before it closes.' : '. You get ' . (int)$t['duration_min'] . ' minutes once you start.'),
+            ], self::canLink() ? [$dpp ? 'See my DPPs' : 'See my class tests', self::siteUrl(TeacherTest::listPage($t))] : null, 'ctest:new:' . (int)$t['id'])) {
                 $n++;
             }
         }
         return $n;
     }
 
-    /** A class test closing within a day, to each student who has not started it. */
+    /** A class test or DPP closing within a day, to each student who has not started it. */
     public static function classTestDue(array $t, array $to): int
     {
+        $dpp = TeacherTest::kindOf($t) === 'dpp';
         $n = 0;
         foreach ($to as $st) {
-            if (self::queue((string)$st['email'], 'class_test_due', 'Class test closes ' . date('D g:i a', (int)strtotime((string)$t['closes_at'])) . ': ' . $t['title'], [
+            if (self::queue((string)$st['email'], 'class_test_due', TeacherTest::label($t) . ' closes ' . date('D g:i a', (int)strtotime((string)$t['closes_at'])) . ': ' . $t['title'], [
                 'Hello ' . $st['name'] . ',',
-                'You have not sat "' . $t['title'] . '" yet. It closes on ' . date('l j M, g:i a', (int)strtotime((string)$t['closes_at'])) . '.',
-            ], self::canLink() ? ['Sit the test', self::siteUrl('student/tests.php')] : null, 'ctest:due:' . (int)$t['id'])) {
+                'You have not ' . ($dpp ? 'done' : 'sat') . ' "' . $t['title'] . '" yet. It closes on ' . date('l j M, g:i a', (int)strtotime((string)$t['closes_at'])) . '.',
+            ], self::canLink() ? [$dpp ? 'Do the DPP' : 'Sit the test', self::siteUrl(TeacherTest::listPage($t))] : null, 'ctest:due:' . (int)$t['id'])) {
                 $n++;
             }
         }

@@ -29,14 +29,14 @@ require __DIR__ . '/../includes/header.php';
                 <?php foreach ($list as $t):
                     $state = TeacherTest::state($t); ?>
                     <tr>
-                        <td class="cell-main"><a href="<?= e(url('admin/teacher_test.php?id=' . (int)$t['id'])) ?>"><?= e((string)$t['title']) ?></a>
-                            <span class="cell-sub" style="display: block;"><?= e($stateLabel[$state] ?? $state) ?> · <?= (int)$t['duration_min'] ?> min</span></td>
+                        <td class="cell-main"><?php if (TeacherTest::kindOf($t) === 'dpp'): ?><span class="pill">DPP</span> <?php endif; ?><a href="<?= e(url('admin/teacher_test.php?id=' . (int)$t['id'])) ?>"><?= e((string)$t['title']) ?></a>
+                            <span class="cell-sub" style="display: block;"><?= e($stateLabel[$state] ?? $state) ?> · <?= TeacherTest::untimed($t) ? 'no time limit' : (int)$t['duration_min'] . ' min' ?></span></td>
                         <td><?= e((string)($t['teacher_name'] ?? '')) ?></td>
                         <td><?= e((string)$t['batch_names']) ?></td>
                         <td class="cell-sub"><?= e(fmt_datetime((string)$t['opens_at'])) ?> to<br><?= e(fmt_datetime((string)$t['closes_at'])) ?></td>
                         <td><?= (int)$t['items'] ?></td>
                         <td><?= (int)$t['sat'] ?></td>
-                        <td><?php if ($t['results_at']): ?><span class="pill pill-ok">Published</span><?php elseif ($state === 'closed'): ?><span class="pill pill-warn">Not published</span><?php else: ?><span class="cell-sub">—</span><?php endif; ?></td>
+                        <td><?php if (TeacherTest::kindOf($t) === 'dpp'): ?><span class="cell-sub">When handed in</span><?php elseif ($t['results_at']): ?><span class="pill pill-ok">Published</span><?php elseif ($state === 'closed'): ?><span class="pill pill-warn">Not published</span><?php else: ?><span class="cell-sub">—</span><?php endif; ?></td>
                     </tr>
                 <?php endforeach; ?>
                 </tbody>

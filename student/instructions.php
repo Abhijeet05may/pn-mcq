@@ -18,14 +18,15 @@ $pattern = null;
 $chapter = null;
 $group = null;
 $ttest = null;
+$startLabel = 'Start test';
 
 if ($mode === 'teacher') {
-    // A class test (lib/TeacherTest.php): a sent one, for a batch the student
-    // is in, not yet started. Why it may not start yet is said below.
-    $ttest = Features::on('class_tests') && Student::id() !== null ? TeacherTest::find((int)($_GET['t'] ?? 0)) : null;
-    if (!$ttest || $ttest['status'] !== 'sent' || !TeacherTest::forBatchOf($ttest, (int)Student::id())
+    // A class test or a DPP (lib/TeacherTest.php): a sent one, for a batch the
+    // student is in, not yet started. Why it may not start yet is said below.
+    $ttest = Student::id() !== null ? TeacherTest::find((int)($_GET['t'] ?? 0)) : null;
+    if (!$ttest || !Features::on(TeacherTest::feature($ttest)) || $ttest['status'] !== 'sent' || !TeacherTest::forBatchOf($ttest, (int)Student::id())
         || TeacherTest::attemptOf((int)$ttest['id'], (int)Student::id())) {
-        redirect('student/tests.php');
+        redirect($ttest ? TeacherTest::listPage($ttest) : 'student/tests.php');
     }
     $pattern = Pattern::find((int)$ttest['pattern_id']);
 } elseif ($mode === 'group') {
@@ -107,6 +108,10 @@ if ($group) {
     // The paper's time, or until the close when that comes sooner.
     $durationMin = TeacherTest::minutesNow($ttest);
     $testName = (string)$ttest['title'];
+    // A DPP with no time limit (migration 097): handed in by its closing time.
+    $untimed = TeacherTest::untimed($ttest);
+    $isDpp = TeacherTest::kindOf($ttest) === 'dpp';
+    $startLabel = $isDpp ? 'Start the DPP' : 'Start test';
 } else {
     // Not open yet, already closed, or this student has had their turn.
     $closedReason = Pattern::closedReason($pattern, $_SESSION['student']['phone'] ?? null, Student::id())
@@ -148,14 +153,14 @@ if ($canStart && in_array(ExamUi::EXAM_CENTER, $uiAllowed, true)
 }
 
 require_once __DIR__ . '/../includes/student_shell.php';
-student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' : ($mode === 'practice' ? 'practice' : 'mock')));
+student_shell_start('Instructions', $group ? 'groups' : ($ttest ? ($isDpp ? 'dpp' : 'class-tests') : ($mode === 'practice' ? 'practice' : 'mock')));
 ?>
 <main class="s-main">
     <div class="s-head">
         <?php if ($group): ?>
             <a class="s-back" href="<?= e(url(GroupTest::path($group))) ?>">&lsaquo; Back to the group test</a>
         <?php elseif ($ttest): ?>
-            <a class="s-back" href="<?= e(url('student/tests.php')) ?>">&lsaquo; Back to class tests</a>
+            <a class="s-back" href="<?= e(url(TeacherTest::listPage($ttest))) ?>">&lsaquo; Back to <?= $isDpp ? 'DPPs' : 'class tests' ?></a>
         <?php else: ?>
             <a class="s-back" href="<?= e(url('student/select.php?mode=' . ($mode === 'practice' ? 'practice' : 'mock'))) ?>">&lsaquo; Choose a different test</a>
         <?php endif; ?>
@@ -163,7 +168,7 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
         <?php if ($mode === 'practice' && count($chapterIds) > 1): ?>
             <p class="s-small" style="margin: 4px 0 0;">Chapters: <?= e(implode(', ', $chapterNames)) ?></p>
         <?php endif; ?>
-        <p>Read these before you start. The clock starts when you press Start.</p>
+        <p><?= !empty($untimed) ? 'Read these before you start. There is no clock: hand it in before it closes.' : 'Read these before you start. The clock starts when you press Start.' ?></p>
     </div>
 
     <form method="post" action="start.php" class="s-cols" id="start-form">
@@ -188,7 +193,11 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
 
         <div class="s-grid">
             <div class="s-stats">
-                <div class="s-stat"><div class="s-stat-val"><?= (int)$durationMin ?> <small>min</small></div><div class="s-stat-lbl">Duration</div></div>
+                <?php if (!empty($untimed)): ?>
+                    <div class="s-stat"><div class="s-stat-val"><?= e(date('j M', strtotime((string)$ttest['closes_at']))) ?></div><div class="s-stat-lbl">Hand in by</div></div>
+                <?php else: ?>
+                    <div class="s-stat"><div class="s-stat-val"><?= (int)$durationMin ?> <small>min</small></div><div class="s-stat-lbl">Duration</div></div>
+                <?php endif; ?>
                 <div class="s-stat"><div class="s-stat-val"><?= (int)min($availableQ, $totalQ) ?></div><div class="s-stat-lbl">Questions</div></div>
                 <div class="s-stat"><div class="s-stat-val"><?= count($sections) ?></div><div class="s-stat-lbl">Section<?= count($sections) === 1 ? '' : 's' ?></div></div>
             </div>
@@ -205,6 +214,11 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
                 <div class="s-note">
                     Group test: everyone has the same questions, each in their own order. It ends for everyone at
                     <?= e(date('g:i a', strtotime((string)$group['ends_at']))) ?>, so the clock is shorter if you start late.
+                </div>
+            <?php elseif ($ttest && $isDpp): ?>
+                <div class="s-note">
+                    DPP from your teacher: you can do it once<?= $untimed ? ', with no time limit' : '' ?>. Hand it in before <?= e(fmt_datetime((string)$ttest['closes_at'])) ?>.
+                    Your marks and the solutions show as soon as you hand it in.
                 </div>
             <?php elseif ($ttest): ?>
                 <div class="s-note">
@@ -332,17 +346,17 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
                     <div class="s-label">You are about to start</div>
                     <div class="s-row-title"><?= e($testName) ?></div>
                     <div class="s-row-sub">
-                        <?= (int)min($availableQ, $totalQ) ?> questions · <?= (int)$durationMin ?> min
+                        <?= (int)min($availableQ, $totalQ) ?> questions · <?= !empty($untimed) ? 'no time limit' : (int)$durationMin . ' min' ?>
                         <?= $mode === 'practice' && isset($levelNames[$level]) ? ' · ' . $levelNames[$level] : '' ?>
                     </div>
                 </div>
                 <label class="s-check" id="agree-box">
                     <input type="checkbox" id="agree-check" <?= $canStart ? 'required' : 'disabled' ?>>
-                    <span>I have read the instructions. I understand the test is submitted automatically when time runs out.</span>
+                    <span><?= !empty($untimed) ? 'I have read the instructions. I understand it is handed in automatically when it closes.' : 'I have read the instructions. I understand the test is submitted automatically when time runs out.' ?></span>
                 </label>
                 <div class="s-actionbar">
                     <button type="submit" class="s-btn block" id="start-btn" disabled>
-                        <?= $canStart ? 'Start test' : 'Not available' ?>
+                        <?= $canStart ? $startLabel : 'Not available' ?>
                     </button>
                 </div>
             </div>
@@ -392,7 +406,7 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? 'class-tests' 
             var ec = examCenter();
             document.getElementById('agree-box').hidden = ec;
             agree.required = canStart && !ec;
-            btn.textContent = !canStart ? 'Not available' : (ec ? 'Continue to the Exam Center instructions' : 'Start test');
+            btn.textContent = !canStart ? 'Not available' : (ec ? 'Continue to the Exam Center instructions' : <?= json_encode($startLabel) ?>);
             btn.disabled = !canStart || (!ec && !agree.checked);
         }
         agree.addEventListener('change', update);

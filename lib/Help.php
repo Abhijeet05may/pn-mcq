@@ -1042,6 +1042,37 @@ final class Help
             ],
         ],
 
+        'teacher/dpp.php' => [
+            'DPPs (daily practice problems) for your batches.',
+            [
+                'Write with the AI: choose the batches, the chapter (a topic if you like), the level, how many questions and of which kinds. Tell the AI what you taught in your own words, or add photos or a PDF of your notes (up to five pages). Nothing goes to students yet.',
+                'The AI writes the questions with their answers and solutions, and a second AI solves each one without the answer. Where it gets another answer the question is marked "Check this": read it before you keep it.',
+                'Read every question. Change it, remove it, or ask for a new one in its place. Then Make the DPP: the questions go to your own questions (marked AI), never the question bank, and the DPP waits as a draft.',
+                'Make one yourself: a DPP from your own questions and the bank, without the AI.',
+                'Pictures of your notes are read once and deleted; a draft not made into a DPP is deleted after two weeks.',
+            ],
+        ],
+
+        'teacher/dpp_draft.php' => [
+            'The questions the AI wrote, waiting for you.',
+            [
+                'Keep this page open while the AI writes and checks: it goes one step at a time and shows how far it has got.',
+                '"Agrees" means the second AI got the same answer. "Check this" means it got another answer or found a problem: read the question and the solution, and change the answer if it is wrong.',
+                'Change opens a question to edit its words, options, answer, solution and level. New one asks the AI for another question of the same kind and level. Remove takes it out.',
+                'Make the DPP when you are happy. You then set when it opens and closes and send it.',
+            ],
+        ],
+
+        'teacher/dpp_paper.php' => [
+            'One DPP: its questions, then who has done it.',
+            [
+                'While it is a draft, add questions from your own or at random from the bank, remove any, and change its title, times and marking under Change details. Minutes 0 means no time limit: a student works on it until it closes.',
+                'Send gives it to the batches. A student sees it under DPP and does it once while it is open; their marks, answers and solutions show the moment they hand it in. Nothing waits for publishing.',
+                'Print gives the paper for the classroom or a PDF (the browser\'s Save as PDF), with the answers and solutions on a page of their own if you tick it.',
+                'A DPP is practice: it is not on report cards and gives no first-place badge.',
+            ],
+        ],
+
         'teacher/test.php' => [
             'One class test: its paper, and then its results.',
             [

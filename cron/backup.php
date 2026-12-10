@@ -76,4 +76,14 @@ if (Badges::ready()) {
     echo 'Badges: ' . Badges::sweep() . " accounts checked
 ";
 }
+
+// DPP drafts the AI wrote (lib/Dpp.php): kept Dpp::KEEP_DAYS, with any
+// picture of a teacher's notes still waiting.
+if (Dpp::ready()) {
+    try {
+        echo 'Old DPP drafts deleted: ' . Dpp::purgeOld() . "\n";
+    } catch (Throwable $e) {
+        error_log('Nightly DPP draft clean-up failed: ' . $e->getMessage());
+    }
+}
 exit($failed ? 1 : 0);

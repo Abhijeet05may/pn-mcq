@@ -58,6 +58,14 @@ $quizData = [
     // Photos of written answers, a class test's only (migration 053).
     'files'       => $attempt['mode'] === 'teacher' ? TeacherTest::filesForScreen($attemptId) : [],
 ];
+// A DPP with no time limit (migration 097): the screen shows when it must be handed in, not a clock.
+if ($attempt['mode'] === 'teacher' && !empty($attempt['teacher_test_id'])) {
+    $tt = TeacherTest::find((int)$attempt['teacher_test_id']);
+    if ($tt && TeacherTest::untimed($tt)) {
+        $quizData['untimed'] = true;
+        $quizData['dueText'] = date('j M, g:i a', strtotime((string)$attempt['deadline_at']));
+    }
+}
 $candidateName = $_SESSION['student']['name'];
 $submitAction = 'submit.php';
 

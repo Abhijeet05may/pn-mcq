@@ -35,6 +35,9 @@ body {
     color: var(--s-danger);
 }
 
+/* A DPP's hand-in date (no clock): plain, not an alarm. */
+.timer-digits.is-due { color: var(--s-ink); font-weight: 600; }
+
 .quiz-body {
     display: flex;
     flex: 1;

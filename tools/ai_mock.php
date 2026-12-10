@@ -344,6 +344,43 @@ if (str_contains($system, 'You read one page of a printed question paper')) {
             . '<text x="48" y="200" font-family="Arial, sans-serif" font-size="48" font-weight="bold">' . $title . "</text></svg>\n```";
 } elseif (str_contains($system, 'You list the topics a ')) {
     $text = json_encode(['topics' => ['Mock topic one', 'Mock topic two', '2. Mock topic three.']]);
+} elseif (str_contains($system, "You read a teacher's class notes")) {
+    // The DPP notes reader (lib/Dpp.php): says how many pictures came.
+    $text = $images === 0
+        ? 'No pictures came.'
+        : json_encode(['notes' => 'MOCK notes from ' . $images . ' page' . ($images === 1 ? '' : 's') . ': $v = u + at$ and $s = ut + \frac{1}{2}at^2$. [[img:uploads/x.png]]']);
+} elseif (str_contains($system, 'You write a DPP (daily practice problems)')) {
+    // The DPP writer (lib/Dpp.php): one question per numbered line of kind and
+    // level, each solvable by the reviewer mock through its [ref:...] tag.
+    // MOCK:disagree in the notes makes the first one disagree; MOCK:malformed
+    // answers with no JSON.
+    preg_match_all('/^\d+\. (single|multiple|numerical), (easy|medium|hard)$/m', $user, $slots, PREG_SET_ORDER);
+    if (str_contains($user, 'MOCK:malformed')) {
+        $text = 'Here are your questions: not json at all';
+    } else {
+        $items = [];
+        $firstEver = !str_contains($user, 'Already written');
+        foreach ($slots as $i => [, $kind, $level]) {
+            $flag = $i === 0 && $firstEver && str_contains($user, 'MOCK:disagree') ? ':x' : '';
+            $it = mock_question(random_int(0, 1000), $flag);
+            $it += ['kind' => $kind, 'level' => $level, 'answer' => null];
+            if ($kind === 'numerical') {
+                preg_match('/= (\d+)\$\.$/', $it['solution'], $am);
+                $it['answer'] = (int)$am[1];
+                $it['question'] = preg_replace('/\[ref:a\d(:\w)?\]/', '[ref:n' . $am[1] . '$1]', $it['question']);
+                $it['options'] = [];
+                $it['correct'] = [];
+            } elseif ($kind === 'multiple') {
+                $pair = [$it['correct'][0], $it['correct'][0] % 4 + 1];
+                sort($pair);
+                $it['correct'] = $pair;
+                $it['question'] = preg_replace('/\[ref:a\d(:\w)?\]/', '[ref:m' . implode('', $pair) . '$1]', $it['question']);
+            }
+            unset($it['question_svg'], $it['solution_svg'], $it['subtopic']);
+            $items[] = $it;
+        }
+        $text = json_encode(['questions' => $items]);
+    }
 } elseif (str_contains($system, 'who writes original multiple-choice questions')) {
     preg_match('/exactly (\d+)/', $user, $m);
     $n = (int)($m[1] ?? 1);

@@ -7,6 +7,41 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.5.0 — 11 December 2026
+
+Migration **097** (`pn_db_update.php`).
+
+- **DPP written with the AI, for teachers.** On the new DPP page a teacher
+  chooses their batches, a chapter (and topic), the level, how many
+  questions (5 to 25) and the kinds, writes what they taught and, if they
+  like, adds photos or a PDF of their notes (up to 5 pages; read by the AI
+  once and then deleted). The AI writes the questions with answers and
+  solutions; a second AI solves each one without the answer and marks any
+  it disagrees with "Check this".
+- The teacher reads every question, changes any of them (words, options,
+  answer, solution, level), asks for a new one in its place or takes it
+  out, then presses **Make the DPP**. The questions go to the teacher's own
+  question pool, marked as written by the AI, never to the question bank.
+  The DPP is a draft: the teacher can add their own or bank questions, sets
+  when it opens and closes, and sends it to the batches (or chosen
+  students). Up to 100 AI questions a teacher a day.
+- **A DPP is also made by hand** from the teacher's own questions and the
+  bank, like a class test. It has no time limit (or minutes, if the teacher
+  sets them), is done once before it closes, and its marks and solutions
+  show as soon as it is handed in. **Print** gives an A4 paper, with or
+  without answers and solutions, to print or save as PDF.
+- **Students** see DPP in their menu with the number still to do. The DPP
+  page has two tabs when there are DPP files too: From your teacher, and
+  Files. The test screen shows "Hand in by" instead of a clock (a clock in
+  the last hour). New DPPs reach the inbox, the email of a new class test
+  and the reminder a day before it closes.
+- A DPP is not a class test: it is not on report cards, needs no
+  publishing, takes no answer-key challenges and is not in the Class tests
+  lists. Switched off in the Control Panel as "DPP from teachers"; a
+  teacher's part "DPP" under Control access.
+- Fixed: two lines of 2.4.0's Control Panel and access guide text showed
+  `\x27` in place of an apostrophe.
+
 ## 2.4.0 — 11 December 2026
 
 No migration.

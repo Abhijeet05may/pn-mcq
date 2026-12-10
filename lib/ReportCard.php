@@ -231,7 +231,7 @@ final class ReportCard
         $tests = [];
         if (TeacherTest::ready()) {
             foreach (Db::all("SELECT t.id, t.title, DATE(t.closes_at) AS day FROM teacher_tests t JOIN teacher_test_batches tb ON tb.test_id = t.id AND tb.batch_id = ?
-                               WHERE t.status = 'sent' AND t.results_at IS NOT NULL AND DATE(t.closes_at) BETWEEN ? AND ? ORDER BY t.closes_at", [$batch, $from, $to]) as $t) {
+                               WHERE t.status = 'sent' AND t.results_at IS NOT NULL AND " . TeacherTest::kindSql('t', 'test') . " AND DATE(t.closes_at) BETWEEN ? AND ? ORDER BY t.closes_at", [$batch, $from, $to]) as $t) {
                 $subs = Db::all('SELECT DISTINCT sj.name FROM teacher_test_items i JOIN questions q ON q.id = i.question_id JOIN chapters c ON c.id = q.chapter_id
                                   JOIN subjects sj ON sj.id = c.subject_id WHERE i.test_id = ?', [(int)$t['id']]);
                 $max = Db::value("SELECT MAX(max_score) FROM quiz_attempts WHERE teacher_test_id = ? AND status <> 'in_progress'", [(int)$t['id']]);

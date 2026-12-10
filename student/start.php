@@ -56,13 +56,14 @@ if ($mode === 'group') {
     }
 }
 
-// A class test (lib/TeacherTest.php) is decided by its own rules: a student
-// of its batches, inside its window, once.
+// A class test or a DPP (lib/TeacherTest.php) is decided by its own rules: a
+// student of its batches, inside its window, once.
 if ($mode === 'teacher') {
-    $ttest = Features::on('class_tests') ? TeacherTest::find((int)($_POST['t'] ?? 0)) : null;
-    if (!$ttest) {
-        redirect('student/tests.php');
+    $ttest = TeacherTest::find((int)($_POST['t'] ?? 0));
+    if (!$ttest || !Features::on(TeacherTest::feature($ttest))) {
+        redirect($ttest ? TeacherTest::listPage($ttest) : 'student/tests.php');
     }
+    $tList = TeacherTest::listPage($ttest);
     $uiMode = in_array($_POST['ui_mode'] ?? '', ExamUi::MODES, true) ? $_POST['ui_mode'] : null;
     if ($uiMode !== null && !empty($_POST['remember_ui']) && Student::id() !== null) {
         ExamUi::setPreferred((int)Student::id(), $uiMode);
@@ -85,11 +86,11 @@ if ($mode === 'teacher') {
         redirect('student/quiz.php');
     } catch (RuntimeException $e) {
         flash(error_text($e), 'error');
-        redirect('student/tests.php');
+        redirect($tList);
     } catch (Throwable $e) {
         error_log('Could not start class test ' . $ttest['id'] . ': ' . $e->getMessage());
         flash('The test could not be started. Please try again in a moment.', 'error');
-        redirect('student/tests.php');
+        redirect($tList);
     }
 }
 

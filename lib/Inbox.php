@@ -28,7 +28,7 @@ final class Inbox
     public const COUNT_SECONDS = 60;
     /** The kind of each item, as the inbox and the sign-in window name it. */
     public const LABELS = [
-        'homework' => 'Homework', 'timetable' => 'Class', 'class-tests' => 'Class test', 'doubts' => 'Doubt',
+        'homework' => 'Homework', 'timetable' => 'Class', 'class-tests' => 'Class test', 'dpp' => 'DPP', 'doubts' => 'Doubt',
         'fees' => 'Fees', 'notices' => 'Notice', 'report-cards' => 'Report card', 'offline-marks' => 'Test marks',
         'attendance' => 'Attendance', 'messages' => 'Messages', 'calendar' => 'Calendar', 'ptm' => 'Meeting',
         'badges' => 'Badge', 'surveys' => 'Survey', 'tickets' => 'Ticket', 'results' => 'Result',
@@ -104,6 +104,16 @@ final class Inbox
                     if ($t['results_at'] && $t['attempt_id'] && !(int)$t['result_hidden'] && get_setting('show_result_to_student') === '1') {
                         $add('class-tests', 'Result out', (string)$t['title'], (string)$t['results_at'], $home ?? 'student/tests.php');
                     }
+                }
+            });
+        }
+        // A DPP from the teacher (migration 097): its result shows when handed in, so only "set".
+        if (Features::on('dpp') && TeacherTest::kindReady() && $batches) {
+            $safe(static function () use ($add, $sid, $home): void {
+                $rows = TeacherTest::forStudent($sid, 'dpp');
+                $sent = $rows ? array_column(Db::all('SELECT id, sent_at FROM teacher_tests WHERE id IN (' . implode(',', array_map('intval', array_column($rows, 'id'))) . ')'), 'sent_at', 'id') : [];
+                foreach ($rows as $t) {
+                    $add('dpp', 'DPP set', $t['title'] . ' · due ' . date('D j M, g:i a', (int)strtotime((string)$t['closes_at'])), (string)($sent[$t['id']] ?? ''), $home ?? 'student/dpp.php');
                 }
             });
         }
