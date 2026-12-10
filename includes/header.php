@@ -596,6 +596,16 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
         </dialog>
       <?php endif; ?>
 
+      <?php
+      // What is new since they last looked, once after signing in (lib/SignInNews.php).
+      if ($headerUser):
+          require_once __DIR__ . '/signin_news.php';
+          signin_news_window(
+              SignInNews::take('staff', static fn(): array => Notices::forStaff($headerUser), Notices::seenAt((int)$headerUser['id'])),
+              'staff', url('qbank/notifications.php'), url('qbank/news_seen.php'), app_page()
+          );
+      endif; ?>
+
       <main class="content<?= (($area ?? '') === AREA_SUPER || !empty($uiShadcn)) ? ' ui' : '' ?>">
         <?php // The pages that belong to this menu item (1.90.0), as tabs. ?>
         <?php if (isset($navTabsOf[$navHereKey])): ?>

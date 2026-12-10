@@ -4022,6 +4022,32 @@ attempted it and who got it right.
   feature `result_stats` (on until switched off). Marking never reads it.
 - Test: `tools/test_result_stats.php`.
 
+## Later additions (no migration, 2.4.0)
+
+**What is new, at sign-in** (`lib/SignInNews.php`, `includes/signin_news.php`,
+`assets/css/signin-news.css`; owner's request of 11 Dec 2026). A window of
+what came since the person last looked, once per sign-in. Control Panel
+feature `signin_news` (on until switched off).
+- **It reads the lists that already exist and keeps nothing of its own:**
+  `Inbox::student()` / `parent()` for students and parents,
+  `Notices::forStaff()` for staff, filtered to what came after
+  `Inbox::seenAt()` / `Notices::seenAt()`. A new kind of news reaches the
+  window by being added to the inbox or the bell, never here.
+- `SignInNews::arm()` is called where each kind of session is made
+  (`Student::completeSignIn()`, `Auth::finish()`, `Guardian::signIn()`);
+  `take()` disarms it on the first page that asks (the student's and the
+  parent's dashboard, every staff page through `includes/header.php`), so a
+  test page, which never asks, never shows it. The student's welcome window
+  goes first: the dashboard does not ask on the response that shows it.
+- At most `SignInNews::MAX`; students and parents get the kinds in `FIRST`
+  order (fees, timetable, attendance first), then the newest.
+- "Got it" posts with the token to `student/`, `parent/` or
+  `qbank/news_seen.php` (an open page), which call `Inbox::markSeen()` /
+  `Notices::markSeen()`, the only writers of the seen times; "Later" is a
+  `method="dialog"` form and changes nothing. A reader that throws is logged
+  and shows no window; it never stops the page.
+- Test: `tools/test_signin_news.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

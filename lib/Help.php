@@ -1742,6 +1742,7 @@ final class Help
                 'The red number on the bell counts what is new since you last opened it. Opening the bell, or this page, marks it all read.',
                 'What you see depends on your role. Editors: question reports and AI fixes waiting. Admins also: new users, doubts, Contact messages, payments and group tests not sent. The super admin also: staff sign-ins (a new IP is marked), locked accounts, unknown usernames, failed emails and a stopped mail job.',
                 'Each line opens the page where it is dealt with. A feature switched off in the Control Panel shows nothing here.',
+                'Just after you sign in, a window lists up to five of these that came since you last looked. Got it marks them read; Later closes it, and it comes back at your next sign-in. Students and parents get the same window on their dashboard. Switch it off in the Control Panel as "What is new, at sign-in".',
             ],
         ],
 

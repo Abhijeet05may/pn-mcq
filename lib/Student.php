@@ -158,6 +158,8 @@ final class Student
         // the account now signing in.
         unset($_SESSION['attempt_id']);
         $_SESSION['student'] = self::sessionData($row);
+        // What is new since they last looked, once, on the dashboard (lib/SignInNews.php).
+        SignInNews::arm('student');
         // This device, within the number the account allows (lib/Access.php).
         Access::signedIn((int)$row['id'], $method);
         self::claimGuestAttempts($row);

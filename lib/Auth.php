@@ -338,6 +338,7 @@ final class Auth
             'name' => $user['display_name'] ?: $user['username'],
             'role' => $user['role'] ?: ROLE_EDITOR,
         ];
+        SignInNews::arm('staff');
         self::clearFailures((string)$user['username']);
 
         Db::update(

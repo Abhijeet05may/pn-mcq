@@ -26,6 +26,13 @@ final class Inbox
     public const LIMIT = 40;
     /** The count beside the inbox is worked out at most this often per session. */
     public const COUNT_SECONDS = 60;
+    /** The kind of each item, as the inbox and the sign-in window name it. */
+    public const LABELS = [
+        'homework' => 'Homework', 'timetable' => 'Class', 'class-tests' => 'Class test', 'doubts' => 'Doubt',
+        'fees' => 'Fees', 'notices' => 'Notice', 'report-cards' => 'Report card', 'offline-marks' => 'Test marks',
+        'attendance' => 'Attendance', 'messages' => 'Messages', 'calendar' => 'Calendar', 'ptm' => 'Meeting',
+        'badges' => 'Badge', 'surveys' => 'Survey', 'tickets' => 'Ticket', 'results' => 'Result',
+    ];
 
     private static ?bool $ready = null;
 

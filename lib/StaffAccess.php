@@ -299,7 +299,7 @@ final class StaffAccess
      * a locked-out admin lands), and reset.php, which is the super admin's
      * alone already.
      */
-    public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'admin/dashboard.php', 'admin/reset.php',
+    public const OPEN_PAGES = ['qbank/notices.php', 'qbank/notifications.php', 'qbank/news_seen.php', 'admin/dashboard.php', 'admin/reset.php',
         'teacher/index.php', 'teacher/profile.php', 'teacher/my_report.php', 'teacher/calendar.php', 'teacher/my_salary.php', 'qbank/my_salary.php', 'teacher/my_feedback.php'];
 
     /** Where an editor lands, the first one open to them. */

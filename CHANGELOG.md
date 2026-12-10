@@ -7,6 +7,24 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.4.0 — 11 December 2026
+
+No migration.
+
+- **What is new, at sign-in.** Right after signing in, a window lists what
+  came since the person last looked: a student and a parent on their
+  dashboard (a new notice, homework, a class test or its result, a fee due,
+  a doubt answered and the rest of their inbox), a teacher, editor or admin
+  on the first staff page they open (what their bell holds). Up to five,
+  the most useful first (fees and today's classes before the rest), with
+  "And N more" and See all.
+- **Got it** marks it all read (the inbox and the bell lose their count);
+  **Later** only closes it, and it comes back at the next sign-in. It shows
+  once per sign-in, never during a test, and after the welcome window on a
+  student's first visit, not with it.
+- Switched off in the Control Panel as "What is new, at sign-in" (on until
+  switched off).
+
 ## 2.3.0 — 11 December 2026
 
 No migration.

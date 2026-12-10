@@ -294,6 +294,7 @@ final class Guardian
         session_regenerate_id(true);
         $p = self::find($parentId);
         $_SESSION['parent'] = ['id' => $parentId, 'name' => (string)$p['name']];
+        SignInNews::arm('parent');
         Db::update('parents', ['last_login_at' => date('Y-m-d H:i:s')], 'id = ?', [$parentId]);
     }
 

@@ -641,6 +641,10 @@ return [
             'hi' => ['Niyam se milne wale badge: pehla test, lagataar din, full marks, pehla rank, lectures dekhe.', 'Badges gayab; jo mile the woh rehte hain.'],
             'en' => ['Badges earned by rule: first test, days in a row, full marks, first place, lectures watched.', 'Badges are gone; those earned are kept.'],
         ],
+        'signin_news' => [
+            'hi' => ['Login karte hi ek window jisme pichhli baar dekhne ke baad ki nayi khabar: student/parent ka inbox, staff ki bell. Har login par ek baar, sirf jab kuch naya ho. Test ke beech kabhi nahi.', 'Login par window nahi aati; inbox aur bell waise hi.'],
+            'en' => ['A window at sign-in with what came since the person last looked: a student\x27s or parent\x27s inbox, a staff member\x27s bell. Once per sign-in, only when there is news. Never during a test.', 'No window at sign-in; the inbox and the bell are as before.'],
+        ],
         'result_stats' => [
             'hi' => ['Result me har question par uska level, aur jitne students ne diya unme se kitne % ne attempt kiya aur kitne % ne sahi kiya. Sirf ginti, naam kabhi nahi.', 'Result par level aur doosron ke percentages gayab.'],
             'en' => ['On a result, each question\'s level and, of the students who sat it, the share who attempted it and who got it right. Counts only, never a name.', 'Levels and other students\' shares are gone from results.'],

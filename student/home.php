@@ -223,6 +223,10 @@ $pastShown = 6;
 
 // The first visit to the dashboard is welcomed, once (lib/Welcome.php, migration 087).
 $welcome = Welcome::claim($studentId) ? Welcome::content() : null;
+// What is new since they last looked, once after signing in (lib/SignInNews.php).
+// The welcome comes first; the news waits for the next visit to the dashboard.
+$signinNews = $welcome || !Inbox::ready() ? ['items' => [], 'more' => 0]
+    : SignInNews::take('student', static fn(): array => Inbox::student($studentId), Inbox::seenAt('student', $studentId));
 
 require_once __DIR__ . '/../includes/student_shell.php';
 require_once __DIR__ . '/../includes/poster_carousel.php';
@@ -657,4 +661,7 @@ $pastRow = static function (array $a) use ($showResult): void {
     })();
     </script>
 <?php endif; ?>
-<?php student_shell_end(); ?>
+<?php
+require_once __DIR__ . '/../includes/signin_news.php';
+signin_news_window($signinNews, 'student', url('student/inbox.php'), url('student/news_seen.php'), 'student/home.php');
+student_shell_end(); ?>
