@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.2 — 11 December 2026
+
+No migration.
+
+- **The footer no longer repeats Home, Chapter practice and Mock papers**
+  (owner's request): the menu and the phone tab bar already hold them. It
+  keeps the institute's contact links, the Privacy Policy and the Terms. This
+  is the footer of the student, parent, teacher-user and sign-in pages.
+
 ## 2.10.1 — 11 December 2026
 
 No migration.
