@@ -96,7 +96,7 @@ $drawDays = static function (array $days) use ($today, $cardOpts): void {
 
 student_shell_start('Classes', 'classes', ['head' => '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-classes.css')) . '">']);
 ?>
-<main class="s-main narrow cl-page">
+<main class="s-main cl-page">
     <div class="s-head">
         <h1>Classes</h1>
         <p>Every class of your <?= $manyBatches ? 'batches' : 'batch' ?>, with the time, teacher and room. A live class's link opens <?= Timetable::LIVE_BEFORE_MIN ?> minutes before it starts.</p>

@@ -57,12 +57,12 @@ ob_start(); ?>
     .tt-bar span { display: block; height: 100%; background: var(--s-ok); }
 </style>
 <?php
-student_shell_start('Timetable', 'classes', ['head' => ob_get_clean() . '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-classes.css')) . '">']);
+student_shell_start('Classes: this week', 'classes', ['head' => ob_get_clean() . '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-classes.css')) . '">']);
 ?>
-<main class="s-main narrow">
+<main class="s-main cl-page cl-week">
     <div class="s-head">
-        <h1>Timetable</h1>
-        <p>Your batches' classes. A live class's link opens <?= Timetable::LIVE_BEFORE_MIN ?> minutes before it starts.</p>
+        <h1>Classes</h1>
+        <p>The week's classes, your attendance and how much of the syllabus is covered. A live class's link opens <?= Timetable::LIVE_BEFORE_MIN ?> minutes before it starts.</p>
     </div>
 
     <?= classes_tabs('week') ?>

@@ -76,3 +76,14 @@
     .home .o-classes { grid-column: 1 / -1; }
     .home-classes .cl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 }
+
+/* From 900px the page takes the full width (owner's request): classes side by
+   side, a single class across the row. */
+@media (min-width: 900px) {
+    .cl-page .cl-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 12px; }
+    .cl-page .cl-card { height: 100%; }
+    .cl-page .cl-tabs { align-self: flex-start; max-width: 100%; }
+    .cl-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); align-items: start; }
+    .cl-week > .s-head, .cl-week > .cl-tabs, .cl-week > .tt-nav { grid-column: 1 / -1; }
+    .cl-week > .cl-tabs { justify-self: start; }
+}

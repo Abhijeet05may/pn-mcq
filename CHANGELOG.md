@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.9.1 — 11 December 2026
+
+No migration.
+
+- **The Classes page uses the full width** on a computer (owner's request):
+  classes of a day sit side by side, a single class runs across the row. The
+  week tab is as wide, its days side by side, and is headed Classes too.
+  Phones are unchanged.
+
 ## 2.9.0 — 11 December 2026
 
 No migration.

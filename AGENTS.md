@@ -4229,7 +4229,10 @@ classes were hard to find). Reads only.
 - Tabs Today, Coming (28 days), Past (`?month=`, never a later month than
   this one; today's classes once ended), Cancelled (30 days either side), and
   the week (`student/timetable.php`, the same bar through `classes_tabs()`).
-  `?subject=` filters to one subject of those shown.
+  `?subject=` filters to one subject of those shown. From 900px both pages
+  take the full width (2.9.1, `.cl-page`, no `narrow`): `.cl-list` is a grid
+  (`auto-fit`, so one class fills the row), the week's days side by side
+  (`.cl-week`).
 - **One class is drawn by `class_card()`** (the page and the dashboard's
   Today's classes; the week's tab keeps its older rows); where it stands
   is `class_stage_pill()` over `Timetable::stage()`, so a student and a
