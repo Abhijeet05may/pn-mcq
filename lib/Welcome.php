@@ -102,7 +102,7 @@ final class Welcome
             $add('tests', 'Class tests', 'Tests your teachers set for your batch.', 'student/tests.php');
         }
         if ($inBatch && Features::on('timetable') && Timetable::ready()) {
-            $add('calendar', 'Timetable', 'Your classes this week, and the link to a live class.', 'student/timetable.php');
+            $add('calendar', 'Classes', 'Every class by date with its teacher and room, and the link to a live class.', 'student/classes.php');
         }
         if ($inBatch && Features::on('homework') && Homework::ready()) {
             $add('check', 'Homework', 'Work set for your batch; hand it in here.', 'student/homework.php');

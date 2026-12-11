@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.9.0 — 11 December 2026
+
+No migration.
+
+- **Classes for students.** A new **Classes** page (in the menu where Timetable
+  was) lists every class of the student's batches by date: the time from start
+  to end, subject, teacher (a substitute named as one), room, and where it
+  stands: On now, Starts in N min, Later today, Done (with what was taught),
+  Over, Cancelled (with the teacher's word) or Holiday. Their own attendance
+  shows on each class marked, and Join live class while the link is open.
+- Tabs: **Today** (the class on now or next first, in a band of its own; with
+  none today, the next class), **Coming** (four weeks), **Past** (a month at a
+  time), **Cancelled** (a month either side) and **Week & syllabus** (the old
+  timetable page, with attendance and syllabus covered). A subject filter when
+  there is more than one subject.
+- **The dashboard** shows Today's classes at the top, under the greeting,
+  drawn like the Classes page, with "All classes"; with none today it names
+  the next one. The welcome window, the inbox and the class emails now open
+  the Classes page.
+- **An admin teaching a batch holds every teacher part in the teacher panel**,
+  even one the admin switched off for teachers under Control access (putting
+  students in batches, uploading study material, publishing without review…).
+  Only for admins; teachers keep their settings. A feature switched off in the
+  Control Panel stays off, the super admin's "Teach batches" lock still shuts
+  the panel, and Leave stays out of an admin's teacher panel.
+
 ## 2.8.0 — 11 December 2026
 
 Migration **098** (`pn_db_update.php`).

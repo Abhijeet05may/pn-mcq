@@ -1,0 +1,78 @@
+/* The student's classes (2.9.0): student/classes.php, the week on
+   student/timetable.php and the dashboard's Today's classes, drawn by
+   includes/class_card.php. --s- tokens only. */
+
+.cl-page { min-width: 0; }
+.cl-page > * { min-width: 0; max-width: 100%; }
+.cl-tabs { margin-bottom: 14px; }
+
+.cl-list { display: flex; flex-direction: column; gap: 10px; }
+
+.cl-card {
+    display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px;
+    background: var(--s-card); border: 1px solid var(--s-line); border-radius: var(--s-radius-lg);
+    padding: 14px; min-width: 0;
+}
+.cl-card.is-now, .cl-card.is-soon { border-color: var(--s-primary); box-shadow: 0 0 0 1px var(--s-primary) inset; }
+.cl-card.is-cancelled .cl-time b, .cl-card.is-cancelled .cl-subj,
+.cl-card.is-holiday .cl-time b, .cl-card.is-holiday .cl-subj { text-decoration: line-through; color: var(--s-ink-dim); }
+.cl-card.is-over, .cl-card.is-done { background: var(--s-sunken); }
+
+.cl-time { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.cl-time b { font-size: 15px; }
+.cl-time small { color: var(--s-ink-dim); }
+.cl-day { font-size: 12px; font-weight: 600; color: var(--s-ink-dim); text-transform: uppercase; letter-spacing: 0.03em; }
+
+.cl-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cl-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.cl-subj { font-size: 16px; }
+.cl-meta { font-size: 13.5px; color: var(--s-ink-dim); overflow-wrap: anywhere; }
+.cl-taught { font-size: 13.5px; }
+.cl-taught span { font-weight: 600; color: var(--s-ink-dim); }
+.cl-note { font-size: 13.5px; white-space: pre-wrap; color: var(--s-ink); }
+.cl-hint { font-size: 12.5px; color: var(--s-ink-faint); }
+.cl-join { align-self: flex-start; margin-top: 4px; }
+
+.cl-daygroup { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+.cl-dayhead { display: flex; align-items: baseline; gap: 10px; font-size: 16px; margin: 0; }
+.cl-dayhead small { font-size: 13px; font-weight: 500; color: var(--s-ink-dim); }
+.cl-daygroup.is-today .cl-dayhead span { color: var(--s-primary); }
+.cl-section { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--s-ink-dim); margin: 6px 0 10px; }
+
+.cl-month { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.cl-month b { font-size: 15px; }
+
+.cl-filter { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 14px; padding-bottom: 2px; }
+.cl-filter a {
+    flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--s-line);
+    font-size: 13px; color: var(--s-ink-dim); text-decoration: none; background: var(--s-card); min-height: 34px;
+    display: inline-flex; align-items: center;
+}
+.cl-filter a[aria-current="true"] { border-color: var(--s-primary); color: var(--s-primary); background: var(--s-primary-soft); font-weight: 600; }
+
+.cl-focus {
+    display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; padding: 16px;
+    border-radius: var(--s-radius-lg); background: var(--s-primary-soft); border: 1px solid var(--s-primary);
+}
+.cl-focus .s-btn { align-self: flex-start; margin-top: 8px; }
+.cl-focus-k { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--s-primary); }
+.cl-focus-t { font-size: 20px; font-weight: 700; color: var(--s-ink); }
+.cl-focus-m { font-size: 14px; color: var(--s-ink-dim); overflow-wrap: anywhere; }
+
+.cl-empty { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.cl-empty p { margin: 0; }
+
+/* The dashboard's Today's classes. */
+.home-classes { display: flex; flex-direction: column; gap: 10px; }
+.home-classes .card-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.home-classes .cl-card { padding: 12px; }
+.home-classes .cl-empty-line { margin: 0; font-size: 14px; color: var(--s-ink-dim); }
+
+@media (max-width: 420px) {
+    .cl-card { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; padding: 12px; }
+}
+.home .o-classes { order: 2; }
+@media (min-width: 900px) {
+    .home .o-classes { grid-column: 1 / -1; }
+    .home-classes .cl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+}

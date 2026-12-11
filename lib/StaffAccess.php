@@ -113,7 +113,7 @@ final class StaffAccess
         'admin.settings' => ['Settings', 'admin', 'Results shown, exam banks, test screens and the other settings.', false],
         'admin.overview' => ['Institute at a glance', 'admin', 'The owner\'s page of the month: admissions, money, attendance and results, each only as far as the person may open the page it comes from (decision F81).', false],
         // An admin who teaches (2.7.0): on a batch by "I will teach this batch", working in the teacher panel.
-        'admin.teach'    => ['Teach batches (teacher panel)', 'admin', 'Put themselves on a batch as its teacher and work in the teacher panel: classes, attendance, homework, class tests and DPPs of their own batches.', false],
+        'admin.teach'    => ['Teach batches (teacher panel)', 'admin', 'Put themselves on a batch as its teacher and work in the teacher panel: classes, attendance, homework, class tests and DPPs of their own batches, with every teacher part on there, even those switched off for teachers.', false],
         // An institute teacher's own parts (migration 043). Their students are
         // those of their own batches; a mobile or an email is never shown (F8).
         'teach.students' => ['Their batches and students', 'teach', 'Their own batches: each student\'s name, roll number and marks. Never a mobile number or an email.', false],
@@ -335,13 +335,20 @@ final class StaffAccess
         if (!self::mayHold($role, $key)) {
             return false;
         }
+        // An admin in the teacher panel (2.7.0, Auth::teaching()) holds every teacher's own part,
+        // even one the admin switched off for teachers (2.9.0, owner's request): they could do it
+        // all from the admin side anyway. Leave stays shut: an admin does not ask themselves for
+        // it. Any other part a teacher can hold (the bank, notes) is the admin's own value.
+        if (!empty($staff['as_teacher'])) {
+            if (in_array($key, self::TEACHER_ONLY, true)) {
+                return $key !== 'teach.leave';
+            }
+            $real = Auth::realUser();
+            return $real !== null && (int)($real['id'] ?? 0) === (int)($staff['id'] ?? -1)
+                && ($real['role'] ?? '') === ROLE_ADMIN && self::allows($key, $real);
+        }
         if (isset(self::PARENT[$key]) && !self::allows(self::PARENT[$key], $staff)) {
             return false;
-        }
-        // An admin in the teacher panel (2.7.0, Auth::teaching()) holds a teacher's parts as
-        // teachers do, and publishes without review: they could approve it on the admin side anyway.
-        if (!empty($staff['as_teacher']) && in_array($key, ['teach.publish', 'teach.lectures_publish'], true)) {
-            return true;
         }
         $id = (int)($staff['id'] ?? 0);
         $ceiling = self::stored('role:admin', $key) ?? (in_array($key, self::ADMIN_OFF, true) ? 0 : 1);

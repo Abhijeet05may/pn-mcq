@@ -53,10 +53,11 @@ $batches = [];
 $students = [];
 $jars = [];
 $saved = [];
-foreach (['staff_2step', 'staff_alert_email', 'feature_timetable', 'feature_class_tests'] as $k) {
+foreach (['staff_2step', 'staff_alert_email', 'feature_timetable', 'feature_class_tests', 'feature_homework'] as $k) {
     $saved[$k] = get_setting($k);
 }
-$savedPerm = Db::all("SELECT * FROM staff_permissions WHERE audience = 'role:admin' AND perm_key = 'admin.teach'");
+$permWhere = "(audience = 'role:admin' AND perm_key = 'admin.teach') OR (audience = 'role:teacher' AND perm_key = 'teach.homework')";
+$savedPerm = Db::all("SELECT * FROM staff_permissions WHERE $permWhere");
 $set = static function (string $k, string $v): void {
     set_setting($k, $v);
     settings_cache(true);
@@ -150,6 +151,19 @@ try {
     $tt2 = http($t, 'teacher/index.php');
     check('a teacher\'s panel has no Admin panel button and keeps Leave', $tt2['code'] === 200 && !str_contains($tt2['body'], 'panel-switch') && str_contains($tt2['body'], 'teacher/leave.php'));
 
+    // ---- 2.9.0: a part switched off for teachers stays on for the admin in the teacher panel ---------
+    $set('feature_homework', '1');
+    Db::run("DELETE FROM staff_permissions WHERE audience = 'role:teacher' AND perm_key = 'teach.homework'");
+    Db::insert('staff_permissions', ['audience' => 'role:teacher', 'perm_key' => 'teach.homework', 'value' => 0]);
+    StaffAccess::reset();
+    check('homework switched off for teachers: shut for a teacher', http($t, 'teacher/homework.php')['code'] === 403);
+    check('but open to the admin in the teacher panel', http($ad, 'teacher/homework.php')['code'] === 200);
+    check('and in the admin\'s teacher menu', str_contains(http($ad, 'teacher/index.php')['body'], 'teacher/homework.php'));
+    check('Leave stays shut for the admin', http($ad, 'teacher/leave.php')['code'] === 403);
+    $set('feature_homework', '0');
+    check('a feature off for the whole site stays off for the admin too', http($ad, 'teacher/homework.php')['code'] === 404);
+    $set('feature_homework', '1');
+
     // ---- the lock ----------------------------------------------------------------------------------
     Db::insert('staff_permissions', ['audience' => 'role:admin', 'perm_key' => 'admin.teach', 'value' => 0]);
     StaffAccess::reset();
@@ -173,7 +187,7 @@ try {
 } catch (Throwable $e) {
     check('no exception', false, $e->getMessage() . ' at ' . $e->getFile() . ':' . $e->getLine());
 } finally {
-    Db::run("DELETE FROM staff_permissions WHERE audience = 'role:admin' AND perm_key = 'admin.teach'");
+    Db::run("DELETE FROM staff_permissions WHERE $permWhere");
     foreach ($savedPerm as $row) {
         Db::insert('staff_permissions', $row);
     }

@@ -3,10 +3,12 @@
  * The student's timetable (lib/Timetable.php, Phase 2.3): the classes of
  * their batches week by week, a live class's link from a few minutes
  * before it starts, what was taught, a cancelled class with the teacher's
- * word, and how far each batch has got with its syllabus.
+ * word, and how far each batch has got with its syllabus. Since 2.9.0 the
+ * week is a tab of the Classes page (student/classes.php).
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
+require_once __DIR__ . '/../includes/class_card.php';
 
 Student::requireStudent();
 Features::guard('timetable');
@@ -55,13 +57,15 @@ ob_start(); ?>
     .tt-bar span { display: block; height: 100%; background: var(--s-ok); }
 </style>
 <?php
-student_shell_start('Timetable', 'timetable', ['head' => ob_get_clean()]);
+student_shell_start('Timetable', 'classes', ['head' => ob_get_clean() . '<link rel="stylesheet" href="' . e(asset_url('assets/css/student-classes.css')) . '">']);
 ?>
 <main class="s-main narrow">
     <div class="s-head">
         <h1>Timetable</h1>
         <p>Your batches' classes. A live class's link opens <?= Timetable::LIVE_BEFORE_MIN ?> minutes before it starts.</p>
     </div>
+
+    <?= classes_tabs('week') ?>
 
     <div class="tt-nav">
         <b>Week of <?= e(date('j M Y', (int)strtotime($monday))) ?></b>

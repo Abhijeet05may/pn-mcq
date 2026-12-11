@@ -4221,6 +4221,36 @@ student 5, plans 5 through `Access::PLAN_START`).
   DPPs made by the AI: N a day" (`Plans::lines()`).
 - Test: `tools/test_own_dpp.php` (through `tools/scratch/run_with_mock.php`).
 
+## Later additions (no migration, 2.9.0)
+
+**The student's Classes page** (`student/classes.php`, `includes/class_card.php`,
+`assets/css/student-classes.css`; owner's request of 11 Dec 2026: today's
+classes were hard to find). Reads only.
+- Tabs Today, Coming (28 days), Past (`?month=`, never a later month than
+  this one; today's classes once ended), Cancelled (30 days either side), and
+  the week (`student/timetable.php`, the same bar through `classes_tabs()`).
+  `?subject=` filters to one subject of those shown.
+- **One class is drawn by `class_card()`** (the page and the dashboard's
+  Today's classes; the week's tab keeps its older rows); where it stands
+  is `class_stage_pill()` over `Timetable::stage()`, so a student and a
+  teacher never see different stages. Classes come from
+  `Timetable::forStudent()` (holidays included); attendance from
+  `Attendance::studentMarks()`.
+- The dashboard's Today's classes sits under the hero (`.o-classes`, full
+  width from 900px, order 2 on a phone); with none today it names the next
+  class within 14 days (`class_next_after_today()`). The menu item `classes`
+  replaces `timetable`; the welcome window, the inbox's cancelled class and
+  the `class_changed` / `class_today` emails open the Classes page.
+- Test: `tools/test_student_classes.php` (uses the clock: 04:00 to 22:00).
+
+**An admin in the teacher panel holds every teacher part** (2.9.0, owner's
+request). `StaffAccess::allows()`: with `as_teacher`, every key of
+`TEACHER_ONLY` is true except `teach.leave`, whatever `role:teacher` says;
+any other part a teacher can hold (the bank, notes) is the admin's own value
+(`Auth::realUser()`). The Control Panel still closes a feature (pages call
+`Features::guard()`), and `admin.teach` still shuts the panel. Teachers'
+own values are unchanged. Test: `tools/test_admin_teaching.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

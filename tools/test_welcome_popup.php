@@ -74,7 +74,7 @@ try {
     check('an institute student sees their roll number and batch', str_contains($w, 'ZZW' . $tag) && str_contains($w, 'ZZ Welcome ' . $tag));
     check('the admin\'s note for students, escaped, with its line break', str_contains($w, 'Classes start on Monday.<br') && str_contains($w, '&lt;b&gt;your ID&lt;/b&gt;')
         && !str_contains($w, 'Start with chapter one.'));
-    check('it lists practice, and the timetable of their batch', str_contains($w, 'Practice tests') && str_contains($w, 'Timetable'));
+    check('it lists practice, and the classes of their batch', str_contains($w, 'Practice tests') && str_contains($w, '/classes.php'));
     check('no plans for an institute student', !str_contains($w, 'See plans'));
     check('the account is marked welcomed', Db::value('SELECT welcomed_at FROM students WHERE id = ?', [$stu]) !== null);
     $h = $s->get('student/home.php');
@@ -94,7 +94,7 @@ try {
     check('a user is never shown a roll number', !str_contains($w, e($uRoll)) && !str_contains($w, 'Roll number'));
     check('the admin\'s note for users, not the students\' one', str_contains($w, 'Start with chapter one.') && !str_contains($w, 'Classes start'));
     check('a feature switched off is not offered', !str_contains($w, 'Notebook') && str_contains($w, 'Practice tests'));
-    check('nothing of a batch for someone in none', !str_contains($w, 'Timetable') && !str_contains($w, 'Class tests'));
+    check('nothing of a batch for someone in none', !str_contains($w, '/classes.php') && !str_contains($w, 'Class tests'));
     $who = ['id' => $usr, 'type' => Student::TYPE_USER];
     check('notes only when the account may read them', str_contains($w, 'Study notes') === Notes::canRead($who));
     $limit = Access::value('tests', $who);

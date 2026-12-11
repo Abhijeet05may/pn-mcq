@@ -515,7 +515,7 @@ final class Notify
                 'Hello ' . $st['name'] . ',',
                 'Your ' . $label . ' (' . $c['batch_name'] . ') ' . ($what === 'moved' ? 'has been moved.' : 'is cancelled.'),
                 $note,
-            ], self::canLink() ? ['See my timetable', self::siteUrl('student/timetable.php')] : null, $ref)) {
+            ], self::canLink() ? ['See my classes', self::siteUrl('student/classes.php')] : null, $ref)) {
                 $n++;
             }
         }
@@ -646,8 +646,8 @@ final class Notify
                 'Hello ' . $p['name'] . ',',
                 'Your classes for ' . date('l j M', $now) . ':',
                 implode("\n", $lines),
-                'A live class link opens ' . Timetable::LIVE_BEFORE_MIN . ' minutes before the class, on your timetable.',
-            ], ['See my timetable', self::siteUrl('student/timetable.php')], 'classes:' . $today)) {
+                'A live class link opens ' . Timetable::LIVE_BEFORE_MIN . ' minutes before the class, on your Classes page.',
+            ], ['See my classes', self::siteUrl('student/classes.php')], 'classes:' . $today)) {
                 $n++;
             }
         }

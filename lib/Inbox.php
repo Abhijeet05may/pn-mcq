@@ -91,7 +91,7 @@ final class Inbox
                                    JOIN batches b ON b.id = cs.batch_id LEFT JOIN subjects sj ON sj.id = cs.subject_id
                                   WHERE cs.batch_id IN ($in) AND cs.status = 'cancelled' AND cs.class_date >= CURDATE() ORDER BY cs.marked_at DESC LIMIT 10") as $c) {
                     $add('timetable', 'Class cancelled', trim(($c['subject_name'] ?? '') . ' ' . date('D j M', (int)strtotime((string)$c['class_date'])) . ' at ' . Timetable::time(substr((string)$c['starts_at'], 0, 5)))
-                        . ($c['note'] ? ': ' . $c['note'] : ''), (string)$c['marked_at'], $home ?? 'student/timetable.php');
+                        . ($c['note'] ? ': ' . $c['note'] : ''), (string)$c['marked_at'], $home ?? 'student/classes.php?tab=cancelled');
                 }
             });
         }
