@@ -7,6 +7,36 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.5 — 11 December 2026
+
+No migration. More from the first-time-user walkthrough, for an admin who
+teaches.
+
+- **The institute's teachers find the staff sign-in.** The Teacher tab of
+  Sign in (for teachers outside the institute) now starts with "Teach at
+  the institute? Staff sign-in" as a button.
+- **No old news for a new account.** "Since you were last here" counts
+  from when the account was made, not from the beginning. The default
+  password warning is shown only to the super admin, who alone can change
+  that account.
+- **The way to teach is shown.** The dashboard has "Teach a batch" (to the
+  Batches page, with a line saying what to press), or "Teacher panel" once
+  teaching. A batch taught for every subject no longer offers "I will
+  teach this batch" again; it offers "Open the Teacher panel", and one
+  taught for some subjects offers "Teach another subject".
+- **The two panels point to each other.** The admin's Homework and Class
+  tests pages say where to set them in the Teacher panel; the Teacher
+  panel's My classes has "Weekly timetable" for an admin.
+- **"How this page works" opens only on the first visit to each page.**
+  Ten tips no longer push the page's work down on every visit; a press
+  opens them any time.
+- **The teacher's menu starts with My students and Teaching open.**
+- **"Only some students" shows the chosen batch's students only**, in
+  homework, class tests and DPPs.
+- **Subjects follow the batch's course**: "I will teach", Add a teacher,
+  the timetable and homework no longer offer Biology to a JEE batch.
+  Homework picks the subject when the batch has only one for the teacher.
+
 ## 2.10.4 — 11 December 2026
 
 No migration. Four problems found by trying the site as a first-time

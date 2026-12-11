@@ -278,6 +278,17 @@ body {
 .btn-outline:hover {
     background: var(--s-primary-soft);
 }
+.notice-info {
+    background: var(--s-primary-soft);
+    border-left: 4px solid var(--s-primary);
+    color: var(--s-ink);
+}
+/* The teacher-user tab sends the institute's own teachers to the staff sign-in. */
+.staff-door .btn {
+    margin-top: 10px;
+    padding: 10px 14px;
+    font-size: 15px;
+}
 /* "or" between two ways in. */
 .or-line {
     display: flex;

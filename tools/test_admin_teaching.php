@@ -118,6 +118,12 @@ try {
     // ---- the teacher panel -------------------------------------------------------------------------
     $dash = http($ad, 'admin/dashboard.php');
     check('the admin panel now offers Teacher panel', str_contains($dash['body'], 'panel-switch') && str_contains($dash['body'], '>Teacher panel<'));
+    // 2.10.5: the ways in a first-time admin looks for.
+    check('the dashboard\'s quick actions lead to the Teacher panel', (bool)preg_match('~href="[^"]*teacher/index\.php"[^>]*>(?:(?!</a>).)*Teacher panel~s', $dash['body']));
+    $bp2 = http($ad, 'admin/batch_students.php?id=' . $b)['body'];
+    check('teaching every subject: no "I will teach this batch" again, and a way to the Teacher panel',
+        !str_contains($bp2, 'data-pp="pp-teachme"') && str_contains($bp2, 'Open the Teacher panel'));
+    check('the admin\'s Class tests page points to the Teacher panel', str_contains(http($ad, 'admin/teacher_tests.php')['body'], 'teacher/tests.php'));
     $tp = http($ad, 'teacher/index.php');
     check('the teacher panel opens', $tp['code'] === 200, (string)$tp['code'] . ' ' . $tp['loc']);
     check('in the teacher\'s look: the teacher\'s menu, Admin panel back', str_contains($tp['body'], 'teacher/classes.php') && str_contains($tp['body'], 'teacher/dpp.php')

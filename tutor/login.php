@@ -97,6 +97,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p>Make test papers from our question bank and print them with your own institute's name. Enter your email and we send you a code; there is no password. New here? The same code makes your account.</p>
             <?php endif; ?>
         </div>
+        <?php if (!$pending): ?>
+            <?php // This tab is for teacher users; a teacher on the institute's own staff signs in at the staff sign-in (rule 5). Said first, where they look. ?>
+            <div class="notice notice-info staff-door">
+                <b>Teach at <?= e(brand_name()) ?>?</b> Your account is made by the institute. Sign in there, not here.
+                <a class="btn btn-outline" href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a>
+            </div>
+        <?php endif; ?>
         <?php foreach (flash_take() as $f): ?>
             <div class="notice notice-<?= $f['type'] === 'error' ? 'error' : 'info' ?>" role="status"><?= e($f['text']) ?></div>
         <?php endforeach; ?>
@@ -134,8 +141,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <button type="submit" class="btn">Send me a code</button>
             </form>
             <p class="alt-link">A student? <a href="<?= e(url('student/login.php')) ?>">Sign in as a student</a>. The two accounts are separate, even with the same email.</p>
-            <?php // The Teacher tab is for teacher users; a teacher on the institute's staff has the staff sign-in (rule 5). ?>
-            <p class="alt-link">Teaching at <?= e(brand_name()) ?>? <a href="<?= e(url('login.php')) ?>" rel="nofollow">Staff sign-in</a></p>
         <?php endif; ?>
     </div>
     <?= entry_close() ?>

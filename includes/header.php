@@ -48,14 +48,15 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-punch'   => ['Punch in / out', 'teacher/punch.php'],
     'teacher-calendar' => ['Calendar', 'teacher/calendar.php'],
   ]];
-  $navGroups[] = ['key' => 'teach-students', 'label' => 'My students', 'items' => [
+  // 'open': starts open until the person closes it (2.10.5: a teacher's daily work was hidden in closed groups).
+  $navGroups[] = ['key' => 'teach-students', 'label' => 'My students', 'open' => true, 'items' => [
     'teacher-at-risk' => ['Students at risk', 'teacher/at_risk.php'],
     'teacher-doubts'  => ['Doubts', 'teacher/doubts.php'],
     'teacher-chat'    => ['Messages', 'teacher/chat.php'],
     'teacher-ptm'     => ['Parent meetings', 'teacher/ptm.php'],
     'teacher-notices' => ['Notices', 'teacher/notices.php'],
   ]];
-  $navGroups[] = ['key' => 'teach-work', 'label' => 'Teaching', 'items' => [
+  $navGroups[] = ['key' => 'teach-work', 'label' => 'Teaching', 'open' => true, 'items' => [
     'teacher-homework' => ['Homework', 'teacher/homework.php'],
     'teacher-dpp'     => ['DPP', 'teacher/dpp.php'],
     'teacher-tests'   => ['Class tests', 'teacher/tests.php', 'tabs' => ['teacher-questions' => ['My questions', 'teacher/questions.php']]],
@@ -375,7 +376,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
         <?php foreach ($navGroups as $navGroup):
           $navHere = array_key_exists($navHereKey, $navGroup['items']);
           $navWaiting = array_sum(array_map(static fn($k) => $navBadges[$k] ?? 0, array_keys($navGroup['items']))); ?>
-          <div class="nav-group<?= $navGroup['label'] === '' ? ' nav-group-top' : '' ?><?= $navHere ? ' is-here' : '' ?>" data-group="<?= e($navGroup['key']) ?>">
+          <div class="nav-group<?= $navGroup['label'] === '' ? ' nav-group-top' : '' ?><?= $navHere ? ' is-here' : '' ?>" data-group="<?= e($navGroup['key']) ?>"<?= !empty($navGroup['open']) ? ' data-open="1"' : '' ?>>
             <?php if ($navGroup['label'] !== ''): ?>
               <button type="button" class="nav-head" aria-expanded="true" aria-controls="nav-<?= e($navGroup['key']) ?>">
                 <span class="nav-chev" aria-hidden="true"></span>
@@ -403,7 +404,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       </nav>
       <script>
         // Groups open and close, remembered in this browser; one never
-        // touched starts closed. The group of the page you are on is always
+        // touched starts closed, unless it is marked data-open. The group of the page you are on is always
         // open. Typing in the search box shows only matching items, from
         // every group; Enter opens the first.
         (function () {
@@ -417,7 +418,8 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
           }
           nav.querySelectorAll('.nav-group').forEach(function (g) {
             if (!g.querySelector('.nav-head')) return;
-            set(g, g.classList.contains('is-here') || state[g.getAttribute('data-group')] === 'open');
+            var was = state[g.getAttribute('data-group')];
+            set(g, g.classList.contains('is-here') || was === 'open' || (was === undefined && g.hasAttribute('data-open')));
           });
           nav.addEventListener('click', function (ev) {
             var head = ev.target.closest('.nav-head');
@@ -622,7 +624,7 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
       if ($headerUser):
           require_once __DIR__ . '/signin_news.php';
           signin_news_window(
-              SignInNews::take('staff', static fn(): array => Notices::forStaff($headerUser), Notices::seenAt((int)$headerUser['id'])),
+              SignInNews::take('staff', static fn(): array => Notices::forStaff($headerUser), SignInNews::since(Notices::seenAt((int)$headerUser['id']), 'staff', (int)$headerUser['id'])),
               'staff', url('qbank/notifications.php'), url('qbank/news_seen.php'), app_page()
           );
       endif; ?>
@@ -669,19 +671,23 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
             </div>
           </details>
           <script>
-            // Open until somebody closes it, then closed on every page
-            // until they open it again. New staff see the tips; people
-            // who know the app are not shown them forty times a day.
-            // Set here, straight after the box, so it does not open and
-            // then snap shut once the page has loaded.
+            // Open on the first visit to each page, closed after (2.10.5:
+            // ten tips at the top of every page pushed the page's own work
+            // out of sight); a press on it opens it any time. Somebody who
+            // closed the box before 2.10.5 (old key 'pnq_help') keeps it
+            // closed. Set here, straight after the box, so it does not open
+            // and then snap shut once the page has loaded.
             (function () {
               var box = document.getElementById('page-help');
-              var saved = null;
-              try { saved = localStorage.getItem('pnq_help'); } catch (e) {}
-              box.open = saved !== 'closed';
-              box.addEventListener('toggle', function () {
-                try { localStorage.setItem('pnq_help', box.open ? 'open' : 'closed'); } catch (e) {}
-              });
+              var page = <?= json_encode(app_page()) ?>;
+              var closed = false, seen = {};
+              try {
+                closed = localStorage.getItem('pnq_help') === 'closed';
+                seen = JSON.parse(localStorage.getItem('pnq_help_seen') || '{}') || {};
+              } catch (e) {}
+              box.open = !closed && !seen[page];
+              seen[page] = 1;
+              try { localStorage.setItem('pnq_help_seen', JSON.stringify(seen)); } catch (e) {}
             })();
           </script>
         <?php endif; ?>

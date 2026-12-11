@@ -17,7 +17,7 @@ $_SESSION['parent']['child'] = (int)$child['id'];
 $v = Guardian::overview((int)$child['id']);
 $statusLabel = ['absent' => 'Absent', 'late' => 'Late'];
 // What is new since they last looked, once after signing in (lib/SignInNews.php).
-$signinNews = Inbox::ready() ? SignInNews::take('parent', static fn(): array => Inbox::parent($parent), Inbox::seenAt('parent', $pid)) : ['items' => [], 'more' => 0];
+$signinNews = Inbox::ready() ? SignInNews::take('parent', static fn(): array => Inbox::parent($parent), SignInNews::since(Inbox::seenAt('parent', $pid), 'parent', $pid)) : ['items' => [], 'more' => 0];
 $hwLabel = ['submitted' => 'Handed in', 'checked' => 'Checked', 'redo' => 'Do again'];
 
 parent_open((string)$child['name'], $parent, $children, (int)$child['id']);

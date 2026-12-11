@@ -78,6 +78,28 @@ final class SignInNews
         return ['items' => array_slice($new, 0, self::MAX), 'more' => max(0, count($new) - self::MAX)];
     }
 
+    /**
+     * When news counts from for the window: when they last looked, else when
+     * the account was made. A new account is never greeted with weeks of
+     * news from before it existed (2.10.5).
+     */
+    public static function since(?string $seen, string $kind, int $id): ?string
+    {
+        if ($seen !== null || $id <= 0) {
+            return $seen;
+        }
+        $table = ['staff' => 'admin_users', 'student' => 'students', 'parent' => 'parents'][$kind] ?? null;
+        if ($table === null) {
+            return null;
+        }
+        try {
+            $made = Db::value("SELECT created_at FROM `$table` WHERE id = ?", [$id]);
+        } catch (PDOException $e) {
+            return null;
+        }
+        return $made ? (string)$made : null;
+    }
+
     /** "Got it": everything up to now is seen, as opening the inbox or the bell does. */
     public static function seen(string $kind, int $id): void
     {

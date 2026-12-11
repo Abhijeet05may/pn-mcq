@@ -93,7 +93,15 @@ $slots = $batchId ? Timetable::slots($batchId) : [];
 $monday = Timetable::monday((string)($_GET['week'] ?? ''));
 $week = $batchId ? Timetable::classes([$batchId], $monday, date('Y-m-d', strtotime($monday . ' +6 days'))) : [];
 $summary = $batchId ? Timetable::summary($batchId) : [];
-$subjects = Db::all('SELECT id, name FROM subjects ORDER BY name');
+// The subjects of the batch's course (2.10.5), keeping one a saved class already names.
+$subjects = [];
+foreach (($batchId ? Subject::forBatch($batchId) : Subject::options()) as $sjId => $sjName) {
+    $subjects[] = ['id' => $sjId, 'name' => $sjName];
+}
+if ((int)$form['subject_id'] && !in_array((int)$form['subject_id'], array_column($subjects, 'id'), true)
+    && ($sjName = Db::value('SELECT name FROM subjects WHERE id = ?', [(int)$form['subject_id']]))) {
+    $subjects[] = ['id' => (int)$form['subject_id'], 'name' => (string)$sjName];
+}
 // The batch's own teachers (on duty now) first, then every other teacher.
 $teachers = Db::all(
     "SELECT au.id, IF(au.role = 'admin', CONCAT(au.display_name, ' (admin)'), au.display_name) AS display_name, MAX(bt.batch_id IS NOT NULL) AS here

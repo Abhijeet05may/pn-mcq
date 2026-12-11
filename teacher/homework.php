@@ -76,6 +76,20 @@ $mySubjects = Teacher::subjects($tid);
 $subjects = Db::all('SELECT id, name FROM subjects ORDER BY name');
 if ($mySubjects !== null) {
     $subjects = array_values(array_filter($subjects, static fn($s) => in_array((int)$s['id'], $mySubjects, true)));
+} elseif ($batches) {
+    // Teaching every subject: the subjects their batches' courses teach (2.10.5), keeping one already chosen.
+    $taught = [];
+    foreach ($batches as $b) {
+        $taught += Subject::forBatch((int)$b['id']);
+    }
+    $subjects = array_values(array_filter($subjects, static fn($s) => isset($taught[(int)$s['id']]) || (int)$s['id'] === (int)$form['subject_id']));
+}
+// Which batches each subject is for (its course teaches it), so the list follows the batch chosen (2.10.5).
+$subjectFor = [];
+foreach ($batches as $b) {
+    foreach (array_keys(Subject::forBatch((int)$b['id'])) as $sjId) {
+        $subjectFor[$sjId][] = (int)$b['id'];
+    }
 }
 $list = Homework::listForTeacher($tid);
 // Each batch's students, for "Only some students" (migration 067).
@@ -122,9 +136,32 @@ require __DIR__ . '/../includes/header.php';
                             <label class="form-label" for="h-subject">Subject <span class="cell-sub">optional</span></label>
                             <select id="h-subject" name="subject_id" class="form-control">
                                 <option value="0">—</option>
-                                <?php foreach ($subjects as $s): ?><option value="<?= (int)$s['id'] ?>" <?= (int)$form['subject_id'] === (int)$s['id'] ? 'selected' : '' ?>><?= e((string)$s['name']) ?></option><?php endforeach; ?>
+                                <?php foreach ($subjects as $s): ?><option value="<?= (int)$s['id'] ?>" data-for="<?= e(implode(',', $subjectFor[(int)$s['id']] ?? [])) ?>" <?= (int)$form['subject_id'] === (int)$s['id'] ? 'selected' : '' ?>><?= e((string)$s['name']) ?></option><?php endforeach; ?>
                             </select>
                         </div>
+                        <script>
+                            // Only the subjects the chosen batch's course teaches; with one, it is chosen (2.10.5).
+                            (function () {
+                                var batch = document.getElementById('h-batch'), subj = document.getElementById('h-subject');
+                                if (!batch || !subj) return;
+                                function sync(first) {
+                                    var shown = [];
+                                    [].forEach.call(subj.options, function (o) {
+                                        if (o.value === '0') return;
+                                        var f = o.getAttribute('data-for') || '';
+                                        var on = f === '' || f.split(',').indexOf(batch.value) !== -1;
+                                        o.hidden = !on;
+                                        o.disabled = !on;
+                                        if (on) shown.push(o);
+                                    });
+                                    var cur = subj.options[subj.selectedIndex];
+                                    if (cur && cur.disabled) subj.value = '0';
+                                    if (shown.length === 1 && subj.value === '0' && (!first || <?= $editing ? 'false' : 'true' ?>)) subj.value = shown[0].value;
+                                }
+                                batch.addEventListener('change', function () { sync(false); });
+                                sync(true);
+                            })();
+                        </script>
                     <?php elseif ($subjects): ?>
                         <input type="hidden" name="subject_id" value="<?= (int)$subjects[0]['id'] ?>">
                     <?php endif; ?>

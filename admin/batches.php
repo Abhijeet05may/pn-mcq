@@ -89,6 +89,9 @@ require __DIR__ . '/../includes/header.php';
 </style>
 
 <?= pp_assets() ?>
+<?php if (!empty($_GET['teach']) && Teaching::mayTeach()): ?>
+    <div class="notice notice-info">To teach a batch yourself, open it below and press <b>I will teach this batch</b>. Then the Teacher panel button at the top takes you to its classes, attendance, homework and tests.</div>
+<?php endif; ?>
 <div class="ps-head">
     <a class="btn btn-sm" href="<?= e(url('admin/students.php')) ?>">← Back to students</a>
     <span class="grow"></span>

@@ -247,8 +247,9 @@ $chip(Features::on('videos') && Lectures::ready(), 'admin/lectures.php', static 
 $urgent = [];
 // The schema file ships a password, and that file is in the repository, so the password is public knowledge.
 $adminHash = (string)Db::value("SELECT password_hash FROM admin_users WHERE username = 'admin' AND is_active = 1");
-if ($adminHash && (password_verify('123456', $adminHash) || password_verify('changeme', $adminHash))) {
-    $urgent[] = ['The admin account still has the default password. Change it now.', $may('admin/staff.php') ? url('admin/staff.php') : null];
+// Only the super admin may change that account (rule 5), so only they are told.
+if (Auth::realRole() === ROLE_SUPER && $adminHash && (password_verify('123456', $adminHash) || password_verify('changeme', $adminHash))) {
+    $urgent[] = ['The admin account still has the default password. Change it now.', url('super/admins.php')];
 }
 if (get_setting('maintenance_mode') === '1') {
     $urgent[] = ['Maintenance mode is on. Students cannot open the app.', Auth::isSuper() ? url('super/app.php#maintenance') : null];
@@ -414,6 +415,14 @@ if (Features::on('bulk') && $may('admin/bulk.php')) {
 }
 if ($seeReports) {
     $actions[] = ['Reports', url('admin/reports.php'), 'chart', 'indigo'];
+}
+// An admin who may teach (2.7.0) is shown the way in: the Teacher panel once on a batch, else a batch to join (2.10.5).
+if (Auth::realRole() === ROLE_ADMIN && Teaching::mayTeach()) {
+    if (Teaching::allowed()) {
+        array_unshift($actions, ['Teacher panel', url('teacher/index.php'), 'school', 'teal']);
+    } elseif ($may('admin/batches.php')) {
+        $actions[] = ['Teach a batch', url('admin/batches.php?teach=1'), 'school', 'teal'];
+    }
 }
 
 $hour  = (int)date('G');

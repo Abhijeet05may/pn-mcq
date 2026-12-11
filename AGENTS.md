@@ -3649,6 +3649,10 @@ Biology and any subject the admin adds, beside Physics). Subjects existed
   one, the list looks as before. A list grouped by course uses
   `chapter_group()` ("Physics · NEET" once there are subjects). A new chapter
   picker uses them. The AI generator kept its own subject filter.
+- **A subject list for one batch is `Subject::forBatch()`** (2.10.5): the
+  subjects its course teaches, every subject when it has no course or the
+  course names none. Used by the batch's teacher windows, the timetable and
+  teacher homework (per option, following the batch chosen).
 - `Subject::many()` (more than one subject in use) decides whether a page
   shows subjects at all. `Question::listWhere()` takes `subject_id`
   (`c.subject_id`, the chapter's), so the Questions list and the demo test
@@ -4045,6 +4049,9 @@ feature `signin_news` (on until switched off).
   parent's dashboard, every staff page through `includes/header.php`), so a
   test page, which never asks, never shows it. The student's welcome window
   goes first: the dashboard does not ask on the response that shows it.
+- "New" is after the last look, or for someone who never looked after the
+  account was made (`SignInNews::since()`, 2.10.5), so a new account is not
+  greeted with weeks of news from before it existed.
 - At most `SignInNews::MAX`; students and parents get the kinds in `FIRST`
   order (fees, timetable, attendance first), then the newest.
 - "Got it" posts with the token to `student/`, `parent/` or
@@ -4178,6 +4185,12 @@ the teacher's own panel). The super admin is not a teacher in this release.
   (`Timetable::saveSlot()`), be a substitute (`setCover()`,
   `ClassChange` covers) and is on `Attendance::teachers()`, all through
   `Teaching::teacherSql()`.
+- **The way in is shown** (2.10.5): the dashboard's quick actions have
+  "Teach a batch" (`admin/batches.php?teach=1`) or "Teacher panel"; a batch
+  page offers "Open the Teacher panel" and only the subjects not yet
+  taught; the admin's Homework and Class tests pages and the teacher
+  panel's My classes link across. `includes/pick_students.php` shows only
+  the batches chosen in its form.
 - **To their students they are a teacher** (2.10.4): `Chat::teachersOf()`
   lists an admin on duty in the student's batch, so a student and their
   parents may write to them, and `Chat::label()` names them "(teacher)" in
@@ -4343,7 +4356,10 @@ that open and close (remembered in localStorage `pnq_nav`; the group
 holding the current page is always open), a line icon per item from
 `includes/nav_icons.php` (inline SVG, `currentColor`), a menu search,
 and counts of waiting work (open reports, open doubts) as badges. A new
-staff page adds its item there with a `key` that has an icon.
+staff page adds its item there with a `key` that has an icon. A group with
+`'open' => true` starts open until the person closes it (the teacher's My
+students and Teaching, 2.10.5). The "How this page works" box opens only on
+a person's first visit to each page (localStorage `pnq_help_seen`).
 **The menu is kept short** (1.90.0, owner's request): groups by job (admin:
 Question bank, Study material, Students, Communication, Classes, Tests &
 results, Money, Website, Settings; teacher: the day at the top, My students,

@@ -48,6 +48,31 @@ final class Subject
         return $out;
     }
 
+    /**
+     * id => name of the subjects a batch's course teaches (2.10.5: a JEE
+     * batch is not offered Biology). Every active subject when the batch has
+     * no course, or its course names none, so nothing is ever hidden that
+     * the course has not said.
+     *
+     * @param array|int $batch a batches row (with category) or its id
+     */
+    public static function forBatch(array|int $batch): array
+    {
+        $all = self::options();
+        $cat = is_array($batch) ? (string)($batch['category'] ?? '') : (string)(Db::value('SELECT category FROM batches WHERE id = ?', [$batch]) ?: '');
+        $course = $cat !== '' ? Course::find($cat) : null;
+        if (!$course) {
+            return $all;
+        }
+        $mine = [];
+        foreach (Course::subjects((int)$course['id']) as $s) {
+            if (isset($all[(int)$s['id']])) {
+                $mine[(int)$s['id']] = $all[(int)$s['id']];
+            }
+        }
+        return $mine ?: $all;
+    }
+
     /** More than one subject in use: only then do pages show subjects at all, so a one-subject site looks as it did. */
     public static function many(): bool
     {

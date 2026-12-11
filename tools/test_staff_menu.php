@@ -48,7 +48,7 @@ function menu(string $h): array
     if (!preg_match('#<nav class="sidebar-nav".*?</nav>#s', $h, $nav)) {
         return $out;
     }
-    preg_match_all('#<div class="nav-group[^"]*" data-group="([^"]+)">(.*?)</ul>#s', $nav[0], $groups, PREG_SET_ORDER);
+    preg_match_all('#<div class="nav-group[^"]*" data-group="([^"]+)"(?: data-open="1")?>(.*?)</ul>#s', $nav[0], $groups, PREG_SET_ORDER);
     foreach ($groups as [, $key, $body]) {
         $label = preg_match('#<span class="nav-head-text">([^<]*)</span>#', $body, $m) ? html_entity_decode($m[1]) : '';
         $label = $label === '' ? '(top)' : $label;

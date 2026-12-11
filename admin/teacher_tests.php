@@ -17,6 +17,9 @@ $pageTitle = 'Class tests';
 $navKey    = 'class-tests';
 require __DIR__ . '/../includes/header.php';
 ?>
+<?php if (Teaching::allowed()): // An admin who teaches makes class tests as a teacher (2.10.5). ?>
+    <div class="notice notice-info">You teach a batch. To make a class test for it, open the <a href="<?= e(url('teacher/tests.php')) ?>">Teacher panel's Class tests</a>.</div>
+<?php endif; ?>
 <div class="panel">
     <div class="panel-head">Teachers' class tests</div>
     <?php if (!$list): ?>

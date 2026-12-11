@@ -115,6 +115,10 @@ try {
     $batch = Batch::save(['name' => "ZZ SN $tag", 'is_active' => 1]);
     $students['A'] = Student::save(0, ['roll_no' => "ZZSN{$TAG}A", 'name' => 'ZZ Sn A', 'batch_id' => $batch, 'is_active' => 1], 'secret123');
     consent_ok($students['A']);
+    // Made an hour ago: news counts from when the account was made (2.10.5).
+    Db::run('UPDATE students SET created_at = NOW() - INTERVAL 1 HOUR WHERE id = ?', [$students['A']]);
+    check('never looked: news counts from when the account was made', SignInNews::since(null, 'student', $students['A']) === (string)Db::value('SELECT created_at FROM students WHERE id = ?', [$students['A']])
+        && SignInNews::since('2026-12-01 00:00:00', 'student', $students['A']) === '2026-12-01 00:00:00');
     $staff['ad'] = Db::insert('admin_users', ['username' => "zz_sn_ad_$tag", 'password_hash' => password_hash($pw, PASSWORD_DEFAULT), 'display_name' => 'ZZ sn ad', 'role' => ROLE_ADMIN]);
     $notice = static function (string $title) use ($batch, &$notes): void {
         $notes[] = Db::insert('announcements', ['title' => $title, 'batch_id' => $batch, 'is_active' => 1, 'created_at' => date('Y-m-d H:i:s', time() - 30)]);
@@ -181,6 +185,7 @@ try {
 
     // ---- parent
     $parentId = Guardian::link(['id' => $staff['ad'], 'role' => ROLE_ADMIN], $students['A'], ['name' => 'ZZ Sn Mother', 'email' => $email, 'relation' => 'mother']);
+    Db::run('UPDATE parents SET created_at = NOW() - INTERVAL 1 HOUR WHERE id = ?', [$parentId]);
     $notice("ZZ parent notice $tag");
     $pj = $jar();
     $lg = http($pj, 'parent/login.php');

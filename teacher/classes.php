@@ -125,6 +125,8 @@ $navKey    = 'teacher-classes';
 $formOpen = $errors && ($_POST['action'] ?? '') === 'extra';
 // Each class's Mark and Ask to change forms are windows too (2.9.3), printed after the table.
 $windows = [];
+// An admin in the teacher panel sets the timetable themselves: the way to it (2.10.5).
+$ttLink = Auth::teaching() && Features::on('timetable') && StaffAccess::allowsPage('admin/timetable.php', Auth::realUser()) ? url('admin/timetable.php') : null;
 require __DIR__ . '/../includes/header.php';
 ?>
 <?= pp_assets() ?>
@@ -139,11 +141,12 @@ require __DIR__ . '/../includes/header.php';
             <a class="btn btn-sm" href="<?= e(url('teacher/classes.php?week=' . date('Y-m-d', strtotime($monday . ' -7 days')))) ?>">← Earlier</a>
             <a class="btn btn-sm" href="<?= e(url('teacher/classes.php')) ?>">This week</a>
             <a class="btn btn-sm" href="<?= e(url('teacher/classes.php?week=' . date('Y-m-d', strtotime($monday . ' +7 days')))) ?>">Later →</a>
+            <?php if ($ttLink): ?><a class="btn btn-sm" href="<?= e($ttLink) ?>">Weekly timetable</a><?php endif; ?>
             <?php if ($batches): ?><a class="btn btn-sm btn-primary" href="classes.php?open=extra#pp-extra" data-pp="pp-extra">+ Add an extra class</a><?php endif; ?>
         </span>
     </div>
     <?php if (!$classes): ?>
-        <div class="panel-body"><span class="cell-sub">No classes this week. The admin sets each batch's timetable; you can add an extra class with the button above.</span></div>
+        <div class="panel-body"><span class="cell-sub">No classes this week. <?php if ($ttLink): ?>Set the weekly classes in the <a href="<?= e($ttLink) ?>">timetable</a> (admin panel)<?php else: ?>The admin sets each batch's timetable<?php endif; ?>; you can add an extra class with the button above.</span></div>
     <?php else: ?>
         <div class="table-wrap">
             <table class="table">

@@ -80,9 +80,13 @@ $teacherGaps = $onDuty ? Batch::subjectsWithoutTeacher($batch, $onDuty) : [];
 // The super admin may put an admin who teaches on a batch too (2.7.0).
 $teacherOptions = Batch::teacherOptions(Auth::isSuper());
 $plainTeachers = Batch::teacherOptions();
-$mayTeachSelf = Teaching::mayTeach();
 $meId = (int)(Auth::user()['id'] ?? 0);
-$subjectOptions = Subject::options();
+// The subjects of the batch's course only (2.10.5).
+$subjectOptions = Subject::forBatch($batch);
+// Already teaching it: every subject leaves nothing to join; some subjects leave the others (2.10.5).
+$mySubjects = array_map(static fn($t) => (int)$t['subject_id'], array_filter($teachers, static fn($t) => (int)$t['admin_user_id'] === $meId));
+$selfSubjects = array_diff_key($subjectOptions, array_flip($mySubjects));
+$mayTeachSelf = Teaching::mayTeach() && !in_array(0, $mySubjects, true) && (!$mySubjects || $selfSubjects);
 $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
 $candidates = Batch::candidates($id, $q, 100);
 
@@ -122,7 +126,8 @@ require __DIR__ . '/../includes/header.php';
 <div class="panel" id="teachers">
     <div class="panel-head panel-head-split"><span>Teachers <span class="cell-sub">they see this batch's students: name, roll number and marks, never a mobile or an email</span></span>
         <span style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <?php if ($mayTeachSelf): ?><a class="btn btn-sm" href="<?= e(url($self . '&open=teachme')) ?>#pp-teachme" data-pp="pp-teachme">I will teach this batch</a><?php endif; ?>
+            <?php if ($mySubjects && Teaching::allowed()): ?><a class="btn btn-sm" href="<?= e(url('teacher/index.php')) ?>">Open the Teacher panel</a><?php endif; ?>
+            <?php if ($mayTeachSelf): ?><a class="btn btn-sm" href="<?= e(url($self . '&open=teachme')) ?>#pp-teachme" data-pp="pp-teachme"><?= $mySubjects ? 'Teach another subject' : 'I will teach this batch' ?></a><?php endif; ?>
             <?php if ($teacherOptions): ?><a class="btn btn-sm btn-primary" href="<?= e(url($self . '&open=teacher')) ?>#pp-teacher" data-pp="pp-teacher">+ Add a teacher</a><?php endif; ?>
         </span></div>
     <div class="panel-body">
@@ -199,7 +204,7 @@ require __DIR__ . '/../includes/header.php';
             <p class="cell-sub">No teacher accounts yet. Add one under <a href="<?= e(url('admin/staff.php')) ?>">Staff</a> with the role Teacher<?= $mayTeachSelf ? ', or teach it yourself' : '' ?>.</p>
         <?php endif; ?>
         <?php if ($mayTeachSelf): ?>
-          <?= pp_open('teachme', 'I will teach ' . $batch['name'], 'You join it as its teacher and work in the Teacher panel: its classes, attendance, homework, class tests and DPPs. Your admin pages stay as they are.', false) ?>
+          <?= pp_open('teachme', ($mySubjects ? 'Teach another subject of ' : 'I will teach ') . $batch['name'], 'You join it as its teacher and work in the Teacher panel: its classes, attendance, homework, class tests and DPPs. Your admin pages stay as they are.', false) ?>
             <form method="post" action="batch_students.php">
                 <?= csrf_field() ?>
                 <input type="hidden" name="action" value="teach_self">
@@ -208,8 +213,8 @@ require __DIR__ . '/../includes/header.php';
                 <div class="form-group">
                     <label class="form-label" for="tm-subject">Subject</label>
                     <select id="tm-subject" name="subject_id" class="form-control">
-                        <option value="0">Every subject</option>
-                        <?php foreach ($subjectOptions as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
+                        <?php if (!$mySubjects): ?><option value="0">Every subject</option><?php endif; ?>
+                        <?php foreach ($selfSubjects as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
                     </select>
                 </div>
                 <p class="cell-sub" style="margin: 0;">When a teacher comes, give them your place with Hand over: the batch and its classes still to come move to them.</p>

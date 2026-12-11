@@ -747,7 +747,7 @@ final class Help
                 'Teachers, at the top: choose a teacher and the subject they teach here, or "Every subject". They then see this batch\'s students (name, roll number and marks, never a mobile or an email). A teacher can be on several batches, and on one batch for several subjects.',
                 'For a substitute, give From and Until: the batch is theirs only on those days, and no longer once the last day has passed.',
                 'An amber line names any subject of the batch\'s course that nobody here teaches. The same list is on the Staff page, under Batches beside each teacher.',
-                '"I will teach this batch" puts you on it as its teacher, for a subject or every subject. "Teacher panel" then appears in the top bar: the teacher\'s pages for your batches (classes, attendance, homework, class tests, DPPs), with "Admin panel" to come back. The super admin can lock this under Control access.',
+                '"I will teach this batch" puts you on it as its teacher, for a subject or every subject. "Teacher panel" then appears in the top bar: the teacher\'s pages for your batches (classes, attendance, homework, class tests, DPPs), with "Admin panel" to come back; the dashboard and this page also have a button to it. Teaching some subjects, the button offers the others. The super admin can lock this under Control access.',
                 'When a teacher comes, Hand over beside your name gives them your place: the batch and its classes still to come move to them; classes already taught keep who taught them.',
             ],
         ],

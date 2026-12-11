@@ -231,7 +231,7 @@ $welcome = Welcome::claim($studentId) ? Welcome::content() : null;
 // What is new since they last looked, once after signing in (lib/SignInNews.php).
 // The welcome comes first; the news waits for the next visit to the dashboard.
 $signinNews = $welcome || !Inbox::ready() ? ['items' => [], 'more' => 0]
-    : SignInNews::take('student', static fn(): array => Inbox::student($studentId), Inbox::seenAt('student', $studentId));
+    : SignInNews::take('student', static fn(): array => Inbox::student($studentId), SignInNews::since(Inbox::seenAt('student', $studentId), 'student', $studentId));
 
 require_once __DIR__ . '/../includes/student_shell.php';
 

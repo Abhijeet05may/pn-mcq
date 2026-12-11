@@ -82,6 +82,9 @@ require __DIR__ . '/../includes/header.php';
             <noscript><button type="submit" class="btn btn-sm">Show</button></noscript>
         </form>
     <?php endif; ?>
+    <?php if (Teaching::allowed()): // An admin who teaches sets homework as a teacher (2.10.5). ?>
+        <div class="notice notice-info">You teach a batch. To set homework for it, open the <a href="<?= e(url('teacher/homework.php')) ?>">Teacher panel's Homework</a>.</div>
+    <?php endif; ?>
     <div class="panel">
         <div class="panel-head">Homework set by teachers</div>
         <?php if (!$list): ?>
