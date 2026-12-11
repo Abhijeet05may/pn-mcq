@@ -157,7 +157,7 @@
 .todo-chip.is-warn { background: var(--s-warn-soft); } .todo-chip.is-warn svg { color: var(--s-warn); }
 .todo-chip.is-ok { background: var(--s-ok-soft); } .todo-chip.is-ok svg { color: var(--s-ok); }
 
-/* ---- Quick access: up to eight pages, the menu's rules ----------------- */
+/* ---- Quick access: up to ten pages, the menu's rules ------------------ */
 .quick .card-head { margin-bottom: 10px; }
 .quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .quick-tile {
@@ -227,6 +227,11 @@
     .stat-val { font-size: 26px; }
 
     .chart-plot { height: 170px; }
+}
+
+/* Ten tiles: two rows of five where there is room. */
+@media (min-width: 1200px) {
+    .quick-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 /* ---- Welcome on the first visit (lib/Welcome.php) -------------------- */

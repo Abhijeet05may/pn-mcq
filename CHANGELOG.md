@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.1 — 11 December 2026
+
+No migration.
+
+- **Practice and Group tests in Quick access** on the student's dashboard
+  (owner's request), so it holds up to ten pages: two rows of five on a wide
+  screen, two to a row on a phone.
+
 ## 2.10.0 — 11 December 2026
 
 No migration.

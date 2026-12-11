@@ -4273,9 +4273,10 @@ a press from the dashboard).
   its counts from the menu's items (homework, class tests, DPPs, messages,
   surveys, a group test starting) plus tests set for them, a fee due within a
   week or overdue (`Fees::accountsOf()`, as the inbox reads it) and doubts
-  answered; Quick access is up to eight of the menu's items in a fixed order
-  (`$quickSub`), never Practice or mocks (the hero's buttons). So a page is
-  never offered on the dashboard that the menu leaves out.
+  answered; Quick access is up to ten of the menu's items in a fixed order
+  (`$quickSub`; Practice and Group tests joined in 2.10.1), never the mock
+  papers (the hero's and the tab bar's). So a page is never offered on the
+  dashboard that the menu leaves out.
 - The order: hero (smaller), a test running, today's classes, Still to do,
   Quick access, then tests (daily revision, set for you, group tests,
   upcoming), notices and teachers' notes, and how they are doing at the foot.

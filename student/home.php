@@ -285,13 +285,15 @@ if ($n = $waiting('surveys')) {
     $todo[] = ['surveys', $plural($n, 'survey to answer', 'surveys to answer'), url('student/surveys.php'), ''];
 }
 
-// Quick access: up to eight pages in this order, each only when the menu has it.
-// Practice and mock papers are the hero's buttons, so they are not repeated here.
+// Quick access: up to ten pages in this order, each only when the menu has it (2.10.1: Practice
+// and Group tests too, owner's request). Mock papers are the hero's and the tab bar's.
 $quickSub = [
     'classes'     => $todayClasses ? $plural(count($todayClasses), 'class today', 'classes today') : 'Every class by date',
+    'practice'    => 'Chapter-wise tests',
     'homework'    => $waiting('homework') ? $waiting('homework') . ' to hand in' : 'Up to date',
     'class-tests' => $waiting('class-tests') ? $waiting('class-tests') . ' open' : 'From your teachers',
     'dpp'         => $waiting('dpp') ? $waiting('dpp') . ' to do' : 'Daily practice',
+    'groups'      => !empty($menuItems['groups'][3]) ? 'Starting soon' : 'With your friends',
     'notes'       => 'Read and revise',
     'worksheets'  => 'With answer keys',
     'lectures'    => 'Recorded classes',
@@ -306,12 +308,11 @@ $quickSub = [
     'syllabus'    => 'What is in the course',
     'reference'   => 'Books and more',
     'badges'      => 'What you have earned',
-    'groups'      => 'With your friends',
     'tickets'     => 'Ask the office',
 ];
 $quick = [];
 foreach (array_keys($quickSub) as $k) {
-    if (isset($menuItems[$k]) && count($quick) < 8) {
+    if (isset($menuItems[$k]) && count($quick) < 10) {
         $quick[] = [$k, $menuItems[$k][1], $menuItems[$k][2], $quickSub[$k]];
     }
 }

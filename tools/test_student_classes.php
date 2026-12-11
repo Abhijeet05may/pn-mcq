@@ -154,7 +154,9 @@ try {
     check('a student with classes has Classes in the phone tab bar', str_contains($bar, 'classes.php') && substr_count($bar, '<a ') === 5);
     $qa = preg_match('#<nav class="quick o-quick".*?</nav>#s', $h, $qm) ? $qm[0] : '';
     check('Quick access opens Classes, with today\'s count', str_contains($qa, 'classes.php') && str_contains($qa, 'classes today'));
-    check('and never repeats the hero\'s Practice', !str_contains($qa, 'mode=practice'));
+    check('and Practice beside it (2.10.1)', str_contains($qa, 'mode=practice') && str_contains($qa, 'Chapter-wise tests'));
+    check('and Group tests while they are on', !Features::on('group_tests') || str_contains($qa, 'groups.php'));
+    check('at most ten tiles', substr_count($qa, 'class="quick-tile"') <= 10);
     check('nothing waits, so no Still to do', !str_contains($h, 'aria-label="Still to do"'));
     $qpos = strpos($h, 'o-quick');
     check('Quick access sits above tests and results', $qpos !== false && $qpos < (int)strpos($h, 'class="col"'));
