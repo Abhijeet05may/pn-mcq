@@ -70,7 +70,7 @@ if ($mode === 'practice') {
     $categories = Exams::offered();
     $exam = (string)($_GET['exam'] ?? '');
     if (!in_array($exam, $categories, true)) {
-        $exam = $categories[0] ?? '';
+        $exam = Exams::forStudent(Student::id());
     }
     $patterns = $exam !== '' ? Exams::mockPapers($exam) : [];
     $showScores = get_setting('show_result_to_student') === '1';

@@ -157,7 +157,9 @@ try {
     check('the decision is in the staff activity log', (bool)Db::value("SELECT 1 FROM staff_audit WHERE action = 'attendance.approve' AND staff_id = ?", [$staff['ad']]));
 
     // ---- students' attendance ---------------------------------------------------------------
-    $slot = Timetable::saveSlot($staff['ad'], 0, ['batch_id' => $b1, 'weekday' => $dow, 'starts_at' => '09:00', 'ends_at' => '10:30', 'teacher_id' => $staff['t'], 'is_active' => 1]);
+    // A weekly class already in the timetable weeks ago (a new one with no first day starts today).
+    $slot = Timetable::saveSlot($staff['ad'], 0, ['batch_id' => $b1, 'weekday' => $dow, 'starts_at' => '09:00', 'ends_at' => '10:30', 'teacher_id' => $staff['t'],
+        'valid_from' => date('Y-m-d', strtotime('-60 days')), 'is_active' => 1]);
     $key = "slot-$slot-$today";
     $cl = http($t, 'teacher/classes.php');
     check('My classes offers Attendance for today\'s class', str_contains($cl['body'], 'teacher/attendance.php?key=' . rawurlencode($key)));

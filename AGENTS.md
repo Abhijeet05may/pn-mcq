@@ -1056,7 +1056,10 @@ as taken (best score), live, open, upcoming or closed. An exam's short
 name, badge and colour come from its course (migration 032), read
 through `Exams` on the student side. A mock paper tied to an exam with
 no chapters of its own needs that exam to offer a bank (setting
-`exam_banks`), or it finds no questions. Test: `tools/test_exam_pages.php`.
+`exam_banks`), or it finds no questions. **Which exam's papers open when none
+is named** (the phone's Mocks tab, `select.php?mode=mock`) is
+`Exams::forStudent()` (2.10.4): the student's course, else a course of a
+batch they are in, else the first exam with papers. Test: `tools/test_exam_pages.php`.
 
 ## Later additions (migration 028)
 
@@ -1968,7 +1971,10 @@ the only reader and writer of `class_slots`, `class_sessions` and
 - The admin sets each batch's weekly slots on `admin/timetable.php` (part
   `academic.timetable`, kept to their branches through `adminBatch()`): day,
   time, subject, teacher (or any teacher of the batch), room, live link, first
-  and last day.
+  and last day. A new slot saved with no first day starts today, or on the
+  batch's `starts_on` if later (`saveSlot()`, 2.10.4), so it never makes
+  classes "not marked" in the weeks before it existed; a first day typed in
+  the past is kept.
 - **A class is a slot on a day and has no row until something is known**:
   `class_sessions` holds a class marked taught (chapter and topic) or
   cancelled (a word for the students, required), a changed live link, or an
@@ -4172,6 +4178,10 @@ the teacher's own panel). The super admin is not a teacher in this release.
   (`Timetable::saveSlot()`), be a substitute (`setCover()`,
   `ClassChange` covers) and is on `Attendance::teachers()`, all through
   `Teaching::teacherSql()`.
+- **To their students they are a teacher** (2.10.4): `Chat::teachersOf()`
+  lists an admin on duty in the student's batch, so a student and their
+  parents may write to them, and `Chat::label()` names them "(teacher)" in
+  a conversation about such a student, "(office)" otherwise.
 - **Hand over** (`Batch::handOver()`, action `hand_over`, the admin's own row,
   or any admin's for the super admin): the teacher takes the duty for the same
   subject, `Timetable::handOver()` moves the batch's weekly classes and its

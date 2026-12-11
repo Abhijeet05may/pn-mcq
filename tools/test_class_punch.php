@@ -171,7 +171,8 @@ try {
     check('the change is in the staff activity log', (bool)Db::value("SELECT 1 FROM staff_audit WHERE action = 'attendance.slack' AND staff_id = ?", [$staff['ad']]));
 
     // A taught class without a punch counts its timetable length.
-    $ys = Timetable::saveSlot($staff['ad'], 0, ['batch_id' => $b1, 'weekday' => $ydow, 'starts_at' => '06:00', 'ends_at' => '06:30', 'teacher_id' => $staff['t'], 'is_active' => 1]);
+    $ys = Timetable::saveSlot($staff['ad'], 0, ['batch_id' => $b1, 'weekday' => $ydow, 'starts_at' => '06:00', 'ends_at' => '06:30', 'teacher_id' => $staff['t'],
+        'valid_from' => $yesterday, 'is_active' => 1]);
     $ykey = "slot-$ys-$yesterday";
     Timetable::mark(['id' => $staff['t']], $ykey, 'done', ['topic' => 'Units']);
     $h = Attendance::hours($staff['t'], date('Y-m', strtotime($yesterday)));

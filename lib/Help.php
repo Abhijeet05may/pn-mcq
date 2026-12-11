@@ -1318,7 +1318,7 @@ final class Help
             'Each batch\'s weekly timetable.',
             [
                 'Choose the batch, then add each class: day, time, subject, teacher, room and, for an online class, its live link (Zoom, Meet or YouTube).',
-                'A teacher left as "Any teacher of the batch" lets every teacher of it mark the class. First and last day limit a class to a term; switch one off to keep it without showing it.',
+                'A teacher left as "Any teacher of the batch" lets every teacher of it mark the class. First and last day limit a class to a term; a new class left without a first day starts today, so earlier weeks are not counted as classes not marked. Switch one off to keep it without showing it.',
                 'The batch\'s own teachers come first in the list. Choosing another teacher offers to put them on the batch too, so its students, homework and tests are theirs. Classes whose teacher is not on the batch are listed at the top, with Put on the batch.',
                 'Teachers mark each class taught or cancelled; the week below shows what happened, and the syllabus progress shows how far the batch has got.',
                 'Removing a class from the timetable keeps the record of classes already marked.',

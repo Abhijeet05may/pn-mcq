@@ -101,7 +101,9 @@ function student_menu(): array
             'live'  => (bool)array_filter($papers, [Exams::class, 'isLive']),
         ];
     }
-    $mockHref = $exams ? $exams[0]['href'] : url('student/select.php?mode=mock');
+    // The Mocks tab opens the student's own exam (Exams::forStudent()), never simply the first.
+    $myExam = Exams::forStudent($id === null ? null : (int)$id);
+    $mockHref = $myExam !== '' ? url('student/select.php?mode=mock&exam=' . urlencode($myExam)) : url('student/select.php?mode=mock');
 
     if ($id === null) {
         $groups = ['Learn' => [['practice', 'Practice', url('student/select.php?mode=practice')]], 'Full mock tests' => 'exams'];

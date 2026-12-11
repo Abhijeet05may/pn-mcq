@@ -51,6 +51,36 @@ final class Exams
         return self::$offered;
     }
 
+    /**
+     * The exam a student's mock papers open on when none is named: the
+     * course they prepare for, else a course of a batch they are in now,
+     * else the first exam with papers, else the first offered. '' with none.
+     */
+    public static function forStudent(?int $sid): string
+    {
+        $offered = self::offered();
+        if ($sid !== null && $offered) {
+            $mine = [(string)Db::value('SELECT course FROM students WHERE id = ?', [$sid])];
+            $ids = Batch::idsOf($sid);
+            if ($ids) {
+                $mine = array_merge($mine, array_column(Db::all(
+                    "SELECT DISTINCT category FROM batches WHERE category IS NOT NULL AND id IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY id',
+                    array_values($ids)), 'category'));
+            }
+            foreach ($mine as $exam) {
+                if ($exam !== '' && in_array($exam, $offered, true)) {
+                    return $exam;
+                }
+            }
+        }
+        foreach ($offered as $exam) {
+            if (self::mockPapers($exam)) {
+                return $exam;
+            }
+        }
+        return (string)($offered[0] ?? '');
+    }
+
     /** @return list<array> the full mock papers listed under one exam */
     public static function mockPapers(string $exam): array
     {

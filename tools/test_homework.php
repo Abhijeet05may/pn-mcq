@@ -124,8 +124,9 @@ try {
     $sb = $student('B');
     $pa = http($sa, 'student/homework.php');
     check('the batch\'s student sees it, and Homework in the menu', $pa['code'] === 200 && str_contains($pa['body'], "Ex 3.1 $tag") && str_contains($pa['body'], 'student/homework.php'));
+    check('the card says how to hand it in, and one piece to do opens by itself (2.10.4)', str_contains($pa['body'], 'Hand in ›') && (bool)preg_match('/<details class="s-card hw" id="hw' . $hid . '"\s+open>/', $pa['body']));
     $pb = http($sb, 'student/homework.php');
-    check('another batch\'s student does not', $pb['code'] === 200 && !str_contains($pb['body'], "Ex 3.1 $tag"));
+    check('another batch\'s student does not',$pb['code'] === 200 && !str_contains($pb['body'], "Ex 3.1 $tag"));
     $sheet = http($sa, "student/homework_file.php?h=$hid");
     check('the student opens the sheet', $sheet['code'] === 200 && str_starts_with($sheet['body'], '%PDF'));
     check('another batch\'s student cannot', http($sb, "student/homework_file.php?h=$hid")['code'] === 404);
@@ -134,8 +135,10 @@ try {
     check('a file that only claims to be a picture is refused', !Db::value('SELECT 1 FROM homework_submissions WHERE homework_id = ?', [$hid]));
     http($sb, 'student/homework.php', ['_csrf' => csrf($pb['body']), 'homework_id' => $hid, 'body' => 'from B']);
     check('another batch\'s student cannot hand it in', !Db::value('SELECT 1 FROM homework_submissions WHERE homework_id = ? AND student_id = ?', [$hid, $s2]));
-    http($sa, 'student/homework.php', ['_csrf' => csrf($pa['body']), 'homework_id' => $hid, 'body' => 'My working', 'files[0]' => new CURLFile($pdf, 'application/pdf', 'my work.pdf')]);
-    $sub = Homework::submission((int)Db::value('SELECT id FROM homework_submissions WHERE homework_id = ? AND student_id = ?', [$hid, $s1]));
+    $handed = http($sa, 'student/homework.php', ['_csrf' => csrf($pa['body']), 'homework_id' => $hid, 'body' => 'My working', 'files[0]' => new CURLFile($pdf, 'application/pdf', 'my work.pdf')]);
+    check('handing in says so inside the card (2.10.4)', (bool)preg_match('/^Location: [^\r\n]*done=1/mi', $handed['head'])
+        && str_contains(http($sa, 'student/homework.php?id=' . $hid . '&done=1')['body'], 'Handed in. Your teacher will check it'));
+    $sub =Homework::submission((int)Db::value('SELECT id FROM homework_submissions WHERE homework_id = ? AND student_id = ?', [$hid, $s1]));
     check('the student hands in a PDF and a written answer', $sub && $sub['status'] === 'submitted' && (int)$sub['is_late'] === 0 && $sub['body'] === 'My working'
         && count($sub['files']) === 1 && $sub['files'][0]['name'] === 'my work.pdf' && is_file(APP_ROOT . '/' . $sub['files'][0]['path']));
     $subId = (int)$sub['id'];

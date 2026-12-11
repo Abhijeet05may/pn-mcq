@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.4 — 11 December 2026
+
+No migration. Four problems found by trying the site as a first-time
+teacher and student.
+
+- **A student can write to an admin who teaches them.** New message
+  offered only "The office"; now the admin is listed as the batch's
+  teacher, and shown to the student as "(teacher)", not "(office)".
+- **A new weekly class no longer fills earlier weeks.** One saved with no
+  first day starts today (or on the batch's first day, if later), so the
+  teacher is not told about classes "not marked" from before it existed.
+  The form says "empty: from today".
+- **The Mocks tab opens the student's own exam**: the course they prepare
+  for, else their batch's course, else the first exam with papers. It
+  opened the first exam in the list, often one with no papers.
+- **Homework says how to hand it in.** Each card shows "Hand in ›" (or
+  "See what you handed in ›"), a single piece of work to do opens by
+  itself, and after handing in the card says so.
+
 ## 2.10.3 — 11 December 2026
 
 No migration.

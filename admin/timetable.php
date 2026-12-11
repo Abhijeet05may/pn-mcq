@@ -301,7 +301,7 @@ require __DIR__ . '/../includes/header.php';
                     </div>
                 <div class="pp-grid">
                     <div class="form-group">
-                        <label class="form-label" for="s-from">First day <span class="cell-sub">optional</span></label>
+                        <label class="form-label" for="s-from">First day <span class="cell-sub"><?= $editId ? 'optional' : 'empty: from today' ?></span></label>
                         <input type="date" id="s-from" name="valid_from" class="form-control" value="<?= e((string)$form['valid_from']) ?>">
                     </div>
                     <div class="form-group">

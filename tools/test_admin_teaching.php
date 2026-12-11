@@ -53,7 +53,7 @@ $batches = [];
 $students = [];
 $jars = [];
 $saved = [];
-foreach (['staff_2step', 'staff_alert_email', 'feature_timetable', 'feature_class_tests', 'feature_homework'] as $k) {
+foreach (['staff_2step', 'staff_alert_email', 'feature_timetable', 'feature_class_tests', 'feature_homework', 'feature_chat'] as $k) {
     $saved[$k] = get_setting($k);
 }
 $permWhere = "(audience = 'role:admin' AND perm_key = 'admin.teach') OR (audience = 'role:teacher' AND perm_key = 'teach.homework')";
@@ -145,6 +145,20 @@ try {
     check('a weekly class is set in their name', $slot && (int)$slot['teacher_id'] === $staff['ad']);
     check('they run it', $slot && Timetable::mayRun($staff['ad'], ['cover_id' => null, 'teacher_id' => (int)$slot['teacher_id'], 'batch_id' => $b]));
     check('they are on the hours sheet', in_array($staff['ad'], array_map('intval', array_column(Attendance::teachers(), 'id')), true));
+    check('a new weekly class with no first day starts today (2.10.4)', $slot && (string)$slot['valid_from'] === date('Y-m-d'));
+
+    // ---- 2.10.4: their students can write to them as their teacher -----------------------------------
+    if (Chat::ready()) {
+        $set('feature_chat', '1');
+        $sv = Chat::studentViewer($students['s']);
+        check('the student may start a conversation with the admin who teaches them',
+            in_array('staff:' . $staff['ad'], array_column(Chat::contacts($sv), 'key'), true));
+        check('an admin who does not teach them is not offered', !in_array('staff:' . $staff['ad2'], array_column(Chat::contacts($sv), 'key'), true));
+        $th = Chat::start($sv, 'staff:' . $staff['ad'], 'ZZ question', 'Sir, a doubt');
+        check('the conversation is made with the admin', (bool)Db::value("SELECT 1 FROM chat_members WHERE thread_id = ? AND member_kind = 'staff' AND member_id = ?", [$th, $staff['ad']]));
+        check('the student sees them as their teacher, not the office', Chat::label('staff', $staff['ad'], $students['s'], $sv) === "ZZ At ad $tag (teacher)");
+        check('an admin who does not teach the student is still the office', Chat::label('staff', $staff['ad2'], $students['s'], $sv) === "ZZ At ad2 $tag (office)");
+    }
 
     // ---- a real teacher is unchanged ----------------------------------------------------------------
     $t = $sign('t');
@@ -210,6 +224,13 @@ try {
         Db::run('DELETE FROM batch_teachers WHERE batch_id = ?', [$bid]);
     }
     foreach ($students as $sid) {
+        if (Chat::ready()) {
+            foreach (Db::all('SELECT id FROM chat_threads WHERE student_id = ?', [$sid]) as $row) {
+                Db::run('DELETE FROM chat_messages WHERE thread_id = ?', [(int)$row['id']]);
+                Db::run('DELETE FROM chat_members WHERE thread_id = ?', [(int)$row['id']]);
+                Db::run('DELETE FROM chat_threads WHERE id = ?', [(int)$row['id']]);
+            }
+        }
         foreach (['consents', 'student_logins', 'student_sessions', 'student_batches'] as $tb) {
             Db::run("DELETE FROM $tb WHERE student_id = ?", [$sid]);
         }

@@ -125,6 +125,15 @@ final class Timetable
         [$start, $end] = self::times((string)($in['starts_at'] ?? ''), (string)($in['ends_at'] ?? ''));
         $from = self::date((string)($in['valid_from'] ?? ''), 'The first day');
         $to = self::date((string)($in['valid_to'] ?? ''), 'The last day');
+        // A new weekly class with no first day starts today (or on the batch's
+        // first day, if later), so it never fills the weeks before it existed
+        // with classes "not marked".
+        if ($id <= 0 && $from === null) {
+            $start0 = max(date('Y-m-d'), (string)(Db::value('SELECT starts_on FROM batches WHERE id = ?', [$batchId]) ?: ''));
+            if ($to === null || $to >= $start0) {
+                $from = $start0;
+            }
+        }
         if ($from && $to && $to < $from) {
             throw new InvalidArgumentException('The last day comes before the first.');
         }

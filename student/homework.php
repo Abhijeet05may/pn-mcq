@@ -25,8 +25,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         csrf_check();
         try {
             Homework::submit($sid, $openId, (string)($_POST['body'] ?? ''), Homework::uploads($_FILES['files'] ?? null));
-            flash('Handed in. Your teacher will check it.');
-            redirect('student/homework.php?id=' . $openId . '#hw' . $openId);
+            // Said inside the card itself: the page opens scrolled to it, past any message at the top.
+            redirect('student/homework.php?id=' . $openId . '&done=1#hw' . $openId);
         } catch (InvalidArgumentException $e) {
             $error = $e->getMessage();
         } catch (RuntimeException $e) {
@@ -40,9 +40,14 @@ $due = array_values(array_filter($all, static fn($h) => $h['can_submit'] && ($h[
 $rest = array_values(array_filter($all, static fn($h) => !in_array($h, $due, true)));
 
 $fileUrl = static fn(string $q): string => url('student/homework_file.php?' . $q);
+$done = !empty($_GET['done']) && $openId > 0;
+// With only one piece of work to do, its form is shown straight away.
+if ($openId === 0 && count($due) === 1) {
+    $openId = (int)$due[0]['id'];
+}
 
 /** One piece of work as a card, with the form when it may be handed in. */
-$card = static function (array $h) use ($openId, $error, $fileUrl): void {
+$card = static function (array $h) use ($openId, $error, $fileUrl, $done): void {
     $over = strtotime((string)$h['due_at']) < time();
     $status = $h['status'];
     $pill = match (true) {
@@ -62,8 +67,18 @@ $card = static function (array $h) use ($openId, $error, $fileUrl): void {
             </span>
             <span class="s-small"><?= e(implode(' · ', array_filter([(string)($h['subject_name'] ?? ''), 'Due ' . fmt_datetime((string)$h['due_at']),
                 $status === 'checked' && $h['marks'] !== null && $h['max_marks'] !== null ? Homework::num((float)$h['marks']) . ' / ' . Homework::num((float)$h['max_marks']) : '']))) ?></span>
+            <?php // A closed card says what opening it is for; a first-time student would not guess the form is inside. ?>
+            <span class="hw-go <?= $h['can_submit'] && ($status === null || $status === 'redo') ? 's-btn sm' : 's-small' ?>"><?= e(match (true) {
+                $h['can_submit'] && $status === 'redo' => 'Hand in again ›',
+                $h['can_submit'] && $status === null   => 'Hand in ›',
+                $h['sub_id'] !== null                  => 'See what you handed in ›',
+                default                                => 'See the details ›',
+            }) ?></span>
         </summary>
         <div class="hw-body">
+            <?php if ($open && $done && !$error && $h['sub_id']): ?>
+                <div class="s-note ok">Handed in. Your teacher will check it, and the marks show here.</div>
+            <?php endif; ?>
             <?php if ($h['instructions']): ?><p style="white-space: pre-wrap; margin: 0;"><?= e((string)$h['instructions']) ?></p><?php endif; ?>
             <?php if ($h['file_name']): ?><a class="s-btn quiet" href="<?= e($fileUrl('h=' . (int)$h['id'])) ?>" target="_blank" rel="noopener">Open the sheet</a><?php endif; ?>
 
@@ -108,6 +123,9 @@ ob_start(); ?>
 <style>
     .hw summary { list-style: none; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
     .hw summary::-webkit-details-marker { display: none; }
+    .hw-go { align-self: flex-start; margin-top: 4px; }
+    .hw-go.s-small { color: var(--s-primary); font-weight: 600; }
+    .hw[open] .hw-go { display: none; }
     .hw-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
     .hw-body { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--s-line); }
     .hw-body > .s-btn { align-self: flex-start; }

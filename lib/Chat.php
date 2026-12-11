@@ -90,7 +90,11 @@ final class Chat
 
     // ---- who may write to whom --------------------------------------------------------------
 
-    /** Teachers on duty in a student's batches now: id, name, subject. */
+    /**
+     * Teachers on duty in a student's batches now: id, name, subject. An
+     * admin who teaches the batch (2.7.0) is one of them: to the student
+     * they are that batch's teacher.
+     */
     public static function teachersOf(int $sid): array
     {
         if (!Batch::teachersReady()) {
@@ -98,10 +102,16 @@ final class Chat
         }
         return Db::all("SELECT au.id, au.display_name AS name, GROUP_CONCAT(DISTINCT COALESCE(sj.name, 'every subject') ORDER BY sj.name SEPARATOR ', ') AS subjects
                           FROM student_batches sb JOIN batch_teachers bt ON bt.batch_id = sb.batch_id
-                          JOIN admin_users au ON au.id = bt.admin_user_id AND au.is_active = 1 AND au.role = ?
+                          JOIN admin_users au ON au.id = bt.admin_user_id AND au.is_active = 1 AND au.role IN (?, ?)
                           LEFT JOIN subjects sj ON sj.id = bt.subject_id
                          WHERE sb.student_id = ? AND sb.left_at IS NULL AND " . Teacher::onDutySql('bt') . '
-                         GROUP BY au.id, au.display_name ORDER BY au.display_name', [ROLE_TEACHER, $sid]);
+                         GROUP BY au.id, au.display_name ORDER BY au.display_name', [ROLE_TEACHER, ROLE_ADMIN, $sid]);
+    }
+
+    /** Is this staff account a teacher of this student now (an admin who teaches counts). */
+    private static function teachesStudent(int $staffId, int $sid): bool
+    {
+        return in_array($staffId, array_map('intval', array_column(self::teachersOf($sid), 'id')), true);
     }
 
     /**
@@ -492,7 +502,8 @@ final class Chat
             }
             // An account with no display name (the installed super admin has none) is named by its side alone.
             $name = trim((string)$u['display_name']);
-            $side = $u['role'] === ROLE_TEACHER ? 'teacher' : 'office';
+            // An admin who teaches this student's batch speaks as their teacher.
+            $side = $u['role'] === ROLE_TEACHER || ($u['role'] === ROLE_ADMIN && $sid !== null && self::teachesStudent($id, $sid)) ? 'teacher' : 'office';
             return $name !== '' ? $name . ' (' . $side . ')' : ($side === 'teacher' ? 'Teacher' : 'The office');
         }
         if ($kind === 'student') {

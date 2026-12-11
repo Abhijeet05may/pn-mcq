@@ -68,7 +68,16 @@ try {
     $h = $b->get('student/select.php?mode=mock&exam=IIT-JEE+Mains');
     check('the JEE Mains page does not list the NEET paper', !str_contains($h, e("ZZ NEET Mock $tag")) && str_contains($h, 'JEE Mains full mock tests') && clean($h));
     $h = $b->get('student/select.php?mode=mock&exam=Nonsense');
-    check('an unknown exam falls back to the first one', str_contains($h, e(Exams::label(Exams::offered()[0])) . ' full mock tests'));
+    check('an unknown exam falls back to the student\'s own', str_contains($h, e(Exams::label(Exams::forStudent($sid))) . ' full mock tests'));
+    // 2.10.4: the Mocks tab and an unnamed exam open the course the student prepares for.
+    $offeredX = Exams::offered();
+    $mineX = in_array('IIT-JEE Mains', $offeredX, true) ? 'IIT-JEE Mains' : (string)$offeredX[count($offeredX) - 1];
+    Db::run('UPDATE students SET course = ? WHERE id = ?', [$mineX, $sid]);
+    check('a student\'s own course is their exam', Exams::forStudent($sid) === $mineX);
+    $h = $b->get('student/home.php');
+    check('the Mocks tab opens it', str_contains($h, e('student/select.php?mode=mock&exam=' . urlencode($mineX))));
+    $h = $b->get('student/select.php?mode=mock');
+    check('the mock page with no exam named opens it', str_contains($h, e(Exams::label($mineX)) . ' full mock tests'));
     Db::run('UPDATE exam_patterns SET opens_at = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + 86400), $pid]);
     $h = $b->get('student/select.php?mode=mock&exam=NEET');
     check('a paper not open yet is upcoming, with no start button for it', str_contains($h, 'data-st="soon"') && str_contains($h, 'Opens '));
