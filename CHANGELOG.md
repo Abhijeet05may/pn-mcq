@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.9.4 — 11 December 2026
+
+No migration.
+
+- **All present works on a class already marked**: on a teacher's attendance
+  sheet it ticked only students with no mark yet, so on a sheet where
+  every student had a mark it seemed to do nothing. It now ticks Present
+  for everyone; nothing is saved until Save attendance.
+
 ## 2.9.3 — 11 December 2026
 
 No migration.

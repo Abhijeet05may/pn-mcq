@@ -93,11 +93,10 @@ require __DIR__ . '/../includes/header.php';
         <div class="panel-body"><button type="submit" class="btn btn-primary">Save attendance</button></div>
     </form>
     <script>
+        // Every student to Present, marks already ticked included: the teacher then changes the few who were not.
+        // Nothing is saved until Save attendance.
         document.querySelector('[data-all-present]').addEventListener('click', function () {
-            document.querySelectorAll('input[type=radio][value=present]').forEach(function (r) {
-                var name = r.name;
-                if (!document.querySelector('input[name="' + name + '"]:checked')) { r.checked = true; }
-            });
+            document.querySelectorAll('input[type=radio][value=present]').forEach(function (r) { r.checked = true; });
         });
     </script>
 <?php elseif ($c['status'] !== 'cancelled' && $c['date'] <= date('Y-m-d')): ?>
