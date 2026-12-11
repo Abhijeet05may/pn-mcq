@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.0 — 11 December 2026
+
+No migration.
+
+- **The student menu is grouped by what each page is for** (owner's request):
+  Classes & study (classes, homework, class tests, DPP, lectures, calendar,
+  marks, report cards), Practice & tests (practice, daily revision, group
+  tests, results, notebook, progress, badges), Full mock tests, Study
+  material, Help (AI teacher, doubts, messages, tickets, surveys) and
+  Account (fees, plans, profile). Nothing was added or taken away.
+- **A student with classes has Classes in the phone tab bar**: Home, Classes,
+  Practice, Mocks, Results.
+- **The dashboard starts with what to do**: a smaller greeting, a test still
+  running, today's classes, then **Still to do** (homework to hand in, class
+  tests and DPPs open, tests set for them, a fee due or overdue, unread
+  messages, doubts answered, surveys) and **Quick access** to up to eight of
+  their pages with a count where something waits. Tests come next, then
+  notices, and scores and results at the foot.
+
 ## 2.9.5 — 11 December 2026
 
 No migration.

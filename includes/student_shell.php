@@ -19,19 +19,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/theme.php';
 require_once __DIR__ . '/site_footer.php';
 
-/**
- * @param string $active   home | practice | daily | groups | mock | notebook | notes | dpp | worksheets
- *                         | syllabus | reference | progress | doubts
- *                         | results | plans | profile | ''
- * @param array  $opts     'head' => extra markup for <head>,
- *                         'tabbar' => false to leave the phone tab bar off
- */
-function student_shell_start(string $title, string $active = '', array $opts = []): void
+/** One line icon of the student menu, drawn in the text colour. */
+function student_icon(string $k): string
 {
-    $me       = $_SESSION['student'] ?? [];
-    $signedIn = Student::id() !== null;
-
-    $icons = [
+    static $icons = null;
+    $icons ??= [
         'home'     => '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
         'daily'    => '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8.5 15l2.5 2.5 4.5-5"/>',
         'practice' => '<path d="M4 5h16M4 12h16M4 19h10"/>',
@@ -70,9 +62,29 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         'menu'     => '<path d="M4 6h16M4 12h16M4 18h16"/>',
         'close'    => '<path d="M6 6l12 12M18 6L6 18"/>',
     ];
-    $svg = static fn(string $k): string =>
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        . $icons[$k] . '</svg>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+        . ($icons[$k] ?? '') . '</svg>';
+}
+
+/**
+ * The student menu (2.10.0): every page this person may open, in groups by
+ * what it is for, with what waits there, and the phone tab bar. Worked out
+ * once a request. The dashboard's Quick access and Still to do read this same
+ * list, so a page is never offered there that the menu leaves out.
+ *
+ * Each item is [key, label, href, waiting]: waiting is a count, or true for a
+ * dot. A group whose value is 'exams' is the full mock tests, one link an exam.
+ *
+ * @return array{groups: array<string, array|string>, tabs: list<array>, exams: list<array>, inbox: ?int}
+ */
+function student_menu(): array
+{
+    static $menu = null;
+    if ($menu !== null) {
+        return $menu;
+    }
+    $me = $_SESSION['student'] ?? [];
+    $id = Student::id();
 
     // Each exam's full mock tests, as their own group: a badge in the
     // exam's colour, how many papers it lists, and a dot while one is live.
@@ -90,141 +102,9 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         ];
     }
     $mockHref = $exams ? $exams[0]['href'] : url('student/select.php?mode=mock');
-    $examLink = static function (array $x) use ($active): string {
-        return '<a class="s-xlink x-' . e($x['x']) . '" href="' . e($x['href']) . '"' . ($x['key'] === $active ? ' aria-current="page"' : '')
-            . ' title="' . e($x['label'] . ' full mock tests') . '">'
-            . '<span class="s-xb x-' . e($x['x']) . '" aria-hidden="true">' . e($x['badge']) . '</span>'
-            . '<span class="s-tx">' . e($x['label']) . '</span>'
-            . ($x['live'] ? '<span class="s-live" title="A paper is live now"></span>' : '')
-            . '<span class="s-num" aria-label="' . (int)$x['count'] . ' papers">' . (int)$x['count'] . '</span></a>';
-    };
 
-    // The sidebar, in groups. The phone tab bar takes the first five
-    // places a student goes most; the rest are in the drawer.
-    $groups = [];
-    // What is new for an account (lib/Inbox.php, migration 072): worked out at most once a minute.
-    $inboxCount = $signedIn && Inbox::ready() ? Inbox::badge('student', (int)Student::id(), static fn() => Inbox::student((int)Student::id())) : null;
-    if ($signedIn) {
-        $groups['Learn'] = [
-            ['home', 'Home', url('student/home.php')],
-            ['practice', 'Practice', url('student/select.php?mode=practice')],
-        ];
-        if ($inboxCount !== null) {
-            array_splice($groups['Learn'], 1, 0, [['inbox', 'Inbox', url('student/inbox.php'), $inboxCount]]);
-        }
-        if (DailySet::available()) {
-            $today = DailySet::today((int)Student::id());
-            $groups['Learn'][] = ['daily', 'Daily revision', url('student/daily.php'),
-                !$today || $today['status'] === 'in_progress'];
-        }
-        // A feature switched off in the Control Panel leaves the menu (lib/Features.php).
-        // Only to a student in a batch: a class test is a batch's (migration 052).
-        if (Features::on('class_tests') && TeacherTest::ready() && Batch::idsOf((int)Student::id())) {
-            $groups['Learn'][] = ['class-tests', 'Class tests', url('student/tests.php'), TeacherTest::openCount((int)Student::id())];
-        }
-        // DPPs a teacher set online (migration 097), and the student's own made by the AI (2.8.0):
-        // the DPP page sits here, with the count to do, and leaves Study material.
-        $teacherDpp = Features::on('dpp') && TeacherTest::ready() && TeacherTest::kindReady() && Batch::idsOf((int)Student::id());
-        $onlineDpp = $teacherDpp || OwnDpp::offered((int)Student::id());
-        if ($onlineDpp) {
-            $groups['Learn'][] = ['dpp', 'DPP', url('student/dpp.php'), $teacherDpp ? TeacherTest::openCount((int)Student::id(), 'dpp') : 0];
-        }
-        // Marks of tests sat on paper (migration 058): only once one is published.
-        if (Features::on('offline_tests') && OfflineTest::hasAny((int)Student::id())) {
-            $groups['Learn'][] = ['offline-marks', 'Test marks', url('student/marks.php')];
-        }
-        // A batch's report cards (migration 060): only once one is published.
-        if (Features::on('report_cards') && ReportCard::ready() && ReportCard::forStudent((int)Student::id())) {
-            $groups['Learn'][] = ['report-cards', 'Report cards', url('student/report_cards.php')];
-        }
-        if (Features::on('group_tests')) {
-            $groups['Learn'][] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor((int)Student::id())];
-        }
-        $groups['Full mock tests'] = 'exams';
-        // Study material (migration 090): a page per kind, each only while it holds a file
-        // for them; shown to those without access too, as the page says how to get it.
-        $study = [];
-        foreach (Notes::pageCounts() as $pk => $pn) {
-            if ($pn > 0 && !($pk === 'dpp' && !empty($onlineDpp))) {
-                $study[] = [$pk, Notes::PAGES[$pk][0], Notes::pageUrl($pk)];
-            }
-        }
-        if ($study) {
-            $groups['Study material'] = $study;
-        }
-        $groups['Study tools'] = [];
-        if (Features::on('notebook')) {
-            $groups['Study tools'][] = ['notebook', 'Notebook', url('student/notebook.php')];
-        }
-        // Only to a student in a batch: classes and homework are a batch's (migrations 048, 049).
-        // Classes (2.9.0) holds every class by date; the week's timetable is one of its tabs.
-        if ($signedIn && Features::on('timetable') && Timetable::ready() && Batch::idsOf((int)Student::id())) {
-            $groups['Study tools'][] = ['classes', 'Classes', url('student/classes.php')];
-        }
-        // Holidays, exams and events (migration 073).
-        if ($signedIn && Calendar::on()) {
-            $groups['Study tools'][] = ['calendar', 'Calendar', url('student/calendar.php')];
-        }
-        if ($signedIn && Features::on('homework') && Homework::ready() && Batch::idsOf((int)Student::id())) {
-            $groups['Study tools'][] = ['homework', 'Homework', url('student/homework.php'), Homework::dueCount((int)Student::id())];
-        }
-        // Recorded lectures (migration 057): only while switched on and one is open to them.
-        if (Features::on('videos') && Lectures::ready() && Lectures::forStudent((int)Student::id())) {
-            $groups['Study tools'][] = ['lectures', 'Lectures', url('student/lectures.php')];
-        }
-        if (Features::on('progress')) {
-            $groups['Study tools'][] = ['progress', 'Progress', url('student/progress.php')];
-        }
-        // Badges (migration 082): kept on an account.
-        if ($signedIn && Badges::on()) {
-            $groups['Study tools'][] = ['badges', 'Badges', url('student/badges.php')];
-        }
-        // The AI teacher's own page (migration 088): only to an account it is open to.
-        if ($signedIn && AiTutor::canUse((int)Student::id())) {
-            $groups['Study tools'][] = ['ai-teacher', 'AI teacher', url('student/ai_teacher.php')];
-        }
-        if (Features::on('doubts')) {
-            $groups['Study tools'][] = ['doubts', 'Doubts', url('student/doubts.php')];
-        }
-        // Conversations with teachers and the office (migration 071): a signed-in account only.
-        if ($signedIn && Chat::on()) {
-            $groups['Study tools'][] = ['messages', 'Messages', url('student/chat.php'), Chat::unreadCount(Chat::studentViewer((int)Student::id()))];
-        }
-        if (!$groups['Study tools']) {
-            unset($groups['Study tools']);
-        }
-        $account =[['results', 'Results', url('student/results.php')]];
-        // Institute fees (migration 055): only to a student with a fee account.
-        if (Features::on('fees') && Fees::hasAny((int)Student::id())) {
-            $account[] = ['fees', 'Fees', url('student/fees.php')];
-        }
-        if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)) {
-            $account[] = ['plans', 'Plans', url('student/plans.php')];
-        }
-        // Surveys open to them (migration 086): only while one is open for their batches.
-        if (Survey::on() && ($svOpen = Survey::forStudent((int)Student::id()))) {
-            $account[] = ['surveys', 'Surveys', url('student/surveys.php'), count(array_filter($svOpen, static fn($s) => !(int)$s['answered']))];
-        }
-        // Tickets to the office (migration 086).
-        if (Ticket::on()) {
-            $account[] = ['tickets', 'Tickets', url('student/tickets.php')];
-        }
-        $account[] = ['profile', 'Profile', url('student/profile.php')];
-        $groups['Account'] = $account;
-        $tabs = [
-            ['home', 'Home', url('student/home.php')],
-            ['practice', 'Practice', url('student/select.php?mode=practice')],
-            ['mock', 'Mocks', $mockHref],
-            ['results', 'Results', url('student/results.php')],
-        ];
-        if (Features::on('notebook')) {
-            array_splice($tabs, 3, 0, [['notebook', 'Notebook', url('student/notebook.php')]]);
-        }
-    } else {
-        $groups['Learn'] = [
-            ['practice', 'Practice', url('student/select.php?mode=practice')],
-        ];
-        $groups['Full mock tests'] = 'exams';
+    if ($id === null) {
+        $groups = ['Learn' => [['practice', 'Practice', url('student/select.php?mode=practice')]], 'Full mock tests' => 'exams'];
         $tabs = [
             ['practice', 'Practice', url('student/select.php?mode=practice')],
             ['mock', 'Mocks', $mockHref],
@@ -233,7 +113,168 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             $groups['Account'] = [['signin', 'Sign in', url('student/login.php')]];
             $tabs[] = ['signin', 'Sign in', url('student/login.php')];
         }
+        return $menu = ['groups' => $groups, 'tabs' => $tabs, 'exams' => $exams, 'inbox' => null];
     }
+
+    $sid = (int)$id;
+    $inBatch = (bool)Batch::idsOf($sid);
+    // What is new for an account (lib/Inbox.php, migration 072): worked out at most once a minute.
+    $inbox = Inbox::ready() ? Inbox::badge('student', $sid, static fn() => Inbox::student($sid)) : null;
+
+    $start = [['home', 'Home', url('student/home.php')]];
+    if ($inbox !== null) {
+        $start[] = ['inbox', 'Inbox', url('student/inbox.php'), $inbox];
+    }
+
+    // A feature switched off in the Control Panel leaves the menu (lib/Features.php).
+    // Classes, homework, class tests and DPPs from a teacher are a batch's (migrations 048, 049, 052, 097).
+    $classes = [];
+    $classesOn = Features::on('timetable') && Timetable::ready() && $inBatch;
+    if ($classesOn) {
+        // Classes (2.9.0) holds every class by date; the week's timetable is one of its tabs.
+        $classes[] = ['classes', 'Classes', url('student/classes.php')];
+    }
+    if (Features::on('homework') && Homework::ready() && $inBatch) {
+        $classes[] = ['homework', 'Homework', url('student/homework.php'), Homework::dueCount($sid)];
+    }
+    if (Features::on('class_tests') && TeacherTest::ready() && $inBatch) {
+        $classes[] = ['class-tests', 'Class tests', url('student/tests.php'), TeacherTest::openCount($sid)];
+    }
+    // DPPs a teacher set online (migration 097), and the student's own made by the AI (2.8.0):
+    // the DPP page sits here, with the count to do, and leaves Study material.
+    $teacherDpp = Features::on('dpp') && TeacherTest::ready() && TeacherTest::kindReady() && $inBatch;
+    $onlineDpp = $teacherDpp || OwnDpp::offered($sid);
+    if ($onlineDpp) {
+        $classes[] = ['dpp', 'DPP', url('student/dpp.php'), $teacherDpp ? TeacherTest::openCount($sid, 'dpp') : 0];
+    }
+    // Recorded lectures (migration 057): only while switched on and one is open to them.
+    if (Features::on('videos') && Lectures::ready() && Lectures::forStudent($sid)) {
+        $classes[] = ['lectures', 'Lectures', url('student/lectures.php')];
+    }
+    // Holidays, exams and events (migration 073).
+    if (Calendar::on()) {
+        $classes[] = ['calendar', 'Calendar', url('student/calendar.php')];
+    }
+    // Marks of tests sat on paper (migration 058) and report cards (migration 060): only once one is published.
+    if (Features::on('offline_tests') && OfflineTest::hasAny($sid)) {
+        $classes[] = ['offline-marks', 'Test marks', url('student/marks.php')];
+    }
+    if (Features::on('report_cards') && ReportCard::ready() && ReportCard::forStudent($sid)) {
+        $classes[] = ['report-cards', 'Report cards', url('student/report_cards.php')];
+    }
+
+    $practice = [['practice', 'Practice', url('student/select.php?mode=practice')]];
+    if (DailySet::available()) {
+        $today = DailySet::today($sid);
+        $practice[] = ['daily', 'Daily revision', url('student/daily.php'), !$today || $today['status'] === 'in_progress'];
+    }
+    if (Features::on('group_tests')) {
+        $practice[] = ['groups', 'Group tests', url('student/groups.php'), GroupTest::dueFor($sid)];
+    }
+    $practice[] = ['results', 'Results', url('student/results.php')];
+    if (Features::on('notebook')) {
+        $practice[] = ['notebook', 'Notebook', url('student/notebook.php')];
+    }
+    if (Features::on('progress')) {
+        $practice[] = ['progress', 'Progress', url('student/progress.php')];
+    }
+    // Badges (migration 082): kept on an account.
+    if (Badges::on()) {
+        $practice[] = ['badges', 'Badges', url('student/badges.php')];
+    }
+
+    // Study material (migration 090): a page per kind, each only while it holds a file
+    // for them; shown to those without access too, as the page says how to get it.
+    $study = [];
+    foreach (Notes::pageCounts() as $pk => $pn) {
+        if ($pn > 0 && !($pk === 'dpp' && $onlineDpp)) {
+            $study[] = [$pk, Notes::PAGES[$pk][0], Notes::pageUrl($pk)];
+        }
+    }
+
+    $help = [];
+    // The AI teacher's own page (migration 088): only to an account it is open to.
+    if (AiTutor::canUse($sid)) {
+        $help[] = ['ai-teacher', 'AI teacher', url('student/ai_teacher.php')];
+    }
+    if (Features::on('doubts')) {
+        $help[] = ['doubts', 'Doubts', url('student/doubts.php')];
+    }
+    // Conversations with teachers and the office (migration 071).
+    if (Chat::on()) {
+        $help[] = ['messages', 'Messages', url('student/chat.php'), Chat::unreadCount(Chat::studentViewer($sid))];
+    }
+    // Tickets to the office and surveys open for their batches (migration 086).
+    if (Ticket::on()) {
+        $help[] = ['tickets', 'Tickets', url('student/tickets.php')];
+    }
+    if (Survey::on() && ($svOpen = Survey::forStudent($sid))) {
+        $help[] = ['surveys', 'Surveys', url('student/surveys.php'), count(array_filter($svOpen, static fn($s) => !(int)$s['answered']))];
+    }
+
+    $account = [];
+    // Institute fees (migration 055): only to a student with a fee account.
+    if (Features::on('fees') && Fees::hasAny($sid)) {
+        $account[] = ['fees', 'Fees', url('student/fees.php')];
+    }
+    if (($me['type'] ?? '') === Student::TYPE_USER && Plans::all(true)) {
+        $account[] = ['plans', 'Plans', url('student/plans.php')];
+    }
+    $account[] = ['profile', 'Profile', url('student/profile.php')];
+
+    // The first group has no heading: it is where every visit starts.
+    $groups = array_filter([
+        ''                => $start,
+        'Classes & study' => $classes,
+        'Practice & tests' => $practice,
+        'Full mock tests' => 'exams',
+        'Study material'  => $study,
+        'Help'            => $help,
+        'Account'         => $account,
+    ], static fn($g) => $g !== []);
+
+    // The phone tab bar: the five places a student goes most. A student with
+    // classes gets Classes in it; the rest are in the drawer.
+    $tabs = [
+        ['home', 'Home', url('student/home.php')],
+        ['practice', 'Practice', url('student/select.php?mode=practice')],
+        ['mock', 'Mocks', $mockHref],
+        ['results', 'Results', url('student/results.php')],
+    ];
+    if ($classesOn) {
+        array_splice($tabs, 1, 0, [['classes', 'Classes', url('student/classes.php')]]);
+    } elseif (Features::on('notebook')) {
+        array_splice($tabs, 3, 0, [['notebook', 'Notebook', url('student/notebook.php')]]);
+    }
+    return $menu = ['groups' => $groups, 'tabs' => $tabs, 'exams' => $exams, 'inbox' => $inbox];
+}
+
+/**
+ * @param string $active   a key of the menu (home | classes | practice | daily | groups | mock | notebook | notes
+ *                         | dpp | worksheets | syllabus | reference | progress | doubts | results | plans | profile …)
+ *                         or ''
+ * @param array  $opts     'head' => extra markup for <head>,
+ *                         'tabbar' => false to leave the phone tab bar off
+ */
+function student_shell_start(string $title, string $active = '', array $opts = []): void
+{
+    $me       = $_SESSION['student'] ?? [];
+    $signedIn = Student::id() !== null;
+    $svg      = 'student_icon';
+    $menu     = student_menu();
+    $groups   = $menu['groups'];
+    $tabs     = $menu['tabs'];
+    $exams    = $menu['exams'];
+    $inboxCount = $menu['inbox'];
+
+    $examLink = static function (array $x) use ($active): string {
+        return '<a class="s-xlink x-' . e($x['x']) . '" href="' . e($x['href']) . '"' . ($x['key'] === $active ? ' aria-current="page"' : '')
+            . ' title="' . e($x['label'] . ' full mock tests') . '">'
+            . '<span class="s-xb x-' . e($x['x']) . '" aria-hidden="true">' . e($x['badge']) . '</span>'
+            . '<span class="s-tx">' . e($x['label']) . '</span>'
+            . ($x['live'] ? '<span class="s-live" title="A paper is live now"></span>' : '')
+            . '<span class="s-num" aria-label="' . (int)$x['count'] . ' papers">' . (int)$x['count'] . '</span></a>';
+    };
 
     // An exam page counts as "Mocks" in the phone tab bar.
     // A fourth item, when true, puts a dot beside the link: something waits there.
@@ -299,7 +340,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         <?php foreach ($groups as $label => $items):
             if ($items === 'exams' && !$exams) continue; ?>
             <div class="s-side-group">
-                <div class="s-side-label"><?= e($label) ?></div>
+                <?php if ($label !== ''): ?><div class="s-side-label"><?= e($label) ?></div><?php endif; ?>
                 <?php if ($items === 'exams'): ?>
                     <?php foreach ($exams as $x) echo $examLink($x); ?>
                 <?php else: ?>

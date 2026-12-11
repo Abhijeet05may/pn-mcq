@@ -4256,6 +4256,33 @@ admin's own value (`Auth::realUser()`). The Control Panel still closes a feature
 `Features::guard()`), and `admin.teach` still shuts the panel. Teachers'
 own values are unchanged. Test: `tools/test_admin_teaching.php`.
 
+## Later additions (no migration, 2.10.0)
+
+**The student menu by job, and a dashboard that starts with what to do**
+(owner's request of 11 Dec 2026: the student panel easier, the useful pages
+a press from the dashboard).
+- **`student_menu()` (`includes/student_shell.php`) is the one list of a
+  student's pages**: groups (no heading for Home and Inbox, then Classes &
+  study, Practice & tests, Full mock tests, Study material, Help, Account),
+  each item `[key, label, href, waiting]`, and the phone tab bar. Worked out
+  once a request. A new student page joins it there, in the group its job
+  belongs to; `student_icon()` draws its icon. An empty group is left out.
+- The tab bar: Home, Classes, Practice, Mocks, Results for a student with
+  classes; Home, Practice, Mocks, Notebook, Results otherwise.
+- **The dashboard reads the menu** (`student/home.php`): Still to do takes
+  its counts from the menu's items (homework, class tests, DPPs, messages,
+  surveys, a group test starting) plus tests set for them, a fee due within a
+  week or overdue (`Fees::accountsOf()`, as the inbox reads it) and doubts
+  answered; Quick access is up to eight of the menu's items in a fixed order
+  (`$quickSub`), never Practice or mocks (the hero's buttons). So a page is
+  never offered on the dashboard that the menu leaves out.
+- The order: hero (smaller), a test running, today's classes, Still to do,
+  Quick access, then tests (daily revision, set for you, group tests,
+  upcoming), notices and teachers' notes, and how they are doing at the foot.
+  On a phone the `order` classes in `student-home.css` set it; from 900px
+  the top parts run across and the two columns follow.
+- Test: `tools/test_student_classes.php` (the dashboard part).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
@@ -4272,12 +4299,12 @@ Every other student page (dashboard, choosing a test, instructions,
 result) is wrapped by `includes/student_shell.php` and styled by
 `assets/css/student-ui.css`: phone first, a tab bar at the bottom on a
 phone with the full menu in a drawer from the top bar; from 900px a
-fixed sidebar (groups Learn, Study tools, Account; the student, the
+fixed sidebar (groups by job since 2.10.0, see below; the student, the
 day/night switch and Sign out at its foot), foldable to icons
 (localStorage `pn-s-side`, `assets/js/student-shell.js`), and pages may
 use two columns. A new student page passes its menu key as `$active`. The dashboard (`student/home.php`) adds `student-home.css`: a
-hero with today's goal ring (`--s-aside-` tokens), icon tiles, and a
-score chart of bars from a zero line, so a negative score shows as one.
+hero with today's goal ring (`--s-aside-` tokens), Still to do, Quick
+access, and a score chart of bars from a zero line, so a negative score shows as one.
 The test screen keeps `student.css`; the entry pages (guest
 form, sign-in, sign-up, code, forgot, reset) use `student-entry.css`
 inside `includes/entry_shell.php`. From 900px an entry page is two

@@ -59,7 +59,7 @@ $students = [];
 $subjectsMade = [];
 $jars = [];
 $saved = [];
-foreach (['student_login', 'feature_timetable', 'feature_attendance'] as $k) {
+foreach (['student_login', 'feature_timetable', 'feature_attendance', 'feature_homework'] as $k) {
     $saved[$k] = get_setting($k);
 }
 set_setting('student_login', 'optional');
@@ -147,10 +147,29 @@ try {
     check('above the other cards', $pos !== false && $pos < (int)strpos($h, 'class="col"'));
     check('drawn the same way as the page', str_contains($h, "Room R7$tag") && str_contains($h, 'On now'));
 
+    // ---- 2.10.0: the menu by job, the tab bar, Quick access ----------------------------------------
+    check('the menu groups pages by job', str_contains($h, '>Classes &amp; study<') && str_contains($h, '>Practice &amp; tests<') && str_contains($h, '>Account<'));
+    check('the old group names are gone', !str_contains($h, '>Study tools<') && !str_contains($h, '>Learn<'));
+    $bar = preg_match('#<nav class="s-tabbar".*?</nav>#s', $h, $tb) ? $tb[0] : '';
+    check('a student with classes has Classes in the phone tab bar', str_contains($bar, 'classes.php') && substr_count($bar, '<a ') === 5);
+    $qa = preg_match('#<nav class="quick o-quick".*?</nav>#s', $h, $qm) ? $qm[0] : '';
+    check('Quick access opens Classes, with today\'s count', str_contains($qa, 'classes.php') && str_contains($qa, 'classes today'));
+    check('and never repeats the hero\'s Practice', !str_contains($qa, 'mode=practice'));
+    check('nothing waits, so no Still to do', !str_contains($h, 'aria-label="Still to do"'));
+    $qpos = strpos($h, 'o-quick');
+    check('Quick access sits above tests and results', $qpos !== false && $qpos < (int)strpos($h, 'class="col"'));
+    set_setting('feature_homework', '1');
+    settings_cache(true);
+    $hw = Db::insert('homework', ['batch_id' => $b1, 'title' => "ZZ sheet $tag", 'due_at' => date('Y-m-d 21:00:00', strtotime('+1 day')), 'allow_late' => 0, 'is_active' => 1, 'created_by_id' => $staff]);
+    $h2 = http($a, 'student/home.php')['body'];
+    check('homework due: Still to do says so, with its link', str_contains($h2, 'aria-label="Still to do"') && str_contains($h2, '1 homework to hand in') && str_contains($h2, 'homework.php'));
+    Db::run('DELETE FROM homework WHERE id = ?', [$hw]);
+
     // ---- a student with no class today ----------------------------------------------------------------
     $b = $sign('b');
     $hb = http($b, 'student/home.php')['body'];
     check('no class today: the dashboard names the next one', str_contains($hb, 'No class today. Next: Tomorrow'));
+    check('Quick access says so on the Classes tile', str_contains($hb, 'Every class by date'));
     $pb = http($b, 'student/classes.php')['body'];
     check('and so does the page', str_contains($pb, 'No class today.') && str_contains($pb, 'Next class: Tomorrow'));
     check('another batch\'s classes are never shown', !str_contains($pb, "R7$tag") && !str_contains(http($b, 'student/classes.php?tab=coming')['body'], "Tomorrow$tag"));
@@ -170,6 +189,7 @@ try {
         Db::run('DELETE FROM students WHERE id = ?', [$id]);
     }
     foreach ($batches as $id) {
+        Db::run('DELETE FROM homework WHERE batch_id = ?', [$id]);
         Db::run('DELETE FROM batches WHERE id = ?', [$id]); // classes go with it
     }
     foreach ($subjectsMade as $id) {

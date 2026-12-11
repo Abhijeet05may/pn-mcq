@@ -71,7 +71,7 @@
 @media (max-width: 420px) {
     .cl-card { grid-template-columns: 72px minmax(0, 1fr); gap: 10px; padding: 12px; }
 }
-.home .o-classes { order: 2; }
+.home .o-classes { order: 3; }
 @media (min-width: 900px) {
     .home .o-classes { grid-column: 1 / -1; }
     .home-classes .cl-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }

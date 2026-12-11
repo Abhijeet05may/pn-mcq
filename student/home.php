@@ -234,6 +234,88 @@ $signinNews = $welcome || !Inbox::ready() ? ['items' => [], 'more' => 0]
     : SignInNews::take('student', static fn(): array => Inbox::student($studentId), Inbox::seenAt('student', $studentId));
 
 require_once __DIR__ . '/../includes/student_shell.php';
+
+// What waits for them, and the pages they reach most (2.10.0). Both read the menu
+// (student_menu()), so nothing is offered here that the menu leaves out, and each
+// count is the one the menu shows.
+$menuItems = [];
+foreach (student_menu()['groups'] as $g) {
+    if (is_array($g)) {
+        foreach ($g as $it) {
+            $menuItems[$it[0]] = $it;
+        }
+    }
+}
+$waiting = static fn(string $k): int => isset($menuItems[$k]) && is_int($menuItems[$k][3] ?? null) ? (int)$menuItems[$k][3] : 0;
+$plural = static fn(int $n, string $one, string $many): string => $n . ' ' . ($n === 1 ? $one : $many);
+
+$todo = [];
+if ($n = $waiting('homework')) {
+    $todo[] = ['homework', $plural($n, 'homework to hand in', 'pieces of homework to hand in'), url('student/homework.php'), ''];
+}
+if ($n = $waiting('class-tests')) {
+    $todo[] = ['class-tests', $plural($n, 'class test open', 'class tests open'), url('student/tests.php'), ''];
+}
+if ($n = $waiting('dpp')) {
+    $todo[] = ['dpp', $plural($n, 'DPP to do', 'DPPs to do'), url('student/dpp.php'), ''];
+}
+if ($assigned) {
+    $todo[] = ['mock', $plural(count($assigned), 'test set for you', 'tests set for you'), '#set-for-you', ''];
+}
+if (!empty($menuItems['groups'][3])) {
+    $todo[] = ['groups', 'A group test is starting', url('student/groups.php'), ''];
+}
+if (isset($menuItems['fees']) && Fees::ready()) {
+    foreach (Fees::accountsOf((int)$studentId) as $fa) {
+        $nx = $fa['next'] ?? null;
+        if ($nx && ($nx['state'] === 'overdue' || $nx['due_on'] <= date('Y-m-d', strtotime('+7 days')))) {
+            $todo[] = ['fees', ($nx['state'] === 'overdue' ? 'Fee overdue: ' : 'Fee due ' . date('j M', (int)strtotime((string)$nx['due_on'])) . ': ')
+                . Fees::money((int)$nx['owed']), url('student/fees.php'), $nx['state'] === 'overdue' ? 'bad' : 'warn'];
+            break;
+        }
+    }
+}
+if ($n = $waiting('messages')) {
+    $todo[] = ['messages', $plural($n, 'unread message', 'unread messages'), url('student/chat.php'), ''];
+}
+if (isset($menuItems['doubts']) && $answeredDoubts) {
+    $todo[] = ['doubts', $plural($answeredDoubts, 'doubt answered', 'doubts answered'), url('student/doubts.php'), 'ok'];
+}
+if ($n = $waiting('surveys')) {
+    $todo[] = ['surveys', $plural($n, 'survey to answer', 'surveys to answer'), url('student/surveys.php'), ''];
+}
+
+// Quick access: up to eight pages in this order, each only when the menu has it.
+// Practice and mock papers are the hero's buttons, so they are not repeated here.
+$quickSub = [
+    'classes'     => $todayClasses ? $plural(count($todayClasses), 'class today', 'classes today') : 'Every class by date',
+    'homework'    => $waiting('homework') ? $waiting('homework') . ' to hand in' : 'Up to date',
+    'class-tests' => $waiting('class-tests') ? $waiting('class-tests') . ' open' : 'From your teachers',
+    'dpp'         => $waiting('dpp') ? $waiting('dpp') . ' to do' : 'Daily practice',
+    'notes'       => 'Read and revise',
+    'worksheets'  => 'With answer keys',
+    'lectures'    => 'Recorded classes',
+    'notebook'    => $showResult ? $toRevise . ' to revise' : 'Your mistakes',
+    'doubts'      => $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher',
+    'ai-teacher'  => 'Ask any question',
+    'messages'    => $waiting('messages') ? $waiting('messages') . ' unread' : 'Your teachers',
+    'progress'    => $progressOn ? 'Chapter map' : 'Not in your plan',
+    'results'     => 'Every test you sat',
+    'calendar'    => 'Holidays and exams',
+    'fees'        => 'Dues and receipts',
+    'syllabus'    => 'What is in the course',
+    'reference'   => 'Books and more',
+    'badges'      => 'What you have earned',
+    'groups'      => 'With your friends',
+    'tickets'     => 'Ask the office',
+];
+$quick = [];
+foreach (array_keys($quickSub) as $k) {
+    if (isset($menuItems[$k]) && count($quick) < 8) {
+        $quick[] = [$k, $menuItems[$k][1], $menuItems[$k][2], $quickSub[$k]];
+    }
+}
+
 require_once __DIR__ . '/../includes/poster_carousel.php';
 require_once __DIR__ . '/../includes/badges_view.php';
 $posters = poster_carousel();
@@ -351,7 +433,112 @@ $pastRow = static function (array $a) use ($showResult): void {
         </section>
     <?php endif; ?>
 
+    <?php if ($todo): ?>
+        <section class="s-card todo o-todo" aria-label="Still to do">
+            <div class="card-head"><div class="s-label">Still to do</div></div>
+            <div class="todo-list">
+                <?php foreach ($todo as [$tk, $tx, $th, $tone]): ?>
+                    <a class="todo-chip<?= $tone !== '' ? ' is-' . e($tone) : '' ?>" href="<?= e($th) ?>"><?= student_icon($tk) ?><span><?= e($tx) ?></span></a>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
+    <?php if (count($quick) >= 2): ?>
+        <nav class="quick o-quick" aria-label="Quick access">
+            <div class="card-head"><div class="s-label">Quick access</div></div>
+            <div class="quick-grid">
+                <?php foreach ($quick as [$qk, $ql, $qh, $qs]): ?>
+                    <a class="quick-tile" href="<?= e($qh) ?>">
+                        <span class="ico"><?= student_icon($qk) ?></span>
+                        <span class="quick-tx"><b><?= e($ql) ?></b><small><?= e($qs) ?></small></span>
+                    </a>
+                <?php endforeach; ?>
+            </div>
+        </nav>
+    <?php endif; ?>
+
     <div class="col">
+        <?php if (DailySet::available()):
+            $daily = DailySet::today((int)$studentId);
+            $dailyDone = $daily && $daily['status'] !== 'in_progress';
+            $dailyAnswered = $daily && !$dailyDone ? (int)Db::value("SELECT COUNT(*) FROM attempt_answers WHERE attempt_id = ? AND answer_value IS NOT NULL AND answer_value <> ''", [(int)$daily['id']]) : 0; ?>
+            <a class="s-card daily-card o-daily<?= $dailyDone ? ' is-done' : '' ?>" href="<?= e(url('student/daily.php')) ?>">
+                <span class="ico"><?= home_icon($dailyDone ? 'check' : 'calendar') ?></span>
+                <span class="daily-tx">
+                    <b>Today's revision</b>
+                    <span class="s-small"><?= $dailyDone
+                        ? e((int)$daily['correct_count'] . ' of ' . (int)$daily['total_questions'] . ' right · a new set tomorrow')
+                        : ($daily ? e($dailyAnswered . ' of ' . (int)$daily['total_questions'] . ' answered · carry on') : Attempt::DAILY_SIZE . ' questions, answers as you go') ?></span>
+                </span>
+                <span class="daily-go"><?= $dailyDone ? 'Review' : ($daily ? 'Continue' : 'Start') ?> &rsaquo;</span>
+            </a>
+        <?php endif; ?>
+        <?php if ($assigned): ?>
+            <section class="s-card o-assigned" id="set-for-you" aria-label="Tests set for you">
+                <div class="card-head"><div class="s-label">Set for you</div></div>
+                <div class="side-list">
+                    <?php foreach ($assigned as $p):
+                        $late = $p['due_at'] && strtotime($p['due_at']) < time(); ?>
+                        <a class="s-row" href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode((string)($p['category'] ?: Db::value('SELECT category FROM chapters WHERE is_visible = 1 LIMIT 1'))))) ?>">
+                            <div>
+                                <div class="s-row-title"><?= e($p['name']) ?></div>
+                                <div class="s-row-sub"><?= (int)$p['duration_min'] ?> min<?= $p['due_at'] ? ' · due ' . e(fmt_datetime($p['due_at'])) : '' ?></div>
+                            </div>
+                            <span class="s-pill <?= $late ? 'bad' : 'live' ?>"><?= $late ? 'Overdue' : 'Start' ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <?php $groupTests = !Features::on('group_tests') ? [] : array_slice(array_values(array_filter(GroupTest::forStudent((int)$studentId, 10),
+            static fn(array $g): bool => in_array(GroupTest::state($g), ['waiting', 'live'], true))), 0, 3);
+        if ($groupTests): ?>
+            <section class="s-card o-groups" aria-label="Group tests">
+                <div class="card-head"><div class="s-label">Group tests</div><a class="s-small" href="<?= e(url('student/groups.php')) ?>">All</a></div>
+                <div class="side-list">
+                    <?php foreach ($groupTests as $g): $live = GroupTest::state($g) === 'live'; ?>
+                        <a class="s-row" href="<?= e(url(GroupTest::path($g))) ?>">
+                            <div>
+                                <div class="s-row-title"><?= e($g['title']) ?></div>
+                                <div class="s-row-sub"><?= e(GroupTest::when((string)$g['starts_at'])) ?> · <?= (int)$g['members'] ?> in it</div>
+                            </div>
+                            <span class="s-pill <?= $live ? 'live' : '' ?>"><?= $live ? 'Live now' : 'Upcoming' ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            </section>
+        <?php endif; ?>
+
+        <section class="s-card o-upcoming" aria-label="Upcoming tests">
+            <div class="card-head"><div class="s-label">Upcoming</div></div>
+            <?php if (!$scheduled): ?>
+                <p class="s-muted">No scheduled tests right now. Mock papers are open any time.</p>
+            <?php else: ?>
+                <div class="side-list">
+                    <?php foreach ($scheduled as $p):
+                        $isOpen = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time();
+                        $why    = Pattern::closedReason($p, $me['phone'] ?? null, $studentId); ?>
+                        <div class="s-row">
+                            <div>
+                                <div class="s-row-title"><?= e($p['name']) ?></div>
+                                <div class="s-row-sub"><?= e((string)Pattern::scheduleLabel($p)) ?> · <?= (int)$p['duration_min'] ?> min</div>
+                                <?php if ($why !== null && $isOpen): ?>
+                                    <div class="s-row-sub"><?= e($why) ?></div>
+                                <?php endif; ?>
+                            </div>
+                            <?php if ($isOpen && $why === null): ?>
+                                <a class="s-pill live" href="<?= e(url('student/select.php?mode=mock')) ?>">Open now</a>
+                            <?php else: ?>
+                                <span class="s-pill"><?= $isOpen ? 'Done' : 'Soon' ?></span>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </section>
+
         <?php if ($showResult): ?>
             <div class="stats o-stats">
                 <div class="stat">
@@ -434,29 +621,6 @@ $pastRow = static function (array $a) use ($showResult): void {
     </div>
 
     <div class="col">
-        <?php if (DailySet::available()):
-            $daily = DailySet::today((int)$studentId);
-            $dailyDone = $daily && $daily['status'] !== 'in_progress';
-            $dailyAnswered = $daily && !$dailyDone ? (int)Db::value("SELECT COUNT(*) FROM attempt_answers WHERE attempt_id = ? AND answer_value IS NOT NULL AND answer_value <> ''", [(int)$daily['id']]) : 0; ?>
-            <a class="s-card daily-card o-daily<?= $dailyDone ? ' is-done' : '' ?>" href="<?= e(url('student/daily.php')) ?>">
-                <span class="ico"><?= home_icon($dailyDone ? 'check' : 'calendar') ?></span>
-                <span class="daily-tx">
-                    <b>Today's revision</b>
-                    <span class="s-small"><?= $dailyDone
-                        ? e((int)$daily['correct_count'] . ' of ' . (int)$daily['total_questions'] . ' right · a new set tomorrow')
-                        : ($daily ? e($dailyAnswered . ' of ' . (int)$daily['total_questions'] . ' answered · carry on') : Attempt::DAILY_SIZE . ' questions, answers as you go') ?></span>
-                </span>
-                <span class="daily-go"><?= $dailyDone ? 'Review' : ($daily ? 'Continue' : 'Start') ?> &rsaquo;</span>
-            </a>
-        <?php endif; ?>
-        <?php if ($studentId && Badges::on()):
-            Badges::checkSoon((int)$studentId);
-            $myBadges = Badges::earned((int)$studentId); ?>
-            <section class="s-card o-notices" aria-label="Badges">
-                <div class="card-head"><div class="s-label">Badges<?= $myBadges ? ' · ' . count($myBadges) : '' ?></div><a class="s-small" href="<?= e(url('student/badges.php')) ?>">All</a></div>
-                <?= $myBadges ? badge_chips($myBadges, 4) : '<p class="s-small s-muted" style="margin: 8px 0 0;">Finish a test to earn your first badge.</p>' ?>
-            </section>
-        <?php endif; ?>
         <?php if ($notices): ?>
             <section class="s-card o-notices" aria-label="Notices">
                 <div class="card-head"><div class="s-label">Notices</div></div>
@@ -471,7 +635,7 @@ $pastRow = static function (array $a) use ($showResult): void {
         <?php endif; ?>
 
         <?php if ($teacherNotes): ?>
-            <section class="s-card o-notices" aria-label="From your teacher">
+            <section class="s-card o-teacher" aria-label="From your teacher">
                 <div class="card-head"><div class="s-label">From your teacher</div></div>
                 <?php foreach ($teacherNotes as $tn): ?>
                     <div class="notice">
@@ -482,68 +646,14 @@ $pastRow = static function (array $a) use ($showResult): void {
             </section>
         <?php endif; ?>
 
-        <?php if ($assigned): ?>
-            <section class="s-card o-assigned" aria-label="Tests set for you">
-                <div class="card-head"><div class="s-label">Set for you</div></div>
-                <div class="side-list">
-                    <?php foreach ($assigned as $p):
-                        $late = $p['due_at'] && strtotime($p['due_at']) < time(); ?>
-                        <a class="s-row" href="<?= e(url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode((string)($p['category'] ?: Db::value('SELECT category FROM chapters WHERE is_visible = 1 LIMIT 1'))))) ?>">
-                            <div>
-                                <div class="s-row-title"><?= e($p['name']) ?></div>
-                                <div class="s-row-sub"><?= (int)$p['duration_min'] ?> min<?= $p['due_at'] ? ' · due ' . e(fmt_datetime($p['due_at'])) : '' ?></div>
-                            </div>
-                            <span class="s-pill <?= $late ? 'bad' : 'live' ?>"><?= $late ? 'Overdue' : 'Start' ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
+        <?php if ($studentId && Badges::on()):
+            Badges::checkSoon((int)$studentId);
+            $myBadges = Badges::earned((int)$studentId); ?>
+            <section class="s-card o-badges" aria-label="Badges">
+                <div class="card-head"><div class="s-label">Badges<?= $myBadges ? ' · ' . count($myBadges) : '' ?></div><a class="s-small" href="<?= e(url('student/badges.php')) ?>">All</a></div>
+                <?= $myBadges ? badge_chips($myBadges, 4) : '<p class="s-small s-muted" style="margin: 8px 0 0;">Finish a test to earn your first badge.</p>' ?>
             </section>
         <?php endif; ?>
-
-        <?php $groupTests = !Features::on('group_tests') ? [] : array_slice(array_values(array_filter(GroupTest::forStudent((int)$studentId, 10),
-            static fn(array $g): bool => in_array(GroupTest::state($g), ['waiting', 'live'], true))), 0, 3);
-        if ($groupTests): ?>
-            <section class="s-card o-groups" aria-label="Group tests">
-                <div class="card-head"><div class="s-label">Group tests</div><a class="s-small" href="<?= e(url('student/groups.php')) ?>">All</a></div>
-                <div class="side-list">
-                    <?php foreach ($groupTests as $g): $live = GroupTest::state($g) === 'live'; ?>
-                        <a class="s-row" href="<?= e(url(GroupTest::path($g))) ?>">
-                            <div>
-                                <div class="s-row-title"><?= e($g['title']) ?></div>
-                                <div class="s-row-sub"><?= e(GroupTest::when((string)$g['starts_at'])) ?> · <?= (int)$g['members'] ?> in it</div>
-                            </div>
-                            <span class="s-pill <?= $live ? 'live' : '' ?>"><?= $live ? 'Live now' : 'Upcoming' ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            </section>
-        <?php endif; ?>
-
-        <nav class="tools o-tools" aria-label="My study tools">
-            <?php if ($showResult && Features::on('notebook')): ?>
-                <a class="tool" href="<?= e(url('student/notebook.php')) ?>">
-                    <span class="ico"><?= home_icon('notebook') ?></span>
-                    <span><b>Notebook</b><small><?= $toRevise ?> to revise</small></span>
-                </a>
-            <?php endif; ?>
-            <?php if ($showResult && Features::on('progress')): ?>
-                <a class="tool" href="<?= e(url('student/progress.php')) ?>">
-                    <span class="ico"><?= home_icon('chart') ?></span>
-                    <span><b>Progress</b><small><?= $progressOn ? 'Chapter map' : 'Not in your plan' ?></small></span>
-                </a>
-            <?php endif; ?>
-            <?php if (Features::on('doubts')): ?>
-            <a class="tool" href="<?= e(url('student/doubts.php')) ?>">
-                <span class="ico"><?= home_icon('doubt') ?></span>
-                <span><b>Doubts</b><small><?= $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher' ?></small></span>
-            </a>
-            <?php endif; ?>
-            <a class="tool" href="<?= e(url('student/profile.php')) ?>">
-                <span class="ico"><?= home_icon('user') ?></span>
-                <span><b>Profile</b><small>Goal, password</small></span>
-            </a>
-        </nav>
-
         <?php if ($testsLeft !== null || $myPlan): ?>
             <section class="s-card plan-note o-plan" aria-label="My plan">
                 <span class="ico"><?= home_icon('layers') ?></span>
@@ -560,34 +670,6 @@ $pastRow = static function (array $a) use ($showResult): void {
                 </div>
             </section>
         <?php endif; ?>
-
-        <section class="s-card o-upcoming" aria-label="Upcoming tests">
-            <div class="card-head"><div class="s-label">Upcoming</div></div>
-            <?php if (!$scheduled): ?>
-                <p class="s-muted">No scheduled tests right now. Mock papers are open any time.</p>
-            <?php else: ?>
-                <div class="side-list">
-                    <?php foreach ($scheduled as $p):
-                        $isOpen = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time();
-                        $why    = Pattern::closedReason($p, $me['phone'] ?? null, $studentId); ?>
-                        <div class="s-row">
-                            <div>
-                                <div class="s-row-title"><?= e($p['name']) ?></div>
-                                <div class="s-row-sub"><?= e((string)Pattern::scheduleLabel($p)) ?> · <?= (int)$p['duration_min'] ?> min</div>
-                                <?php if ($why !== null && $isOpen): ?>
-                                    <div class="s-row-sub"><?= e($why) ?></div>
-                                <?php endif; ?>
-                            </div>
-                            <?php if ($isOpen && $why === null): ?>
-                                <a class="s-pill live" href="<?= e(url('student/select.php?mode=mock')) ?>">Open now</a>
-                            <?php else: ?>
-                                <span class="s-pill"><?= $isOpen ? 'Done' : 'Soon' ?></span>
-                            <?php endif; ?>
-                        </div>
-                    <?php endforeach; ?>
-                </div>
-            <?php endif; ?>
-        </section>
 
         <?php if ($showResult && $progressOn): ?>
             <section class="s-card weak o-weak" aria-label="Chapters to revise">

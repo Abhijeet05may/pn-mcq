@@ -8,9 +8,13 @@
    light text as the panel beside the entry forms, day and night. */
 
 .home .col { display: contents; }
-.o-poster { order: 0; min-width: 0; } .o-hero { order: 1; } .o-running { order: 2; } .o-notices { order: 3; } .o-assigned { order: 4; }
-.o-stats { order: 5; } .o-tools { order: 6; } .o-plan { order: 7; } .o-trend { order: 8; }
-.o-upcoming { order: 9; } .o-weak { order: 10; } .o-past { order: 11; }
+/* 2.10.0: what to do now first (a test running, today's classes, what waits, the pages they reach
+   most), then tests, then notices, and how they are doing at the foot. */
+.home .o-poster { order: 0; min-width: 0; } .home .o-hero { order: 1; } .home .o-running { order: 2; } .home .o-classes { order: 3; }
+.home .o-todo { order: 4; } .home .o-quick { order: 5; } .home .o-daily { order: 6; } .home .o-assigned { order: 7; }
+.home .o-groups { order: 8; } .home .o-upcoming { order: 9; } .home .o-notices { order: 10; } .home .o-teacher { order: 11; }
+.home .o-badges { order: 12; } .home .o-plan { order: 13; } .home .o-stats { order: 14; } .home .o-trend { order: 15; }
+.home .o-weak { order: 16; } .home .o-past { order: 17; }
 .home .o-profile { display: none; }
 
 /* ---- Icon chips ------------------------------------------------------ */
@@ -139,21 +143,38 @@
 .tests-more > summary::-webkit-details-marker { display: none; }
 .tests-more[open] > summary { display: none; }
 
-/* ---- Study tools ------------------------------------------------------ */
-.tools { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.tool {
-    display: flex; flex-direction: column; gap: 10px; min-width: 0;
-    padding: 14px; border-radius: var(--s-radius-lg);
+/* ---- Still to do: what waits, from the menu's own counts ------------- */
+.todo-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.todo-chip {
+    display: inline-flex; align-items: center; gap: 8px; min-height: 40px;
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    background: var(--s-primary-soft); color: var(--s-ink); text-decoration: none;
+    border: 1px solid transparent;
+}
+.todo-chip svg { width: 18px; height: 18px; flex: none; color: var(--s-primary); }
+.todo-chip:hover { border-color: var(--s-primary); }
+.todo-chip.is-bad { background: var(--s-danger-soft); } .todo-chip.is-bad svg { color: var(--s-danger); }
+.todo-chip.is-warn { background: var(--s-warn-soft); } .todo-chip.is-warn svg { color: var(--s-warn); }
+.todo-chip.is-ok { background: var(--s-ok-soft); } .todo-chip.is-ok svg { color: var(--s-ok); }
+
+/* ---- Quick access: up to eight pages, the menu's rules ----------------- */
+.quick .card-head { margin-bottom: 10px; }
+.quick-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.quick-tile {
+    display: flex; align-items: center; gap: 10px; min-width: 0;
+    padding: 12px; border-radius: var(--s-radius-lg);
     background: var(--s-card); border: 1px solid var(--s-line);
     color: inherit; text-decoration: none;
     transition: border-color .15s, transform .15s;
 }
-.tool:hover { border-color: var(--s-primary); transform: translateY(-1px); }
-.tool b { display: block; font-size: 15px; }
-.tool small { display: block; font-size: 12px; color: var(--s-ink-dim); }
+.quick-tile:hover { border-color: var(--s-primary); transform: translateY(-1px); }
+.quick-tile .ico { width: 36px; height: 36px; border-radius: 10px; }
+.quick-tile .ico svg { width: 18px; height: 18px; }
+.quick-tx { min-width: 0; }
+.quick-tx b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quick-tx small { display: block; font-size: 12px; color: var(--s-ink-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---- Today's revision (student/daily.php) ------------------------------ */
-.o-daily { order: 2; }
 .daily-card { display: flex; align-items: center; gap: 12px; text-decoration: none; color: inherit;
               border-color: var(--s-primary); background: linear-gradient(135deg, var(--s-primary-soft), var(--s-card)); }
 .daily-card:hover { box-shadow: var(--s-shadow-md); }
@@ -182,18 +203,19 @@
 
 @media (min-width: 900px) {
     .home { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); align-items: start; }
-    .o-poster, .o-hero, .o-running { grid-column: 1 / -1; }
-    .home .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; order: 3; }
+    .o-poster, .o-hero, .o-running, .o-todo, .o-quick { grid-column: 1 / -1; }
+    .quick-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .home .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; order: 20; }
     .home .o-profile { display: flex; }
 
     .hero {
         grid-template-areas: "main ring" "goal ring" "act ring";
-        padding: 28px 32px; gap: 12px 32px;
+        padding: 20px 26px; gap: 8px 28px;
     }
-    .hero h1 { font-size: 30px; }
-    .hero-actions { display: flex; flex-wrap: wrap; margin-top: 6px; }
-    .ring { width: 128px; height: 128px; }
-    .ring-txt b { font-size: 26px; }
+    .hero h1 { font-size: 26px; margin-bottom: 8px; }
+    .hero-actions { display: flex; flex-wrap: wrap; margin-top: 2px; }
+    .ring { width: 104px; height: 104px; }
+    .ring-txt b { font-size: 22px; }
     .ring-txt span { font-size: 12px; }
 
     .running { flex-direction: row; align-items: center; justify-content: space-between; gap: 20px; padding: 18px 20px; }

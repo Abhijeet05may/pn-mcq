@@ -11,4 +11,4 @@
  * the first for a change a client must prepare for.
  */
 
-return '2.9.5';
+return '2.10.0';
