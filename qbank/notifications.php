@@ -10,6 +10,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/../config/config.php';
 
 Auth::require(AREA_QBANK);
+// From the teacher panel of an admin who teaches (2.7.0): the teacher's list, in that panel.
+if (($_GET['as'] ?? '') === 'teacher') {
+    Auth::teachAs();
+}
 
 $staff = Auth::user() ?? [];
 $items = Notices::forStaff($staff, 200);

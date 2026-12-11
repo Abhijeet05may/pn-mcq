@@ -747,6 +747,8 @@ final class Help
                 'Teachers, at the top: choose a teacher and the subject they teach here, or "Every subject". They then see this batch\'s students (name, roll number and marks, never a mobile or an email). A teacher can be on several batches, and on one batch for several subjects.',
                 'For a substitute, give From and Until: the batch is theirs only on those days, and no longer once the last day has passed.',
                 'An amber line names any subject of the batch\'s course that nobody here teaches. The same list is on the Staff page, under Batches beside each teacher.',
+                '"I will teach this batch" puts you on it as its teacher, for a subject or every subject. "Teacher panel" then appears in the top bar: the teacher\'s pages for your batches (classes, attendance, homework, class tests, DPPs), with "Admin panel" to come back. The super admin can lock this under Control access.',
+                'When a teacher comes, Hand over beside your name gives them your place: the batch and its classes still to come move to them; classes already taught keep who taught them.',
             ],
         ],
 
@@ -755,6 +757,7 @@ final class Help
             [
                 'Today\'s classes are at the top, in time order, with where each one stands: Later, In 10 min, On now, Taught, Not marked, Cancelled or Holiday. They change by themselves as the minutes pass.',
                 'Start class and End class punch the class from here, the same as on Punch in / out; the button shows from half an hour before the class. Mark taught opens the class on My classes, and saving brings you back here.',
+                'An admin who teaches a batch sees this panel too, from "Teacher panel" in the top bar, with "Admin panel" to go back. It shows only the batches they teach.',
                 'The top bar of every page shows your class on now, or your next one today. Press it to come back to this list.',
                 'Waiting for you counts what needs you: doubts, homework and written answers to check, results to publish, unread messages, classes not marked and more. Press one to open it.',
                 'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students. Each batch has its own colour, on its card and down the edge of its classes, so you can tell at a glance which batch a class is.',

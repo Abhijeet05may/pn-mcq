@@ -50,6 +50,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } elseif ($action === 'teacher_remove') {
             Batch::removeTeacher($id, (int)($_POST['teacher_id'] ?? 0), (int)($_POST['subject_id'] ?? 0), Auth::user());
             flash('Teacher taken off this batch.');
+        } elseif ($action === 'teach_self') {
+            // An admin who teaches (2.7.0): only themselves, with the part.
+            if (!Teaching::mayTeach()) {
+                throw new InvalidArgumentException('Teaching batches is locked for you under Control access.');
+            }
+            Batch::addTeacher($id, (int)Auth::user()['id'], (int)($_POST['subject_id'] ?? 0), Auth::user());
+            flash('You teach this batch now. Open the Teacher panel from the top bar to take its classes, attendance, homework and tests.');
+        } elseif ($action === 'hand_over') {
+            // Their own place, or any admin's for the super admin (2.7.0).
+            $from = (int)($_POST['teacher_id'] ?? 0);
+            if ($from !== (int)Auth::user()['id'] && !Auth::isSuper()) {
+                throw new InvalidArgumentException('You can give only your own place.');
+            }
+            Batch::handOver($id, $from, (int)($_POST['subject_id'] ?? 0), (int)($_POST['to_id'] ?? 0), Auth::user());
+            flash('Handed over. The teacher has the batch and its classes still to come; classes already taught keep who taught them.');
         }
     } catch (InvalidArgumentException $e) {
         flash($e->getMessage(), 'error');
@@ -62,7 +77,11 @@ $teachers = Batch::teachers($id);
 // Subjects of the batch's course nobody on duty teaches (2.6.0).
 $onDuty = Batch::teacherMap([$id])[$id] ?? [];
 $teacherGaps = $onDuty ? Batch::subjectsWithoutTeacher($batch, $onDuty) : [];
-$teacherOptions = Batch::teacherOptions();
+// The super admin may put an admin who teaches on a batch too (2.7.0).
+$teacherOptions = Batch::teacherOptions(Auth::isSuper());
+$plainTeachers = Batch::teacherOptions();
+$mayTeachSelf = Teaching::mayTeach();
+$meId = (int)(Auth::user()['id'] ?? 0);
 $subjectOptions = Subject::options();
 $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
 $candidates = Batch::candidates($id, $q, 100);
@@ -85,6 +104,9 @@ require __DIR__ . '/../includes/header.php';
     .bs-teachers { list-style: none; margin: 0; padding: 0; }
     .bs-teachers li { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); }
     .bs-teachers li:first-child { border-top: 0; }
+    .bs-teachers li { flex-wrap: wrap; }
+    .bs-hand { display: inline-flex; gap: 6px; align-items: center; }
+    .bs-hand select { width: auto; min-width: 170px; }
 </style>
 
 <?= pp_assets() ?>
@@ -98,13 +120,34 @@ require __DIR__ . '/../includes/header.php';
 
 <?php if (Batch::teachersReady()): ?>
 <div class="panel" id="teachers">
-    <div class="panel-head panel-head-split"><span>Teachers <span class="cell-sub">they see this batch's students: name, roll number and marks, never a mobile or an email</span></span><?php if ($teacherOptions): ?><a class="btn btn-sm btn-primary" href="<?= e(url($self . '&open=teacher')) ?>#pp-teacher" data-pp="pp-teacher">+ Add a teacher</a><?php endif; ?></div>
+    <div class="panel-head panel-head-split"><span>Teachers <span class="cell-sub">they see this batch's students: name, roll number and marks, never a mobile or an email</span></span>
+        <span style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <?php if ($mayTeachSelf): ?><a class="btn btn-sm" href="<?= e(url($self . '&open=teachme')) ?>#pp-teachme" data-pp="pp-teachme">I will teach this batch</a><?php endif; ?>
+            <?php if ($teacherOptions): ?><a class="btn btn-sm btn-primary" href="<?= e(url($self . '&open=teacher')) ?>#pp-teacher" data-pp="pp-teacher">+ Add a teacher</a><?php endif; ?>
+        </span></div>
     <div class="panel-body">
         <?php if ($teachers): ?>
             <ul class="bs-teachers">
-                <?php foreach ($teachers as $t): ?>
+                <?php foreach ($teachers as $t):
+                    $isAdminRow = ($t['role'] ?? '') === ROLE_ADMIN;
+                    $mayHand = $isAdminRow && $plainTeachers && ((int)$t['admin_user_id'] === $meId || Auth::isSuper()); ?>
                     <li>
-                        <span><b><?= e((string)($t['display_name'] ?: $t['username'])) ?></b> · <?= (int)$t['subject_id'] === 0 ? 'Every subject' : e((string)($t['subject_name'] ?? 'A removed subject')) ?><?= $t['is_active'] ? '' : ' · account switched off' ?><?php if ($t['starts_on'] || $t['ends_on']): ?> <span class="cell-sub">· substitute <?= e($t['starts_on'] ? date('j M', (int)strtotime((string)$t['starts_on'])) : 'now') ?> to <?= e($t['ends_on'] ? date('j M Y', (int)strtotime((string)$t['ends_on'])) : 'open') ?><?= $t['ends_on'] && $t['ends_on'] < date('Y-m-d') ? ' (ended)' : '' ?></span><?php endif; ?></span>
+                        <span><b><?= e((string)($t['display_name'] ?: $t['username'])) ?></b><?= $isAdminRow ? ' <span class="pill">admin</span>' : '' ?><?= (int)$t['admin_user_id'] === $meId ? ' <span class="pill pill-live">you</span>' : '' ?> · <?= (int)$t['subject_id'] === 0 ? 'Every subject' : e((string)($t['subject_name'] ?? 'A removed subject')) ?><?= $t['is_active'] ? '' : ' · account switched off' ?><?php if ($t['starts_on'] || $t['ends_on']): ?> <span class="cell-sub">· substitute <?= e($t['starts_on'] ? date('j M', (int)strtotime((string)$t['starts_on'])) : 'now') ?> to <?= e($t['ends_on'] ? date('j M Y', (int)strtotime((string)$t['ends_on'])) : 'open') ?><?= $t['ends_on'] && $t['ends_on'] < date('Y-m-d') ? ' (ended)' : '' ?></span><?php endif; ?></span>
+                        <span style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+                        <?php if ($mayHand): ?>
+                            <form method="post" action="batch_students.php" class="inline-form bs-hand" data-confirm="Give this place to the teacher chosen? The batch and its classes still to come move to them.">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="hand_over">
+                                <input type="hidden" name="id" value="<?= $id ?>">
+                                <input type="hidden" name="teacher_id" value="<?= (int)$t['admin_user_id'] ?>">
+                                <input type="hidden" name="subject_id" value="<?= (int)$t['subject_id'] ?>">
+                                <select name="to_id" class="form-control" required aria-label="Teacher who takes the batch">
+                                    <option value=""><?= (int)$t['admin_user_id'] === $meId ? 'Give my place to…' : 'Give their place to…' ?></option>
+                                    <?php foreach ($plainTeachers as $ptid => $ptname): ?><option value="<?= (int)$ptid ?>"><?= e($ptname) ?></option><?php endforeach; ?>
+                                </select>
+                                <button type="submit" class="btn btn-sm">Hand over</button>
+                            </form>
+                        <?php endif; ?>
                         <form method="post" action="batch_students.php" class="inline-form" onsubmit="return confirm('Take this teacher off the batch?');">
                             <?= csrf_field() ?>
                             <input type="hidden" name="action" value="teacher_remove">
@@ -113,6 +156,7 @@ require __DIR__ . '/../includes/header.php';
                             <input type="hidden" name="subject_id" value="<?= (int)$t['subject_id'] ?>">
                             <button type="submit" class="btn btn-sm btn-danger">Take off</button>
                         </form>
+                        </span>
                     </li>
                 <?php endforeach; ?>
             </ul>
@@ -152,7 +196,27 @@ require __DIR__ . '/../includes/header.php';
             </form>
           <?= pp_close() ?>
         <?php else: ?>
-            <p class="cell-sub">No teacher accounts yet. Add one under <a href="<?= e(url('admin/staff.php')) ?>">Staff</a> with the role Teacher.</p>
+            <p class="cell-sub">No teacher accounts yet. Add one under <a href="<?= e(url('admin/staff.php')) ?>">Staff</a> with the role Teacher<?= $mayTeachSelf ? ', or teach it yourself' : '' ?>.</p>
+        <?php endif; ?>
+        <?php if ($mayTeachSelf): ?>
+          <?= pp_open('teachme', 'I will teach ' . $batch['name'], 'You join it as its teacher and work in the Teacher panel: its classes, attendance, homework, class tests and DPPs. Your admin pages stay as they are.', false) ?>
+            <form method="post" action="batch_students.php">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="teach_self">
+                <input type="hidden" name="id" value="<?= $id ?>">
+              <div class="pp-body">
+                <div class="form-group">
+                    <label class="form-label" for="tm-subject">Subject</label>
+                    <select id="tm-subject" name="subject_id" class="form-control">
+                        <option value="0">Every subject</option>
+                        <?php foreach ($subjectOptions as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <p class="cell-sub" style="margin: 0;">When a teacher comes, give them your place with Hand over: the batch and its classes still to come move to them.</p>
+              </div>
+              <div class="pp-foot"><a class="btn pp-close" href="<?= e(url($self)) ?>">Cancel</a><button type="submit" class="btn btn-primary">I will teach it</button></div>
+            </form>
+          <?= pp_close() ?>
         <?php endif; ?>
     </div>
 </div>

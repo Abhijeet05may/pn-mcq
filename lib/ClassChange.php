@@ -78,7 +78,7 @@ final class ClassChange
             $row += ['new_date' => $date, 'new_starts_at' => $start, 'new_ends_at' => $end, 'new_room' => $room];
         } else {
             $cover = (int)($in['cover_id'] ?? 0);
-            if ($cover > 0 && ($cover === $tid || !Db::value("SELECT 1 FROM admin_users WHERE id = ? AND role = 'teacher' AND is_active = 1", [$cover]))) {
+            if ($cover > 0 && ($cover === $tid || !Db::value('SELECT 1 FROM admin_users au WHERE au.id = ? AND au.is_active = 1 AND ' . Teaching::teacherSql('au'), [$cover]))) {
                 throw new InvalidArgumentException('Choose another teacher, or leave it to the admin.');
             }
             $row['cover_id'] = $cover ?: null;

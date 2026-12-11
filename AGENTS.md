@@ -4135,6 +4135,51 @@ teacher who was not on the batch). `lib/Batch.php` stays the only writer of
   it the buttons are not drawn and the actions are refused.
 - Test: `tools/test_teacher_batch_link.php`.
 
+## Later additions (no migration, 2.7.0)
+
+**An admin who teaches** (`lib/Teaching.php`; owner's request of 11 Dec 2026:
+an admin works as a teacher when no teacher is there, with a header button to
+the teacher's own panel). The super admin is not a teacher in this release.
+- An admin joins a batch only by their own press ("I will teach this batch" on
+  `admin/batch_students.php`, action `teach_self`) or the super admin's (the
+  picker lists admins only for them, `Batch::teacherOptions(true)`):
+  `Batch::addTeacher()` refuses anything else and needs the Control access
+  part `admin.teach` (admin column, on until locked). It uses no teacher seat
+  (`StaffLimit` counts the teacher role only).
+- **Whether an admin may work in the teacher panel is `Teaching::allowed()`**
+  (the part, and a batch they are on duty in that is switched on) and nowhere
+  else; `Teaching::mayTeach()` is the part alone.
+- **The teacher's hat:** `Auth::require(AREA_TEACHER)` calls `Auth::teachAs()`
+  for an admin; for that request only, `Auth::user()` / `Auth::role()` read as
+  a teacher (`as_teacher` set) and `Auth::teaching()` is true, so the menu,
+  `includes/offline_tests_page.php` and the other shared pages, every
+  `ROLE_TEACHER` check and `StaffAccess` behave exactly as for a teacher. The
+  session, the database row, `RoleUrl` (it reads the session) and the address
+  (`teacher/…`) stay the admin's; `Auth::realUser()` / `realRole()` read the
+  account as it is. A new check of "is this a teacher" reads `Auth::role()`
+  and gets this for free; a check of what the account really is reads
+  `realRole()`. Never store the hatted user in the session.
+- `StaffAccess::allows()`: a hatted admin holds the teachers' values, and
+  `teach.publish` / `teach.lectures_publish` as on (they could approve on the
+  admin side anyway).
+- The header: "Teacher panel" (`.panel-switch`) on admin pages while
+  `Teaching::allowed()`, "Admin panel" on teacher pages while
+  `Auth::teaching()`, both also in the menu under the name; the role line says
+  "Admin · Teacher panel"; Leave leaves the teacher menu; the bell asks
+  `qbank/notices.php?as=teacher` (and the full list `notifications.php?as=teacher`),
+  which call `Auth::teachAs()`.
+- An admin who teaches can be named on a weekly class of their batch
+  (`Timetable::saveSlot()`), be a substitute (`setCover()`,
+  `ClassChange` covers) and is on `Attendance::teachers()`, all through
+  `Teaching::teacherSql()`.
+- **Hand over** (`Batch::handOver()`, action `hand_over`, the admin's own row,
+  or any admin's for the super admin): the teacher takes the duty for the same
+  subject, `Timetable::handOver()` moves the batch's weekly classes and its
+  classes still to come (not done) of that subject, then the admin's duty is
+  removed; one transaction. Classes taught, attendance and marks keep who did
+  them.
+- Test: `tools/test_admin_teaching.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

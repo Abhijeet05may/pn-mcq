@@ -64,6 +64,20 @@ final class Timetable
     }
 
     /**
+     * A batch's classes move from one teacher to another (2.7.0,
+     * `Batch::handOver()`): its weekly classes, and its classes still to
+     * come that are not done, of that subject (0: every subject). A class
+     * already taught keeps who taught it; a substitute stays.
+     */
+    public static function handOver(int $batchId, int $fromId, int $toId, int $subjectId): void
+    {
+        $subj = $subjectId > 0 ? ' AND subject_id = ' . (int)$subjectId : '';
+        Db::run('UPDATE class_slots SET teacher_id = ? WHERE batch_id = ? AND teacher_id = ?' . $subj, [$toId, $batchId, $fromId]);
+        Db::run("UPDATE class_sessions SET teacher_id = ? WHERE batch_id = ? AND teacher_id = ? AND class_date >= CURDATE() AND status <> 'done'" . $subj,
+            [$toId, $batchId, $fromId]);
+    }
+
+    /**
      * Weekly classes still to hold whose named teacher is not on duty in
      * the batch (2.6.0). Such a teacher runs the class (`mayRun()`) but
      * the batch's students, homework and tests are not theirs, so the
@@ -115,7 +129,8 @@ final class Timetable
             throw new InvalidArgumentException('The last day comes before the first.');
         }
         $teacher = (int)($in['teacher_id'] ?? 0);
-        if ($teacher > 0 && !Db::value("SELECT 1 FROM admin_users WHERE id = ? AND role = 'teacher'", [$teacher])) {
+        // A teacher, or an admin who teaches this batch (2.7.0).
+        if ($teacher > 0 && !Db::value("SELECT 1 FROM admin_users WHERE id = ? AND (role = 'teacher' OR (role = 'admin' AND EXISTS (SELECT 1 FROM batch_teachers bt WHERE bt.admin_user_id = admin_users.id AND bt.batch_id = ?)))", [$teacher, $batchId])) {
             throw new InvalidArgumentException('Choose a teacher.');
         }
         $row = [
@@ -525,7 +540,8 @@ final class Timetable
             throw new InvalidArgumentException('That class has already been ' . ($c['status'] === 'done' ? 'taught' : 'cancelled') . '.');
         }
         if ($coverId !== null) {
-            if (!Db::value("SELECT 1 FROM admin_users WHERE id = ? AND role = 'teacher' AND is_active = 1", [$coverId])) {
+            // A teacher, or an admin who teaches (2.7.0).
+            if (!Db::value('SELECT 1 FROM admin_users au WHERE au.id = ? AND au.is_active = 1 AND ' . Teaching::teacherSql('au'), [$coverId])) {
                 throw new InvalidArgumentException('Choose a teacher.');
             }
             if ($coverId === $c['teacher_id']) {

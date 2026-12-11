@@ -96,11 +96,11 @@ $summary = $batchId ? Timetable::summary($batchId) : [];
 $subjects = Db::all('SELECT id, name FROM subjects ORDER BY name');
 // The batch's own teachers (on duty now) first, then every other teacher.
 $teachers = Db::all(
-    "SELECT au.id, au.display_name, MAX(bt.batch_id IS NOT NULL) AS here
+    "SELECT au.id, IF(au.role = 'admin', CONCAT(au.display_name, ' (admin)'), au.display_name) AS display_name, MAX(bt.batch_id IS NOT NULL) AS here
        FROM admin_users au LEFT JOIN batch_teachers bt ON bt.admin_user_id = au.id AND bt.batch_id = ?"
         . (Batch::teachersReady() ? ' AND ' . Teacher::onDutySql('bt') : '') . "
-      WHERE au.role = 'teacher' AND au.is_active = 1
-      GROUP BY au.id, au.display_name ORDER BY here DESC, au.display_name", [$batchId]);
+      WHERE au.is_active = 1 AND (au.role = 'teacher' OR (au.role = 'admin' AND bt.batch_id IS NOT NULL))
+      GROUP BY au.id, au.display_name, au.role ORDER BY here DESC, au.display_name", [$batchId]);
 $teachersHere = array_values(array_filter($teachers, static fn($t) => (int)$t['here'] === 1));
 $teachersElse = array_values(array_filter($teachers, static fn($t) => (int)$t['here'] !== 1));
 // Weekly classes whose teacher is not on the batch (2.6.0), across this admin's batches.

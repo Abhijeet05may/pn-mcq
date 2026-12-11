@@ -387,14 +387,53 @@ final class Auth
         return isset($_SESSION['staff']['id']);
     }
 
+    /**
+     * Set for one request while an admin works in the teacher panel (2.7.0,
+     * lib/Teaching.php): user() and role() then read as a teacher, so the
+     * menu, the shared pages and every teacher check behave as for one.
+     * Never kept in the session; the account stays an admin's.
+     */
+    private static bool $asTeacher = false;
+
     public static function user(): ?array
     {
-        return $_SESSION['staff'] ?? null;
+        $u = $_SESSION['staff'] ?? null;
+        return $u !== null && self::$asTeacher ? ['role' => ROLE_TEACHER, 'as_teacher' => true] + $u : $u;
     }
 
     public static function role(): ?string
     {
+        return self::$asTeacher ? ROLE_TEACHER : ($_SESSION['staff']['role'] ?? null);
+    }
+
+    /** The account as it really is, even in the teacher panel. */
+    public static function realUser(): ?array
+    {
+        return $_SESSION['staff'] ?? null;
+    }
+
+    public static function realRole(): ?string
+    {
         return $_SESSION['staff']['role'] ?? null;
+    }
+
+    /** Whether this request is an admin working in the teacher panel. */
+    public static function teaching(): bool
+    {
+        return self::$asTeacher;
+    }
+
+    /**
+     * Read as a teacher for the rest of this request, when the admin may
+     * teach (Teaching::allowed()). For a teacher page, and for the bell
+     * asked from one. Returns whether it took.
+     */
+    public static function teachAs(): bool
+    {
+        if (self::realRole() === ROLE_ADMIN && Teaching::allowed()) {
+            self::$asTeacher = true;
+        }
+        return self::$asTeacher;
     }
 
     /** True for anyone who may see results: an admin or the super admin. */
@@ -429,6 +468,14 @@ final class Auth
         if (!self::check() || !self::refresh()) {
             $_SESSION['_after_login'] = self::pathInsideApp((string)($_SERVER['REQUEST_URI'] ?? ''));
             redirect($area === AREA_SUPER ? 'super/login.php' : 'login.php');
+        }
+
+        // An admin who teaches works in the teacher panel as a teacher (2.7.0).
+        if ($area === AREA_TEACHER && self::realRole() === ROLE_ADMIN && !self::teachAs()) {
+            flash(Teaching::mayTeach()
+                ? 'You teach no batch yet. Open a batch and press "I will teach this batch".'
+                : 'Teaching batches is locked for you under Control access.', 'error');
+            redirect(self::homeFor(ROLE_ADMIN));
         }
 
         if (!self::canAccess($area)) {

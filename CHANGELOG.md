@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.7.0 — 11 December 2026
+
+No migration.
+
+- **An admin can teach a batch.** On a batch's page, **I will teach this
+  batch** puts the admin on it as its teacher, for a subject or every
+  subject. An admin puts only themselves on a batch; the super admin may put
+  any admin. It does not use a teacher seat of the package.
+- **Teacher panel button in the top bar.** Once an admin teaches a batch, the
+  top bar (and the menu under their name) shows **Teacher panel**. It opens
+  the teacher's own pages in the teacher's look: their menu, the dashboard
+  with today's classes, Start/End class, attendance, homework, class tests,
+  DPPs, doubts, report card remarks and tests on paper, for the batches they
+  teach. **Admin panel** in the same place goes back. Same sign-in; after
+  signing in an admin still lands on the admin dashboard. Leave is not asked
+  for through the teacher panel by an admin, and material and lectures they
+  add there need no review.
+- The timetable can name an admin who teaches the batch; such an admin can be
+  a substitute too, and is on the teaching hours sheet.
+- **Hand over.** When a teacher comes, the admin's row on the batch page has
+  "Give my place to…": the teacher takes the batch and its classes still to
+  come; classes already taught, attendance and marks keep who did them.
+- The super admin can lock it for admins under Control access ("Teach batches
+  (teacher panel)"); then the button and the panel are gone.
+
 ## 2.6.0 — 11 December 2026
 
 No migration.

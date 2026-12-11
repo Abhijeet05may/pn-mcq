@@ -483,7 +483,7 @@ final class Batch
             return [];
         }
         return Db::all(
-            'SELECT bt.admin_user_id, bt.subject_id, bt.added_at, ' . (self::teacherDatesReady() ? 'bt.starts_on, bt.ends_on,' : 'NULL AS starts_on, NULL AS ends_on,') . ' u.username, u.display_name, u.is_active, s.name AS subject_name
+            'SELECT bt.admin_user_id, bt.subject_id, bt.added_at, ' . (self::teacherDatesReady() ? 'bt.starts_on, bt.ends_on,' : 'NULL AS starts_on, NULL AS ends_on,') . ' u.username, u.display_name, u.is_active, u.role, s.name AS subject_name
                FROM batch_teachers bt
                JOIN admin_users u ON u.id = bt.admin_user_id
                LEFT JOIN subjects s ON s.id = bt.subject_id
@@ -610,8 +610,18 @@ final class Batch
             throw new InvalidArgumentException('That batch no longer exists.');
         }
         $t = Db::one('SELECT id, username, display_name, role FROM admin_users WHERE id = ?', [$staffId]);
-        if (!$t || $t['role'] !== ROLE_TEACHER) {
+        if (!$t || !in_array($t['role'], [ROLE_TEACHER, ROLE_ADMIN], true)) {
             throw new InvalidArgumentException('Choose a teacher from the list.');
+        }
+        // An admin who teaches (2.7.0): only by their own press, or by the super admin; and only with the part.
+        if ($t['role'] === ROLE_ADMIN) {
+            $byOwnOrSuper = $actor === null || (int)($actor['id'] ?? 0) === (int)$t['id'] || ($actor['role'] ?? '') === ROLE_SUPER;
+            if (!$byOwnOrSuper) {
+                throw new InvalidArgumentException('An admin puts only themselves on a batch; the super admin may put any admin.');
+            }
+            if (!Teaching::mayTeach(['id' => (int)$t['id'], 'role' => ROLE_ADMIN])) {
+                throw new InvalidArgumentException('Teaching batches is locked for that admin under Control access.');
+            }
         }
         $subject = $subjectId > 0 ? Subject::find($subjectId) : null;
         if ($subjectId > 0 && !$subject) {
@@ -627,6 +637,33 @@ final class Batch
         if ($n > 0) {
             StaffAudit::log('batch.teacher', (string)$batch['name'], ['teacher' => (string)($t['display_name'] ?: $t['username']),
                 'subject' => $subject ? (string)$subject['name'] : 'every subject', 'did' => 'added', 'from' => $startsOn, 'until' => $endsOn], $actor);
+        }
+    }
+
+    /**
+     * Give one's place on a batch to a teacher (2.7.0, an admin who taught it
+     * until a teacher came): the teacher takes the duty for the same subject,
+     * the weekly classes and the classes still to come move to them
+     * (`Timetable::handOver()`), and the duty is taken off. Classes already
+     * taught, attendance and marks keep who did them.
+     */
+    public static function handOver(int $batchId, int $fromId, int $subjectId, int $toId, ?array $actor = null): void
+    {
+        if (!Db::value('SELECT 1 FROM batch_teachers WHERE batch_id = ? AND admin_user_id = ? AND subject_id = ?', [$batchId, $fromId, max(0, $subjectId)])) {
+            throw new InvalidArgumentException('That place on the batch is no longer theirs.');
+        }
+        if ($toId === $fromId || !Db::value("SELECT 1 FROM admin_users WHERE id = ? AND role = 'teacher' AND is_active = 1", [$toId])) {
+            throw new InvalidArgumentException('Choose the teacher who takes the batch.');
+        }
+        Db::begin();
+        try {
+            self::addTeacher($batchId, $toId, $subjectId, $actor);
+            Timetable::handOver($batchId, $fromId, $toId, $subjectId);
+            self::removeTeacher($batchId, $fromId, $subjectId, $actor);
+            Db::commit();
+        } catch (Throwable $e) {
+            Db::rollback();
+            throw $e;
         }
     }
 
@@ -683,13 +720,23 @@ final class Batch
         return self::$teacherDates;
     }
 
-    /** Active teacher accounts, for the picker: id => name. */
-    public static function teacherOptions(): array
+    /**
+     * Active teacher accounts, for the picker: id => name. With admins (the
+     * super admin's picker, 2.7.0) the admins who may teach follow, marked.
+     */
+    public static function teacherOptions(bool $withAdmins = false): array
     {
         $out = [];
         try {
             foreach (Db::all("SELECT id, username, display_name FROM admin_users WHERE role = 'teacher' AND is_active = 1 ORDER BY display_name, username") as $r) {
                 $out[(int)$r['id']] = (string)($r['display_name'] ?: $r['username']);
+            }
+            if ($withAdmins) {
+                foreach (Db::all("SELECT id, username, display_name FROM admin_users WHERE role = 'admin' AND is_active = 1 ORDER BY display_name, username") as $r) {
+                    if (Teaching::mayTeach(['id' => (int)$r['id'], 'role' => ROLE_ADMIN])) {
+                        $out[(int)$r['id']] = (string)($r['display_name'] ?: $r['username']) . ' (admin)';
+                    }
+                }
             }
         } catch (PDOException $e) {
             // Before migration 043 there is no teacher role yet.

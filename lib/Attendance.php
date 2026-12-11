@@ -401,7 +401,8 @@ final class Attendance
     /** Teachers an admin may see, for pickers and reports. */
     public static function teachers(): array
     {
-        return Db::all("SELECT au.id, au.display_name FROM admin_users au WHERE au.role = 'teacher' AND au.is_active = 1" . self::staffScope('au') . ' ORDER BY au.display_name');
+        // Teachers, and admins who teach (2.7.0).
+        return Db::all('SELECT au.id, au.display_name FROM admin_users au WHERE ' . Teaching::teacherSql('au') . ' AND au.is_active = 1' . self::staffScope('au') . ' ORDER BY au.display_name');
     }
 
     /** How many of these staff have punched in for the day today (the admin's dashboard). */

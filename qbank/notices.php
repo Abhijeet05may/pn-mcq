@@ -21,6 +21,10 @@ if (!Auth::check()) {
     exit(json_encode(['error' => 'signed_out']));
 }
 Auth::require(AREA_QBANK);
+// Asked from the teacher panel by an admin who teaches (2.7.0): the teacher's news.
+if (($_GET['as'] ?? '') === 'teacher') {
+    Auth::teachAs();
+}
 $staff = Auth::user() ?? [];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {

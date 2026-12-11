@@ -71,7 +71,10 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-myreport' => ['My report', 'teacher/my_report.php'],
     'teacher-feedback' => ['My feedback', 'teacher/my_feedback.php'],
     'teacher-salary' => ['My salary slips', 'teacher/my_salary.php'],
+    // An admin who teaches (2.7.0) takes no leave through the teacher panel.
+  ] + (Auth::teaching() ? [] : [
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
+  ]) + [
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
   ]];
 }
@@ -471,7 +474,15 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
           }
       }
       $headerUser = Auth::user();
-      $headerRole = StaffLogin::roleLabel((string)Auth::role());
+      $headerRole = Auth::teaching() ? 'Admin · Teacher panel' : StaffLogin::roleLabel((string)Auth::role());
+      // An admin who teaches (2.7.0): the way between the two panels.
+      $panelSwitch = null;
+      if (Auth::teaching()) {
+          $panelSwitch = ['Admin panel', url('admin/dashboard.php'), 'Back to your admin pages', '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'];
+      } elseif (Auth::realRole() === ROLE_ADMIN && Teaching::allowed()) {
+          $panelSwitch = ['Teacher panel', url('teacher/index.php'), 'Your batches: classes, attendance, homework and tests', '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5"/>'];
+      }
+      $ntAs = Auth::teaching() ? '?as=teacher' : '';
       $headerInitials = '';
       if ($headerUser) {
           foreach (array_slice(preg_split('/\s+/u', trim((string)$headerUser['name'])) ?: [], 0, 2) as $headerWord) {
@@ -526,17 +537,23 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
           <?php if ($headerUser): ?>
             <?php // The bell (lib/Notices.php, assets/js/notices.js). Without script it is a link to the full list. ?>
             <div class="nt-menu" id="nt-menu">
-              <a class="nt-btn" id="nt-btn" href="<?= e(url('qbank/notifications.php')) ?>" role="button" aria-expanded="false" aria-controls="nt-pop"
+              <a class="nt-btn" id="nt-btn" href="<?= e(url('qbank/notifications.php') . $ntAs) ?>" role="button" aria-expanded="false" aria-controls="nt-pop"
                  aria-label="Notifications" title="Notifications"
-                 data-src="<?= e(url('qbank/notices.php')) ?>" data-csrf="<?= e(csrf_token()) ?>">
+                 data-src="<?= e(url('qbank/notices.php') . $ntAs) ?>" data-csrf="<?= e(csrf_token()) ?>">
                 <?= $headerIc('<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/>') ?>
                 <span class="nt-badge" id="nt-badge" hidden></span>
               </a>
               <div class="nt-pop" id="nt-pop" hidden>
-                <div class="nt-head"><b>Notifications</b><a href="<?= e(url('qbank/notifications.php')) ?>">See all</a></div>
+                <div class="nt-head"><b>Notifications</b><a href="<?= e(url('qbank/notifications.php') . $ntAs) ?>">See all</a></div>
                 <ul class="nt-list" id="nt-list" aria-live="polite"><li class="nt-empty">Loading…</li></ul>
               </div>
             </div>
+          <?php endif; ?>
+
+          <?php if ($panelSwitch): ?>
+            <a class="header-link panel-switch<?= Auth::teaching() ? ' is-teaching' : '' ?>" href="<?= e($panelSwitch[1]) ?>" title="<?= e($panelSwitch[2]) ?>">
+              <?= $headerIc($panelSwitch[3]) ?><span><?= e($panelSwitch[0]) ?></span>
+            </a>
           <?php endif; ?>
 
           <a class="header-link" href="<?= e(url('')) ?>" target="_blank" rel="noopener" title="Open the student site in a new tab">
@@ -563,6 +580,9 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
                     <span class="pill <?= Auth::isSuper() ? 'pill-warn' : '' ?>"><?= e($headerRole) ?></span>
                   </div>
                 </div>
+                <?php if ($panelSwitch): ?>
+                  <a class="user-pop-item" href="<?= e($panelSwitch[1]) ?>"><?= $headerIc($panelSwitch[3]) ?><?= e($panelSwitch[0]) ?></a>
+                <?php endif; ?>
                 <a class="user-pop-item" href="<?= e(url('')) ?>" target="_blank" rel="noopener">
                   <?= $headerIc('<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>') ?>Open the student site
                 </a>

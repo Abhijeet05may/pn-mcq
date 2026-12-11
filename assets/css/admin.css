@@ -488,6 +488,9 @@ a:hover {
 }
 .header-link:hover { background: var(--surface-sunken); color: var(--text-primary); }
 .header-link svg { width: 16px; height: 16px; }
+/* An admin who teaches (2.7.0): the way between the admin panel and the teacher panel. */
+.header-link.panel-switch { border: 1px solid var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 600; border-radius: var(--radius-pill); }
+.header-link.panel-switch:hover { background: var(--accent); color: var(--text-on-accent); }
 
 /* A teacher's class on now or next today (includes/header.php, assets/js/teacher-today.js). */
 .tt-chip {

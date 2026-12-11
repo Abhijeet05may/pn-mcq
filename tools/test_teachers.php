@@ -104,13 +104,14 @@ try {
     Batch::addTeacher($b2, $staff['t1'], 0, $A);
     $mine = Batch::ofTeacher($staff['t1']);
     check('a teacher is put on batches, for a subject or every subject', count($mine) === 2 && str_contains((string)$mine[0]['subjects'] . (string)$mine[1]['subjects'], 'Every subject'));
+    // An admin teaches only by their own press, or the super admin's (2.7.0, tools/test_admin_teaching.php).
     $threw = false;
     try {
-        Batch::addTeacher($b1, $staff['ad'], 0, $A);
+        Batch::addTeacher($b1, $staff['ad'], 0, $T);
     } catch (InvalidArgumentException $e) {
         $threw = true;
     }
-    check('only a teacher account can be put on a batch', $threw);
+    check('nobody else puts an admin on a batch', $threw);
     Batch::removeTeacher($b2, $staff['t1'], 0, $A);
     check('a teacher is taken off a batch', count(Batch::ofTeacher($staff['t1'])) === 1);
     check('putting on and taking off is in the staff audit', (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'batch.teacher' AND staff_id = ?", [$staff['ad']]) === 4);
@@ -195,7 +196,7 @@ try {
     $again = $sign("zz_te_t2_$tag", 'newpass99');
     check('and signs in with it', http($again, 'teacher/index.php', null, PAGE)['code'] === 200);
     check('the teacher is in the staff sign-in history', (bool)Db::value("SELECT 1 FROM staff_logins WHERE admin_user_id = ? AND result = 'ok'", [$staff['t2']]));
-    check('an admin cannot open the teacher pages', http($ad, 'teacher/index.php', null, PAGE)['code'] === 302);
+    check('an admin on no batch cannot open the teacher pages', http($ad, 'teacher/index.php', null, PAGE)['code'] === 302);
 } finally {
     Db::run("DELETE FROM staff_permissions WHERE audience IN ('role:admin', 'role:editor', 'role:teacher')");
     foreach ($savedPerm as $row) {

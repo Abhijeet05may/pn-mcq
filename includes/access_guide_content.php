@@ -425,6 +425,10 @@ return [
             'hi' => ['"Institute at a glance": mahine ke admission, paisa, haazri, result. Har hissa tabhi dikhta hai jab woh page bhi khul sake.', 'Institute at a glance band.'],
             'en' => ['"Institute at a glance": the month\'s admissions, money, attendance and results, each part only as far as its own page is open.', 'Institute at a glance is locked.'],
         ],
+        'admin.teach' => [
+            'hi' => ['Admin khud ko batch ka teacher bana sakta hai ("Ye batch main padhaunga") aur top bar ke "Teacher panel" se teacher ki tarah kaam kar sakta hai: classes, haazri, homework, class test, DPP.', 'Admin batch par khud ko nahi jod sakta aur Teacher panel nahi khulta; admin ke baaki pages waise hi.'],
+            'en' => ['An admin may put themselves on a batch as its teacher ("I will teach this batch") and work as a teacher from "Teacher panel" in the top bar: classes, attendance, homework, class tests, DPPs.', 'The admin cannot put themselves on a batch and the Teacher panel does not open; their admin pages stay as they are.'],
+        ],
         'teach.students' => [
             'hi' => ['Apne batches aur students: naam, roll number, marks. Mobile ya email kabhi nahi. Students at risk ki teacher list bhi isi par.', 'Teacher apne students nahi dekh sakta; iske neeche ke parts (attempts, reports, feedback, assign) bhi band.'],
             'en' => ['Their own batches and students: name, roll number, marks. Never a mobile or email. Their at-risk list rests on it too.', 'The teacher sees no student; the parts under it (attempts, reports, feedback, assign) are locked too.'],
