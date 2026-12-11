@@ -7,6 +7,15 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.9.3 — 11 December 2026
+
+No migration.
+
+- **A teacher marks a class in a window** (owner's request): on My classes,
+  Mark and Ask to change open a window over the page instead of a form
+  squeezed into the table row, so the table no longer scrolls sideways. The
+  dashboard's "Mark taught" opens the same window.
+
 ## 2.9.2 — 11 December 2026
 
 No migration.

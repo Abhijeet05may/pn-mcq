@@ -180,7 +180,7 @@ try {
     // ---- Mark taught and back ---------------------------------------------------------------------
     $monday = Timetable::monday($today);
     $cl = http($t, 'teacher/classes.php?week=' . $monday . '&mark=slot-' . $over . '-' . $today);
-    check('the class\'s Mark form is open, with the way back', preg_match('#<tr id="c-slot-' . $over . '-' . $today . '".*?<details class="tt-mark" open>.*?name="back" value="home"#s', $cl['body']) === 1);
+    check('the class\'s Mark form is open, with the way back', preg_match('#<dialog class="pp" id="pp-m-slot-' . $over . '-' . $today . '"[^>]* open>.*?name="back" value="home"#s', $cl['body']) === 1);
     check('only that class\'s', substr_count($cl['body'], 'name="back" value="home"') === 1);
     $r = http($t, 'teacher/classes.php', ['_csrf' => csrf($cl['body']), 'action' => 'mark', 'key' => "slot-$over-$today", 'status' => 'done', 'week' => $monday, 'back' => 'home', 'topic' => "Topic $tag"]);
     check('saving goes back to the dashboard', $r['code'] === 302 && str_ends_with($r['location'], '/index.php#today'), $r['location']);

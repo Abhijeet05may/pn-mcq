@@ -123,6 +123,8 @@ $area      = AREA_TEACHER;
 $navKey    = 'teacher-classes';
 // The extra class form is a window (1.94.0), open again with what was typed when it came back refused.
 $formOpen = $errors && ($_POST['action'] ?? '') === 'extra';
+// Each class's Mark and Ask to change forms are windows too (2.9.3), printed after the table.
+$windows = [];
 require __DIR__ . '/../includes/header.php';
 ?>
 <?= pp_assets() ?>
@@ -172,63 +174,16 @@ require __DIR__ . '/../includes/header.php';
                                 <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
                             <?php endif; ?>
                             <?php if (empty($c['holiday'])): ?>
-                            <?php $markHere = $markKey === $c['key']; ?>
-                            <details class="tt-mark"<?= $markHere ? ' open' : '' ?>>
-                                <summary class="btn btn-sm">Mark</summary>
-                                <form method="post" action="classes.php" class="tt-form">
-                                    <?= csrf_field() ?>
-                                    <input type="hidden" name="action" value="mark"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
-                                    <?php if ($markHere): ?><input type="hidden" name="back" value="home"><?php endif; ?>
-                                    <?php if ($chapters[$c['batch_id']]): ?>
-                                        <label class="cell-sub">Chapter taught
-                                            <select name="chapter_id" class="form-control">
-                                                <option value="0">—</option>
-                                                <?php foreach ($chapters[$c['batch_id']] as $ch): ?><option value="<?= (int)$ch['id'] ?>" <?= (int)$c['chapter_id'] === (int)$ch['id'] ? 'selected' : '' ?>><?= e((string)$ch['name']) ?></option><?php endforeach; ?>
-                                            </select>
-                                        </label>
-                                    <?php endif; ?>
-                                    <label class="cell-sub">Topic <input type="text" name="topic" class="form-control" maxlength="255" value="<?= e((string)$c['topic']) ?>" placeholder="Projectile motion: range and height"></label>
-                                    <label class="cell-sub">Word for the students <span>(needed to cancel)</span> <input type="text" name="note" class="form-control" maxlength="500" value="<?= e((string)$c['note']) ?>"></label>
-                                    <label class="cell-sub">Live class link <input type="url" name="live_link" class="form-control" maxlength="500" value="<?= e((string)$c['live_link']) ?>" placeholder="https://"></label>
-                                    <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                                        <?php if ($date <= $today): ?><button type="submit" name="status" value="done" class="btn btn-sm btn-primary">Taught</button><?php endif; ?>
-                                        <button type="submit" name="status" value="cancelled" class="btn btn-sm btn-danger">Cancel class</button>
-                                        <button type="submit" name="status" value="scheduled" class="btn btn-sm">Save as scheduled</button>
-                                    </div>
-                                </form>
-                            </details>
+                            <?= pp_button('m-' . $c['key'], 'Mark', 'btn btn-sm') ?>
+                            <?php // The window is printed after the table (a form inside a table row is drawn badly). ?>
+                            <?php $windows[] = ['mark', $c, $date]; ?>
                             <?php endif; ?>
                             <?php if ($asking && $c['status'] === 'scheduled' && strtotime($c['date'] . ' ' . $c['starts_at']) > time()): ?>
                                 <?php if ($c['session_id'] && isset($waiting[$c['session_id']])): ?>
                                     <span class="pill">Request waiting</span>
                                 <?php else: ?>
-                                    <details class="tt-mark">
-                                        <summary class="btn btn-sm">Ask to change</summary>
-                                        <form method="post" action="classes.php" class="tt-form">
-                                            <?= csrf_field() ?>
-                                            <input type="hidden" name="action" value="ask"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
-                                            <label class="cell-sub">What
-                                                <select name="kind" class="form-control">
-                                                    <option value="reschedule">Move it to another time</option>
-                                                    <option value="substitute">A substitute takes it</option>
-                                                </select>
-                                            </label>
-                                            <label class="cell-sub">New day (to move) <input type="date" name="new_date" class="form-control" min="<?= e($today) ?>"></label>
-                                            <span style="display: flex; gap: 6px;">
-                                                <label class="cell-sub">From <input type="time" name="new_starts_at" class="form-control"></label>
-                                                <label class="cell-sub">To <input type="time" name="new_ends_at" class="form-control"></label>
-                                            </span>
-                                            <label class="cell-sub">Room <span>(optional)</span> <input type="text" name="new_room" class="form-control" maxlength="60"></label>
-                                            <label class="cell-sub">Substitute (for a substitute)
-                                                <select name="cover_id" class="form-control">
-                                                    <option value="0">Let the admin choose</option>
-                                                    <?php foreach ($colleagues as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
-                                                </select>
-                                            </label>
-                                            <label class="cell-sub">Why <input type="text" name="reason" class="form-control" maxlength="500" required placeholder="Board exam duty that morning"></label>
-                                            <button type="submit" class="btn btn-sm btn-primary">Ask the admin</button>
-                                        </form>
-                                    </details>
+                                    <?= pp_button('a-' . $c['key'], 'Ask to change', 'btn btn-sm') ?>
+                                    <?php $windows[] = ['ask', $c, $date]; ?>
                                 <?php endif; ?>
                             <?php endif; ?>
                             <?php // Only the teacher who added an extra class removes it; a class the admin moved here stays. ?>
@@ -246,6 +201,96 @@ require __DIR__ . '/../includes/header.php';
         </div>
     <?php endif; ?>
 </div>
+
+<?php foreach ($windows as [$kind, $c, $date]):
+    $when = (string)$c['batch_name'] . ' · ' . date('D j M', (int)strtotime($date)) . ' · '
+        . Timetable::time($c['starts_at']) . ' – ' . Timetable::time($c['ends_at'])
+        . (($c['subject_name'] ?? '') !== '' ? ' · ' . $c['subject_name'] : '');
+    $wid = ($kind === 'mark' ? 'm-' : 'a-') . $c['key']; ?>
+<?php if ($kind === 'mark'): $markHere = $markKey === $c['key']; ?>
+<?= pp_open($wid, 'Mark this class', $when, $markHere) ?>
+    <form method="post" action="classes.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="mark"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+        <?php if ($markHere): ?><input type="hidden" name="back" value="home"><?php endif; ?>
+        <div class="pp-body">
+            <?php if ($chapters[$c['batch_id']]): ?>
+                <div class="form-group">
+                    <label class="form-label" for="<?= e($wid) ?>-ch">Chapter taught</label>
+                    <select id="<?= e($wid) ?>-ch" name="chapter_id" class="form-control">
+                        <option value="0">—</option>
+                        <?php foreach ($chapters[$c['batch_id']] as $ch): ?><option value="<?= (int)$ch['id'] ?>" <?= (int)$c['chapter_id'] === (int)$ch['id'] ? 'selected' : '' ?>><?= e((string)$ch['name']) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+            <?php endif; ?>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-topic">Topic</label>
+                <input type="text" id="<?= e($wid) ?>-topic" name="topic" class="form-control" maxlength="255" value="<?= e((string)$c['topic']) ?>" placeholder="Projectile motion: range and height">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-note">Word for the students <span class="cell-sub">needed to cancel</span></label>
+                <input type="text" id="<?= e($wid) ?>-note" name="note" class="form-control" maxlength="500" value="<?= e((string)$c['note']) ?>" placeholder="Class moved to Saturday">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-link">Live class link <span class="cell-sub">optional</span></label>
+                <input type="url" id="<?= e($wid) ?>-link" name="live_link" class="form-control" maxlength="500" value="<?= e((string)$c['live_link']) ?>" placeholder="https://">
+            </div>
+        </div>
+        <div class="pp-foot">
+            <button type="submit" name="status" value="cancelled" class="btn btn-danger" style="margin-right: auto;">Cancel class</button>
+            <button type="submit" name="status" value="scheduled" class="btn">Save as scheduled</button>
+            <?php if ($date <= $today): ?><button type="submit" name="status" value="done" class="btn btn-primary">Taught</button><?php endif; ?>
+        </div>
+    </form>
+<?= pp_close() ?>
+<?php else: ?>
+<?= pp_open($wid, 'Ask to change this class', $when) ?>
+    <form method="post" action="classes.php">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="ask"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+        <div class="pp-body">
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-kind">What</label>
+                <select id="<?= e($wid) ?>-kind" name="kind" class="form-control">
+                    <option value="reschedule">Move it to another time</option>
+                    <option value="substitute">A substitute takes it</option>
+                </select>
+            </div>
+            <div class="pp-grid">
+                <div class="form-group">
+                    <label class="form-label" for="<?= e($wid) ?>-day">New day <span class="cell-sub">to move</span></label>
+                    <input type="date" id="<?= e($wid) ?>-day" name="new_date" class="form-control" min="<?= e($today) ?>">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="<?= e($wid) ?>-from">From</label>
+                    <input type="time" id="<?= e($wid) ?>-from" name="new_starts_at" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="<?= e($wid) ?>-to">To</label>
+                    <input type="time" id="<?= e($wid) ?>-to" name="new_ends_at" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="<?= e($wid) ?>-room">Room <span class="cell-sub">optional</span></label>
+                    <input type="text" id="<?= e($wid) ?>-room" name="new_room" class="form-control" maxlength="60">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-cover">Substitute <span class="cell-sub">for a substitute</span></label>
+                <select id="<?= e($wid) ?>-cover" name="cover_id" class="form-control">
+                    <option value="0">Let the admin choose</option>
+                    <?php foreach ($colleagues as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-why">Why</label>
+                <input type="text" id="<?= e($wid) ?>-why" name="reason" class="form-control" maxlength="500" required placeholder="Board exam duty that morning">
+            </div>
+        </div>
+        <div class="pp-foot"><?= pp_cancel() ?><button type="submit" class="btn btn-primary">Ask the admin</button></div>
+    </form>
+<?= pp_close() ?>
+<?php endif; ?>
+<?php endforeach; ?>
 
 <?php if ($requests): ?>
 <div class="panel" id="requests">
@@ -332,12 +377,5 @@ require __DIR__ . '/../includes/header.php';
             </form>
 <?= pp_close() ?>
 <?php endif; ?>
-
-<style>
-    .tt-mark { display: inline-block; text-align: left; }
-    .tt-mark summary { list-style: none; cursor: pointer; }
-    .tt-mark summary::-webkit-details-marker { display: none; }
-    .tt-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; min-width: 260px; }
-</style>
 
 <?php require __DIR__ . '/../includes/footer.php'; ?>
