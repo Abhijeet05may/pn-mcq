@@ -180,6 +180,14 @@ try {
     $apage = http($jad, "admin/chat.php?tab=all&t=$t1");
     check('the admin reads it, and the reading is noted for the super admin', $apage['code'] === 200 && str_contains($apage['body'], 'Draw the velocity-time graph')
         && (bool)Db::value("SELECT 1 FROM staff_data_views WHERE staff_id = ? AND student_id = ? AND page = 'admin/chat.php'", [$staff['ad'], $sA]));
+    // 2.10.6: opened plainly with nothing of their own unread, the page opens where the office's messages wait.
+    Chat::start($vP, 'office:' . $sA, 'Fees', 'When is the next instalment due?');
+    $want = Chat::unreadCount($vAd) === 0 ? 'office' : 'mine';
+    $plain = http($jad, 'admin/chat.php')['body'];
+    check('the admin\'s page opens on the tab with something waiting (' . $want . ')',
+        (bool)preg_match('#href="[^"]*admin/chat\.php\?tab=' . $want . '"\s*aria-current="page"#', $plain)
+        && str_contains($plain, 'chat.php?tab=mine"'), $want);
+    check('asking for Mine keeps Mine', (bool)preg_match('#chat\.php\?tab=mine"\s*aria-current="page"#', http($jad, 'admin/chat.php?tab=mine')['body']));
 
     // ---- closed, duty ended, daily limit ------------------------------------------------------------
     Chat::setOpen($vAd, $t1, false);
@@ -210,7 +218,7 @@ try {
     // ---- data and switches ----------------------------------------------------------------------------
     $exp = MyData::export($sA)['messages'] ?? [];
     check('the student\'s download has their conversations', count($exp) >= 3 && ($exp[0]['messages'][0]['text'] ?? '') === 'Sir, can you explain question 4?');
-    check('the parent\'s download has theirs', count(Guardian::export($pid)['messages'] ?? []) === 1);
+    check('the parent\'s download has theirs', count(Guardian::export($pid)['messages'] ?? []) === 2); // the teacher's and the office's (2.10.6)
     check('the Privacy Policy says the office can read conversations', str_contains(http($ja, 'privacy.php')['body'], 'office can read every conversation'));
     set_setting('feature_chat', '0');
     check('switched off: the page is gone', http($ja, 'student/chat.php')['code'] === 404 && http($jt, 'teacher/chat.php')['code'] === 404);

@@ -133,6 +133,16 @@ html.s-drawer-open, html.s-drawer-open body { overflow: hidden; }
 .s-side-nav .s-live { margin-left: auto; width: 8px; height: 8px; border-radius: 50%; background: var(--s-warn); box-shadow: 0 0 0 3px var(--s-warn-soft); flex: none; }
 .s-side-nav .s-live + .s-num { margin-left: 8px; }
 .s-side-nav .s-live.s-due { background: var(--s-primary); box-shadow: 0 0 0 3px var(--s-primary-soft); }
+/* Exams that are not the student's own, folded (2.10.6). */
+.s-side-more > summary {
+    display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 12px; border-radius: 10px;
+    list-style: none; cursor: pointer; color: var(--s-ink-faint); font-size: 13.5px; font-weight: 600; white-space: nowrap;
+}
+.s-side-more > summary::-webkit-details-marker { display: none; }
+.s-side-more > summary:hover { background: var(--s-sunken); color: var(--s-ink); }
+.s-side-more > summary svg { width: 16px; height: 16px; transition: transform .15s ease; }
+.s-side-more[open] > summary svg { transform: rotate(90deg); }
+.s-side-more > summary:focus-visible { outline: 2px solid var(--s-primary); outline-offset: 2px; }
 .s-side-nav .s-xlink.x-green[aria-current="page"] { background: var(--s-x-green-soft); color: var(--s-x-green); }
 .s-side-nav .s-xlink.x-blue[aria-current="page"] { background: var(--s-x-blue-soft); color: var(--s-x-blue); }
 .s-side-nav .s-xlink.x-purple[aria-current="page"] { background: var(--s-x-purple-soft); color: var(--s-x-purple); }
@@ -676,7 +686,7 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     html.s-mini .s-side-fold svg { transform: rotate(180deg); }
     html.s-mini .s-side-nav { padding: 6px 10px 12px; }
     html.s-mini .s-side-group + .s-side-group { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--s-line-soft); }
-    html.s-mini .s-side-nav a { justify-content: center; padding: 0; }
+    html.s-mini .s-side-nav a, html.s-mini .s-side-more > summary { justify-content: center; padding: 0; }
     html.s-mini .s-side-nav a[aria-current="page"]::before { left: -10px; }
     html.s-mini .s-side-foot { align-items: center; padding: 12px 8px; }
     html.s-mini .s-side-user { padding: 0; }

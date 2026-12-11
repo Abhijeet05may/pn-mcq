@@ -10,18 +10,29 @@
  * Every option carries its course (data-category) and subject (data-subject)
  * for the pages that narrow the list in the browser.
  *
- * $selected: one chapter id or a list. $label: 'name-course' ("Optics — NEET")
- * or 'name'.
+ * $selected: one chapter id or a list. $label: 'name-course' ("Optics — NEET"),
+ * 'name', or 'grouped' (2.10.6): names only, under a heading per course (with
+ * its subject in front once there are several), so a teacher's long list does
+ * not repeat the course on every line.
  */
 function chapter_options(array $rows, int|array $selected = 0, string $label = 'name-course'): string
 {
     $sel = array_map('intval', (array)$selected);
-    $group = count(array_unique(array_map(static fn(array $r): int => (int)($r['subject_id'] ?? 0), $rows))) > 1;
+    $subjects = count(array_unique(array_map(static fn(array $r): int => (int)($r['subject_id'] ?? 0), $rows))) > 1;
+    $heading = static function (array $r) use ($label, $subjects): string {
+        $subject = (string)($r['subject_name'] ?? '') !== '' ? (string)$r['subject_name'] : 'Other';
+        if ($label !== 'grouped') {
+            return $subject;
+        }
+        $course = (string)($r['category'] ?? '') !== '' ? (string)$r['category'] : 'Other';
+        return $subjects ? $subject . ' · ' . $course : $course;
+    };
+    $group = $label === 'grouped' ? count(array_unique(array_map($heading, $rows))) > 1 : $subjects;
     $out = '';
     $open = null;
     foreach ($rows as $r) {
         if ($group) {
-            $g = (string)($r['subject_name'] ?? '') !== '' ? (string)$r['subject_name'] : 'Other';
+            $g = $heading($r);
             if ($g !== $open) {
                 $out .= ($open !== null ? '</optgroup>' : '') . '<optgroup label="' . e($g) . '">';
                 $open = $g;

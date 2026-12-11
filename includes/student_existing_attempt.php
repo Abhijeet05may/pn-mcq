@@ -15,7 +15,11 @@ student_shell_start('Test in progress');
 
     <div class="s-note warn">
         <strong><?= e($existingTitle) ?></strong>
-        <?= (int)$existingAnswered ?> answered · about <?= (int)$existingMinutes ?> min left. The clock keeps running.
+        <?php if (!empty($existingUntimed) && ($existingDeadline ?? '') !== ''): ?>
+            <?= (int)$existingAnswered ?> answered · no time limit, open until <?= e(fmt_datetime($existingDeadline)) ?>.
+        <?php else: ?>
+            <?= (int)$existingAnswered ?> answered · about <?= (int)$existingMinutes ?> min left. The clock keeps running.
+        <?php endif; ?>
     </div>
 
     <form method="post" action="start.php" class="s-card" style="display: flex; flex-direction: column; gap: 10px;">

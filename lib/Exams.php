@@ -59,19 +59,9 @@ final class Exams
     public static function forStudent(?int $sid): string
     {
         $offered = self::offered();
-        if ($sid !== null && $offered) {
-            $mine = [(string)Db::value('SELECT course FROM students WHERE id = ?', [$sid])];
-            $ids = Batch::idsOf($sid);
-            if ($ids) {
-                $mine = array_merge($mine, array_column(Db::all(
-                    "SELECT DISTINCT category FROM batches WHERE category IS NOT NULL AND id IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY id',
-                    array_values($ids)), 'category'));
-            }
-            foreach ($mine as $exam) {
-                if ($exam !== '' && in_array($exam, $offered, true)) {
-                    return $exam;
-                }
-            }
+        $mine = self::mine($sid);
+        if ($mine) {
+            return $mine[0];
         }
         foreach ($offered as $exam) {
             if (self::mockPapers($exam)) {
@@ -79,6 +69,29 @@ final class Exams
             }
         }
         return (string)($offered[0] ?? '');
+    }
+
+    /**
+     * The exams that are a student's own, of those offered: the course they
+     * prepare for first, then the courses of the batches they are in now.
+     * [] for a guest or a student with neither (2.10.6, the sidebar).
+     *
+     * @return list<string>
+     */
+    public static function mine(?int $sid): array
+    {
+        $offered = self::offered();
+        if ($sid === null || !$offered) {
+            return [];
+        }
+        $mine = [(string)Db::value('SELECT course FROM students WHERE id = ?', [$sid])];
+        $ids = Batch::idsOf($sid);
+        if ($ids) {
+            $mine = array_merge($mine, array_column(Db::all(
+                "SELECT DISTINCT category FROM batches WHERE category IS NOT NULL AND id IN (" . implode(',', array_fill(0, count($ids), '?')) . ') ORDER BY id',
+                array_values($ids)), 'category'));
+        }
+        return array_values(array_unique(array_filter($mine, static fn($e): bool => $e !== '' && in_array($e, $offered, true))));
     }
 
     /** @return list<array> the full mock papers listed under one exam */

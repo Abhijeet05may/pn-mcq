@@ -78,6 +78,21 @@ try {
     check('the Mocks tab opens it', str_contains($h, e('student/select.php?mode=mock&exam=' . urlencode($mineX))));
     $h = $b->get('student/select.php?mode=mock');
     check('the mock page with no exam named opens it', str_contains($h, e(Exams::label($mineX)) . ' full mock tests'));
+    // 2.10.6: the student's own exam stands first; the others fold under "Other exams".
+    check('the student\'s own exams', Exams::mine($sid) === [$mineX] && Exams::mine(null) === []);
+    $side = substr($h, (int)strpos($h, 'class="s-side-nav"'));
+    $side = substr($side, 0, (int)strpos($side, '</nav>'));
+    $more = (int)strpos($side, 's-side-more');
+    check('own exam before the fold, the others inside it', $more > 0
+        && strpos($side, 'exam=' . urlencode($mineX)) < $more
+        && substr_count(substr($side, $more), 'class="s-xlink') === count($offeredX) - 1
+        && substr_count($side, 'class="s-xlink') === count($offeredX));
+    check('the fold is closed on the student\'s own exam', !preg_match('/class="s-side-more" open/', $h));
+    $otherX = array_values(array_diff($offeredX, [$mineX]))[0] ?? '';
+    if ($otherX !== '') {
+        $h = $b->get('student/select.php?mode=mock&exam=' . urlencode($otherX));
+        check('another exam\'s page opens the fold', str_contains($h, 'class="s-side-more" open') && clean($h));
+    }
     Db::run('UPDATE exam_patterns SET opens_at = ? WHERE id = ?', [date('Y-m-d H:i:s', time() + 86400), $pid]);
     $h = $b->get('student/select.php?mode=mock&exam=NEET');
     check('a paper not open yet is upcoming, with no start button for it', str_contains($h, 'data-st="soon"') && str_contains($h, 'Opens '));

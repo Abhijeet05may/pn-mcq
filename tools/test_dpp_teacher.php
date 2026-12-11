@@ -291,6 +291,7 @@ try {
 
     $in = http($sa, "student/instructions.php?mode=teacher&t=$x");
     check('the instructions say no time limit', $in['code'] === 200 && str_contains($in['body'], 'DPP from your teacher') && str_contains($in['body'], 'Hand in by') && str_contains($in['body'], 'no time limit'));
+    check('"Good to know" speaks of no clock (2.10.6)', str_contains($in['body'], 'There is no time limit') && !str_contains($in['body'], 'The clock keeps running') && !str_contains($in['body'], 'When time runs out'));
     http($sa, 'student/start.php', ['_csrf' => csrf($in['body']), 'mode' => 'teacher', 't' => $x, 'ui_mode' => 'modern']);
     $a = TeacherTest::attemptOf($x, $students['A']);
     check('the paper runs until the DPP closes', $a && (int)$a['result_hidden'] === 0 && abs(strtotime((string)$a['deadline_at']) - strtotime((string)$test['closes_at'])) <= 1, json_encode([$a['deadline_at'] ?? null, $test['closes_at']]));

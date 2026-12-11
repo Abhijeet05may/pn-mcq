@@ -7,6 +7,29 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.6 — 11 December 2026
+
+No migration. The last of the first-time-user walkthrough (points 13 to 16;
+17, a clear "Handed in" after homework, came in 2.10.4).
+
+- **Plain words for staff.** Decision numbers ("F32") are gone from the
+  page tips and Control access.
+- **The admin's Conversations open where a message waits.** Opened with
+  nothing of their own unread but a student or parent waiting for the
+  office, the page opens on "To the office", not an empty "Mine".
+- **Shorter chapter lists for teachers.** In the class test and DPP
+  builders, the question editor, the pool and lectures, chapters sit under
+  a heading for their course instead of each carrying "— IIT-JEE Mains".
+- **A student's own exam first.** The sidebar's Full mock tests show the
+  student's course (and their batches' courses) first; the other exams
+  fold under "Other exams", which opens when one of them is the page.
+- **A DPP's instructions speak of no clock.** "Good to know" says there is
+  no time limit and when it is handed in, and "Test in progress" says
+  until when it is open, never "about 4000 min left".
+- **The result page reads plainly.** A section named after its question
+  type ("Single correct") says it once, and "Where the marks went" says
+  "1 question · 5 marks lost", with a line on why a wrong answer loses 5.
+
 ## 2.10.5 — 11 December 2026
 
 No migration. More from the first-time-user walkthrough, for an admin who

@@ -1059,7 +1059,10 @@ no chapters of its own needs that exam to offer a bank (setting
 `exam_banks`), or it finds no questions. **Which exam's papers open when none
 is named** (the phone's Mocks tab, `select.php?mode=mock`) is
 `Exams::forStudent()` (2.10.4): the student's course, else a course of a
-batch they are in, else the first exam with papers. Test: `tools/test_exam_pages.php`.
+batch they are in, else the first exam with papers. **A student's own exams
+are `Exams::mine()`** (2.10.6): the sidebar lists them first and folds the
+others under "Other exams" (`.s-side-more`), open while one of them is the
+page. Test: `tools/test_exam_pages.php`.
 
 ## Later additions (migration 028)
 
@@ -2754,6 +2757,9 @@ students and parents may start, the admin may read every conversation).
   the `--s-` tokens are defined on every page, so a staff page must never
   fall back to them) and `assets/js/chat.js`
   (asks the page every 30 seconds; the host has no live connection).
+  An admin opening the page with no tab named, nothing of their own unread
+  and an office thread waiting lands on "To the office" (2.10.6); every tab
+  link, Mine included, names its tab.
 - Email: the optional kind `chat_unread` (a Profile switch), one per thread at
   most every `EMAIL_GAP_MIN` after `EMAIL_AFTER_MIN` unread, from
   `cron/mail.php`. Bell: unread threads for teachers and admins, office threads
@@ -3648,7 +3654,9 @@ Biology and any subject the admin adds, beside Physics). Subjects existed
   subject among the rows the chapters sit under their subject's name; with
   one, the list looks as before. A list grouped by course uses
   `chapter_group()` ("Physics · NEET" once there are subjects). A new chapter
-  picker uses them. The AI generator kept its own subject filter.
+  picker uses them. A teacher's pickers pass `'grouped'` (2.10.6): names
+  alone, under a heading per course (subject · course with several
+  subjects), never "Optics — NEET" on every line. The AI generator kept its own subject filter.
 - **A subject list for one batch is `Subject::forBatch()`** (2.10.5): the
   subjects its course teaches, every subject when it has no course or the
   course names none. Used by the batch's teacher windows, the timetable and

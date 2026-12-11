@@ -1521,7 +1521,7 @@ final class Help
         'admin/chat.php' => [
             'Conversations with students, parents and teachers.',
             [
-                'Mine: conversations you are in. To the office: what students and parents wrote to the office; any admin of the student\'s branch can answer, and answering adds you to it. All about students: every conversation about a student of your branches (decision F32).',
+                'Mine: conversations you are in. To the office: what students and parents wrote to the office; any admin of the student\'s branch can answer, and answering adds you to it. All about students: every conversation about a student of your branches.',
                 'Opening someone else\'s conversation about a student is noted for the super admin, as opening a student\'s record is.',
                 'Close a conversation to stop anyone writing in it; open it again later. Both are in Staff activity.',
                 'New message: write to any teacher, or find a student by name or roll number to write to them or their parents. No mobile number or email is shown to anyone.',

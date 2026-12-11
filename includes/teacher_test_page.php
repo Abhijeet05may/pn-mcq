@@ -288,7 +288,7 @@ require __DIR__ . '/header.php';
                     <label class="form-label" for="p-ch">Chapter</label>
                     <select id="p-ch" name="pchapter" class="form-control" onchange="this.form.submit()">
                         <option value="0">Every chapter</option>
-                        <?= chapter_options($chapters, $poolChapter) ?>
+                        <?= chapter_options($chapters, $poolChapter, 'grouped') ?>
                     </select>
                 </div>
                 <noscript><div class="form-group"><button type="submit" class="btn">Show</button></div></noscript>
@@ -322,7 +322,7 @@ require __DIR__ . '/header.php';
                     <label class="form-label" for="b-ch">Chapter</label>
                     <select id="b-ch" name="chapter_id" class="form-control" required>
                         <option value="">Choose</option>
-                        <?= chapter_options($chapters) ?>
+                        <?= chapter_options($chapters, 0, 'grouped') ?>
                     </select>
                 </div>
                 <div class="form-group">

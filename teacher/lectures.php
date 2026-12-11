@@ -79,7 +79,7 @@ require __DIR__ . '/../includes/header.php';
                             <?php foreach ($batches as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$form['batch_id'] === (int)$b['id'] ? 'selected' : '' ?>><?= e((string)$b['name']) ?></option><?php endforeach; ?></select></div>
                     <div class="form-group"><label class="form-label" for="l-ch">Chapter <span class="cell-sub">optional</span></label>
                         <select id="l-ch" name="chapter_id" class="form-control"><option value="0">—</option>
-                            <?= chapter_options($chapters, (int)$form['chapter_id']) ?></select></div>
+                            <?= chapter_options($chapters, (int)$form['chapter_id'], 'grouped') ?></select></div>
                 </div>
                 <p class="cell-sub" style="margin: 0;">YouTube: upload the video as <b>Unlisted</b>, then paste its link. Anyone with the link can watch it there<?= count(Lectures::providers()) > 1 ? ', so use the institute\'s video host for videos that must stay with your students' : '' ?>.</p>
               </div>

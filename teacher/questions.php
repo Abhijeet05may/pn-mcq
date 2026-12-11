@@ -49,7 +49,7 @@ require __DIR__ . '/../includes/header.php';
                 <label class="form-label" for="f-ch">Chapter</label>
                 <select id="f-ch" name="chapter" class="form-control">
                     <option value="0">Every chapter</option>
-                    <?= chapter_options($chapters, $chapter) ?>
+                    <?= chapter_options($chapters, $chapter, 'grouped') ?>
                 </select>
             </div>
             <div class="form-group">

@@ -16,10 +16,16 @@
 function chat_handle(array $v, string $self): array
 {
     $isAdmin = $v['kind'] === 'staff' && in_array($v['role'], [ROLE_ADMIN, ROLE_SUPER], true);
-    $tab = $isAdmin && in_array($_GET['tab'] ?? '', ['office', 'all'], true) ? (string)$_GET['tab'] : 'mine';
+    $asked = (string)($_GET['tab'] ?? '');
+    $tab = $isAdmin && in_array($asked, ['office', 'all'], true) ? $asked : 'mine';
     $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
     $error = null;
     $tid = (int)($_GET['t'] ?? $_POST['t'] ?? 0);
+    // Opened plainly with nothing unread of their own but students waiting for the office: open on the office's tab (2.10.6).
+    if ($isAdmin && $asked === '' && $tid === 0 && $_SERVER['REQUEST_METHOD'] === 'GET' && empty($_GET['new'])
+        && Chat::unreadCount($v) === 0 && Chat::officeWaiting($v)) {
+        $tab = 'office';
+    }
 
     // The poll: new messages after an id, as HTML to append.
     if (isset($_GET['poll'])) {
@@ -182,7 +188,8 @@ function chat_render(array $v, array $s, string $self): void
 {
     $isAdmin = $v['kind'] === 'staff' && in_array($v['role'], [ROLE_ADMIN, ROLE_SUPER], true);
     $tabQ = $s['tab'] !== 'mine' ? '&tab=' . $s['tab'] : '';
-    $listUrl = url($self . ($s['tab'] !== 'mine' ? '?tab=' . $s['tab'] : ''));
+    // An admin's Mine names itself, so it is not turned into the office's tab (chat_handle()).
+    $listUrl = url($self . ($s['tab'] !== 'mine' || $isAdmin ? '?tab=' . $s['tab'] : ''));
     $t = $s['thread'];
     $open = $t || $s['new'];
     $back = '<a class="c-back" href="' . e($listUrl) . '"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All conversations</a>';
@@ -319,7 +326,7 @@ function chat_render(array $v, array $s, string $self): void
             <?php if ($isAdmin): ?>
                 <nav class="c-tabs" aria-label="Which conversations">
                     <?php foreach (['mine' => 'Mine', 'office' => 'To the office', 'all' => 'All about students'] as $k => $l): ?>
-                        <a href="<?= e(url($self . ($k !== 'mine' ? '?tab=' . $k : ''))) ?>" <?= $s['tab'] === $k ? 'aria-current="page"' : '' ?>><?= e($l) ?></a>
+                        <a href="<?= e(url($self . '?tab=' . $k)) ?>" <?= $s['tab'] === $k ? 'aria-current="page"' : '' ?>><?= e($l) ?></a>
                     <?php endforeach; ?>
                 </nav>
             <?php endif; ?>

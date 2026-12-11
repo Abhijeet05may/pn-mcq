@@ -101,6 +101,15 @@ try {
     check('the chosen chapter is selected', preg_match('#value="' . $chId . '"[^>]*selected#', $html) === 1);
     $one = chapter_options(array_values(array_filter($rows, static fn($r) => (int)$r['subject_id'] === Subject::DEFAULT_ID)));
     check('chapters of one subject: no headings, as before', !str_contains($one, '<optgroup'));
+    // 2.10.6: 'grouped' puts the course in a heading, never after each name.
+    $two = [['id' => 1, 'name' => 'Optics', 'category' => 'NEET', 'subject_id' => 1, 'subject_name' => 'Physics'],
+            ['id' => 2, 'name' => 'Waves', 'category' => 'IIT-JEE Mains', 'subject_id' => 1, 'subject_name' => 'Physics']];
+    $g = chapter_options($two, 2, 'grouped');
+    check('grouped: a heading per course, names alone', str_contains($g, '<optgroup label="NEET">') && str_contains($g, '<optgroup label="IIT-JEE Mains">')
+        && str_contains($g, '>Optics</option>') && !str_contains($g, ' — ') && preg_match('#value="2"[^>]*selected#', $g) === 1);
+    check('grouped with one course: no heading', !str_contains(chapter_options([$two[0]], 0, 'grouped'), '<optgroup'));
+    $two[1]['subject_id'] = 2; $two[1]['subject_name'] = 'Chemistry';
+    check('grouped across subjects: subject · course', str_contains(chapter_options($two, 0, 'grouped'), '<optgroup label="Chemistry · IIT-JEE Mains">'));
     [$w, $p] = Question::listWhere(['subject_id' => $sid]);
     check('the list filters by subject through the chapter',
         (int)Db::value("SELECT COUNT(*) FROM questions q LEFT JOIN chapters c ON c.id = q.chapter_id WHERE $w", $p) === 1);

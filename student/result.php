@@ -347,22 +347,27 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
     <?php
     $lost = $report['lost'];
     $anyLost = $lost['guess'][0] + $lost['rushed'][0] + $lost['concept'][0] > 0;
-    if ($anyLost || $report['guesses']['count'] > 0): ?>
+    if ($anyLost || $report['guesses']['count'] > 0):
+        // In plain words (2.10.6): "1 question · 5 marks lost", never "1 Q · −5".
+        $lostLine = static function (array $l): string {
+            $m = round((float)$l[1], 2);
+            return $l[0] . ' question' . ($l[0] === 1 ? '' : 's') . ' · ' . $m . ' mark' . ($m == 1 ? '' : 's') . ' lost';
+        }; ?>
         <section class="s-card">
             <h2>Where the marks went</h2>
             <ul class="s-list">
                 <?php if ($lost['rushed'][0]): ?>
                     <?php // "Not fully right": wrong, or part marks (a JEE Advanced multiple, a written answer). ?>
                     <li><span>Rushed, not fully right <span class="s-small">— answered much faster than your average</span></span>
-                        <b><?= $lost['rushed'][0] ?> Q · −<?= e((string)round($lost['rushed'][1], 2)) ?></b></li>
+                        <b><?= e($lostLine($lost['rushed'])) ?></b></li>
                 <?php endif; ?>
                 <?php if ($lost['concept'][0]): ?>
                     <li><span>Took time, not fully right <span class="s-small">— a topic to revise</span></span>
-                        <b><?= $lost['concept'][0] ?> Q · −<?= e((string)round($lost['concept'][1], 2)) ?></b></li>
+                        <b><?= e($lostLine($lost['concept'])) ?></b></li>
                 <?php endif; ?>
                 <?php if ($lost['guess'][0]): ?>
                     <li><span>Guessed, not fully right</span>
-                        <b><?= $lost['guess'][0] ?> Q · −<?= e((string)round($lost['guess'][1], 2)) ?></b></li>
+                        <b><?= e($lostLine($lost['guess'])) ?></b></li>
                 <?php endif; ?>
                 <?php if ($report['guesses']['count'] > 0):
                     $net = round($report['guesses']['net'], 2); ?>
@@ -370,7 +375,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                         <b>net <?= $net > 0 ? '+' : '' ?><?= e((string)$net) ?></b></li>
                 <?php endif; ?>
             </ul>
-            <p class="s-small" style="margin: 8px 0 0;">Marks lost are counted against full marks. Tag questions Sure, 50-50 or Guess during the test to see more here.</p>
+            <p class="s-small" style="margin: 8px 0 0;">Marks lost are the marks a question could have given you, plus any cut for a wrong answer: for example, with +4 for right and −1 for wrong, one wrong answer loses 5. Questions you left blank are not counted here. Tag questions Sure, 50-50 or Guess during the test to see more here.</p>
         </section>
     <?php endif;
 
@@ -528,7 +533,10 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                 <div>
                     <div class="s-row-title">Question <?= $idx + 1 ?></div>
                     <div class="s-small">
-                        <?= e($q['section_name'] ?? 'Section') ?> · <?= e($q['question_type'] === 'subjective' ? 'Written answer' : (QUESTION_TYPES[$q['question_type']] ?? $q['question_type'])) ?>
+                        <?php // A section named after its type ("Single correct") says it once (2.10.6).
+                        $qSec = (string)($q['section_name'] ?? 'Section');
+                        $qKind = $q['question_type'] === 'subjective' ? 'Written answer' : (string)(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']); ?>
+                        <?= e($qSec) ?><?= strcasecmp(trim($qSec), $qKind) !== 0 ? ' · ' . e($qKind) : '' ?>
                         <?php if (!empty($ans['time_spent_sec'])): ?> · <?= e(fmt_duration((int)$ans['time_spent_sec'])) ?><?php endif; ?>
                     </div>
                     <?php if ($statsOn && isset(ItemStats::LEVELS[$level])): ?>

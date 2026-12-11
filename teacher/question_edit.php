@@ -114,7 +114,7 @@ $cancelHref = url('teacher/questions.php');
               <label for="f-chap" class="qe-label">Chapter</label>
               <select name="chapter_id" id="f-chap" class="form-control" required>
                 <option value="">Choose a chapter</option>
-                <?= chapter_options($chapters, (int)$q['chapter_id']) ?>
+                <?= chapter_options($chapters, (int)$q['chapter_id'], 'grouped') ?>
               </select>
             </div>
             <div class="qe-field">

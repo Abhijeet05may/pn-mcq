@@ -88,10 +88,16 @@ function student_menu(): array
 
     // Each exam's full mock tests, as their own group: a badge in the
     // exam's colour, how many papers it lists, and a dot while one is live.
+    // A student's own exams come first; the others fold under "Other exams" (2.10.6),
+    // so a JEE student is not shown NEET and BITSAT papers as their own.
+    $own = Exams::mine($id === null ? null : (int)$id);
+    $offeredExams = Exams::offered();
+    $order = $own ? array_merge($own, array_values(array_diff($offeredExams, $own))) : $offeredExams;
     $exams = [];
-    foreach (Exams::offered() as $exam) {
+    foreach ($order as $exam) {
         $papers = Exams::mockPapers($exam);
         $exams[] = [
+            'other' => $own && !in_array($exam, $own, true),
             'key'   => 'exam:' . $exam,
             'label' => Exams::label($exam),
             'badge' => Exams::badge($exam),
@@ -344,7 +350,15 @@ function student_shell_start(string $title, string $active = '', array $opts = [
             <div class="s-side-group">
                 <?php if ($label !== ''): ?><div class="s-side-label"><?= e($label) ?></div><?php endif; ?>
                 <?php if ($items === 'exams'): ?>
-                    <?php foreach ($exams as $x) echo $examLink($x); ?>
+                    <?php $others = array_filter($exams, static fn(array $x): bool => $x['other']);
+                    foreach ($exams as $x) if (!$x['other']) echo $examLink($x);
+                    if ($others):
+                        $otherOpen = in_array($active, array_column($others, 'key'), true); ?>
+                        <details class="s-side-more"<?= $otherOpen ? ' open' : '' ?>>
+                            <summary title="Other exams"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="s-tx">Other exams</span><span class="s-num"><?= count($others) ?></span></summary>
+                            <?php foreach ($others as $x) echo $examLink($x); ?>
+                        </details>
+                    <?php endif; ?>
                 <?php else: ?>
                     <?php foreach ($items as $it) echo $link($it); ?>
                 <?php endif; ?>

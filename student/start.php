@@ -182,6 +182,10 @@ if (!empty($_SESSION['attempt_id'])) {
                 [(int)$existing['id']]
             );
             $existingMinutes = (int)ceil(Attempt::secondsLeft($existing) / 60);
+            // A DPP has no clock: its deadline is the day it closes (2.10.6).
+            $existingUntimed = ($existing['mode'] ?? '') === 'teacher' && !empty($existing['teacher_test_id'])
+                && TeacherTest::untimed(TeacherTest::find((int)$existing['teacher_test_id']) ?? []);
+            $existingDeadline = (string)($existing['deadline_at'] ?? '');
             $carry = [
                 'mode'       => $mode,
                 'chapters'   => implode(',', $chapterIds),

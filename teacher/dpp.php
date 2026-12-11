@@ -132,7 +132,7 @@ require __DIR__ . '/../includes/header.php';
                                 <label class="form-label" for="dpp-chap">Chapter</label>
                                 <select id="dpp-chap" name="chapter_id" class="form-control" required>
                                     <option value="">Choose</option>
-                                    <?= chapter_options($chapters, (int)$ai['chapter_id']) ?>
+                                    <?= chapter_options($chapters, (int)$ai['chapter_id'], 'grouped') ?>
                                 </select>
                             </div>
                             <?php if ($topics): ?>

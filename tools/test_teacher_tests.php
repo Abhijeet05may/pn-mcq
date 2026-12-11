@@ -242,6 +242,8 @@ try {
     $r = http($sa, 'student/result.php');
     check('the student sees the score and answers now', str_contains($r['body'], 'Your score') && str_contains($r['body'], "ZZ pool multi $tag"));
     check('a teacher\'s question offers no bank report', substr_count($r['body'], 'Report a mistake in this question') === 2);
+    check('a section named after its type says it once (2.10.6)', !str_contains($r['body'], 'Single correct · Single correct') && str_contains($r['body'], 'Single correct'));
+    check('marks lost are in plain words', !str_contains($r['body'], ' Q · −'));
     http($sa, 'student/report_question.php', ['_csrf' => csrf($r['body']), 'question_id' => $byPool['single'], 'reason' => 'answer']);
     check('and a report of one is refused', !Db::value('SELECT 1 FROM question_reports WHERE question_id = ?', [$byPool['single']]));
     $before = (int)Db::value('SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ?', [$students['A']]);

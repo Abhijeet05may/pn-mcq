@@ -331,8 +331,13 @@ student_shell_start('Instructions', $group ? 'groups' : ($ttest ? ($isDpp ? 'dpp
                 <h2>Good to know</h2>
                 <ul class="s-small" style="margin: 0; padding-left: 18px; display: grid; gap: 6px; color: var(--s-ink);">
                     <li>Your answer is saved the moment you pick it. If the internet drops, it is kept on your phone and sent when the connection returns.</li>
-                    <li>If you close the page, come back and the test resumes where you left it. The clock keeps running meanwhile.</li>
-                    <li>When time runs out the test is submitted for you, with every answer you have given.</li>
+                    <?php if (!empty($untimed)): ?>
+                        <li>There is no time limit. If you close the page, come back any time before it closes and carry on where you left it.</li>
+                        <li>Press Submit when you are done. If you have not by <?= e(fmt_datetime((string)$ttest['closes_at'])) ?>, it is handed in for you, with every answer you have given.</li>
+                    <?php else: ?>
+                        <li>If you close the page, come back and the test resumes where you left it. The clock keeps running meanwhile.</li>
+                        <li>When time runs out the test is submitted for you, with every answer you have given.</li>
+                    <?php endif; ?>
                     <?php if (Attempt::strictReady() && !empty($pattern['strict_mode'])): ?>
                         <li><b>Strict mode:</b> the test is sat in full screen. Leaving it covers the paper until you go back, and is counted for your teacher to see; the clock keeps running. Copying the paper is off.</li>
                     <?php endif; ?>
