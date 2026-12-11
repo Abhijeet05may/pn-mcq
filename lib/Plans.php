@@ -220,6 +220,11 @@ final class Plans
         if ($ai === null || $ai > 0) {
             $out[] = 'AI teacher' . ($ai === null ? '' : ': ' . $ai . ' answers a day');
         }
+        // A student's own DPP written by the AI (2.8.0); off in the Control Panel is a 0 already.
+        $od = $v('own_dpp');
+        if (($od === null || $od > 0) && OwnDpp::ready()) {
+            $out[] = 'Your own DPPs made by the AI' . ($od === null ? '' : ': ' . $od . ' a day');
+        }
         $d = $v('doubts_per_day');
         if ($d === null || $d > 0) {
             $out[] = 'Ask a teacher' . ($d === null ? '' : ': ' . $d . ' doubt' . ($d === 1 ? '' : 's') . ' a day');

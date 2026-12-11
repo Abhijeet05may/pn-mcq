@@ -308,7 +308,11 @@ try {
     // ---- the switches -----------------------------------------------------------------------------------
     $set('feature_dpp', '0');
     check('switched off, the teacher page is gone', http($t, 'teacher/dpp.php')['code'] === 404);
-    check('and the student\'s menu leaves it', !str_contains(http($sa, 'student/home.php')['body'], 'student/dpp.php'));
+    // A student who may make their own DPP (2.8.0) keeps the page, without the teacher's.
+    check('the student\'s DPP page loses the teacher\'s DPPs', !str_contains(http($sa, 'student/dpp.php?tab=teacher')['body'], "ZZ DPP $tag"));
+    $set('feature_own_dpp', '0');
+    check('and with own DPPs off too, the menu leaves it', !str_contains(http($sa, 'student/home.php')['body'], 'student/dpp.php'));
+    $set('feature_own_dpp', '1');
     $set('feature_dpp', '1');
     Db::insert('staff_permissions', ['audience' => 'role:teacher', 'perm_key' => 'teach.dpp', 'value' => 0]);
     StaffAccess::reset();

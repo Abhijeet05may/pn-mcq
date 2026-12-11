@@ -7,6 +7,32 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.8.0 — 11 December 2026
+
+Migration **098** (`pn_db_update.php`).
+
+- **A student makes their own DPP with the AI.** On the DPP page, **Make new**:
+  a chapter of their course (a topic if they like), the level, 5, 10 or 15
+  questions and the kinds. The AI writes them and a second AI solves each one
+  without the answer; **only the questions both agree on are kept**, and the
+  others are written again. In about a minute the DPP opens on the test screen
+  (three minutes a question), and the marks and solutions show as soon as it
+  is handed in.
+- **My DPPs** lists them with their marks; the Results page has a "My DPPs"
+  tab. The DPP page now has up to four tabs: From your teacher, My DPPs, Make
+  new and Files; the menu shows DPP to any student who may make one, even
+  without a batch.
+- **How many a day** is the Feature access value "Own DPPs with the AI a day":
+  guest 0, free user 1, institute student 5, each plan 5 (shown on plan
+  cards). It counts when a DPP is started, even one stopped half way. It does
+  not use the student's AI teacher answers.
+- These questions are the student's own: never in the question bank, never in
+  anyone else's paper, not reported to the bank (a note says a teacher has not
+  checked them; a doubt is the way to ask), not retried ("Make another DPP"
+  instead), not a test for "tests a day", and no result email.
+- Switched off in the Control Panel as "Own DPPs with the AI"; it needs the
+  AI generator's key.
+
 ## 2.7.0 — 11 December 2026
 
 No migration.

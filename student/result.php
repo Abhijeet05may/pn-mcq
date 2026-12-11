@@ -52,7 +52,7 @@ $keyWindow = $showResult ? KeyChallenge::window($attempt) : null;
 $provisional = $keyWindow !== null && KeyChallenge::provisional($attempt);
 $myChallenges = $keyWindow !== null ? KeyChallenge::forAttempt($attemptId) : [];
 $challengesLeft = KeyChallenge::MAX_PER_PAPER - count($myChallenges);
-$retryable = $showResult && $attempt['mode'] !== 'teacher'
+$retryable = $showResult && !in_array($attempt['mode'], ['teacher', 'dpp'], true)
     && (int)$attempt['total_questions'] > (int)$attempt['correct_count']
     && Access::allows('retry_practice', null, (string)($attempt['category'] ?? ''));
 
@@ -103,7 +103,7 @@ require_once __DIR__ . '/../includes/mistake_chips.php';
 
 $testTitle = $attempt['mode'] === 'mock'
     ? (Db::value('SELECT name FROM exam_patterns WHERE id = ?', [(int)$attempt['pattern_id']]) ?: 'Mock test')
-    : (in_array($attempt['mode'], ['daily', 'group', 'teacher'], true) ? Attempt::title($attempt)
+    : (in_array($attempt['mode'], ['daily', 'group', 'teacher', 'dpp'], true) ? Attempt::title($attempt)
     : Attempt::chapterLabel((string)(Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) ?: ''), $attempt['chapter_ids'] ?? null) . ' practice');
 // What the student said went wrong with each wrong answer (Notebook::MISTAKE_TYPES).
 $mistakeTypes = Student::id() !== null && $showResult
@@ -210,6 +210,9 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                     <?= csrf_field() ?>
                     <button type="submit" class="s-btn">Retry the <?= (int)$attempt['total_questions'] - (int)$attempt['correct_count'] ?> I missed</button>
                 </form>
+            <?php endif; ?>
+            <?php if ($attempt['mode'] === 'dpp' && OwnDpp::offered(Student::id())): ?>
+                <a class="s-btn" href="<?= e(url('student/dpp.php?tab=new')) ?>">Make another DPP</a>
             <?php endif; ?>
             <?php if ($showResult): ?>
                 <button type="button" class="s-btn outline" onclick="window.print()">Print / PDF</button>
@@ -488,8 +491,12 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
     ?>
     <div class="s-head" style="margin-top: 8px;">
         <h1 style="font-size: 20px;">Review answers</h1>
-        <p>Your answer, the correct one and the marks for each question. If a question or its answer looks wrong, report it and a teacher will check.</p>
-        <?php if ($statsOn): ?>
+        <?php if ($attempt['mode'] === 'dpp'): /* A student's own DPP (2.8.0): their questions alone, never the bank's. */ ?>
+            <p>Your answer, the correct one and the marks for each question. The AI wrote these questions for you and a second AI checked each one; a teacher has not. If one looks wrong, ask a doubt.</p>
+        <?php else: ?>
+            <p>Your answer, the correct one and the marks for each question. If a question or its answer looks wrong, report it and a teacher will check.</p>
+        <?php endif; ?>
+        <?php if ($statsOn && $attempt['mode'] !== 'dpp'): ?>
             <p class="s-small">Each question shows its level and how the other students who sat it did.<?php if ($withoutShare): ?> The shares show once enough students have sat a question.<?php endif; ?></p>
         <?php endif; ?>
     </div>
@@ -697,6 +704,8 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                          is the one place they can tell it is wrong. */ ?>
                 <?php if (($q['source'] ?? '') === 'teacher'): ?>
                     <?php /* A class test's own question: the teacher hears of a mistake through a doubt. */ ?>
+                <?php elseif (($q['source'] ?? '') === 'dpp'): ?>
+                    <p class="s-small s-muted" style="margin: 0;">Written by the AI for your DPP and solved again by a second AI. A teacher has not checked it: if it looks wrong, ask a doubt.</p>
                 <?php elseif (isset($reported[(int)$q['id']])): ?>
                     <p class="s-small" style="margin: 0; color: var(--s-ok);">Reported. Thank you — a teacher will look at this question.</p>
                 <?php else: ?>

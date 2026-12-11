@@ -22,7 +22,7 @@ $showResult = get_setting('show_result_to_student') === '1';
 
 const RESULTS_PER_PAGE = 30;
 // A DPP a teacher set (migration 097) is a teacher's paper too, so it sits under the same tab.
-$kinds = ['practice' => 'Practice', 'mock' => 'Mock tests', 'teacher' => Features::on('dpp') ? 'Class tests & DPPs' : 'Class tests', 'group' => 'Group tests', 'daily' => 'Daily revision'];
+$kinds = ['practice' => 'Practice', 'mock' => 'Mock tests', 'teacher' => Features::on('dpp') ? 'Class tests & DPPs' : 'Class tests', 'group' => 'Group tests', 'daily' => 'Daily revision', 'dpp' => 'My DPPs'];
 $base = "FROM quiz_attempts a
           LEFT JOIN exam_patterns p ON p.id = a.pattern_id
           LEFT JOIN chapters c ON c.id = a.chapter_id
@@ -88,6 +88,7 @@ $title = static function (array $a): string {
         'mock' => (string)($a['pattern_name'] ?: 'Mock test'),
         'group' => (string)($a['group_title'] ?: 'Group test'),
         'teacher' => (string)($a['teacher_title'] ?: 'Class test'),
+        'dpp' => 'My DPP: ' . (string)($a['chapter_name'] ?: 'practice'),
         default => Attempt::chapterLabel($a['chapter_name'], $a['chapter_ids'] ?? null) . ' practice',
     };
 };
@@ -100,6 +101,7 @@ $icons = [
     'teacher'  => '<path d="M9 4h6v3H9z"/><path d="M9 5.5H6.5A1.5 1.5 0 0 0 5 7v12.5A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5V7a1.5 1.5 0 0 0-1.5-1.5H15M9 12l2 2 4-4"/>',
     'group'    => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-3.5-5.8"/>',
     'daily'    => '<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+    'dpp'      => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
     'tests'    => '<path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/>',
     'avg'      => '<circle cx="12" cy="12" r="9"/><path d="M8 15l3-3 2 2 3-4"/>',
     'target'   => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>',

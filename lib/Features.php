@@ -71,6 +71,7 @@ final class Features
         'notes'        => ['Study notes', 'content', 'Notes staff upload and students read on the site.', 'Students and staff'],
         'posters'      => ['Posters carousel', 'content', 'Pictures that turn at the top of the dashboard and the test lists.', 'Students and staff'],
         'ai_teacher'   => ['AI teacher (students)', 'ai', 'Explain with AI, a similar question, the test review and the weekly plan. Needs the AI helper on (AI helpers).', 'Students'],
+        'own_dpp'      => ['Own DPPs with the AI', 'ai', 'A student asks the AI for a DPP of a chapter (level, length, kinds); each question is solved again by a second AI and only the ones both agree on are kept, then the student does it at once and sees the result. Never in the question bank. How many a day is set under Feature access. Needs the AI generator\'s key (AI settings).', 'Students'],
         'ai_ask'       => ['AI teacher page', 'ai', 'A page where a student asks the AI teacher any study question, typed or as a photo, and can send an answer on to a teacher as a doubt. Conversations are kept six months and the office can read them. Needs AI teacher (students) on; closed while a test of theirs is running.', 'Students and admins'],
         'ai_generator' => ['AI generator', 'ai', 'AI writes draft questions for staff to review before they reach the bank.', 'Staff'],
         'ai_fixer'     => ['AI fixer', 'ai', 'AI checks the bank (wording, LaTeX, solutions, options, keys and figures) and proposes fixes.', 'Staff'],
@@ -90,7 +91,7 @@ final class Features
      * needs the owner's own account, money taken online, the owner's product
      * for outside teachers, the AI with its running cost, and branches.
      */
-    public const PRESET_SKIP = ['videos', 'zoom', 'messaging', 'tutors', 'fees_online', 'branches', 'ai_teacher', 'ai_ask', 'ai_generator', 'ai_fixer'];
+    public const PRESET_SKIP = ['videos', 'zoom', 'messaging', 'tutors', 'fees_online', 'branches', 'ai_teacher', 'ai_ask', 'own_dpp', 'ai_generator', 'ai_fixer'];
 
     /**
      * Starting sets of features for a kind of institute (F79): key => [name,
@@ -138,6 +139,7 @@ final class Features
         'daily_set' => 'daily_set', 'group_tests' => 'group_tests', 'retry_practice' => 'notebook',
         'progress' => 'progress', 'doubts_per_day' => 'doubts', 'leaderboard' => 'leaderboard',
         'exam_center' => 'exam_center', 'notes' => 'notes', 'ai_per_day' => 'ai_teacher', 'lectures' => 'videos',
+        'own_dpp' => 'own_dpp',
     ];
 
     /** Features whose switch is a setting of their own, off until switched on (older ones, and branches: F23). */

@@ -123,6 +123,7 @@ final class Migrator
         '095_print_paper_options.sql'    => [['c', 'print_papers.options']],
         '096_ai_cache_reuse.sql'         => [['c', 'ai_cache.hits'], ['c', 'ai_cache.flags'], ['c', 'ai_cache.given']],
         '097_dpp.sql'                    => [['c', 'teacher_tests.kind'], ['c', 'teacher_questions.source'], ['t', 'dpp_drafts'], ['t', 'dpp_draft_items']],
+        '098_own_dpp.sql'                => [['e', 'quiz_attempts.mode', 'dpp'], ['e', 'questions.source', 'dpp'], ['e', 'questions_trash.source', 'dpp']],
     ];
 
     /** The migrations use MariaDB's IF NOT EXISTS on columns and keys. */

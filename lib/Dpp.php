@@ -589,22 +589,62 @@ TXT;
             Db::update('dpp_drafts', ['status' => 'ready', 'stage' => 'done'], 'id = ?', [$id]);
             return;
         }
-        $q = $item + ['chapter_id' => (int)$d['chapter_id'], 'subject' => (string)($d['subject_name'] ?? ''), 'category' => (string)($d['category'] ?? ''),
+        $c = self::check($d, $item);
+        Db::run('UPDATE dpp_drafts SET calls = calls + 1, input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?', [$c['in'], $c['out'], $id]);
+        Db::update('dpp_draft_items', [
+            'review_status' => $c['review_status'], 'review_answer' => $c['review_answer'], 'review_note' => $c['review_note'],
+        ], 'id = ?', [(int)$item['id']]);
+    }
+
+    /**
+     * The second model solves one question without its key (one call):
+     * 'agree', 'check' (another answer or a problem, with its words) or
+     * 'error' (it could not). Shared with a student's own DPP (lib/OwnDpp.php).
+     *
+     * @param array $d a draft's keys: chapter_id, chapter_name, subject_name, category, topic_name
+     * @param array $row a question as itemRow() keeps it
+     * @return array{review_status:string, review_answer:?string, review_note:?string, in:int, out:int}
+     */
+    public static function check(array $d, array $row): array
+    {
+        $q = $row + ['chapter_id' => (int)$d['chapter_id'], 'subject' => (string)($d['subject_name'] ?? ''), 'category' => (string)($d['category'] ?? ''),
             'image' => null, 'options_in_figure' => 0];
-        $j = AiGenerator::judge($q, (string)$d['chapter_name'], null, null, 'dpp-review', $d['topic_name'] !== null ? (string)$d['topic_name'] : null);
-        Db::run('UPDATE dpp_drafts SET calls = calls + 1, input_tokens = input_tokens + ?, output_tokens = output_tokens + ? WHERE id = ?', [(int)$j['in'], (int)$j['out'], $id]);
+        $j = AiGenerator::judge($q, (string)$d['chapter_name'], null, null, 'dpp-review', ($d['topic_name'] ?? null) !== null ? (string)$d['topic_name'] : null);
         if ($j['status'] === 'error') {
-            // A reviewer that failed leaves the question to the teacher, said plainly.
-            Db::update('dpp_draft_items', ['review_status' => 'error', 'review_note' => 'The second AI could not check this one. Read it yourself.'], 'id = ?', [(int)$item['id']]);
-            return;
+            // A reviewer that failed leaves the question to a person, said plainly.
+            return ['review_status' => 'error', 'review_answer' => null, 'review_note' => 'The second AI could not check this one. Read it yourself.',
+                'in' => (int)$j['in'], 'out' => (int)$j['out']];
         }
         $blocking = array_values(array_filter($j['issues'], static fn($i) => !in_array($i['type'], ['latex', 'language'], true)));
         $note = $blocking ? implode(' ', array_map(static fn($i) => rtrim((string)$i['detail'], '.') . '.', array_slice($blocking, 0, 3))) : null;
-        Db::update('dpp_draft_items', [
+        return [
             'review_status' => $j['agrees'] === true && !$blocking ? 'agree' : 'check',
             'review_answer' => $j['answer'] !== null ? mb_substr((string)$j['answer'], 0, 40) : null,
             'review_note' => $note !== null ? mb_substr($note, 0, 600) : null,
-        ], 'id = ?', [(int)$item['id']]);
+            'in' => (int)$j['in'], 'out' => (int)$j['out'],
+        ];
+    }
+
+    /**
+     * The next few questions of a DPP described by $d (a draft's keys:
+     * chapter_id, chapter_name, subject_name, category, topic_name, level,
+     * want_count, types, notes), given the ones kept so far (itemRow shape)
+     * and the texts not to repeat. One model call. For a student's own DPP
+     * (lib/OwnDpp.php), which keeps its draft in the session.
+     *
+     * @return array{0: ?list<array>, 1: array} the new rows, or null when the AI did not answer; and the call's result
+     */
+    public static function writeNext(array $d, array $kept, array $avoid): array
+    {
+        $slots = array_slice(self::slots($d, $kept), 0, self::PER_CALL);
+        if (!$slots) {
+            return [[], ['input_tokens' => 0, 'output_tokens' => 0, 'error' => '']];
+        }
+        [$out, $res] = self::ask($d, $slots, $avoid);
+        if ($out === null) {
+            return [null, $res];
+        }
+        return [array_map(static fn($o) => self::itemRow($o[0], $o[1], $o[2]), $out), $res];
     }
 
     // ---- the teacher's changes --------------------------------------------------------

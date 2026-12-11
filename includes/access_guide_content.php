@@ -685,6 +685,10 @@ return [
             'hi' => ['Students ke liye AI: "Explain with AI", milta-julta sawaal, test review, weekly plan. AI helpers me key chahiye.', 'AI teacher gayab.'],
             'en' => ['AI for students: Explain with AI, a similar question, the test review, the weekly plan. Needs a key under AI helpers.', 'The AI teacher is gone.'],
         ],
+        'own_dpp' => [
+            'hi' => ['Student AI se kisi chapter ka apna DPP banwata hai (level, kitne sawaal, kis tarah ke); doosra AI har sawaal khud hal karta hai, sirf jin par dono sahmat hon wahi rehte hain; student turant karta hai aur result dekhta hai. Question bank me kabhi nahi jaata. Din me kitne, ye Feature access me.', 'Students ka "Make new" aur "My DPPs" gayab; teacher ke DPP aur DPP files waise hi.'],
+            'en' => ['A student asks the AI for their own DPP of a chapter (level, length, kinds); a second AI solves each question and only those both agree on are kept; the student does it at once and sees the result. Never in the question bank. How many a day is under Feature access.', 'Students\' "Make new" and "My DPPs" are gone; teachers\' DPPs and DPP files stay.'],
+        ],
         'ai_ask' => [
             'hi' => ['AI teacher ka apna page: student koi bhi padhai ka sawaal likh kar ya photo se pooche, AI step by step samjhaye; jawab teacher ko doubt bana kar bhej sake. Baatcheet 6 mahine rehti hai, office padh sakta hai. Test chalte waqt band. AI teacher (students) on hona chahiye.', 'AI teacher page aur admin ka AI teacher chats gayab; Explain with AI jaise helpers chalte rehte hain.'],
             'en' => ['The AI teacher\'s own page: a student asks any study question, typed or as a photo, and the AI explains step by step; an answer can go on to a teacher as a doubt. Conversations are kept six months and the office can read them. Closed while a test is running. Needs AI teacher (students) on.', 'The AI teacher page and the admin\'s AI teacher chats are gone; Explain with AI and the other helpers stay.'],
@@ -800,6 +804,10 @@ return [
         'notes' => [
             'hi' => ['Study notes, DPP aur worksheets padhna (Control Panel ka Study notes bhi on ho). Batch ke notes ke liye batch me hona bhi zaroori.', 'Nahi = notes band dikhte hain aur plan ka raasta.'],
             'en' => ['Read study notes, DPPs and worksheets (Study notes on in the Control Panel). A batch\'s notes also need the batch.', 'No means the notes show locked, with the way to a plan.'],
+        ],
+        'own_dpp' => [
+            'hi' => ['Din me kitne apne DPP AI se bana sakta hai. Ye AI teacher ke jawabon me nahi ginte. Guest 0, free user 1, institute student 5, plan 5.', 'Ek ginti; 0 matlab nahi. Naya plan shuru me 5.'],
+            'en' => ['How many own DPPs a day the AI may write for them. They do not use AI teacher answers. Guest 0, free user 1, institute student 5, a plan 5.', 'A count; 0 is none. A new plan starts at 5.'],
         ],
         'lectures' => [
             'hi' => ['Woh recorded lectures jo "sab students ke liye" hain (kisi batch ke nahi). Batch ke lecture us batch ke students ko waise bhi milte hain.', 'Haan / Nahi. Naya plan shuru me Nahi.'],

@@ -47,20 +47,21 @@ final class Question
      * but the frozen copies a class test serves (source 'teacher', lib/
      * TeacherTest.php), which belong to their teacher's pool (decision F25),
      * and an uploaded mock paper's own questions (source 'mock',
-     * lib/MockPaper.php), which belong to that paper alone.
+     * lib/MockPaper.php), which belong to that paper alone, and a student's
+     * own DPP questions the AI wrote for them (source 'dpp', lib/OwnDpp.php).
      * Bank-wide staff pages (the list, counts, publishing, the AI checker and
      * generator) add it; a page reached through a paper does not.
      */
     public static function bankSql(string $alias = ''): string
     {
         $p = $alias === '' ? '' : preg_replace('/[^a-z0-9_]/i', '', $alias) . '.';
-        return '(' . $p . 'source IS NULL OR ' . $p . "source NOT IN ('teacher', 'mock'))";
+        return '(' . $p . 'source IS NULL OR ' . $p . "source NOT IN ('teacher', 'mock', 'dpp'))";
     }
 
-    /** A paper's own copy (a class test's or an uploaded mock's): never in the bank, never dealt elsewhere. */
+    /** A paper's own copy (a class test's, an uploaded mock's, a student's own DPP's): never in the bank, never dealt elsewhere. */
     public static function isPaperCopy(?array $q): bool
     {
-        return $q !== null && in_array($q['source'] ?? '', ['teacher', 'mock'], true);
+        return $q !== null && in_array($q['source'] ?? '', ['teacher', 'mock', 'dpp'], true);
     }
 
     public static function find(int $id): ?array

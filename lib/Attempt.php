@@ -64,6 +64,11 @@ final class Attempt
         if (($attempt['mode'] ?? '') === 'teacher' && !empty($attempt['teacher_test_id'])) {
             return (string)(Db::value('SELECT title FROM teacher_tests WHERE id = ?', [(int)$attempt['teacher_test_id']]) ?: 'Class test');
         }
+        // A student's own DPP written by the AI (2.8.0).
+        if (($attempt['mode'] ?? '') === 'dpp') {
+            $first = !empty($attempt['chapter_id']) ? Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]) : null;
+            return 'My DPP: ' . ($first ? (string)$first : 'practice');
+        }
         if (!empty($attempt['chapter_id'])) {
             $first = Db::value('SELECT name FROM chapters WHERE id = ?', [(int)$attempt['chapter_id']]);
             return self::chapterLabel($first ? (string)$first : null, $attempt['chapter_ids'] ?? null) . ' practice';
@@ -321,6 +326,21 @@ final class Attempt
             throw new RuntimeException('Practice is not set up yet.');
         }
         return self::create($student, 'practice', $pattern, $chapterId ? [$chapterId] : [], $category, null, $picked, max(5, 2 * count($picked)));
+    }
+
+    /**
+     * A student's own DPP (2.8.0, lib/OwnDpp.php): its questions, each in the
+     * section of the course's practice pattern it is marked under, three
+     * minutes a question and never under ten. The result shows at once.
+     *
+     * @param array $picked [['question_id' => int, 'section_id' => int], ...]
+     */
+    public static function startDpp(array $student, array $pattern, array $picked, int $chapterId, string $category): int
+    {
+        if (!$picked) {
+            throw new RuntimeException('There are no questions in this DPP.');
+        }
+        return self::create($student, 'dpp', $pattern, [$chapterId], $category, null, $picked, max(10, 3 * count($picked)), ExamUi::MODERN);
     }
 
     /** Questions in the day's revision set (lib/DailySet.php). */
@@ -1185,9 +1205,9 @@ final class Attempt
                 return;
             }
             $a = self::find($id);
-            // The daily revision set is not a test; it sends nothing. A class
-            // test's result goes out when its teacher publishes it.
-            if (!$a || $a['mode'] === 'daily' || !empty($a['result_hidden'])) {
+            // The daily revision set and a student's own DPP are not tests; they
+            // send nothing. A class test's result goes out when its teacher publishes it.
+            if (!$a || in_array($a['mode'], ['daily', 'dpp'], true) || !empty($a['result_hidden'])) {
                 return;
             }
             empty($a['student_id']) ? ResultLink::ensure($a) : Notify::testResult($a);

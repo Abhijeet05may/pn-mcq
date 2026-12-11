@@ -121,10 +121,12 @@ function student_shell_start(string $title, string $active = '', array $opts = [
         if (Features::on('class_tests') && TeacherTest::ready() && Batch::idsOf((int)Student::id())) {
             $groups['Learn'][] = ['class-tests', 'Class tests', url('student/tests.php'), TeacherTest::openCount((int)Student::id())];
         }
-        // DPPs a teacher set online (migration 097): the DPP page sits here, with the count to do, and leaves Study material.
-        $onlineDpp = Features::on('dpp') && TeacherTest::ready() && TeacherTest::kindReady() && Batch::idsOf((int)Student::id());
+        // DPPs a teacher set online (migration 097), and the student's own made by the AI (2.8.0):
+        // the DPP page sits here, with the count to do, and leaves Study material.
+        $teacherDpp = Features::on('dpp') && TeacherTest::ready() && TeacherTest::kindReady() && Batch::idsOf((int)Student::id());
+        $onlineDpp = $teacherDpp || OwnDpp::offered((int)Student::id());
         if ($onlineDpp) {
-            $groups['Learn'][] = ['dpp', 'DPP', url('student/dpp.php'), TeacherTest::openCount((int)Student::id(), 'dpp')];
+            $groups['Learn'][] = ['dpp', 'DPP', url('student/dpp.php'), $teacherDpp ? TeacherTest::openCount((int)Student::id(), 'dpp') : 0];
         }
         // Marks of tests sat on paper (migration 058): only once one is published.
         if (Features::on('offline_tests') && OfflineTest::hasAny((int)Student::id())) {

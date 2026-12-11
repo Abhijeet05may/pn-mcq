@@ -29,8 +29,9 @@ if (!$source || $source['status'] === 'in_progress') {
 
 // Which questions were wrong is itself a result. Where the institute
 // hides results, a retry would give them away. A class test's questions
-// are its teacher's (decision F25) and never become practice.
-if (!Attempt::resultShown($source) || $source['mode'] === 'teacher') {
+// are its teacher's (decision F25) and never become practice; a student's own
+// DPP's are its own copies, never dealt again (2.8.0): they make another.
+if (!Attempt::resultShown($source) || in_array($source['mode'], ['teacher', 'dpp'], true)) {
     redirect('student/result.php');
 }
 

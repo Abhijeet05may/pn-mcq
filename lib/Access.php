@@ -45,6 +45,8 @@ final class Access
         'devices'          => ['Devices signed in at once',                 'number', true],
         'notes'              => ['Study notes',                               'bool',   true],
         'lectures'           => ['Recorded lectures for every student',       'bool',   true],
+        // A student's own DPP written by the AI (2.8.0, lib/OwnDpp.php): its own daily limit, apart from AI answers.
+        'own_dpp'            => ['Own DPPs with the AI a day',                'number', true],
     ];
 
     /**
@@ -53,7 +55,7 @@ final class Access
      * (owner's choice, 4 Dec 2026); a plan saved before they existed reads
      * the same.
      */
-    public const PLAN_START = ['lectures' => 0];
+    public const PLAN_START = ['lectures' => 0, 'own_dpp' => 5];
 
     public const BASE = ['guest' => 'Guest', 'user' => 'Free user', 'student' => 'Institute student'];
 
@@ -61,13 +63,13 @@ final class Access
     public const DEFAULTS = [
         'guest'   => ['tests' => 1, 'first_chapter_only' => 1, 'multi_chapter' => 0, 'max_questions' => 10, 'mock_papers' => 0,
                       'retry_practice' => 0, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'group_tests' => 0, 'devices' => null, 'notes' => 0, 'lectures' => 0],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 0, 'group_tests' => 0, 'devices' => null, 'notes' => 0, 'lectures' => 0, 'own_dpp' => 0],
         'user'    => ['tests' => 1, 'first_chapter_only' => 0, 'multi_chapter' => 0, 'max_questions' => 20, 'mock_papers' => 0,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 2, 'notes' => 0, 'lectures' => 0],
+                      'ai_per_day' => 0, 'doubts_per_day' => 0, 'progress' => 0, 'daily_set' => 1, 'group_tests' => 1, 'devices' => 2, 'notes' => 0, 'lectures' => 0, 'own_dpp' => 1],
         'student' => ['tests' => null, 'first_chapter_only' => 0, 'multi_chapter' => 1, 'max_questions' => null, 'mock_papers' => 1,
                       'retry_practice' => 1, 'solutions' => 1, 'leaderboard' => 1, 'exam_center' => 1,
-                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'group_tests' => null, 'devices' => 2, 'notes' => 1, 'lectures' => 1],
+                      'ai_per_day' => 20, 'doubts_per_day' => 5, 'progress' => 1, 'daily_set' => 1, 'group_tests' => null, 'devices' => 2, 'notes' => 1, 'lectures' => 1, 'own_dpp' => 5],
     ];
 
     /** @var array<string,array<string,array{value:?int,expires_at:?string}>> per request */
@@ -239,7 +241,7 @@ final class Access
     {
         $who ??= $_SESSION['student'] ?? [];
         if ((int)($who['id'] ?? 0) > 0) {
-            return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE() AND mode NOT IN ('daily','teacher')", [(int)$who['id']]);
+            return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE() AND mode NOT IN ('daily','teacher','dpp')", [(int)$who['id']]);
         }
         $phone = Pattern::phoneKey($who['phone'] ?? null);
         $email = mb_strtolower(trim((string)($who['email'] ?? '')));
@@ -260,7 +262,7 @@ final class Access
         if (!$or) {
             return 0;
         }
-        return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND mode NOT IN ('daily','teacher') AND (" . implode(' OR ', $or) . ')', $params);
+        return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND mode NOT IN ('daily','teacher','dpp') AND (" . implode(' OR ', $or) . ')', $params);
     }
 
     /** Tests left (null: no limit). */

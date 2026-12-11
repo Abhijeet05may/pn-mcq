@@ -4180,6 +4180,47 @@ the teacher's own panel). The super admin is not a teacher in this release.
   them.
 - Test: `tools/test_admin_teaching.php`.
 
+## Later additions (migration 098, 2.8.0)
+
+**A student's own DPP written by the AI** (`lib/OwnDpp.php`; owner's request of
+11 Dec 2026, without credits: see `AI_CREDITS_PLAN.md` for the paid idea).
+Control Panel feature `own_dpp` (on until switched off; also needs the
+generator's key); Feature access value `own_dpp` (guest 0, user 1, institute
+student 5, plans 5 through `Access::PLAN_START`).
+- **The same writer and reviewer as a teacher's DPP**: `Dpp::writeNext()` (one
+  call, the kinds and levels of `slots()`) and `Dpp::check()` (the second model
+  without the key), shared with `Dpp::review()`. **Only questions the reviewer
+  agrees with are kept** (nobody reads them before the student); the others
+  are dropped, their text never asked for again, and written again while
+  calls are left (`2 × length + 4`). Fewer than `OwnDpp::MIN_KEPT` kept: no
+  DPP, said plainly.
+- **The draft lives in `$_SESSION['own_dpp']`** (rule 9), stepped by the
+  browser one model call a request (`student/dpp_make.php` action `step`,
+  `assets/js/own-dpp.js`), thrown away after `DRAFT_MINUTES` untouched or by
+  Stop. The day's count is `ai_usage` `owndpp:<id>`, taken at the start, so a
+  draft stopped half way counts. It never touches `ai_per_day`.
+- **Made:** the kept questions become the student's own copies in `questions`
+  (source `'dpp'`, `is_active` 0, migration 098), so `Question::bankSql()` and
+  `isPaperCopy()` leave them out of every bank page and no picker deals them;
+  then `Attempt::startDpp()` (mode `'dpp'`, the course's practice pattern, a
+  section by question type, three minutes a question, Modern) and the student
+  goes to the test screen. A failed start deletes the copies. This is a
+  deliberate exception to migration 009's "an AI-written practice question
+  lives in `ai_questions`": a paper needs its questions in `questions`
+  (`attempt_questions` points there), so they are inactive private copies,
+  as a class test's and an uploaded mock's are.
+- Not a test for "tests a day" (`Access::testsUsed()`), no result email
+  (`mailResult()`), never retried (`retry.php`, the result page offers "Make
+  another DPP"), never reported to the bank (`report_question.php`); the result
+  page says a teacher has not checked the question. Starting one is refused
+  while a paper of theirs runs (`AiTutor::testBlock()`).
+- `student/dpp.php` has the tabs `teacher`, `mine`, `new` and `files`, each
+  only while the student has it (`includes/dpp_tabs.php`, no bar for fewer
+  than two); the student menu's DPP shows for teacher DPPs or own DPPs.
+  The Results page has the kind `dpp` ("My DPPs"); plan cards say "Your own
+  DPPs made by the AI: N a day" (`Plans::lines()`).
+- Test: `tools/test_own_dpp.php` (through `tools/scratch/run_with_mock.php`).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's
