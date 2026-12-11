@@ -80,6 +80,10 @@ foreach (['note_sections', 'note_categories', 'note_chapters', 'notes'] as $t) {
     $max[$t] = (int)Db::value("SELECT COALESCE(MAX(id), 0) FROM $t");
 }
 $wasOn = get_setting('notes_enabled');
+// The DPP page also holds teachers' DPPs (2.5.0) and the student's own (2.8.0); this test is about files only.
+$wasDpp = ['feature_dpp' => get_setting('feature_dpp'), 'feature_own_dpp' => get_setting('feature_own_dpp')];
+set_setting('feature_dpp', '0');
+set_setting('feature_own_dpp', '0');
 $staff = [];
 $people = [];
 
@@ -462,6 +466,9 @@ try {
     if (isset($batch)) {
         Db::run('DELETE FROM student_batches WHERE batch_id = ?', [$batch]);
         Db::run('DELETE FROM batches WHERE id = ?', [$batch]);
+    }
+    foreach ($wasDpp as $k => $v) {
+        $v === null ? Db::run('DELETE FROM app_settings WHERE setting_key = ?', [$k]) : set_setting($k, $v);
     }
     set_setting('notes_enabled', (string)($wasOn ?? '0'));
     if ($wasOn === null) {

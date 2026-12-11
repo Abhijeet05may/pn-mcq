@@ -4249,8 +4249,10 @@ classes were hard to find). Reads only.
 **An admin in the teacher panel holds every teacher part** (2.9.0, owner's
 request). `StaffAccess::allows()`: with `as_teacher`, every key of
 `TEACHER_ONLY` is true except `teach.leave`, whatever `role:teacher` says;
-any other part a teacher can hold (the bank, notes) is the admin's own value
-(`Auth::realUser()`). The Control Panel still closes a feature (pages call
+the bank, study material and AI parts (groups in `NOT_IN_TEACHER_PANEL`) are
+false there (2.9.5, owner's request: they are the admin panel's, so the
+teacher menu stays a teacher's); any other part a teacher can hold is the
+admin's own value (`Auth::realUser()`). The Control Panel still closes a feature (pages call
 `Features::guard()`), and `admin.teach` still shuts the panel. Teachers'
 own values are unchanged. Test: `tools/test_admin_teaching.php`.
 

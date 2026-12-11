@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.9.5 — 11 December 2026
+
+No migration.
+
+- **The teacher panel no longer shows the question bank or study material to
+  an admin who teaches** (owner's request): they are in the admin panel, a
+  press away on "Admin panel". The AI tools of the bank go with them.
+- A teacher still gets the bank only if the admin opens it for them under
+  Control access (it is shut for teachers unless opened).
+
 ## 2.9.4 — 11 December 2026
 
 No migration.

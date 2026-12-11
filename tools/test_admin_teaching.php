@@ -164,6 +164,14 @@ try {
     check('a feature off for the whole site stays off for the admin too', http($ad, 'teacher/homework.php')['code'] === 404);
     $set('feature_homework', '1');
 
+    // ---- 2.9.5: the bank and study material stay in the admin panel ---------------------------------
+    $adDash = http($ad, 'admin/dashboard.php')['body'];
+    $adTeach = http($ad, 'teacher/index.php')['body'];
+    check('the admin panel lists the question bank', str_contains($adDash, 'qbank/questions.php'));
+    check('the teacher panel does not, for the admin', !str_contains($adTeach, 'qbank/questions.php') && !str_contains($adTeach, 'qbank/notes.php'));
+    check('the admin keeps the bank in the admin panel', StaffAccess::allows('bank.view', ['id' => $staff['ad'], 'role' => ROLE_ADMIN]));
+    check('but not with the teacher hat on', !StaffAccess::allows('bank.view', ['id' => $staff['ad'], 'role' => ROLE_TEACHER, 'as_teacher' => true]));
+
     // ---- the lock ----------------------------------------------------------------------------------
     Db::insert('staff_permissions', ['audience' => 'role:admin', 'perm_key' => 'admin.teach', 'value' => 0]);
     StaffAccess::reset();
