@@ -496,7 +496,7 @@ final class Help
             [
                 'An editor works in the question bank only and never sees a student\'s name, phone number or marks.',
                 'An admin also sees results, reports, marking and settings.',
-                'A teacher works on their own pages and sees only the students of their own batches: name, roll number and marks, never a mobile or an email. Put a teacher on a batch from the batch\'s Students page. What else a teacher may do is set under Control access.',
+                'A teacher works on their own pages and sees only the students of their own batches: name, roll number and marks, never a mobile or an email. Put a teacher on a batch with Batches beside them here, or from the batch\'s own page; both are the same list. Under each teacher\'s name is what they teach, or "No batch yet". What else a teacher may do is set under Control access.',
                 'Only the super admin can create or change an admin account, including its password. Admins make editors and teachers.',
                 'Editors, teachers and admins sign in at the staff sign-in page. The super admin has a separate page, superadmin/login.php, and cannot sign in at the staff one.',
                 'Accounts are switched off, not deleted. A disabled account cannot sign in from its very next page.',
@@ -730,6 +730,7 @@ final class Help
                 'Give a batch a name, and if you like its course, session (2026-27) and dates. The note is for staff only. With branches on, choose the branch it meets at.',
                 'A student can be in several batches, a regular one and a crash course say. Students opens the list of who is in a batch, where you add and take out students.',
                 'A batch receives notices and can be the only group allowed to take a test ("Set for batches" on the pattern screen). A student in any of the ticked batches may take it. Marking never depends on it.',
+                'Teachers shows who teaches each batch and the subject; "No teacher" (amber) opens the batch\'s page to add one, and "No teacher for Chemistry" names a subject of the batch\'s course nobody teaches. The tab No teacher lists the active batches nobody teaches.',
                 'Switch an old batch off rather than deleting it: it leaves the pickers and its record stays.',
                 'Deleting a batch keeps its students. A student whose main batch it was moves to another of theirs, or to none.',
                 'With the AI helpers on, "AI summary" reads the batch\'s last 60 days of results and writes a short note on weak chapters. Only numbers are sent, never names.',
@@ -745,6 +746,7 @@ final class Help
                 'A student\'s batches can also be ticked on their own Edit page.',
                 'Teachers, at the top: choose a teacher and the subject they teach here, or "Every subject". They then see this batch\'s students (name, roll number and marks, never a mobile or an email). A teacher can be on several batches, and on one batch for several subjects.',
                 'For a substitute, give From and Until: the batch is theirs only on those days, and no longer once the last day has passed.',
+                'An amber line names any subject of the batch\'s course that nobody here teaches. The same list is on the Staff page, under Batches beside each teacher.',
             ],
         ],
 
@@ -1314,6 +1316,7 @@ final class Help
             [
                 'Choose the batch, then add each class: day, time, subject, teacher, room and, for an online class, its live link (Zoom, Meet or YouTube).',
                 'A teacher left as "Any teacher of the batch" lets every teacher of it mark the class. First and last day limit a class to a term; switch one off to keep it without showing it.',
+                'The batch\'s own teachers come first in the list. Choosing another teacher offers to put them on the batch too, so its students, homework and tests are theirs. Classes whose teacher is not on the batch are listed at the top, with Put on the batch.',
                 'Teachers mark each class taught or cancelled; the week below shows what happened, and the syllabus progress shows how far the batch has got.',
                 'Removing a class from the timetable keeps the record of classes already marked.',
                 'A class that would clash is refused: the same batch, the same teacher, or the same room of a branch at overlapping times. Clashes already in the next two weeks are listed at the top.',

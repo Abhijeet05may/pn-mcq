@@ -59,6 +59,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $members = Batch::members($id);
 $teachers = Batch::teachers($id);
+// Subjects of the batch's course nobody on duty teaches (2.6.0).
+$onDuty = Batch::teacherMap([$id])[$id] ?? [];
+$teacherGaps = $onDuty ? Batch::subjectsWithoutTeacher($batch, $onDuty) : [];
 $teacherOptions = Batch::teacherOptions();
 $subjectOptions = Subject::options();
 $q = mb_substr(trim((string)($_GET['q'] ?? '')), 0, 60);
@@ -115,6 +118,9 @@ require __DIR__ . '/../includes/header.php';
             </ul>
         <?php else: ?>
             <p class="cell-sub" style="margin-top: 0;">No teacher yet.</p>
+        <?php endif; ?>
+        <?php if ($teacherGaps): ?>
+            <div class="notice notice-warn" style="margin: 8px 0 0;">No teacher for <?= e(implode(', ', $teacherGaps)) ?>, which <?= e(Course::label((string)$batch['category'])) ?> teaches. Add one with + Add a teacher.</div>
         <?php endif; ?>
         <?php if ($teacherOptions): ?>
           <?= pp_open('teacher', 'Add a teacher to ' . $batch['name'], 'For one subject or every subject; a substitute for some days only.', false, 'wide') ?>

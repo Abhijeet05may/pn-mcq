@@ -233,6 +233,12 @@ $chip(Features::on('leave') && Leave::ready(), 'admin/leave.php', static fn() =>
 $chip(Features::on('timetable') && ClassChange::ready(), 'admin/timetable.php', static fn() => ClassChange::pendingCount(), 'class change asked for', 'class changes asked for', 'clock', 'teal');
 $chip(Features::on('attendance') && Attendance::ready(), 'admin/attendance.php', static fn() => Attendance::pendingCount(), 'attendance correction', 'attendance corrections', 'check', 'teal');
 $chip(KeyChallenge::ready(), 'admin/challenges.php', static fn() => KeyChallenge::waitingCount(), 'answer key challenged', 'answer keys challenged', 'flag', 'violet');
+// Active batches nobody teaches (2.6.0): the chip opens the Batches list on that filter.
+// Only where the institute has teachers at all: a test-series copy with none is not nagged.
+if ($may('admin/batches.php') && Batch::teachersReady() && Batch::teacherOptions() && ($noTeacher = (int)$safely(static fn() => Batch::withoutTeacherCount(), 0)) > 0) {
+    $work[] = ['n' => $noTeacher, 'label' => $noTeacher === 1 ? 'batch without a teacher' : 'batches without a teacher',
+        'link' => url('admin/batches.php?show=noteacher'), 'icon' => 'school', 'kind' => 'teal'];
+}
 $chip(true, 'qbank/question_reports.php', static fn() => Db::value("SELECT COUNT(DISTINCT question_id) FROM question_reports WHERE status = 'open'"),
     'question reported by students', 'questions reported by students', 'flag', 'orange');
 $chip(Features::on('notes'), 'qbank/notes_review.php', static fn() => Notes::pendingCount(), 'study file to approve', 'study files to approve', 'file', 'indigo');

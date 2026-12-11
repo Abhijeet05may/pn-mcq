@@ -4104,6 +4104,37 @@ feature `signin_news` (on until switched off).
   `tools/scratch/run_with_mock.php`; the mock answers "You read a teacher's
   class notes" and "You write a DPP").
 
+## Later additions (no migration, 2.6.0)
+
+**Teachers and batches joined in one place** (owner's request of 11 Dec
+2026: who teaches which batch was not visible, and a timetable could name a
+teacher who was not on the batch). `lib/Batch.php` stays the only writer of
+`batch_teachers` (`addTeacher()`, `removeTeacher()`), whichever page asks.
+- **Who teaches a batch now is `Batch::teacherMap()`**: duties on today
+  (`Teacher::onDutySql()`) of accounts switched on. `subjectsWithoutTeacher()`
+  names the subjects of the batch's course (`Course::subjects()`) nobody
+  teaches (none when someone teaches every subject); `withoutTeacherCount()`
+  counts the active batches of the admin's branches nobody teaches;
+  `dutiesOf()` is one person's duties, a substitute's dates and whether on
+  today (the batch's columns are selected first, because `batches` has
+  `starts_on` / `ends_on` too).
+- Pages: the Batches list (Teachers column, "No teacher" linking
+  `batch_students.php?…&open=teacher`, the tab `?show=noteacher`), the batch's
+  page (the missing subject), the Staff page (what each teacher teaches, and
+  "Batches", a window opened by `?open=tb-<id>` with `tb_add` / `tb_remove`;
+  a new teacher is sent there), the dashboard chip (only while the institute
+  has an active teacher account), and the timetable.
+- **The timetable**: the batch's teachers on duty first; a teacher not on it
+  can still be named, with "Also put this teacher on the batch" (ticked),
+  which adds them for the class's subject. `Timetable::offBatchSlots()` lists
+  weekly classes still to hold whose teacher is not on duty in the batch
+  (they run the class through `mayRun()` but its students are not theirs),
+  with **Put on the batch** (action `join`).
+- Putting a teacher on a batch from the Staff page or the timetable needs the
+  Control access part `people.batches`, as the batch's own page does; without
+  it the buttons are not drawn and the actions are refused.
+- Test: `tools/test_teacher_batch_link.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

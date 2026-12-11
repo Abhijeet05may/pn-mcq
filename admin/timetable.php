@@ -21,6 +21,8 @@ Features::guard('timetable');
 
 $me = Auth::user();
 $errors = [];
+// Putting a teacher on a batch is the batches part's (2.6.0); without it the timetable only names them.
+$mayJoin = Batch::teachersReady() && StaffAccess::allows('people.batches');
 $batches = Db::all('SELECT b.id, b.name, b.category FROM batches b WHERE b.is_active = 1' . Branch::andIn('b') . ' ORDER BY b.name');
 $batchId = (int)($_GET['batch'] ?? $_POST['batch'] ?? ($batches[0]['id'] ?? 0));
 $batch = $batchId ? Timetable::adminBatch($batchId) : null;
@@ -46,8 +48,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'save') {
             $form = array_merge($blank, array_intersect_key($_POST, $blank), ['is_active' => empty($_POST['is_active']) ? 0 : 1]);
             Timetable::saveSlot((int)$me['id'], (int)($_POST['id'] ?? 0), $form + ['batch_id' => $batchId]);
-            flash((int)($_POST['id'] ?? 0) ? 'Class changed.' : 'Class added to the timetable.');
+            $msg = (int)($_POST['id'] ?? 0) ? 'Class changed.' : 'Class added to the timetable.';
+            // A teacher named who is not on the batch joins it too when ticked (2.6.0), for the class's subject.
+            $tid = (int)$form['teacher_id'];
+            if ($tid > 0 && !empty($_POST['add_to_batch']) && $mayJoin && !Teacher::hasBatch($tid, $batchId)) {
+                Batch::addTeacher($batchId, $tid, (int)$form['subject_id'], $me);
+                $msg .= ' The teacher is now on this batch too.';
+            }
+            flash($msg);
             redirect('admin/timetable.php?batch=' . $batchId);
+        }
+        if ($action === 'join') {
+            // A weekly class's teacher who is not on its batch (2.6.0): put them on it, for the class's subject.
+            $slot = Timetable::slot((int)($_POST['id'] ?? 0));
+            if (!$mayJoin || !$slot || $slot['teacher_id'] === null || !Timetable::adminBatch((int)$slot['batch_id'])) {
+                throw new InvalidArgumentException('That class is not one you plan.');
+            }
+            Batch::addTeacher((int)$slot['batch_id'], (int)$slot['teacher_id'], (int)($slot['subject_id'] ?? 0), $me);
+            flash('The teacher is now on the batch: its students, homework and tests are theirs too.');
+            redirect('admin/timetable.php?batch=' . (int)$slot['batch_id']);
         }
         if ($action === 'decide') {
             $approve = ($_POST['decision'] ?? '') === 'approve';
@@ -75,12 +94,17 @@ $monday = Timetable::monday((string)($_GET['week'] ?? ''));
 $week = $batchId ? Timetable::classes([$batchId], $monday, date('Y-m-d', strtotime($monday . ' +6 days'))) : [];
 $summary = $batchId ? Timetable::summary($batchId) : [];
 $subjects = Db::all('SELECT id, name FROM subjects ORDER BY name');
-// The batch's own teachers first, then every other teacher.
+// The batch's own teachers (on duty now) first, then every other teacher.
 $teachers = Db::all(
     "SELECT au.id, au.display_name, MAX(bt.batch_id IS NOT NULL) AS here
-       FROM admin_users au LEFT JOIN batch_teachers bt ON bt.admin_user_id = au.id AND bt.batch_id = ?
+       FROM admin_users au LEFT JOIN batch_teachers bt ON bt.admin_user_id = au.id AND bt.batch_id = ?"
+        . (Batch::teachersReady() ? ' AND ' . Teacher::onDutySql('bt') : '') . "
       WHERE au.role = 'teacher' AND au.is_active = 1
       GROUP BY au.id, au.display_name ORDER BY here DESC, au.display_name", [$batchId]);
+$teachersHere = array_values(array_filter($teachers, static fn($t) => (int)$t['here'] === 1));
+$teachersElse = array_values(array_filter($teachers, static fn($t) => (int)$t['here'] !== 1));
+// Weekly classes whose teacher is not on the batch (2.6.0), across this admin's batches.
+$offBatch = Timetable::offBatchSlots(array_map('intval', array_column($batches, 'id')));
 
 // The class form is a window (1.93.0): open while a class is being changed, or its save came back refused.
 $formOpen = ($errors && ($_POST['action'] ?? '') === 'save') || ($_SERVER['REQUEST_METHOD'] === 'GET' && $editId > 0);
@@ -111,6 +135,33 @@ require __DIR__ . '/../includes/header.php';
             <b>Clashes in the next two weeks.</b> Change a class below, or put a substitute on it.
             <ul style="margin: 6px 0 0;"><?php foreach ($clashes as $cl): ?><li><?= e($cl) ?></li><?php endforeach; ?></ul>
         </div>
+    <?php endif; ?>
+
+    <?php if ($offBatch): ?>
+        <div class="notice notice-warn" id="off-batch">
+            <b>Teachers who take a class but are not on its batch.</b> They can mark the class, but its students, homework and tests are not theirs. Put them on the batch, or change the class.
+            <ul class="tt-off">
+                <?php foreach ($offBatch as $ob): ?>
+                    <li>
+                        <span><b><?= e((string)$ob['teacher_name']) ?></b> · <?= e((string)$ob['batch_name']) ?> · <?= e((Timetable::DAYS[(int)$ob['weekday']] ?? '') . ' ' . Timetable::time(substr((string)$ob['starts_at'], 0, 5))) ?><?= $ob['subject_name'] ? ' · ' . e((string)$ob['subject_name']) : '' ?></span>
+                        <span class="tt-off-do">
+                            <?php if ($mayJoin): ?>
+                                <form method="post" action="timetable.php" class="inline-form">
+                                    <?= csrf_field() ?><input type="hidden" name="action" value="join"><input type="hidden" name="batch" value="<?= $batchId ?>"><input type="hidden" name="id" value="<?= (int)$ob['id'] ?>">
+                                    <button type="submit" class="btn btn-sm">Put on the batch</button>
+                                </form>
+                            <?php endif; ?>
+                            <a class="btn btn-sm" href="<?= e(url('admin/timetable.php?batch=' . (int)$ob['batch_id'] . '&edit=' . (int)$ob['id'])) ?>">Change the class</a>
+                        </span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+        <style>
+            .tt-off { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+            .tt-off li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+            .tt-off-do { display: flex; gap: 6px; flex-wrap: wrap; }
+        </style>
     <?php endif; ?>
 
     <?php if ($requests): ?>
@@ -221,8 +272,23 @@ require __DIR__ . '/../includes/header.php';
                         <label class="form-label" for="s-teacher">Teacher</label>
                         <select id="s-teacher" name="teacher_id" class="form-control">
                             <option value="0">Any teacher of the batch</option>
-                            <?php foreach ($teachers as $t): ?><option value="<?= (int)$t['id'] ?>" <?= (int)$form['teacher_id'] === (int)$t['id'] ? 'selected' : '' ?>><?= e((string)$t['display_name']) ?><?= (int)$t['here'] ? '' : ' (not on this batch)' ?></option><?php endforeach; ?>
+                            <?php if ($teachersHere): ?>
+                                <optgroup label="Teachers of this batch">
+                                    <?php foreach ($teachersHere as $t): ?><option value="<?= (int)$t['id'] ?>" data-here="1" <?= (int)$form['teacher_id'] === (int)$t['id'] ? 'selected' : '' ?>><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
+                            <?php if ($teachersElse): ?>
+                                <optgroup label="Other teachers (not on this batch)">
+                                    <?php foreach ($teachersElse as $t): ?><option value="<?= (int)$t['id'] ?>" data-here="0" <?= (int)$form['teacher_id'] === (int)$t['id'] ? 'selected' : '' ?>><?= e((string)$t['display_name']) ?></option><?php endforeach; ?>
+                                </optgroup>
+                            <?php endif; ?>
                         </select>
+                        <?php if ($mayJoin && $teachersElse): ?>
+                            <label class="check-inline" id="s-join" style="margin-top: 6px;">
+                                <input type="checkbox" name="add_to_batch" value="1" checked>
+                                <span>Also put this teacher on <?= e((string)$batch['name']) ?>, so its students, homework and tests are theirs</span>
+                            </label>
+                        <?php endif; ?>
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="s-room">Room <span class="cell-sub">optional</span></label>
@@ -301,4 +367,18 @@ require __DIR__ . '/../includes/header.php';
     </div>
 <?php endif; ?>
 
+<script>
+// "Also put this teacher on the batch" shows only for a teacher not on it (2.6.0).
+(function () {
+    var sel = document.getElementById('s-teacher');
+    var join = document.getElementById('s-join');
+    if (!sel || !join) return;
+    function sync() {
+        var o = sel.options[sel.selectedIndex];
+        join.style.display = o && o.getAttribute('data-here') === '0' ? '' : 'none';
+    }
+    sel.addEventListener('change', sync);
+    sync();
+})();
+</script>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

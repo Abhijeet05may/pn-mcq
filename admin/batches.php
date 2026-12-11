@@ -57,6 +57,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $batches = Batch::all();
+// Who teaches each batch now (2.6.0), and the filter for active batches nobody teaches.
+$teacherMap = Batch::teacherMap(array_map(static fn($b) => (int)$b['id'], $batches));
+$teachersOn = Batch::teachersReady();
+$noTeacher = $teachersOn ? array_values(array_filter($batches, static fn($b) => (int)$b['is_active'] === 1 && empty($teacherMap[(int)$b['id']]))) : [];
+$show = ($_GET['show'] ?? '') === 'noteacher' && $teachersOn ? 'noteacher' : '';
+$listed = $show === 'noteacher' ? $noTeacher : $batches;
 $courses = Course::all();
 $ready = Batch::ready();
 $fmtDate = static fn(?string $d): string => $d ? date('j M Y', (int)strtotime($d)) : '';
@@ -72,6 +78,14 @@ require __DIR__ . '/../includes/header.php';
     .bt-sub { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
     .bt-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent); margin-left: 6px; vertical-align: 1px; }
     .bt-form .form-group { min-width: 160px; }
+    .bt-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .bt-tabs a { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); color: var(--text-secondary); text-decoration: none; font-size: 13px; }
+    .bt-tabs a.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+    .bt-tabs a b { font-weight: 700; }
+    .bt-tabs a.is-warn b { color: var(--state-warning); }
+    .bt-teachers { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; font-size: 13px; }
+    .bt-teachers .cell-sub { font-size: 12px; }
+    .bt-gap { display: block; font-size: 12px; color: var(--state-warning); margin-top: 3px; }
 </style>
 
 <?= pp_assets() ?>
@@ -150,16 +164,24 @@ require __DIR__ . '/../includes/header.php';
 <?= pp_close() ?>
 
 <div class="panel">
+    <?php if ($teachersOn && $batches): ?>
+        <nav class="bt-tabs" aria-label="Show">
+            <a href="batches.php"<?= $show === '' ? ' class="is-on" aria-current="page"' : '' ?>>All batches <b><?= count($batches) ?></b></a>
+            <a href="batches.php?show=noteacher" class="<?= $show === 'noteacher' ? 'is-on' : '' ?><?= $noTeacher ? ' is-warn' : '' ?>"<?= $show === 'noteacher' ? ' aria-current="page"' : '' ?>>No teacher <b><?= count($noTeacher) ?></b></a>
+        </nav>
+    <?php endif; ?>
     <div class="table-wrap">
         <table class="table">
             <thead>
-                <tr><th>Batch</th><th>Session and dates</th><th class="num">Students</th><th>Status</th><th class="actions">Actions</th></tr>
+                <tr><th>Batch</th><th>Session and dates</th><?php if ($teachersOn): ?><th>Teachers</th><?php endif; ?><th class="num">Students</th><th>Status</th><th class="actions">Actions</th></tr>
             </thead>
             <tbody>
                 <?php if (!$batches): ?>
-                    <tr><td colspan="5"><div class="empty-state"><strong>No batches yet</strong>Press Add a batch, or let a CSV import create them.</div></td></tr>
+                    <tr><td colspan="6"><div class="empty-state"><strong>No batches yet</strong>Press Add a batch, or let a CSV import create them.</div></td></tr>
+                <?php elseif (!$listed): ?>
+                    <tr><td colspan="6"><div class="empty-state"><strong>Every active batch has a teacher</strong><a href="batches.php">Show all batches</a></div></td></tr>
                 <?php endif; ?>
-                <?php foreach ($batches as $b):
+                <?php foreach ($listed as $b):
                     $dates = match (true) {
                         !empty($b['starts_on']) && !empty($b['ends_on']) => $fmtDate($b['starts_on']) . ' – ' . $fmtDate($b['ends_on']),
                         !empty($b['starts_on']) => 'From ' . $fmtDate($b['starts_on']),
@@ -176,6 +198,22 @@ require __DIR__ . '/../includes/header.php';
                             <?= e((string)($b['session_label'] ?? '')) ?: '<span class="cell-sub">—</span>' ?>
                             <?php if ($dates !== ''): ?><span class="bt-sub"><?= e($dates) ?></span><?php endif; ?>
                         </td>
+                        <?php if ($teachersOn):
+                            $bTeachers = $teacherMap[(int)$b['id']] ?? [];
+                            $gaps = $bTeachers ? Batch::subjectsWithoutTeacher($b, $bTeachers) : []; ?>
+                            <td>
+                                <?php if ($bTeachers): ?>
+                                    <ul class="bt-teachers">
+                                        <?php foreach ($bTeachers as $t): ?>
+                                            <li><?= e($t['name']) ?> <span class="cell-sub">· <?= $t['subject_id'] === 0 ? 'Every subject' : e((string)($t['subject_name'] ?? 'A removed subject')) ?></span></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                    <?php if ($gaps): ?><span class="bt-gap">No teacher for <?= e(implode(', ', $gaps)) ?></span><?php endif; ?>
+                                <?php else: ?>
+                                    <a class="pill pill-warn" href="<?= e(url('admin/batch_students.php?id=' . (int)$b['id'] . '&open=teacher')) ?>#teachers" title="Add a teacher to this batch">No teacher</a>
+                                <?php endif; ?>
+                            </td>
+                        <?php endif; ?>
                         <td class="num">
                             <a href="<?= e(url('admin/batch_students.php?id=' . (int)$b['id'])) ?>"><?= (int)$b['student_count'] ?></a>
                         </td>
@@ -189,6 +227,7 @@ require __DIR__ . '/../includes/header.php';
                         <td class="actions">
                             <div class="actions-wrap">
                                 <a class="btn btn-sm" href="<?= e(url('admin/batch_students.php?id=' . (int)$b['id'])) ?>">Students</a>
+                                <?php if ($teachersOn): ?><a class="btn btn-sm" href="<?= e(url('admin/batch_students.php?id=' . (int)$b['id'])) ?>#teachers">Teachers</a><?php endif; ?>
                                 <a class="btn btn-sm" href="batches.php?edit=<?= (int)$b['id'] ?>">Edit</a>
                                 <?php if (Ai::enabled()): ?>
                                     <button type="button" class="btn btn-sm js-ai-batch" data-id="<?= (int)$b['id'] ?>">AI summary</button>

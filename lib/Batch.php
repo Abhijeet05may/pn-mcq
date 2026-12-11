@@ -493,6 +493,105 @@ final class Batch
         );
     }
 
+    /**
+     * Who teaches each batch now (2.6.0): batch id => its people on duty
+     * with an account switched on, each with the subject (0: every subject).
+     * A substitute's duty counts only on its days (`Teacher::onDutySql()`).
+     *
+     * @param list<int> $batchIds
+     * @return array<int, list<array{id:int, name:string, subject_id:int, subject_name:?string}>>
+     */
+    public static function teacherMap(array $batchIds): array
+    {
+        $batchIds = array_values(array_unique(array_filter(array_map('intval', $batchIds))));
+        if (!$batchIds || !self::teachersReady()) {
+            return [];
+        }
+        $out = [];
+        foreach (Db::all(
+            'SELECT bt.batch_id, bt.admin_user_id, bt.subject_id, u.display_name, u.username, s.name AS subject_name
+               FROM batch_teachers bt
+               JOIN admin_users u ON u.id = bt.admin_user_id AND u.is_active = 1
+               LEFT JOIN subjects s ON s.id = bt.subject_id
+              WHERE bt.batch_id IN (' . implode(',', $batchIds) . ') AND ' . Teacher::onDutySql('bt') . '
+              ORDER BY u.display_name, u.username, s.name'
+        ) as $r) {
+            $out[(int)$r['batch_id']][] = [
+                'id' => (int)$r['admin_user_id'],
+                'name' => (string)($r['display_name'] ?: $r['username']),
+                'subject_id' => (int)$r['subject_id'],
+                'subject_name' => $r['subject_name'] !== null ? (string)$r['subject_name'] : null,
+            ];
+        }
+        return $out;
+    }
+
+    /**
+     * The subjects of a batch's course that nobody on duty teaches (2.6.0):
+     * none when the batch has no course, its course names no subjects, or
+     * someone teaches it every subject.
+     *
+     * @param array $batch a row of `batches`
+     * @param list<array{subject_id:int}> $teachers its row of `teacherMap()`
+     * @return list<string>
+     */
+    public static function subjectsWithoutTeacher(array $batch, array $teachers): array
+    {
+        $course = !empty($batch['category']) ? Course::find((string)$batch['category']) : null;
+        if (!$course) {
+            return [];
+        }
+        $covered = array_map(static fn($t) => (int)$t['subject_id'], $teachers);
+        if (in_array(0, $covered, true)) {
+            return [];
+        }
+        $out = [];
+        foreach (Course::subjects((int)$course['id']) as $s) {
+            if (!in_array((int)$s['id'], $covered, true)) {
+                $out[] = (string)$s['name'];
+            }
+        }
+        return $out;
+    }
+
+    /**
+     * Every duty of one person (2.6.0, the Staff page's "Their batches"):
+     * a row per batch and subject, with the batch's name and branch, the
+     * subject's name, a substitute's dates and whether it is on today.
+     */
+    public static function dutiesOf(int $staffId): array
+    {
+        if (!self::teachersReady()) {
+            return [];
+        }
+        return Db::all(
+            // The batch's own columns first: it has starts_on and ends_on too, and the duty's must win.
+            'SELECT b.*, b.name AS batch_name, b.is_active AS batch_active, bt.batch_id, bt.subject_id, '
+                . (self::teacherDatesReady() ? 'bt.starts_on, bt.ends_on,' : 'NULL AS starts_on, NULL AS ends_on,') . '
+                    s.name AS subject_name, (' . Teacher::onDutySql('bt') . ') AS on_duty
+               FROM batch_teachers bt
+               JOIN batches b ON b.id = bt.batch_id
+               LEFT JOIN subjects s ON s.id = bt.subject_id
+              WHERE bt.admin_user_id = ?
+              ORDER BY b.is_active DESC, b.name, s.name',
+            [$staffId]
+        );
+    }
+
+    /** Active batches of this admin's branches that nobody teaches now (2.6.0). */
+    public static function withoutTeacherCount(): int
+    {
+        if (!self::teachersReady()) {
+            return 0;
+        }
+        return (int)Db::value(
+            'SELECT COUNT(*) FROM batches b
+              WHERE b.is_active = 1' . Branch::andIn('b') . '
+                AND NOT EXISTS (SELECT 1 FROM batch_teachers bt JOIN admin_users u ON u.id = bt.admin_user_id AND u.is_active = 1
+                                 WHERE bt.batch_id = b.id AND ' . Teacher::onDutySql('bt') . ')'
+        );
+    }
+
     /** Put a teacher on a batch for a subject (0: every subject). */
     public static function addTeacher(int $batchId, int $staffId, int $subjectId, ?array $actor = null, ?string $startsOn = null, ?string $endsOn = null): void
     {

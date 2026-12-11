@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.6.0 — 11 December 2026
+
+No migration.
+
+- **Who teaches each batch, in one place.** The Batches list has a Teachers
+  column: each teacher with the subject, an amber **No teacher** that opens
+  the batch's page to add one, and "No teacher for Chemistry" when a subject
+  of the batch's course has nobody. A **No teacher** tab lists the active
+  batches nobody teaches. The batch's own page names the missing subject too.
+- **The Staff page shows and sets a teacher's batches.** Under each teacher's
+  name is what they teach, or "No batch yet". **Batches** beside them opens a
+  window to put them on a batch (for a subject or every subject) or take them
+  off: the same list as the batch's own page, so the two never differ. A new
+  teacher account opens this window straight after it is made.
+- **Timetable.** The teacher list shows the batch's own teachers first, then
+  the others. Choosing a teacher who is not on the batch offers "Also put this
+  teacher on the batch" (ticked), so its students, homework and tests are
+  theirs. Classes already set with a teacher who is not on the batch are
+  listed at the top, with **Put on the batch** and Change the class.
+- **Dashboard.** "Waiting for you" says how many active batches have no
+  teacher; it opens the Batches list on that tab. It shows only once the
+  institute has a teacher account, so a copy without teachers is not asked.
+- Putting a teacher on a batch still needs the Batches part under Control
+  access; without it these buttons are not shown.
+
 ## 2.5.0 — 11 December 2026
 
 Migration **097** (`pn_db_update.php`).

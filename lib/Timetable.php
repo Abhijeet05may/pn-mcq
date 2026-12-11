@@ -63,6 +63,33 @@ final class Timetable
         return Db::one('SELECT * FROM class_slots WHERE id = ?', [$id]) ?: null;
     }
 
+    /**
+     * Weekly classes still to hold whose named teacher is not on duty in
+     * the batch (2.6.0). Such a teacher runs the class (`mayRun()`) but
+     * the batch's students, homework and tests are not theirs, so the
+     * timetable page lists these to be put right.
+     *
+     * @param list<int> $batchIds
+     */
+    public static function offBatchSlots(array $batchIds): array
+    {
+        $batchIds = array_values(array_unique(array_filter(array_map('intval', $batchIds))));
+        if (!$batchIds || !Batch::teachersReady()) {
+            return [];
+        }
+        return Db::all(
+            'SELECT sl.*, b.name AS batch_name, sj.name AS subject_name, au.display_name AS teacher_name
+               FROM class_slots sl
+               JOIN batches b ON b.id = sl.batch_id
+               JOIN admin_users au ON au.id = sl.teacher_id
+               LEFT JOIN subjects sj ON sj.id = sl.subject_id
+              WHERE sl.batch_id IN (' . implode(',', $batchIds) . ') AND sl.is_active = 1
+                AND (sl.valid_to IS NULL OR sl.valid_to >= CURDATE())
+                AND NOT EXISTS (SELECT 1 FROM batch_teachers bt WHERE bt.batch_id = sl.batch_id AND bt.admin_user_id = sl.teacher_id AND ' . Teacher::onDutySql('bt') . ')
+              ORDER BY b.name, sl.weekday, sl.starts_at'
+        );
+    }
+
     /** Add or change a slot. $in: batch_id, weekday, starts_at, ends_at, subject_id, teacher_id, room, live_link, valid_from, valid_to, is_active. */
     public static function saveSlot(int $staffId, int $id, array $in): int
     {

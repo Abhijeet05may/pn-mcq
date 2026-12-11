@@ -11,6 +11,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/popup.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -76,6 +77,37 @@ $form = [
     'role'         => (string)($editUser['role'] ?? ROLE_EDITOR),
     'is_active'    => (int)($editUser['is_active'] ?? 1),
 ];
+
+// A teacher's batches (2.6.0): the batch page's own Batch::addTeacher() / removeTeacher(),
+// so a teacher is joined to a batch the same way from either side.
+$mayBatches = Batch::teachersReady() && StaffAccess::allows('people.batches');
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['tb_add', 'tb_remove'], true)) {
+    csrf_check();
+    $tbId = (int)($_POST['staff_id'] ?? 0);
+    $tbUser = Db::one('SELECT * FROM admin_users WHERE id = ?', [$tbId]);
+    try {
+        if (!$mayBatches) {
+            throw new InvalidArgumentException('Putting teachers on batches is locked for you under Control access.');
+        }
+        if (!$tbUser || $tbUser['role'] !== ROLE_TEACHER || !$mayEdit($tbUser)) {
+            throw new InvalidArgumentException('That teacher is not one you look after.');
+        }
+        $tbBatch = Batch::find((int)($_POST['batch_id'] ?? 0));
+        if (!$tbBatch || !Branch::allows(isset($tbBatch['branch_id']) ? (int)$tbBatch['branch_id'] : null)) {
+            throw new InvalidArgumentException('Choose one of your batches.');
+        }
+        if ($_POST['action'] === 'tb_add') {
+            Batch::addTeacher((int)$tbBatch['id'], $tbId, (int)($_POST['subject_id'] ?? 0), Auth::user());
+            flash('Added to ' . $tbBatch['name'] . '. They see its students on their next page.');
+        } else {
+            Batch::removeTeacher((int)$tbBatch['id'], $tbId, (int)($_POST['subject_id'] ?? 0), Auth::user());
+            flash('Taken off ' . $tbBatch['name'] . '.');
+        }
+    } catch (InvalidArgumentException $e) {
+        flash($e->getMessage(), 'error');
+    }
+    redirect('admin/staff.php?open=tb-' . $tbId);
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
@@ -213,14 +245,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 $savedId = Db::insert('admin_users', $data);
                 StaffAudit::log('staff.add', $username, ['username' => $username, 'role' => strtolower(StaffLogin::roleLabel($role))]);
-                flash($role === ROLE_TEACHER ? 'Teacher account created. Put them on their batches under Classes > Batches.' : 'Account created.', 'success');
+                flash($role === ROLE_TEACHER ? ($mayBatches ? 'Teacher account created. Now choose the batches they teach.' : 'Teacher account created. Put them on their batches under Classes > Batches.') : 'Account created.', 'success');
             }
             // Their branches: only the ones this admin may set change; the rest are kept.
             if ($branchesOn && $role !== ROLE_SUPER && $savedId !== $currentId) {
                 $kept = $myScope === null ? [] : array_diff(Branch::ofStaff($savedId), $myScope);
                 Branch::setStaff($savedId, array_merge($kept, $form['branch_ids']));
             }
-            redirect('admin/staff.php');
+            // A new teacher goes straight to "Their batches" (2.6.0).
+            redirect($id === 0 && $role === ROLE_TEACHER && $mayBatches ? 'admin/staff.php?open=tb-' . $savedId : 'admin/staff.php');
         } catch (PDOException $e) {
             // 23000 is the integrity constraint family; here it is the
             // unique index on username.
@@ -293,6 +326,26 @@ $ago = static function (string $at): string {
 // The form opens by itself: to edit, after a refusal, or from the button without script.
 $formOpen = $form['id'] > 0 || $errors !== [] || isset($_GET['new']);
 
+// "Their batches" (2.6.0): one teacher's window, opened by ?open=tb-<id>, and each teacher's batches on the list.
+$tbFor = null;
+$tbDuties = [];
+if ($mayBatches && preg_match('/^tb-(\d+)$/', (string)($_GET['open'] ?? ''), $tbM) && ($tbAsk = (int)$tbM[1]) > 0) {
+    $tbFor = Db::one('SELECT * FROM admin_users WHERE id = ?', [$tbAsk]);
+    if ($tbFor && $tbFor['role'] === ROLE_TEACHER && $mayEdit($tbFor)) {
+        $tbDuties = Batch::dutiesOf($tbAsk);
+    } else {
+        $tbFor = null;
+    }
+}
+$dutiesOnPage = [];
+if (Batch::teachersReady()) {
+    foreach ($users as $u) {
+        if ($u['role'] === ROLE_TEACHER) {
+            $dutiesOnPage[(int)$u['id']] = array_values(array_filter(Batch::dutiesOf((int)$u['id']), static fn($d) => (int)$d['on_duty'] === 1 && (int)$d['batch_active'] === 1));
+        }
+    }
+}
+
 $pageTitle = 'Staff accounts';
 $area      = AREA_ADMIN;
 $navKey    = 'staff';
@@ -326,6 +379,11 @@ $offered = $isSelf ? [$form['role']] : $grantable;
     .sf-av { flex: 0 0 auto; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; }
     .sf-who b { display: block; color: var(--text-primary); font-weight: 600; }
     .sf-who small { display: block; font-size: 12px; color: var(--text-muted); font-family: var(--font-mono); }
+    .sf-who small.sf-teaches { font-family: inherit; color: var(--text-secondary); margin-top: 2px; white-space: normal; }
+    .sf-who small.sf-teaches.is-none { color: var(--state-warning); }
+    .tb-list { list-style: none; margin: 0; padding: 0; }
+    .tb-list li { display: flex; gap: var(--space-3); align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); }
+    .tb-list li:first-child { border-top: 0; }
     .sf-off td { opacity: .6; }
     .sf-off td.actions { opacity: 1; }
     .sf-empty { text-align: center; padding: var(--space-6) var(--space-4); color: var(--text-muted); }
@@ -510,6 +568,69 @@ $offered = $isSelf ? [$form['role']] : $grantable;
     </form>
 </dialog>
 
+<?php if ($tbFor):
+    $tbName = (string)($tbFor['display_name'] ?: $tbFor['username']);
+    $tbOptions = Batch::options(true);
+    $tbBack = $link([]); ?>
+    <?= pp_assets() ?>
+    <?= pp_open('tb-' . (int)$tbFor['id'], 'Batches of ' . $tbName, 'They see the students of these batches: name, roll number and marks, never a mobile or an email.', true, 'wide') ?>
+      <div class="pp-body">
+        <?php if ($tbDuties): ?>
+            <ul class="tb-list">
+                <?php foreach ($tbDuties as $d):
+                    $mine = Branch::allows(isset($d['branch_id']) ? (int)$d['branch_id'] : null); ?>
+                    <li>
+                        <span>
+                            <b><?= e((string)$d['batch_name']) ?></b> · <?= (int)$d['subject_id'] === 0 ? 'Every subject' : e((string)($d['subject_name'] ?? 'A removed subject')) ?>
+                            <?php if (!(int)$d['batch_active']): ?><span class="cell-sub">· batch switched off</span><?php endif; ?>
+                            <?php if ($d['starts_on'] || $d['ends_on']): ?><span class="cell-sub">· substitute <?= e($d['starts_on'] ? date('j M', (int)strtotime((string)$d['starts_on'])) : 'now') ?> to <?= e($d['ends_on'] ? date('j M Y', (int)strtotime((string)$d['ends_on'])) : 'open') ?><?= (int)$d['on_duty'] ? '' : ' (not today)' ?></span><?php endif; ?>
+                        </span>
+                        <?php if ($mine): ?>
+                            <form method="post" action="staff.php" class="inline-form" data-confirm="Take <?= e($tbName) ?> off <?= e((string)$d['batch_name']) ?>?">
+                                <?= csrf_field() ?>
+                                <input type="hidden" name="action" value="tb_remove">
+                                <input type="hidden" name="staff_id" value="<?= (int)$tbFor['id'] ?>">
+                                <input type="hidden" name="batch_id" value="<?= (int)$d['batch_id'] ?>">
+                                <input type="hidden" name="subject_id" value="<?= (int)$d['subject_id'] ?>">
+                                <button type="submit" class="btn btn-sm btn-danger">Take off</button>
+                            </form>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php else: ?>
+            <p class="cell-sub" style="margin: 0;">No batch yet. Choose one below.</p>
+        <?php endif; ?>
+        <?php if ($tbOptions): ?>
+            <form method="post" action="staff.php" class="pp-grid" style="margin-top: var(--space-4); align-items: end;">
+                <?= csrf_field() ?>
+                <input type="hidden" name="action" value="tb_add">
+                <input type="hidden" name="staff_id" value="<?= (int)$tbFor['id'] ?>">
+                <div class="form-group">
+                    <label class="form-label" for="tb-batch">Batch</label>
+                    <select id="tb-batch" name="batch_id" class="form-control" required>
+                        <option value="">Choose…</option>
+                        <?php foreach ($tbOptions as $bid => $bname): ?><option value="<?= (int)$bid ?>"><?= e($bname) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="tb-subject">Subject</label>
+                    <select id="tb-subject" name="subject_id" class="form-control">
+                        <option value="0">Every subject</option>
+                        <?php foreach (Subject::options() as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="form-group"><button type="submit" class="btn btn-primary">Add to batch</button></div>
+            </form>
+            <p class="cell-sub" style="margin: var(--space-2) 0 0;">A substitute for some days only is added from the batch's own page, with the dates.</p>
+        <?php else: ?>
+            <p class="cell-sub">No active batch yet. Add one under <a href="<?= e(url('admin/batches.php')) ?>">Batches</a>.</p>
+        <?php endif; ?>
+      </div>
+      <div class="pp-foot"><a class="btn pp-close" href="<?= e($tbBack) ?>">Done</a></div>
+    <?= pp_close() ?>
+<?php endif; ?>
+
 <div class="panel">
     <div class="sf-bar">
         <div class="sf-tabs" aria-label="Role">
@@ -544,7 +665,14 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                             <td>
                                 <div class="sf-who">
                                     <span class="sf-av" aria-hidden="true"><?= e(mb_strtoupper(mb_substr($name, 0, 1))) ?></span>
-                                    <span><b><?= e($name) ?><?php if ((int)$u['id'] === $currentId): ?> <span class="pill">You</span><?php endif; ?></b><small><?= e((string)$u['username']) ?><?= !empty($u['email']) ? ' · ' . e((string)$u['email']) : '' ?></small></span>
+                                    <span><b><?= e($name) ?><?php if ((int)$u['id'] === $currentId): ?> <span class="pill">You</span><?php endif; ?></b><small><?= e((string)$u['username']) ?><?= !empty($u['email']) ? ' · ' . e((string)$u['email']) : '' ?></small>
+                                    <?php if (isset($dutiesOnPage[(int)$u['id']])): $uDuties = $dutiesOnPage[(int)$u['id']]; ?>
+                                        <?php if ($uDuties): ?>
+                                            <small class="sf-teaches">Teaches <?= e(implode(', ', array_map(static fn($d) => $d['batch_name'] . ' (' . ((int)$d['subject_id'] === 0 ? 'every subject' : (string)($d['subject_name'] ?? 'a removed subject')) . ')', $uDuties))) ?></small>
+                                        <?php elseif ($u['is_active']): ?>
+                                            <small class="sf-teaches is-none">No batch yet</small>
+                                        <?php endif; ?>
+                                    <?php endif; ?></span>
                                 </div>
                             </td>
                             <td><span class="pill <?= $u['role'] !== ROLE_EDITOR ? 'pill-live' : '' ?>"><?= e(ROLE_LABELS[$u['role']] ?? $u['role']) ?></span></td>
@@ -560,6 +688,9 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                             <td class="actions">
                                 <?php if ($mayEdit($u)): ?>
                                     <a class="btn btn-sm sf-edit" href="<?= e($link(['edit' => (int)$u['id'], 'page' => $page > 1 ? $page : null])) ?>">Edit</a>
+                                    <?php if ($u['role'] === ROLE_TEACHER && $mayBatches): ?>
+                                        <a class="btn btn-sm" href="<?= e($link(['open' => 'tb-' . (int)$u['id'], 'page' => $page > 1 ? $page : null])) ?>" data-pp="pp-tb-<?= (int)$u['id'] ?>">Batches</a>
+                                    <?php endif; ?>
                                     <?php if ((in_array($u['role'], [ROLE_EDITOR, ROLE_TEACHER], true) || ($u['role'] === ROLE_ADMIN && Auth::isSuper())) && StaffAccess::allows('admin.control')): ?>
                                         <a class="btn btn-sm" href="<?= e(url('admin/control_access.php?person=' . (int)$u['id'] . '#person')) ?>">Access</a>
                                     <?php endif; ?>
