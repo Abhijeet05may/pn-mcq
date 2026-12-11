@@ -106,10 +106,10 @@ body.s-themed .opts img {
 }
 .site-foot-in {
     max-width: 1160px; margin: 0 auto; padding: 18px 16px;
-    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 24px;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 24px; text-align: center;
 }
 .site-foot p { margin: 0; }
-.site-foot nav { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.site-foot nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 18px; }
 .site-foot a { color: var(--s-ink-dim); text-decoration: none; padding: 4px 0; }
 .site-foot a:hover { color: var(--s-primary); text-decoration: underline; }
 @media (min-width: 768px) { .site-foot-in { padding: 18px 24px; } }

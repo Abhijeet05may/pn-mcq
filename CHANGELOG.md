@@ -7,6 +7,13 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.10.3 — 11 December 2026
+
+No migration.
+
+- **The footer is centred** (owner's request): the contact links and the
+  Privacy Policy and Terms line sit in the middle of the page.
+
 ## 2.10.2 — 11 December 2026
 
 No migration.
