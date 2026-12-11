@@ -166,11 +166,18 @@ ob_start(); ?>
     .od-picks label { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border: 1px solid var(--s-line); border-radius: 999px; cursor: pointer; font-size: 14px; }
     .od-picks input { accent-color: var(--s-primary); }
     .od-note { margin: 0; font-size: 13px; color: var(--s-ink-dim); }
+    /* From 900px the page takes the full width (2.9.2, owner's request): cards side by side, the form in two columns. */
+    @media (min-width: 900px) {
+        .dpp-page > .s-tabs { align-self: flex-start; max-width: 100%; }
+        .dpp-page .ct-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 12px; }
+        .dpp-page .od-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; }
+        .dpp-page .od-form > .od-note, .dpp-page .od-form > div:last-of-type { grid-column: 1 / -1; }
+    }
 </style>
 <?php
 student_shell_start('DPP', 'dpp', ['head' => ob_get_clean()]);
 ?>
-<main class="s-main narrow">
+<main class="s-main dpp-page">
     <div class="s-head">
         <h1>DPP</h1>
         <p><?= match ($tab) {

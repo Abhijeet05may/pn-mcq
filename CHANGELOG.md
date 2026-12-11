@@ -7,6 +7,14 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.9.2 — 11 December 2026
+
+No migration.
+
+- **The DPP page uses the full width** on a computer (owner's request): DPPs
+  sit side by side as cards, and the form to make your own DPP is in two
+  columns. Phones are unchanged.
+
 ## 2.9.1 — 11 December 2026
 
 No migration.
