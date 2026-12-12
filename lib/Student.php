@@ -412,8 +412,18 @@ final class Student
                 ? 'student/login.php' : 'student/info.php');
         }
         if (self::loginMode() === self::LOGIN_REQUIRED && self::id() === null) {
-            unset($_SESSION['student'], $_SESSION['attempt_id']);
-            redirect('student/login.php');
+            // A guest's result link (r.php) still opens that one result after
+            // guests are closed, so an old guest keeps it; nothing else opens.
+            $linked = (int)($_SESSION['student']['from_link'] ?? 0);
+            if ($linked > 0 && app_page() === 'student/result.php'
+                && (int)($_SESSION['attempt_id'] ?? 0) === $linked) {
+                // falls through to the checks below
+            } else {
+                if ($linked === 0) {
+                    unset($_SESSION['student'], $_SESSION['attempt_id']);
+                }
+                redirect('student/login.php');
+            }
         }
         // A guest from before the code was required, or one who skipped
         // it by typing an address: back to the form.

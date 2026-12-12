@@ -166,7 +166,9 @@ final class PublicSite
 
         $accounts = $loginMode !== Student::LOGIN_OFF;
         $studentSignedIn = Student::id() !== null;
-        $studentKnown = $studentSignedIn || !empty($_SESSION['student']);
+        // A guest's details count only while guests may still sit tests.
+        $studentKnown = $studentSignedIn
+            || (!empty($_SESSION['student']) && $loginMode !== Student::LOGIN_REQUIRED);
         $signupOpen = !$studentSignedIn && Student::signupOpen();
 
         $selfAccounts = false;
@@ -186,6 +188,8 @@ final class PublicSite
         $c = $build([
             'brand'         => $brand,
             'loginMode'     => $loginMode,
+            // What the site offers anyone, not whether this visitor is signed in.
+            'signup'        => Student::signupOpen(),
             'guestVerify'   => Student::guestMustVerify(),
             'showResult'    => get_setting('show_result_to_student') === '1',
             'showSolutions' => get_setting('show_solutions_after') === '1',

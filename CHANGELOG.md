@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.12.1 — 12 December 2026
+
+No migration.
+
+- **Ready to close guests** (the next step after the demo). The super
+  admin closes them under Settings > Student sign-in > Required; nothing
+  else changes on its own. With guests closed:
+  - The public pages no longer offer or explain the guest's way. They say
+    "Make a free account with your email, or sign in with the roll number…"
+    while sign-up is on, and the FAQ answers "Do I need an account?" with
+    "Yes, a free one." Pricing has no Guest column, and the group tests
+    page drops "Can a guest join?".
+  - The student sign-in page offers "Try the app first" (the demo) where
+    it used to offer "Continue as a guest".
+  - **An old guest's result link still opens that result.** It used to
+    send them to the sign-in page. Nothing else opens for them.
+  - A visitor's guest details left in the browser no longer make the
+    homepage say "Welcome back".
+- The Required option on Settings now says what visitors can still do.
 ## 2.12.0 — 12 December 2026
 
 No migration.

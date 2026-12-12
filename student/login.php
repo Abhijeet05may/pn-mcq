@@ -129,6 +129,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         <?php endif; ?>
         <?php if ($loginMode === Student::LOGIN_OPTIONAL): ?>
             <p class="alt-link" style="margin-top: 8px;">Just want to try a test? <a href="<?= e(url('student/info.php')) ?>">Continue as a guest</a></p>
+        <?php elseif (StudentDemo::offered()): ?>
+            <p class="alt-link" style="margin-top: 8px;">Just looking? <a href="<?= e(url('demo/index.php')) ?>">Try the app first</a>, with nothing to type.</p>
         <?php endif; ?>
         <?php // Parents and teacher users have their tabs above; staff, the footer's own link. ?>
     </div>

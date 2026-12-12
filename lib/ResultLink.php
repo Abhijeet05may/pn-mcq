@@ -130,6 +130,8 @@ final class ResultLink
             'email'          => (string)($link['email'] ?? ''),
             'email_verified' => !empty($link['email_verified']) || $by === 'email',
             'consent_id'     => $link['consent_id'] !== null ? (int)$link['consent_id'] : null,
+            // Lets Student::requireStudent() open this result with guests closed.
+            'from_link'      => (int)$link['attempt_id'],
         ];
         $_SESSION['attempt_id'] = (int)$link['attempt_id'];
     }

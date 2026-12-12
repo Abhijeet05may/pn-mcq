@@ -536,7 +536,7 @@ final class Help
             [
                 '"Show result" off means the student sees only a confirmation that the test was submitted. It also hides scores on a signed-in student\'s own page, and the "Retry" button.',
                 '"Show solutions" off hides the worked solutions on the result page but still shows right and wrong.',
-                'Student sign-in (shown to the super admin only): Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away.',
+                'Student sign-in (shown to the super admin only): Off works as before, with a name and phone typed in. Optional lets students with a roll number sign in and keep their results together, while anyone else can still continue as a guest. Required turns guests away: visitors then make a free account (while sign-up is on) or try the demo, and an old guest\'s result link still opens that result.',
                 'The institute\'s name and logo are set by the super admin under App details.',
                 'The line at the top sums up what students get now and changes as you switch. A setting that cannot matter (solutions and the leaderboard while the result is hidden) says so. The bar under the settings counts what is changed but not saved; "Undo changes" puts it back. The questions offered under each exam are saved with their own button.',
                 'Test screen: Modern saves every choice at once. Exam Center copies the computer-based exam, where by default only Save & Next and Mark for Review & Next save, so an unsaved choice does not count. Each test can allow one screen or both under Marking.',

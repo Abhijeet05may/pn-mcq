@@ -281,9 +281,9 @@ require __DIR__ . '/../includes/header.php';
                             <?= $cards('student_login', 'optional', [
                                 'off'      => ['Off', 'Students type their name and phone, as before.'],
                                 'optional' => ['Optional', 'Sign in with a roll number, or continue as a guest.'],
-                                'required' => ['Required', 'Only students with an account can take tests.'],
+                                'required' => ['Required', 'No guests. Students sign in, or make a free account while sign-up is on.'],
                             ]) ?>
-                            <p class="st-warn" id="st-required-warn"<?= $sl === 'required' ? '' : ' hidden' ?>>Before choosing Required, make sure every student has an account under Students: anyone without one is turned away, and a guest part-way through a test loses it.</p>
+                            <p class="st-warn" id="st-required-warn"<?= $sl === 'required' ? '' : ' hidden' ?>>Before choosing Required, make sure every student has an account under Students: anyone without one is turned away, and a guest part-way through a test loses it. Old guests' results and result links stay. Visitors can still look round with the demo (Demo for visitors below) and make their own free account while sign-up is on under Sign-in and email.</p>
                         </div>
                     </div>
                 </div>

@@ -49,7 +49,7 @@ $cell = static function (string $feature, string $type, ?int $v): string {
     }
     return $v === 0 ? '<span class="no">' . pub_icon('cross') . '<span class="h-sr">None</span></span>' : e((string)$v);
 };
-$labels = ['first_chapter_only' => 'Every chapter of the exam', 'tests' => 'Tests a day (a guest: in all)'];
+$labels = ['first_chapter_only' => 'Every chapter of the exam', 'tests' => $x['loginMode'] !== Student::LOGIN_REQUIRED ? 'Tests a day (a guest: in all)' : 'Tests a day'];
 
 $offers = [];
 foreach ($plans as $p) {

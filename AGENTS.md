@@ -4405,6 +4405,19 @@ folder in `build_release.php`'s `APP_DIRS`.
 - Demo pages carry `noindex` and are drawn with the student tokens.
 - Test: `tools/test_student_demo.php`.
 
+**Guests closed** (2.12.1): the demo is the visitor's way in once the super
+admin sets Student sign-in to Required. Public wording reads `loginMode` and
+`signup` (`Student::signupOpen()`) from the content context, so nothing there
+offers or explains the guest's way while guests are closed; the sign-in page
+offers the demo in the guest's place. **A guest's result link still opens its
+own result**: `ResultLink::restore()` marks the session `from_link`, and
+`Student::requireStudent()` lets that guest open `student/result.php` for that
+paper only. A guest session does not count as known to the public pages
+(`PublicSite::ctx()['studentKnown']`) while guests are closed. This machine
+keeps `optional`: many HTTP tests sit guest papers, and those about Required
+set it themselves. Tests: `tools/test_guests_closed.php`,
+`tools/test_result_link.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

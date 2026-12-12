@@ -39,6 +39,8 @@ return static function (array $ctx): array {
     $mode     = $ctx['loginMode'];
     $guests   = $mode !== Student::LOGIN_REQUIRED;
     $accounts = $mode !== Student::LOGIN_OFF;
+    // Anyone may make their own account (Student::signupOpen()).
+    $signup   = !empty($ctx['signup']);
     // A guest must confirm their email with a code (super/signin.php).
     $codeGuest = !empty($ctx['guestVerify']);
     $guestAsk = $codeGuest
@@ -47,7 +49,10 @@ return static function (array $ctx): array {
 
     $who = match ($mode) {
         Student::LOGIN_OFF      => "Type your name to begin. $guestAsk, and no account or password is needed.",
-        Student::LOGIN_REQUIRED => "Sign in with the roll number and password given to you by the institute. Your tests, results and notebook stay with your account.",
+        Student::LOGIN_REQUIRED => ($signup
+            ? "Make a free account with your email, or sign in with the roll number and password given to you by the institute."
+            : "Sign in with the roll number and password given to you by the institute.")
+            . " Your tests, results and notebook stay with your account.",
         default                 => ($codeGuest
             ? "Type your name and email and confirm the email with the code we send"
             : "Type your name and start straight away")
@@ -233,7 +238,9 @@ return static function (array $ctx): array {
     }
     if ($accounts) {
         $after[] = ['h3', 'With a student account'];
-        $after[] = ['p', "Students of the institute are given a roll number and a password. Signed in, you also get:"];
+        $after[] = ['p', $signup
+            ? "Students of the institute are given a roll number and a password; anyone else can make a free account with their email. Signed in, you also get:"
+            : "Students of the institute are given a roll number and a password. Signed in, you also get:"];
         $tools = [
             "A dashboard with the paper you left running, the tests open to you now or coming up, and every paper you have sat.",
             "A mistake notebook that gathers the questions you got wrong, with bookmarks for the ones you want to keep and a tick for the ones you have understood.",
@@ -246,7 +253,9 @@ return static function (array $ctx): array {
             $tools[] = "AI study helpers that explain a question you got wrong, review a finished paper and suggest a week's plan. They never work during a test, only on questions from your own finished papers, and each student has a daily limit.";
         }
         $after[] = ['checks', $tools];
-        $after[] = ['p', "Papers you sat as a guest before your account existed join your account history when you sign in, as long as the phone number or email you typed matches the one on your account."];
+        if ($guests) {
+            $after[] = ['p', "Papers you sat as a guest before your account existed join your account history when you sign in, as long as the phone number or email you typed matches the one on your account."];
+        }
     }
     $sections['results'] = [
         'nav'   => 'Results',
@@ -367,7 +376,9 @@ return static function (array $ctx): array {
         Student::LOGIN_OFF      => $codeGuest
             ? "No. Type your name and email to start; we email you a code to confirm the address. A phone number is optional."
             : "No. Type your name to start; a phone number and email are optional.",
-        Student::LOGIN_REQUIRED => "Yes. Sign in with the roll number and password given to you by the institute.",
+        Student::LOGIN_REQUIRED => $signup
+            ? "Yes, a free one. Make an account with your email, or sign in with the roll number and password given to you by the institute."
+            : "Yes. Sign in with the roll number and password given to you by the institute.",
         default                 => ($codeGuest
             ? "No. You can start as a guest with your name and an email address, confirmed by a code we send to it."
             : "No. You can type your name and start as a guest.") . " Students of the institute can sign in with their roll number and password to keep a history of every test, a mistake notebook and their progress.",
@@ -421,7 +432,9 @@ return static function (array $ctx): array {
             ? ($codeGuest
                 ? "To start as a guest, your name and an email address, which you confirm with a six-digit code we send to it. A phone number is optional. They let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks."
                 : "To start as a guest, only your name. A phone number and email are optional; they let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks.")
-            : "Your roll number and password, issued by the institute. Teachers who write questions cannot see students' phone numbers or marks."];
+            : ($signup
+                ? "For a free account, your name, email and mobile number, and a password; the email is confirmed with a six-digit code we send to it. Students of the institute use the roll number and password it gives them. Teachers who write questions cannot see students' phone numbers or marks."
+                : "Your roll number and password, issued by the institute. Teachers who write questions cannot see students' phone numbers or marks.")];
     $how = array_filter([
         $ctx['phone'] !== '' ? 'call ' . $ctx['phone'] : '',
         $ctx['whatsapp'] !== '' ? 'send a WhatsApp message' : '',
@@ -872,13 +885,15 @@ return static function (array $ctx): array {
                 ['Start together', "At the start time everyone opens the same paper, each with the questions in their own order. Nobody, the one who made it included, sees a question before then."],
                 ['See the standings', "Every paper ends at the same moment. Once the last answers are in, the standings show each member's score, by first name and initial."],
             ],
-            'faq' => [
+            // The guest's question only while guests may sit tests at all.
+            'faq' => array_merge($guests ? [
                 ['Can a guest join a group test?', "No. A group test needs an account, so the reminders and the standings know who you are. Signing up is free."],
+            ] : [], [
                 ['How many people can sit one group test?', "Up to {gmax}, the person who made it included."],
                 ['What if I start late?', "You can still join until the paper ends, but the end time is the same for everyone, so a late start leaves less time."],
                 ['Can a teacher set a group test for a batch?', "Yes. Teachers make a group test for chosen students of the institute, check every question first, and send the invitation by email."],
                 ['Does a group test count as one of my tests for the day?', "Yes. Sitting a group test counts like any other test against the day's limit. Making one has its own limit, shown on the Pricing page."],
-            ],
+            ]),
         ] : null,
 
         // Plans and their lines come from the settings (Plans::features()).

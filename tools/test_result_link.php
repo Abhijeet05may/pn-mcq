@@ -39,10 +39,11 @@ function token_of(string $url): string { parse_str((string)parse_url($url, PHP_U
 $tag = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 6);
 $phone = '98' . random_int(10000000, 99999999);
 $email = "zz.link.$tag@example.com";
-$keep = ['guest_verify', 'show_result_to_student', 'mail_driver', 'site_address'];
+$keep = ['guest_verify', 'show_result_to_student', 'mail_driver', 'site_address', 'student_login'];
 $before = [];
 foreach ($keep as $k) { $before[$k] = get_setting($k); }
 set_setting('guest_verify', 'off');
+set_setting('student_login', 'optional');
 set_setting('show_result_to_student', '1');
 set_setting('mail_driver', 'file');
 set_setting('site_address', '');
@@ -97,6 +98,22 @@ try {
     check('the email works as well', str_contains($c->location, 'guest/result.php'));
     $h = $c->get('r.php?t=' . substr($t, 0, -3) . 'xyz');
     check('a changed token opens nothing', str_contains($h, 'does not open a result'));
+
+    // ---- guests closed (sign-in required): the link still opens its result -----------------
+    set_setting('student_login', 'required');
+    $g = new Browser();
+    $h = $g->get('r.php?t=' . $t);
+    $g->post('r.php?t=' . $t, ['_csrf' => Browser::csrf($h), 't' => $t, 'name' => "Zz Link $tag", 'contact' => $email]);
+    $h = $g->get('student/result.php');
+    check('with guests closed, the link still opens the result', str_contains($h, 'Your score') && clean($h), $g->status . ' ' . $g->location);
+    $g->get('student/select.php');
+    check('but no other student page', str_contains($g->location, 'login.php'), $g->location);
+    $h = $g->get('student/result.php');
+    check('and the result opens again after that', str_contains($h, 'Your score'));
+    $n = new Browser();
+    $n->get('student/info.php');
+    check('the guest form sends to sign-in', str_contains($n->location, 'login.php'), $n->location);
+    set_setting('student_login', 'optional');
 
     // ---- the lock ---------------------------------------------------------------------
     $d = new Browser();
