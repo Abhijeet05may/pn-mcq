@@ -7,6 +7,17 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.11.4 — 12 December 2026
+
+No migration.
+
+- **A paper sat as a guest no longer uses a new account's tests for the
+  day.** A guest's papers join the account when it is made (same email or
+  mobile), and they used to count as that day's tests, so someone who tried
+  one test as a guest and then made a free account could not take a test
+  until the next day. They are still in the account's history and results.
+  The Users list's "today" column counts the same way.
+
 ## 2.11.3 — 12 December 2026
 
 No migration. Fixes from a walk through the app as a beginner in every

@@ -961,7 +961,10 @@ The most particular applies; a missing value falls to the next, then to
   person* may start is `Access::startBlock()`. Add a new feature to
   `Access::FEATURES` and `DEFAULTS`, never a check of its own.
 - "Tests" counts every paper started: today's for an account, ever for a
-  guest (by mobile, email or the agreement they gave).
+  guest (by mobile, email or the agreement they gave). A paper sat as a
+  guest and joined to an account is not one of the account's tests
+  (`Access::accountTestSql()`, 2.11.4, owner's choice): it is known by the
+  guest agreement it carries.
 - Devices: `student_sessions` (a hash of the session id). `Student::signIn()`
   records the device and drops the oldest past the limit;
   `Student::refresh()` signs out a browser no longer on the list and says

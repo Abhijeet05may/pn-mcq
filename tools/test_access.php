@@ -73,6 +73,12 @@ try {
     check('retry refused for a guest', Access::startBlock('practice', [], $cat, 'retry', ['phone' => $phone]) !== null);
     check('the count is cut to the limit', Access::clampCount(45, 30, $U) === 20 && Access::clampCount(10, 30, $U) === 10 && Access::clampCount(null, 30, $U) === 20 && Access::clampCount(null, 15, $U) === null);
     $pat = Pattern::resolvePracticePattern($cat);
+    // 2.11.4: a paper sat today as a guest and joined to the account at sign-in is not one of its tests.
+    $gc = Consent::record(['name' => 'ZZ Free User', 'email' => "zz.acc.$tag@example.com"], 'guest', ['age' => 'adult'], false);
+    $g0 = Attempt::start(['name' => 'ZZ Free User', 'email' => "zz.acc.$tag@example.com", 'phone' => '', 'consent_id' => $gc], 'practice', (int)$pat['id'], [$first], $cat, 'mixed', 10);
+    Attempt::submit($g0);
+    $joined = Student::claimGuestAttempts(Student::find($user));
+    check('a guest paper joined to the account leaves today\'s test to take', $joined === 1 && (int)Attempt::find($g0)['student_id'] === $user && Access::testsLeft($U) === 1);
     $a1 = Attempt::start($U + ['name' => 'ZZ Free User'], 'practice', (int)$pat['id'], [$first], $cat, 'mixed', 10);
     check('a free user who took today\'s test is refused another', Access::testsLeft($U) === 0 && str_contains((string)Access::startBlock('practice', [$first], $cat, 'test', $U), 'today'));
 
@@ -181,6 +187,7 @@ try {
         foreach (['student_sessions', 'student_logins', 'consents', 'doubts'] as $t) Db::run("DELETE FROM $t WHERE student_id = ?", [$id]);
         Db::run('DELETE FROM students WHERE id = ?', [$id]);
     }
+    Db::run('DELETE FROM consents WHERE email = ?', ["zz.acc.$tag@example.com"]);
     if ($uid) Db::run('DELETE FROM admin_users WHERE id = ?', [$uid]);
     echo "\ncleaned up\n$pass passed, $fail failed\n";
 }

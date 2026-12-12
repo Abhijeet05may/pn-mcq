@@ -241,7 +241,7 @@ final class Access
     {
         $who ??= $_SESSION['student'] ?? [];
         if ((int)($who['id'] ?? 0) > 0) {
-            return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id = ? AND started_at >= CURDATE() AND mode NOT IN ('daily','teacher','dpp')", [(int)$who['id']]);
+            return (int)Db::value('SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = ? AND a.started_at >= CURDATE() AND ' . self::accountTestSql('a'), [(int)$who['id']]);
         }
         $phone = Pattern::phoneKey($who['phone'] ?? null);
         $email = mb_strtolower(trim((string)($who['email'] ?? '')));
@@ -263,6 +263,19 @@ final class Access
             return 0;
         }
         return (int)Db::value("SELECT COUNT(*) FROM quiz_attempts WHERE student_id IS NULL AND mode NOT IN ('daily','teacher','dpp') AND (" . implode(' OR ', $or) . ')', $params);
+    }
+
+    /**
+     * Which of an account's papers are its tests for "tests a day": not the
+     * daily set, a class test, a DPP, and not a paper sat as a guest and
+     * joined to the account at sign-in (2.11.4, owner's choice: a new account
+     * starts its first day with its tests). A guest's paper is known by the
+     * guest agreement it carries (an account's papers carry none).
+     */
+    public static function accountTestSql(string $a = 'a'): string
+    {
+        return "$a.mode NOT IN ('daily','teacher','dpp')
+            AND NOT EXISTS (SELECT 1 FROM consents gc WHERE gc.id = $a.consent_id AND gc.context = 'guest')";
     }
 
     /** Tests left (null: no limit). */

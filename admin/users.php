@@ -98,7 +98,7 @@ $orderBy = $sortColumn === 'tests' ? 'tests' : 's.' . $sortColumn;
 $users = Db::all(
     "SELECT s.id, s.name, s.phone, s.email, s.is_active, s.last_login_at, s.created_at, s.signup_source,
             (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id AND a.mode <> 'daily') AS tests,
-            (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id AND a.mode <> 'daily' AND a.started_at >= CURDATE()) AS today,
+            (SELECT COUNT(*) FROM quiz_attempts a WHERE a.student_id = s.id AND a.started_at >= CURDATE() AND " . Access::accountTestSql('a') . ") AS today,
             (SELECT p.name FROM plan_purchases pp JOIN plans p ON p.id = pp.plan_id WHERE pp.id = $planNow) AS plan_name,
             (SELECT pp.plan_id FROM plan_purchases pp WHERE pp.id = $planNow) AS plan_id,
             (SELECT pp.ends_at FROM plan_purchases pp WHERE pp.id = $planNow) AS plan_ends
