@@ -119,6 +119,15 @@ if ($notesError !== null && !array_filter($classes, static fn($c) => $c['key'] =
     $errors[] = $notesError;
     $notesError = null;
 }
+// Opened at a class's notes (?notes=<key>, an old link) that cannot take them
+// yet, or any more: say why instead of opening nothing.
+if ($notesOn && $notesError === null && $notesKey !== '' && $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    foreach ($classes as $c) {
+        if ($c['key'] === $notesKey && ($why = ClassNotes::whyNot($tid, $c)) !== null) {
+            $errors[] = $why;
+        }
+    }
+}
 $zoomOn = Zoom::on();
 $byDay = [];
 foreach ($classes as $c) {

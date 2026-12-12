@@ -442,6 +442,16 @@ function flash_box(array $f): string
     return '<div class="notice-flash is-' . $kind . '" role="' . ($kind === 'error' ? 'alert' : 'status') . '">' . e((string)($f['text'] ?? '')) . '</div>';
 }
 
+/**
+ * A class's room as people read it: "Room 12" for "12", but a room typed as
+ * "Room 2" or "room B" is not given a second "Room". Plain text; escape it.
+ */
+function room_label(?string $room): string
+{
+    $room = trim((string)$room);
+    return $room === '' ? '' : (stripos($room, 'room') === 0 ? $room : 'Room ' . $room);
+}
+
 function flash_take(): array
 {
     $f = $_SESSION['_flash'] ?? [];

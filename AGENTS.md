@@ -2078,7 +2078,9 @@ only reader and writer of `teacher_questions`, `teacher_tests`,
   bin row or pool row still uses it.
 - A teacher makes a test only for batches they are on duty in, as a draft no
   student sees (`teacher/tests.php`), adds pool questions and random bank
-  questions (never a passage's), and sends it (`teacher/test.php`). Its
+  questions (never a passage's), and sends it (`teacher/test.php`). The bank
+  picker lists `TeacherTest::bankChapters()` only: chapters shown to students
+  with a question `addBank()` would take, each with its count (2.11.2). Its
   title, instructions and times change until it opens; a sent test nobody
   started may be cancelled.
 - **Sending freezes the paper:** a hidden pattern (`exam_patterns.mode`
@@ -4396,7 +4398,8 @@ only — the staff tokens change with the staff dark theme. A flash on the
 student, parent and teacher-user pages is drawn by `flash_box()`
 (`lib/Helpers.php`, 2.11.1): green for done, amber for a warning, red only
 for an error (`.notice-flash.is-warn` / `.is-error`); never print a flash
-with a class of its own.
+with a class of its own. A class's room is printed with `room_label()` (2.11.2), so a
+room typed "Room 2" never reads "Room Room 2".
 
 **Every student page outside the test screens looks like the homepage,
 day and night** (owner's request): the homepage's top bar, the

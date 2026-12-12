@@ -208,7 +208,7 @@ final class Timetable
                 return 'That teacher already teaches ' . $r['batch_name'] . ' on ' . $day . '.';
             }
             if (self::sameRoom($room, $r['room']) && ($branch[$batchId] ?? null) === ($branch[(int)$r['batch_id']] ?? null)) {
-                return 'Room ' . $r['room'] . ' is taken by ' . $r['batch_name'] . ' on ' . $day . '.';
+                return room_label((string)$r['room']) . ' is taken by ' . $r['batch_name'] . ' on ' . $day . '.';
             }
         }
         return null;
@@ -239,7 +239,7 @@ final class Timetable
                 return 'That teacher already has a class with ' . $c['batch_name'] . ' then (' . $at . ').';
             }
             if ($batchId > 0 && self::sameRoom($room, $c['room']) && ($branch[$batchId] ?? null) === ($branch[$c['batch_id']] ?? null)) {
-                return 'Room ' . $c['room'] . ' is taken by ' . $c['batch_name'] . ' then (' . $at . ').';
+                return room_label((string)$c['room']) . ' is taken by ' . $c['batch_name'] . ' then (' . $at . ').';
             }
         }
         return null;
@@ -282,7 +282,7 @@ final class Timetable
                         $a['batch_id'] === $b['batch_id'] => 'two classes of ' . $a['batch_name'],
                         $ra !== null && $ra === $rb => 'one teacher (' . ($a['cover_id'] !== null ? $a['cover_name'] : $a['teacher_name']) . ') in ' . $a['batch_name'] . ' and ' . $b['batch_name'],
                         self::sameRoom($a['room'], $b['room']) && ($branch[$a['batch_id']] ?? null) === ($branch[$b['batch_id']] ?? null)
-                            => 'room ' . $a['room'] . ' for ' . $a['batch_name'] . ' and ' . $b['batch_name'],
+                            => room_label((string)$a['room']) . ' for ' . $a['batch_name'] . ' and ' . $b['batch_name'],
                         default => '',
                     };
                     if ($why !== '') {

@@ -7,6 +7,26 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.11.2 — 12 December 2026
+
+No migration. Fixes from a second walk through the app as a teacher,
+students and a parent.
+
+- **A class test's "Add from the question bank" lists only chapters with
+  questions to give**, each with how many. Hidden chapters and empty ones
+  were listed and only ever answered "no more questions".
+- **A room is no longer written "Room Room 2"** on the student's classes and
+  dashboard, nor in the timetable's clash messages, when the room was typed
+  as "Room 2".
+- **Opening the notes of a class that has not begun says why** instead of
+  showing nothing.
+- **A parent-teacher meeting for one batch lists that batch's teachers
+  first**, under "Teach this batch".
+- **A class test's results for one batch** head the rank column "Rank in the
+  test", since the rank is the whole test's.
+- The Parents page's help now says what a parent really sees, including the
+  teachers they may write to and book a meeting with.
+
 ## 2.11.1 — 12 December 2026
 
 No migration. Fixes from walking through the app as a teacher, students and

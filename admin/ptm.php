@@ -70,6 +70,15 @@ $branches = Branch::on() ? Branch::options() : [];
 $limited = Branch::scope() !== null;
 $teachers = $day ? Ptm::teachers((int)$day['id']) : [];
 $allTeachers = $day ? Attendance::teachers() : [];
+// A day for one batch lists that batch's teachers first (2.11.2): parents
+// see only their child's teachers, so another teacher there is rarely meant.
+$ofBatch = $day && $day['batch_id'] !== null ? array_column(Batch::teacherMap([(int)$day['batch_id']])[(int)$day['batch_id']] ?? [], 'id') : [];
+$teacherGroups = ['' => $allTeachers];
+if ($ofBatch) {
+    $mine = array_values(array_filter($allTeachers, static fn(array $t): bool => in_array((int)$t['id'], $ofBatch, true)));
+    $rest = array_values(array_filter($allTeachers, static fn(array $t): bool => !in_array((int)$t['id'], $ofBatch, true)));
+    $teacherGroups = $mine && $rest ? ['Teach this batch' => $mine, 'Other teachers' => $rest] : ['' => array_merge($mine, $rest)];
+}
 $bookings = $day ? Ptm::bookings((int)$day['id']) : [];
 $changeable = $day && $day['status'] !== 'cancelled' && (string)$day['held_on'] >= date('Y-m-d');
 
@@ -145,7 +154,7 @@ require __DIR__ . '/../includes/header.php';
             <form method="post" action="ptm.php" class="panel-body field-row" style="align-items: flex-end;">
                 <?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$day['id'] ?>"><input type="hidden" name="action" value="teacher">
                 <div class="form-group grow-2"><label class="form-label" for="pt-t">Teacher</label>
-                    <select id="pt-t" name="teacher_id" class="form-control"><?php foreach ($allTeachers as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['display_name']) ?></option><?php endforeach; ?></select></div>
+                    <select id="pt-t" name="teacher_id" class="form-control"><?php foreach ($teacherGroups as $gLabel => $gRows): ?><?php if ($gLabel !== ''): ?><optgroup label="<?= e($gLabel) ?>"><?php endif; ?><?php foreach ($gRows as $t): ?><option value="<?= (int)$t['id'] ?>"><?= e((string)$t['display_name']) ?></option><?php endforeach; ?><?php if ($gLabel !== ''): ?></optgroup><?php endif; ?><?php endforeach; ?></select></div>
                 <div class="form-group"><label class="form-label" for="pt-s">From</label><input type="time" id="pt-s" name="starts_at" class="form-control" required value="10:00"></div>
                 <div class="form-group"><label class="form-label" for="pt-e">To</label><input type="time" id="pt-e" name="ends_at" class="form-control" required value="13:00"></div>
                 <div class="form-group"><label class="form-label" for="pt-r">Room</label><input type="text" id="pt-r" name="room" class="form-control" maxlength="60"></div>

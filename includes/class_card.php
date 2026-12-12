@@ -56,7 +56,7 @@ function class_card(array $c, array $o = []): string
     $stage = Timetable::stage($c, $now);
     $meta = array_filter([
         class_teacher($c),
-        !empty($c['room']) ? 'Room ' . $c['room'] : '',
+        room_label($c['room'] ?? null),
         !empty($o['batch']) ? (string)$c['batch_name'] : '',
         !empty($c['extra']) ? 'Extra class' : '',
     ]);

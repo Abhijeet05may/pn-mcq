@@ -96,10 +96,12 @@ $isDraft = $test['status'] === 'draft';
 $items = TeacherTest::items($id);
 $counts = TeacherTest::counts($items);
 $chapters = TeacherTest::chapters($tid);
+// The bank picker: only chapters with questions to give, and how many (2.11.2).
+$bankChapters = $isDraft ? array_map(static fn(array $c): array => ['name' => $c['name'] . ' (' . number_format((int)$c['bank_count']) . ')'] + $c, TeacherTest::bankChapters($tid)) : [];
 // Topics of those chapters, for a topic-wise pick (migration 061).
 $topics = [];
-if ($chapters && Question::topicReady()) {
-    $topics = Db::all('SELECT t.id, t.name, c.name AS chapter_name FROM topics t JOIN chapters c ON c.id = t.chapter_id WHERE t.chapter_id IN (' . implode(',', array_map('intval', array_column($chapters, 'id'))) . ') ORDER BY c.name, t.sort_order, t.name');
+if ($bankChapters && Question::topicReady()) {
+    $topics = Db::all('SELECT t.id, t.name, c.name AS chapter_name FROM topics t JOIN chapters c ON c.id = t.chapter_id WHERE t.chapter_id IN (' . implode(',', array_map('intval', array_column($bankChapters, 'id'))) . ') ORDER BY c.name, t.sort_order, t.name');
 }
 $stateLabel = ['draft' => 'Draft: no student sees it', 'cancelled' => 'Cancelled', 'upcoming' => 'Sent: opens later', 'open' => 'Open now', 'closed' => 'Closed'];
 // Pages of class tests, offered on a DPP only while the teacher may open them.
@@ -232,7 +234,7 @@ require __DIR__ . '/header.php';
         <?php if ($roster): ?>
             <div class="table-wrap">
                 <table class="table">
-                    <thead><tr><th>Rank</th><th>Student</th><th>Paper</th><th>Score</th><th>Right / wrong / blank</th><th class="actions"></th></tr></thead>
+                    <thead><tr><th><?= !empty($resultBatch) ? 'Rank in the test' : 'Rank' ?></th><th>Student</th><th>Paper</th><th>Score</th><th>Right / wrong / blank</th><th class="actions"></th></tr></thead>
                     <tbody>
                     <?php foreach ($roster as $r): ?>
                         <tr>
@@ -344,7 +346,7 @@ require __DIR__ . '/header.php';
                     <label class="form-label" for="b-ch">Chapter</label>
                     <select id="b-ch" name="chapter_id" class="form-control" required>
                         <option value="">Choose</option>
-                        <?= chapter_options($chapters, 0, 'grouped') ?>
+                        <?= chapter_options($bankChapters, 0, 'grouped') ?>
                     </select>
                 </div>
                 <div class="form-group">

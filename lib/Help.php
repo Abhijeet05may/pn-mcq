@@ -1220,7 +1220,7 @@ final class Help
             'Parents and guardians with an account.',
             [
                 'Add a parent with Add a parent at the top: the student\'s roll number, the parent\'s name, email, mobile if you like, and how they are related. Or open the student and use Parents (the Go to links at the top of their page). One parent can have several children; use the same email for each.',
-                'A parent signs in at the parent sign-in page with a code sent to their email (no password), and sees only their own children: attendance, the week\'s classes, homework, results the student may see, the teachers\' notes the student sees, and notices. Never a teacher\'s name.',
+                'A parent signs in at the parent sign-in page with a code sent to their email (no password), and sees only their own children: attendance, the week\'s classes, homework, results the student may see, the teachers\' notes the student sees (never who wrote them), notices, fees and the meeting days to book. They may write to their child\'s teachers and the office under Messages; nobody there sees their email or mobile.',
                 'A parent is emailed when their child is marked absent. Taking the last child off a parent deletes the parent\'s account.',
                 'A student can name a parent too: when making an account under 18, or on their Profile under Parent. That parent is emailed and sees nothing until they sign in and confirm they are the child\'s parent; until then the child shows here as "waiting for the parent". Adding the same email on the student\'s page confirms it for them.',
             ],

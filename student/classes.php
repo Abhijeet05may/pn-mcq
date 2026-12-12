@@ -151,7 +151,7 @@ student_shell_start('Classes', 'classes', ['head' => '<link rel="stylesheet" hre
             <section class="cl-focus is-<?= e($stage) ?>" aria-label="<?= $stage === 'now' ? 'On now' : 'Next class' ?>">
                 <div class="cl-focus-k"><?= $stage === 'now' ? 'On now' : ($mins <= 60 ? 'Next class in ' . $mins . ' min' : 'Next class at ' . e(Timetable::time($focus['starts_at']))) ?></div>
                 <div class="cl-focus-t"><?= e((string)($focus['subject_name'] ?? 'Class')) ?></div>
-                <div class="cl-focus-m"><?= e(implode(' · ', array_filter([class_times($focus), class_teacher($focus), !empty($focus['room']) ? 'Room ' . $focus['room'] : '', $manyBatches ? (string)$focus['batch_name'] : '']))) ?></div>
+                <div class="cl-focus-m"><?= e(implode(' · ', array_filter([class_times($focus), class_teacher($focus), room_label($focus['room'] ?? null), $manyBatches ? (string)$focus['batch_name'] : '']))) ?></div>
                 <?php if (Timetable::liveOpen($focus, $now)): ?>
                     <a class="s-btn" href="<?= e((string)$focus['live_link']) ?>" target="_blank" rel="noopener noreferrer">Join live class</a>
                 <?php endif; ?>

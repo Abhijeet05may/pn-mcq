@@ -156,6 +156,36 @@ final class TeacherTest
         return Subject::chapters($subjects !== null ? 'c.subject_id IN (' . implode(',', array_map('intval', $subjects ?: [0])) . ')' : '1=1');
     }
 
+    /**
+     * The teacher's chapters that addBank() can draw from (2.11.2): shown to
+     * students and holding a question it would take, each with that count in
+     * `bank_count`. A hidden or empty chapter in the picker only ever
+     * answered "no more questions".
+     */
+    public static function bankChapters(int $tid): array
+    {
+        $rows = array_values(array_filter(self::chapters($tid), static fn(array $c): bool => (int)($c['is_visible'] ?? 1) === 1));
+        if (!$rows) {
+            return [];
+        }
+        $counts = [];
+        foreach (Db::all("SELECT q.chapter_id, COUNT(*) AS n FROM questions q
+                           WHERE q.chapter_id IN (" . implode(',', array_map(static fn(array $c): int => (int)$c['id'], $rows)) . ")
+                             AND q.is_active = 1" . Question::verifiedSql('q') . " AND q.passage_id IS NULL
+                             AND q.question_type IN ('single','multiple','numerical')
+                           GROUP BY q.chapter_id") as $r) {
+            $counts[(int)$r['chapter_id']] = (int)$r['n'];
+        }
+        $out = [];
+        foreach ($rows as $c) {
+            if (($counts[(int)$c['id']] ?? 0) > 0) {
+                $c['bank_count'] = $counts[(int)$c['id']];
+                $out[] = $c;
+            }
+        }
+        return $out;
+    }
+
     private static function chapterAllowed(int $tid, int $chapterId): ?array
     {
         foreach (self::chapters($tid) as $c) {
