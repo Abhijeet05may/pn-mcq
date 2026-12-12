@@ -6,6 +6,8 @@
  * (a month either side); the week's timetable with attendance and syllabus
  * stays on student/timetable.php, a tab of the same bar. Classes come from
  * Timetable::forStudent() and are drawn by includes/class_card.php.
+ * A class carries its teacher's notes when there are any (lib/ClassNotes.php,
+ * migration 099); the Past tab can show only those ("With notes").
  */
 require_once __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/../includes/student_shell.php';
@@ -59,6 +61,13 @@ if (!isset($subjects[$subject])) {
     $subject = 0;
 }
 $classes = $subject ? array_values(array_filter($all, static fn($c) => (int)$c['subject_id'] === $subject)) : $all;
+// The teachers' notes on these classes (migration 099).
+$notesOn = ClassNotes::on();
+$notes = $notesOn ? ClassNotes::forClasses($all) : [];
+$withNotes = $tab === 'past' && $notesOn && !empty($_GET['notes']);
+if ($withNotes) {
+    $classes = array_values(array_filter($classes, static fn($c) => $c['session_id'] !== null && isset($notes[$c['session_id']])));
+}
 
 $marks = Features::on('attendance') && Attendance::ready() ? Attendance::studentMarks($sid, $from, $to) : [];
 $todayAll = $tab === 'today' ? $all : (Timetable::ready() ? Timetable::forStudent($sid, $today, $today) : []);
@@ -75,12 +84,13 @@ if ($tab === 'cancelled') {
     $earlier = array_reverse(array_filter($byDay, static fn($d) => $d < $today, ARRAY_FILTER_USE_KEY), true);
 }
 
-$link = static function (array $q) use ($tab, $subject, $month): string {
-    $q += ['tab' => $tab === 'today' ? null : $tab, 'subject' => $subject ?: null, 'month' => $tab === 'past' && $month !== date('Y-m') ? $month : null];
+$link = static function (array $q) use ($tab, $subject, $month, $withNotes): string {
+    $q += ['tab' => $tab === 'today' ? null : $tab, 'subject' => $subject ?: null, 'month' => $tab === 'past' && $month !== date('Y-m') ? $month : null,
+        'notes' => $withNotes ? 1 : null];
     $q = array_filter($q, static fn($v) => $v !== null && $v !== '' && $v !== 0);
     return url('student/classes.php' . ($q ? '?' . http_build_query($q) : ''));
 };
-$cardOpts = ['marks' => $marks, 'batch' => $manyBatches];
+$cardOpts = ['marks' => $marks, 'batch' => $manyBatches, 'notes' => $notes];
 
 $drawDays = static function (array $days) use ($today, $cardOpts): void {
     foreach ($days as $date => $list): ?>
@@ -126,6 +136,13 @@ student_shell_start('Classes', 'classes', ['head' => '<link rel="stylesheet" hre
             <?php endforeach; ?>
         </nav>
     <?php endif; ?>
+    <?php if ($tab === 'past' && $notesOn && ($withNotes || $notes)):
+        $noted = count(array_filter($all, static fn($c) => $c['session_id'] !== null && isset($notes[$c['session_id']]))); ?>
+        <nav class="cl-filter" aria-label="Notes">
+            <a href="<?= e($link(['notes' => null])) ?>"<?= !$withNotes ? ' aria-current="true"' : '' ?>>Every class</a>
+            <a href="<?= e($link(['notes' => 1])) ?>"<?= $withNotes ? ' aria-current="true"' : '' ?>>With notes (<?= $noted ?>)</a>
+        </nav>
+    <?php endif; ?>
 
     <?php if ($tab === 'today'): ?>
         <?php if ($focus):
@@ -167,8 +184,8 @@ student_shell_start('Classes', 'classes', ['head' => '<link rel="stylesheet" hre
     <?php else: ?>
         <?php if (!$classes): ?>
             <section class="s-card cl-empty">
-                <b><?= $tab === 'coming' ? 'No class set for the next four weeks' : 'No class this month' ?></b>
-                <p class="s-muted"><?= $tab === 'coming' ? 'When the institute sets the timetable, the classes show here.' : 'Try an earlier month.' ?></p>
+                <b><?= $tab === 'coming' ? 'No class set for the next four weeks' : ($withNotes ? 'No class with notes this month' : 'No class this month') ?></b>
+                <p class="s-muted"><?= $tab === 'coming' ? 'When the institute sets the timetable, the classes show here.' : ($withNotes ? 'Your teachers\' notes show on a class once they add them. Try an earlier month.' : 'Try an earlier month.') ?></p>
             </section>
         <?php endif; ?>
         <?php $drawDays($byDay); ?>

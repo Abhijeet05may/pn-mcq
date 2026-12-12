@@ -1,0 +1,10 @@
+# Class notes' photos and PDFs: never served from here. Every read goes through PHP
+# (the class_note_file.php pages of admin/, teacher/ and student/), which checks who
+# is asking. See lib/ClassNotes.php.
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+</IfModule>

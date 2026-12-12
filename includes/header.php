@@ -150,7 +150,7 @@ if (Auth::isAdmin()) {
   $navGroups[] = ['key' => 'academic', 'label' => 'Classes', 'items' => [
     'courses'   => ['Courses',   'admin/courses.php', 'tabs' => ['subjects' => ['Subjects', 'admin/subjects.php']]],
     'batches'   => ['Batches',   'admin/batches.php', 'tabs' => ['batch-promote' => ['Move students on', 'admin/batch_promote.php']]],
-    'timetable' => ['Timetable', 'admin/timetable.php', 'tabs' => ['calendar' => ['Calendar', 'admin/calendar.php']]],
+    'timetable' => ['Timetable', 'admin/timetable.php', 'tabs' => ['calendar' => ['Calendar', 'admin/calendar.php'], 'class-notes' => ['Class notes', 'admin/class_notes.php']]],
     'attendance' => ['Attendance', 'admin/attendance.php', 'tabs' => ['leave' => ['Leave', 'admin/leave.php']]],
     'homework'  => ['Homework',  'admin/homework.php'],
     'lectures'  => ['Recorded lectures', 'admin/lectures.php'],

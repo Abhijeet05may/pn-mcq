@@ -73,6 +73,8 @@ $punchedIn = $last && $last['kind'] === 'in';
 $classPunch = $punchOn && $ttOn && Attendance::classReady();
 $punches = $classPunch ? Attendance::classState($tid, array_filter(array_column($classes, 'session_id'))) : [];
 $attendanceOn = $ttOn && $may('attendance', 'teacher/attendance.php') && Attendance::ready();
+// Notes on a class for its students (migration 099): from the class's start, on the class's own row.
+$notesOn = $ttOn && StaffAccess::allowsPage('teacher/classes.php') && ClassNotes::mayWrite();
 $hours = $punchOn ? $safely(static fn() => Attendance::hours($tid, date('Y-m', $now)), null) : null;
 
 // ---- waiting for you: one chip per kind of work, each to the page that clears it ---------------------
@@ -291,6 +293,9 @@ require __DIR__ . '/../includes/header.php';
                   <?php endif; ?>
                   <?php if (in_array($stage, ['now', 'over'], true)): ?>
                     <a class="btn btn-sm" href="<?= e(url('teacher/classes.php?week=' . $monday . '&mark=' . rawurlencode($c['key']))) ?>#c-<?= e($c['key']) ?>">Mark taught</a>
+                  <?php endif; ?>
+                  <?php if ($notesOn && in_array($stage, ['now', 'over', 'done'], true) && ClassNotes::whyNot($tid, $c) === null): ?>
+                    <a class="btn btn-sm" href="<?= e(url('teacher/classes.php?week=' . $monday . '&notes=' . rawurlencode($c['key']))) ?>#c-<?= e($c['key']) ?>">Notes for students</a>
                   <?php endif; ?>
                 </span>
               <?php endif; ?>

@@ -9,6 +9,9 @@
  * A class still to come can be asked to move or to have a substitute
  * (lib/ClassChange.php, migration 066); the admin decides. Today's classes
  * are started and ended on the punch page.
+ *
+ * After a class its runner leaves notes for the students: a word and photos
+ * or PDFs (lib/ClassNotes.php, migration 099), in a window of its own.
  */
 declare(strict_types=1);
 
@@ -26,6 +29,11 @@ $sunday = date('Y-m-d', strtotime($monday . ' +6 days'));
 $batches = array_filter(Batch::ofTeacher($tid), static fn($b) => (int)$b['is_active'] === 1);
 // The dashboard's "Mark" opens that class's form (?mark=<key>) and saving goes back there.
 $markKey = (string)($_GET['mark'] ?? '');
+// The dashboard's "Notes" opens that class's notes window (?notes=<key>), and saving goes back there.
+$notesKey = (string)($_GET['notes'] ?? '');
+$notesHome = isset($_GET['notes']) || ($_POST['back'] ?? '') === 'home';
+$notesOn = ClassNotes::mayWrite();
+$notesError = null;
 $extra = ['batch_id' => 0, 'date' => date('Y-m-d'), 'starts_at' => '', 'ends_at' => '', 'subject_id' => 0, 'room' => '', 'live_link' => '', 'note' => ''];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -72,6 +80,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('Request withdrawn.');
             redirect('teacher/classes.php?week=' . $monday . '#requests');
         }
+        if ($action === 'notes' || $action === 'notes_delete') {
+            StaffAccess::guard('teach.class_notes');
+            if (!ClassNotes::on()) {
+                throw new InvalidArgumentException('Class notes are switched off.');
+            }
+            $back = ($_POST['back'] ?? '') === 'home' ? 'teacher/index.php#today' : 'teacher/classes.php?week=' . $monday . '#c-' . (string)($_POST['key'] ?? '');
+            try {
+                if ($action === 'notes') {
+                    ClassNotes::save($me, (string)($_POST['key'] ?? ''), (string)($_POST['body'] ?? ''),
+                        array_map('intval', (array)($_POST['keep'] ?? [])), Homework::uploads($_FILES['files'] ?? null));
+                    flash('Notes saved. The batch\'s students see them on their Classes page.');
+                } else {
+                    ClassNotes::delete($me, (string)($_POST['key'] ?? ''));
+                    flash('Notes deleted.');
+                }
+                redirect($back);
+            } catch (InvalidArgumentException $e) {
+                // The window opens again with the reason inside it.
+                $notesError = $e->getMessage();
+                $notesKey = (string)($_POST['key'] ?? '');
+            }
+        }
         if ($action === 'remove') {
             Timetable::deleteExtra($tid, (int)($_POST['id'] ?? 0));
             flash('Extra class removed.');
@@ -83,6 +113,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $classes = Timetable::forTeacher($tid, $monday, $sunday);
+// A refusal for a class whose notes window is not drawn this week (one still
+// to come, another week's) is shown at the top, or nobody would see it.
+if ($notesError !== null && !array_filter($classes, static fn($c) => $c['key'] === $notesKey && ClassNotes::whyNot($tid, $c) === null)) {
+    $errors[] = $notesError;
+    $notesError = null;
+}
 $zoomOn = Zoom::on();
 $byDay = [];
 foreach ($classes as $c) {
@@ -108,11 +144,13 @@ foreach ($requests as $r) {
         $waiting[(int)$r['session_id']] = true;
     }
 }
+// Notes already on these classes (migration 099).
+$notes = $notesOn ? ClassNotes::forClasses($classes) : [];
 $colleagues = $asking ? Db::all("SELECT id, display_name FROM admin_users WHERE role = 'teacher' AND is_active = 1 AND id <> ? ORDER BY display_name", [$tid]) : [];
 $punchHere = Attendance::classReady() && Features::on('attendance') && StaffAccess::allowsPage('teacher/punch.php');
 // Students' attendance is its own part (migration 050).
 $attendance = Features::on('attendance') && Attendance::ready() && StaffAccess::allowsPage('teacher/attendance.php');
-$pill =static fn(string $s): string => match ($s) {
+$pill = static fn(string $s): string => match ($s) {
     'done' => '<span class="pill pill-ok">Taught</span>',
     'cancelled' => '<span class="pill pill-danger">Cancelled</span>',
     default => '',
@@ -164,6 +202,9 @@ require __DIR__ . '/../includes/header.php';
                         <td><?= !empty($c['holiday']) ? '<span class="pill">Holiday</span>' : $pill($c['status']) ?>
                             <?php if ($c['status'] === 'done'): ?><span class="cell-sub" style="display: block;"><?= e(implode(' · ', array_filter([(string)($c['chapter_name'] ?? ''), (string)($c['topic'] ?? '')]))) ?></span><?php endif; ?>
                             <?php if ($c['note']): ?><span class="cell-sub" style="display: block;"><?= e((string)$c['note']) ?></span><?php endif; ?>
+                            <?php if ($c['session_id'] && isset($notes[$c['session_id']])): $cn = $notes[$c['session_id']]; ?>
+                                <span class="pill pill-ok" style="margin-top: 4px;">Notes<?= $cn['files'] ? ' · ' . count($cn['files']) . ' file' . (count($cn['files']) === 1 ? '' : 's') : '' ?></span>
+                            <?php endif; ?>
                         </td>
                         <td class="actions">
                             <?php if ($zoomOn && $c['status'] !== 'cancelled' && empty($c['zoom_meeting_id']) && $date >= $today): ?>
@@ -175,6 +216,10 @@ require __DIR__ . '/../includes/header.php';
                             <?php endif; ?>
                             <?php if ($attendance && $c['status'] !== 'cancelled' && $date <= $today): ?>
                                 <a class="btn btn-sm<?= $date === $today ? ' btn-primary' : '' ?>" href="<?= e(url('teacher/attendance.php?key=' . rawurlencode($c['key']))) ?>">Attendance</a>
+                            <?php endif; ?>
+                            <?php if ($notesOn && ClassNotes::whyNot($tid, $c) === null): ?>
+                                <?= pp_button('n-' . $c['key'], $c['session_id'] && isset($notes[$c['session_id']]) ? 'Edit notes' : 'Add notes', 'btn btn-sm') ?>
+                                <?php $windows[] = ['notes', $c, $date]; ?>
                             <?php endif; ?>
                             <?php if (empty($c['holiday'])): ?>
                             <?= pp_button('m-' . $c['key'], 'Mark', 'btn btn-sm') ?>
@@ -209,8 +254,53 @@ require __DIR__ . '/../includes/header.php';
     $when = (string)$c['batch_name'] . ' · ' . date('D j M', (int)strtotime($date)) . ' · '
         . Timetable::time($c['starts_at']) . ' – ' . Timetable::time($c['ends_at'])
         . (($c['subject_name'] ?? '') !== '' ? ' · ' . $c['subject_name'] : '');
-    $wid = ($kind === 'mark' ? 'm-' : 'a-') . $c['key']; ?>
-<?php if ($kind === 'mark'): $markHere = $markKey === $c['key']; ?>
+    $wid = ['mark' => 'm-', 'ask' => 'a-', 'notes' => 'n-'][$kind] . $c['key']; ?>
+<?php if ($kind === 'notes'):
+    $cn = $c['session_id'] ? ($notes[$c['session_id']] ?? null) : null;
+    $notesHere = $notesKey === $c['key'];
+    $typed = $notesHere && $notesError !== null ? (string)($_POST['body'] ?? '') : (string)($cn['body'] ?? ''); ?>
+<?= pp_open($wid, $cn ? 'Notes of this class' : 'Add notes for the students', $when, $notesHere) ?>
+    <form method="post" action="classes.php" enctype="multipart/form-data">
+        <?= csrf_field() ?>
+        <input type="hidden" name="action" value="notes"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+        <?php if ($notesHere && $notesHome): ?><input type="hidden" name="back" value="home"><?php endif; ?>
+        <div class="pp-body">
+            <?php if ($notesHere && $notesError !== null): ?><div class="notice notice-error" style="margin: 0;"><?= e($notesError) ?></div><?php endif; ?>
+            <p class="cell-sub" style="margin: 0;">The students of <?= e((string)$c['batch_name']) ?> see these on their Classes page as soon as you save. Parents do not.</p>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-body">Note <span class="cell-sub">optional with a file</span></label>
+                <textarea id="<?= e($wid) ?>-body" name="body" class="form-control" rows="4" maxlength="<?= ClassNotes::BODY_MAX ?>" placeholder="Today: projectile motion, range and height. Do questions 4 to 10 of the sheet before Friday."><?= e($typed) ?></textarea>
+            </div>
+            <?php if ($cn && $cn['files']): ?>
+                <div class="form-group">
+                    <span class="form-label">Files on it <span class="cell-sub">untick to take one off</span></span>
+                    <?php foreach ($cn['files'] as $i => $f): ?>
+                        <label style="display: flex; gap: 8px; align-items: center;">
+                            <input type="checkbox" name="keep[]" value="<?= (int)$i ?>" checked>
+                            <a href="<?= e(url('teacher/class_note_file.php?n=' . (int)$cn['id'] . '&i=' . (int)$i)) ?>" target="_blank" rel="noopener"><?= e((string)$f['name']) ?></a>
+                        </label>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <div class="form-group">
+                <label class="form-label" for="<?= e($wid) ?>-files">Add photos or PDFs <span class="cell-sub">up to <?= ClassNotes::MAX_FILES ?> on a class, <?= e(Notes::size(Homework::maxBytes())) ?> each</span></label>
+                <input type="file" id="<?= e($wid) ?>-files" name="files[]" class="form-control" multiple accept="image/jpeg,image/png,image/webp,application/pdf" data-cn-files data-max="<?= ClassNotes::MAX_FILES ?>">
+                <span class="cell-sub" data-cn-say aria-live="polite"></span>
+            </div>
+        </div>
+        <div class="pp-foot">
+            <?php if ($cn): ?><button type="submit" form="<?= e($wid) ?>-del" class="btn btn-danger" style="margin-right: auto;" onclick="return confirm('Delete these notes? The students will no longer see them.');">Delete notes</button><?php endif; ?>
+            <?= pp_cancel() ?><button type="submit" class="btn btn-primary">Save notes</button>
+        </div>
+    </form>
+    <?php if ($cn): ?>
+        <form method="post" action="classes.php" id="<?= e($wid) ?>-del" hidden>
+            <?= csrf_field() ?><input type="hidden" name="action" value="notes_delete"><input type="hidden" name="key" value="<?= e($c['key']) ?>"><input type="hidden" name="week" value="<?= e($monday) ?>">
+            <?php if ($notesHere && $notesHome): ?><input type="hidden" name="back" value="home"><?php endif; ?>
+        </form>
+    <?php endif; ?>
+<?= pp_close() ?>
+<?php elseif ($kind === 'mark'): $markHere = $markKey === $c['key']; ?>
 <?= pp_open($wid, 'Mark this class', $when, $markHere) ?>
     <form method="post" action="classes.php">
         <?= csrf_field() ?>
@@ -381,4 +471,5 @@ require __DIR__ . '/../includes/header.php';
 <?= pp_close() ?>
 <?php endif; ?>
 
+<?php if ($notesOn): ?><script src="<?= e(asset_url('assets/js/class-notes.js')) ?>" defer></script><?php endif; ?>
 <?php require __DIR__ . '/../includes/footer.php'; ?>

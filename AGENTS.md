@@ -4315,6 +4315,48 @@ a press from the dashboard).
   the top parts run across and the two columns follow.
 - Test: `tools/test_student_classes.php` (the dashboard part).
 
+## Later additions (migration 099, 2.11.0)
+
+**Class notes** (`lib/ClassNotes.php`, the only reader and writer of
+`class_notes`; owner's request of 11 Dec 2026: after a class the teacher
+leaves what was done, the homework and photos of the board for the batch).
+Control Panel feature `class_notes` (on until switched off; also needs
+`timetable`); the teacher's part `teach.class_notes` (on, under
+`teach.classes`).
+- **One note a class, hung on its row**: `class_notes.session_id` is unique;
+  a weekly class with no row gets one through `Timetable::ensureSession()`.
+  Saving again changes it. Words up to `BODY_MAX`, at most `MAX_FILES` photos
+  or PDFs by their content (rule 8), our names, in `uploads/class_notes/`
+  (deny-all, in `UPLOAD_SUBDIRS`), stored with `Homework::store()`; a file
+  unticked is deleted at once. The browser makes a large photo smaller first
+  (`assets/js/class-notes.js`).
+- **Who may write is `ClassNotes::whyNot()` and nowhere else**: the class's
+  runner (`Timetable::mayRun()`, a substitute too), from the class's day on,
+  never on a cancelled class or a holiday. Written from "Add notes" on My
+  classes (`teacher/classes.php`, a window per class; `?notes=<key>` opens
+  it, and `back=home` returns to the dashboard, whose "Notes for students"
+  shows on a class on now or over). A refusal for a class whose window is
+  not drawn shows at the top.
+- **Students see them at once**, on the class's card (`class_card()` option
+  `notes`, `class_notes_block()`): the Classes page (Past has "With notes"),
+  today's classes on the dashboard, and the inbox ("Notes from your
+  teacher", `class-notes`, from `ClassNotes::recentFor()`). Only students now
+  in the class's batch; files only through `student/class_note_file.php`,
+  `teacher/class_note_file.php` (a teacher of the batch, the class's
+  teacher or substitute) and `admin/class_note_file.php` (an admin of its
+  branch), each after `ClassNotes::file()`. No email.
+- **Parents never see class notes** (owner's choice): no parent page reads
+  them, and `Inbox` adds the block for a student only.
+- The admin reads them on `admin/class_notes.php` (a tab of Timetable, part
+  `academic.timetable`, kept to their branches) and removes one with a
+  reason (`classnote.remove` in Staff activity); a teacher deleting their
+  own is `classnote.delete`. An extra class with notes is not removed
+  (`Timetable::deleteExtra()`); deleting a batch deletes its notes' files
+  (`ClassNotes::forgetBatch()`, from `Batch::delete()`).
+- Not personal data (what was taught, for the whole batch), so it is not in
+  the data download and needs no new Privacy Policy version.
+- Test: `tools/test_class_notes.php` (uses the clock: 01:00 to 22:00).
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

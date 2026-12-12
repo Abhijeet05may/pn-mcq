@@ -1,0 +1,19 @@
+<?php
+/**
+ * A photo or PDF of a class's notes (lib/ClassNotes.php, migration 099), for an
+ * admin of its batch's branch. ClassNotes::file() decides.
+ */
+declare(strict_types=1);
+
+require_once __DIR__ . '/../config/config.php';
+
+Auth::require(AREA_ADMIN);
+Features::guard('timetable');
+Features::guard('class_notes');
+
+$f = ClassNotes::file(['kind' => 'admin', 'id' => (int)Auth::user()['id']], (int)($_GET['n'] ?? 0), (int)($_GET['i'] ?? 0));
+if (!$f) {
+    http_response_code(404);
+    exit('No such file.');
+}
+ClassNotes::send($f, empty($_GET['dl']));

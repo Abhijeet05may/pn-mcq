@@ -67,6 +67,8 @@ final class StaffAudit
         'material.delete'    => 'Deleted their study material',
         'lecture.add'        => 'Added a recorded lecture',
         'lecture.delete'     => 'Deleted their recorded lecture',
+        'classnote.delete'   => 'Deleted the notes of a class',
+        'classnote.remove'   => 'Removed a teacher\'s class notes',
         'homework.set'       => 'Set homework',
         'homework.change'    => 'Changed homework',
         'homework.delete'    => 'Deleted homework and what was handed in',

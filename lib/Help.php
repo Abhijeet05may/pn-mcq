@@ -1302,6 +1302,7 @@ final class Help
                 'Add an extra class for one of your batches below; you can remove it until it is taught. A class that would clash with another of yours, or of the batch, is refused.',
                 'Ask to change, on a class still to come: move it to another day and time, or have a substitute take it (suggest one, or leave it to the admin). The admin decides; the answer shows under My requests and in your bell. Withdraw a request while it waits.',
                 'Start / end, on today\'s classes, opens your punch page.',
+                'Add notes, on a class you took, from its day on: a short note and up to ' . ClassNotes::MAX_FILES . ' photos or PDFs (the board, a sheet, what to do next). The batch\'s students see them on their Classes page as soon as you save; parents do not. Change or delete them later with Edit notes.',
             ],
         ],
 
@@ -1378,6 +1379,15 @@ final class Help
                 'The figures at the top are the last 30 days: tickets raised, the average time to the first answer and to resolve.',
                 'A parent shows as "Parent of" their child; their email and mobile are never on this page.',
                 'An admin kept to some branches sees the tickets of those branches\' students only. A resolved ticket is deleted a year after its last change.',
+            ],
+        ],
+
+        'admin/class_notes.php' => [
+            'The notes teachers left on their classes for the students.',
+            [
+                'After a class, the teacher who took it adds a note and photos or PDFs from My classes in the teacher panel. The batch\'s students see them on their Classes page at once, with no review; parents never see them.',
+                'Remove takes a note and its files off, with a reason that is kept in the staff activity log.',
+                'With branches on and your account kept to some, you see their batches only.',
             ],
         ],
 

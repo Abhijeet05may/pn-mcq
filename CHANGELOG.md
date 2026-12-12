@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.11.0 — 12 December 2026
+
+**Migration 099** (`class_notes`): open `pn_db_update.php` after uploading.
+
+- **Class notes.** After a class, its teacher presses "Add notes" on My
+  classes (or "Notes for students" on the dashboard) and writes what was
+  done and the homework, with up to five photos of the board or PDFs. The
+  batch's students see it at once on the class in their Classes page
+  (Past has a "With notes" filter), on today's class on the dashboard and
+  in their inbox. A note can be changed or deleted later; a photo or PDF
+  taken off is deleted.
+- Only the class's own teacher (or its substitute) writes it, from the
+  class's day on, never on a cancelled class or a holiday.
+- Parents do not see class notes.
+- The admin reads every note of their branches under Timetable > Class
+  notes and can remove one, with a reason kept in Staff activity.
+- Switches: Control Panel "Class notes" (on), and the teacher's part
+  "Class notes" under Control access (on).
+
 ## 2.10.6 — 11 December 2026
 
 No migration. The last of the first-time-user walkthrough (points 13 to 16;

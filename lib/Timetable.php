@@ -716,6 +716,9 @@ final class Timetable
         if (Attendance::classReady() && Db::value('SELECT 1 FROM staff_punches WHERE session_id = ?', [$sessionId])) {
             throw new InvalidArgumentException('This class has been punched: cancel it instead, with a word for the students.');
         }
+        if (ClassNotes::exists($sessionId)) {
+            throw new InvalidArgumentException('This class has notes for the students: delete them first, or cancel the class instead.');
+        }
         Db::run('DELETE FROM class_sessions WHERE id = ?', [$sessionId]);
         StaffAudit::log('class.extra_delete', (string)Db::value('SELECT name FROM batches WHERE id = ?', [(int)$s['batch_id']]) . ', ' . $s['class_date'] . ' ' . substr((string)$s['starts_at'], 0, 5));
     }

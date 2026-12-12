@@ -47,6 +47,7 @@ uploads/chat/*
 uploads/ledger/*
 uploads/applications/*
 uploads/tickets/*
+uploads/class_notes/*
 !uploads/**/.htaccess
 !uploads/**/index.html
 

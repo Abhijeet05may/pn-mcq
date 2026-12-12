@@ -54,6 +54,7 @@ final class Features
         'at_risk'      => ['Students at risk', 'institute', 'A list of students who need a look, each with the reasons: attendance low, marks low or falling, no test lately, homework not handed in, a fee long overdue (never shown to teachers). Limits set by the admin; an optional weekly email with the counts.', 'Admins and teachers'],
         'surveys'      => ['Feedback surveys', 'institute', 'Anonymous surveys for a batch\'s students or parents: teachers rated, "would you recommend us", ratings and written answers. Staff see only what everyone said together, from five answers on.', 'Admins, teachers, students and parents'],
         'tickets'      => ['Tickets', 'institute', 'A student or parent raises a complaint or request with a category; the office answers, gives it to an admin and marks it resolved, with the time to answer.', 'Admins, students and parents'],
+        'class_notes'  => ['Class notes', 'institute', 'After a class its teacher leaves a short note and photos or PDFs (the board, a sheet, what to do next); the batch\'s students see them on their Classes page at once. Never shown to parents. Needs the timetable.', 'Teachers, students and admins'],
         'homework'     => ['Homework', 'institute', 'Teachers set work for their batches; students hand it in as photos or a PDF and see the marks.', 'Students, teachers and admins'],
         'branches'     => ['Branches', 'institute', 'Several centres: each batch, student and staff member belongs to one; an admin can be kept to their own. Off: one centre, and the word never shows.', 'Super admin, admins and staff'],
         'daily_set'    => ['Daily revision', 'students', 'Ten questions a day from each student\'s mistakes and weak chapters.', 'Students'],
@@ -104,7 +105,7 @@ final class Features
         'school'   => ['School', 'Classes, attendance, homework, report cards, fees and parents, with practice. No ranks, group tests, exam centre screen or plans for sale.',
             ['group_tests', 'leaderboard', 'exam_center', 'plans', 'coupons', 'pricing']],
         'govt'     => ['Government exam test series', 'Online practice and mock papers, ranks, notes and plans for sale. No batches\' classes, attendance, homework, fees or parents.',
-            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'admission', 'parents', 'class_tests', 'dpp', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'homework', 'chat', 'calendar', 'ptm', 'bulk', 'at_risk', 'surveys']],
+            ['leave', 'payroll', 'ledger', 'fees', 'crm', 'admission', 'parents', 'class_tests', 'dpp', 'report_cards', 'offline_tests', 'attendance', 'timetable', 'class_notes', 'homework', 'chat', 'calendar', 'ptm', 'bulk', 'at_risk', 'surveys']],
     ];
 
     /** The preset that fits the Site profile's kind of institute, or null. */
@@ -117,7 +118,7 @@ final class Features
         'homework' => 'homework', 'teacher-homework' => 'homework',
         'at-risk' => 'at_risk', 'teacher-at-risk' => 'at_risk',
         'surveys' => 'surveys', 'teacher-feedback' => 'surveys', 'tickets' => 'tickets',
-        'timetable' => 'timetable', 'teacher-classes' => 'timetable', 'teacher-syllabus' => 'timetable',
+        'timetable' => 'timetable', 'teacher-classes' => 'timetable', 'teacher-syllabus' => 'timetable', 'class-notes' => 'class_notes',
         'attendance' => 'attendance', 'teacher-punch' => 'attendance', 'teacher-hours' => 'attendance',
         'leave' => 'leave', 'teacher-leave' => 'leave',
         'class-tests' => 'class_tests', 'teacher-tests' => 'class_tests', 'teacher-questions' => 'class_tests', 'teacher-dpp' => 'dpp',

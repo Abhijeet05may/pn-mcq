@@ -31,6 +31,17 @@
 .cl-taught span { font-weight: 600; color: var(--s-ink-dim); }
 .cl-note { font-size: 13.5px; white-space: pre-wrap; color: var(--s-ink); }
 .cl-hint { font-size: 12.5px; color: var(--s-ink-faint); }
+/* The teacher's notes on a class (migration 099). */
+.cl-notes { margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--s-sunken); border: 1px solid var(--s-line-soft); display: flex; flex-direction: column; gap: 6px; }
+.cl-notes-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cl-notes-h span { font-size: 12.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--s-ink-dim); }
+.cl-notes-h small { font-size: 12px; color: var(--s-ink-faint); }
+.cl-notes-t { margin: 0; font-size: 14px; color: var(--s-ink); overflow-wrap: anywhere; }
+.cl-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-files a { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; padding: 5px 10px; border-radius: 8px; background: var(--s-card); border: 1px solid var(--s-line);
+              color: var(--s-ink); text-decoration: none; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-files a:hover { border-color: var(--s-primary); color: var(--s-primary); }
+.cl-file-k { font-size: 10.5px; font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; color: var(--s-ink-dim); }
 .cl-join { align-self: flex-start; margin-top: 4px; }
 
 .cl-daygroup { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }

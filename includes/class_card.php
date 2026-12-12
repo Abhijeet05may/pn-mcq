@@ -45,8 +45,9 @@ function class_teacher(array $c): string
 /**
  * One class.
  *
- * @param array{marks?:array<int,string>,batch?:bool,date?:bool} $o
- *        marks: Attendance::studentMarks(); batch: name the batch; date: print the day too
+ * @param array{marks?:array<int,string>,batch?:bool,date?:bool,notes?:array<int,array>} $o
+ *        marks: Attendance::studentMarks(); batch: name the batch; date: print the day too;
+ *        notes: ClassNotes::forClasses() (migration 099), the teacher's notes on each
  */
 function class_card(array $c, array $o = []): string
 {
@@ -59,7 +60,7 @@ function class_card(array $c, array $o = []): string
         !empty($o['batch']) ? (string)$c['batch_name'] : '',
         !empty($c['extra']) ? 'Extra class' : '',
     ]);
-    $h = '<article class="cl-card is-' . e($stage) . '">';
+    $h = '<article class="cl-card is-' . e($stage) . '" id="cl-' . e($c['key']) . '">';
     $h .= '<div class="cl-time">';
     if (!empty($o['date'])) {
         $h .= '<span class="cl-day">' . e(date('D j M', (int)strtotime($c['date']))) . '</span>';
@@ -84,12 +85,42 @@ function class_card(array $c, array $o = []): string
     if (!empty($c['note'])) {
         $h .= '<div class="cl-note">' . e((string)$c['note']) . '</div>';
     }
+    $cn = $c['session_id'] !== null ? ($o['notes'][$c['session_id']] ?? null) : null;
+    if ($cn) {
+        $h .= class_notes_block($cn);
+    }
     if (Timetable::liveOpen($c, $now)) {
         $h .= '<a class="s-btn cl-join" href="' . e((string)$c['live_link']) . '" target="_blank" rel="noopener noreferrer">Join live class</a>';
     } elseif (!empty($c['live_link']) && $c['status'] === 'scheduled' && strtotime($c['date'] . ' ' . $c['ends_at']) > $now) {
         $h .= '<div class="cl-hint">Live class: the link opens ' . Timetable::LIVE_BEFORE_MIN . ' minutes before it starts.</div>';
     }
     return $h . '</div></article>';
+}
+
+/**
+ * A class's notes from its teacher (lib/ClassNotes.php): the words, and each
+ * photo or PDF as a link that opens it. Students only; parents never see them.
+ */
+function class_notes_block(array $n): string
+{
+    $h = '<div class="cl-notes"><div class="cl-notes-h"><span>Class notes</span>';
+    if (!empty($n['updated_at'])) {
+        $h .= '<small>' . e(class_day_word(substr((string)$n['updated_at'], 0, 10))) . ', ' . e(date('g:i a', (int)strtotime((string)$n['updated_at']))) . '</small>';
+    }
+    $h .= '</div>';
+    if (!empty($n['body'])) {
+        $h .= '<p class="cl-notes-t">' . nl2br(e((string)$n['body'])) . '</p>';
+    }
+    if ($n['files']) {
+        $h .= '<ul class="cl-files">';
+        foreach ($n['files'] as $i => $f) {
+            $href = url('student/class_note_file.php?n=' . (int)$n['id'] . '&i=' . (int)$i);
+            $kind = $f['ext'] === 'pdf' ? 'PDF' : 'Photo';
+            $h .= '<li><a href="' . e($href) . '" target="_blank" rel="noopener"><span class="cl-file-k">' . $kind . '</span>' . e((string)$f['name']) . '</a></li>';
+        }
+        $h .= '</ul>';
+    }
+    return $h . '</div>';
 }
 
 /**

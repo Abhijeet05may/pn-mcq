@@ -129,6 +129,7 @@ final class StaffAccess
         'teach.notices'  => ['Notices to their batches', 'teach', 'Announcements on the dashboards of the students of their own batches.', false],
         'teach.homework' => ['Homework', 'teach', 'Set work for their batches, see who handed it in, and check it with marks and a word.', false],
         'teach.classes'  => ['Their classes', 'teach', 'Their timetable: marking a class taught or cancelled, its live link, and extra classes.', false],
+        'teach.class_notes' => ['Class notes', 'teach', 'After a class they took: a short note and photos or PDFs for the batch\'s students (the board, a sheet, what to do next). Students see them at once; parents never do.', false],
         'teach.syllabus' => ['Syllabus progress', 'teach', 'Marking the chapters of their batches in progress or done.', false],
         'teach.punch'    => ['Punch in and out', 'teach', 'Their own punch with the phone\'s location, asking for a forgotten punch, and their hours.', false],
         'teach.attendance' => ['Students\' attendance', 'teach', 'Taking attendance in their classes, and asking the admin to correct an old one.', false],
@@ -149,7 +150,7 @@ final class StaffAccess
      */
     public const TEACHER = [
         'teach.students' => 1, 'teach.assign' => 0, 'teach.doubts' => 1, 'teach.attempts' => 1, 'teach.reports' => 1,
-        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 0, 'teach.publish' => 0, 'teach.lectures' => 1, 'teach.lectures_publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.dpp' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1, 'teach.ptm' => 1,
+        'teach.feedback' => 1, 'teach.notices' => 1, 'teach.materials' => 0, 'teach.publish' => 0, 'teach.lectures' => 1, 'teach.lectures_publish' => 0, 'teach.homework' => 1, 'teach.classes' => 1, 'teach.class_notes' => 1, 'teach.syllabus' => 1, 'teach.punch' => 1, 'teach.attendance' => 1, 'teach.leave' => 1, 'teach.tests' => 1, 'teach.dpp' => 1, 'teach.offline' => 1, 'teach.papers' => 1, 'teach.cards' => 1, 'teach.export' => 1, 'teach.messages' => 1, 'teach.ptm' => 1,
         'bank.view' => 0, 'bank.edit' => 0, 'bank.delete' => 0, 'bank.import' => 0, 'bank.chapters' => 0,
         'bank.reports' => 0, 'bank.history' => 0, 'bank.publish' => 0, 'bank.demo' => 0, 'bank.verify' => 0, 'bank.mocks' => 0,
         'ai.generator' => 0, 'ai.checker' => 0, 'ai.tools' => 0, 'notes.upload' => 0, 'notes.folders' => 0,
@@ -179,7 +180,7 @@ final class StaffAccess
     ];
 
     /** Parts only a teacher holds: no admin column, no admin ceiling. */
-    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.lectures', 'teach.lectures_publish', 'teach.homework', 'teach.classes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.dpp', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export', 'teach.messages', 'teach.ptm'];
+    private const TEACHER_ONLY = ['teach.students', 'teach.assign', 'teach.doubts', 'teach.attempts', 'teach.reports', 'teach.feedback', 'teach.notices', 'teach.materials', 'teach.publish', 'teach.lectures', 'teach.lectures_publish', 'teach.homework', 'teach.classes', 'teach.class_notes', 'teach.syllabus', 'teach.punch', 'teach.attendance', 'teach.leave', 'teach.tests', 'teach.dpp', 'teach.offline', 'teach.papers', 'teach.cards', 'teach.export', 'teach.messages', 'teach.ptm'];
 
     /** Groups of parts an admin in the teacher panel does not hold there (2.9.5): they are the admin panel's. */
     private const NOT_IN_TEACHER_PANEL = ['bank', 'notes', 'ai'];
@@ -190,7 +191,7 @@ final class StaffAccess
         'academic.homework' => 'homework', 'teach.homework' => 'homework',
         'people.at_risk' => 'at_risk', 'people.surveys' => 'surveys', 'people.tickets' => 'tickets',
         'academic.calendar' => 'calendar', 'people.ptm' => 'ptm', 'teach.ptm' => 'ptm',
-        'academic.timetable' => 'timetable', 'teach.classes' => 'timetable', 'teach.syllabus' => 'timetable',
+        'academic.timetable' => 'timetable', 'teach.classes' => 'timetable', 'teach.syllabus' => 'timetable', 'teach.class_notes' => 'class_notes',
         'academic.attendance' => 'attendance', 'teach.punch' => 'attendance', 'teach.attendance' => 'attendance',
         'academic.leave' => 'leave', 'teach.leave' => 'leave',
         'academic.tests' => 'class_tests', 'teach.tests' => 'class_tests', 'teach.dpp' => 'dpp',
@@ -216,6 +217,7 @@ final class StaffAccess
         'ai.generator' => 'bank.view', 'ai.checker' => 'bank.view', 'ai.tools' => 'bank.view',
         'teach.assign' => 'teach.students', 'teach.attempts' => 'teach.students', 'teach.reports' => 'teach.students',
         'teach.feedback' => 'teach.students', 'teach.publish' => 'teach.materials', 'teach.lectures_publish' => 'teach.lectures', 'teach.export' => 'teach.reports',
+        'teach.class_notes' => 'teach.classes',
     ];
 
     /** page => the part it belongs to. Every qbank/ and admin/ page is here or in OPEN_PAGES. */
@@ -253,7 +255,7 @@ final class StaffAccess
         'admin/courses.php' => 'academic.courses', 'admin/subjects.php' => 'academic.courses',
         'admin/homework.php' => 'academic.homework', 'admin/homework_file.php' => 'academic.homework',
         'admin/calendar.php' => 'academic.calendar', 'admin/ptm.php' => 'people.ptm', 'teacher/ptm.php' => 'teach.ptm',
-        'admin/timetable.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
+        'admin/timetable.php' => 'academic.timetable', 'admin/class_notes.php' => 'academic.timetable', 'admin/class_note_file.php' => 'academic.timetable', 'admin/attendance.php' => 'academic.attendance', 'admin/leave.php' => 'academic.leave',
         'admin/report_cards.php' => 'academic.cards', 'admin/report_card.php' => 'academic.cards', 'admin/report_card_print.php' => 'academic.cards',
         'admin/offline_tests.php' => 'academic.offline', 'admin/offline_test.php' => 'academic.offline',
         'admin/institute.php' => 'admin.overview',
@@ -292,7 +294,7 @@ final class StaffAccess
         'teacher/materials.php' => 'teach.materials', 'teacher/material_file.php' => 'teach.materials',
         'teacher/lectures.php' => 'teach.lectures', 'teacher/lecture.php' => 'teach.lectures',
         'teacher/homework.php' => 'teach.homework', 'teacher/homework_view.php' => 'teach.homework', 'teacher/homework_file.php' => 'teach.homework',
-        'teacher/classes.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',
+        'teacher/classes.php' => 'teach.classes', 'teacher/class_note_file.php' => 'teach.classes', 'teacher/syllabus.php' => 'teach.syllabus',
         'teacher/punch.php' => 'teach.punch', 'teacher/hours.php' => 'teach.punch', 'teacher/attendance.php' => 'teach.attendance', 'teacher/leave.php' => 'teach.leave',
         'teacher/report_cards.php' => 'teach.cards', 'teacher/report_card.php' => 'teach.cards', 'teacher/report_card_print.php' => 'teach.cards',
         'teacher/print_papers.php' => 'teach.papers', 'teacher/print_paper.php' => 'teach.papers', 'teacher/print_paper_out.php' => 'teach.papers',

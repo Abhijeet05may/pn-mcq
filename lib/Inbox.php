@@ -28,7 +28,7 @@ final class Inbox
     public const COUNT_SECONDS = 60;
     /** The kind of each item, as the inbox and the sign-in window name it. */
     public const LABELS = [
-        'homework' => 'Homework', 'timetable' => 'Class', 'class-tests' => 'Class test', 'dpp' => 'DPP', 'doubts' => 'Doubt',
+        'homework' => 'Homework', 'timetable' => 'Class', 'class-notes' => 'Class notes', 'class-tests' => 'Class test', 'dpp' => 'DPP', 'doubts' => 'Doubt',
         'fees' => 'Fees', 'notices' => 'Notice', 'report-cards' => 'Report card', 'offline-marks' => 'Test marks',
         'attendance' => 'Attendance', 'messages' => 'Messages', 'calendar' => 'Calendar', 'ptm' => 'Meeting',
         'badges' => 'Badge', 'surveys' => 'Survey', 'tickets' => 'Ticket', 'results' => 'Result',
@@ -92,6 +92,18 @@ final class Inbox
                                   WHERE cs.batch_id IN ($in) AND cs.status = 'cancelled' AND cs.class_date >= CURDATE() ORDER BY cs.marked_at DESC LIMIT 10") as $c) {
                     $add('timetable', 'Class cancelled', trim(($c['subject_name'] ?? '') . ' ' . date('D j M', (int)strtotime((string)$c['class_date'])) . ' at ' . Timetable::time(substr((string)$c['starts_at'], 0, 5)))
                         . ($c['note'] ? ': ' . $c['note'] : ''), (string)$c['marked_at'], $home ?? 'student/classes.php?tab=cancelled');
+                }
+            });
+        }
+        // A teacher's notes on a class (migration 099): the student's own, never their parent's.
+        if (!$parent && $batches && ClassNotes::on()) {
+            $safe(static function () use ($add, $sid, $since): void {
+                foreach (ClassNotes::recentFor($sid, $since) as $n) {
+                    $day = (string)$n['class_date'];
+                    $link = $day === date('Y-m-d') ? 'student/classes.php' : 'student/classes.php?' . http_build_query(['tab' => 'past', 'month' => substr($day, 0, 7) !== date('Y-m') ? substr($day, 0, 7) : null, 'notes' => 1]);
+                    $what = trim(($n['subject_name'] ?? '') . ' class, ' . date('D j M', (int)strtotime($day)));
+                    $add('class-notes', 'Notes from your teacher', $what . ($n['files'] ? ' · ' . count($n['files']) . ' file' . (count($n['files']) === 1 ? '' : 's') : ''),
+                        (string)$n['updated_at'], $link . '#cl-session-' . (int)$n['session_id']);
                 }
             });
         }

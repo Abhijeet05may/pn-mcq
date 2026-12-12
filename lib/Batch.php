@@ -238,6 +238,8 @@ final class Batch
     public static function delete(int $id): void
     {
         $affected = array_map('intval', array_column(Db::all('SELECT id FROM students WHERE batch_id = ?', [$id]), 'id'));
+        // Its classes go with it; their notes' files must not stay behind (migration 099).
+        ClassNotes::forgetBatch($id);
         Db::run('DELETE FROM batches WHERE id = ?', [$id]);
         foreach ($affected as $sid) {
             self::syncMain($sid);

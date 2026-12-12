@@ -477,6 +477,10 @@ return [
             'hi' => ['Batch ko homework dena, kisne jama kiya dekhna, marks aur ek line ke saath jaanchna.', 'Teacher homework nahi de sakta.'],
             'en' => ['Set work for their batches, see who handed it in, check it with marks and a word.', 'The teacher sets no homework.'],
         ],
+        'teach.class_notes' => [
+            'hi' => ['Jo class li, uske baad batch ke students ke liye chhota note aur photo ya PDF (board, sheet, aage kya karna hai). Students ko turant dikhta hai, parents ko kabhi nahi.', 'Teacher class notes nahi daal sakta; class marking waise hi.'],
+            'en' => ['After a class they took: a short note and photos or PDFs for the batch\'s students (the board, a sheet, what to do next). Students see them at once; parents never do.', 'The teacher leaves no class notes; marking classes goes on as before.'],
+        ],
         'teach.classes' => [
             'hi' => ['Apni classes: online class ka live link lagana, class "taught" ya "cancelled" mark karna, extra class, class shift ya substitute ki arzi. Zoom on ho to Zoom meeting banana.', 'Teacher apni classes nahi dekh ya chala sakta; live link sirf admin timetable me lagata hai.'],
             'en' => ['Their classes: the live class link, marking a class taught or cancelled, extra classes, asking to move a class or for a substitute. With Zoom on, making the Zoom meeting.', 'The teacher cannot see or run their classes; only the admin sets the live link in the timetable.'],
@@ -600,6 +604,10 @@ return [
         'attendance' => [
             'hi' => ['Teacher phone location se punch karte hain, class me students ki haazri lete hain, apne ghante dekhte hain.', 'Punch, haazri aur ghante gayab.'],
             'en' => ['Teachers punch with their phone\'s location, take students\' attendance in class and see their hours.', 'Punches, attendance and hours are gone.'],
+        ],
+        'class_notes' => [
+            'hi' => ['Class ke baad teacher ka note aur photo/PDF, batch ke students ko Classes page par turant. Parents ko nahi. Timetable on hona chahiye.', 'Class notes gayab; jo daale gaye the woh rakhe rehte hain.'],
+            'en' => ['After a class, its teacher\'s note and photos or PDFs, on the batch\'s students\' Classes page at once. Never parents. Needs the timetable.', 'Class notes are gone; those left are kept.'],
         ],
         'timetable' => [
             'hi' => ['Batch ka weekly timetable, online class ka live link, class taught/cancelled, syllabus progress. Online classes ke liye yahi chahiye.', 'Timetable, classes aur live link gayab.'],

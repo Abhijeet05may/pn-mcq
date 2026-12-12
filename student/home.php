@@ -426,7 +426,8 @@ $pastRow = static function (array $a) use ($showResult): void {
             <div class="card-head"><div class="s-label">Today's classes</div><a class="s-small" href="<?= e(url('student/classes.php')) ?>">All classes &rsaquo;</a></div>
             <?php if ($todayClasses): ?>
                 <div class="cl-list">
-                    <?php foreach ($todayClasses as $tc) { echo class_card($tc, ['marks' => $classMarks, 'batch' => count(Batch::idsOf((int)$studentId)) > 1]); } ?>
+                    <?php $todayOpts = ['marks' => $classMarks, 'batch' => count(Batch::idsOf((int)$studentId)) > 1, 'notes' => ClassNotes::on() ? ClassNotes::forClasses($todayClasses) : []];
+                    foreach ($todayClasses as $tc) { echo class_card($tc, $todayOpts); } ?>
                 </div>
             <?php else: ?>
                 <p class="cl-empty-line">No class today. Next: <?= e(class_day_word($nextClass['date']) . ', ' . Timetable::time($nextClass['starts_at']) . ', ' . ($nextClass['subject_name'] ?? 'Class')) ?>.</p>
