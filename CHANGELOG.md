@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.12.0 — 12 December 2026
+
+No migration.
+
+- **Try the app first: a demo of the student side** (owner's request). The
+  homepage and the guest form offer "Try the app first". A visitor looks
+  round the student side and sits a short demo test on the real test screen
+  (Modern, or Exam Center on a computer), with no sign-up, no code and
+  nothing to type. The test is marked on the server and shown with the
+  answer and solution for each question. The other parts of the student
+  side (practice, mock tests, notebook, AI teacher, notes and the rest)
+  are shown locked, each saying what it gives and that it needs an account.
+  Only parts switched on in the Control Panel are shown.
+- **Nothing about a visitor is kept.** No paper, no agreement, no email; the
+  test and its result stay in the browser's session only. The only thing
+  counted is how many demo tests were started, shown to the admin.
+- **The admin picks the demo's questions** under Settings > Demo for
+  visitors: a chapter and 5, 10 or 15 questions, the easier ones first. A
+  fixed set, so the demo never shows the rest of the bank. Until they are
+  picked the demo is not offered. One browser may start six demo tests an
+  hour.
+- **The Control Panel has a switch for it**, "Try the app (demo)", on
+  until switched off.
+- The submit window says "8 questions have no answer and will score nothing
+  for them" with more than one.
 ## 2.11.5 — 12 December 2026
 
 No migration. Small fixes from a second walk through the guest, new

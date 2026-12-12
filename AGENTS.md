@@ -4367,6 +4367,44 @@ Control Panel feature `class_notes` (on until switched off; also needs
   the data download and needs no new Privacy Policy version.
 - Test: `tools/test_class_notes.php` (uses the clock: 01:00 to 22:00).
 
+## Later additions (no migration, 2.12.0)
+
+**Try the app first: the student demo** (`lib/StudentDemo.php`,
+`includes/demo_shell.php`, `demo/`; owner's request of 12 Dec 2026: a visitor
+sees the student side with no code sent and nothing about them kept).
+Control Panel feature `demo` (on until switched off). `demo/` is a top-level
+folder in `build_release.php`'s `APP_DIRS`.
+- **`StudentDemo` is the only reader and writer of the settings
+  `demo_questions` (JSON ids), `demo_chapter` and `demo_tests_started`.** The
+  admin picks the set on `admin/settings.php` (Demo for visitors: a chapter,
+  `SIZES` 5, 10 or 15, the easier ones first, through `pick()`), or takes it
+  away (`clear()`); `settings.demo` in Staff activity. A fixed set, so the demo
+  never deals from the rest of the bank. A question stays usable only while
+  `usableSql()` says so (active, its chapter shown, no passage, single,
+  multiple or numerical, `Question::bankSql()` and `verifiedSql()`).
+- **Offered only while `StudentDemo::offered()`**: the feature on and at least
+  `SIZE_MIN` usable questions. The homepage's "Try the app first" and the
+  guest form's link ask it; every demo page sends a visitor home without it.
+- **Nothing is written about the visitor.** The paper, its answers and the
+  result live only in `$_SESSION['student_demo']`: no `quiz_attempts`, no
+  consent, no email, no code. The only write is the count
+  `demo_tests_started`. At most `PER_HOUR` starts a session, counted in the
+  session.
+- **Rules 1 and 2 hold.** The test screen is `includes/quiz_screen.php` or
+  `quiz_screen_ec.php` (Exam Center from 900px), with the payload built
+  without keys and `QUIZ_DATA.demo` set, so the engine sends no saves and
+  never reads or clears localStorage. `handIn()` marks on the server with
+  `Scorer` against the questions read again from the database, at
+  `StudentDemo::MARKING`; the time is `SECONDS_EACH` a question and a paper
+  past its time is handed in when next opened.
+- The rest of the student side is shown locked (`StudentDemo::LOCKED`, each
+  with its feature; `demo/locked.php?f=`): only parts whose feature is on (the
+  AI teacher also needs `Ai::enabled()`), each with the way to an account
+  (`joinLink()`: sign-up while open, else sign-in). A new student part worth
+  showing is one more entry there.
+- Demo pages carry `noindex` and are drawn with the student tokens.
+- Test: `tools/test_student_demo.php`.
+
 ## Design
 
 **The test screens are light** (Modern and Exam Center, the owner's

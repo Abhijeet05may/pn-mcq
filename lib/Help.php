@@ -543,6 +543,7 @@ final class Help
                 '"Questions offered under each exam": tick JEE Mains beside NEET and NEET students see every JEE Mains chapter and question as well, with nothing copied. New and corrected JEE Mains questions show there at once. A paper is still marked with the exam the student chose (its own practice pattern under Marking). NEET and BITSAT offer JEE Mains until this is changed.',
                 'With more than one exam, give each mock paper its exam under Marking ("Listed under"), or it is offered under every exam.',
                 'Welcome message: a new account sees a welcome window once, on its first visit to the dashboard, listing only what is switched on for them. Write a line for institute students and one for users if you like; it shows at the top of the window. Accounts already in use before this came are not shown it.',
+                'Demo for visitors: choose a chapter and how many questions, and "Try the app first" appears on the homepage. A visitor sits those questions with no sign-up and nothing typed, and sees the rest of the student side locked. Nothing about them is kept; only the number of demo tests is counted. "Pick again" chooses a new set; "Take the demo questions away" stops the demo.',
             ],
         ],
 

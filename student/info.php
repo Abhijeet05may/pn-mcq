@@ -101,6 +101,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <p class="alt-link" style="margin-top: 8px;">New here? <a href="<?= e(url('student/signup.php')) ?>">Create an account</a></p>
             <?php endif; ?>
         <?php endif; ?>
+        <?php if (StudentDemo::offered()): ?>
+            <p class="alt-link" style="margin-top: 8px;">Just looking? <a href="<?= e(url('demo/index.php')) ?>">Try the app first</a>, with nothing to type.</p>
+        <?php endif; ?>
     </div>
     <?= entry_close() ?>
     <?= entry_foot() ?>

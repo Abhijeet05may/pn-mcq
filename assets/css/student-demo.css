@@ -1,0 +1,114 @@
+/* The demo of the student side (demo/, 2.12.0). Student tokens only. */
+
+.dm-band {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px;
+    align-self: stretch; margin: 0; padding: 10px 16px; font-size: 14px;
+    background: var(--s-primary-soft); color: var(--s-ink); border-bottom: 1px solid var(--s-line-soft);
+}
+.dm-band-go { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.dm-lock { width: 14px; height: 14px; flex: none; color: var(--s-ink-dim); vertical-align: -2px; }
+.s-side-nav a .dm-lock { margin-left: auto; }
+.s-mini .s-side-nav a .dm-lock { display: none; }
+
+.dm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+/* The demo test card. */
+.dm-hero { display: flex; flex-direction: column; gap: 16px; }
+.dm-hero h2 { font-size: 20px; margin: 0 0 6px; }
+.dm-hero-score {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 12px 16px; border-radius: var(--s-radius-lg); background: var(--s-sunken);
+}
+.dm-hero-score b { font-size: 32px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--s-primary); }
+.dm-hero-score span { font-size: 14px; color: var(--s-ink-dim); }
+.dm-hero-score small { font-size: 13px; color: var(--s-ink-dim); }
+
+/* The parts an account opens. */
+.dm-tiles { display: grid; gap: 10px; }
+.dm-tile {
+    display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; text-decoration: none; color: var(--s-ink);
+    border: 1px solid var(--s-line); border-radius: var(--s-radius-lg); background: var(--s-card);
+}
+.dm-tile:hover { border-color: var(--s-primary); background: var(--s-primary-soft); }
+.dm-tile-ic {
+    flex: none; width: 36px; height: 36px; border-radius: var(--s-radius); display: grid; place-items: center;
+    background: var(--s-sunken); color: var(--s-primary);
+}
+.dm-tile-ic svg { width: 20px; height: 20px; }
+.dm-tile-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.dm-tile-tx b { font-size: 15px; }
+.dm-tile-tx span { font-size: 13px; color: var(--s-ink-dim); }
+
+/* The sample score chart: bars from a zero line, each with its number. */
+.dm-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end; height: 170px; padding-top: 18px; }
+.dm-bar { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+.dm-bar i { display: block; width: 70%; max-width: 28px; background: var(--s-primary); border-radius: 4px 4px 0 0; }
+.dm-bar-n { font-size: 12px; font-weight: 600; color: var(--s-ink); font-variant-numeric: tabular-nums; margin-bottom: 4px; }
+.dm-bar-l { font-size: 11px; color: var(--s-ink-dim); margin-top: 6px; white-space: nowrap; border-top: 1px solid var(--s-line); width: 100%; text-align: center; padding-top: 4px; }
+
+/* Choosing the screen. */
+.dm-screens { display: grid; gap: 10px; }
+.dm-screen {
+    display: flex; flex-direction: column; gap: 6px; padding: 14px; margin: 0;
+    border: 1px solid var(--s-line); border-radius: var(--s-radius-lg);
+}
+.dm-screen .s-btn { margin-top: 6px; align-self: flex-start; }
+.dm-ec-only { display: none; }
+
+/* A locked part. */
+.dm-locked { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.dm-locked h1 { font-size: 22px; margin: 4px 0 0; }
+.dm-locked p { margin: 0; }
+.dm-locked-ic {
+    width: 48px; height: 48px; border-radius: var(--s-radius-lg); display: grid; place-items: center;
+    background: var(--s-primary-soft); color: var(--s-primary);
+}
+.dm-locked-ic svg { width: 26px; height: 26px; }
+
+/* The result. */
+.dm-score { display: flex; flex-direction: column; gap: 14px; }
+.dm-score-big b { font-size: 40px; font-weight: 800; line-height: 1; color: var(--s-primary); font-variant-numeric: tabular-nums; }
+.dm-score-big span { margin-left: 8px; color: var(--s-ink-dim); font-weight: 600; }
+.dm-q { padding: 0; overflow: hidden; }
+.dm-q-top {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 16px; background: var(--s-sunken); border-bottom: 1px solid var(--s-line-soft);
+}
+.dm-q-body { padding: 16px; display: flex; flex-direction: column; gap: 12px; overflow-wrap: anywhere; }
+/* Figures are black lines on a clear ground: always on white. */
+.dm-q-body img {
+    display: block; max-width: 100%; max-height: 320px; width: auto; height: auto; align-self: flex-start; object-fit: contain;
+    background: var(--s-figure-bg); border-radius: var(--s-radius); border: 1px solid var(--s-line-soft);
+}
+.dm-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.dm-opts li {
+    display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px;
+    border-radius: var(--s-radius); border: 1px solid var(--s-line-soft);
+}
+.dm-opts li.is-correct { border-color: var(--s-ok); background: var(--s-ok-soft); }
+.dm-opts li.is-wrong { border-color: var(--s-danger); background: var(--s-danger-soft); }
+.dm-opts img { max-height: 90px; }
+.dm-tag { margin-left: auto; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dm-ans {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 14px; margin: 0;
+    background: var(--s-sunken); border-radius: var(--s-radius); padding: 10px 12px;
+}
+.dm-ans dt { color: var(--s-ink-dim); }
+.dm-ans dd { margin: 0; font-weight: 600; }
+.dm-sol { background: var(--s-primary-soft); border-radius: var(--s-radius); padding: 12px 14px; }
+.dm-sol summary { cursor: pointer; font-weight: 600; }
+.dm-sol > div { margin-top: 8px; }
+.dm-ticks { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; }
+
+@media (min-width: 900px) {
+    .dm-band { padding: 10px 32px; }
+    .dm-hero { flex-direction: row; align-items: center; justify-content: space-between; }
+    .dm-hero-score { min-width: 160px; }
+    .dm-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dm-screens { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .dm-ec-only { display: flex; }
+    .dm-phone-only { display: none; }
+    .dm-score { flex-direction: row; align-items: center; gap: 24px; }
+    .dm-score .s-stats { flex: 1; }
+}

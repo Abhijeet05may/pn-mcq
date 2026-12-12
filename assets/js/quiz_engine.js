@@ -670,7 +670,7 @@ const QuizEngine = (function () {
         const n = pendingCount();
         let note = left === 0
             ? 'Every question has an answer.'
-            : left + (left === 1 ? ' question has' : ' questions have') + ' no answer and will score nothing for it.';
+            : left + (left === 1 ? ' question has no answer and will score nothing for it.' : ' questions have no answer and will score nothing for them.');
         if (n > 0) {
             note += ' ' + (n === 1 ? '1 answer is not yet confirmed by the server; it is' : n + ' answers are not yet confirmed by the server; they are') + ' sent with the submission.';
         }

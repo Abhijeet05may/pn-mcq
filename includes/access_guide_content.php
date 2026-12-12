@@ -665,6 +665,10 @@ return [
             'hi' => ['Login karte hi ek window jisme pichhli baar dekhne ke baad ki nayi khabar: student/parent ka inbox, staff ki bell. Har login par ek baar, sirf jab kuch naya ho. Test ke beech kabhi nahi.', 'Login par window nahi aati; inbox aur bell waise hi.'],
             'en' => ['A window at sign-in with what came since the person last looked: a student\'s or parent\'s inbox, a staff member\'s bell. Once per sign-in, only when there is news. Never during a test.', 'No window at sign-in; the inbox and the bell are as before.'],
         ],
+        'demo' => [
+            'hi' => ['Website par "Try the app": koi bhi bina sign-up, bina code, bina kuch bhare student side dekh sakta hai aur ek chhota demo test de sakta hai. Uska kuch save nahi hota. Sawaal admin Settings > Demo mein chunta hai.', 'Demo gayab; homepage par "Try the app" nahi dikhta.'],
+            'en' => ['"Try the app" on the website: anyone looks round the student side and sits a short demo test with no sign-up, no code and nothing typed. Nothing about them is kept. The admin chooses the questions under Settings > Demo.', 'The demo is gone; the homepage offers no "Try the app".'],
+        ],
         'result_stats' => [
             'hi' => ['Result me har question par uska level, aur jitne students ne diya unme se kitne % ne attempt kiya aur kitne % ne sahi kiya. Sirf ginti, naam kabhi nahi.', 'Result par level aur doosron ke percentages gayab.'],
             'en' => ['On a result, each question\'s level and, of the students who sat it, the share who attempted it and who got it right. Counts only, never a name.', 'Levels and other students\' shares are gone from results.'],

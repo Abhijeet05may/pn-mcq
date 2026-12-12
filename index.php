@@ -67,6 +67,10 @@ if (!$studentKnown) {
     if ($loginMode !== Student::LOGIN_REQUIRED) {
         $choices[] = [url('student/info.php'), 'Continue as a guest', 'No account. Your name and email, then choose a test.'];
     }
+    // The demo (lib/StudentDemo.php, 2.12.0): nothing typed, nothing kept.
+    if (StudentDemo::offered()) {
+        $choices[] = [url('demo/index.php'), 'Try the app first', 'No sign-up and nothing to type: a short demo test and a look round.'];
+    }
 }
 
 

@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/../includes/chapter_options.php';
 
 Auth::require(AREA_ADMIN);
 
@@ -52,6 +53,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'welco
     redirect('admin/settings.php#welcome');
 }
 
+// The questions of the demo a visitor sits without an account (lib/StudentDemo.php, 2.12.0).
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'demo') {
+    csrf_check();
+    try {
+        if (($_POST['do'] ?? '') === 'clear') {
+            StudentDemo::clear();
+            StaffAudit::log('settings.demo', 'Took the demo questions away');
+            flash('The demo questions are taken away; the demo is not offered until new ones are picked.', 'success');
+        } else {
+            $n = StudentDemo::pick((int)($_POST['demo_chapter'] ?? 0), (int)($_POST['demo_size'] ?? 0));
+            $ch = StudentDemo::chapter();
+            StaffAudit::log('settings.demo', 'Picked ' . $n . ' demo questions from ' . (string)($ch['name'] ?? 'a chapter'));
+            flash('Picked ' . $n . ' questions for the demo.', 'success');
+        }
+    } catch (InvalidArgumentException $e) {
+        flash(error_text($e), 'error');
+    }
+    redirect('admin/settings.php#demo');
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'exam_banks') {
     csrf_check();
     ExamBank::save((array)($_POST['exam_banks'] ?? []));
@@ -218,6 +238,7 @@ require __DIR__ . '/../includes/header.php';
         <a href="#test-screen">Test screen</a>
         <?php if (Welcome::ready()): ?><a href="#welcome">Welcome message</a><?php endif; ?>
         <a href="#exam-banks">Questions under each exam</a>
+        <a href="#demo">Demo for visitors</a>
         <div class="st-related">
             <span class="st-nav-head">Elsewhere</span>
             <a href="<?= e(url('admin/patterns.php')) ?>">Marking and papers</a>
@@ -378,6 +399,55 @@ require __DIR__ . '/../includes/header.php';
                     <button type="submit" class="btn btn-primary">Save what each exam offers</button>
                 </div>
             </form>
+        </div>
+
+        <?php $demoIds = StudentDemo::ids(); $demoCh = StudentDemo::chapter(); $demoChapters = StudentDemo::chapters(); ?>
+        <div class="panel" id="demo">
+            <div class="st-head">
+                <span class="st-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 9-14 9z"/></svg></span>
+                <div><h2>Demo for visitors</h2><p>"Try the app" on the website lets anyone look round the student side and sit a short test with no sign-up, no code and nothing typed. Nothing about them is kept. Pick the questions it uses here: a fixed few, so the demo never shows the rest of the bank.</p></div>
+            </div>
+            <div style="padding: 0 var(--space-5) var(--space-4); display: grid; gap: var(--space-3);">
+                <?php if (!Features::on('demo')): ?>
+                    <div class="notice notice-warn">The demo is switched off in the Control Panel, so visitors do not see it.</div>
+                <?php endif; ?>
+                <?php if (count($demoIds) >= StudentDemo::SIZE_MIN): ?>
+                    <p style="margin: 0;"><b><?= count($demoIds) ?> questions</b><?= $demoCh ? ' from ' . e((string)$demoCh['name']) . (Subject::many() || count(Course::names()) > 1 ? ' (' . e((string)$demoCh['category']) . ')' : '') : '' ?> · <?= StudentDemo::minutes() ?> minutes · demo tests taken so far: <?= number_format(StudentDemo::started()) ?></p>
+                    <ol class="cell-sub" style="margin: 0; padding-left: 20px; display: grid; gap: 4px;">
+                        <?php foreach (StudentDemo::questions($demoIds) as $dq): ?>
+                            <li><?= e(mb_strimwidth(RichText::plain((string)$dq['question']), 0, 110, '…')) ?> <span class="pill"><?= e((string)$dq['difficulty']) ?></span></li>
+                        <?php endforeach; ?>
+                    </ol>
+                <?php else: ?>
+                    <p style="margin: 0;">No questions are picked yet, so the demo is not offered. Pick them below.</p>
+                <?php endif; ?>
+                <?php if ($demoChapters): ?>
+                    <form method="post" action="settings.php" class="field-row" style="align-items: flex-end; margin: 0;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="demo">
+                        <div class="form-group"><label class="form-label" for="demo-chapter">Chapter</label>
+                            <select id="demo-chapter" name="demo_chapter" class="form-control" required>
+                                <?= chapter_options($demoChapters, (int)($demoCh['id'] ?? 0)) ?>
+                            </select></div>
+                        <div class="form-group"><label class="form-label" for="demo-size">Questions</label>
+                            <select id="demo-size" name="demo_size" class="form-control">
+                                <?php foreach (StudentDemo::SIZES as $sz): ?><option value="<?= $sz ?>"<?= $sz === (count($demoIds) ?: 10) ? ' selected' : '' ?>><?= $sz ?></option><?php endforeach; ?>
+                            </select></div>
+                        <div class="form-group"><button type="submit" class="btn btn-primary"><?= $demoIds ? 'Pick again' : 'Pick the demo questions' ?></button></div>
+                    </form>
+                    <p class="cell-sub" style="margin: 0;">Picked at random from the chapter's questions shown to students (one correct option, more than one, or a number; never a passage), the easier ones first.</p>
+                <?php else: ?>
+                    <p class="cell-sub" style="margin: 0;">No chapter has <?= StudentDemo::SIZE_MIN ?> questions the demo can use yet.</p>
+                <?php endif; ?>
+                <?php if ($demoIds): ?>
+                    <form method="post" action="settings.php" style="margin: 0;">
+                        <?= csrf_field() ?>
+                        <input type="hidden" name="action" value="demo">
+                        <input type="hidden" name="do" value="clear">
+                        <button type="submit" class="btn btn-ghost btn-sm">Take the demo questions away</button>
+                    </form>
+                <?php endif; ?>
+            </div>
         </div>
     </div>
 </div>
