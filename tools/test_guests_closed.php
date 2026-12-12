@@ -40,6 +40,7 @@ try {
     check('the homepage offers the demo while it is ready', !$demo || str_contains($h, 'Try the app first'));
     check('the homepage says how to make a free account', !$signup || str_contains($h, 'Make a free account with your email'));
     check('and never that guests may start', !str_contains($h, 'start as a guest') && !str_contains($h, 'Type your name and start'));
+    check('the top bar\'s button is not a second "Sign in"', str_contains($h, 'Get started') && !str_contains($h, 'Sign in to start'));
 
     $h = fetch('student/login.php');
     check('the sign-in page has no guest link', !str_contains($h, 'Continue as a guest') && clean($h));
@@ -56,6 +57,7 @@ try {
         $h = fetch('faq');
         check('the FAQ asks no account of the guest kind', !str_contains($h, 'start as a guest') && !str_contains($h, 'To start as a guest') && clean($h));
         check('the FAQ says an account is free while sign-up is open', !$signup || str_contains($h, 'Yes, a free one.'));
+        check('and that a mobile number is optional, as the form says', !$signup || str_contains($h, 'A mobile number is optional.'));
     }
     if (PublicSite::has('how-it-works')) {
         $h = fetch('how-it-works');

@@ -7,6 +7,25 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.12.2 — 12 December 2026
+
+No migration. Fixes from the walkthrough of the demo and of closing guests.
+
+- **A guest's result link opened by mobile number works again where guests
+  must confirm their email with a code.** It went to the guest form. The
+  link proves the name and the email or mobile, so that result opens; a
+  new test still asks for the code. The same goes for a paper from before
+  agreements were asked.
+- With guests closed, a guest who came by their result link is not offered
+  "Another test", which only led to the sign-in page.
+- The top bar's button reads "Get started" with guests closed (it said
+  "Sign in to start" beside "Sign in"), and leads to the choice on the
+  homepage.
+- The FAQ says a mobile number is optional for a free account, as the
+  sign-up form does.
+- A free account's dashboard card no longer shows the email twice.
+- The result's "Where the marks went" no longer says "Took time" for an
+  answer whose time was not recorded: the line is "Not fully right".
 ## 2.12.1 — 12 December 2026
 
 No migration.

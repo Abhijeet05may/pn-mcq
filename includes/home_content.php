@@ -433,7 +433,7 @@ return static function (array $ctx): array {
                 ? "To start as a guest, your name and an email address, which you confirm with a six-digit code we send to it. A phone number is optional. They let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks."
                 : "To start as a guest, only your name. A phone number and email are optional; they let the institute link your papers to your account later. Teachers who write questions cannot see students' phone numbers or marks.")
             : ($signup
-                ? "For a free account, your name, email and mobile number, and a password; the email is confirmed with a six-digit code we send to it. Students of the institute use the roll number and password it gives them. Teachers who write questions cannot see students' phone numbers or marks."
+                ? "For a free account, your name, your email, which you confirm with a six-digit code we send to it, and a password. A mobile number is optional. Students of the institute use the roll number and password it gives them. Teachers who write questions cannot see students' phone numbers or marks."
                 : "Your roll number and password, issued by the institute. Teachers who write questions cannot see students' phone numbers or marks.")];
     $how = array_filter([
         $ctx['phone'] !== '' ? 'call ' . $ctx['phone'] : '',

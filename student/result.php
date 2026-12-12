@@ -220,7 +220,10 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
             <?php if ($attempt['mode'] === 'group' && ($resultGroup = GroupTest::find((int)$attempt['group_test_id']))): ?>
                 <a class="s-btn outline" href="<?= e(url(GroupTest::path($resultGroup))) ?>">Group standings</a>
             <?php endif; ?>
-            <a class="s-btn quiet" href="<?= e(url('student/select.php')) ?>">Another test</a>
+            <?php // A guest who came by their result link after guests were closed cannot start one. ?>
+            <?php if (Student::id() !== null || Student::loginMode() !== Student::LOGIN_REQUIRED): ?>
+                <a class="s-btn quiet" href="<?= e(url('student/select.php')) ?>">Another test</a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -362,7 +365,7 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                         <b><?= e($lostLine($lost['rushed'])) ?></b></li>
                 <?php endif; ?>
                 <?php if ($lost['concept'][0]): ?>
-                    <li><span>Took time, not fully right <span class="s-small">— a topic to revise</span></span>
+                    <li><span>Not fully right <span class="s-small">— a topic to revise</span></span>
                         <b><?= e($lostLine($lost['concept'])) ?></b></li>
                 <?php endif; ?>
                 <?php if ($lost['guess'][0]): ?>

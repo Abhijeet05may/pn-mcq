@@ -734,11 +734,13 @@ $pastRow = static function (array $a) use ($showResult): void {
                     <div class="s-small"><?= Student::showsRoll($me) ? 'Roll ' . e($me['roll_no']) : e($me['email'] ?: 'Personal account') ?></div>
                 </div>
             </div>
-            <?php if (!empty($me['batch']) || !empty($me['phone']) || !empty($me['email'])): ?>
+            <?php // Without a roll number the email is already the line under the name. ?>
+            <?php $emailRow = !empty($me['email']) && Student::showsRoll($me); ?>
+            <?php if (!empty($me['batch']) || !empty($me['phone']) || $emailRow): ?>
                 <dl>
                     <?php if (!empty($me['batch'])): ?><dt>Batch</dt><dd><?= e($me['batch']) ?></dd><?php endif; ?>
                     <?php if (!empty($me['phone'])): ?><dt>Phone</dt><dd><?= e($me['phone']) ?></dd><?php endif; ?>
-                    <?php if (!empty($me['email'])): ?><dt>Email</dt><dd><?= e($me['email']) ?></dd><?php endif; ?>
+                    <?php if ($emailRow): ?><dt>Email</dt><dd><?= e($me['email']) ?></dd><?php endif; ?>
                 </dl>
             <?php endif; ?>
         </section>

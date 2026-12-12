@@ -100,12 +100,24 @@ try {
     check('a changed token opens nothing', str_contains($h, 'does not open a result'));
 
     // ---- guests closed (sign-in required): the link still opens its result -----------------
+    // Opened by mobile, with guests' email codes required: the link proved
+    // the details, so the result still opens (it went to the form before 2.12.2).
+    set_setting('guest_verify', 'email');
+    $v = new Browser();
+    $h = $v->get('r.php?t=' . $t);
+    $v->post('r.php?t=' . $t, ['_csrf' => Browser::csrf($h), 't' => $t, 'name' => "Zz Link $tag", 'contact' => $phone]);
+    $h = $v->get('student/result.php');
+    check('opened by mobile with email codes required, the result opens', str_contains($h, 'Your score') && clean($h), $v->status . ' ' . $v->location);
+    $v->get('student/select.php');
+    check('but a test still needs the email code', str_contains($v->location, 'info.php'), $v->location);
+
     set_setting('student_login', 'required');
     $g = new Browser();
     $h = $g->get('r.php?t=' . $t);
-    $g->post('r.php?t=' . $t, ['_csrf' => Browser::csrf($h), 't' => $t, 'name' => "Zz Link $tag", 'contact' => $email]);
+    $g->post('r.php?t=' . $t, ['_csrf' => Browser::csrf($h), 't' => $t, 'name' => "Zz Link $tag", 'contact' => $phone]);
     $h = $g->get('student/result.php');
     check('with guests closed, the link still opens the result', str_contains($h, 'Your score') && clean($h), $g->status . ' ' . $g->location);
+    check('and offers no "Another test"', !str_contains($h, '>Another test<'));
     $g->get('student/select.php');
     check('but no other student page', str_contains($g->location, 'login.php'), $g->location);
     $h = $g->get('student/result.php');
@@ -114,6 +126,7 @@ try {
     $n->get('student/info.php');
     check('the guest form sends to sign-in', str_contains($n->location, 'login.php'), $n->location);
     set_setting('student_login', 'optional');
+    set_setting('guest_verify', 'off');
 
     // ---- the lock ---------------------------------------------------------------------
     $d = new Browser();

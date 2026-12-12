@@ -411,23 +411,22 @@ final class Student
             redirect(self::loginMode() === self::LOGIN_REQUIRED || ($wasAccount && self::loginMode() !== self::LOGIN_OFF)
                 ? 'student/login.php' : 'student/info.php');
         }
-        if (self::loginMode() === self::LOGIN_REQUIRED && self::id() === null) {
-            // A guest's result link (r.php) still opens that one result after
-            // guests are closed, so an old guest keeps it; nothing else opens.
-            $linked = (int)($_SESSION['student']['from_link'] ?? 0);
-            if ($linked > 0 && app_page() === 'student/result.php'
-                && (int)($_SESSION['attempt_id'] ?? 0) === $linked) {
-                // falls through to the checks below
-            } else {
-                if ($linked === 0) {
-                    unset($_SESSION['student'], $_SESSION['attempt_id']);
-                }
-                redirect('student/login.php');
+        // A guest who opened their result link (r.php) proved the name and the
+        // email or mobile on the paper: that one result opens for them, even
+        // with guests closed, the email code required, or a paper from before
+        // agreements were asked. Nothing else opens on the strength of it.
+        $linked = self::id() === null ? (int)($_SESSION['student']['from_link'] ?? 0) : 0;
+        $viaLink = $linked > 0 && app_page() === 'student/result.php'
+            && (int)($_SESSION['attempt_id'] ?? 0) === $linked;
+        if (self::loginMode() === self::LOGIN_REQUIRED && self::id() === null && !$viaLink) {
+            if ($linked === 0) {
+                unset($_SESSION['student'], $_SESSION['attempt_id']);
             }
+            redirect('student/login.php');
         }
         // A guest from before the code was required, or one who skipped
         // it by typing an address: back to the form.
-        if (self::id() === null && self::guestMustVerify() && empty($_SESSION['student']['email_verified'])) {
+        if (self::id() === null && !$viaLink && self::guestMustVerify() && empty($_SESSION['student']['email_verified'])) {
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             redirect('student/info.php');
         }
@@ -437,7 +436,7 @@ final class Student
         if (self::id() !== null && !Consent::accountCurrent($_SESSION['student']['consent_version'] ?? null)) {
             redirect('student/consent.php');
         }
-        if (self::id() === null && empty($_SESSION['student']['consent_id'])) {
+        if (self::id() === null && !$viaLink && empty($_SESSION['student']['consent_id'])) {
             unset($_SESSION['student'], $_SESSION['attempt_id']);
             redirect('student/info.php');
         }

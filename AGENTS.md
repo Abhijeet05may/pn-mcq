@@ -4412,7 +4412,8 @@ offers or explains the guest's way while guests are closed; the sign-in page
 offers the demo in the guest's place. **A guest's result link still opens its
 own result**: `ResultLink::restore()` marks the session `from_link`, and
 `Student::requireStudent()` lets that guest open `student/result.php` for that
-paper only. A guest session does not count as known to the public pages
+paper only, past the closed-guests, email-code and agreement checks (2.12.2:
+the link proved who they are); every other page still asks them. A guest session does not count as known to the public pages
 (`PublicSite::ctx()['studentKnown']`) while guests are closed. This machine
 keeps `optional`: many HTTP tests sit guest papers, and those about Required
 set it themselves. Tests: `tools/test_guests_closed.php`,

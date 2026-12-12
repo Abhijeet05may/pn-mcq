@@ -314,9 +314,9 @@ final class PublicSite
             return [url('student/select.php'), 'Choose a test'];
         }
         if ($onHome) {
-            return ['#start', $x['loginMode'] === Student::LOGIN_REQUIRED ? 'Sign in to start' : 'Start a test'];
+            return ['#start', $x['loginMode'] === Student::LOGIN_REQUIRED ? 'Get started' : 'Start a test'];
         }
-        return [url('') . '#start', $x['loginMode'] === Student::LOGIN_REQUIRED ? 'Sign in to start' : 'Start free'];
+        return [url('') . '#start', $x['loginMode'] === Student::LOGIN_REQUIRED ? 'Get started' : 'Start free'];
     }
 
     // ---- numbers ---------------------------------------------------------------------------
