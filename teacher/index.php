@@ -95,7 +95,9 @@ $chip = static function (string $feature, string $page, callable $count, string 
 $oneOr = static fn(array $rows, string $one, string $list): string => count($rows) === 1 ? $one . (int)$rows[0]['id'] : $list;
 
 $chip('doubts', 'teacher/doubts.php', static fn() => Teacher::doubtCounts($tid)['open'], 'doubt to answer', 'doubts to answer', 'help', 'pink');
-$chip('homework', 'teacher/homework.php', static fn() => Homework::waitingCount($tid), 'homework to check', 'homework to check', 'file', 'orange');
+$hwWaiting = $may('homework', 'teacher/homework.php') ? $safely(static fn() => Homework::waitingWork($tid), []) : [];
+$chip('homework', 'teacher/homework.php', static fn() => array_sum(array_map(static fn($h) => (int)$h['n'], $hwWaiting)), 'homework to check', 'homework to check', 'file', 'orange',
+    static fn() => $oneOr($hwWaiting, 'teacher/homework_view.php?id=', 'teacher/homework.php'));
 $toCheck = $may('class_tests', 'teacher/tests.php') ? $safely(static fn() => TeacherTest::toCheck($tid), []) : [];
 $chip('class_tests', 'teacher/tests.php', static fn() => array_sum(array_map(static fn($t) => (int)$t['n'], $toCheck)),
     'written answer to check', 'written answers to check', 'pen', 'violet', static fn() => $oneOr($toCheck, 'teacher/test_check.php?id=', 'teacher/tests.php'));

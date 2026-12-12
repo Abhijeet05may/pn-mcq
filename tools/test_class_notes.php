@@ -2,7 +2,7 @@
 // Class notes (migration 099, lib/ClassNotes.php): the teacher who took a
 // class leaves a note and photos or PDFs; the batch's students see them on
 // their Classes page and in their inbox, at once. Who may write (the class's
-// runner only, from its day, never on a cancelled class), files by their
+// runner only, once it has begun, never on a cancelled class), files by their
 // content, five at most, kept and taken off, another batch's student and
 // another teacher refused a file, parents never shown them, the admin's list
 // and Remove with a reason, the switches (Control Panel and Control access),
@@ -139,7 +139,12 @@ try {
     $cY = Timetable::byKey($kYest);
     check('the class\'s teacher may leave notes on it', ClassNotes::whyNot($staff['t'], $cY) === null);
     check('another teacher of the batch may not (the class names its teacher)', ClassNotes::whyNot($staff['t2'], $cY) !== null);
-    check('a class still to come is refused', str_contains((string)ClassNotes::whyNot($staff['t'], Timetable::byKey('session-' . $fut)), 'from its day'));
+    check('a class still to come is refused', str_contains((string)ClassNotes::whyNot($staff['t'], Timetable::byKey('session-' . $fut)), 'once it has begun'));
+    if ($hour < 21) {
+        $soon = $sess($b1, $today, date('H:i:00', strtotime('+40 minutes')), date('H:i:00', strtotime('+90 minutes')));
+        check('so is a class later today, before it begins', str_contains((string)ClassNotes::whyNot($staff['t'], Timetable::byKey('session-' . $soon)), 'once it has begun'));
+        Db::run('DELETE FROM class_sessions WHERE id = ?', [$soon]);
+    }
     check('a cancelled class is refused', str_contains((string)ClassNotes::whyNot($staff['t'], Timetable::byKey('session-' . $off)), 'cancelled'));
     check('saving on another teacher\'s class is refused', threw(fn() => ClassNotes::save(['id' => $staff['t2'], 'role' => ROLE_TEACHER], $kYest, 'x', [], []), 'Only the teacher'));
     check('nothing to save is refused', threw(fn() => ClassNotes::save($me, $kYest, '  ', [], []), 'Write a note'));
@@ -214,7 +219,7 @@ try {
     $n3 = ClassNotes::one($id);
     check('the page saves a note with a new file', str_contains($post['head'], 'Location:') && count($n3['files']) === 3 && str_contains((string)$n3['body'], 'Test Friday'));
     $bad = http($tj, 'teacher/classes.php', ['_csrf' => csrf($tp['body']), 'action' => 'notes', 'key' => 'session-' . $fut, 'week' => $week, 'body' => 'early']);
-    check('a refused save reopens the window with the reason', $bad['code'] === 200 && str_contains($bad['body'], 'Notes go on a class from its day on'), $bad['code'] . ' ' . substr($bad['head'], 0, 300));
+    check('a refused save reopens the window with the reason', $bad['code'] === 200 && str_contains($bad['body'], 'Notes go on a class once it has begun'), $bad['code'] . ' ' . substr($bad['head'], 0, 300));
     check('another teacher of the batch opens the file', http($staffJar('t2'), 'teacher/class_note_file.php?n=' . $id . '&i=0')['code'] === 200);
     check('a teacher of another batch cannot', http($staffJar('t3'), 'teacher/class_note_file.php?n=' . $id . '&i=0')['code'] === 404);
     $dash = http($tj, 'teacher/index.php')['body'];

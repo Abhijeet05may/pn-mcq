@@ -659,7 +659,9 @@ body.s-page:not(.no-tabbar) .s-actionbar { bottom: 70px; }
     .pc-arrow { display: none !important; }
 }
 
-.notice-flash { padding: 10px 14px; border-radius: var(--s-radius); background: var(--s-warn-soft); border-left: 4px solid var(--s-danger); }
+.notice-flash { padding: 10px 14px; border-radius: var(--s-radius); background: var(--s-ok-soft); border-left: 4px solid var(--s-ok); }
+.notice-flash.is-warn { background: var(--s-warn-soft); border-left-color: var(--s-warn); }
+.notice-flash.is-error { background: var(--s-danger-soft); border-left-color: var(--s-danger); }
 .inline { display: inline; margin: 0; }
 [hidden] { display: none !important; }
 

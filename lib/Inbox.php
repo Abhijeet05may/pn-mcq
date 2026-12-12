@@ -166,8 +166,13 @@ final class Inbox
                     }
                     $soon = $n['due_on'] <= date('Y-m-d', strtotime('+7 days'));
                     if ($n['state'] === 'overdue' || $soon) {
+                        // News from when it became due (or a week before), but
+                        // never from before the account was made: a fee given
+                        // today would otherwise sink below today's news.
+                        $from = (int)strtotime((string)$n['due_on']) - ($n['state'] === 'overdue' ? 0 : 7 * 86400);
+                        $made = (int)strtotime((string)($f['created_at'] ?? '')) ?: 0;
                         $add('fees', $n['state'] === 'overdue' ? 'Fee overdue' : 'Fee due soon', $f['title'] . ': ' . Fees::money((int)$n['owed']) . ' due ' . date('j M', (int)strtotime((string)$n['due_on'])),
-                            date('Y-m-d 00:00:00', min(time(), (int)strtotime((string)$n['due_on']) - ($n['state'] === 'overdue' ? 0 : 7 * 86400))), $home ?? 'student/fees.php');
+                            date('Y-m-d H:i:s', min(time(), max($from, $made))), $home ?? 'student/fees.php');
                     }
                 }
             });
@@ -203,8 +208,13 @@ final class Inbox
         if ($parent && Ptm::on()) {
             $safe(static function () use ($add, $sid): void {
                 foreach (Ptm::openFor($sid) as $d) {
-                    $add('ptm', 'Parent-teacher meeting', $d['title'] . ' on ' . date('D j M', (int)strtotime((string)$d['held_on'])) . ': book a time by '
-                        . date('j M, g:i a', (int)strtotime((string)$d['book_until'])), (string)$d['opened_at'], 'parent/ptm.php');
+                    $on = $d['title'] . ' on ' . date('D j M', (int)strtotime((string)$d['held_on']));
+                    // Once a time is booked, the item says so instead of still asking to book.
+                    $booked = array_map(static fn(array $k): string => date('g:i a', (int)strtotime('2000-01-01 ' . $k['slot_at'])) . ' with ' . $k['teacher_name'],
+                        Ptm::bookedFor((int)$d['id'], $sid));
+                    $add('ptm', 'Parent-teacher meeting', $booked
+                        ? $on . ': booked ' . implode(', ', $booked)
+                        : $on . ': book a time by ' . date('j M, g:i a', (int)strtotime((string)$d['book_until'])), (string)$d['opened_at'], 'parent/ptm.php');
                 }
             });
         }

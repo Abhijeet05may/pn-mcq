@@ -1002,7 +1002,7 @@ final class Help
         'teacher/offline_tests.php' => [
             'Tests sat on paper in the classroom, whose marks you type here.',
             [
-                'Add a test: the batch, the subject, the day it was held and what it was out of. Then type the marks; students and parents see nothing until the results are published.',
+                'Add a test: the batch, a title, the day it was held and what it was out of (and the subject, when there is more than one to choose). Then type the marks; students and parents see nothing until the results are published.',
                 'Average and "Marks typed" count only the students with marks or "absent".',
             ],
         ],
@@ -1020,7 +1020,7 @@ final class Help
         'admin/offline_tests.php' => [
             'Tests sat on paper in the classroom, whose marks you type here.',
             [
-                'Add a test: the batch, the subject, the day it was held and what it was out of. Then type the marks; students and parents see nothing until the results are published.',
+                'Add a test: the batch, a title, the day it was held and what it was out of (and the subject, when there is more than one to choose). Then type the marks; students and parents see nothing until the results are published.',
                 'Average and "Marks typed" count only the students with marks or "absent".',
                 'An admin kept to some branches sees and adds tests for those branches\' batches only.',
             ],
@@ -1219,7 +1219,7 @@ final class Help
         'admin/parents.php' => [
             'Parents and guardians with an account.',
             [
-                'Add a parent on the student\'s own page, under Parents and guardians: name, email, mobile if you like, and how they are related. One parent can have several children; use the same email for each.',
+                'Add a parent with Add a parent at the top: the student\'s roll number, the parent\'s name, email, mobile if you like, and how they are related. Or open the student and use Parents (the Go to links at the top of their page). One parent can have several children; use the same email for each.',
                 'A parent signs in at the parent sign-in page with a code sent to their email (no password), and sees only their own children: attendance, the week\'s classes, homework, results the student may see, the teachers\' notes the student sees, and notices. Never a teacher\'s name.',
                 'A parent is emailed when their child is marked absent. Taking the last child off a parent deletes the parent\'s account.',
                 'A student can name a parent too: when making an account under 18, or on their Profile under Parent. That parent is emailed and sees nothing until they sign in and confirm they are the child\'s parent; until then the child shows here as "waiting for the parent". Adding the same email on the student\'s page confirms it for them.',
@@ -1267,7 +1267,7 @@ final class Help
             [
                 'Mark each student present, absent, late or excused, then Save. "All present" fills every student not yet marked.',
                 'You can change it on the day of the class and for ' . Attendance::EDIT_DAYS . ' days after. Later, ask the admin for each change, with why.',
-                'Students see their own mark and their share of classes attended on their Timetable page.',
+                'Students see their own mark and their share of classes attended on their Classes page; parents see the mark on their dashboard.',
             ],
         ],
 
@@ -1302,7 +1302,7 @@ final class Help
                 'Add an extra class for one of your batches below; you can remove it until it is taught. A class that would clash with another of yours, or of the batch, is refused.',
                 'Ask to change, on a class still to come: move it to another day and time, or have a substitute take it (suggest one, or leave it to the admin). The admin decides; the answer shows under My requests and in your bell. Withdraw a request while it waits.',
                 'Start / end, on today\'s classes, opens your punch page.',
-                'Add notes, on a class you took, from its day on: a short note and up to ' . ClassNotes::MAX_FILES . ' photos or PDFs (the board, a sheet, what to do next). The batch\'s students see them on their Classes page as soon as you save; parents do not. Change or delete them later with Edit notes.',
+                'Add notes, on a class you took, once it has begun: a short note and up to ' . ClassNotes::MAX_FILES . ' photos or PDFs (the board, a sheet, what to do next). The batch\'s students see them on their Classes page as soon as you save; parents do not. Change or delete them later with Edit notes.',
             ],
         ],
 

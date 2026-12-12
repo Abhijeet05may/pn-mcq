@@ -6,7 +6,7 @@
  * photos or PDFs. The only reader and writer of class_notes.
  *
  * - Who may write is the class's runner (Timetable::mayRun(): its teacher, a
- *   substitute, an admin who teaches it), from the class's day on, never on a
+ *   substitute, an admin who teaches it), once the class has begun, never on a
  *   cancelled class or a holiday (whyNot()). One note a class (session_id is
  *   unique), changed later as needed.
  * - Students see the notes of the batches they are in now (forSessions(),
@@ -68,8 +68,10 @@ final class ClassNotes
         if ($c['status'] === 'cancelled') {
             return 'This class was cancelled.';
         }
-        if ($c['date'] > date('Y-m-d', $now)) {
-            return 'Notes go on a class from its day on.';
+        // Once it has begun: notes on a class still to come would tell the
+        // students about a class that has not happened.
+        if ($c['date'] . ' ' . substr((string)$c['starts_at'], 0, 5) > date('Y-m-d H:i', $now)) {
+            return 'Notes go on a class once it has begun.';
         }
         return null;
     }

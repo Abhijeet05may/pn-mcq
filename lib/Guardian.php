@@ -517,7 +517,11 @@ final class Guardian
                                          WHERE sa.student_id = ? AND sa.status IN ('absent','late') ORDER BY cs.class_date DESC LIMIT 10", [$sid]);
         }
         if (Features::on('timetable') && Timetable::ready()) {
-            $out['classes'] = array_slice(Timetable::forStudent($sid, date('Y-m-d'), date('Y-m-d', strtotime('+6 days'))), 0, 12);
+            // The last three days too, so a class just held shows what was taught and the child's mark.
+            $from = date('Y-m-d', strtotime('-3 days'));
+            $to = date('Y-m-d', strtotime('+6 days'));
+            $out['classes'] = array_slice(Timetable::forStudent($sid, $from, $to), 0, 16);
+            $out['class_marks'] = Features::on('attendance') ? Attendance::studentMarks($sid, $from, $to) : [];
         }
         if (Features::on('homework') && Homework::ready()) {
             $out['homework'] = array_slice(Homework::forStudent($sid), 0, 12);

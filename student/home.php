@@ -513,11 +513,36 @@ $pastRow = static function (array $a) use ($showResult): void {
             </section>
         <?php endif; ?>
 
+        <?php // Class tests of the student's batches, coming or open and not started, beside the mock papers.
+        $classTests = [];
+        if ($studentId && Features::on('class_tests')) {
+            foreach (TeacherTest::forStudent((int)$studentId) as $t) {
+                $st = TeacherTest::state($t);
+                if ($t['attempt_id'] === null && in_array($st, ['upcoming', 'open'], true)) {
+                    $classTests[] = $t + ['state' => $st];
+                }
+            }
+            usort($classTests, static fn(array $a, array $b): int => strcmp((string)$a['opens_at'], (string)$b['opens_at']));
+            $classTests = array_slice($classTests, 0, 4);
+        } ?>
         <section class="s-card o-upcoming" aria-label="Upcoming tests">
             <div class="card-head"><div class="s-label">Upcoming</div></div>
-            <?php if (!$scheduled): ?>
+            <?php if ($classTests): ?>
+                <div class="side-list">
+                    <?php foreach ($classTests as $t): $open = $t['state'] === 'open'; ?>
+                        <a class="s-row" href="<?= e(url($open ? 'student/instructions.php?mode=teacher&t=' . (int)$t['id'] : 'student/tests.php')) ?>">
+                            <div>
+                                <div class="s-row-title"><?= e((string)$t['title']) ?></div>
+                                <div class="s-row-sub">Class test · <?= $open ? 'open until ' . e(fmt_datetime((string)$t['closes_at'])) : 'opens ' . e(fmt_datetime((string)$t['opens_at'])) ?><?= (int)$t['duration_min'] > 0 ? ' · ' . (int)$t['duration_min'] . ' min' : '' ?></div>
+                            </div>
+                            <span class="s-pill <?= $open ? 'live' : '' ?>"><?= $open ? 'Open now' : 'Soon' ?></span>
+                        </a>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+            <?php if (!$scheduled && !$classTests): ?>
                 <p class="s-muted">No scheduled tests right now. Mock papers are open any time.</p>
-            <?php else: ?>
+            <?php elseif ($scheduled): ?>
                 <div class="side-list">
                     <?php foreach ($scheduled as $p):
                         $isOpen = empty($p['opens_at']) || strtotime((string)$p['opens_at']) <= time();

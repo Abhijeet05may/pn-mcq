@@ -7,6 +7,35 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.11.1 — 12 December 2026
+
+No migration. Fixes from walking through the app as a teacher, students and
+a parent.
+
+- **A message that something worked no longer looks like an error** on the
+  student, parent and teacher-user pages: green for done, amber for a
+  warning, red only for an error.
+- **Class notes go on a class only once it has begun**, not earlier on the
+  same day.
+- **A fee in the inbox is dated from when it was added**, never before the
+  fee existed.
+- **Adding a parent is easier to find**: "Add a parent" on the Parents page
+  takes the student's roll number, and a student's page has "Go to" links
+  (Record, Documents, Parents, Plan, Feature access) at the top.
+- **The student dashboard's Upcoming lists class tests** that are coming or
+  open, not only mock papers.
+- **A booked parent-teacher meeting says so** in the inbox ("booked 10:20 am
+  with …") instead of still asking to book.
+- **The parent dashboard**: the classes list now covers the last three days
+  too, shows "Held" (it never did), what was taught and the child's
+  attendance mark; a card offers the parent-teacher meeting to book.
+- Smaller things: the teacher's "homework to check" goes straight to the
+  work when only one piece waits; a class test for several batches shows
+  its results one batch at a time; the class notes window names the files
+  picked; the inbox count clears on "Got it" without a reload; two help
+  tips put right (attendance is on the Classes page; the subject on a test
+  on paper is asked only when there is a choice).
+
 ## 2.11.0 — 12 December 2026
 
 **Migration 099** (`class_notes`): open `pn_db_update.php` after uploading.

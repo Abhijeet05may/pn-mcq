@@ -174,7 +174,7 @@ function tutor_open(string $title, array $tutor, string $page = 'index', string 
     </div>
 </header>
 <?php foreach (flash_take() as $f): ?>
-    <div class="s-main t-main" style="padding-bottom: 0;"><div class="notice-flash"><?= e($f['text']) ?></div></div>
+    <div class="s-main t-main" style="padding-bottom: 0;"><?= flash_box($f) ?></div>
 <?php endforeach; ?>
 <main class="s-main t-main">
     <?php

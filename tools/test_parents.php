@@ -128,8 +128,20 @@ try {
     check('no double link', count(Guardian::forStudent($students['A'])) === 1);
     check('each link is in the staff log', (int)Db::value("SELECT COUNT(*) FROM staff_audit WHERE action = 'parent.link' AND staff_id = ?", [$staff['ad']]) === 2);
     check('the admin\'s list shows the parent and children', str_contains(($l = http($ad, 'admin/parents.php'))['body'], 'ZZ Mother') && str_contains($l['body'], 'ZZ Pa A, ZZ Pa B'));
+    // 2.11.1: the Parents page adds one by the student's roll number; the student page has Go to links.
+    check('the student page links to its Parents part', str_contains($se['body'], 'href="#parents"'));
+    check('the Parents page has the Add a parent window', str_contains($l['body'], 'data-pp="pp-parent"') && str_contains($l['body'], 'id="pp-parent"'));
+    $bad = http($ad, 'admin/parents.php', ['_csrf' => csrf($l['body']), 'action' => 'add', 'roll_no' => "ZZNOPE$TAG", 'name' => 'ZZ Uncle', 'email' => "zz.uncle.$tag@example.com", 'relation' => 'guardian']);
+    check('an unknown roll number is refused, the window open with the reason', str_contains($bad['body'], 'No student has the roll number') && preg_match('#<dialog class="pp[^"]*" id="pp-parent"[^>]* open#', $bad['body']) === 1 && !Guardian::byEmail("zz.uncle.$tag@example.com"));
+    http($ad, 'admin/parents.php', ['_csrf' => csrf($l['body']), 'action' => 'add', 'roll_no' => strtolower("zzpa{$TAG}c"), 'name' => 'ZZ Uncle', 'email' => "zz.uncle.$tag@example.com", 'relation' => 'guardian']);
+    $uncle = Guardian::byEmail("zz.uncle.$tag@example.com");
+    check('added from the Parents page by roll number', $uncle && count(Guardian::forStudent($students['C'])) === 1);
+    if ($uncle) {
+        Guardian::unlink(Db::one('SELECT * FROM admin_users WHERE id = ?', [$staff['ad']]), (int)$uncle['id'], $students['C']);
+    }
+    check('and taken off again for the rest of the test', !Guardian::byEmail("zz.uncle.$tag@example.com"));
     $t = $sign('t');
-    check('a teacher never sees parents', http($t, 'admin/parents.php')['code'] !== 200);
+    check('a teacher never sees parents',http($t, 'admin/parents.php')['code'] !== 200);
     Notify::$allowExampleDomains = true;
     check('the invite email is queued once', Notify::parentInvite($email, 'ZZ Mother', 'ZZ Pa A') && (int)Db::value("SELECT COUNT(*) FROM mail_queue WHERE kind = 'parent_invite' AND to_email = ?", [$email]) === 1);
     Notify::$allowExampleDomains = false;

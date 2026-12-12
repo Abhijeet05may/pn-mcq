@@ -41,7 +41,7 @@ parent_open('Parent-teacher meetings', $parent, $children, (int)($children[0]['i
     .pm-t select { padding: 6px 8px; border: 1px solid var(--s-line); border-radius: 8px; background: var(--s-card); color: var(--s-ink); }
 </style>
 <h1 style="margin: 0;">Parent-teacher meetings</h1>
-<?php foreach ($errors as $err): ?><div class="notice-flash"><?= e($err) ?></div><?php endforeach; ?>
+<?php foreach ($errors as $err): ?><div class="notice-flash is-error" role="alert"><?= e($err) ?></div><?php endforeach; ?>
 <?php if (!$list): ?>
     <section class="s-card"><p class="s-muted">No meeting is open for booking. When the institute opens one, you are emailed and it shows here.</p></section>
 <?php endif; ?>

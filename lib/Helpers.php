@@ -428,6 +428,20 @@ function flash(string $text, string $type = 'success'): void
     $_SESSION['_flash'][] = ['text' => $text, 'type' => $type];
 }
 
+/**
+ * One flashed message on the student, parent and teacher-user pages, drawn
+ * by its kind: a success must never look like an error.
+ */
+function flash_box(array $f): string
+{
+    $kind = match ($f['type'] ?? 'success') {
+        'error', 'danger' => 'error',
+        'warning', 'warn' => 'warn',
+        default => 'ok',
+    };
+    return '<div class="notice-flash is-' . $kind . '" role="' . ($kind === 'error' ? 'alert' : 'status') . '">' . e((string)($f['text'] ?? '')) . '</div>';
+}
+
 function flash_take(): array
 {
     $f = $_SESSION['_flash'] ?? [];

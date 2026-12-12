@@ -2152,7 +2152,8 @@ only reader and writer of `answer_files` and `answer_checks`).
 **Parents and guardians** (`lib/Guardian.php`, the only reader and writer of
 `parents` and `parent_students`; "Parent" is a word PHP keeps; Phase 5).
 - Staff with the part `people.parents` add a parent on `admin/student_edit.php`
-  (`Guardian::link()`: by email, one account for several children, kept to the
+  or, by the student's roll number, in the Add a parent window of
+  `admin/parents.php` (2.11.1; both `Guardian::link()`: by email, one account for several children, kept to the
   admin's branches, a `staff_audit` line, an essential `parent_invite` email)
   and take one off (`unlink()`). A parent left with no child is deleted, and so
   when the child's account is erased (`Guardian::eraseStudent()` from
@@ -2786,6 +2787,9 @@ students and parents may start, the admin may read every conversation).
   `ReportCard::forStudent()`, `OfflineTest::forStudent()`), so it shows only
   what the student's own pages show (results hidden stay hidden). A new kind of
   news is one more block in `Inbox::forStudent()`, through such a read.
+  **An item's time is never before what it tells of existed** (a fee: a week
+  before its due day, but not before the account was made, 2.11.1), and a
+  meeting already booked says the time booked (`Ptm::bookedFor()`).
 - `students.notices_seen_at` and `parents.notices_seen_at` are written only by
   `Inbox::markSeen()` (the one exception to `Guardian` owning `parents`), when
   the inbox page is opened. The count beside it (`Inbox::badge()`, the bell in
@@ -4011,7 +4015,8 @@ today's classes always in front of them). Reads only and keeps nothing.
 - Every part asks `Features::on()` and `StaffAccess::allowsPage()` of the page
   it links to (the list needs My classes, the punch Punch in / out), like the
   admin's dashboard. Waiting work is one `$chip()` per kind, counted by the
-  owning lib (`Homework::waitingCount()` is new); a new kind of a teacher's
+  owning lib (`Homework::waitingWork()`, by piece of work); with one row a
+  chip opens that row's own page (`$oneOr`); a new kind of a teacher's
   waiting work is one more line there.
 - **The top bar of every teacher page** shows the class on now or next today
   (`$navNextClass` in `includes/header.php`, drawn twice: `.tt-in-bar` in the
@@ -4331,7 +4336,7 @@ Control Panel feature `class_notes` (on until switched off; also needs
   unticked is deleted at once. The browser makes a large photo smaller first
   (`assets/js/class-notes.js`).
 - **Who may write is `ClassNotes::whyNot()` and nowhere else**: the class's
-  runner (`Timetable::mayRun()`, a substitute too), from the class's day on,
+  runner (`Timetable::mayRun()`, a substitute too), once the class has begun,
   never on a cancelled class or a holiday. Written from "Add notes" on My
   classes (`teacher/classes.php`, a window per class; `?notes=<key>` opens
   it, and `back=home` returns to the dashboard, whose "Notes for students"
@@ -4387,7 +4392,11 @@ lines must stay true like the homepage's, beside the form; a phone gets
 the form alone. Fields come from `includes/form_fields.php` (icon,
 show-password button, strength bar), never hand-written in a page.
 Student CSS uses `--s-` tokens
-only — the staff tokens change with the staff dark theme.
+only — the staff tokens change with the staff dark theme. A flash on the
+student, parent and teacher-user pages is drawn by `flash_box()`
+(`lib/Helpers.php`, 2.11.1): green for done, amber for a warning, red only
+for an error (`.notice-flash.is-warn` / `.is-error`); never print a flash
+with a class of its own.
 
 **Every student page outside the test screens looks like the homepage,
 day and night** (owner's request): the homepage's top bar, the

@@ -434,6 +434,18 @@ final class Homework
               WHERE h.batch_id IN (" . implode(',', $ids) . ") AND x.status = 'submitted'");
     }
 
+    /** The pieces of work with hand-ins waiting, each with how many (the dashboard goes straight to one). */
+    public static function waitingWork(int $tid): array
+    {
+        $ids = Teacher::batchIds($tid);
+        if (!$ids || !self::ready()) {
+            return [];
+        }
+        return Db::all(
+            "SELECT h.id, COUNT(*) AS n FROM homework_submissions x JOIN homework h ON h.id = x.homework_id
+              WHERE h.batch_id IN (" . implode(',', $ids) . ") AND x.status = 'submitted' GROUP BY h.id ORDER BY h.id");
+    }
+
     // ---- the student's side ---------------------------------------------------------------
 
     /** The work of the student's batches, each with their own submission; open work first. */

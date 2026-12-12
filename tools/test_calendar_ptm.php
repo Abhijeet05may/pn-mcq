@@ -213,6 +213,8 @@ try {
     // ---- booking ---------------------------------------------------------------------------------------
     $k1 = Ptm::book($par('P'), $d1, $sA, $staff['t1'], '10:10');
     check('booked', $k1 > 0 && Ptm::forParent($par('P'))[0]['teachers'][0]['times']['10:10'] === 'mine');
+    $ptmItem = array_values(array_filter(Inbox::parent($par('P')), static fn($i) => $i['title'] === 'Parent-teacher meeting'));
+    check('the inbox now says the time booked, not "book a time"', $ptmItem && str_contains($ptmItem[0]['text'], 'booked 10:10 am with') && !str_contains($ptmItem[0]['text'], 'book a time by'));
     check('one time per teacher and child', refused(fn() => Ptm::book($par('P'), $d1, $sA, $staff['t1'], '10:20'), 'already have a time'));
     check('another parent sees it taken', Ptm::forParent($par('P2'))[0]['teachers'][0]['times']['10:10'] === 'taken');
     check('a time taken cannot be booked again', refused(fn() => Ptm::book($par('P2'), $d1, $sA2, $staff['t1'], '10:10'), 'just taken'));

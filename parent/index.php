@@ -54,20 +54,44 @@ parent_open((string)$child['name'], $parent, $children, (int)$child['id']);
 
     <?php if (Features::on('timetable')): ?>
         <section class="s-card">
-            <div class="s-label">Classes this week</div>
+            <div class="s-label">Classes: the last few days and this week</div>
             <?php if (!$v['classes']): ?>
-                <p class="s-muted">No classes on the timetable this week.</p>
+                <p class="s-muted">No classes on the timetable these days.</p>
             <?php else: ?>
                 <ul class="p-list" style="margin-top: 8px;">
-                    <?php foreach ($v['classes'] as $c): ?>
+                    <?php foreach ($v['classes'] as $c):
+                        $mark = $c['session_id'] !== null ? ($v['class_marks'][$c['session_id']] ?? null) : null;
+                        $taught = $c['status'] === 'done' ? implode(' · ', array_filter([(string)($c['chapter_name'] ?? ''), (string)($c['topic'] ?? '')])) : ''; ?>
                         <li><span><?= e(date('D j M', (int)strtotime((string)$c['date']))) ?>, <?= e(date('g:i a', (int)strtotime((string)$c['starts_at']))) ?><br>
-                            <span class="s-small s-muted"><?= e(trim(($c['subject_name'] ?? '') . ' · ' . $c['batch_name'], ' ·')) ?></span></span>
-                            <?php if ($c['status'] === 'cancelled'): ?><span class="s-pill bad">Cancelled</span><?php elseif ($c['status'] === 'taught'): ?><span class="s-pill ok">Held</span><?php endif; ?></li>
+                            <span class="s-small s-muted"><?= e(trim(($c['subject_name'] ?? '') . ' · ' . $c['batch_name'], ' ·')) ?></span>
+                            <?php if ($taught !== ''): ?><br><span class="s-small">Taught: <?= e($taught) ?></span><?php endif; ?>
+                            <?php if ($c['status'] === 'cancelled' && !empty($c['note'])): ?><br><span class="s-small s-muted"><?= e((string)$c['note']) ?></span><?php endif; ?></span>
+                            <span style="display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end;">
+                            <?php if ($c['status'] === 'cancelled'): ?><span class="s-pill bad">Cancelled</span><?php elseif ($c['status'] === 'done'): ?><span class="s-pill ok">Held</span><?php endif; ?>
+                            <?php if ($mark !== null): ?><span class="s-pill <?= ['absent' => 'bad', 'late' => 'warn', 'present' => 'ok'][$mark] ?? '' ?>"><?= e(Attendance::STATUS[$mark] ?? ucfirst((string)$mark)) ?></span><?php endif; ?>
+                            </span></li>
                     <?php endforeach; ?>
                 </ul>
             <?php endif; ?>
         </section>
     <?php endif; ?>
+
+    <?php // A meeting open to book for this child (migration 073).
+    if (Ptm::on()):
+        $ptmOpen = array_values(array_filter(Ptm::openFor((int)$child['id']), static fn(array $d): bool => strtotime((string)$d['book_until']) > time()));
+        if ($ptmOpen): ?>
+        <section class="s-card">
+            <div class="s-label">Parent-teacher meeting</div>
+            <ul class="p-list" style="margin-top: 8px;">
+                <?php foreach ($ptmOpen as $d): $booked = Ptm::bookedFor((int)$d['id'], (int)$child['id']); ?>
+                    <li><span><?= e((string)$d['title']) ?><br><span class="s-small s-muted"><?= e(date('D j M', (int)strtotime((string)$d['held_on']))) ?> · <?= $booked
+                        ? 'booked ' . e(implode(', ', array_map(static fn(array $k): string => date('g:i a', (int)strtotime('2000-01-01 ' . $k['slot_at'])) . ' with ' . $k['teacher_name'], $booked)))
+                        : 'book a time by ' . e(date('j M, g:i a', (int)strtotime((string)$d['book_until']))) ?></span></span>
+                        <a class="s-pill <?= $booked ? 'ok' : 'live' ?>" href="<?= e(url('parent/ptm.php')) ?>"><?= $booked ? 'See' : 'Book a time' ?></a></li>
+                <?php endforeach; ?>
+            </ul>
+        </section>
+    <?php endif; endif; ?>
 
     <?php if (Fees::on() && ($feeAccounts = Fees::accountsOf((int)$child['id']))): $feeReceiptPage = 'parent/fee_receipt.php'; $feePayPage = 'parent/fee_pay.php'; $feePayerPhone = (string)($parent['phone'] ?? ''); ?>
         <div style="display: grid; gap: 14px;"><?php require __DIR__ . '/../includes/fee_accounts_view.php'; ?></div>

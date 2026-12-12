@@ -221,6 +221,22 @@ require __DIR__ . '/../includes/header.php';
 ?>
 
 <p><a class="btn btn-sm" href="<?= e(url($isUserRow ? 'admin/users.php' : 'admin/students.php')) ?>">← Back to <?= $isUserRow ? 'users' : 'students' ?></a></p>
+<?php // The parts further down a long page, so Parents and the rest are found without scrolling past the record.
+if ($student) {
+    $jump = [];
+    if (StudentRecord::ready()) { $jump['record'] = 'Record'; }
+    if (StudentDocs::ready()) { $jump['documents'] = 'Documents'; }
+    if (Features::visible('parents') && Guardian::ready() && StaffAccess::allows('people.parents')) { $jump['parents'] = 'Parents'; }
+    $jump['plan'] = 'Plan';
+    $jump['access'] = 'Feature access';
+    echo '<p class="cell-sub">Go to: ';
+    $sep = '';
+    foreach ($jump as $anchor => $label) {
+        echo $sep . '<a href="#' . e($anchor) . '">' . e($label) . '</a>';
+        $sep = ' · ';
+    }
+    echo '</p>';
+} ?>
 
 <?php foreach ($errors as $err): ?>
     <div class="notice notice-error"><?= e($err) ?></div>

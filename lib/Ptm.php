@@ -453,6 +453,13 @@ final class Ptm
                          WHERE k.ptm_id = ? ORDER BY au.display_name, k.slot_at', [$ptmId]);
     }
 
+    /** One child's times booked on a day (the inbox), each with the teacher's name. */
+    public static function bookedFor(int $ptmId, int $sid): array
+    {
+        return Db::all('SELECT k.slot_at, au.display_name AS teacher_name FROM ptm_bookings k JOIN admin_users au ON au.id = k.teacher_id
+                         WHERE k.ptm_id = ? AND k.student_id = ? ORDER BY k.slot_at', [$ptmId, $sid]);
+    }
+
     /** The admin takes a booking off (the parent can book again). */
     public static function removeBooking(array $staff, int $bookingId): void
     {

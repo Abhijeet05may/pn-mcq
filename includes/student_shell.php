@@ -414,7 +414,7 @@ function student_shell_start(string $title, string $active = '', array $opts = [
 </header>
     <?php
     foreach (flash_take() as $f) {
-        echo '<div class="s-main" style="padding-bottom:0"><div class="notice-flash">' . e($f['text']) . '</div></div>';
+        echo '<div class="s-main" style="padding-bottom:0">' . flash_box($f) . '</div>';
     }
 }
 

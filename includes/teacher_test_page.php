@@ -114,6 +114,20 @@ if ($isDraft) {
 }
 if ($test['status'] === 'sent') {
     $roster = TeacherTest::roster($test);
+    // A test for several batches: its results one batch at a time (ranks stay the whole test's).
+    $resultBatches = [];
+    foreach (TeacherTest::batchIds($id) as $rbId) {
+        if (isset($rosters[$rbId])) {
+            $resultBatches[$rbId] = $rosters[$rbId]['name'];
+        }
+    }
+    $resultBatch = (int)($_GET['rb'] ?? 0);
+    if (count($resultBatches) > 1 && isset($resultBatches[$resultBatch])) {
+        $inBatch = array_map('intval', array_column($rosters[$resultBatch]['students'], 'id'));
+        $roster = array_values(array_filter($roster, static fn($r) => in_array((int)$r['id'], $inBatch, true)));
+    } else {
+        $resultBatch = 0;
+    }
     $sum = TeacherTest::summary($roster);
     $publishBlock = $isDpp ? null : TeacherTest::publishBlock($test);
 }
@@ -196,6 +210,14 @@ require __DIR__ . '/header.php';
             <?php endif; ?>
         </div>
         <div class="panel-body">
+            <?php if (count($resultBatches) > 1): ?>
+                <p style="margin: 0 0 12px; display: flex; gap: 6px; flex-wrap: wrap;" aria-label="Batch">
+                    <a class="btn btn-sm<?= $resultBatch === 0 ? ' btn-primary' : '' ?>" href="<?= e($self) ?>?id=<?= $id ?>#results"<?= $resultBatch === 0 ? ' aria-current="page"' : '' ?>>Every batch</a>
+                    <?php foreach ($resultBatches as $rbId => $rbName): ?>
+                        <a class="btn btn-sm<?= $resultBatch === $rbId ? ' btn-primary' : '' ?>" href="<?= e($self) ?>?id=<?= $id ?>&amp;rb=<?= $rbId ?>#results"<?= $resultBatch === $rbId ? ' aria-current="page"' : '' ?>><?= e($rbName) ?></a>
+                    <?php endforeach; ?>
+                </p>
+            <?php endif; ?>
             <div style="display: flex; gap: 24px; flex-wrap: wrap;">
                 <div><div class="cell-sub"><?= $isDpp ? 'Done' : 'Sat it' ?></div><b style="font-size: 22px;"><?= $sum['sat'] ?> / <?= $sum['students'] ?></b></div>
                 <div><div class="cell-sub">Average</div><b style="font-size: 22px;"><?= $sum['avg'] !== null ? e(TeacherTest::num(round($sum['avg'], 1))) . ' / ' . e(TeacherTest::num($sum['max'])) : '—' ?></b></div>

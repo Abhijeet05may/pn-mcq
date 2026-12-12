@@ -3,8 +3,8 @@
  * phone before they go up, so a 5 MB camera picture of the board goes as a
  * few hundred kilobytes, still sharp enough to read. The input keeps the
  * smaller files (a DataTransfer), so the form posts and the server checks
- * exactly as without this script. Also says how many files are picked and
- * stops a pick past the limit.
+ * exactly as without this script. Also names the files picked and stops a
+ * pick past the limit.
  */
 (function () {
   'use strict';
@@ -50,7 +50,8 @@
         tell('At most ' + max + ' files on a class: ' + (room > 0 ? 'pick ' + room + ' or fewer, or take one off above.' : 'take one off above first.'), true);
         return false;
       }
-      tell(n ? n + ' file' + (n === 1 ? '' : 's') + ' picked' : '', false);
+      var names = n ? Array.prototype.map.call(input.files, function (f) { return f.name; }).join(', ') : '';
+      tell(n ? n + ' file' + (n === 1 ? '' : 's') + ' picked: ' + names : '', false);
       return true;
     }
     input.addEventListener('change', function () {

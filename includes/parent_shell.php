@@ -71,7 +71,7 @@ function parent_open(string $title, array $parent, array $children, int $current
         <?php // A parent who has confirmed no child yet has only the page to confirm (parent/confirm.php). ?>
         <?php if ($children): ?>
         <nav class="p-links" aria-label="Parent pages">
-        <?php if (Inbox::ready()): $pNew = Inbox::badge('parent', (int)$parent['id'], static fn() => Inbox::parent($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/inbox.php')) ?>" <?= $page === 'inbox' ? 'aria-current="page"' : '' ?>>Inbox<?= $pNew ? ' (' . $pNew . ')' : '' ?></a><?php endif; ?>
+        <?php if (Inbox::ready()): $pNew = Inbox::badge('parent', (int)$parent['id'], static fn() => Inbox::parent($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/inbox.php')) ?>" <?= $page === 'inbox' ? 'aria-current="page"' : '' ?>>Inbox<?= $pNew ? '<span data-inbox-count> (' . $pNew . ')</span>' : '' ?></a><?php endif; ?>
         <?php if (Chat::on()): $pUnread = Chat::unreadCount(Chat::parentViewer($parent)); ?><a class="s-btn quiet sm" href="<?= e(url('parent/chat.php')) ?>" <?= $page === 'chat' ? 'aria-current="page"' : '' ?>>Messages<?= $pUnread ? ' (' . $pUnread . ')' : '' ?></a><?php endif; ?>
         <?php if (Calendar::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/calendar.php')) ?>" <?= $page === 'calendar' ? 'aria-current="page"' : '' ?>>Calendar</a><?php endif; ?>
         <?php if (Ptm::on()): ?><a class="s-btn quiet sm" href="<?= e(url('parent/ptm.php')) ?>" <?= $page === 'ptm' ? 'aria-current="page"' : '' ?>>Meetings</a><?php endif; ?>
@@ -85,7 +85,7 @@ function parent_open(string $title, array $parent, array $children, int $current
     </div>
 </header>
 <?php foreach (flash_take() as $f): ?>
-    <div class="p-main" style="padding-bottom: 0;"><div class="notice-flash"><?= e($f['text']) ?></div></div>
+    <div class="p-main" style="padding-bottom: 0;"><?= flash_box($f) ?></div>
 <?php endforeach; ?>
 <?php if ($page !== 'confirm' && ($waiting = Guardian::pending((int)$parent['id']))): ?>
     <div class="p-main" style="padding-bottom: 0;"><div class="s-note"><?= e(count($waiting) === 1 ? $waiting[0]['name'] . ' has' : count($waiting) . ' students have') ?> named you as their parent or guardian.
