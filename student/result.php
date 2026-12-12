@@ -533,10 +533,10 @@ student_shell_start('Result', Student::id() !== null ? 'results' : '', ['head' =
                 <div>
                     <div class="s-row-title">Question <?= $idx + 1 ?></div>
                     <div class="s-small">
-                        <?php // A section named after its type ("Single correct") says it once (2.10.6).
+                        <?php // A section whose name already says its type ("Section A Single correct") says it once.
                         $qSec = (string)($q['section_name'] ?? 'Section');
                         $qKind = $q['question_type'] === 'subjective' ? 'Written answer' : (string)(QUESTION_TYPES[$q['question_type']] ?? $q['question_type']); ?>
-                        <?= e($qSec) ?><?= strcasecmp(trim($qSec), $qKind) !== 0 ? ' · ' . e($qKind) : '' ?>
+                        <?= e($qSec) ?><?= stripos($qSec, $qKind) === false ? ' · ' . e($qKind) : '' ?>
                         <?php if (!empty($ans['time_spent_sec'])): ?> · <?= e(fmt_duration((int)$ans['time_spent_sec'])) ?><?php endif; ?>
                     </div>
                     <?php if ($statsOn && isset(ItemStats::LEVELS[$level])): ?>

@@ -101,7 +101,7 @@ if ($mode === 'practice' && (int)Access::value('first_chapter_only') === 1) {
         $firstOnly[$foExam] = Access::firstChapter((string)$foExam);
     }
 }
-$mockBlock = $mode === 'mock' && !Access::allows('mock_papers', null, (string)($exam ?? '')) ? Access::why('Mock papers are', null, (string)($exam ?? '')) : null;
+$mockBlock = $mode === 'mock' && !Access::allows('mock_papers', null, (string)($exam ?? '')) ? Access::why('Mock papers are', null, (string)($exam ?? ''), false) : null;
 
 require_once __DIR__ . '/../includes/poster_carousel.php';
 student_shell_start(
@@ -115,13 +115,13 @@ student_shell_start(
     // A guest is told what the number means and given the way to more.
     $isGuest = Student::id() === null;
     $joinLink = !$isGuest ? null
-        : (Student::signupOpen() ? ['Create a free account', url('signup.php')] : ['Sign in', url('signin.php')]); ?>
+        : (Student::signupOpen() ? [$testsLeft > 0 ? 'Create a free account' : 'Create a free account for a test every day', url('signup.php')] : ['Sign in to take more tests', url('signin.php')]); ?>
     <div class="s-note <?= $testsLeft > 0 ? '' : 'bad' ?>" style="margin-bottom: 12px;">
         <?= $testsLeft > 0
             ? e($isGuest
                 ? 'As a guest you can take ' . $testsLeft . ' more free test' . ($testsLeft === 1 ? '' : 's') . '.'
                 : $testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left today.')
-            : e(Access::noTestsNote()) ?>
+            : e(Access::noTestsNote(null, '', false)) ?>
         <?php if ($joinLink): ?> <a href="<?= e($joinLink[1]) ?>"><?= e($joinLink[0]) ?></a><?php endif; ?>
     </div>
 <?php endif; ?>

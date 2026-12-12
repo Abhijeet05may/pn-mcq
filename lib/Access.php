@@ -348,8 +348,11 @@ final class Access
             . ((int)($who['id'] ?? 0) > 0 ? '' : (Student::signupOpen() ? 'Create a free account to choose any chapter.' : 'Sign in to choose any chapter.'));
     }
 
-    /** Said when the tests are used up, worded for who is asking. */
-    public static function noTestsNote(?array $who = null, string $course = ''): string
+    /**
+     * Said when the tests are used up, worded for who is asking. $way false
+     * leaves out the sentence saying what to do, for a page that puts a link there.
+     */
+    public static function noTestsNote(?array $who = null, string $course = '', bool $way = true): string
     {
         $who ??= $_SESSION['student'] ?? [];
         $n = (int)self::value('tests', $who, $course);
@@ -357,8 +360,8 @@ final class Access
             return 'You have used today\'s ' . $n . ' test' . ($n === 1 ? '' : 's') . '. Come back tomorrow'
                 . (self::type($who, $course) === 'user' ? ', or upgrade your plan for more.' : '.') . self::notCovered($who, $course);
         }
-        return 'You have taken the free test' . ($n === 1 ? '' : 's') . ' a guest can take. '
-            . (Student::signupOpen() ? 'Create a free account for a test every day.' : 'Sign in to take more tests.');
+        return 'You have taken the free test' . ($n === 1 ? '' : 's') . ' a guest can take.'
+            . (!$way ? '' : (Student::signupOpen() ? ' Create a free account for a test every day.' : ' Sign in to take more tests.'));
     }
 
     /**
@@ -375,16 +378,19 @@ final class Access
         return ($count ?? $patternTotal) <= $max ? $count : $max;
     }
 
-    /** "Mock papers are not in your plan." worded for who is asking. */
-    public static function why(string $what, ?array $who = null, string $course = ''): string
+    /**
+     * "Mock papers are not in your plan." worded for who is asking. $way false
+     * leaves out the sentence saying what to do, for a page that puts a link there.
+     */
+    public static function why(string $what, ?array $who = null, string $course = '', bool $way = true): string
     {
         $who ??= $_SESSION['student'] ?? [];
         $elsewhere = self::notCovered($who, $course);
         return match (self::type($who, $course)) {
-            'guest'   => $what . ' for students with an account. ' . (Student::signupOpen() ? 'Create a free account, or sign in.' : 'Sign in to use them.'),
+            'guest'   => $what . ' for students with an account.' . (!$way ? '' : (Student::signupOpen() ? ' Create a free account, or sign in.' : ' Sign in to use them.')),
             'user'    => $elsewhere !== ''
                 ? $what . ' not in the free account.' . $elsewhere
-                : $what . ' not in your plan.' . (Plans::all(true) ? ' See Plans on your Profile or dashboard.' : ''),
+                : $what . ' not in your plan.' . ($way && Plans::all(true) ? ' See Plans on your Profile or dashboard.' : ''),
             default   => $what . ' not open on your account. Ask your teacher.',
         };
     }

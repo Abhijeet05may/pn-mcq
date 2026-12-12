@@ -672,7 +672,7 @@ const QuizEngine = (function () {
             ? 'Every question has an answer.'
             : left + (left === 1 ? ' question has' : ' questions have') + ' no answer and will score nothing for it.';
         if (n > 0) {
-            note += ' ' + (n === 1 ? '1 answer is' : n + ' answers are') + ' not yet confirmed by the server; they are sent with the submission.';
+            note += ' ' + (n === 1 ? '1 answer is not yet confirmed by the server; it is' : n + ' answers are not yet confirmed by the server; they are') + ' sent with the submission.';
         }
         note += ' After submitting you cannot change any answer.';
         return { states: STATES, rows: rows, note: note };

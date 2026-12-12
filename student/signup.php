@@ -21,6 +21,13 @@ if (Student::id() !== null && Student::refresh()) {
 
 $errors = [];
 $in = ['name' => '', 'email' => '', 'phone' => ''];
+// A guest who goes on to make an account has typed these once already.
+$guest = Student::id() === null ? ($_SESSION['student'] ?? null) : null;
+if (is_array($guest)) {
+    foreach ($in as $k => $_) {
+        $in[$k] = (string)($guest[$k] ?? '');
+    }
+}
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     csrf_check();
     if (!Captcha::check('signup', (string)($_POST['captcha'] ?? ''), (string)($_POST['website'] ?? ''))) {

@@ -4425,7 +4425,8 @@ staff page adds its item there with a `key` that has an icon. A group with
 `'open' => true` starts open until the person closes it (the teacher's My
 students and Teaching, 2.10.5). The "How this page works" box opens only on
 a person's first visit to each page (localStorage `pnq_help_seen`), and
-shows its first `Help::SHOWN` tips with the rest folded (2.11.3).
+shows its first `Help::SHOWN` tips with the rest folded (2.11.3). A tip that
+starts with `@admin ` is shown only to an admin or the super admin (2.11.5).
 **The menu is kept short** (1.90.0, owner's request): groups by job (admin:
 Question bank, Study material, Students, Communication, Classes, Tests &
 results, Money, Website, Settings; teacher: the day at the top, My students,

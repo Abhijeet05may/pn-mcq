@@ -7,6 +7,31 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.11.5 — 12 December 2026
+
+No migration. Small fixes from a second walk through the guest, new
+account and teacher pages.
+
+- **A guest who makes an account** finds their name, email and mobile
+  already filled in on the sign-up form.
+- **Notes said the same thing twice.** After the free guest test, and on the
+  mock papers page for an account without mock papers, the note no longer
+  repeats what its link says.
+- **The submit window** says "1 answer is not yet confirmed by the server;
+  it is sent with the submission" for one answer.
+- **A result's questions** no longer say the type twice when the section's
+  name already says it ("Section A Single correct").
+- **The teacher's dashboard help** no longer tells a teacher about admins
+  who teach; an admin in the teacher panel still sees that tip.
+
+**Data on this copy, to do by hand on the live site** (Admin > Exam
+patterns, and the question editor):
+- The "JEE Main Physics" practice pattern's text spoke of a Section B with
+  numerical answers and had a broken dash ("value ù round"). The pattern has
+  one section of 25 single-correct questions; its text now says so.
+- Question 791 (cube of side 7.203 m): the solution used 7.023. Corrected
+  in the editor, so History keeps the earlier version.
+
 ## 2.11.4 — 12 December 2026
 
 No migration.

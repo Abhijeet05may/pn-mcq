@@ -22,6 +22,9 @@ final class Help
     /** Tips shown before the rest fold under "N more tips" (includes/header.php). */
     public const SHOWN = 4;
 
+    /** A tip that starts with this is shown only to an admin or the super admin (an admin in the teacher panel). */
+    private const ADMIN_ONLY = '@admin ';
+
     private const PAGES = [
 
         // ---- question bank ------------------------------------------
@@ -760,7 +763,7 @@ final class Help
             [
                 'Today\'s classes are at the top, in time order, with where each one stands: Later, In 10 min, On now, Taught, Not marked, Cancelled or Holiday. They change by themselves as the minutes pass.',
                 'Start class and End class punch the class from here, the same as on Punch in / out; the button shows from half an hour before the class. Mark taught opens the class on My classes, and saving brings you back here.',
-                'An admin who teaches a batch sees this panel too, from "Teacher panel" in the top bar, with "Admin panel" to go back. It shows only the batches they teach.',
+                '@admin You see this panel because you teach a batch: "Admin panel" in the top bar takes you back. It shows only the batches you teach.',
                 'The top bar of every page shows your class on now, or your next one today. Press it to come back to this list.',
                 'Waiting for you counts what needs you: doubts, homework and written answers to check, results to publish, unread messages, classes not marked and more. Press one to open it.',
                 'The admin puts you on your batches and says which subject you teach in each. Open a card to see its students. Each batch has its own colour, on its card and down the edge of its classes, so you can tell at a glance which batch a class is.',
@@ -1930,6 +1933,21 @@ final class Help
         if ($page === 'admin/reports.php' && (int)($_GET['id'] ?? 0) > 0) {
             $page .= '?id';
         }
-        return self::PAGES[$page] ?? null;
+        $help = self::PAGES[$page] ?? null;
+        if ($help === null) {
+            return null;
+        }
+        $admin = in_array(Auth::realRole(), [ROLE_ADMIN, ROLE_SUPER], true);
+        $tips = [];
+        foreach ($help[1] as $tip) {
+            if (str_starts_with($tip, self::ADMIN_ONLY)) {
+                if (!$admin) {
+                    continue;
+                }
+                $tip = substr($tip, strlen(self::ADMIN_ONLY));
+            }
+            $tips[] = $tip;
+        }
+        return [$help[0], $tips];
     }
 }
