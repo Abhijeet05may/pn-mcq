@@ -7,6 +7,16 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.12.3 — 12 December 2026
+
+No migration.
+
+- The demo's sidebar: "Leave the demo" beside the day/night switch ran past
+  the sidebar's edge. It now takes the room left there and reads "Leave
+  demo".
+- "Classes and homework" in the demo's menu pushed its lock out of line with
+  the others; it reads "Classes & homework", and a long name now gives way
+  to its lock.
 ## 2.12.2 — 12 December 2026
 
 No migration. Fixes from the walkthrough of the demo and of closing guests.

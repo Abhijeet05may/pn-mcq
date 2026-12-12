@@ -97,7 +97,7 @@ function demo_shell_start(string $title, string $active = '', array $opts = []):
         </div>
         <div class="s-side-actions">
             <?= theme_switch() ?>
-            <a class="s-btn quiet sm" href="<?= e(url('index.php')) ?>" title="Leave the demo"><?= $svg('signout') ?><span class="s-tx">Leave the demo</span></a>
+            <a class="s-btn quiet sm" href="<?= e(url('index.php')) ?>" title="Leave the demo"><?= $svg('signout') ?><span class="s-tx">Leave demo</span></a>
         </div>
     </div>
 </aside>

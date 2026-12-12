@@ -9,6 +9,8 @@
 
 .dm-lock { width: 14px; height: 14px; flex: none; color: var(--s-ink-dim); vertical-align: -2px; }
 .s-side-nav a .dm-lock { margin-left: auto; }
+/* A long name gives way to the lock, so every lock lines up. */
+.s-side-nav a:has(.dm-lock) .s-tx { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-mini .s-side-nav a .dm-lock { display: none; }
 
 .dm-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
@@ -112,3 +114,8 @@
     .dm-score { flex-direction: row; align-items: center; gap: 24px; }
     .dm-score .s-stats { flex: 1; }
 }
+
+/* The sidebar's way out sits beside the day/night switch, as Sign out does in
+   its form: it takes the room left and never pushes past the sidebar. */
+.s-side-actions > a.s-btn { flex: 1; min-width: 0; white-space: nowrap; }
+html.s-mini .s-side-actions > a.s-btn { flex: none; }

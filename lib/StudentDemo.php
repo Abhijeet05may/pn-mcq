@@ -59,7 +59,7 @@ final class StudentDemo
         'doubts'   => ['Ask a doubt', 'Send a question you are stuck on to a teacher and get their answer.', 'doubts'],
         'notes'    => ['Study notes', 'Notes and worksheets from the institute, chapter by chapter.', 'notes'],
         'groups'   => ['Group tests', 'Sit the same paper with your friends at the same time and see the standings.', 'group_tests'],
-        'classes'  => ['Classes and homework', 'For the institute\'s students: the timetable, class notes, homework and attendance.', 'timetable'],
+        'classes'  => ['Classes & homework', 'For the institute\'s students: the timetable, class notes, homework and attendance.', 'timetable'],
         'badges'   => ['Badges', 'Earned for your first test, days in a row, full marks and more.', 'badges'],
     ];
 
