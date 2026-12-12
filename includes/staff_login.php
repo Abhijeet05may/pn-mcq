@@ -356,7 +356,7 @@ $selfUrl = url($door === 'super' ? 'super/login.php' : 'login.php');
             </div>
 
             <?php if ($error): ?>
-                <div class="notice notice-error"><?= e($error) ?></div>
+                <div class="notice notice-error"><?= e($error) ?><?php if (!empty($errorLink)): ?> <a href="<?= e($errorLink[1]) ?>"><?= e($errorLink[0]) ?></a><?php endif; ?></div>
             <?php endif; ?>
             <?php if ($notice): ?>
                 <div class="notice notice-success"><?= e($notice) ?></div>

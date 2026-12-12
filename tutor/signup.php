@@ -50,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 </head>
 <body class="s-themed">
     <?= entry_top() ?>
-    <?= entry_open() ?>
+    <?= entry_open('teacher') ?>
     <div class="card">
         <div class="header-logo">
             <h1>Your teacher account</h1>

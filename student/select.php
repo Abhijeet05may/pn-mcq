@@ -111,17 +111,37 @@ student_shell_start(
 ?>
 <main class="s-main">
 <?= poster_carousel() ?>
-<?php if ($testsLeft !== null): ?>
+<?php if ($testsLeft !== null):
+    // A guest is told what the number means and given the way to more.
+    $isGuest = Student::id() === null;
+    $joinLink = !$isGuest ? null
+        : (Student::signupOpen() ? ['Create a free account', url('signup.php')] : ['Sign in', url('signin.php')]); ?>
     <div class="s-note <?= $testsLeft > 0 ? '' : 'bad' ?>" style="margin-bottom: 12px;">
         <?= $testsLeft > 0
-            ? e($testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left' . (Student::id() !== null ? ' today' : '') . '.')
+            ? e($isGuest
+                ? 'As a guest you can take ' . $testsLeft . ' more free test' . ($testsLeft === 1 ? '' : 's') . '.'
+                : $testsLeft . ' test' . ($testsLeft === 1 ? '' : 's') . ' left today.')
             : e(Access::noTestsNote()) ?>
+        <?php if ($joinLink): ?> <a href="<?= e($joinLink[1]) ?>"><?= e($joinLink[0]) ?></a><?php endif; ?>
     </div>
 <?php endif; ?>
 <?php if ($mode === 'practice'):
     $examNames = array_keys($categories);
     // A course page's "Practise" button names its course.
-    $examPick = in_array((string)($_GET['exam'] ?? ''), $examNames, true) ? (string)$_GET['exam'] : ($examNames[0] ?? '');
+    $examPick = in_array((string)($_GET['exam'] ?? ''), $examNames, true) ? (string)$_GET['exam'] : '';
+    // Else the student's own exam; else (a guest) the first exam with chapters
+    // of its own, so a paper is not filed under an exam that only borrows them.
+    foreach (Exams::mine(Student::id()) as $own) {
+        if ($examPick === '' && in_array($own, $examNames, true)) {
+            $examPick = $own;
+        }
+    }
+    foreach ($examNames as $own) {
+        if ($examPick === '' && !empty($byBank[$own])) {
+            $examPick = $own;
+        }
+    }
+    $examPick = $examPick !== '' ? $examPick : ($examNames[0] ?? '');
     $quickCount = in_array(10, Attempt::PRACTICE_COUNTS, true) && ($maxQ === null || $maxQ >= 10) ? 10 : null;
     $firstMocks = Exams::offered() ? url('student/select.php?mode=mock&exam=' . urlencode(Exams::offered()[0])) : url('student/select.php?mode=mock'); ?>
     <div class="s-head">
@@ -197,12 +217,21 @@ student_shell_start(
 
                     <fieldset class="s-chips">
                         <legend>Questions</legend>
-                        <label class="s-chip"><input type="radio" name="count" value="" checked><span>Standard</span></label>
-                        <?php foreach (Attempt::PRACTICE_COUNTS as $n): if ($maxQ !== null && $n > $maxQ) continue; ?>
-                            <label class="s-chip"><input type="radio" name="count" value="<?= (int)$n ?>"><span><?= (int)$n ?></span></label>
+                        <?php
+                        // With a limit the full paper is cut to it anyway, so the
+                        // choices are the numbers alone, the largest picked.
+                        $counts = array_values(array_filter(Attempt::PRACTICE_COUNTS, static fn(int $n): bool => $maxQ === null || $n <= $maxQ));
+                        $pickCount = $maxQ !== null && $counts ? max($counts) : null; ?>
+                        <?php if ($pickCount === null): ?>
+                            <label class="s-chip"><input type="radio" name="count" value="" checked><span>Full paper</span></label>
+                        <?php endif; ?>
+                        <?php foreach ($counts as $n): ?>
+                            <label class="s-chip"><input type="radio" name="count" value="<?= (int)$n ?>" <?= $n === $pickCount ? 'checked' : '' ?>><span><?= (int)$n ?></span></label>
                         <?php endforeach; ?>
-                        <?php if ($maxQ !== null): ?>
-                            <p class="s-small" style="grid-column: 1 / -1; margin: 0;">Up to <?= (int)$maxQ ?> questions a test on your account.</p>
+                        <?php if ($pickCount === null): ?>
+                            <p class="s-small" style="grid-column: 1 / -1; margin: 0;">Full paper: as many questions as the exam's practice paper has.</p>
+                        <?php else: ?>
+                            <p class="s-small" style="grid-column: 1 / -1; margin: 0;">Up to <?= (int)$maxQ ?> questions a test <?= Student::id() === null ? 'as a guest' : 'on your account' ?>.</p>
                         <?php endif; ?>
                     </fieldset>
 
@@ -422,7 +451,20 @@ student_shell_start(
             'href' => url('student/instructions.php?mode=mock&pattern_id=' . (int)$p['id'] . '&category=' . urlencode($exam)),
         ];
     }
-    $ready = count(array_filter($cards, static fn($c) => $c['why'] === null));
+    // What stops this person from starting any paper (their plan, or today's
+    // tests used): the cards then say so instead of offering Start.
+    $personBlock = $mockBlock ?? ($testsLeft !== null && $testsLeft <= 0 ? Access::noTestsNote(null, $exam) : null);
+    $blockLink = null;
+    if ($personBlock !== null) {
+        $blockLink = Student::id() === null
+            ? (Student::signupOpen() ? ['Create a free account', url('signup.php')] : ['Sign in', url('signin.php')])
+            : (Plans::all(true) && Features::on('plans') ? ['See plans', url('student/plans.php')] : null);
+    }
+    foreach ($cards as &$card) {
+        $card['go'] = $card['why'] === null && $personBlock === null;
+    }
+    unset($card);
+    $ready = count(array_filter($cards, static fn($c) => $c['go']));
     $taken = count(array_filter($cards, static fn($c) => (bool)$c['done']));
     $bestPct = array_reduce($cards, static fn($b, $c) => $c['best'] !== null && ($b === null || $c['best']['pct'] > $b) ? $c['best']['pct'] : $b, null);
     $liveNow = count(array_filter($cards, static fn($c) => $c['state'] === 'live'));
@@ -445,7 +487,7 @@ student_shell_start(
     </section>
 
     <?php if ($mockBlock !== null): ?>
-        <div class="s-note bad"><strong><?= e($mockBlock) ?></strong> The papers below show what is waiting.</div>
+        <div class="s-note bad"><strong><?= e($mockBlock) ?></strong> The papers below show what is waiting.<?php if ($blockLink): ?> <a href="<?= e($blockLink[1]) ?>"><?= e($blockLink[0]) ?></a><?php endif; ?></div>
     <?php endif; ?>
 
     <?php if (!$cards): ?>
@@ -504,7 +546,7 @@ student_shell_start(
                         <div class="s-xscore"><b><?= e((string)(float)$c['best']['score']) ?></b><span class="s-small">/ <?= e((string)(float)$c['best']['max']) ?></span>
                             <span class="s-pill <?= $tone($c['best']['pct']) ?>"><?= $c['best']['pct'] ?>%</span><?= count($c['done']) > 1 ? '<span class="s-small">best</span>' : '' ?></div>
                     <?php endif; ?>
-                    <?php if ($c['why'] !== null && $st !== 'soon' && $st !== 'closed' && !($st === 'done' && count($c['done']) >= (int)$p['max_attempts'] && (int)$p['max_attempts'] > 0)): ?>
+                    <?php if ($c['why'] !== null && $personBlock === null && $st !== 'soon' && $st !== 'closed' && !($st === 'done' && count($c['done']) >= (int)$p['max_attempts'] && (int)$p['max_attempts'] > 0)): ?>
                         <p class="s-small" style="margin: 0;"><?= e($c['why']) ?></p>
                     <?php endif; ?>
 
@@ -516,8 +558,10 @@ student_shell_start(
                                 <button type="submit" class="s-btn sm <?= $c['why'] === null ? 'quiet' : '' ?>">See result</button>
                             </form>
                         <?php endif; ?>
-                        <?php if ($c['why'] === null): ?>
+                        <?php if ($c['go']): ?>
                             <a class="s-btn sm <?= $st === 'live' || !$last ? '' : 'outline' ?>" href="<?= e($c['href']) ?>"><?= $last ? 'Take again' : 'Start the paper' ?></a>
+                        <?php elseif ($personBlock !== null && $blockLink && $st !== 'closed' && $st !== 'soon'): ?>
+                            <a class="s-btn sm quiet" href="<?= e($blockLink[1]) ?>"><?= e($blockLink[0]) ?></a>
                         <?php elseif (!$last && $st !== 'closed'): ?>
                             <a class="s-btn sm quiet" href="<?= e($c['href']) ?>">Details</a>
                         <?php endif; ?>

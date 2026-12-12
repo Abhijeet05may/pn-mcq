@@ -19,6 +19,9 @@ declare(strict_types=1);
 
 final class Help
 {
+    /** Tips shown before the rest fold under "N more tips" (includes/header.php). */
+    public const SHOWN = 4;
+
     private const PAGES = [
 
         // ---- question bank ------------------------------------------
@@ -500,7 +503,7 @@ final class Help
                 'Only the super admin can create or change an admin account, including its password. Admins make editors and teachers.',
                 'Editors, teachers and admins sign in at the staff sign-in page. The super admin has a separate page, superadmin/login.php, and cannot sign in at the staff one.',
                 'Accounts are switched off, not deleted. A disabled account cannot sign in from its very next page.',
-                'Assign staff opens the form for a new account; Edit opens it for that account. "Suggest one" fills in a strong password: copy it and give it to them yourself. Leave the password box empty when editing to keep the current password.',
+                'The Add button at the top opens the form for a new account; Edit opens it for that account. "Suggest one" fills in a strong password: copy it and give it to them yourself. Leave the password box empty when editing to keep the current password.',
                 'The list shows ten accounts a page, active ones first. Filter it by role or status, or find one by username or name.',
                 'The super admin may set a limit on active editors and admins. When one is full, disable an account before adding or switching on another.',
                 'Access, beside an editor, opens Control access for that one person: lock a part for them, or open one their role lacks, until a date.',

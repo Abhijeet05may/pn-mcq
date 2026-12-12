@@ -2254,6 +2254,21 @@ a.dash-bars-name:hover {
     margin-top: var(--space-1);
 }
 
+.page-help-more {
+    margin-top: var(--space-2);
+}
+
+.page-help-more summary {
+    cursor: pointer;
+    color: var(--accent);
+    font-weight: 600;
+    width: fit-content;
+}
+
+.page-help-more[open] summary {
+    margin-bottom: var(--space-1);
+}
+
 @media (max-width: 700px) {
     .page-help-body {
         padding-left: var(--space-4);

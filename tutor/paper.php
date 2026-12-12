@@ -290,6 +290,16 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
                         </div>
                         <?php if ($q): ?><div><?= rich((string)$q['question'], true) ?></div>
                             <?php if (!empty($q['image'])): ?><div class="tp-fig"><img src="<?= e(image_url((string)$q['image'])) ?>" alt="Figure"></div><?php endif; ?>
+                            <?php // The choices as the paper prints them, so the answer letter means something here. ?>
+                            <?php if (!(int)$q['options_in_figure'] && in_array($q['question_type'], ['single', 'multiple'], true)): ?>
+                                <ol class="tp-opts" type="a">
+                                    <?php foreach (range(1, 6) as $o):
+                                        $oText = (string)($q['option' . $o] ?? ''); $oImg = (string)($q['option' . $o . '_image'] ?? '');
+                                        if ($oText === '' && $oImg === '') continue; ?>
+                                        <li><span class="tp-ol">(<?= chr(96 + $o) ?>)</span> <?= $oText !== '' ? rich($oText, true) : '' ?><?php if ($oImg !== ''): ?><span class="tp-fig"><img src="<?= e(image_url($oImg)) ?>" alt="Option <?= chr(96 + $o) ?>"></span><?php endif; ?></li>
+                                    <?php endforeach; ?>
+                                </ol>
+                            <?php endif; ?>
                             <p class="s-small" style="margin: 4px 0;">Answer: <?= e(PrintPaper::answer($q, array_values(array_filter(range(1, 6), static fn($o) => (string)($q['option' . $o] ?? '') !== '' || !empty($q['option' . $o . '_image']) || ((int)$q['options_in_figure'] && $o <= 4))))) ?></p>
                         <?php endif; ?>
                         <div class="tp-tools">
@@ -497,6 +507,10 @@ tutor_open((string)$paper['title'], $tutor, 'papers');
     @media (max-width: 599px) { .tp-tools .s-input { width: auto; flex: 1 1 110px; } .tp-tools .tp-mk { flex: 0 1 76px; } }
     .tp-fig { background: var(--s-figure-bg); display: inline-block; padding: 6px; border-radius: 8px; margin: 4px 0; }
     .tp-fig img { max-width: 100%; max-height: 200px; }
+    .tp-opts { list-style: none; padding: 0; margin: 6px 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 4px 16px; font-size: .95em; }
+    .tp-opts li { display: flex; gap: 6px; align-items: baseline; }
+    .tp-ol { color: var(--s-muted); flex: none; }
+    .tp-opts .tp-fig img { max-height: 120px; }
     .tp-found { display: flex; gap: 10px; align-items: flex-start; padding: 8px; border: 1px solid var(--s-line); border-radius: 10px; margin-bottom: 6px; }
 </style>
 <link rel="stylesheet" href="<?= e(url('assets/vendor/katex/katex.min.css')) ?>">

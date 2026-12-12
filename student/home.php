@@ -287,6 +287,8 @@ if ($n = $waiting('surveys')) {
 
 // Quick access: up to ten pages in this order, each only when the menu has it (2.10.1: Practice
 // and Group tests too, owner's request). Mock papers are the hero's and the tab bar's.
+// Teachers are the ones of the batches they are in; a user with none has the office only.
+$hasTeachers = (bool)Batch::idsOf((int)$studentId);
 $quickSub = [
     'classes'     => $todayClasses ? $plural(count($todayClasses), 'class today', 'classes today') : 'Every class by date',
     'practice'    => 'Chapter-wise tests',
@@ -298,10 +300,10 @@ $quickSub = [
     'worksheets'  => 'With answer keys',
     'lectures'    => 'Recorded classes',
     'notebook'    => $showResult ? $toRevise . ' to revise' : 'Your mistakes',
-    'doubts'      => $answeredDoubts ? $answeredDoubts . ' answered' : 'Ask a teacher',
+    'doubts'      => $answeredDoubts ? $answeredDoubts . ' answered' : ($hasTeachers ? 'Ask a teacher' : 'Ask about a question'),
     'ai-teacher'  => 'Ask any question',
-    'messages'    => $waiting('messages') ? $waiting('messages') . ' unread' : 'Your teachers',
-    'progress'    => $progressOn ? 'Chapter map' : 'Not in your plan',
+    'messages'    => $waiting('messages') ? $waiting('messages') . ' unread' : ($hasTeachers ? 'Your teachers' : 'Write to the office'),
+    'progress'    => 'Chapter map',
     'results'     => 'Every test you sat',
     'calendar'    => 'Holidays and exams',
     'fees'        => 'Dues and receipts',
@@ -312,6 +314,10 @@ $quickSub = [
 ];
 $quick = [];
 foreach (array_keys($quickSub) as $k) {
+    // A page locked for them stays in the menu (it says how to get it), not here.
+    if ($k === 'progress' && !$progressOn) {
+        continue;
+    }
     if (isset($menuItems[$k]) && count($quick) < 10) {
         $quick[] = [$k, $menuItems[$k][1], $menuItems[$k][2], $quickSub[$k]];
     }

@@ -13,6 +13,7 @@
 declare(strict_types=1);
 
 $error = '';
+$errorLink = null; // [label, url] printed after the error, for the other sign-in page
 $notice = '';
 $username = '';
 
@@ -81,6 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = $door === 'super'
                 ? 'This page is for the super admin only. Use the staff sign-in.'
                 : 'This is the super admin account. Sign in at the super admin page instead.';
+            $errorLink = $door === 'super'
+                ? ['Go to the staff sign-in', url('login.php')]
+                : ['Go to the super admin sign-in', url('super/login.php')];
         } elseif (Auth::outcome() === 'account_locked') {
             $error = $lockMessage(Auth::accountLockMinutes());
         } elseif ($recovery !== '') {

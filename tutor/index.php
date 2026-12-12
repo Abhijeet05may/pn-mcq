@@ -43,7 +43,7 @@ tutor_open('Home', $tutor, 'index');
 ?>
 <section class="th-hero">
     <div>
-        <p class="th-hi">Welcome back</p>
+        <p class="th-hi"><?= $papers ? 'Welcome back' : 'Welcome' ?></p>
         <h1><?= e($first) ?></h1>
         <div class="th-chips">
             <?php if ($tutor['institute_name']): ?><span class="th-chip"><?= tutor_icon('profile') ?><?= e((string)$tutor['institute_name']) ?></span><?php endif; ?>
@@ -177,7 +177,7 @@ tutor_open('Home', $tutor, 'index');
                 <li><span>Institute</span><b><?= $tutor['institute_name'] ? e((string)$tutor['institute_name']) : '<span class="s-muted">not given</span>' ?></b></li>
                 <li><span>Logo</span><b><?= $logo ? 'added' : '<span class="s-muted">none</span>' ?></b></li>
             </ul>
-            <?php if (!$logo || !$tutor['institute_name']): ?><p class="th-note">Add <?= !$tutor['institute_name'] ? 'your institute\'s name' : '' ?><?= !$tutor['institute_name'] && !$logo ? ' and ' : '' ?><?= !$logo ? 'a logo' : '' ?> under My profile to print it at the top of every paper.</p><?php endif; ?>
+            <?php if (!$logo || !$tutor['institute_name']): ?><p class="th-note">Add <?= !$tutor['institute_name'] ? 'your institute\'s name' : '' ?><?= !$tutor['institute_name'] && !$logo ? ' and ' : '' ?><?= !$logo ? 'a logo' : '' ?> under <a href="<?= e(url('tutor/design.php')) ?>">Paper design</a> to print it at the top of every paper.</p><?php endif; ?>
         </section>
     </aside>
 </div>

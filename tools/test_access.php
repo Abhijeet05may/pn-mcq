@@ -81,7 +81,7 @@ try {
     $h = $b->get('student/info.php');
     $b->post('student/info.php', ['_csrf' => Browser::csrf($h), 'name' => 'zz access guest', 'phone' => $phone, 'email' => '']);
     $h = $b->get('student/select.php?mode=practice');
-    check('the practice page says 1 test left, one chapter at a time', str_contains($h, '1 test left') && str_contains($h, 'one at a time') && str_contains($h, 'Without an account you can practise') && clean($h));
+    check('the practice page says 1 test left, one chapter at a time', str_contains($h, 'As a guest you can take 1 more free test') && str_contains($h, 'one at a time') && str_contains($h, 'Without an account you can practise') && clean($h));
     check('counts above the limit are not offered', !str_contains($h, 'name="count" value="20"') && str_contains($h, 'Up to 10 questions'));
     $h = $b->get('student/instructions.php?mode=practice&category=' . urlencode($cat) . '&chapter_ids[]=' . $second . '&level=mixed');
     check('instructions for another chapter: not available, with the reason', str_contains($h, 'Without an account you can practise') && str_contains($h, 'Not available'));
@@ -138,7 +138,8 @@ try {
     $h = $u->get('student/progress.php');
     check('the progress map is closed to a free user', str_contains($u->location, 'home.php'));
     $h = $u->get('student/home.php');
-    check('the dashboard says so, and that today\'s test is used', str_contains($h, 'Not in your plan') && str_contains($h, 'tests are used') && clean($h));
+    // 2.11.3: a page locked for them is not offered in Quick access (the menu still says how to get it).
+    check('the dashboard offers no progress map, and says today\'s test is used', !str_contains($h, 'Chapter map') && str_contains($h, 'tests are used') && clean($h));
     $qid = (int)Db::value('SELECT question_id FROM attempt_questions WHERE attempt_id = ? LIMIT 1', [$a1]);
     Attempt::submit($a1);
     $h = $u->get('student/doubts.php?question_id=' . $qid);

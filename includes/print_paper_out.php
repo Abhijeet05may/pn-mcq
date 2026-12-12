@@ -179,7 +179,12 @@ $twoUp = static function (array $q, array $order): bool {
 <?php if (!empty($printTrialMark)): ?><div class="trial-mark" aria-hidden="true"><span><?= e((string)$printTrialMark) ?></span></div><?php endif; ?>
 <?php if (empty($printFreeView)): ?>
 <div class="bar">
-    <button type="button" class="go" onclick="window.print()"><?= !empty($printGuide) ? 'Download PDF / Print' : 'Print or save as PDF' ?></button>
+    <?php
+    // A teacher user's preview is not a download (tutor/paper_out.php records only one with
+    // download=1), so its button opens the same page as a download, which prints by itself.
+    $goDownload = !empty($printGuide) && empty($printDownload)
+        ? $self . ($set === 'B' ? '&set=B' : '') . ($keyMode ? '&key=1' : '') . '&download=1' : ''; ?>
+    <button type="button" class="go" data-download="<?= e($goDownload) ?>" onclick="if (this.dataset.download) { location.href = this.dataset.download; } else { window.print(); }"><?= !empty($printGuide) ? 'Download PDF / Print' : 'Print or save as PDF' ?></button>
     <a href="<?= e($self . ($keyMode ? '&key=1' : '')) ?>"<?= $set === 'A' ? ' aria-current="page"' : '' ?>>Set A</a>
     <a href="<?= e($self . '&set=B' . ($keyMode ? '&key=1' : '')) ?>"<?= $set === 'B' ? ' aria-current="page"' : '' ?>>Set B</a>
     <a href="<?= e($self . ($set === 'B' ? '&set=B' : '') . ($keyMode ? '' : '&key=1')) ?>"><?= $keyMode ? 'The paper' : 'Answer key' ?></a>

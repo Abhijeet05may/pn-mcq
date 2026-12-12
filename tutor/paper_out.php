@@ -29,7 +29,10 @@ if ($why !== null && Tutor::viewOnly($tutor)) {
     // "Download PDF" (1.78.0): the print window opens by itself, the file is named after the paper, and a guide says how to save it.
     $printDownload = !empty($_GET['download']);
     $printGuide = true;
-    Tutor::notePrint((int)$tutor['id'], $id);
+    // Only a download is recorded: a look at the preview is not "Last downloaded".
+    if ($printDownload) {
+        Tutor::notePrint((int)$tutor['id'], $id);
+    }
 }
 $printAs = Tutor::who($tutor);
 $listPage = 'tutor/papers.php';

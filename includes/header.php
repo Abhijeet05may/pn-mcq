@@ -71,9 +71,11 @@ if (Auth::role() === ROLE_TEACHER) {
     'teacher-hours'   => ['My hours', 'teacher/hours.php'],
     'teacher-myreport' => ['My report', 'teacher/my_report.php'],
     'teacher-feedback' => ['My feedback', 'teacher/my_feedback.php'],
+    // One's own salary slips (migration 077), once there is one, as in the user menu.
+  ] + (!Auth::teaching() && Payroll::hasSlips((int)(Auth::user()['id'] ?? 0)) ? [
     'teacher-salary' => ['My salary slips', 'teacher/my_salary.php'],
+  ] : []) + (Auth::teaching() ? [] : [
     // An admin who teaches (2.7.0) takes no leave through the teacher panel.
-  ] + (Auth::teaching() ? [] : [
     'teacher-leave'   => ['Leave', 'teacher/leave.php'],
   ]) + [
     'teacher-profile' => ['My profile', 'teacher/profile.php'],
@@ -663,11 +665,26 @@ $isCollapsed = ($_COOKIE['pnq_sidebar'] ?? '0') === '1';
             </summary>
             <div class="page-help-body">
               <p><?= e($helpIntro) ?></p>
+              <?php
+              // A long list shows its first tips and folds the rest, so the box
+              // a first visit opens does not push the page's own work out of sight.
+              $helpFirst = count($helpTips) > Help::SHOWN + 1 ? array_slice($helpTips, 0, Help::SHOWN) : $helpTips;
+              $helpRest  = array_slice($helpTips, count($helpFirst)); ?>
               <ul>
-                <?php foreach ($helpTips as $helpTip): ?>
+                <?php foreach ($helpFirst as $helpTip): ?>
                   <li><?= e($helpTip) ?></li>
                 <?php endforeach; ?>
               </ul>
+              <?php if ($helpRest): ?>
+                <details class="page-help-more">
+                  <summary><?= count($helpRest) ?> more tips</summary>
+                  <ul>
+                    <?php foreach ($helpRest as $helpTip): ?>
+                      <li><?= e($helpTip) ?></li>
+                    <?php endforeach; ?>
+                  </ul>
+                </details>
+              <?php endif; ?>
             </div>
           </details>
           <script>

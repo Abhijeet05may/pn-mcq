@@ -7,6 +7,45 @@ super admin's dashboard and in the staff footer.
 When updating a client's copy: upload the new files, then open
 `pn_db_update.php` if the release lists a migration (see `INSTALL.md`).
 
+## 2.11.3 — 12 December 2026
+
+No migration. Fixes from a walk through the app as a beginner in every
+profile not walked before: super admin, editor, teacher, guest, a new
+account and a teacher user.
+
+- **A guest who has used their free test is given the way on**: "Create a
+  free account" (or Sign in) beside the message, and the count before then
+  says "As a guest you can take 1 more free test."
+- **The staff sign-in links to the super admin's sign-in** when the super
+  admin's account is used there, and the other way round.
+- **Mock papers a student's plan or today's tests do not allow** no longer
+  offer "Start the paper" on each card: the card offers See plans (or, for a
+  guest, Create a free account), as does the note above them.
+- **Chapter practice for a guest** says "Up to 10 questions a test as a
+  guest", drops the "Standard" length when a limit cuts every paper to it
+  anyway (the largest allowed is chosen), and calls it "Full paper"
+  otherwise. It opens on the student's own exam, else the first exam with
+  chapters of its own, so a guest's paper is no longer filed under an exam
+  that only borrows the chapters.
+- **The dashboard's Quick access** no longer offers Progress when it is not
+  in the plan, and says "Write to the office" and "Ask about a question" to a
+  student with no teachers.
+- **A teacher's menu shows "My salary slips" only once there is a slip.**
+- **Putting a teacher on a batch from the Staff page** lists only the
+  subjects that batch's course teaches, as the batch's own page does, and
+  refuses another.
+- **A long "How this page works" box shows its first four tips** and folds
+  the rest under "N more tips", so a first visit does not push the page's
+  work out of sight.
+- The Staff page's button reads "Add teacher or editor" ("…or admin" for the
+  super admin) in place of "Assign staff".
+- **Teacher users:** the sign-up page's panel is about teachers, not
+  students; Home says "Welcome" until the first paper and points to Paper
+  design for the logo; only Download PDF (not a look at the preview) is
+  recorded as a download, and the preview's button now downloads; the paper
+  builder shows each question's choices; the quick paper lists how many
+  questions each chapter has and how many are new.
+
 ## 2.11.2 — 12 December 2026
 
 No migration. Fixes from a second walk through the app as a teacher,

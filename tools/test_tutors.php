@@ -125,7 +125,7 @@ try {
     check('the account is made, signed in, with the agreement on record', $tu && $tu['status'] === 'active' && $tu['consent_version'] === Privacy::VERSION
         && str_contains($r['loc'], 'tutor/index.php') && (bool)Db::value("SELECT 1 FROM consents WHERE context = 'tutor' AND email = ?", [$email]));
     $home = http($t, 'tutor/index.php');
-    check('their home greets them and shows their institute', $home['code'] === 200 && str_contains($home['body'], 'Welcome back') && str_contains($home['body'], '<h1>Ravi</h1>') && str_contains($home['body'], "ZZ Bright Classes $tag"));
+    check('their home greets them and shows their institute', $home['code'] === 200 && str_contains($home['body'], '>Welcome</p>') && str_contains($home['body'], '<h1>Ravi</h1>') && str_contains($home['body'], "ZZ Bright Classes $tag"));
     check('the student account with the same email is untouched, and separate', (bool)Db::value('SELECT 1 FROM students WHERE id = ? AND email = ?', [$students['S'], $email])
         && http($t, 'student/home.php')['code'] === 302);
 

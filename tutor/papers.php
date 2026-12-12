@@ -81,10 +81,12 @@ $templates = $access['can_start'] ? PrintPaper::templates() : [];
 $myChapters = $access['can_start'] ? PrintPaper::chapters($who) : [];
 $tplChapters = $templates ? $myChapters : [];
 /** Chapter tick boxes, grouped by course (and subject when there are several). */
-$chapterBoxes = static function (array $picked) use ($myChapters): void {
+// Each chapter's questions and how many are new to them (the Chapters page's figures).
+$chapterCounts = $myChapters ? PrintPaper::coverage($who) : [];
+$chapterBoxes = static function (array $picked) use ($myChapters, $chapterCounts): void {
     foreach (Tutor::chapterGroups($myChapters) as $group => $chs): ?><span class="t-chap-group"><?= e($group) ?></span>
-        <?php foreach ($chs as $c): ?>
-            <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $picked, true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?></span></label>
+        <?php foreach ($chs as $c): $cc = $chapterCounts[(int)$c['id']] ?? null; ?>
+            <label class="t-chap"><input type="checkbox" name="chapter_ids[]" value="<?= (int)$c['id'] ?>" <?= in_array((int)$c['id'], $picked, true) ? 'checked' : '' ?>> <span><?= e((string)$c['name']) ?><?php if ($cc): ?> <small class="s-muted"><?= number_format($cc['all'] - $cc['used']) ?> new of <?= number_format($cc['all']) ?></small><?php endif; ?></span></label>
         <?php endforeach;
     endforeach;
 };

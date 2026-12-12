@@ -96,6 +96,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && in_array($_POST['action'] ?? '', ['
         if (!$tbBatch || !Branch::allows(isset($tbBatch['branch_id']) ? (int)$tbBatch['branch_id'] : null)) {
             throw new InvalidArgumentException('Choose one of your batches.');
         }
+        $tbSubject = (int)($_POST['subject_id'] ?? 0);
+        if ($_POST['action'] === 'tb_add' && $tbSubject > 0 && !isset(Subject::forBatch($tbBatch)[$tbSubject])) {
+            throw new InvalidArgumentException($tbBatch['name'] . '\'s course does not teach that subject. Choose one it teaches, or every subject.');
+        }
         if ($_POST['action'] === 'tb_add') {
             Batch::addTeacher((int)$tbBatch['id'], $tbId, (int)($_POST['subject_id'] ?? 0), Auth::user());
             flash('Added to ' . $tbBatch['name'] . '. They see its students on their next page.');
@@ -434,7 +438,7 @@ $offered = $isSelf ? [$form['role']] : $grantable;
         <a class="stat-card stat-link<?= StaffLimit::full(ROLE_EDITOR) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_EDITOR, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_EDITOR) ?><?= StaffLimit::max(ROLE_EDITOR) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_EDITOR) . '</span>' : '' ?></div><div class="stat-label">Active editors<?= StaffLimit::max(ROLE_EDITOR) === null ? ' · no limit' : (StaffLimit::full(ROLE_EDITOR) ? ' · full' : '') ?></div></a>
         <a class="stat-card stat-link<?= StaffLimit::full(ROLE_TEACHER) ? ' is-full' : '' ?>" href="<?= e($link(['role' => ROLE_TEACHER, 'page' => null])) ?>"><div class="stat-val"><?= StaffLimit::active(ROLE_TEACHER) ?><?= StaffLimit::max(ROLE_TEACHER) !== null ? ' <span class="stat-of">of ' . StaffLimit::max(ROLE_TEACHER) . '</span>' : '' ?></div><div class="stat-label">Active teachers<?= StaffLimit::max(ROLE_TEACHER) === null ? ' · no limit' : (StaffLimit::full(ROLE_TEACHER) ? ' · full' : '') ?></div></a>
     </div>
-    <a class="btn btn-primary" href="<?= e($link(['new' => 1, 'page' => null])) ?>" id="sf-new">+ Assign staff</a>
+    <a class="btn btn-primary" href="<?= e($link(['new' => 1, 'page' => null])) ?>" id="sf-new">+ <?= $isSuper ? 'Add teacher, editor or admin' : 'Add teacher or editor' ?></a>
 </div>
 
 <dialog class="sf-dialog" id="sf-dialog" aria-labelledby="sf-dialog-title"<?= $formOpen ? ' open' : '' ?>>
@@ -571,6 +575,14 @@ $offered = $isSelf ? [$form['role']] : $grantable;
 <?php if ($tbFor):
     $tbName = (string)($tbFor['display_name'] ?: $tbFor['username']);
     $tbOptions = Batch::options(true);
+    // Which batches each subject is for (its course teaches it), so the list follows the batch chosen,
+    // as on the batch's own page (Subject::forBatch()).
+    $tbSubjectFor = [];
+    foreach (array_keys($tbOptions) as $tbBid) {
+        foreach (array_keys(Subject::forBatch((int)$tbBid)) as $sjId) {
+            $tbSubjectFor[$sjId][] = (int)$tbBid;
+        }
+    }
     $tbBack = $link([]); ?>
     <?= pp_assets() ?>
     <?= pp_open('tb-' . (int)$tbFor['id'], 'Batches of ' . $tbName, 'They see the students of these batches: name, roll number and marks, never a mobile or an email.', true, 'wide') ?>
@@ -617,9 +629,28 @@ $offered = $isSelf ? [$form['role']] : $grantable;
                     <label class="form-label" for="tb-subject">Subject</label>
                     <select id="tb-subject" name="subject_id" class="form-control">
                         <option value="0">Every subject</option>
-                        <?php foreach (Subject::options() as $sid => $sname): ?><option value="<?= (int)$sid ?>"><?= e($sname) ?></option><?php endforeach; ?>
+                        <?php foreach (Subject::options() as $sid => $sname): ?><option value="<?= (int)$sid ?>" data-for="<?= e(implode(',', $tbSubjectFor[(int)$sid] ?? [])) ?>"><?= e($sname) ?></option><?php endforeach; ?>
                     </select>
                 </div>
+                <script>
+                    // Only the subjects the chosen batch's course teaches.
+                    (function () {
+                        var batch = document.getElementById('tb-batch'), subj = document.getElementById('tb-subject');
+                        if (!batch || !subj) return;
+                        function sync() {
+                            [].forEach.call(subj.options, function (o) {
+                                if (o.value === '0') return;
+                                var on = batch.value === '' || (o.getAttribute('data-for') || '').split(',').indexOf(batch.value) !== -1;
+                                o.hidden = !on;
+                                o.disabled = !on;
+                            });
+                            var cur = subj.options[subj.selectedIndex];
+                            if (cur && cur.disabled) subj.value = '0';
+                        }
+                        batch.addEventListener('change', sync);
+                        sync();
+                    })();
+                </script>
                 <div class="form-group"><button type="submit" class="btn btn-primary">Add to batch</button></div>
             </form>
             <p class="cell-sub" style="margin: var(--space-2) 0 0;">A substitute for some days only is added from the batch's own page, with the dates.</p>
